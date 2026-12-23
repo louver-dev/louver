@@ -19,7 +19,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
-import * as RedactedType from "effect/Redacted";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import { makeBetterAuthDatabase } from "~/adapter/adapter.ts";
@@ -35,7 +35,7 @@ export interface AuthConfig {
   /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
   /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users. */
-  readonly secret: RedactedType.Redacted;
+  readonly secret: Redacted.Redacted;
 }
 
 const logLevels = {
@@ -102,7 +102,7 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
       enabled: true,
       storage: "database",
     },
-    secret: RedactedType.value(secret),
+    secret: Redacted.value(secret),
     session: { freshAge: 0 },
     telemetry: { enabled: false },
     user: {

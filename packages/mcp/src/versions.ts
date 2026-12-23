@@ -14,7 +14,7 @@ export const Version = Schema.Int;
 /**
  * Identifies the state of a flag.
  *
- * @returns A number that is different after each change of the flag.
+ * @returns A hash of the flag and its revision.
  */
 export const versionOfFlag = ({
   id,
@@ -25,7 +25,7 @@ export const versionOfFlag = ({
 /**
  * Identifies the state of a configuration.
  *
- * @returns A number that is different after each change of the configuration.
+ * @returns A hash of the configuration and its revision.
  */
 export const versionOfConfig = (
   { environmentId, flagId }: typeof FlagConfigRefSchema.Type,
