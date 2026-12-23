@@ -4,7 +4,7 @@ import type {
   PasswordSchema,
 } from "@louver/contracts/credentials";
 import type { LastOwner } from "@louver/contracts/owner";
-import { AlreadySetUp } from "@louver/contracts/owner";
+import { AlreadySetUp } from "@louver/contracts/setup";
 import type { Name } from "@louver/contracts/text";
 import type { EmailSchema, UserId, UserSchema } from "@louver/contracts/user";
 import { EmailTaken, UserIdSchema, UserNotFound } from "@louver/contracts/user";
@@ -40,7 +40,7 @@ export class Users extends Context.Service<
   Users,
   {
     readonly isSetUp: Effect.Effect<boolean>;
-    /** Creates the first owner. It works once for each installation and does not need a session, so run it immediately after you deploy. */
+    /** Creates the first owner. It works once for each installation and checks no code or session, so do not call it directly from a request. Use `Setup.run` there. */
     readonly setUp: (
       owner: NewUser & { readonly password: typeof PasswordSchema.Type }
     ) => Effect.Effect<User, AlreadySetUp>;

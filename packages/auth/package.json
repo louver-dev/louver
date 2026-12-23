@@ -7,6 +7,7 @@
     "./access-tokens": "./src/access-tokens.ts",
     "./auth": "./src/auth.ts",
     "./rpc": "./src/rpc.ts",
+    "./setup": "./src/setup.ts",
     "./users": "./src/users.ts"
   },
   "dependencies": {

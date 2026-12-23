@@ -16,11 +16,16 @@ const callsTo = (url: string) =>
     )
   );
 
+/** The setup code in a line of the log, if it has one. */
+export const setupCodeIn = (line: string) =>
+  /(?<=setup code )[\da-f]{32}/u.exec(line)?.[0];
+
 /** Creates the first user of the installation at `url`. */
-export const setUp = Effect.fnUntraced(function* (url: string) {
+export const setUp = Effect.fnUntraced(function* (url: string, code: string) {
   const call = yield* callsTo(url);
 
   return yield* call("setup.run", {
+    code: Redacted.make(code),
     email: EmailSchema.make("owner@example.com"),
     name: NameSchema.make("First Owner"),
     password: Redacted.make("correct horse battery"),

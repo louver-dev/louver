@@ -9,7 +9,12 @@ import {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/credentials";
-import { AlreadySetUp, LastOwner } from "@louver/contracts/owner";
+import { LastOwner } from "@louver/contracts/owner";
+import {
+  AlreadySetUp,
+  SetupCodeSchema,
+  WrongSetupCode,
+} from "@louver/contracts/setup";
 import { NameSchema } from "@louver/contracts/text";
 import {
   EmailSchema,
@@ -28,12 +33,12 @@ const { id: userId, owner } = UserSchema.fields;
 
 const newUser = { email: EmailSchema, name: NameSchema };
 
-/** The calls that set up a new installation. They do not need a session. */
+/** The calls that set up a new installation. They do not need a session. `setup.run` needs the setup code from the log of the server. */
 export const SetupRpcs = RpcGroup.make(
   Rpc.make("isDone", { success: Schema.Boolean }),
   Rpc.make("run", {
-    error: Schema.Union([AlreadySetUp]),
-    payload: { ...newUser, password: PasswordSchema },
+    error: Schema.Union([AlreadySetUp, WrongSetupCode]),
+    payload: { ...newUser, code: SetupCodeSchema, password: PasswordSchema },
     success: UserSchema,
   })
 ).prefix("setup.");

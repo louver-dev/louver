@@ -23,6 +23,7 @@
     "./sdk-key": "./src/sdk/key.ts",
     "./sdk-secret": "./src/sdk/secret.ts",
     "./served-flags": "./src/sdk/served-flags.ts",
+    "./setup": "./src/users/setup.ts",
     "./text": "./src/text.ts",
     "./unauthorized": "./src/users/unauthorized.ts",
     "./user": "./src/users/user.ts"

@@ -32,13 +32,14 @@ export const owner = {
 
 const password = Redacted.make("correct horse battery");
 
-/** Starts the built Worker in workerd. An app with the same `resourcePersistencePath` finds the data of the app before it. */
+/** Starts the built Worker in workerd. `setupCodes` has the setup codes from its log, and `logs` all other lines. An app with the same `resourcePersistencePath` finds the data of the app before it. */
 export const startApp = Effect.fnUntraced(function* (
   bindings: Readonly<Record<string, string>> = settings,
   storage: { readonly resourcePersistencePath?: string } = {}
 ) {
   const code = yield* bundle;
   const logs = yield* Queue.unbounded<string>();
+  const setupCodes = yield* Queue.unbounded<Redacted.Redacted>();
 
   const miniflare = yield* Effect.acquireRelease(
     Effect.sync(
@@ -51,7 +52,14 @@ export const startApp = Effect.fnUntraced(function* (
               LOUVER: { className: "Louver", useSQLite: true },
             },
             handleStructuredLogs: ({ message }) => {
-              Queue.offerUnsafe(logs, message);
+              const [setupCode] =
+                /(?<=setup code )[\da-f]{32}/u.exec(message) ?? [];
+
+              if (setupCode === undefined) {
+                Queue.offerUnsafe(logs, message);
+              } else {
+                Queue.offerUnsafe(setupCodes, Redacted.make(setupCode));
+              }
             },
             modules: [{ contents: code, path: "worker.js", type: "ESModule" }],
             ...storage,
@@ -63,7 +71,7 @@ export const startApp = Effect.fnUntraced(function* (
 
   const { href } = yield* Effect.promise(() => miniflare.ready);
 
-  return { href, logs };
+  return { href, logs, setupCodes };
 });
 
 /** Calls the app like a browser that keeps its cookies. */
@@ -106,9 +114,14 @@ export const openBrowser = Effect.fnUntraced(function* (
 });
 
 /** The first user of a new installation, signed in. */
-export const setUpOwner = Effect.fnUntraced(function* (href: string) {
+export const setUpOwner = Effect.fnUntraced(function* ({
+  href,
+  setupCodes,
+}: Effect.Success<ReturnType<typeof startApp>>) {
   const browser = yield* openBrowser(href);
-  yield* browser.rpc("setup.run", { ...owner, password });
+  yield* browser.client.get("/health");
+  const code = yield* Queue.take(setupCodes);
+  yield* browser.rpc("setup.run", { ...owner, code, password });
   yield* browser.post("/louver/auth/sign-in/email", {
     email: owner.email,
     password: Redacted.value(password),

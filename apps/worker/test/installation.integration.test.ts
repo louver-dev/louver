@@ -13,6 +13,7 @@ import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import {
@@ -73,11 +74,11 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
   (test) => {
     test.effect("logs the calls of a request without their content", () =>
       Effect.gen(function* () {
-        const { href, logs } = yield* startApp();
-        const { client, rpc } = yield* setUpOwner(href);
+        const app = yield* startApp();
+        const { client, rpc } = yield* setUpOwner(app);
         yield* client.get("/health");
         yield* rpc("projects.create", named("shop"));
-        const lines = yield* Queue.takeN(logs, 3);
+        const lines = yield* Queue.takeN(app.logs, 3);
 
         const entries = yield* Schema.decodeEffect(Schema.Array(LogEntry))(
           lines
@@ -106,10 +107,31 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
       })
     );
 
+    test.effect("logs the setup code on its own line after a wrong code", () =>
+      Effect.gen(function* () {
+        const { href, logs, setupCodes } = yield* startApp();
+        const { rpc } = yield* openBrowser(href);
+
+        const { _tag } = yield* Effect.flip(
+          rpc("setup.run", {
+            ...owner,
+            code: Redacted.make("wrong"),
+            password: Redacted.make("correct horse battery"),
+          })
+        );
+
+        const [atStart, again] = yield* Queue.takeN(setupCodes, 2);
+
+        assert.strictEqual(_tag, "WrongSetupCode");
+        assert.deepStrictEqual(again, atStart);
+        assert.include(yield* Queue.take(logs), "WrongSetupCode");
+      })
+    );
+
     test.effect("sends a changed flag to an app that is connected", () =>
       Effect.gen(function* () {
-        const { href } = yield* startApp();
-        const { rpc } = yield* setUpOwner(href);
+        const installation = yield* startApp();
+        const { rpc } = yield* setUpOwner(installation);
         const { id: projectId } = yield* rpc("projects.create", named("shop"));
 
         const { id: environmentId } = yield* rpc("environments.create", {
@@ -136,7 +158,9 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
           name: NameSchema.make("The shop"),
         });
 
-        const app = yield* HttpApiClient.make(SdkApi, { baseUrl: href }).pipe(
+        const app = yield* HttpApiClient.make(SdkApi, {
+          baseUrl: installation.href,
+        }).pipe(
           Effect.provide(
             HttpApiMiddleware.layerClientSecurity(
               SdkKeyAuth,
@@ -176,7 +200,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         };
 
         yield* startApp(settings, storage).pipe(
-          Effect.flatMap(({ href }) => setUpOwner(href)),
+          Effect.flatMap(setUpOwner),
           Effect.scoped
         );
 

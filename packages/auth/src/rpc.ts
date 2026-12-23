@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer";
 
 import { AccessTokens } from "~/access-tokens.ts";
 import { Auth } from "~/auth.ts";
+import { Setup } from "~/setup.ts";
 import { Users } from "~/users.ts";
 
 export const AuthenticatedLayer = authenticatedBy(
@@ -18,9 +19,9 @@ export const AuthenticatedLayer = authenticatedBy(
 ).pipe(Layer.provide(Users.layer));
 
 const setup = SetupRpcs.toLayer(
-  Effect.map(Users, ({ isSetUp, setUp }) => ({
-    "setup.isDone": () => isSetUp,
-    "setup.run": setUp,
+  Effect.map(Setup, ({ isDone, run }) => ({
+    "setup.isDone": () => isDone,
+    "setup.run": run,
   }))
 );
 

@@ -2,6 +2,7 @@
 paths:
   - "apps/worker/**"
   - "infra/**"
+  - "packages/api/**"
   - "packages/auth/**"
   - "packages/contracts/**"
   - "packages/db/**"

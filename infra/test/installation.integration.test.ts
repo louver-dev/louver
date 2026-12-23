@@ -8,7 +8,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
-import { isSetUp, setUp } from "./setup/first-user.ts";
+import { isSetUp, setUp, setupCodeIn } from "./setup/first-user.ts";
 import { Platform, repository } from "./setup/repository.ts";
 
 const address = /ready at (?<url>http:\S+)/u;
@@ -45,12 +45,19 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
           Stream.toQueue({ capacity: "unbounded" })
         );
 
-        const url = yield* Queue.take(lines).pipe(
-          Effect.map((line) => address.exec(line)?.groups?.["url"]),
-          Effect.repeat({ while: Predicate.isUndefined })
+        const firstInLines = (find: (line: string) => string | undefined) =>
+          Queue.take(lines).pipe(
+            Effect.map(find),
+            Effect.repeat({ while: Predicate.isUndefined })
+          );
+
+        const url = yield* firstInLines(
+          (line) => address.exec(line)?.groups?.["url"]
         );
 
-        yield* setUp(url);
+        assert.isFalse(yield* isSetUp(url));
+
+        yield* setUp(url, yield* firstInLines(setupCodeIn));
 
         assert.isTrue(yield* isSetUp(url));
       }),

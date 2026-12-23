@@ -1,5 +1,6 @@
 import { Auth, AuthRoutes } from "@louver/auth/auth";
 import { AuthenticatedLayer, UserHandlers } from "@louver/auth/rpc";
+import { Setup } from "@louver/auth/setup";
 import { Users } from "@louver/auth/users";
 import type { PasswordLinkSchema } from "@louver/contracts/credentials";
 import { NameSchema } from "@louver/contracts/text";
@@ -26,12 +27,15 @@ const clientIpHeader = "X-Test-Ip";
 
 export const Rpcs = SetupRpcs.merge(UserRpcs, ManagementRpcs);
 
+const secret = Redacted.make("a secret of 32 characters or more");
+
 const Services = Layer.mergeAll(
   Auth.layer({
     baseUrl,
     clientIpHeader,
-    secret: Redacted.make("a secret of 32 characters or more"),
+    secret,
   }),
+  Setup.layer(secret),
   Users.layer
 );
 
@@ -104,8 +108,8 @@ export const openBrowser = Effect.fnUntraced(function* (
         newPassword: Redacted.value(newPassword),
         token: Redacted.value(token),
       }),
-    signIn: (email: string, secret: Redacted.Redacted = password) =>
-      post("/sign-in/email", { email, password: Redacted.value(secret) }),
+    signIn: (email: string, attempt: Redacted.Redacted = password) =>
+      post("/sign-in/email", { email, password: Redacted.value(attempt) }),
   };
 });
 

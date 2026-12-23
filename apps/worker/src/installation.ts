@@ -1,6 +1,7 @@
 import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 import { sdkApiLayer } from "@louver/api/sdk/routes";
 import { Auth, AuthRoutes } from "@louver/auth/auth";
+import { Setup } from "@louver/auth/setup";
 import { Users } from "@louver/auth/users";
 import { layer as databaseLayer } from "@louver/db/durable-object";
 import { databaseAudit } from "@louver/server/audit";
@@ -24,14 +25,17 @@ import { RpcRoutes } from "~/rpc/routes.ts";
 
 const AuthLayer = Layer.unwrap(
   Effect.map(Env, ({ APP_URL, AUTH_SECRET, CLIENT_IP_HEADER }) =>
-    Auth.layer({
-      baseUrl: APP_URL,
-      secret: AUTH_SECRET,
-      ...Option.match(CLIENT_IP_HEADER, {
-        onNone: () => ({}),
-        onSome: (clientIpHeader) => ({ clientIpHeader }),
+    Layer.merge(
+      Auth.layer({
+        baseUrl: APP_URL,
+        secret: AUTH_SECRET,
+        ...Option.match(CLIENT_IP_HEADER, {
+          onNone: () => ({}),
+          onSome: (clientIpHeader) => ({ clientIpHeader }),
+        }),
       }),
-    })
+      Setup.layer(AUTH_SECRET)
+    )
   )
 );
 

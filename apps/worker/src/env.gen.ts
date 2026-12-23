@@ -29,8 +29,8 @@ export const config = Config.all({
    */
   "APP_URL": Config.String("APP_URL"),
   /**
-   * Signs the session cookies. Create one with `openssl rand -base64 32`.
-   * A new secret signs out all users.
+   * Signs the session cookies and creates the setup code for the first user.
+   * Create one with `openssl rand -base64 32`. A new secret signs out all users.
    */
   "AUTH_SECRET": redactErrors(Config.map(Config.String("AUTH_SECRET"), Redacted.make), "AUTH_SECRET"),
   /**

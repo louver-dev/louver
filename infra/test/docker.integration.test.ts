@@ -5,7 +5,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { GenericContainer, Wait } from "testcontainers";
 
-import { isSetUp, setUp } from "./setup/first-user.ts";
+import { isSetUp, setUp, setupCodeIn } from "./setup/first-user.ts";
 import { Platform, outputOf, repository } from "./setup/repository.ts";
 
 const image = "louver:test";
@@ -62,7 +62,11 @@ withLayer(Image, {
         const url = () =>
           `http://${container.getHost()}:${container.getMappedPort(port)}`;
 
-        yield* setUp(url());
+        assert.isFalse(yield* isSetUp(url()));
+
+        const log = yield* outputOf("docker", ["logs", container.getId()]);
+
+        yield* setUp(url(), setupCodeIn(log) ?? "");
         yield* Effect.promise(() => container.restart());
 
         assert.isTrue(yield* isSetUp(url()));

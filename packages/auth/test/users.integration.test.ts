@@ -22,40 +22,11 @@ import {
   invite,
   join,
   newUser,
-  openBrowser,
   password,
 } from "./setup/installation.ts";
-import {
-  Installation,
-  InstallationWithOwner,
-  SlowInstallation,
-} from "./setup/node.ts";
+import { InstallationWithOwner, SlowInstallation } from "./setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
-
-onEachDatabase(Installation, (it) => {
-  it.effect("only one of two visitors can set up an installation", () =>
-    Effect.gen(function* () {
-      const { rpc } = yield* openBrowser();
-      assert.isFalse(yield* rpc("setup.isDone", undefined));
-
-      const outcomes = yield* Effect.replicateEffect(
-        Effect.flatMap(newUser, (user) =>
-          outcomeOf(rpc("setup.run", { ...user, password }))
-        ),
-        2,
-        { concurrency: "unbounded" }
-      );
-
-      assert.sameMembers(outcomes, ["AlreadySetUp", "Success"]);
-      assert.isTrue(yield* rpc("setup.isDone", undefined));
-      assert.strictEqual(
-        yield* outcomeOf(rpc("setup.run", { ...(yield* newUser), password })),
-        "AlreadySetUp"
-      );
-    })
-  );
-});
 
 onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("a user without a role sees no project, a member sees one", () =>

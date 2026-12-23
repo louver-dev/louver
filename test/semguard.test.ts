@@ -100,7 +100,7 @@ const fixtures = {
         'import * as Schema from "effect/Schema";\nexport const Ids = Schema.mutable(Schema.Array(Schema.String));\n',
       "packages/contracts/src/mutable-key.ts":
         'import * as Schema from "effect/Schema";\nexport const Row = Schema.Struct({ id: Schema.mutableKey(Schema.String) });\n',
-      "packages/contracts/src/mutable-pipe.ts":
+      "packages/api/src/mutable-pipe.ts":
         'import * as Schema from "effect/Schema";\nexport const Ids = Schema.Array(Schema.String).pipe(Schema.mutable);\n',
       "packages/contracts/src/mutable-namespace.ts":
         'import * as Fx from "effect";\nexport const Ids = Fx.Schema.mutable(Fx.Schema.Array(Fx.Schema.String));\n',
@@ -113,7 +113,7 @@ const fixtures = {
       "packages/contracts/src/mutable.ts:2",
       "packages/contracts/src/mutable-key.ts:2",
       "packages/contracts/src/mutable-namespace.ts:2",
-      "packages/contracts/src/mutable-pipe.ts:2",
+      "packages/api/src/mutable-pipe.ts:2",
       "packages/rpc/src/mutable-import.ts:3",
     ],
   },
@@ -345,7 +345,7 @@ const fixtures = {
     files: {
       "packages/contracts/src/secrets/plain.ts":
         'import * as Schema from "effect/Schema";\nexport const Login = Schema.Struct({ password: Schema.String });\n',
-      "packages/contracts/src/secrets/checked.ts":
+      "packages/api/src/secrets/checked.ts":
         'import * as Schema from "effect/Schema";\nexport const Link = Schema.Struct({\n  resetToken: Schema.NonEmptyString.check(isShort),\n});\n',
       "packages/rpc/src/secrets/optional.ts":
         'import * as Schema from "effect/Schema";\nexport const payload = { clientSecret: Schema.optionalKey(Schema.String) };\n',
@@ -359,7 +359,7 @@ const fixtures = {
         'import * as Schema from "effect/Schema";\nexport const Row = Schema.Struct({ password: Schema.String });\n',
     },
     findings: [
-      "packages/contracts/src/secrets/checked.ts:3",
+      "packages/api/src/secrets/checked.ts:3",
       "packages/contracts/src/secrets/plain.ts:2",
       "packages/rpc/src/secrets/optional.ts:2",
     ],

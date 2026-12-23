@@ -34,7 +34,7 @@ To update Louver, build a new image, remove the container with `docker rm --forc
 | Setting | Value |
 | --- | --- |
 | `APP_URL` | The address of Louver in the browser. Use `https://` for every address except `localhost`. |
-| `AUTH_SECRET` | Signs the sessions. It has at least 32 characters. Keep it secret, and keep it the same, because a new one signs out all users. |
+| `AUTH_SECRET` | Signs the sessions and creates the setup code. It has at least 32 characters. Keep it secret, and keep it the same, because a new one signs out all users. |
 | `CLIENT_IP_HEADER` | The header in which your proxy sends the address of the client, for example `x-real-ip`. Without it, all users share one limit for sign-ins. |
 
 If a setting is missing or not valid, the container stops, and its log names the setting.
@@ -56,17 +56,50 @@ The domain must belong to your account. If you leave out `DOMAIN`, Louver gets a
 
 ## Create the first user
 
-The first user is an owner. **Create it right after the start, because until then anyone who can reach the server can become the owner.**
+The first user is an owner. To create it, you need the setup code. Louver logs this code on each start until the first user exists, so only a person who can read the log can become the owner.
 
-The dashboard does not exist yet, so send a request with `curl` and [`jq`](https://jqlang.org). `APP_URL` is the address of your server. The password has 15 to 128 characters. Type it after `read`, which does not show it.
+1. Set `APP_URL` to the address of your server, and check that the server answers:
 
-```sh
-APP_URL=http://localhost:8080
-read -rs PASSWORD
-jq --null-input --compact-output --arg password "$PASSWORD" \
-  '{_tag: "Request", id: "1", headers: [], tag: "setup.run", payload: {email: "ada@example.com", name: "Ada", $password}}' |
-  curl "$APP_URL/louver/rpc" --header "Content-Type: application/ndjson" --data-binary @-
-```
+   ```sh
+   APP_URL=http://localhost:8080
+   curl --fail "$APP_URL/health" && echo "Louver is ready"
+   ```
+
+2. Find the setup code in the log.
+
+   With Docker:
+
+   ```sh
+   docker logs louver 2>&1 | grep "setup code"
+   ```
+
+   On Cloudflare, in the folder `infra`:
+
+   ```sh
+   vp exec alchemy logs --stage production | grep "setup code"
+   ```
+
+3. Create the user. The dashboard does not exist yet, so send a request with `curl` and [`jq`](https://jqlang.org). Run this line, paste the setup code, and press Enter. The terminal does not show it:
+
+   ```sh
+   read -rs CODE
+   ```
+
+   Do the same with a password of 15 to 128 characters:
+
+   ```sh
+   read -rs PASSWORD
+   ```
+
+   Then send the request:
+
+   ```sh
+   jq --null-input --compact-output --arg code "$CODE" --arg password "$PASSWORD" \
+     '{_tag: "Request", id: "1", headers: [], tag: "setup.run", payload: {email: "ada@example.com", name: "Ada", $code, $password}}' |
+     curl "$APP_URL/louver/rpc" --header "Content-Type: application/ndjson" --data-binary @-
+   ```
+
+If the log no longer has the code, do step 3 with any text as the code. Louver answers `WrongSetupCode` and logs the correct code again, at most once a minute.
 
 ## Connect an assistant
 

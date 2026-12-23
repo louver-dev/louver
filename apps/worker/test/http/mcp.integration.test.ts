@@ -38,8 +38,9 @@ const listProjects = (href: string, token: Redacted.Redacted) =>
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("an assistant sees the projects of the user of its token", () =>
     Effect.gen(function* () {
-      const { href, logs } = yield* startApp();
-      const { rpc } = yield* setUpOwner(href);
+      const app = yield* startApp();
+      const { href, logs } = app;
+      const { rpc } = yield* setUpOwner(app);
       const client = yield* HttpClient.HttpClient;
 
       yield* rpc("projects.create", {
