@@ -13,7 +13,7 @@ import * as Layer from "effect/Layer";
 
 import { currentRoles, requireOwner } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
-import { makeProjectWrites } from "#server/project-writes.ts";
+import { makeProjectWrites } from "#server/project/writes.ts";
 
 export class Projects extends Context.Service<
   Projects,

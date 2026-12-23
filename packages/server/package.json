@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#server/*": "./src/*"
+    "#server/*": "./src/*",
+    "#test/*": "./test/setup/*"
   },
   "exports": {
     "./access": "./src/access.ts",

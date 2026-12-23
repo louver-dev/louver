@@ -11,7 +11,7 @@ import { FlagIdSchema } from "@louver/contracts/id";
 import type { InvalidConfig } from "@louver/contracts/invalid-input";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
-import { ProjectNotFound } from "@louver/contracts/project";
+import type { ProjectNotFound } from "@louver/contracts/project";
 import type {
   FlagRefSchema,
   ProjectFlagSchema,
@@ -36,7 +36,8 @@ import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeFlagConfigs } from "#server/flag-configs.ts";
 import { issuesOf } from "#server/issues.ts";
-import { makeProjectWrites } from "#server/project-writes.ts";
+import { makeListOfProject } from "#server/project/reads.ts";
+import { makeProjectWrites } from "#server/project/writes.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
   new Set(variants.map(({ id }) => id));
@@ -126,8 +127,10 @@ export class Flags extends Context.Service<
       const { changeServed, raiseVersions, writeProject } =
         yield* makeProjectWrites;
 
+      const listOfProject = yield* makeListOfProject;
+
       const configs = yield* makeFlagConfigs;
-      const { flags, projects } = db.tables;
+      const { flags } = db.tables;
 
       const columns = Struct.omit(getColumns(flags), ["salt"]);
 
@@ -144,21 +147,16 @@ export class Flags extends Context.Service<
       });
 
       return Flags.of({
-        list: Effect.fn("Flags.list")(function* (projectId) {
-          yield* requireVisible(projectId);
-
-          const rows = yield* db
-            .select({ flag: columns })
-            .from(projects)
-            .leftJoin(flags, eq(flags.projectId, projects.id))
-            .where(eq(projects.id, projectId))
-            .orderBy(flags.id)
-            .pipe(Effect.orDie);
-
-          return rows.length === 0
-            ? yield* new ProjectNotFound({ projectId })
-            : rows.flatMap(({ flag }) => flag ?? []);
-        }),
+        list: Effect.fn("Flags.list")((projectId) =>
+          listOfProject(
+            projectId,
+            db
+              .select(columns)
+              .from(flags)
+              .where(eq(flags.projectId, projectId))
+              .orderBy(flags.id)
+          )
+        ),
 
         get: Effect.fn("Flags.get")(
           (flag) => Effect.andThen(requireVisible(flag.projectId), find(flag)),

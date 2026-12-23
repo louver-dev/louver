@@ -7,13 +7,13 @@ import { runJson } from "./run.ts";
 const Names = Schema.optional(Schema.Array(Schema.String));
 
 const Config = Schema.Struct({
+  bannedDependencies: Schema.Record(Schema.String, Schema.Unknown),
   boundaries: Schema.Struct({ zones: Schema.Array(Schema.Unknown) }),
   duplicates: Schema.Struct({ enabled: Schema.Boolean }),
   health: Schema.Struct({
     maxCrap: Schema.Finite,
     maxFileLines: Schema.optional(Schema.Int),
   }),
-  rulePacks: Names,
   rules: Schema.Record(Schema.String, Schema.String),
   security: Schema.Struct({
     categories: Schema.Struct({ exclude: Names, include: Names }),
@@ -55,7 +55,7 @@ const withoutPrerequisite = (config: typeof Config.Type) =>
     "complexity-crap": config.health.maxCrap > 0,
     "complexity-file-lines": (config.health.maxFileLines ?? 0) > 0,
     "introduced-clone-group": false,
-    "policy-violation": (config.rulePacks ?? []).length > 0,
+    "policy-violation": Object.keys(config.bannedDependencies).length > 0,
   }).flatMap(([name, isMet]) => (isMet ? [] : [name]));
 
 export const fallowOff = Effect.fnUntraced(function* (

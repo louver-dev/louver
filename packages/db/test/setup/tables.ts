@@ -65,18 +65,21 @@ const describeTable = (table: TableConfig) => ({
   ),
 });
 
+const describeTables = <Entry, SchemaTable extends Entry>(
+  schema: Readonly<Record<string, Entry>>,
+  isTable: (entry: Entry) => entry is SchemaTable,
+  read: (table: SchemaTable) => TableConfig
+) =>
+  Object.values(schema)
+    .filter((entry) => isTable(entry))
+    .map((table) => describeTable(read(table)));
+
 /** Describes the columns, keys, and indexes of all tables in a Postgres schema. */
 export const describePostgresTables = (
   schema: Readonly<Record<string, PgTable | (() => ColumnBuilderBase)>>
-) =>
-  Object.values(schema)
-    .filter((entry) => is(entry, PgTable))
-    .map((table) => describeTable(readPostgresTable(table)));
+) => describeTables(schema, (entry) => is(entry, PgTable), readPostgresTable);
 
 /** Describes the columns, keys, and indexes of all tables in a SQLite schema. */
 export const describeSqliteTables = (
   schema: Readonly<Record<string, SQLiteTable | (() => ColumnBuilderBase)>>
-) =>
-  Object.values(schema)
-    .filter((entry) => is(entry, SQLiteTable))
-    .map((table) => describeTable(readSqliteTable(table)));
+) => describeTables(schema, (entry) => is(entry, SQLiteTable), readSqliteTable);

@@ -7,7 +7,7 @@ import { EnvironmentNotFound } from "@louver/contracts/environment";
 import type { ProjectId } from "@louver/contracts/id";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
-import { ProjectNotFound } from "@louver/contracts/project";
+import type { ProjectNotFound } from "@louver/contracts/project";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import * as Context from "effect/Context";
@@ -16,9 +16,9 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
-import { makeProjectWrites } from "#server/project-writes.ts";
+import { makeListOfProject } from "#server/project/reads.ts";
+import { makeProjectWrites } from "#server/project/writes.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | Forbidden | ProjectNotFound;
 
@@ -58,7 +58,8 @@ export class Environments extends Context.Service<
       const audit = yield* Audit;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
       const { raiseVersions, writeProject } = yield* makeProjectWrites;
-      const { environments, projects } = db.tables;
+      const listOfProject = yield* makeListOfProject;
+      const { environments } = db.tables;
 
       const isEnvironment = ({
         environmentId,
@@ -97,21 +98,16 @@ export class Environments extends Context.Service<
         );
 
       return Environments.of({
-        list: Effect.fn("Environments.list")(function* (projectId) {
-          yield* requireVisible(projectId);
-
-          const rows = yield* db
-            .select({ environment: environments })
-            .from(projects)
-            .leftJoin(environments, eq(environments.projectId, projects.id))
-            .where(eq(projects.id, projectId))
-            .orderBy(environments.id)
-            .pipe(Effect.orDie);
-
-          return rows.length === 0
-            ? yield* new ProjectNotFound({ projectId })
-            : rows.flatMap(({ environment }) => environment ?? []);
-        }),
+        list: Effect.fn("Environments.list")((projectId) =>
+          listOfProject(
+            projectId,
+            db
+              .select()
+              .from(environments)
+              .where(eq(environments.projectId, projectId))
+              .orderBy(environments.id)
+          )
+        ),
 
         create: Effect.fn("Environments.create")(({ key, name, projectId }) =>
           writeProject(projectId, "admin", () =>

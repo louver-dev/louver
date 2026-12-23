@@ -111,7 +111,13 @@
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.
   "duplicates": {
+    "near": true,
     "ignore": ["packages/{auth,db}/src/schema/{postgres,sqlite}/**"],
+  },
+  "effect": { "schemaExportsAsTypes": true },
+  "bannedDependencies": {
+    "@openfeature/*": "Louver has its own SDKs.",
+    "@launchdarkly/*": "Louver has its own SDKs.",
   },
   "ignoreExports": [
     {

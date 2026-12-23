@@ -17,7 +17,7 @@ import * as Schema from "effect/Schema";
 import { Actor } from "#server/actor.ts";
 import { Audit, events } from "#server/audit.ts";
 import { issuesOf } from "#server/issues.ts";
-import { makeProjectWrites } from "#server/project-writes.ts";
+import { makeProjectWrites } from "#server/project/writes.ts";
 import { unconfigured } from "#server/unconfigured.ts";
 
 const historyPageSize = 20;

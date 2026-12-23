@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 
-import { onEachDatabase } from "./setup/databases.ts";
+import { onEachDatabase } from "#test/databases.ts";
 import {
   Services,
   checkout,
@@ -17,8 +17,8 @@ import {
   named,
   outcomeOf,
   serving,
-} from "./setup/shop.ts";
-import { holdTransactionsOpen, recordSteps, step } from "./setup/trace.ts";
+} from "#test/shop.ts";
+import { holdTransactionsOpen, recordSteps, step } from "#test/trace.ts";
 
 const [on, beta, off] = checkout.variants;
 

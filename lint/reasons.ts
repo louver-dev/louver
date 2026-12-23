@@ -16,10 +16,6 @@ const fallow: readonly Reason[] = [
     rules: ["introduced-clone-group"],
   },
   {
-    reason: "There is no rule pack: semguard holds the project rules.",
-    rules: ["policy-violation"],
-  },
-  {
     reason: "max-lines of oxlint limits the length of a file.",
     rules: ["complexity-file-lines"],
   },
@@ -28,7 +24,8 @@ const fallow: readonly Reason[] = [
     rules: ["added-dependency"],
   },
   {
-    reason: "Code without risk needs no test of its own.",
+    reason:
+      "Reads imports only, so it does not see the tests that run in Miniflare, Bun or Docker.",
     rules: ["{coverage-gaps,untested-export,untested-file}"],
   },
   {

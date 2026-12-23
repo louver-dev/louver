@@ -65,6 +65,19 @@ export const afterRebuild = {
   migrations: ["1_first", "2_rebuild"],
 };
 
+const undoes = Effect.fnUntraced(function* (
+  later: Readonly<Record<string, string>>,
+  message: string
+) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* migrateSqlite(sql, first);
+
+  const error = yield* Effect.flip(migrateSqlite(sql, { ...first, ...later }));
+
+  assert.equal(error.message, message);
+  assert.deepEqual(yield* readState, afterFirst);
+});
+
 const cases = {
   "a rebuilt table keeps the rows that point to it": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -75,36 +88,18 @@ const cases = {
     assert.deepEqual(yield* readState, afterRebuild);
   }),
 
-  "a failing migration leaves the database as it was": Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* migrateSqlite(sql, first);
+  "a failing migration leaves the database as it was": undoes(
+    { "2_rebuild": rebuildParents, "3_broken": "DROP TABLE missing" },
+    "Migration 3_broken failed"
+  ),
 
-    const error = yield* migrateSqlite(sql, {
-      ...first,
-      "2_rebuild": rebuildParents,
-      "3_broken": "DROP TABLE missing",
-    }).pipe(Effect.flip);
-
-    assert.equal(error.message, "Migration 3_broken failed");
-    assert.deepEqual(yield* readState, afterFirst);
-  }),
-
-  "a migration that loses a parent is undone": Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* migrateSqlite(sql, first);
-
-    const error = yield* migrateSqlite(sql, {
-      ...first,
+  "a migration that loses a parent is undone": undoes(
+    {
       "2_lossy":
         "PRAGMA foreign_keys=OFF; --> statement-breakpoint\nDELETE FROM louver_parents",
-    }).pipe(Effect.flip);
-
-    assert.equal(
-      error.message,
-      "Migrations left rows without a parent in louver_children"
-    );
-    assert.deepEqual(yield* readState, afterFirst);
-  }),
+    },
+    "Migrations left rows without a parent in louver_children"
+  ),
 
   "a rebuild inside a transaction of the host stops before it loses rows":
     Effect.gen(function* () {

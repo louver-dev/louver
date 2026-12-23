@@ -27,7 +27,7 @@ import * as Struct from "effect/Struct";
 
 import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
-import { makeProjectWrites } from "#server/project-writes.ts";
+import { makeProjectWrites } from "#server/project/writes.ts";
 import { watchEnvironments } from "#server/watch-environments.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
