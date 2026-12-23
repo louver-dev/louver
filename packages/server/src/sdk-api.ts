@@ -79,5 +79,5 @@ export const sdkApiLayer = Layer.merge(
   HttpRouter.add("OPTIONS", "/louver/sdk/*", HttpServerResponse.empty())
 ).pipe(
   Layer.provide([fromEveryOrigin, pastEveryProxy]),
-  Layer.provide([Rulesets.layer, SdkKeys.layer])
+  Layer.provide([Rulesets.layer, Layer.fresh(SdkKeys.layer)])
 );

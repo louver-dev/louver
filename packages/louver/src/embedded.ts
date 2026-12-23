@@ -9,6 +9,10 @@ import { Flags } from "#louver/flags.ts";
 import type { WaitOptions } from "#louver/reader.ts";
 import { makeReader } from "#louver/reader.ts";
 
+const withoutAudit = Layer.fresh(
+  Layer.merge(Environments.layer, Projects.layer)
+);
+
 /** Evaluates flags on the database of the app, without a network. The first start creates the project and the environment. */
 export const layer = (options: EnvironmentKeys & WaitOptions) =>
   Layer.effect(
@@ -22,7 +26,7 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
         rulesets.changes(environmentId).pipe(
           Stream.tapError(() =>
             Effect.logWarning(
-              "The environment is missing. Flags keep the values they have"
+              "The environment is missing. Flags keep the values they have. If you create it again, restart the app"
             )
           ),
           Stream.retry(Schedule.spaced("5 seconds")),
@@ -31,7 +35,7 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
         options
       );
     })
-  ).pipe(Layer.provide([Environments.layer, Projects.layer, Rulesets.layer]));
+  ).pipe(Layer.provide([withoutAudit, Rulesets.layer]));
 
 /**
  * The routes that browsers and other services read flags from. Add them to the `HttpRouter` of the app.
