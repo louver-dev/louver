@@ -39,5 +39,5 @@ export const evaluateClientSide: (
       : [];
   });
 
-  return { flags: Object.fromEntries(served), version: ruleset.version };
+  return { flags: Object.fromEntries(served) };
 };

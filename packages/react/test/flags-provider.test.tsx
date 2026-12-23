@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { startServer } from "@louver/client/test-server";
-import { Flag, FlagsProvider, useFlag } from "@louver/react";
+import { Flag, FlagsProvider, TestFlagsProvider, useFlag } from "@louver/react";
 import { StrictMode, Suspense, use } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
@@ -17,10 +17,7 @@ const LateColor = ({ until }: { readonly until: Promise<undefined> }) => {
   return <Color />;
 };
 
-const serving = (version: number, value: string) => ({
-  flags: { color: value },
-  version,
-});
+const serving = (value: string) => ({ flags: { color: value } });
 
 const start = async () => {
   const server = await startServer();
@@ -53,9 +50,9 @@ describe(FlagsProvider, () => {
 
     const { ended, send } = await server.stream(0);
 
-    send(serving(1, "red"));
+    send(serving("red"));
     await showsColor("red");
-    send(serving(2, "blue"));
+    send(serving("blue"));
     await showsColor("blue");
     root.unmount();
 
@@ -78,8 +75,8 @@ describe(FlagsProvider, () => {
     const mountedAndRemoved = await server.stream(0);
     const mountedAgain = await server.stream(1);
 
-    mountedAndRemoved.send(serving(1, "red"));
-    mountedAgain.send(serving(1, "red"));
+    mountedAndRemoved.send(serving("red"));
+    mountedAgain.send(serving("red"));
 
     await expect(showsColor("red")).resolves.toBeUndefined();
   });
@@ -92,16 +89,16 @@ describe(FlagsProvider, () => {
 
     const ofAda = await server.stream(0);
 
-    ofAda.send(serving(1, "red"));
+    ofAda.send(serving("red"));
     await showsColor("red");
     root.render(<App context={{ user: { key: "ada" } }} />);
-    ofAda.send(serving(2, "blue"));
+    ofAda.send(serving("blue"));
     await showsColor("blue");
     root.render(<App context={{ user: { key: "bob" } }} />);
 
     const ofBob = await server.stream(1);
 
-    ofBob.send(serving(2, "green"));
+    ofBob.send(serving("green"));
     await showsColor("green");
     root.unmount();
 
@@ -117,7 +114,7 @@ describe(FlagsProvider, () => {
     const onRecoverableError = vi.fn<() => void>();
 
     const pageWith = (late: ReactNode) => (
-      <FlagsProvider initial={serving(1, "red")} sdkKey="key" url={server.url}>
+      <FlagsProvider initial={serving("red")} sdkKey="key" url={server.url}>
         <Color />
         <Suspense>{late}</Suspense>
       </FlagsProvider>
@@ -135,7 +132,7 @@ describe(FlagsProvider, () => {
 
     const { send } = await server.stream(0);
 
-    send(serving(2, "blue"));
+    send(serving("blue"));
     await showsColor("blue");
 
     const whileLoading = page.textContent;
@@ -148,5 +145,29 @@ describe(FlagsProvider, () => {
 
     expect(whileLoading).toBe("bluered");
     expect(onRecoverableError).not.toHaveBeenCalled();
+  });
+});
+
+describe(TestFlagsProvider, () => {
+  it("shows new values, as a story with controls needs", async () => {
+    const { page, showsColor } = await start();
+    const root = createRoot(page);
+
+    onTestFinished(() => {
+      root.unmount();
+    });
+    root.render(
+      <TestFlagsProvider values={[[color, "red"]]}>
+        <Color />
+      </TestFlagsProvider>
+    );
+    await showsColor("red");
+    root.render(
+      <TestFlagsProvider values={[[color, "blue"]]}>
+        <Color />
+      </TestFlagsProvider>
+    );
+
+    await expect(showsColor("blue")).resolves.toBeUndefined();
   });
 });

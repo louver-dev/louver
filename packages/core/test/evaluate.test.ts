@@ -372,11 +372,10 @@ describe(evaluateClientSide, () => {
     ]);
 
     const result = evaluateClientSide(
-      { flags, segments: {}, version: 7 },
+      { flags, segments: {}, version: 1 },
       { user }
     );
 
-    expect(result.version).toBe(7);
     expect(Object.entries(result.flags)).toStrictEqual([
       ["shown", "value of rest"],
       ["__proto__", "value of first"],

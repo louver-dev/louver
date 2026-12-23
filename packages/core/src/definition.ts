@@ -8,6 +8,14 @@ export interface FlagDefinition<Value> {
   readonly parse: (value: Json) => Value | undefined;
 }
 
+/** The entries that tests give. The flag alone sets the type of its value. */
+export type FixedValues<Values extends readonly unknown[]> = {
+  readonly [Index in keyof Values]: readonly [
+    FlagDefinition<Values[Index]>,
+    NoInfer<Values[Index]>,
+  ];
+};
+
 /** What tests give instead of a connection. A flag is found by its definition, so its value keeps the type. The last entry of a flag wins. */
 export const fixedValue = <Value>(
   values: readonly (readonly [FlagDefinition<unknown>, unknown])[],

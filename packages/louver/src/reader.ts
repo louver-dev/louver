@@ -11,10 +11,13 @@ export interface WaitOptions {
   readonly waitAtMost?: Duration.Input | undefined;
 }
 
-const nothingYet: Ruleset = { flags: {}, segments: {}, version: 0 };
+const loadedFrom = (ruleset: Ruleset) => ({
+  flagsWithWarning: new Set<string>(),
+  ruleset,
+});
 
 const read = Effect.fnUntraced(function* <Value>(
-  ruleset: Ruleset,
+  { flagsWithWarning, ruleset }: ReturnType<typeof loadedFrom>,
   flag: FlagDefinition<Value>
 ) {
   const evaluation = evaluate(ruleset, flag.key, yield* FlagContext);
@@ -33,9 +36,14 @@ const read = Effect.fnUntraced(function* <Value>(
     return value;
   }
 
-  yield* Effect.logWarning(
-    "The value of this flag does not fit its definition"
-  ).pipe(Effect.annotateLogs({ flag: flag.key, variant: evaluation.variant }));
+  if (!flagsWithWarning.has(flag.key)) {
+    flagsWithWarning.add(flag.key);
+    yield* Effect.logWarning(
+      "The value of this flag does not fit its definition"
+    ).pipe(
+      Effect.annotateLogs({ flag: flag.key, variant: evaluation.variant })
+    );
+  }
 
   return flag.default;
 });
@@ -45,12 +53,15 @@ export const makeReader = Effect.fnUntraced(function* <R>(
   rulesets: Stream.Stream<Ruleset, never, R>,
   { waitAtMost = "5 seconds" }: WaitOptions = {}
 ) {
-  const latest = yield* SubscriptionRef.make(nothingYet);
+  const latest = yield* SubscriptionRef.make(
+    loadedFrom({ flags: {}, segments: {}, version: 0 })
+  );
+
   const isLoaded = yield* Deferred.make();
 
   yield* rulesets.pipe(
     Stream.runForEach((ruleset) =>
-      SubscriptionRef.set(latest, ruleset).pipe(
+      SubscriptionRef.set(latest, loadedFrom(ruleset)).pipe(
         Effect.andThen(Deferred.succeed(isLoaded, undefined))
       )
     ),
@@ -71,17 +82,17 @@ export const makeReader = Effect.fnUntraced(function* <R>(
   return {
     changes: <Value>(flag: FlagDefinition<Value>) =>
       SubscriptionRef.changes(latest).pipe(
-        Stream.mapEffect((ruleset) => read(ruleset, flag)),
+        Stream.mapEffect((loaded) => read(loaded, flag)),
         Stream.changesWith((left, right) => Equal.equals(left, right))
       ),
     forClient: Effect.gen(function* () {
-      const ruleset = yield* SubscriptionRef.get(latest);
+      const { ruleset } = yield* SubscriptionRef.get(latest);
 
       return evaluateClientSide(ruleset, yield* FlagContext);
     }),
     get: <Value>(flag: FlagDefinition<Value>) =>
-      Effect.flatMap(SubscriptionRef.get(latest), (ruleset) =>
-        read(ruleset, flag)
+      Effect.flatMap(SubscriptionRef.get(latest), (loaded) =>
+        read(loaded, flag)
       ),
   };
 });

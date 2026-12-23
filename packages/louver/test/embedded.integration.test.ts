@@ -1,7 +1,15 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { PostgresServer } from "@louver/db/postgres-test-server";
-import { Effect, Layer, Schema, SchemaGetter } from "effect";
+import {
+  Effect,
+  Layer,
+  Logger,
+  Ref,
+  Schema,
+  SchemaGetter,
+  Stream,
+} from "effect";
 import { TestClock } from "effect/testing";
 import { Flag, FlagContext, Flags } from "louver";
 import * as Embedded from "louver/embedded";
@@ -67,6 +75,61 @@ it.live("an app has the default for a value that its schema cannot read", () =>
   }).pipe(Effect.provide(App))
 );
 
+it.live("an app hears once about a value that does not fit", () => {
+  const lines: string[] = [];
+
+  const Lines = Logger.layer([
+    Logger.map(Logger.formatJson, (line) => {
+      lines.push(line);
+    }),
+  ]);
+
+  return Effect.gen(function* () {
+    const flags = yield* Flags;
+    const wrong = Flag.boolean("color", { default: true });
+
+    yield* createColor({ clientSide: false });
+    yield* awaitValue(flags.changes(color), "red");
+    yield* flags.get(wrong);
+    yield* flags.get(wrong);
+
+    const warnings = lines.filter((line) => line.includes("does not fit"));
+
+    assert.strictEqual(warnings.length, 1);
+  }).pipe(Effect.provide(Layer.merge(App, Lines)));
+});
+
+it.live("a stream skips a change that leaves the value as it was", () =>
+  Effect.gen(function* () {
+    const flags = yield* Flags;
+    const { createBooleanFlag } = yield* Management;
+    const seen = yield* Ref.make<readonly string[]>([]);
+    const ref = yield* createColor({ clientSide: false });
+
+    yield* awaitValue(flags.changes(color), "red");
+
+    yield* flags.changes(color).pipe(
+      Stream.tap((value) => Ref.update(seen, (values) => [...values, value])),
+      Stream.runDrain,
+      Effect.forkScoped
+    );
+
+    const other = Flag.boolean("other", { default: true });
+
+    yield* createBooleanFlag({ key: other.key, projectId: ref.projectId });
+    yield* awaitValue(flags.changes(other), false);
+    yield* turnOn(ref);
+    yield* awaitValue(
+      Stream.fromEffectRepeat(Ref.get(seen)).pipe(
+        Stream.map((values) => values.at(-1))
+      ),
+      "blue"
+    );
+
+    assert.deepStrictEqual(yield* Ref.get(seen), ["red", "blue"]);
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
 it.effect("an app follows its environment again after a gap in a restore", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;
@@ -102,13 +165,18 @@ it.live("a page only gets the values made for clients", () =>
 
     yield* management.flags.delete({ flagId, projectId });
     yield* awaitValue(flags.changes(color), "grey");
-    yield* createColor({ clientSide: true });
-    yield* awaitValue(flags.changes(color), "red");
+    yield* turnOn(yield* createColor({ clientSide: true }));
+    yield* awaitValue(flags.changes(color), "blue");
 
     const shown = yield* flags.forClient;
 
+    const ofAda = yield* flags.forClient.pipe(
+      Effect.provideService(FlagContext, { user: { key: "ada" } })
+    );
+
     assert.deepStrictEqual(hidden.flags, {});
-    assert.deepStrictEqual(shown.flags, { color: "red" });
+    assert.deepStrictEqual(shown.flags, { color: "blue" });
+    assert.deepStrictEqual(ofAda.flags, { color: "red" });
   }).pipe(Effect.provide(App))
 );
 

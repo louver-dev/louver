@@ -25,6 +25,13 @@ export const startServer = async () => {
       return;
     }
 
+    if (request.url !== "/louver/sdk/flags") {
+      response.writeHead(404);
+      response.end();
+
+      return;
+    }
+
     contexts.push(await text(request));
     response.writeHead(status);
 

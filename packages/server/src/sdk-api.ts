@@ -41,9 +41,7 @@ const handlers = HttpApiBuilder.group(
             Stream.map((ruleset) =>
               evaluateClientSide(ruleset, payload.context)
             ),
-            Stream.changesWith((left, right) =>
-              Equal.equals(left.flags, right.flags)
-            )
+            Stream.changesWith((left, right) => Equal.equals(left, right))
           )
         ),
       rulesets: () =>

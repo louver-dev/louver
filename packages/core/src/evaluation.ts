@@ -21,6 +21,5 @@ export type Evaluation =
 
 /** What a client gets to see: values, never rules. */
 export interface ServedFlags {
-  readonly version: number;
   readonly flags: Readonly<Record<string, Json>>;
 }

@@ -29,7 +29,7 @@ describe(useFlag, () => {
   it("renders on a server with the values that the server evaluated", () => {
     const html = renderToStaticMarkup(
       <FlagsProvider
-        initial={{ flags: { checkout: true }, version: 1 }}
+        initial={{ flags: { checkout: true } }}
         sdkKey="key"
         url="https://louver.example"
       >

@@ -82,7 +82,7 @@ This example uses SQLite on Node, so it needs `louver`, `effect`, `@effect/platf
    NodeRuntime.runMain(Layer.launch(Server));
    ```
 
-`Embedded.routes` is optional. Browsers and other services load their flags from these routes.
+`Embedded.routes` is optional. Browsers and other services load their flags from these routes. Every browser tab keeps a connection open, so put a proxy with HTTP/2 in front. Over HTTP/1.1, a browser stops at six tabs.
 
 `flags.changes(flag)` is a stream of the current value and each different one after it.
 

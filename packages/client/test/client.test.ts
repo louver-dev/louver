@@ -32,10 +32,7 @@ const banner = Flag.make<string | null>("banner", {
   },
 });
 
-const serving = (version: number, value: string) => ({
-  flags: { color: value },
-  version,
-});
+const serving = (value: string) => ({ flags: { color: value } });
 
 const start = async (
   options: Partial<Parameters<typeof createClient>[0]> = {},
@@ -53,7 +50,7 @@ const start = async (
   const client = createClient({
     onError,
     sdkKey: "key",
-    url: server.url,
+    url: `${server.url}/`,
     ...options,
   });
 
@@ -82,10 +79,10 @@ describe(createClient, () => {
     const stream = await server.stream(0);
 
     client.subscribe(color, listener);
-    stream.send(serving(1, "red"));
+    stream.send(serving("red"));
     await client.ready;
-    stream.send(serving(2, "red"));
-    stream.send(serving(3, "blue"));
+    stream.send(serving("red"));
+    stream.send(serving("blue"));
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("blue");
     });
@@ -94,10 +91,42 @@ describe(createClient, () => {
     expect(listener.mock.calls).toStrictEqual([["red"], ["blue"]]);
   });
 
+  it("tells a listener nothing after it stopped, even about flags that just arrived", async () => {
+    const { client, server } = await start();
+    const { send } = await server.stream(0);
+    const stopped = vi.fn<(value: string) => void>();
+
+    client.subscribe(color, () => {
+      stop();
+    });
+
+    const stop = client.subscribe(color, stopped);
+
+    send(serving("red"));
+    await client.ready;
+    send(serving("blue"));
+    await vi.waitFor(() => {
+      expect(client.get(color)).toBe("blue");
+    });
+
+    expect(stopped).not.toHaveBeenCalled();
+  });
+
+  it("has the default for a value of another type", async () => {
+    const { client, server } = await start();
+    const { send } = await server.stream(0);
+
+    send({ flags: { color: 1, limit: "1" } });
+    await client.ready;
+
+    expect(client.get(color)).toBe("grey");
+    expect(client.get(Flag.number("limit", { default: 5 }))).toBe(5);
+  });
+
   it("reads an event that the network cuts, even inside a letter", async () => {
     const { client, server } = await start();
     const { write } = await server.stream(0);
-    const event = `data: ${JSON.stringify(serving(1, "grün"))}\n\n`;
+    const event = `data: ${JSON.stringify(serving("grün"))}\n\n`;
     const bytes = new TextEncoder().encode(event);
     const middleOfLetter = event.indexOf("ü") + 1;
 
@@ -128,7 +157,7 @@ describe(createClient, () => {
       },
     });
 
-    send({ flags: { columns: "many" }, version: 1 });
+    send({ flags: { columns: "many" } });
     await client.ready;
 
     expect(client.get(strict)).toBe(1);
@@ -151,7 +180,7 @@ describe(createClient, () => {
       },
     });
 
-    send({ flags: { columns: 2 }, version: 1 });
+    send({ flags: { columns: 2 } });
     await client.ready;
 
     expect(client.get(slow)).toBe(1);
@@ -161,7 +190,7 @@ describe(createClient, () => {
     const { client, server } = await start();
     const { send } = await server.stream(0);
 
-    send({ flags: { banner: null }, version: 1 });
+    send({ flags: { banner: null } });
     await client.ready;
 
     expect(client.get(banner)).toBeNull();
@@ -180,7 +209,7 @@ describe(createClient, () => {
       },
     });
 
-    send({ flags: { home: "/start" }, version: 1 });
+    send({ flags: { home: "/start" } });
     await client.ready;
 
     expect(client.get(home)).toBe("https://louver.example/");
@@ -188,12 +217,12 @@ describe(createClient, () => {
 
   it("has the same reference in each read of an object", async () => {
     const { client, server } = await start({
-      initial: { flags: { layout: { columns: 3 } }, version: 1 },
+      initial: { flags: { layout: { columns: 3 } } },
     });
 
     const { send } = await server.stream(0);
 
-    send({ flags: { layout: { columns: 2 } }, version: 2 });
+    send({ flags: { layout: { columns: 2 } } });
     await client.ready;
 
     expect(client.get(layout)).toStrictEqual({ columns: 2 });
@@ -204,7 +233,7 @@ describe(createClient, () => {
     const { client, server } = await start();
     const { write } = await server.stream(0);
 
-    write(`data: ${JSON.stringify(serving(1, "red"))}\r`);
+    write(`data: ${JSON.stringify(serving("red"))}\r`);
     await pause(20);
     write("\n\r\n");
     await client.ready;
@@ -219,9 +248,9 @@ describe(createClient, () => {
     const flags = { layout: { columns: 2 } };
 
     client.subscribe(layout, listener);
-    send({ flags, version: 1 });
-    send({ flags, version: 2 });
-    send({ flags: { ...flags, color: "red" }, version: 3 });
+    send({ flags });
+    send({ flags });
+    send({ flags: { ...flags, color: "red" } });
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("red");
     });
@@ -233,7 +262,7 @@ describe(createClient, () => {
     const { client, server } = await start();
     const first = await server.stream(0);
 
-    first.send(serving(1, "red"));
+    first.send(serving("red"));
     await client.ready;
     server.answerWith(503);
     first.cut();
@@ -246,7 +275,7 @@ describe(createClient, () => {
 
     const second = await server.stream(1);
 
-    second.send(serving(2, "blue"));
+    second.send(serving("blue"));
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("blue");
     });
@@ -255,11 +284,31 @@ describe(createClient, () => {
     expect(attemptsInAMinute).toBeLessThan(12);
   });
 
+  it("starts with short pauses again after it got flags", async () => {
+    const { client, server } = await start({}, 503);
+
+    await passSeconds(20);
+    server.answerWith(200);
+    await passSeconds(31);
+
+    const { cut, send } = await server.stream(0);
+
+    send(serving("red"));
+    await client.ready;
+    await vi.waitFor(() => {
+      expect(client.get(color)).toBe("red");
+    });
+    cut();
+    await passSeconds(3);
+
+    await expect(server.stream(1)).resolves.toBeDefined();
+  });
+
   it("reports a connection that Louver closes, and connects again", async () => {
     const { client, firstError, server } = await start();
     const { end, send } = await server.stream(0);
 
-    send(serving(1, "red"));
+    send(serving("red"));
     await client.ready;
     end();
 
@@ -289,7 +338,7 @@ describe(createClient, () => {
     const { client, firstError, server } = await start();
     const { send, write } = await server.stream(0);
 
-    send(serving(1, "red"));
+    send(serving("red"));
     await client.ready;
     await vi.advanceTimersByTimeAsync(44_000);
     write(": keepalive\n\n");
@@ -352,12 +401,12 @@ describe(createClient, () => {
     const ofAda = await server.stream(0);
 
     client.subscribe(color, listener);
-    ofAda.send(serving(1, "of ada"));
+    ofAda.send(serving("of ada"));
 
     const switched = client.identify({ user: { key: "bob" } });
     const ofBob = await server.stream(1);
 
-    ofBob.send(serving(1, "of bob"));
+    ofBob.send(serving("of bob"));
     await switched;
 
     expect(server.contexts).toStrictEqual([
@@ -368,21 +417,21 @@ describe(createClient, () => {
   });
 
   it("shows a new user older flags rather than those of the previous one", async () => {
-    const { client, server } = await start({ initial: serving(5, "of ada") });
+    const { client, server } = await start({ initial: serving("of ada") });
 
     await server.stream(0);
 
     const switched = client.identify({ user: { key: "bob" } });
     const { send } = await server.stream(1);
 
-    send(serving(4, "of bob"));
+    send(serving("of bob"));
     await switched;
 
     expect(client.get(color)).toBe("of bob");
   });
 
   it("falls back to the defaults for a new user that Louver refuses", async () => {
-    const { client, server } = await start({ initial: serving(5, "of ada") });
+    const { client, server } = await start({ initial: serving("of ada") });
 
     await server.stream(0);
     server.answerWith(400);
@@ -392,7 +441,7 @@ describe(createClient, () => {
   });
 
   it("falls back to the defaults for a new user without an answer for 5 seconds", async () => {
-    const { client, server } = await start({ initial: serving(5, "of ada") });
+    const { client, server } = await start({ initial: serving("of ada") });
 
     await server.stream(0);
 
@@ -407,7 +456,7 @@ describe(createClient, () => {
   });
 
   it("shows nobody else's flags after 5 seconds, even if the user changes twice", async () => {
-    const { client } = await start({ initial: serving(5, "of ada") });
+    const { client } = await start({ initial: serving("of ada") });
     const switched = client.identify({ user: { key: "bob" } });
 
     await vi.advanceTimersByTimeAsync(4000);
@@ -423,7 +472,7 @@ describe(createClient, () => {
 
     const { client } = await start({
       context: ada,
-      initial: serving(5, "of ada"),
+      initial: serving("of ada"),
     });
 
     const switched = client.identify({ user: { key: "bob" } });
@@ -443,7 +492,7 @@ describe(createClient, () => {
 
     const { send } = await server.stream(1);
 
-    send(serving(1, "of bob"));
+    send(serving("of bob"));
     await client.ready;
 
     expect(client.get(color)).toBe("of bob");
@@ -483,15 +532,15 @@ describe(createClient, () => {
   });
 
   it("follows Louver from the values of the page to older ones, as after a restored backup", async () => {
-    const { client, server } = await start({ initial: serving(5, "red") });
+    const { client, server } = await start({ initial: serving("red") });
     const listener = vi.fn<(value: string) => void>();
     const { send } = await server.stream(0);
     const atOnce = client.get(color);
 
     client.subscribe(color, listener);
-    send(serving(4, "blue"));
+    send(serving("blue"));
     await client.ready;
-    send(serving(3, "green"));
+    send(serving("green"));
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("green");
     });
@@ -514,7 +563,7 @@ describe(createClient, () => {
 describe(createStore, () => {
   it("has one reference for the value that came with the page, so nothing renders twice", () => {
     const { get, getInitial } = createStore({
-      initial: { flags: { layout: { columns: 3 } }, version: 1 },
+      initial: { flags: { layout: { columns: 3 } } },
       sdkKey: "key",
       url: "https://louver.example",
     }).observe({

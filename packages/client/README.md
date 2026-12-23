@@ -28,6 +28,10 @@ const stop = client.subscribe(newCheckout, (isOn) => {
 - `client.identify(context)` switches to another user, for example after a login.
 - `stop()` ends the subscription. `client.close()` ends the connection.
 
+If you declare the type of your context yourself, use `type`. TypeScript rejects an `interface` here.
+
+Each client keeps one connection open. Over HTTP/1.1, a browser opens at most six per address, for all tabs together. So serve the routes over HTTP/2, which every common proxy and host does, or from an address of their own. Otherwise the seventh tab waits, and your app with it.
+
 Lost connections and a refused key are warnings in the console. Pass `onError` to handle them yourself.
 
 ## Flags with other values

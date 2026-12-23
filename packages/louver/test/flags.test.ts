@@ -53,3 +53,41 @@ it.effect(
     }).pipe(Effect.provide(Flags.layerTest([[limit, 5]])));
   }
 );
+
+it.effect("a test sees the values that a page would get", () =>
+  Effect.gen(function* () {
+    const { forClient } = yield* Flags;
+
+    assert.deepStrictEqual(yield* forClient, { flags: { checkout: true } });
+  }).pipe(
+    Effect.provide(
+      Flags.layerTest([
+        [checkout, true],
+        [Flag.make("views", { default: 0n, schema: Schema.BigInt }), 1n],
+      ])
+    )
+  )
+);
+
+it.live("the changes of a fixed value stay open, as in the app", () =>
+  Effect.gen(function* () {
+    const { changes } = yield* Flags;
+
+    const ended = yield* Stream.runDrain(changes(checkout)).pipe(
+      Effect.timeoutOption("20 millis")
+    );
+
+    assert.isTrue(Option.isNone(ended));
+  }).pipe(Effect.provide(Flags.layerTest([[checkout, true]])))
+);
+
+it.effect("a fixed value has the type of its flag", () =>
+  Effect.sync(() => {
+    const text = "yes";
+
+    // @ts-expect-error -- The flag is on or off.
+    const layer = Flags.layerTest([[checkout, text]]);
+
+    assert.isDefined(layer);
+  })
+);
