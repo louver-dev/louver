@@ -17,7 +17,7 @@ import {
 } from "./sqlite-migrations.ts";
 import { startsTogetherAndAgain } from "./starts.ts";
 
-type Storage = NonNullable<SqliteClient.SqliteClientConfig["storage"]>;
+export type Storage = NonNullable<SqliteClient.SqliteClientConfig["storage"]>;
 
 const failedStartNextToGoodOne = Effect.gen(function* () {
   const sql = yield* SqlClient;

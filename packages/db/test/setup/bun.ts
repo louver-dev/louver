@@ -1,9 +1,10 @@
 import * as SqliteClient from "@effect/sql-sqlite-bun/SqliteClient";
-import { layerFromFile } from "@louver/db/bun";
-import { Cause, Console, Effect, Exit, Record, Schema } from "effect";
+import { layer, layerFromFile } from "@louver/db/bun";
+import { Cause, Console, Effect, Exit, Layer, Record, Schema } from "effect";
 
 import { scenarios } from "./scenarios.ts";
 import { sqliteMigrations } from "./sqlite-migrations.ts";
+import { startsTogetherAndAgain } from "./starts.ts";
 
 const filename = process.argv.at(-1) ?? "";
 
@@ -12,7 +13,13 @@ const encodeFailures = Schema.encodeEffect(
 );
 
 const tests: Readonly<Record<string, Effect.Effect<void, unknown>>> = {
-  ...Record.map(scenarios, Effect.provide(layerFromFile(filename))),
+  ...Record.map(
+    scenarios,
+    Effect.provide(layer.pipe(Layer.provide(SqliteClient.layer({ filename }))))
+  ),
+  "starts together and again on its data": startsTogetherAndAgain(
+    layerFromFile(filename)
+  ),
   ...Record.map(
     sqliteMigrations,
     Effect.provide(SqliteClient.layer({ filename: ":memory:" }))

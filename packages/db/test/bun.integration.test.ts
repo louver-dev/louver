@@ -12,10 +12,10 @@ const decodeOutcomes = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.String))
 );
 
-const allPassed = Record.map(
-  { ...scenarios, ...sqliteMigrations },
-  () => "passed"
-);
+const allPassed = {
+  ...Record.map({ ...scenarios, ...sqliteMigrations }, () => "passed"),
+  "starts together and again on its data": "passed",
+};
 
 withLayer(NodeServices.layer, { excludeTestServices: true })("Bun", (it) => {
   it.effect("two processes pass every test at once on the same file", () =>
