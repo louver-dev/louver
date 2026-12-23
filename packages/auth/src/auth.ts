@@ -1,7 +1,9 @@
 import { passwordLength } from "@louver/contracts/credentials";
 import { Unauthorized } from "@louver/contracts/unauthorized";
-import { UserSchema } from "@louver/contracts/user";
+import { UserIdSchema, UserSchema } from "@louver/contracts/user";
+import { Database } from "@louver/db/database";
 import { betterAuth } from "better-auth/minimal";
+import { eq } from "drizzle-orm";
 import type { Redacted as RedactedType } from "effect";
 import {
   ByteSize,
@@ -58,9 +60,17 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
 }: AuthConfig) {
   yield* Effect.orDie(checkSecret(secret));
 
+  const db = yield* Database;
+  const { accessTokens } = yield* AuthTables;
   const { hash } = yield* PasswordLinks;
   const run = yield* FiberSet.makeRuntime();
   const runPromise = yield* FiberSet.makeRuntimePromise();
+
+  const deleteAccessTokens = (userId: string) =>
+    db
+      .delete(accessTokens)
+      .where(eq(accessTokens.userId, UserIdSchema.make(userId)))
+      .pipe(Effect.asVoid);
 
   const auth = betterAuth({
     basePath,
@@ -75,6 +85,7 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
       enabled: true,
       maxPasswordLength: passwordLength.maximum,
       minPasswordLength: passwordLength.minimum,
+      onPasswordReset: ({ user }) => runPromise(deleteAccessTokens(user.id)),
       revokeSessionsOnPasswordReset: true,
     },
     logger: {

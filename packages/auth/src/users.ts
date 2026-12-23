@@ -58,7 +58,7 @@ export class Users extends Context.Service<
       { readonly link: typeof PasswordLinkSchema.Type; readonly user: User },
       EmailTaken | Forbidden
     >;
-    /** Creates a link to set a new password. The old password works until the user opens the link and sets a new one. */
+    /** Creates a link to set a new password. The old password works until the user opens the link and sets a new one. Then all sessions of the user end, and Louver deletes their access tokens. */
     readonly createPasswordLink: (
       userId: UserId
     ) => Effect.Effect<

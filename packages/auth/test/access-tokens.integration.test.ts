@@ -129,6 +129,30 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("a new password from a link deletes the tokens of the user", () =>
+    Effect.gen(function* () {
+      const { rpc: askOwner } = yield* Owner;
+      const { rpc, setPassword, user } = yield* join();
+      const other = yield* join();
+      const { secret } = yield* rpc("accessTokens.create", { name });
+      const kept = yield* other.rpc("accessTokens.create", { name });
+
+      const link = yield* askOwner("users.createPasswordLink", {
+        userId: user.id,
+      });
+
+      assert.deepStrictEqual(yield* authenticateWith(secret), user);
+
+      yield* setPassword(link);
+
+      assert.strictEqual(
+        yield* outcomeOf(authenticateWith(secret)),
+        "Unauthorized"
+      );
+      assert.deepStrictEqual(yield* authenticateWith(kept.secret), other.user);
+    })
+  );
+
   it.effect("only a bearer header with the whole secret is accepted", () =>
     Effect.gen(function* () {
       const tokens = yield* AccessTokens;
