@@ -1,6 +1,7 @@
 import { setTimeout as pause } from "node:timers/promises";
 
 import { Flag, createClient } from "@louver/client";
+import { createStore } from "@louver/client/store";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { startServer } from "./setup/server.ts";
@@ -97,6 +98,28 @@ describe(createClient, () => {
     await client.ready;
 
     expect(client.get(color)).toBe("grün");
+  });
+
+  it("has the default for a value with issues, even if the schema returns it", async () => {
+    const { client, server } = await start();
+    const { send } = await server.stream(0);
+
+    const strict = Flag.make<number>("columns", {
+      default: 1,
+      schema: {
+        "~standard": {
+          validate: (value) => ({
+            issues: [{ message: "not a number" }],
+            value,
+          }),
+        },
+      },
+    });
+
+    send({ flags: { columns: "many" }, version: 1 });
+    await client.ready;
+
+    expect(client.get(strict)).toBe(1);
   });
 
   it("keeps the reference of an object that did not change", async () => {
@@ -206,6 +229,44 @@ describe(createClient, () => {
     expect(listener.mock.calls).toStrictEqual([["of bob"]]);
   });
 
+  it("shows a new user older flags rather than those of the previous one", async () => {
+    const { client, server } = await start({ initial: serving(5, "of ada") });
+
+    await server.stream(0);
+
+    const switched = client.identify({ user: { key: "bob" } });
+    const { send } = await server.stream(1);
+
+    send(serving(4, "of bob"));
+    await switched;
+
+    expect(client.get(color)).toBe("of bob");
+  });
+
+  it("falls back to the defaults for a new user that Louver refuses", async () => {
+    const { client, server } = await start({ initial: serving(5, "of ada") });
+
+    await server.stream(0);
+    server.answerWith(400);
+    await client.identify({ user: { key: "bob" } });
+
+    expect(client.get(color)).toBe("grey");
+  });
+
+  it("is ready once the user that replaced the first one has flags", async () => {
+    const { client, server } = await start();
+
+    await server.stream(0);
+    void client.identify({ user: { key: "bob" } });
+
+    const { send } = await server.stream(1);
+
+    send(serving(1, "of bob"));
+    await client.ready;
+
+    expect(client.get(color)).toBe("of bob");
+  });
+
   it("ignores what is older than the values that came with the page", async () => {
     const { client, server } = await start({ initial: serving(5, "red") });
     const listener = vi.fn<(value: string) => void>();
@@ -231,5 +292,18 @@ describe(createClient, () => {
     await passSeconds(5);
 
     expect(server.contexts).toHaveLength(1);
+  });
+});
+
+describe(createStore, () => {
+  it("has one reference for the value that came with the page, so nothing renders twice", () => {
+    const { get, getInitial } = createStore({
+      initial: { flags: { layout: { columns: 3 } }, version: 1 },
+      sdkKey: "key",
+      url: "https://louver.example",
+    }).observe(layout);
+
+    expect(get()).toStrictEqual({ columns: 3 });
+    expect(get()).toBe(getInitial());
   });
 });

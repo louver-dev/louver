@@ -123,13 +123,13 @@ export const followFlags = (session: Session) => {
       return;
     }
 
-    session.onError(error);
-
     if (error instanceof RefusedError) {
       session.onRefused();
     } else {
       scheduleRetry();
     }
+
+    session.onError(error);
   };
 
   const connect = async () => {

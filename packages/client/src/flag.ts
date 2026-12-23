@@ -18,7 +18,9 @@ export const Flag = {
       parse: (value) => {
         const result = options.schema["~standard"].validate(value);
 
-        return "value" in result ? result.value : undefined;
+        return "then" in result || result.issues !== undefined
+          ? undefined
+          : result.value;
       },
       key,
     }) satisfies FlagDefinition<Value>,

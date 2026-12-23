@@ -25,7 +25,7 @@ export interface FlagObserver<Value> {
 }
 
 export interface Store {
-  /** Replaces the connection. The promise ends with the first flags, and at the latest after 5 seconds. */
+  /** Loads the flags of a context and follows them. The promise ends with the first flags, and at the latest after 5 seconds. Without an answer for a new context, flags then have their defaults. */
   readonly connect: (context: EvaluationContext) => Promise<void>;
   readonly disconnect: () => void;
   readonly observe: <Value>(flag: FlagDefinition<Value>) => FlagObserver<Value>;
@@ -44,61 +44,99 @@ const makeValues = (initial: ServedFlags | undefined) => {
       : value;
   };
 
+  const replace = (served: ServedFlags) => {
+    ({ version } = served);
+    values = new Map(
+      Object.entries(served.flags).map(([key, value]) => [
+        key,
+        keepReference(key, value),
+      ])
+    );
+
+    for (const listener of listeners) {
+      queueMicrotask(() => {
+        if (listeners.has(listener)) {
+          listener();
+        }
+      });
+    }
+  };
+
   return {
     listeners,
-    accept: (served: ServedFlags) => {
-      if (served.version < version) {
-        return;
-      }
-
-      ({ version } = served);
-      values = new Map(
-        Object.entries(served.flags).map(([key, value]) => [
-          key,
-          keepReference(key, value),
-        ])
-      );
-
-      for (const listener of listeners) {
-        queueMicrotask(() => {
-          if (listeners.has(listener)) {
-            listener();
-          }
-        });
+    replace,
+    read: (key: string) => values.get(key),
+    replaceWithNewer: (served: ServedFlags) => {
+      if (served.version >= version) {
+        replace(served);
       }
     },
-    read: (key: string) => values.get(key),
   };
 };
 
 /** Holds the newest flags of one context. */
 export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
-  const { accept, listeners, read } = makeValues(initial);
+  const { listeners, read, replace, replaceWithNewer } = makeValues(initial);
   const initialValues = new Map(Object.entries(initial?.flags ?? {}));
-  let stop: (() => void) | undefined;
+  let shownContext: string | undefined;
+  let stop: ((next?: Promise<undefined>) => void) | undefined;
+
+  const start = (context: EvaluationContext) => {
+    const loaded = Promise.withResolvers<undefined>();
+    const key = JSON.stringify(context);
+
+    shownContext ??= key;
+
+    const show = (served: ServedFlags) => {
+      if (shownContext === key) {
+        replaceWithNewer(served);
+      } else {
+        shownContext = key;
+        replace(served);
+      }
+    };
+
+    const finish = (next?: Promise<undefined>) => {
+      clearTimeout(timer);
+      loaded.resolve(next);
+    };
+
+    const finishWithoutAnswer = () => {
+      if (shownContext !== key) {
+        show({ flags: {}, version: 0 });
+      }
+
+      finish();
+    };
+
+    const timer = setTimeout(finishWithoutAnswer, longestWait);
+
+    const stopFollowing = followFlags({
+      ...options,
+      context,
+      onError: (error) => onError?.(error),
+      onFlags: (served) => {
+        show(served);
+        finish();
+      },
+      onRefused: finishWithoutAnswer,
+    });
+
+    stop = (next) => {
+      stopFollowing();
+      finish(next);
+    };
+
+    return loaded;
+  };
 
   const store: Store = {
     connect: async (context) => {
-      stop?.();
+      const stopPrevious = stop;
+      const { promise } = start(context);
 
-      const { promise, resolve } = Promise.withResolvers<unknown>();
-      const timer = setTimeout(resolve, longestWait);
-
-      stop = followFlags({
-        ...options,
-        context,
-        onError: (error) => onError?.(error),
-        onFlags: (served) => {
-          accept(served);
-          resolve(served);
-        },
-        onRefused: () => {
-          resolve(context);
-        },
-      });
-
+      stopPrevious?.(promise);
       await promise;
-      clearTimeout(timer);
     },
 
     disconnect: () => {
@@ -117,8 +155,8 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
       };
 
       const first = parse(initialValues.get(flag.key));
-      let latestRaw = read(flag.key);
-      let latest = parse(latestRaw);
+      let latestRaw = initialValues.get(flag.key);
+      let latest = first;
 
       const get = () => {
         const raw = read(flag.key);
