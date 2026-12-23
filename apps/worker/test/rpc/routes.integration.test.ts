@@ -3,7 +3,7 @@ import { assert, it } from "@effect/vitest";
 import { Effect, Queue } from "effect";
 import { HttpClientRequest, HttpStatus } from "effect/http";
 
-import { openBrowser, startApp } from "./setup/app.ts";
+import { openBrowser, startApp } from "#test/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("rejects a page of another site", () =>
@@ -26,6 +26,34 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     })
   );
 
+  test.effect("rejects more than 100 calls and logs all others", () =>
+    Effect.gen(function* () {
+      const { href, logs } = yield* startApp();
+      const { client } = yield* openBrowser(href);
+
+      const send = (calls: number) =>
+        HttpClientRequest.post("/louver/rpc").pipe(
+          HttpClientRequest.bodyText(
+            Array.from(
+              { length: calls },
+              (_, id) =>
+                `{"_tag":"Request","headers":[],"id":"${id}","payload":null,"tag":"setup.isDone"}\n`
+            ).join("")
+          ),
+          client.execute
+        );
+
+      const { text } = yield* send(100);
+      const answers = (yield* text).trim().split("\n");
+      const log = yield* Queue.take(logs);
+      const { status } = yield* send(101);
+
+      assert.lengthOf(answers, 100);
+      assert.lengthOf(log.match(/setup\.isDone/gu) ?? [], 100);
+      assert.strictEqual(status, HttpStatus.fromLiteral("PayloadTooLarge"));
+    })
+  );
+
   test.effect("logs a call that does not exist", () =>
     Effect.gen(function* () {
       const { href, logs } = yield* startApp();
@@ -38,7 +66,10 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         client.execute
       );
 
-      assert.include(yield* Queue.take(logs), '"outcome":"invalid"');
+      const log = yield* Queue.take(logs);
+
+      assert.include(log, '"failure":"UnknownTag"');
+      assert.notInclude(log, "nope");
     })
   );
 });

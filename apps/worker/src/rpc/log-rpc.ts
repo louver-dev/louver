@@ -26,7 +26,7 @@ export const logInvalidRpc = ({ reason, request }: RpcServer.InvalidRequest) =>
     rpcs: [
       {
         failure: reason,
-        name: "tag" in request ? request.tag : undefined,
+        name: reason === "UnknownTag" ? undefined : request.tag,
         outcome: "invalid",
       },
     ],

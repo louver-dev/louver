@@ -5,7 +5,7 @@ import { NameSchema } from "@louver/contracts/text";
 import { Effect, Redacted } from "effect";
 import { HttpClient, HttpClientRequest, HttpStatus } from "effect/http";
 
-import { setUpOwner, startApp } from "./setup/app.ts";
+import { setUpOwner, startApp } from "#test/app.ts";
 
 const listProjects = (href: string, token: Redacted.Redacted) =>
   HttpClientRequest.post(`${href}louver/mcp`).pipe(
