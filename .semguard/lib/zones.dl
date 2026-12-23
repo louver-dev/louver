@@ -1,0 +1,8 @@
+% Paths the project's rules share, the same split as lint/zones.ts. Only facts, so rules of
+% both scopes can read them.
+
+% Effect code is every package and app, except the ones on the next line.
+zone_code("^(apps|packages)/").
+zone_without_effect("^(packages/(core|client|react)|apps/docs)/").
+
+zone_tests("(^|/)test/|[.]test[.]tsx?$").

@@ -1,0 +1,22 @@
+% Effect code writes an HTTP status code by name, never as a number: `HttpApiSchema.status("NotFound")`, `HttpStatus.fromLiteral("NotFound")`.
+%
+% Use `HttpApiSchema.status("NotFound")` in an HttpApi contract and
+% `HttpStatus.fromLiteral("NotFound")` from `effect/http` where an API wants a number. Codes
+% that `HttpStatus` does not know, such as nginx's 499, stay a named constant. This finds a
+% status number in a `status` or `httpApiStatus` property, as the argument of a
+% `status(...)` or `setStatus(...)` call, and compared with `.status`. The packages without Effect have no
+% `HttpStatus` and are left out.
+% semguard-ignore: reason
+status_use(E) :- ts:property(_, "status", E).
+status_use(E) :- ts:property(_, "httpApiStatus", E).
+status_use(E) :- ts:argument(C, 0, E), ts:expr(C, _, call, "status", _, _).
+status_use(E) :- ts:argument(C, _, E), ts:expr(C, _, call, "setStatus", _, _).
+status_use(E) :-
+  ts:operand(B, _, E), ts:expr(B, _, binary, Op, _, _), matchesRegex(Op, "^[!=]==?$"),
+  ts:operand(B, _, S), ts:expr(S, _, member, "status", _, _).
+found(Code, File, Line) :-
+  ts:expr(E, _, number, Code, File, Line), matchesRegex(Code, "^[1-5][0-9][0-9]$"),
+  status_use(E),
+  zone_code(Zone), matchesRegex(File, Zone),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain).
+found(Code, File, Line)

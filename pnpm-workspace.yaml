@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - packages/*
+
+savePrefix: ""
+
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+
+catalog:
+  "@effect/platform-node": 4.2.1
+  "@effect/vitest": 4.2.1
+  effect: 4.2.1
+  tsrs: 7.1.0
+  vite-plus: 1.11.1
+
+overrides:
+  tsrs: "catalog:"
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
+
+skills:
+  dirs: []

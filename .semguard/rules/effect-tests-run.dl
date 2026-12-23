@@ -1,0 +1,22 @@
+% Every `it.effect` and `it.live` test runs: no `only`, `skip`, `skipIf`, `runIf`, `todo` or `fails`, neither as a modifier nor as an option.
+%
+% oxlint's vitest rules know the plain `it` only. A single `only` skips the tests beside it
+% and the run still passes, even when one of them is broken. Fix the test or delete it.
+% `prop` and `each` have no modifiers and take the options `only`, `skip`, `todo` and `fails`.
+% semguard-ignore: reason
+tester(E) :- ts:expr(E, _, member, Kind, _, _), matchesRegex(Kind, "^(effect|live)$").
+tester(E) :- ts:names(E, Ref), matchesRegex(Ref, "^@effect/vitest#(effect|live)$").
+% `it.effect`, `it.effect.only`, `it.effect.each([1])`: all that is built on a tester.
+built(E) :- tester(E).
+built(E) :- ts:operand(E, 0, R), built(R).
+held_back(Name, E) :- built(E), ts:expr(E, _, member, Name, _, _).
+% The options follow the body of the test. `prop` has a record of schemas before it.
+options(O) :- built(C), ts:argument(C, Place, O), Place > 1.
+options(O) :- options(N), ts:names(N, B), ts:binding_init(B, O).
+held_back(Name, V) :-
+  options(O), ts:property(O, Name, V),
+  ts:expr(V, _, _, Text, _, _), Text != "false".
+found(Name, File, Line) :-
+  held_back(Name, E), matchesRegex(Name, "^(only|skip|skipIf|runIf|todo|fails)$"),
+  ts:expr(E, _, _, _, File, Line), zone_tests(Tests), matchesRegex(File, Tests).
+found(Name, File, Line)

@@ -1,0 +1,12 @@
+% RPC groups live in `packages/rpc`.
+%
+% Schemas and tagged errors stay in `packages/contracts`. A group made elsewhere splits the
+% API over packages. Tests may build their own groups.
+% semguard-ignore: reason
+found(File, Line) :-
+  ts:expr(C, _, call, "make", File, Line), ts:operand(C, 0, M),
+  ts:expr(M, _, member, "make", _, _), ts:operand(M, 0, N),
+  ts:names(N, Ref), matchesRegex(Ref, "^effect/rpc[#/]RpcGroup$"),
+  notStartsWith(File, "packages/rpc/"),
+  zone_tests(Tests), notMatchesRegex(File, Tests).
+found(File, Line)

@@ -1,0 +1,22 @@
+% In Effect code, a closed set of values is a `Schema.Literals`, not an `as const` list searched with `.find((x) => x === value)` or `.some(...)`.
+%
+% Effect's AGENTS.md (node_modules/effect, "AVOID predicates or manual parsing") and
+% `Schema.Literals` in its ai-docs. Declare `const ModeSchema = Schema.Literals([...])`, take
+% the list from `ModeSchema.literals`, the type from `typeof ModeSchema.Type` and the check
+% from `Schema.is` or `Schema.decodeUnknownOption`, so list, type and check cannot drift.
+% Reports a callback that returns only the comparison of its argument, on an `as const` list
+% of the same file.
+% semguard-ignore: reason
+const_list(Ref) :-
+  ts:binding_init(Ref, Init), ts:expr(Init, _, "as", _, _, _),
+  ts:operand(Init, 0, List), ts:expr(List, _, array, _, _, _).
+identity_check(C) :-
+  ts:argument(C, 0, Fn), ts:param(Fn, 0, Param), ts:return(Fn, B),
+  ts:expr(B, _, binary, "===", _, _), ts:operand(B, _, X), ts:names(X, Param).
+found(File, Line) :-
+  ts:expr(C, _, call, Method, File, Line), matchesRegex(Method, "^(find|some)$"),
+  zone_code(Code), matchesRegex(File, Code),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain),
+  ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _), ts:operand(M, 0, List),
+  ts:names(List, Ref), const_list(Ref), identity_check(C).
+found(File, Line)

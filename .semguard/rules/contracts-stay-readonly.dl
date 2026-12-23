@@ -1,0 +1,15 @@
+% Shared contracts stay readonly: no `Schema.mutable` or `Schema.mutableKey` in `packages/contracts` or `packages/rpc`.
+%
+% Everyone who decodes a contract shares its type. Apply `Schema.mutable` where the decoded
+% value enters a library whose types want a mutable array, such as Drizzle's `notInArray`.
+% semguard-ignore: reason
+schema(N) :- ts:names(N, Ref), matchesRegex(Ref, "^(effect#Schema|effect/Schema)$").
+schema(M) :- ts:expr(M, _, member, "Schema", _, _), ts:operand(M, 0, N), ts:names(N, "effect").
+mutable_use(E) :-
+  ts:expr(E, _, member, Name, _, _), matchesRegex(Name, "^mutable(Key)?$"),
+  ts:operand(E, 0, N), schema(N).
+mutable_use(E) :- ts:names(E, Ref), matchesRegex(Ref, "^effect/Schema#mutable(Key)?$").
+found(File, Line) :-
+  mutable_use(E), ts:expr(E, _, _, _, File, Line),
+  matchesRegex(File, "^packages/(contracts|rpc)/src/").
+found(File, Line)

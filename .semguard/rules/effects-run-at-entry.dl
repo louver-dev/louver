@@ -1,0 +1,36 @@
+% An effect runs only at the edge of an app: no `Effect.runPromise`, `runSync`, `runFork` or `runCallback` in Effect code, and `ManagedRuntime.make` only in `apps/`.
+%
+% Everything else returns its effect, so the caller keeps the services, the interruption and
+% the errors. Three ways out:
+% - A Node program calls `runMain` of its platform.
+% - An app whose host wants promises, such as a fetch handler or a Durable Object, runs its
+%   effects with a `ManagedRuntime`.
+% - A library that a promise-based dependency calls back takes its run function from
+%   `FiberSet.makeRuntimePromise`. The fibers end with the scope of the library.
+% Tests and the packages without Effect are left out.
+% semguard-ignore: reason
+module(N, "Effect") :- ts:names(N, Ref), matchesRegex(Ref, "^(effect#Effect|effect/Effect)$").
+module(N, "ManagedRuntime") :-
+  ts:names(N, Ref), matchesRegex(Ref, "^(effect#ManagedRuntime|effect/ManagedRuntime)$").
+% `import * as Fx from "effect"` and `Fx.Effect`.
+module(M, Name) :-
+  ts:expr(M, _, member, Name, _, _), matchesRegex(Name, "^(Effect|ManagedRuntime)$"),
+  ts:operand(M, 0, N), ts:names(N, "effect").
+runs(E) :-
+  ts:expr(E, _, member, Name, _, _), startsWith(Name, "run"),
+  ts:operand(E, 0, N), module(N, "Effect").
+runs(E) :- ts:names(E, Ref), startsWith(Ref, "effect/Effect#run").
+runs(E) :-
+  ts:destructures(B, E), module(E, "Effect"),
+  ts:binding(B, _, _, Name, _, _), startsWith(Name, "run").
+runtime(E) :- ts:expr(E, _, member, "make", _, _), ts:operand(E, 0, N), module(N, "ManagedRuntime").
+runtime(E) :- ts:names(E, "effect/ManagedRuntime#make").
+outside(E, File, Line) :- runs(E), ts:expr(E, _, _, _, File, Line).
+outside(E, File, Line) :-
+  runtime(E), ts:expr(E, _, _, _, File, Line), notStartsWith(File, "apps/").
+found(File, Line) :-
+  outside(_, File, Line),
+  zone_code(Code), matchesRegex(File, Code),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain),
+  zone_tests(Tests), notMatchesRegex(File, Tests).
+found(File, Line)

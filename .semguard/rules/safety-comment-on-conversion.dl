@@ -1,0 +1,28 @@
+% An unchecked conversion with effect's `Function.cast` or `Function.unsafeCoerce` has a `// SAFETY:` comment on the line above, and a `// SAFETY:` comment stands only there.
+%
+% The comment says why the value really has the target type. Move a `// SAFETY:` comment
+% that stands anywhere else directly above its conversion, or delete it: other
+% explanations belong in the commit message. Aliased and namespace imports count; a local
+% name that shadows the import doesn't.
+% semguard-ignore: never
+function_module(N) :- ts:names(N, Ref), matchesRegex(Ref, "^(effect#Function|effect/Function)$").
+% `Fn.cast`, `Function.unsafeCoerce`, `Effect.Function.cast`.
+conversion(E, File, Line) :-
+  ts:expr(E, _, member, Name, File, Line), matchesRegex(Name, "^(cast|unsafeCoerce)$"),
+  ts:operand(E, 0, N), function_module(N).
+conversion(E, File, Line) :-
+  ts:expr(E, _, member, Name, File, Line), matchesRegex(Name, "^(cast|unsafeCoerce)$"),
+  ts:operand(E, 0, M), ts:expr(M, _, member, "Function", _, _),
+  ts:operand(M, 0, N), ts:names(N, "effect").
+% `cast` and `coerce` imported from `effect/Function`.
+conversion(E, File, Line) :-
+  ts:expr(E, _, name, _, File, Line), ts:names(E, Ref),
+  matchesRegex(Ref, "^effect/Function#(cast|unsafeCoerce)$").
+safety(C, File, Line) :-
+  ts:comment(C, line, Text, File, Line), startsWith(Text, "SAFETY:"),
+  !ts:comment_beside(C, before).
+justified(File, Line) :- conversion(_, File, Line), safety(_, File, Above), (Above + 1) = Line.
+placed(C) :- safety(C, File, Above), conversion(_, File, Line), (Above + 1) = Line.
+found(File, Line) :- conversion(_, File, Line), !justified(File, Line).
+found(File, Line) :- ts:comment(C, line, Text, File, Line), startsWith(Text, "SAFETY:"), !placed(C).
+found(File, Line)

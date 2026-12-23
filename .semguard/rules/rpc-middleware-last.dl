@@ -1,0 +1,33 @@
+% An RPC group gets its RPCs before `.middleware(...)`: no `.add` or `.merge` after it.
+%
+% A middleware covers only the RPCs already in the group when it is added. An RPC added
+% later runs without `Authenticated`, and its errors leak to the client. Move the `.add` or
+% `.merge` in front of the first `.middleware(...)`, or give the merged group its own. Follows
+% a group through the variables and classes of one file, so an imported group with its own
+% middleware needs an ignore with that reason.
+% semguard-ignore: reason
+receiver(C, R) :-
+  ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:expr(M, _, member, _, _, _),
+  ts:operand(M, 0, R).
+% `const Rpcs = <group>` and `class Rpcs extends <group> {}`.
+bound(B, R) :- ts:binding_init(B, R).
+bound(B, R) :-
+  ts:binding(B, _, class, _, _, Line), ts:node(N, "Class", Line, _, _), ts:parent(H, N),
+  ts:expr_node(R, H).
+below(C, R) :- receiver(C, R).
+below(C, R) :- below(C, X), receiver(X, R).
+below(C, R) :- below(C, X), ts:names(X, B), bound(B, R).
+rpc_group(C) :-
+  ts:expr(C, _, call, "make", _, _), ts:operand(C, 0, M), ts:operand(M, 0, N),
+  ts:names(N, Ref), matchesRegex(Ref, "^effect/rpc[#/]RpcGroup$").
+has_middleware(X) :- ts:expr(X, _, call, "middleware", _, _).
+has_middleware(X) :- below(X, Mw), ts:expr(Mw, _, call, "middleware", _, _).
+has_middleware(X) :- ts:names(X, B), bound(B, R), has_middleware(R).
+uncovered(C, "add") :- ts:expr(C, _, call, "add", _, _).
+uncovered(C, "merge") :-
+  ts:expr(C, _, call, "merge", _, _), ts:argument(C, _, X), !has_middleware(X).
+found(Name, File, Line) :-
+  uncovered(C, Name), ts:expr(C, _, call, _, File, Line),
+  below(C, Mw), ts:expr(Mw, _, call, "middleware", _, _),
+  below(C, G), rpc_group(G).
+found(Name, File, Line)

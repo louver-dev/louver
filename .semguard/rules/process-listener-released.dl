@@ -1,0 +1,36 @@
+% In Effect code, a listener on `process` is added in the acquire step of `Effect.acquireRelease` and removed in its release.
+%
+% A listener that stays outlives its layer: after a reload or a second runtime, the old one
+% still fires. The release calls `process.off` with the same event and the same function, so
+% give the function a name, or return it from the acquire step.
+% semguard-ignore: reason
+process_call(C, Name) :-
+  ts:expr(C, _, call, Name, _, _), ts:operand(C, 0, M), ts:operand(M, 0, N),
+  ts:expr(N, _, name, "process", _, _).
+adds(C) :-
+  process_call(C, Name),
+  matchesRegex(Name, "^(on|once|addListener|prependListener|prependOnceListener)$").
+removes(C) :- process_call(C, Name), matchesRegex(Name, "^(off|removeListener)$").
+event(C, Text) :- process_call(C, _), ts:argument(C, 0, E), ts:expr(E, _, string, Text, _, _).
+event(C, Ref) :- process_call(C, _), ts:argument(C, 0, E), ts:names(E, Ref).
+listener(C, Ref) :- process_call(C, _), ts:argument(C, 1, F), ts:names(F, Ref).
+% What an expression or a function is written in.
+inside(X, P) :- ts:argument(P, _, X).
+inside(X, P) :- ts:operand(P, _, X).
+inside(X, P) :- ts:property(P, _, X).
+inside(X, W) :- ts:expr(X, W, _, _, _, _).
+inside(X, P) :- inside(X, Y), inside(Y, P).
+acquires(A, X) :- ts:argument(A, 0, X).
+acquires(A, X) :- ts:argument(A, 0, N), ts:names(N, B), ts:binding_init(B, X).
+pair(On, Off, Release) :-
+  adds(On), inside(On, Acquire), acquires(A, Acquire),
+  ts:expr(A, _, call, "acquireRelease", _, _), ts:argument(A, 1, Release),
+  inside(Off, Release), removes(Off), event(On, Event), event(Off, Event).
+released(On) :- pair(On, Off, _), listener(On, Ref), listener(Off, Ref).
+released(On) :-
+  pair(On, Off, Release), listener(On, _), listener(Off, Ref), ts:param(Release, _, Ref).
+found(File, Line) :-
+  adds(C), ts:expr(C, _, _, _, File, Line), !released(C),
+  zone_code(Code), matchesRegex(File, Code),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain).
+found(File, Line)

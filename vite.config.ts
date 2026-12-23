@@ -1,0 +1,85 @@
+import ultraciteFormat from "ultracite/oxfmt";
+import { configDefaults, defineConfig } from "vite-plus";
+
+import { ignored, lint } from "./lint/config.ts";
+
+export default defineConfig({
+  lint,
+  fmt: { ...ultraciteFormat, ignorePatterns: ignored },
+  run: {
+    tasks: {
+      check: {
+        cache: false,
+        command: [
+          "vp check --continue-on-error",
+          "vpx lint/check-workspaces.ts",
+        ],
+      },
+      fallow: {
+        cache: false,
+        command: [
+          "fallow --fail-on-issues --no-cache --quiet",
+          "fallow health --css --fail-on-issues --no-cache --quiet",
+          "fallow security --fail-on-issues --no-cache --quiet",
+        ],
+      },
+      ready: {
+        cache: false,
+        command: [
+          "vp run check",
+          "vp run fallow",
+          "vp run semguard",
+          "vp run spock",
+          "vp run tla",
+          "vp run rules:off",
+          "vp test run",
+        ],
+      },
+      "rules:off": { cache: false, command: "vpx lint/rules-off.ts" },
+      semguard: { cache: false, command: "semguard check --no-server" },
+      skills: { cache: false, command: "intent list" },
+      spock: { cache: false, command: "vpx lint/check-spock.ts" },
+      "test:changed": { cache: false, command: "vp test run --changed" },
+      tla: { cache: false, command: "vpx lint/check-tla.ts" },
+      "web-guidance": {
+        cache: false,
+        command: "DISABLE_TELEMETRY=1 modern-web-guidance",
+      },
+    },
+  },
+  staged: {
+    "{package.json,pnpm-workspace.yaml}": () => "vp install --frozen-lockfile",
+    "*": ["vp check --fix", () => "semguard check --no-server"],
+  },
+  test: {
+    allowOnly: false,
+    forceRerunTriggers: [
+      ...configDefaults.forceRerunTriggers,
+      "**/.semguard/**",
+      "**/lint/**",
+      "**/semguard.toml",
+    ],
+    maxWorkers: "30%",
+    projects: [
+      {
+        test: {
+          exclude: [
+            ...configDefaults.exclude,
+            "**/*.integration.test.{ts,tsx}",
+          ],
+          include: ["{apps,packages}/**/*.test.{ts,tsx}", "test/**/*.test.ts"],
+          name: "unit",
+        },
+      },
+      {
+        test: {
+          include: [
+            "{apps,packages}/**/*.integration.test.{ts,tsx}",
+            "test/**/*.integration.test.ts",
+          ],
+          name: "integration",
+        },
+      },
+    ],
+  },
+});

@@ -1,0 +1,9 @@
+[ -n "$BASH_VERSION" ] || exec bash -e "$0" "$@"
+set -o pipefail
+if ! command -v betterleaks >/dev/null; then
+  echo "Install betterleaks, it looks for secrets in the commit: https://github.com/betterleaks/betterleaks" >&2
+  exit 1
+fi
+git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+  betterleaks stdin --git-diff --config .betterleaks.toml --redact --no-banner
+vp staged --hide-unstaged --no-concurrent </dev/null

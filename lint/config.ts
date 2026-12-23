@@ -1,0 +1,197 @@
+import {
+  effectNative,
+  strict as effectStrict,
+} from "@effect/tsgo/oxlint-presets";
+import antiSlop from "ultracite/oxlint/anti-slop";
+import core from "ultracite/oxlint/core";
+import { selectJsPlugins } from "ultracite/oxlint/js-plugins";
+import landmines from "ultracite/oxlint/landmines";
+import react from "ultracite/oxlint/react";
+import typedJavascript from "ultracite/oxlint/typed-javascript";
+import vitest from "ultracite/oxlint/vitest";
+import type { UserConfig } from "vite-plus";
+
+import { zones } from "./zones.ts";
+
+export const effectImports = {
+  message:
+    "Browser apps install this package without Effect. Keep Effect in the packages that need it.",
+  regex: "^(?:effect|@effect/[^/]+)(?:/|$)",
+};
+
+export const helperImports = {
+  message:
+    "Effect has it: use Schema, Array, Record, Struct and the other modules of effect.",
+  regex:
+    "^(?:zod|es-toolkit|lodash|lodash-es|ramda|remeda|radash|yup|valibot|superstruct|io-ts|fp-ts)(?:/|$)",
+};
+
+export const effectTests = {
+  additionalTestBlockFunctions: ["it.effect", "it.live", "it.effect.prop"],
+};
+
+const plainCode = {
+  "anti-slop/no-runtime-typeof": "off",
+  "no-console": "error",
+  "promise/prefer-await-to-then": "error",
+} as const;
+
+export const ignored = [
+  ...core.ignorePatterns,
+  ".agents",
+  ".claude",
+  ".codex",
+  ".impeccable",
+  "skills-lock.json",
+];
+
+export const lint: NonNullable<UserConfig["lint"]> = {
+  env: core.env,
+  extends: [
+    core,
+    typedJavascript,
+    vitest,
+    selectJsPlugins(["sonarjs"]),
+    antiSlop,
+    landmines,
+  ],
+  ignorePatterns: ignored,
+  jsPlugins: [
+    { name: "sonarjs", specifier: "eslint-plugin-sonarjs" },
+    { name: "landmines", specifier: "@interfere/landmines" },
+    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+  ],
+  options: { denyWarnings: true, typeAware: true, typeCheck: true },
+  overrides: [
+    {
+      ...zones.effect,
+      plugins: ["effecttsgo"],
+      rules: {
+        ...effectStrict.rules,
+        ...effectNative.rules,
+        "anti-slop/no-runtime-typeof": ["error", { allowInTypeGuards: false }],
+        "effecttsgo/any-unknown-in-error-context": "error",
+        "effecttsgo/deterministic-keys": "error",
+        "effecttsgo/effect-do-notation": "error",
+        "effecttsgo/effect-try-without-catch": "error",
+        "effecttsgo/for-loop-push-to-for-each": "error",
+        "effecttsgo/map-map-error-to-map-both": "error",
+        "effecttsgo/missing-concurrency-option": "error",
+        "effecttsgo/missing-effect-service-dependency": "error",
+        "effecttsgo/nested-effect-gen-yield": "error",
+        "effecttsgo/prefer-effect-array": "off",
+        "effecttsgo/prefer-effect-record": "off",
+        "effecttsgo/prefer-effect-string": "off",
+        "effecttsgo/prefer-schema-tagged-error": "error",
+        "effecttsgo/prefer-schema-type-property": "error",
+        "effecttsgo/provide-merge-all-to-array": "error",
+        "effecttsgo/schema-union-of-literals": "error",
+        "effecttsgo/service-not-as-class": "error",
+        "effecttsgo/sql-tagged-row-type-to-sql-schema": "error",
+        "effecttsgo/strict-effect-provide": "error",
+        "effecttsgo/type-union-to-schema-union": "error",
+        "effecttsgo/unsafe-effect-type-assertion": "error",
+        "effecttsgo/unstable-api-usage": "off",
+        "no-restricted-imports": ["error", { patterns: [helperImports] }],
+        "promise/prefer-await-to-callbacks": "off",
+        "typescript/promise-function-async": "off",
+        "unicorn/no-array-method-this-argument": "off",
+        "unicorn/throw-new-error": "off",
+      },
+    },
+    {
+      ...zones.published,
+      plugins: ["effecttsgo"],
+      rules: { "effecttsgo/api-stability-leak": "error" },
+    },
+    {
+      ...zones.withoutEffect,
+      rules: {
+        ...plainCode,
+        "import/no-nodejs-modules": "error",
+        "no-restricted-imports": ["error", { patterns: [effectImports] }],
+      },
+    },
+    {
+      ...zones.react,
+      plugins: react.plugins,
+      rules: {
+        ...react.rules,
+        "react/forward-ref-uses-ref": "error",
+        "react/no-array-index-key": "error",
+      },
+    },
+    { ...zones.docs, rules: plainCode },
+    { ...zones.bucket, rules: { "no-bitwise": "off" } },
+    {
+      files: ["packages/contracts/**"],
+      rules: {
+        "landmines/max-exports-per-module": "off",
+        "max-classes-per-file": "off",
+      },
+    },
+    {
+      files: ["**/*.config.ts", "apps/worker/src/index.ts"],
+      rules: { "import/no-default-export": "off" },
+    },
+    {
+      ...zones.tests,
+      plugins: ["effecttsgo", "vitest"],
+      rules: {
+        "effecttsgo/strict-effect-provide": "off",
+        "import/no-nodejs-modules": "off",
+        "max-lines": "off",
+        "sonarjs/no-empty-test-file": "off",
+        "vitest/expect-expect": ["error", effectTests],
+        "vitest/no-conditional-in-test": "error",
+        "vitest/prefer-strict-boolean-matchers": "error",
+        "vitest/prefer-to-be-falsy": "off",
+        "vitest/prefer-to-be-truthy": "off",
+      },
+    },
+  ],
+  rules: {
+    "func-names": ["error", "always", { generators: "never" }],
+    "import/no-commonjs": "error",
+    "import/no-default-export": "error",
+    "import/no-dynamic-require": "error",
+    "import/no-relative-parent-imports": "error",
+    "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
+    "jsdoc/no-bad-blocks": "error",
+    "landmines/colocated-tests": "off",
+    "landmines/max-exports-per-module": "error",
+    "landmines/no-comments": ["error", { allow: ["SAFETY"] }],
+    "landmines/no-github-scripts": "error",
+    "landmines/no-inline-hex-encoding": "error",
+    "landmines/no-project-max-workers": "error",
+    "landmines/package-scripts": "error",
+    "max-depth": "error",
+    "max-lines": ["error", 300],
+    "max-params": "error",
+    "no-implicit-coercion": "error",
+    "no-useless-assignment": "error",
+    "node/no-process-env": "error",
+    "promise/no-return-in-finally": "error",
+    "typescript/consistent-type-assertions": [
+      "error",
+      { assertionStyle: "never" },
+    ],
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/no-unnecessary-type-assertion": [
+      "error",
+      { checkLiteralConstAssertions: true },
+    ],
+    "typescript/prefer-optional-chain": "error",
+    "typescript/strict-boolean-expressions": [
+      "error",
+      { allowNumber: false, allowString: false },
+    ],
+    "unicorn/explicit-length-check": "error",
+    "unicorn/no-process-exit": "error",
+    "unicorn/no-useless-iterator-to-array": "error",
+    "unicorn/prefer-global-this": "error",
+    "unicorn/prefer-string-raw": "error",
+    "vite-plus/prefer-vite-plus-imports": "error",
+  },
+};

@@ -1,0 +1,29 @@
+% Effect code fails with a tagged error in an Effect, never with `throw`, `try` or a string.
+%
+% Every function that can fail returns an Effect with a tagged error, small helpers
+% included. Return `Effect.fail(new SomeError(...))`, or wrap the call with
+% `Effect.try`/`Effect.tryPromise` and a `catch` that makes one. `Effect.catchTag` cannot
+% find a string. Tests are left out, and so are the packages without Effect.
+% semguard-ignore: reason
+failure(Kind, File, Line) :-
+  ts:statement(_, _, Kind, File, Line), matchesRegex(Kind, "^(throw|try)$").
+failure("fail", File, Line) :-
+  ts:operand(C, 0, F), fail(F), ts:argument(C, 0, E), text(E),
+  ts:expr(E, _, _, _, File, Line).
+failure("catch", File, Line) :-
+  ts:property(_, "catch", F), ts:return(F, E), text(E), ts:expr(E, _, _, _, File, Line).
+failure("catch", File, Line) :- ts:property(_, "catch", F), ts:expr(F, _, name, "String", File, Line).
+fail(M) :-
+  ts:expr(M, _, member, "fail", _, _), ts:operand(M, 0, N), ts:names(N, Ref),
+  matchesRegex(Ref, "^(effect#Effect|effect/Effect)$").
+fail(N) :- ts:names(N, "effect/Effect#fail").
+text(E) :-
+  ts:expr(E, _, call, _, _, _), ts:operand(E, 0, N), ts:expr(N, _, name, "String", _, _).
+text(E) :- ts:expr(E, _, Kind, _, _, _), matchesRegex(Kind, "^(string|template)$").
+text(E) :- ts:expr(E, _, binary, "+", _, _), ts:operand(E, _, Part), text(Part).
+found(Kind, File, Line) :-
+  failure(Kind, File, Line),
+  zone_code(Code), matchesRegex(File, Code),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain),
+  zone_tests(Tests), notMatchesRegex(File, Tests).
+found(Kind, File, Line)
