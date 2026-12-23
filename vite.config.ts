@@ -8,9 +8,6 @@ export default defineConfig({
   lint,
   fmt: { ...ultraciteFormat, ignorePatterns: ignored },
   pack: {
-    deps: {
-      alwaysBundle: [/^@louver\/(?:contracts|core|db|server)(?:\/|$)/u],
-    },
     dts: { generator: "tsrs" },
     entry: [
       "src/{embedded,id,index,management,postgres,store,text}.ts",
@@ -52,6 +49,7 @@ export default defineConfig({
           "vp run tla",
           "vp run migrations",
           "vp run rules:off",
+          "vp pack",
           "vp test run",
         ],
       },
@@ -78,6 +76,7 @@ export default defineConfig({
       "**/.semguard/**",
       "**/lint/**",
       "**/semguard.toml",
+      "**/spec/**",
     ],
     maxWorkers: "30%",
     projects: [

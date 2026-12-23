@@ -24,7 +24,7 @@ export const App = ({ userKey }: { readonly userKey: string }) => (
 
 A component with `useFlag` renders again when its flag changes. A new `context`, for example after a login, loads the flags of that user.
 
-Each `FlagsProvider` keeps one connection open. Over HTTP/1.1, a browser opens at most six per address, for all tabs together. So serve the routes over HTTP/2, which every common proxy and host does, or from an address of their own. Otherwise the seventh tab waits, and your app with it.
+Each `FlagsProvider` keeps one connection open. Over HTTP/1.1, a browser opens at most six per address, for all tabs together. So serve the routes over HTTP/2, which most proxies and hosts do, or from an address of their own. Otherwise the seventh tab waits, and your app with it.
 
 Lost connections and a refused key are warnings in the console. Pass `onError` to handle them yourself.
 

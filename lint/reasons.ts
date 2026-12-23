@@ -5,7 +5,7 @@ import type { Reason } from "./zones.ts";
 const fallow: readonly Reason[] = [
   {
     reason:
-      "Compares commits. `fallow audit` belongs in CI, once there is a commit to compare with.",
+      "Compares a pull request with its base. `fallow audit` belongs in CI, which does not exist yet.",
     rules: [
       "{added-suppression,diverged-clone-sibling,test-only-branch,weakened-tests}",
     ],

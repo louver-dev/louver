@@ -48,6 +48,7 @@ export const settings = {
     "vpx lint/check-tla.ts",
     "vpx packages/db/scripts/migrations.ts",
     "vpx lint/rules-off.ts",
+    "vp pack",
     "vp test run",
   ],
 };

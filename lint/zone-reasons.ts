@@ -131,8 +131,8 @@ export const zoneReasons: readonly Reason[] = [
     zones: ["bucket"],
   },
   {
-    reason: "Fixtures are long, repeat strings and need empty callbacks.",
-    rules: ["max-lines", "no-empty-function", "sonarjs/no-duplicate-string"],
+    reason: "Fixtures are long and repeat strings.",
+    rules: ["max-lines", "sonarjs/no-duplicate-string"],
     zones: [...tests, helper],
   },
   {

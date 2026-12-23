@@ -68,7 +68,7 @@
       { "from": "louver", "allow": ["core", "contracts", "db", "server"] },
       {
         "from": "louver-tests",
-        "allow": ["louver", "client", "contracts", "db"],
+        "allow": ["louver", "client", "contracts", "db", "server"],
       },
       { "from": "client", "allow": ["core"] },
       { "from": "react", "allow": ["core", "client"] },

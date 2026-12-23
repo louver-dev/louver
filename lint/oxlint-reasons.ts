@@ -6,12 +6,12 @@ export const oxlintReasons: readonly Reason[] = [
     rules: [
       "import/{export,extensions,named}",
       "no-undef",
-      "react/{no-unknown-property,react-in-jsx-scope}",
+      "react/react-in-jsx-scope",
       "sonarjs/no-reference-error",
     ],
   },
   {
-    reason: "Types live in the signature.",
+    reason: "Asks for a description of each parameter. Good names need none.",
     rules: ["jsdoc/require-{param,returns}{,-type}"],
   },
   {
@@ -147,7 +147,7 @@ export const oxlintReasons: readonly Reason[] = [
     rules: ["landmines/no-scripts-directory"],
   },
   {
-    reason: "Vitest globals are off and nobody imports them.",
+    reason: "Vitest globals are off, so each test imports what it uses.",
     rules: ["vitest/{no,prefer}-importing-vitest-globals"],
   },
   {
@@ -160,7 +160,7 @@ export const oxlintReasons: readonly Reason[] = [
   },
   {
     reason: "Fights vitest/prefer-describe-function-title.",
-    rules: ["vitest/{prefer-lowercase-title,valid-title}"],
+    rules: ["vitest/prefer-lowercase-title"],
   },
   {
     reason: "Fights vitest/prefer-called-once.",
