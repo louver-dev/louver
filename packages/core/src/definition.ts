@@ -8,6 +8,19 @@ export interface FlagDefinition<Value> {
   readonly parse: (value: Json) => Value | undefined;
 }
 
+/** What tests give instead of a connection. A flag is found by its definition, so its value keeps the type. */
+export const fixedValue = <Value>(
+  values: readonly (readonly [FlagDefinition<unknown>, unknown])[],
+  flag: FlagDefinition<Value>
+) => {
+  const found = values.find(
+    (entry): entry is readonly [FlagDefinition<Value>, Value] =>
+      entry[0] === flag
+  );
+
+  return found === undefined ? flag.default : found[1];
+};
+
 /** Flags whose default already tells which values fit. */
 export const simpleFlags = {
   boolean: (key: string, options: { readonly default: boolean }) =>

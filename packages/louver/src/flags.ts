@@ -1,23 +1,13 @@
 import type { FlagDefinition } from "@louver/core/definition";
+import { fixedValue } from "@louver/core/definition";
 import type { ServedFlags } from "@louver/core/evaluation";
 import type { Json } from "@louver/core/flag";
-import type { Redacted, Effect } from "effect";
-import { Context, Layer, Stream } from "effect";
+import type { Redacted } from "effect";
+import { Context, Effect, Layer, Stream } from "effect";
 
 import { followRulesets } from "#louver/connection.ts";
 import type { WaitOptions } from "#louver/reader.ts";
 import { makeReader } from "#louver/reader.ts";
-
-const alwaysServing = (value: Json) => ({
-  clientSide: true,
-  fallthrough: { type: "variant", variant: "value" } as const,
-  offVariant: "value",
-  on: true,
-  rules: [],
-  salt: "test",
-  targets: [],
-  variants: [{ id: "value", value }],
-});
 
 /** Reads flags for the current `FlagContext`. Reading never fails: without an answer from Louver, a flag has its default. */
 export class Flags extends Context.Service<
@@ -42,23 +32,22 @@ export class Flags extends Context.Service<
     }
   ) => Layer.effect(this, makeReader(followRulesets(options), options));
 
-  /** Fixed values for tests, without a database or a network. Flags that are not listed have their default. */
+  /** Fixed values for tests, without a database or a network. List the same definitions that the app reads. All other flags have their default. */
   static readonly layerTest = <const Values extends readonly Json[]>(values: {
     readonly [Index in keyof Values]: readonly [
       FlagDefinition<Values[Index]>,
       Values[Index],
     ];
   }) =>
-    Layer.effect(
-      this,
-      makeReader(
-        Stream.make({
-          flags: Object.fromEntries(
-            values.map(([{ key }, value]) => [key, alwaysServing(value)])
-          ),
-          segments: {},
-          version: 1,
-        })
-      )
-    );
+    Layer.succeed(this, {
+      changes: (flag) =>
+        Stream.concat(Stream.succeed(fixedValue(values, flag)), Stream.never),
+      forClient: Effect.succeed({
+        flags: Object.fromEntries(
+          values.map(([{ key }, value]) => [key, value])
+        ),
+        version: 1,
+      }),
+      get: (flag) => Effect.succeed(fixedValue(values, flag)),
+    });
 }

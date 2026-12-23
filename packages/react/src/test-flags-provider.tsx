@@ -2,13 +2,17 @@
 
 import { createStore } from "@louver/client/store";
 import type { FlagDefinition } from "@louver/core/definition";
+import { fixedValue } from "@louver/core/definition";
 import type { Json } from "@louver/core/flag";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
+import type { FlagReader } from "#react/store-context.ts";
 import { StoreContext } from "#react/store-context.ts";
 
-/** Fixed values for tests and stories, without a network. Flags that are not listed have their default. */
+const withoutLouver = createStore({ sdkKey: "", url: "" });
+
+/** Fixed values for tests and stories, without a network. List the same definitions that the app reads. All other flags have their default. */
 export const TestFlagsProvider = <const Values extends readonly Json[]>({
   children,
   values,
@@ -23,16 +27,13 @@ export const TestFlagsProvider = <const Values extends readonly Json[]>({
 }) => {
   const store = useMemo(
     () =>
-      createStore({
-        initial: {
-          flags: Object.fromEntries(
-            values.map(([{ key }, value]) => [key, value])
-          ),
-          version: 0,
+      ({
+        observe: (flag) => {
+          const get = () => fixedValue(values, flag);
+
+          return { ...withoutLouver.observe(flag), get, getInitial: get };
         },
-        sdkKey: "",
-        url: "",
-      }),
+      }) satisfies FlagReader,
     [values]
   );
 

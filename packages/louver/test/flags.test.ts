@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema, Stream } from "effect";
 import { Flag, Flags } from "louver";
 
 const checkout = Flag.boolean("checkout", { default: false });
@@ -27,15 +27,22 @@ it.effect("null is a value like any other", () =>
   }).pipe(Effect.provide(Flags.layerTest([[banner, null]])))
 );
 
-it.effect("a value of another type never reaches the app", () =>
-  Effect.gen(function* () {
-    assert.deepStrictEqual(yield* readBoth, [false, "Welcome"]);
-  }).pipe(
-    Effect.provide(
-      Flags.layerTest([
-        [Flag.make("checkout", { default: "", schema: Schema.String }), "yes"],
-        [Flag.boolean("banner", { default: false }), true],
-      ])
-    )
-  )
+it.effect(
+  "a fixed value is what the app reads, whatever the schema does",
+  () => {
+    const limit = Flag.make("limit", {
+      default: 1,
+      schema: Schema.FiniteFromString,
+    });
+
+    return Effect.gen(function* () {
+      const { changes, get } = yield* Flags;
+
+      assert.strictEqual(yield* get(limit), 5);
+      assert.deepStrictEqual(
+        yield* Stream.runHead(changes(limit)),
+        Option.some(5)
+      );
+    }).pipe(Effect.provide(Flags.layerTest([[limit, 5]])));
+  }
 );
