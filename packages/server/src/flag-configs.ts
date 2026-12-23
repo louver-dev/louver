@@ -1,14 +1,10 @@
 import { EnvironmentNotFound } from "@louver/contracts/environment";
 import { findVariantUses } from "@louver/contracts/flag";
-import type { FlagId } from "@louver/contracts/id";
+import type { FlagConfigRefSchema } from "@louver/contracts/flag-config";
+import { InvalidConfig, RevisionConflict } from "@louver/contracts/flag-config";
+import type { FlagIdSchema } from "@louver/contracts/id";
 import { ProjectNotFound } from "@louver/contracts/project";
-import type { FlagConfigRefSchema } from "@louver/contracts/project-flag";
-import {
-  FlagNotFound,
-  InvalidConfig,
-  RevisionConflict,
-  VariantInUse,
-} from "@louver/contracts/project-flag";
+import { FlagNotFound, VariantInUse } from "@louver/contracts/project-flag";
 import { RulesetSchema } from "@louver/contracts/ruleset";
 import type { Flag, FlagConfig } from "@louver/core/flag";
 import { Database } from "@louver/db/database";
@@ -172,7 +168,7 @@ export const makeFlagConfigs = Effect.gen(function* () {
   });
 
   const requireUnused = Effect.fnUntraced(function* (
-    flagId: FlagId,
+    flagId: typeof FlagIdSchema.Type,
     variants: ReadonlySet<string>
   ) {
     const configs = yield* select({

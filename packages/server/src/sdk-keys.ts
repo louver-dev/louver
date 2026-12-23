@@ -7,13 +7,10 @@ import type {
   SdkKeyKind,
   SdkKeyRefSchema,
   SdkKeySchema,
-  SdkSecret,
 } from "@louver/contracts/sdk-key";
-import {
-  SdkKeyNotFound,
-  SdkKeyRejected,
-  SdkSecretSchema,
-} from "@louver/contracts/sdk-key";
+import { SdkKeyNotFound } from "@louver/contracts/sdk-key";
+import type { SdkSecret } from "@louver/contracts/sdk-secret";
+import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Redacted, Struct } from "effect";

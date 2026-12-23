@@ -1,5 +1,5 @@
 import { FlagConfigSchema, VariantsSchema } from "@louver/contracts/flag";
-import type { EnvironmentId, FlagId } from "@louver/contracts/id";
+import type { EnvironmentId, FlagIdSchema } from "@louver/contracts/id";
 import { DefaultVariantsSchema } from "@louver/contracts/project-flag";
 import type { Description } from "@louver/contracts/text";
 import {
@@ -18,7 +18,7 @@ import { environments, projectId } from "#db/schema/sqlite/projects.ts";
 export const flags = snakeCase.table(
   "louver_flags",
   {
-    id: id<FlagId>(),
+    id: id<typeof FlagIdSchema.Type>(),
     projectId: projectId(),
     key: key(),
     name: name(),
@@ -37,7 +37,7 @@ export const flagRevisions = snakeCase.table(
   "louver_flag_revisions",
   {
     flagId: text()
-      .$type<FlagId>()
+      .$type<typeof FlagIdSchema.Type>()
       .notNull()
       .references(() => flags.id, { onDelete: "cascade" }),
     environmentId: text()
@@ -60,7 +60,7 @@ export const flagRevisions = snakeCase.table(
 export const flagConfigs = snakeCase.table(
   "louver_flag_configs",
   {
-    flagId: text().$type<FlagId>().notNull(),
+    flagId: text().$type<typeof FlagIdSchema.Type>().notNull(),
     environmentId: text().$type<EnvironmentId>().notNull(),
     revision: integer().notNull(),
   },

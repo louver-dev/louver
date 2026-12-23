@@ -125,10 +125,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     { ...zones.bucket, rules: { "no-bitwise": "off" } },
     {
       files: ["packages/contracts/**"],
-      rules: {
-        "landmines/max-exports-per-module": "off",
-        "max-classes-per-file": "off",
-      },
+      rules: { "max-classes-per-file": ["error", 2] },
     },
     {
       files: ["**/*.config.ts", "apps/worker/src/index.ts"],
@@ -160,17 +157,21 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "jsdoc/no-bad-blocks": "error",
     "landmines/colocated-tests": "off",
     "landmines/max-exports-per-module": "error",
+    "landmines/max-files-per-directory": "error",
     "landmines/no-comments": ["error", { allow: ["SAFETY"] }],
     "landmines/no-github-scripts": "error",
     "landmines/no-inline-hex-encoding": "error",
+    "landmines/no-prefix-cluster": "error",
     "landmines/no-project-max-workers": "error",
     "landmines/package-scripts": "error",
     "max-depth": "error",
     "max-lines": ["error", 300],
     "max-params": "error",
     "no-implicit-coercion": "error",
+    "no-negated-condition": "error",
     "no-useless-assignment": "error",
     "node/no-process-env": "error",
+    "oxc/no-map-spread": "error",
     "promise/no-return-in-finally": "error",
     "typescript/consistent-type-assertions": [
       "error",

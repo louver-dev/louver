@@ -1,21 +1,23 @@
 import type { EnvironmentNotFound } from "@louver/contracts/environment";
+import type {
+  CurrentConfigSchema,
+  FlagConfigRefSchema,
+  FlagRevisionSchema,
+  InvalidConfig,
+} from "@louver/contracts/flag-config";
+import { RevisionConflict } from "@louver/contracts/flag-config";
 import type { ProjectId } from "@louver/contracts/id";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
 import { ProjectNotFound } from "@louver/contracts/project";
 import type {
-  CurrentConfigSchema,
-  FlagConfigRefSchema,
   FlagRefSchema,
-  FlagRevisionSchema,
-  InvalidConfig,
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/project-flag";
 import {
   FlagDetailsSchema,
   FlagNotFound,
-  RevisionConflict,
 } from "@louver/contracts/project-flag";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";

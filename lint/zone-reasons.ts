@@ -126,11 +126,6 @@ export const zoneReasons: readonly Reason[] = [
     zones: ["config", "worker"],
   },
   {
-    reason: "A contract file holds the schemas and errors of one topic.",
-    rules: ["landmines/max-exports-per-module", "max-classes-per-file"],
-    zones: ["contracts"],
-  },
-  {
     reason: "MurmurHash3 is made of bit operations.",
     rules: ["no-bitwise"],
     zones: ["bucket"],

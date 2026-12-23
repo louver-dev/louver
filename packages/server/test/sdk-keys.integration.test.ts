@@ -4,7 +4,7 @@ import {
   ProjectIdSchema,
   SdkKeyIdSchema,
 } from "@louver/contracts/id";
-import { SdkSecretSchema } from "@louver/contracts/sdk-key";
+import { SdkSecretSchema } from "@louver/contracts/sdk-secret";
 import { Database } from "@louver/db/database";
 import { Environments } from "@louver/server/environments";
 import { SdkKeys } from "@louver/server/sdk-keys";

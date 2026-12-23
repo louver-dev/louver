@@ -1,4 +1,8 @@
-import type { EnvironmentId, ProjectId, SdkKeyId } from "@louver/contracts/id";
+import type {
+  EnvironmentId,
+  ProjectId,
+  SdkKeyIdSchema,
+} from "@louver/contracts/id";
 import type { SdkKeyKind } from "@louver/contracts/sdk-key";
 import { index, integer, snakeCase, text, unique } from "drizzle-orm/pg-core";
 
@@ -33,7 +37,7 @@ export const environments = snakeCase.table(
 export const sdkKeys = snakeCase.table(
   "louver_sdk_keys",
   {
-    id: id<SdkKeyId>(),
+    id: id<typeof SdkKeyIdSchema.Type>(),
     environmentId: text()
       .$type<EnvironmentId>()
       .notNull()

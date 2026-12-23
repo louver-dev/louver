@@ -14,8 +14,4 @@ export type EnvironmentId = typeof EnvironmentIdSchema.Type;
 
 export const FlagIdSchema = UuidSchema.pipe(Schema.brand("FlagId"));
 
-export type FlagId = typeof FlagIdSchema.Type;
-
 export const SdkKeyIdSchema = UuidSchema.pipe(Schema.brand("SdkKeyId"));
-
-export type SdkKeyId = typeof SdkKeyIdSchema.Type;

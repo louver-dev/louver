@@ -33,10 +33,9 @@ export const oxlintReasons: readonly Reason[] = [
   },
   {
     reason:
-      "Complexity, nesting and file length have limits. A long but simple function, many imports or a full folder are no defect.",
+      "Complexity, nesting and file length have limits. A long but simple function and many imports are no defect.",
     rules: [
       "import/max-dependencies",
-      "landmines/{max-files-per-directory,no-prefix-cluster}",
       "max-lines-per-function",
       "max-statements",
       "sonarjs/max-lines-per-function",
@@ -88,8 +87,7 @@ export const oxlintReasons: readonly Reason[] = [
   {
     reason: "Too many correct lines break it.",
     rules: [
-      "{id-length,init-declarations,no-magic-numbers,no-negated-condition}",
-      "oxc/no-map-spread",
+      "{id-length,init-declarations,no-magic-numbers}",
       "typescript/prefer-readonly-parameter-types",
       "unicorn/{no-array-callback-reference,prefer-reflect-apply}",
     ],
