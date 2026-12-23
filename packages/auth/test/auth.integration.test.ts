@@ -223,7 +223,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       yield* Effect.replicateEffect(handleDirectly("/get-session"), 2);
 
       assert.strictEqual(lines.length, 1);
-      assert.include(lines[0], "clientIpHeader");
+      assert.include(lines[0], "CLIENT_IP_HEADER");
     }).pipe(
       Effect.provide(Layer.merge(Lines, Auth.layer({ baseUrl, secret })))
     );
