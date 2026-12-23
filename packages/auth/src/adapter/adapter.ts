@@ -1,0 +1,215 @@
+import { Database } from "@louver/db/database";
+import type { LouverDatabase } from "@louver/db/louver-database";
+import type { BetterAuthOptions } from "better-auth";
+import type {
+  AdapterFactoryConfig,
+  CleanedWhere,
+  CustomAdapter,
+  DBTransactionAdapter,
+} from "better-auth/adapters";
+import { createAdapterFactory } from "better-auth/adapters";
+import { and, asc, desc, getColumns, inArray, sql } from "drizzle-orm";
+import type { SQLiteTable } from "drizzle-orm/sqlite-core";
+import { Effect, FiberSet, Function as Fn, Record as Rec } from "effect";
+
+import { filterBy, findNamed, rowFor } from "#auth/adapter/table-lookup.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
+type Query<
+  Method extends Exclude<keyof CustomAdapter, "createSchema" | "options">,
+> = Parameters<NonNullable<CustomAdapter[Method]>>[0];
+
+type RowTypedByCaller = Pick<
+  CustomAdapter,
+  "consumeOne" | "findMany" | "findOne" | "incrementOne" | "update"
+>;
+
+const makeQueries = Effect.gen(function* () {
+  const db = yield* Database;
+  const tables: Readonly<Record<string, SQLiteTable>> = yield* AuthTables;
+
+  const resolve = Effect.fnUntraced(function* ({
+    model,
+    where = [],
+  }: {
+    readonly model: string;
+    readonly where?: readonly CleanedWhere[] | undefined;
+  }) {
+    const table = yield* findNamed(tables, model);
+
+    return {
+      columns: getColumns(table),
+      filter: yield* filterBy(table, where),
+      table,
+    };
+  });
+
+  const resolveFirst = Effect.fnUntraced(function* (query: Query<"delete">) {
+    const { columns, filter, table } = yield* resolve(query);
+    const id = yield* findNamed(columns, "id");
+    const first = db.select({ id }).from(table).where(filter).limit(1);
+
+    return { columns, table, filter: and(filter, inArray(id, first)) };
+  });
+
+  return {
+    count: Effect.fnUntraced(function* (query: Query<"count">) {
+      const { filter, table } = yield* resolve(query);
+
+      return yield* db.$count(table, filter);
+    }),
+
+    create: Effect.fnUntraced(function* ({ data, model }: Query<"create">) {
+      const { columns, table } = yield* resolve({ model });
+      const row = yield* rowFor(table, data);
+
+      return yield* db.insert(table).values(row).returning(columns);
+    }),
+
+    delete: Effect.fnUntraced(function* (query: Query<"delete">) {
+      const { columns, filter, table } = yield* resolve(query);
+
+      return yield* db.delete(table).where(filter).returning(columns);
+    }),
+
+    deleteFirst: Effect.fnUntraced(function* (query: Query<"delete">) {
+      const { columns, filter, table } = yield* resolveFirst(query);
+
+      return yield* db.delete(table).where(filter).returning(columns);
+    }),
+
+    select: Effect.fnUntraced(function* ({
+      limit,
+      offset = 0,
+      sortBy,
+      ...query
+    }: Query<"findMany">) {
+      const { columns, filter, table } = yield* resolve(query);
+
+      const order = yield* Effect.forEach(
+        sortBy === undefined ? [] : [sortBy],
+        ({ direction, field }) =>
+          Effect.map(
+            findNamed(columns, field),
+            direction === "asc" ? asc : desc
+          ),
+        { concurrency: 1 }
+      );
+
+      return yield* db
+        .select()
+        .from(table)
+        .where(filter)
+        .orderBy(...order)
+        .limit(limit)
+        .offset(offset);
+    }),
+
+    update: Effect.fnUntraced(function* ({
+      update,
+      ...query
+    }: Query<"updateMany">) {
+      const { columns, filter, table } = yield* resolve(query);
+      const row = yield* rowFor(table, update);
+
+      return yield* db.update(table).set(row).where(filter).returning(columns);
+    }),
+
+    updateFirst: Effect.fnUntraced(function* ({
+      increment,
+      set = {},
+      ...query
+    }: Query<"incrementOne">) {
+      const { columns, filter, table } = yield* resolveFirst(query);
+      const row = yield* rowFor(table, set);
+
+      const counters = yield* Effect.all(
+        Rec.map(increment, (delta, field) =>
+          Effect.map(
+            findNamed(columns, field),
+            (column) => sql`coalesce(${column}, 0) + ${delta}`
+          )
+        ),
+        { concurrency: 1 }
+      );
+
+      return yield* db
+        .update(table)
+        .set({ ...row, ...counters })
+        .where(filter)
+        .returning(columns);
+    }),
+  };
+});
+
+const makeAdapter = Effect.gen(function* () {
+  const queries = yield* makeQueries;
+  const run = yield* FiberSet.makeRuntimePromise();
+
+  const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
+    run(Effect.map(rows, ([first]) => first ?? null));
+
+  const runLength = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
+    run(Effect.map(rows, ({ length }) => length));
+
+  const rowTypedByCaller = {
+    consumeOne: (query: Query<"consumeOne">) =>
+      runFirst(queries.deleteFirst(query)),
+    findMany: (query: Query<"findMany">) => run(queries.select(query)),
+    findOne: ({ model, where }: Query<"findOne">) =>
+      runFirst(queries.select({ limit: 1, model, where })),
+    incrementOne: (query: Query<"incrementOne">) =>
+      runFirst(queries.updateFirst(query)),
+    update: ({ update, ...query }: Query<"updateMany">) =>
+      runFirst(queries.updateFirst({ ...query, increment: {}, set: update })),
+  };
+
+  return {
+    // SAFETY: CustomAdapter lets the caller of these methods choose the type of the row. Each returns a row of the table of the model, and Better Auth turns it into the shape that the caller asked for.
+    ...Fn.cast<typeof rowTypedByCaller, RowTypedByCaller>(rowTypedByCaller),
+    count: (query) => run(queries.count(query)),
+    create: (query) =>
+      run(
+        Effect.map(queries.create(query), ([row]) => ({
+          ...query.data,
+          ...row,
+        }))
+      ),
+    delete: (query) => run(Effect.asVoid(queries.delete(query))),
+    deleteMany: (query) => runLength(queries.delete(query)),
+    updateMany: (query) => runLength(queries.update(query)),
+  } satisfies CustomAdapter;
+});
+
+const makeDatabase = (
+  adapter: Effect.Success<typeof makeAdapter>,
+  transaction: AdapterFactoryConfig["transaction"]
+) =>
+  createAdapterFactory({
+    adapter: () => adapter,
+    config: { transaction, adapterId: "louver", usePlural: true },
+  });
+
+const runJoined = <A>(
+  options: BetterAuthOptions,
+  body: (joined: DBTransactionAdapter) => Promise<A>
+) =>
+  makeAdapter.pipe(
+    Effect.flatMap((adapter) =>
+      Effect.promise(() => body(makeDatabase(adapter, false)(options)))
+    ),
+    Effect.scoped
+  );
+
+/** Better Auth keeps its data with the queries of Louver, so it shares the connection and works on each database. */
+export const makeBetterAuthDatabase = Effect.gen(function* () {
+  const { transaction } = yield* Database;
+  const adapter = yield* makeAdapter;
+
+  const run = yield* FiberSet.makeRuntimePromise<AuthTables | LouverDatabase>();
+
+  return (options: BetterAuthOptions) =>
+    makeDatabase(adapter, (body) => run(transaction(runJoined(options, body))))(
+      options
+    );
+});

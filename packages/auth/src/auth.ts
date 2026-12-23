@@ -1,0 +1,228 @@
+import { passwordLength } from "@louver/contracts/credentials";
+import { Unauthorized } from "@louver/contracts/unauthorized";
+import { UserSchema } from "@louver/contracts/user";
+import { betterAuth } from "better-auth/minimal";
+import type { Redacted as RedactedType } from "effect";
+import {
+  ByteSize,
+  Cause,
+  Context,
+  Effect,
+  FiberSet,
+  Layer,
+  Option,
+  Predicate,
+  Redacted,
+  Schema,
+} from "effect";
+import {
+  HttpIncomingMessage,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerRespondable,
+  HttpServerResponse,
+  HttpStatus,
+} from "effect/http";
+import type * as EffectHeaders from "effect/http/Headers";
+
+import { makeBetterAuthDatabase } from "#auth/adapter/adapter.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { PasswordLinks } from "#auth/password-links.ts";
+
+const basePath = "/louver/auth";
+const clientIpHeader = "x-louver-client-ip";
+
+export interface AuthConfig {
+  /** Where the browser finds the app, for example `https://flags.example.com`. Requests from other origins cannot sign in. */
+  readonly baseUrl: string;
+  /** A header that the proxy in front always sets to the one address of the client, for example `cf-connecting-ip`. Without it, the address of the connection counts. Louver allows each address three sign-ins in ten seconds. */
+  readonly clientIpHeader?: string;
+  /** At least 32 random characters. It signs the cookies, so a new one signs everybody out. */
+  readonly secret: RedactedType.Redacted;
+}
+
+const logLevels = {
+  debug: "Debug",
+  error: "Error",
+  info: "Info",
+  warn: "Warn",
+} as const;
+
+const makeBetterAuth = Effect.fnUntraced(function* ({
+  baseUrl,
+  secret,
+}: AuthConfig) {
+  const { hash } = yield* PasswordLinks;
+  const run = yield* FiberSet.makeRuntime();
+  const runPromise = yield* FiberSet.makeRuntimePromise();
+
+  const auth = betterAuth({
+    basePath,
+    advanced: {
+      cookiePrefix: "louver",
+      ipAddress: { ipAddressHeaders: [clientIpHeader] },
+    },
+    baseURL: baseUrl,
+    database: yield* makeBetterAuthDatabase,
+    emailAndPassword: {
+      disableSignUp: true,
+      enabled: true,
+      maxPasswordLength: passwordLength.maximum,
+      minPasswordLength: passwordLength.minimum,
+      revokeSessionsOnPasswordReset: true,
+    },
+    logger: {
+      level: "error",
+      log: (level, message, ...details) => {
+        run(
+          Effect.logWithLevel(logLevels[level])(
+            message,
+            ...details.flatMap((detail) =>
+              Predicate.isError(detail) ? [Cause.die(detail)] : []
+            )
+          )
+        );
+      },
+    },
+    onAPIError: { throw: true },
+    rateLimit: {
+      customRules: { "/get-session": false, "/sign-out": false },
+      enabled: true,
+      storage: "database",
+    },
+    secret: Redacted.value(secret),
+    telemetry: { enabled: false },
+    user: {
+      additionalFields: {
+        owner: { defaultValue: false, input: false, type: "boolean" },
+      },
+    },
+    verification: {
+      storeIdentifier: { hash: (identifier) => runPromise(hash(identifier)) },
+    },
+  });
+
+  yield* Effect.promise(() => auth.$context);
+
+  return auth;
+});
+
+const readRequest = Effect.fnUntraced(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  config: Pick<AuthConfig, "clientIpHeader">
+) {
+  const { headers, method, url } = yield* HttpServerRequest.toWeb(request);
+
+  const clientIp =
+    config.clientIpHeader === undefined
+      ? Option.getOrUndefined(request.remoteAddress)
+      : request.headers[config.clientIpHeader];
+
+  const forwarded = new Headers(headers);
+  forwarded.delete(clientIpHeader);
+
+  if (clientIp !== undefined) {
+    forwarded.set(clientIpHeader, clientIp);
+  }
+
+  return new Request(url, {
+    body: method === "GET" ? null : yield* request.arrayBuffer,
+    headers: forwarded,
+    method,
+  });
+});
+
+const isFromElsewhere = (
+  { headers }: Pick<HttpServerRequest.HttpServerRequest, "headers">,
+  { baseUrl }: AuthConfig
+) => {
+  const { origin } = new URL(baseUrl);
+
+  return (headers["origin"] ?? origin) !== origin;
+};
+
+const decodeUser = Schema.decodeUnknownEffect(UserSchema);
+
+/** Who is signed in. Better Auth checks passwords and keeps the sessions. */
+export class Auth extends Context.Service<
+  Auth,
+  {
+    readonly authenticate: (
+      headers: EffectHeaders.Headers
+    ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
+    readonly handle: Effect.Effect<
+      HttpServerResponse.HttpServerResponse,
+      never,
+      HttpServerRequest.HttpServerRequest
+    >;
+  }
+>()("@louver/auth/auth") {
+  static readonly layer = (config: AuthConfig) =>
+    Layer.effect(
+      this,
+      Effect.gen(function* () {
+        const auth = yield* makeBetterAuth(config);
+
+        return {
+          authenticate: Effect.fn("Auth.authenticate")(function* (headers) {
+            if (isFromElsewhere({ headers }, config)) {
+              return yield* new Unauthorized();
+            }
+
+            const session = yield* Effect.promise(() =>
+              auth.api.getSession({
+                headers: new Headers({ cookie: headers["cookie"] ?? "" }),
+                query: { disableRefresh: true },
+              })
+            );
+
+            return session === null
+              ? yield* new Unauthorized()
+              : yield* Effect.orDie(decodeUser(session.user));
+          }),
+
+          handle: Effect.gen(function* () {
+            const request = yield* HttpServerRequest.HttpServerRequest;
+
+            if (isFromElsewhere(request, config)) {
+              return HttpServerResponse.empty({
+                status: HttpStatus.fromLiteral("Forbidden"),
+              });
+            }
+
+            const read = yield* readRequest(request, config);
+
+            return HttpServerResponse.fromWeb(
+              yield* Effect.promise(() => auth.handler(read))
+            );
+          }).pipe(
+            Effect.provideService(
+              HttpIncomingMessage.MaxBodySize,
+              ByteSize.kibibytes(64)
+            ),
+            Effect.catch(HttpServerRespondable.toResponse)
+          ),
+        };
+      })
+    ).pipe(Layer.provide(PasswordLinks.layer), Layer.provide(AuthTables.layer));
+}
+
+/** What the browser needs of Better Auth. Its other endpoints stay closed. */
+export const AuthRoutes = Layer.unwrap(
+  Effect.map(Auth, ({ handle }) => {
+    const add = (method: "GET" | "POST", path: string) =>
+      HttpRouter.add(method, `${basePath}${path}`, handle);
+
+    return Layer.mergeAll(
+      add("GET", "/get-session"),
+      add("GET", "/list-sessions"),
+      add("POST", "/change-password"),
+      add("POST", "/reset-password"),
+      add("POST", "/revoke-other-sessions"),
+      add("POST", "/revoke-session"),
+      add("POST", "/sign-in/email"),
+      add("POST", "/sign-out"),
+      add("POST", "/update-user")
+    );
+  })
+);

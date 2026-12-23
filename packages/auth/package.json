@@ -1,0 +1,27 @@
+{
+  "name": "@louver/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#auth/*": "./src/*"
+  },
+  "exports": {
+    "./auth": "./src/auth.ts",
+    "./rpc": "./src/rpc.ts",
+    "./users": "./src/users.ts"
+  },
+  "dependencies": {
+    "@louver/contracts": "workspace:*",
+    "@louver/db": "workspace:*",
+    "@louver/rpc": "workspace:*",
+    "@louver/server": "workspace:*",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:"
+  }
+}

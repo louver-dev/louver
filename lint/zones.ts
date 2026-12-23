@@ -21,6 +21,7 @@ export const zones = {
 } satisfies Record<string, Zone>;
 
 export const samples = {
+  auth: "packages/auth/src/flag.ts",
   bucket: "packages/core/src/bucket.ts",
   config: "vite.config.ts",
   contracts: "packages/contracts/src/model/flag.ts",

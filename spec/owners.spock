@@ -1,0 +1,119 @@
+// Only owners change the list of users, so one of them has to stay. Somebody who takes
+// an owner away first looks for another one. Holding the lock of all owners in between
+// keeps what it saw true.
+type User;
+
+const LOCKS: Bool;
+
+type Outcome =
+    | Success
+    | LastOwner
+
+// `Outside` is a user that was removed or never invited.
+type Role =
+    | Outside
+    | Member
+    | Owner
+
+struct State {
+    roles: Map<User, Role>,
+    outcome: Outcome,
+    // Whether the request that takes the user away as an owner saw another one.
+    saw_other: Map<User, Option<Bool>>,
+}
+
+impl State {
+    action init() -> State {
+        any first: User {
+            State {
+                roles: {user -> if user == first { Owner } else { Outside } for user: User},
+                outcome: Success,
+                saw_other: {user -> None for user: User},
+            },
+        }
+    }
+
+    action invite(self, user: User, owner: Bool) -> State {
+        require self.roles[user] == Outside;
+        self.finish(user, if owner { Owner } else { Member })
+    }
+
+    action promote(self, user: User) -> State {
+        require self.roles[user] != Outside;
+        require self.saw_other[user] == None;
+        self.finish(user, Owner)
+    }
+
+    action look(self, user: User) -> State {
+        require self.roles[user] != Outside;
+        require self.saw_other[user] == None;
+        require !LOCKS
+        || all other: User {
+            self.saw_other[other] == None
+        };
+        Self {
+            ..self,
+            saw_other: self.saw_other.update(user, Some(self.has_other_owner(user))),
+        }
+    }
+
+    // The user stays as a member or leaves.
+    action take(self, user: User, role: Role) -> State {
+        require let Some(saw_other) = self.saw_other[user];
+        if saw_other {
+            self.finish(user, role)
+        } else {
+            Self {
+                ..self.finish(user, self.roles[user]),
+                outcome: LastOwner,
+            }
+        }
+    }
+
+    fn finish(self, user: User, role: Role) -> State {
+        Self {
+            roles: self.roles.update(user, role),
+            outcome: Success,
+            saw_other: self.saw_other.update(user, None),
+        }
+    }
+
+    fn has_other_owner(self, user: User) -> Bool {
+        exists other: User {
+            other != user && self.roles[other] == Owner
+        }
+    }
+
+    action next(self) -> State {
+        any user: User {
+            self.invite(user, true),
+            self.invite(user, false),
+            self.promote(user),
+            self.look(user),
+            self.take(user, Member),
+            self.take(user, Outside),
+        }
+    }
+
+    fn has_owner(self) -> Bool {
+        exists user: User {
+            self.roles[user] == Owner
+        }
+    }
+}
+
+model locked {
+    type User = {ann, bob, cleo};
+    const LOCKS = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::has_owner];
+    hidden = [State::look];
+    symmetry = [User];
+}
+
+model unlocked {
+    ..locked;
+    const LOCKS = false;
+    expect = invariant(State::has_owner);
+}

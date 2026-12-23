@@ -30,6 +30,10 @@
         },
         // The app with the dashboard will import these.
         {
+          "pattern": "packages/auth/src/{auth,rpc}.ts",
+          "exports": ["AuthRoutes", "AuthenticatedLayer", "UserHandlers"],
+        },
+        {
           "pattern": "packages/server/src/rpc.ts",
           "exports": ["ManagementHandlers"],
         },
@@ -61,6 +65,7 @@
       { "name": "db", "patterns": ["packages/db/**"] },
       { "name": "rpc", "patterns": ["packages/rpc/**"] },
       { "name": "server", "patterns": ["packages/server/**"] },
+      { "name": "auth", "patterns": ["packages/auth/**"] },
       { "name": "louver", "patterns": ["packages/louver/src/**"] },
       { "name": "louver-tests", "patterns": ["packages/louver/test/**"] },
       { "name": "client", "patterns": ["packages/client/**"] },
@@ -72,6 +77,7 @@
       { "from": "db", "allow": ["core", "contracts"] },
       { "from": "rpc", "allow": ["contracts"] },
       { "from": "server", "allow": ["core", "contracts", "db", "rpc"] },
+      { "from": "auth", "allow": ["contracts", "db", "rpc", "server"] },
       { "from": "louver", "allow": ["core", "contracts", "db", "server"] },
       {
         "from": "louver-tests",
@@ -83,7 +89,7 @@
   },
   // Drizzle has one table builder per database, so both schemas repeat the same columns.
   "duplicates": {
-    "ignore": ["packages/db/src/schema/{postgres,sqlite}/**"],
+    "ignore": ["packages/{auth,db}/src/schema/{postgres,sqlite}/**"],
   },
   "ignoreExports": [
     {
@@ -98,6 +104,16 @@
         "projectId",
         "projects",
         "sdkKeys",
+      ],
+    },
+    {
+      "file": "packages/auth/src/schema/postgres/**",
+      "exports": [
+        "accounts",
+        "rateLimits",
+        "sessions",
+        "users",
+        "verifications",
       ],
     },
   ],

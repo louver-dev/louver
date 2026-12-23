@@ -3,12 +3,12 @@ import { Console, Effect, FileSystem, Path, Runtime, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-const dialects = [
-  { folder: "sqlite", name: "sqlite" },
-  { folder: "postgres", name: "postgresql" },
-] as const;
+const schemas = ["packages/db", "packages/auth"].flatMap((root) => [
+  { dialect: "sqlite", folder: "sqlite", root },
+  { dialect: "postgresql", folder: "postgres", root },
+]);
 
-type Dialect = (typeof dialects)[number];
+type SchemaPlace = (typeof schemas)[number];
 
 class MigrationsOutdated extends Schema.TaggedError<
   MigrationsOutdated,
@@ -21,25 +21,25 @@ const encodeRecord = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.String))
 );
 
-const migrationsFolder = ({ folder }: Dialect) =>
-  `packages/db/migrations/${folder}`;
+const migrationsFolder = ({ folder, root }: SchemaPlace) =>
+  `${root}/migrations/${folder}`;
 
-const recordFile = ({ folder }: Dialect) =>
-  `packages/db/src/migrations/${folder}.gen.ts`;
+const recordFile = ({ folder, root }: SchemaPlace) =>
+  `${root}/src/migrations/${folder}.gen.ts`;
 
-const generateArgs = (dialect: Dialect) => [
+const generateArgs = (place: SchemaPlace) => [
   "generate",
-  `--dialect=${dialect.name}`,
-  `--schema=packages/db/src/schema/${dialect.folder}`,
-  `--out=${migrationsFolder(dialect)}`,
+  `--dialect=${place.dialect}`,
+  `--schema=${place.root}/src/schema/${place.folder}`,
+  `--out=${migrationsFolder(place)}`,
 ];
 
 const drizzleKit = "packages/db/node_modules/.bin/drizzle-kit";
 
-const renderRecord = Effect.fnUntraced(function* (dialect: Dialect) {
+const renderRecord = Effect.fnUntraced(function* (place: SchemaPlace) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const files = yield* fs.glob(`${migrationsFolder(dialect)}/*/migration.sql`);
+  const files = yield* fs.glob(`${migrationsFolder(place)}/*/migration.sql`);
 
   const entries = yield* Effect.forEach(
     files.toSorted(),
@@ -78,40 +78,40 @@ const run = Effect.fnUntraced(function* (
     );
 });
 
-const write = Effect.fnUntraced(function* (dialect: Dialect) {
+const write = Effect.fnUntraced(function* (place: SchemaPlace) {
   const fs = yield* FileSystem.FileSystem;
 
-  yield* run(drizzleKit, generateArgs(dialect));
-  yield* run("node_modules/.bin/vp", ["fmt", migrationsFolder(dialect)]);
-  yield* fs.writeFileString(recordFile(dialect), yield* renderRecord(dialect));
+  yield* run(drizzleKit, generateArgs(place));
+  yield* run("node_modules/.bin/vp", ["fmt", migrationsFolder(place)]);
+  yield* fs.writeFileString(recordFile(place), yield* renderRecord(place));
 });
 
-const findProblems = Effect.fnUntraced(function* (dialect: Dialect) {
+const findProblems = Effect.fnUntraced(function* (place: SchemaPlace) {
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const output = yield* spawner.string(
     ChildProcess.make(drizzleKit, [
-      ...generateArgs(dialect),
+      ...generateArgs(place),
       "--explain",
       "--output=json",
     ])
   );
 
-  const record = yield* fs.readFileString(recordFile(dialect));
+  const record = yield* fs.readFileString(recordFile(place));
 
   return [
     ...(output.includes('"status":"no_changes"')
       ? []
-      : [`${migrationsFolder(dialect)} does not match its schema: ${output}`]),
-    ...(record === (yield* renderRecord(dialect))
+      : [`${migrationsFolder(place)} does not match its schema: ${output}`]),
+    ...(record === (yield* renderRecord(place))
       ? []
-      : [`${recordFile(dialect)} does not match ${migrationsFolder(dialect)}`]),
+      : [`${recordFile(place)} does not match ${migrationsFolder(place)}`]),
   ];
 });
 
 const check = Effect.gen(function* () {
-  const problems = (yield* Effect.forEach(dialects, findProblems, {
+  const problems = (yield* Effect.forEach(schemas, findProblems, {
     concurrency: "unbounded",
   })).flat();
 
@@ -135,7 +135,7 @@ const migrations = Command.make(
   },
   ({ write: shouldWrite }) =>
     shouldWrite
-      ? Effect.forEach(dialects, write, { concurrency: 1, discard: true })
+      ? Effect.forEach(schemas, write, { concurrency: 1, discard: true })
       : check
 );
 
