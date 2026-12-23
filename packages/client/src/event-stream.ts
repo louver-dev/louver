@@ -1,4 +1,9 @@
-/** Parses a `text/event-stream` and calls the listener with the data of each event. */
+/**
+ * Parses a `text/event-stream` and calls the listener with the data of each event.
+ *
+ * @param onEvent - Gets the data of each event.
+ * @returns A stream that you write the text of the response to.
+ */
 export const eventReader = (onEvent: (data: string) => void) => {
   let data: string[] = [];
   let rest = "";

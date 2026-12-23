@@ -14,8 +14,10 @@ export const zones = {
     excludeFiles: [...withoutEffect, ...docs],
     files: ["{apps,infra,packages}/**", ...tooling],
   },
+  publicApi: { files: ["packages/{client,louver,mcp,react}/src/**"] },
   published: { files: ["packages/{louver,effect-ui,mcp}/src/**"] },
   react: { files: ["packages/react/**", ...docs] },
+  tooling: { files: tooling },
   tests: { files: ["**/test/**", "**/*.test.{ts,tsx}"] },
   withoutEffect: { files: withoutEffect },
 } satisfies Record<string, Zone>;

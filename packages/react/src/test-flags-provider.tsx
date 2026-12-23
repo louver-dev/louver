@@ -11,7 +11,11 @@ import { StoreContext } from "#react/store-context.ts";
 
 const withoutLouver = createStore({ sdkKey: "", url: "" });
 
-/** Provides fixed values in tests and stories. Pass the same flag objects that your components read. All other flags have their default value. */
+/**
+ * Provides fixed values in tests and stories. Pass the same flag objects that your components read. All other flags have their default value.
+ *
+ * @returns The children, with access to the fixed values.
+ */
 export const TestFlagsProvider = <Values extends readonly unknown[]>({
   children,
   values,

@@ -17,7 +17,11 @@ export { Actor } from "@louver/server/actor";
 /** The role of the user in each project. `Management` checks it on each call. By default, `Management` allows every call. */
 export { Access } from "@louver/server/access";
 
-/** Runs an effect with the id and the roles of a user. It provides `Actor` and `Access`. */
+/**
+ * Runs an effect with the id and the roles of a user. It provides `Actor` and `Access`.
+ *
+ * @returns A function that you add to the `pipe` of the effect.
+ */
 export const actAs = ({
   id,
   roles,

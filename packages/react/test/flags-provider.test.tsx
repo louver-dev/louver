@@ -27,7 +27,7 @@ const start = async () => {
 
   const showsColor = async (value: string) => {
     await vi.waitFor(() => {
-      expect(page.innerHTML).toContain(`<b>${value}</b>`);
+      expect(page.querySelector("b")?.textContent).toBe(value);
     });
   };
 

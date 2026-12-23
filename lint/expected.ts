@@ -13,7 +13,16 @@ export const settings = {
     ".impeccable",
     "skills-lock.json",
   ],
-  jsPlugins: ["anti-slop", "landmines", "sonarjs", "vite-plus"],
+  jsPlugins: [
+    "anti-slop",
+    "github",
+    "jsdoc-js",
+    "landmines",
+    "react-doctor",
+    "sonarjs",
+    "tsdoc",
+    "vite-plus",
+  ],
   options: ["denyWarnings", "typeAware", "typeCheck"],
   packs: [
     "anti-slop",

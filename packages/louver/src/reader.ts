@@ -10,6 +10,7 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { FlagContext } from "#louver/flag-context.ts";
 
+/** How long an app waits for its flags. */
 export interface WaitOptions {
   /** The maximum time that the app waits for the first flags when it starts. Defaults to 5 seconds. */
   readonly waitAtMost?: Duration.Input | undefined;
@@ -52,6 +53,7 @@ const read = Effect.fnUntraced(function* <Value>(
   return flag.default;
 });
 
+/** Evaluates flags with the newest rules of a stream. Until the first rules arrive, each flag has its default value. */
 export const makeReader = Effect.fnUntraced(function* <R>(
   rulesets: Stream.Stream<Ruleset, never, R>,
   { waitAtMost = "5 seconds" }: WaitOptions = {}

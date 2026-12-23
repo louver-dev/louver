@@ -17,6 +17,7 @@ export class Refused extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("Refused", { message: Schema.String }) {}
 
+/** An error that `Management` can return for a call of the assistant. */
 export type ManagementError =
   | EnvironmentNotFound
   | FlagNotFound
@@ -27,12 +28,30 @@ export type ManagementError =
   | ProjectNotFound
   | RevisionConflict;
 
+/**
+ * Explains that the assistant used the key of a project that it cannot see.
+ *
+ * @param project - The key of the project that the assistant used.
+ * @returns The message for the assistant.
+ */
 export const unknownProject = (project: string) =>
   `There is no project with the key "${project}", or you have no role in it. Call list_projects to see the projects that you can use.`;
 
+/**
+ * Explains that the project has no environment with this key.
+ *
+ * @param project - The key of the project.
+ * @returns The message for the assistant.
+ */
 export const unknownEnvironment = (project: string) =>
   `The project "${project}" has no environment with this key. Call list_projects to see its environments.`;
 
+/**
+ * Explains that the project has no flag with this key.
+ *
+ * @param project - The key of the project.
+ * @returns The message for the assistant.
+ */
 export const unknownFlag = (project: string) =>
   `The project "${project}" has no flag with this key. Call list_flags to see its flags.`;
 
@@ -68,6 +87,11 @@ const explain = (project: string) =>
     Match.exhaustive
   );
 
-/** Explains an error of `Management` to an assistant that only knows keys. */
+/**
+ * Explains an error of `Management` to an assistant that only knows keys.
+ *
+ * @param project - The key of the project that the assistant used.
+ * @returns A function that turns the error into a `Refused`.
+ */
 export const refuse = (project: string) => (error: ManagementError) =>
   new Refused({ message: explain(project)(error) });

@@ -35,6 +35,10 @@ export const plainPackages: readonly ZoneName[] = [
   ...plainTests,
 ];
 
+const internal = effectSource.filter(
+  (zone) => zone !== "louver" && zone !== "mcp"
+);
+
 const withoutEffect: readonly ZoneName[] = ["docs", ...plainPackages];
 
 export const zoneReasons: readonly Reason[] = [
@@ -110,6 +114,17 @@ export const zoneReasons: readonly Reason[] = [
   },
   {
     reason:
+      "Reads Effect.forEach as an array method. semguard's array-callbacks-in-place covers arrays.",
+    rules: ["github/array-foreach"],
+    zones: effect,
+  },
+  {
+    reason: "Only the packages on npm have a public API.",
+    rules: ["jsdoc/require-{param,returns}", "jsdoc-js/require-jsdoc"],
+    zones: ["bucket", "core", "docs", ...tests, ...internal, helper],
+  },
+  {
+    reason:
       "Reads Effect.forEach and Effect.map as array methods. semguard's array-callbacks-in-place covers arrays.",
     rules: ["unicorn/no-array-{callback-reference,for-each}"],
     zones: effect,
@@ -128,6 +143,11 @@ export const zoneReasons: readonly Reason[] = [
     reason: "The docs build and tests of plain packages run on Node.",
     rules: ["import/no-nodejs-modules"],
     zones: ["docs", ...plainTests],
+  },
+  {
+    reason: "No bundler builds the tooling.",
+    rules: ["react-doctor/no-dynamic-import-path"],
+    zones: ["config"],
   },
   {
     reason: "The tool or Cloudflare loads the default export of the file.",

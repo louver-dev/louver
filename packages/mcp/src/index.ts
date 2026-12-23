@@ -21,6 +21,7 @@ To turn a flag on or off, use turn_flag. To change who gets which variant, read 
 /**
  * An MCP server that lets an AI assistant manage feature flags. Add it to the `HttpRouter` of your app.
  *
+ * @returns A layer that adds the endpoint to the router.
  * @stability unstable
  */
 export const layer = <R = never>({

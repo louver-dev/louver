@@ -69,12 +69,11 @@ const specifierProblems = (uses: Effect.Success<ReturnType<typeof usesIn>>) => {
     ? 'several packages use it, so put it into the catalog of pnpm-workspace.yaml and write "catalog:"'
     : "write an exact version";
 
-  return uses
-    .filter(({ specifier }) => !allowed.test(specifier))
-    .map(
-      ({ file, name, specifier }) =>
-        `${file}: ${name} is "${specifier}", ${advice}.`
-    );
+  return uses.flatMap(({ file, name, specifier }) =>
+    allowed.test(specifier)
+      ? []
+      : [`${file}: ${name} is "${specifier}", ${advice}.`]
+  );
 };
 
 const checkWorkspaces = Effect.gen(function* () {
@@ -92,7 +91,9 @@ const checkWorkspaces = Effect.gen(function* () {
   });
 
   const withoutBase = yield* Effect.filter(
-    manifests.map((file) => path.dirname(file)).filter((dir) => dir !== "."),
+    manifests.flatMap((file) =>
+      file === "package.json" ? [] : [path.dirname(file)]
+    ),
     (workspace) =>
       extendsBase(workspace).pipe(
         Effect.map((isExtended) => !isExtended),

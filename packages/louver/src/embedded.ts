@@ -16,7 +16,12 @@ const withoutAudit = Layer.fresh(
   Layer.merge(Environments.layer, Projects.layer)
 );
 
-/** Evaluates flags with the rules in the database of your app. On the first start, it creates the project and the environment. */
+/**
+ * Evaluates flags with the rules in the database of your app. On the first start, it creates the project and the environment.
+ *
+ * @param options - The keys of the project and the environment, and how long the app waits for its first flags.
+ * @returns A layer that provides `Flags`.
+ */
 export const layer = (options: EnvironmentKeys & WaitOptions) =>
   Layer.effect(
     Flags,

@@ -21,6 +21,7 @@ const refusals = new Map([
   [401, "Louver does not know this SDK key. Make sure that nobody deleted it"],
 ]);
 
+/** The app that serves the flags, and the key for it. */
 export interface ConnectionOptions {
   /** The address of the app that serves the flags, for example `https://louver.example.com`. */
   readonly url: string;
@@ -28,6 +29,7 @@ export interface ConnectionOptions {
   readonly sdkKey: string;
 }
 
+/** The flags of one context, and the functions to call when something happens. */
 export interface Session extends ConnectionOptions {
   readonly context: EvaluationContext;
   readonly onError: (error: Error) => void;
@@ -100,7 +102,12 @@ const receive = async (
   }
 };
 
-/** Loads the flags of one context and gets changes. It reconnects until Louver rejects the request. Returns a function that ends the connection. */
+/**
+ * Loads the flags of one context and gets changes. It reconnects until Louver rejects the request.
+ *
+ * @param session - The context, and the functions to call when something happens.
+ * @returns A function that ends the connection.
+ */
 export const followFlags = (session: Session) => {
   const connection = new AbortController();
   let delay = firstDelay;

@@ -71,14 +71,21 @@ export const fallowOff = Effect.fnUntraced(function* (
   const { exclude = [], include } = config.security.categories;
   const isError = (key: string) => config.rules[key] === "error";
 
-  const activeSinks = issues
-    .filter(({ command }) => command === "security" && isError("security-sink"))
-    .map(({ id }) => id)
-    .filter((id) => include?.includes(id) ?? !includeOnly.has(id));
+  const included = include && new Set(include);
+
+  const activeSinks = new Set(
+    issues.flatMap(({ command, id }) =>
+      command === "security" && (included?.has(id) ?? !includeOnly.has(id))
+        ? [id]
+        : []
+    )
+  );
 
   const on = new Set([
     ...Object.keys(config.rules).filter((rule) => isError(rule)),
-    ...new Set(activeSinks).difference(new Set(exclude)),
+    ...(isError("security-sink")
+      ? activeSinks.difference(new Set(exclude))
+      : []),
     "code-duplication",
     "high-complexity",
   ]);

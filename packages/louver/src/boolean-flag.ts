@@ -5,6 +5,7 @@ import { Flags } from "@louver/server/flags";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+/** A new flag with the values `true` and `false`. */
 export interface BooleanFlag {
   readonly projectId: ProjectId;
   readonly key: string;
@@ -23,6 +24,7 @@ const decodeTexts = Schema.decodeEffect(
   })
 );
 
+/** Makes a function that creates a flag with the values `true` and `false`. */
 export const makeCreateBooleanFlag = Effect.gen(function* () {
   const flags = yield* Flags;
 

@@ -39,6 +39,8 @@ const unauthorized = HttpServerResponse.empty({
 /**
  * Answers a request only if `authenticate` finds its user.
  *
+ * @param authenticate - Finds the user who sent the request.
+ * @returns A layer for the router of the endpoint.
  * @stability unstable
  */
 export const requireCaller = <R>(authenticate: Authenticate<R>) =>

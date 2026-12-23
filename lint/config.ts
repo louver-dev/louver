@@ -4,7 +4,7 @@ import {
 } from "@effect/tsgo/oxlint-presets";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
-import { selectJsPlugins } from "ultracite/oxlint/js-plugins";
+import { jsPluginSettings, selectJsPlugins } from "ultracite/oxlint/js-plugins";
 import landmines from "ultracite/oxlint/landmines";
 import react from "ultracite/oxlint/react";
 import typedJavascript from "ultracite/oxlint/typed-javascript";
@@ -36,6 +36,8 @@ const plainCode = {
   "promise/prefer-await-to-then": "error",
 } as const;
 
+const publicApi = selectJsPlugins(["jsdoc-js", "tsdoc"]);
+
 export const ignored = [
   ...core.ignorePatterns,
   ".agents",
@@ -51,17 +53,22 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     core,
     typedJavascript,
     vitest,
-    selectJsPlugins(["sonarjs"]),
+    selectJsPlugins(["github", "react-doctor", "sonarjs", "tsdoc"]),
     antiSlop,
     landmines,
   ],
   ignorePatterns: ignored,
   jsPlugins: [
+    { name: "github", specifier: "eslint-plugin-github" },
+    { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
+    { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
     { name: "sonarjs", specifier: "eslint-plugin-sonarjs" },
+    { name: "tsdoc", specifier: "eslint-plugin-tsdoc" },
     { name: "landmines", specifier: "@interfere/landmines" },
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
   ],
   options: { denyWarnings: true, typeAware: true, typeCheck: true },
+  settings: jsPluginSettings,
   overrides: [
     {
       ...zones.effect,
@@ -93,6 +100,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "effecttsgo/type-union-to-schema-union": "error",
         "effecttsgo/unsafe-effect-type-assertion": "error",
         "effecttsgo/unstable-api-usage": "off",
+        "github/array-foreach": "off",
         "no-restricted-imports": ["error", { patterns: [helperImports] }],
         "promise/prefer-await-to-callbacks": "off",
         "typescript/promise-function-async": "off",
@@ -101,6 +109,10 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "unicorn/no-array-method-this-argument": "off",
         "unicorn/throw-new-error": "off",
       },
+    },
+    {
+      ...zones.publicApi,
+      rules: publicApi.overrides.at(-1)?.rules ?? {},
     },
     {
       ...zones.published,
@@ -129,6 +141,10 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       },
     },
     { ...zones.docs, rules: plainCode },
+    {
+      ...zones.tooling,
+      rules: { "react-doctor/no-dynamic-import-path": "off" },
+    },
     { ...zones.bucket, rules: { "no-bitwise": "off" } },
     {
       files: ["packages/contracts/**"],
@@ -163,6 +179,10 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   ],
   rules: {
     "func-names": ["error", "always", { generators: "never" }],
+    "github/filenames-match-regex": [
+      "error",
+      String.raw`^[a-z0-9-]+(?:\.(?:integration\.test|[a-z0-9-]+))?$`,
+    ],
     "import/no-commonjs": "error",
     "import/no-default-export": "error",
     "import/no-dynamic-require": "error",

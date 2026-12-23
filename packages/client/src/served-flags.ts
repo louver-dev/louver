@@ -6,6 +6,12 @@ const isObject = (value: unknown): value is object =>
 const isServedFlags = (value: unknown): value is ServedFlags =>
   isObject(value) && "flags" in value && isObject(value.flags);
 
+/**
+ * Reads the flags from an event. It throws if the text contains no flags.
+ *
+ * @param text - The data of the event.
+ * @returns The flags.
+ */
 export const parseServedFlags = (text: string) => {
   const parsed: unknown = JSON.parse(text);
 

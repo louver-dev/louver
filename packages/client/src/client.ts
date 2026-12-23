@@ -27,7 +27,11 @@ export interface Client {
   readonly close: () => void;
 }
 
-/** Creates a client that reads flags in browsers and in other runtimes that have `fetch`. It connects immediately and gets changes until you call `close`. */
+/**
+ * Creates a client that reads flags in browsers and in other runtimes that have `fetch`. It connects immediately and gets changes until you call `close`.
+ *
+ * @returns The client. Wait for `ready` before you read the first flag.
+ */
 export const createClient = ({ context = {}, ...options }: ClientOptions) => {
   const { connect, disconnect, observe } = createStore(options);
   let isClosed = false;

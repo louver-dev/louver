@@ -23,7 +23,11 @@
       "entryPointRole": "support",
       "toolingDependencies": [
         "@interfere/landmines",
+        "eslint-plugin-github",
+        "eslint-plugin-jsdoc",
         "eslint-plugin-sonarjs",
+        "eslint-plugin-tsdoc",
+        "oxlint-plugin-react-doctor",
         "spock-cli",
       ],
       "usedExports": [

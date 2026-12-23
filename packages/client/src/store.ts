@@ -71,7 +71,11 @@ const makeValues = (initial: ServedFlags | undefined) => {
   return { listeners, replace, read: (key: string) => values.get(key) };
 };
 
-/** Keeps the current flags of one context. */
+/**
+ * Keeps the current flags of one context.
+ *
+ * @returns The store. Call `connect` to load the flags.
+ */
 export const createStore = ({
   initial,
   onError = warn,

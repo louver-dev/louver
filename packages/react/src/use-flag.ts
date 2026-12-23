@@ -5,7 +5,12 @@ import { useContext, useMemo, useSyncExternalStore } from "react";
 
 import { StoreContext } from "#react/store-context.ts";
 
-/** Returns the value of a flag. The component renders again when the value changes. */
+/**
+ * Reads a flag in a component. The component renders again when the value changes.
+ *
+ * @param flag - The flag to read.
+ * @returns The current value, or the default value if Louver has none.
+ */
 export const useFlag = <Value>(flag: FlagDefinition<Value>) => {
   const store = useContext(StoreContext);
 

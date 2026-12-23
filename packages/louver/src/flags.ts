@@ -27,7 +27,12 @@ export class Flags extends Context.Service<
     readonly forClient: Effect.Effect<ServedFlags>;
   }
 >()("louver/flags") {
-  /** Loads the rules from another app that runs Louver and evaluates the flags in this process. Changes arrive automatically. */
+  /**
+   * Loads the rules from another app that runs Louver and evaluates the flags in this process. Changes arrive automatically.
+   *
+   * @param options - The address of the other app, the SDK key, and how long the app waits for its first flags.
+   * @returns A layer that provides `Flags`.
+   */
   static readonly layerRemote = (
     options: WaitOptions & {
       /** An SDK key with the kind `server`. */
@@ -37,7 +42,12 @@ export class Flags extends Context.Service<
     }
   ) => Layer.effect(this, makeReader(followRulesets(options), options));
 
-  /** Returns fixed values in tests. Pass the same flag objects that your code reads. All other flags have their default value. `forClient` omits values that are not JSON. */
+  /**
+   * Returns fixed values in tests. Pass the same flag objects that your code reads. All other flags have their default value. `forClient` omits values that are not JSON.
+   *
+   * @param values - The flags and their values, for example `[[newCheckout, true]]`.
+   * @returns A layer that provides `Flags`.
+   */
   static readonly layerTest = <Values extends readonly unknown[]>(
     values: FixedValues<Values>
   ) =>

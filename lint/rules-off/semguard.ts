@@ -26,9 +26,11 @@ export const semguardOff = Effect.gen(function* () {
       ...[...rules].flatMap(([state, lines]) =>
         state === "error" ? [] : names(lines)
       ),
-      ...files
-        .map((file) => file.replace(/\.dl$/u, ""))
-        .filter((rule) => !active.has(rule)),
+      ...files.flatMap((file) => {
+        const rule = file.replace(/\.dl$/u, "");
+
+        return active.has(rule) ? [] : [rule];
+      }),
       ...names(packs.get("-")).map((name) => `pack:${name}`),
     ],
     packs: names(packs.get("on")),

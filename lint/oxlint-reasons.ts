@@ -11,8 +11,32 @@ export const oxlintReasons: readonly Reason[] = [
     ],
   },
   {
-    reason: "Asks for a description of each parameter. Good names need none.",
-    rules: ["jsdoc/require-{param,returns}{,-type}"],
+    reason: "TypeScript has the types.",
+    rules: ["jsdoc/require-{param,returns}-type"],
+  },
+  {
+    reason: "TSDoc has no `@yields`.",
+    rules: ["jsdoc/require-yields{,-type}"],
+  },
+  {
+    reason:
+      "oxlint has the same rules under `jsdoc`. Only require-jsdoc is missing there.",
+    rules: ["jsdoc-js/*"],
+  },
+  {
+    reason:
+      "The preset turns on what fits every project. The rest repeats oxlint, needs a library that Louver does not use, or judges a design.",
+    rules: ["react-doctor/*"],
+  },
+  {
+    reason: "unicorn/prefer-dom-node-dataset asks for the opposite.",
+    rules: ["github/no-dataset"],
+  },
+  {
+    reason: "Reports code that is correct.",
+    rules: [
+      "github/{no-implicit-buggy-globals,no-then,unescaped-html-literal}",
+    ],
   },
   {
     reason: "The compiler infers the type, landmines forbids writing it.",

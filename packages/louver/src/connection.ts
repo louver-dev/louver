@@ -50,7 +50,11 @@ const reconnects = Schedule.min([
   Schedule.while(({ input }) => !isRefused(input))
 );
 
-/** Loads the rules of one environment and gets changes. It reconnects until Louver rejects the SDK key. */
+/**
+ * Loads the rules of one environment and gets changes. It reconnects until Louver rejects the SDK key.
+ *
+ * @returns The current rules, and then the new rules after each change.
+ */
 export const followRulesets = ({
   sdkKey,
   url,

@@ -104,10 +104,12 @@ const hasExpectedOptions = (
   expected: readonly RuleOptions[],
   found: Pick<RuleOptions, "name" | "options"> & { readonly zone: string }
 ) =>
-  expected
-    .filter(({ name }) => name === found.name)
-    .filter(({ zones }) => zones?.includes(found.zone) ?? true)
-    .every(({ options }) => Equal.equals(options, found.options));
+  expected.every(
+    ({ name, options, zones }) =>
+      name !== found.name ||
+      zones?.includes(found.zone) === false ||
+      Equal.equals(options, found.options)
+  );
 
 export const oxlintOff = Effect.fnUntraced(function* (
   samples: Readonly<Record<string, string>>,
@@ -121,15 +123,15 @@ export const oxlintOff = Effect.fnUntraced(function* (
     concurrency: "unbounded",
   });
 
-  const basePlugins = [
+  const basePlugins = new Set([
     "eslint",
     ...config.plugins,
     ...config.jsPlugins.map(({ name }) => name),
-  ];
+  ]);
 
   const available: AvailableRule[] = [
     ...nativeRules.map(({ category, scope, value }) => ({
-      byCategory: basePlugins.includes(dashed(scope))
+      byCategory: basePlugins.has(dashed(scope))
         ? config.categories[category]
         : undefined,
       name: scope === "eslint" ? value : `${dashed(scope)}/${value}`,
