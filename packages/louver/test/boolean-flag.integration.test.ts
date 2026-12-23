@@ -14,6 +14,30 @@ const App = Embedded.layer(shop).pipe(
 
 const checkout = Flag.boolean("checkout", { default: true });
 
+it.effect("a boolean flag with a key that is not valid fails", () =>
+  Effect.gen(function* () {
+    const { createBooleanFlag, environmentByKey } = yield* Management;
+    const { projectId } = yield* environmentByKey(shop);
+
+    const { _tag } = yield* Effect.flip(
+      createBooleanFlag({ key: "new checkout", projectId })
+    );
+
+    assert.strictEqual(_tag, "SchemaError");
+  }).pipe(Effect.provide(App))
+);
+
+it.effect("a boolean flag stays on the server and has its key as name", () =>
+  Effect.gen(function* () {
+    const { createBooleanFlag, environmentByKey } = yield* Management;
+    const { projectId } = yield* environmentByKey(shop);
+    const flag = yield* createBooleanFlag({ key: checkout.key, projectId });
+
+    assert.isFalse(flag.clientSide);
+    assert.strictEqual(flag.name, checkout.key);
+  }).pipe(Effect.provide(App))
+);
+
 it.live("a boolean flag is off, and true once it is turned on", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;

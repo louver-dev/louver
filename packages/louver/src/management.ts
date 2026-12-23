@@ -24,7 +24,7 @@ export { databaseAudit as auditLayer } from "@louver/server/audit";
 export class Management extends Context.Service<
   Management,
   {
-    /** Creates a flag that is on or off. It is off in every environment, and serves `true` once it is turned on. */
+    /** Creates a flag that is on or off. It is off in every environment, and serves `true` once it is turned on. A key or name that is not valid fails with a `SchemaError`. */
     readonly createBooleanFlag: Effect.Success<typeof makeCreateBooleanFlag>;
     /** Finds an environment, or creates it and its project. Its ids are what the other services ask for. */
     readonly environmentByKey: Effect.Success<typeof makeEnvironmentByKey>;

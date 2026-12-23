@@ -2,7 +2,7 @@ import type { ProjectId } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Flags } from "@louver/server/flags";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 export interface BooleanFlag {
   readonly projectId: ProjectId;
@@ -14,28 +14,33 @@ export interface BooleanFlag {
   readonly name?: string;
 }
 
+const decodeTexts = Schema.decodeEffect(
+  Schema.Struct({
+    description: DescriptionSchema,
+    key: EntityKeySchema,
+    name: NameSchema,
+  })
+);
+
 export const makeCreateBooleanFlag = Effect.gen(function* () {
   const flags = yield* Flags;
 
-  return Effect.fn("createBooleanFlag")(
-    ({
-      clientSide = false,
-      description = "",
-      key,
-      name = key,
+  return Effect.fn("createBooleanFlag")(function* ({
+    clientSide = false,
+    description = "",
+    key,
+    name = key,
+    projectId,
+  }: BooleanFlag) {
+    return yield* flags.create({
+      ...(yield* decodeTexts({ description, key, name })),
+      clientSide,
       projectId,
-    }: BooleanFlag) =>
-      flags.create({
-        clientSide,
-        projectId,
-        defaultVariants: { off: "off", on: "on" },
-        description: DescriptionSchema.make(description),
-        key: EntityKeySchema.make(key),
-        name: NameSchema.make(name),
-        variants: [
-          { id: "on", value: true },
-          { id: "off", value: false },
-        ],
-      })
-  );
+      defaultVariants: { off: "off", on: "on" },
+      variants: [
+        { id: "on", value: true },
+        { id: "off", value: false },
+      ],
+    });
+  });
 });
