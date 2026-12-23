@@ -322,6 +322,24 @@ describe(createClient, () => {
     expect(client.get(color)).toBe("red");
   });
 
+  it.each(["{}", "[]", '{"flags":null}', '{"flags":[]}'])(
+    "keeps its flags when Louver sends %s",
+    async (data) => {
+      const { client, firstError, server } = await start();
+      const { send, write } = await server.stream(0);
+
+      send(serving("red"));
+      await client.ready;
+      write(`data: ${data}\n\n`);
+
+      await expect(firstError).resolves.toMatchObject({
+        message: "Louver sent a response that does not contain flags",
+      });
+
+      expect(client.get(color)).toBe("red");
+    }
+  );
+
   it("never pauses longer than 30 seconds", async () => {
     const { server } = await start({}, 503);
 

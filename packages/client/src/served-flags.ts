@@ -1,7 +1,7 @@
 import type { ServedFlags } from "@louver/core/evaluation";
 
 const isObject = (value: unknown): value is object =>
-  typeof value === "object" && value !== null;
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isServedFlags = (value: unknown): value is ServedFlags =>
   isObject(value) && "flags" in value && isObject(value.flags);
