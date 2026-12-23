@@ -4,8 +4,7 @@ import type { Evaluation } from "@louver/core/evaluation";
 import type { Serve } from "@louver/core/serve";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-
-import { ContextSchema, validRuleset } from "./setup/arbitraries.ts";
+import { ContextSchema, validRuleset } from "~test/arbitraries.ts";
 
 const HalfSchema = Schema.Int.check(
   Schema.isBetween({ maximum: 50_000, minimum: 0 })

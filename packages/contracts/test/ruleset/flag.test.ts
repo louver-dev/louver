@@ -1,50 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
-import { FlagConfigSchema } from "@louver/contracts/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset";
 import type { AttributeCondition } from "@louver/core/condition";
 import type { Flag } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
 import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
+import { checkout, issuesOf, on, rollout, rulesetWith } from "~test/ruleset.ts";
 
-import { validRuleset } from "./setup/arbitraries.ts";
-
-const decodeRuleset = Schema.decodeUnknownEffect(RulesetSchema, {
-  errors: "all",
-  onExcessProperty: "error",
-});
-
-const encodeRuleset = Schema.encodeEffect(RulesetSchema);
-
-const on = { type: "variant", variant: "on" } satisfies Serve;
 const gone = { type: "variant", variant: "gone" } satisfies Serve;
-
-const rollout = (...split: readonly (readonly [string, number])[]) =>
-  ({
-    kind: "user",
-    split: split.map(([variant, weight]) => ({ variant, weight })),
-    type: "rollout",
-  }) satisfies Serve;
-
-const checkout = {
-  clientSide: true,
-  fallthrough: rollout(["on", 10_000], ["off", 90_000]),
-  offVariant: "off",
-  on: true,
-  rules: [],
-  salt: "checkout",
-  targets: [],
-  variants: [
-    { id: "on", value: true },
-    { id: "off", value: false },
-  ],
-} satisfies Flag;
-
-const rulesetWith = (flag: Partial<Flag>) => ({
-  flags: { checkout: { ...checkout, ...flag } },
-  segments: { staff: { excluded: [], included: [], rules: [] } },
-  version: 1,
-});
 
 const isPro = {
   attribute: "plan",
@@ -58,24 +20,7 @@ const ruleWith = (condition: Partial<AttributeCondition>) => ({
   rules: [{ conditions: [{ ...isPro, ...condition }], id: "pro", serve: on }],
 });
 
-const issuesOf = (ruleset: typeof RulesetSchema.Encoded) =>
-  decodeRuleset(ruleset).pipe(
-    Effect.flip,
-    Effect.map(({ message }) => message.split("\n").map((line) => line.trim()))
-  );
-
 describe(RulesetSchema, () => {
-  it.effect.prop(
-    "gives the same ruleset after encoding and decoding",
-    { ruleset: validRuleset },
-    ({ ruleset }) =>
-      Effect.gen(function* () {
-        const encoded = yield* encodeRuleset(ruleset);
-
-        assert.deepStrictEqual(yield* decodeRuleset(encoded), ruleset);
-      })
-  );
-
   it.effect.each<[string, Partial<Flag>, string[]]>([
     [
       "a flag without variants",
@@ -262,59 +207,6 @@ describe(RulesetSchema, () => {
       const issues = yield* issuesOf(rulesetWith(flag));
 
       assert.include(issues, `at ["flags"]["checkout"]${place}`);
-    })
-  );
-
-  it.effect("rejects a segment key with a space", () =>
-    Effect.gen(function* () {
-      const segments = {
-        "a b": { excluded: [], included: [], rules: [] },
-      };
-
-      assert.include(
-        yield* issuesOf({ ...rulesetWith({}), segments }),
-        'at ["segments"]["a b"]'
-      );
-    })
-  );
-
-  it.effect.each(["0", "New.checkout_flow-2", "a".repeat(128)])(
-    "accepts the flag key %s",
-    (key) =>
-      Effect.gen(function* () {
-        const ruleset = { ...rulesetWith({}), flags: { [key]: checkout } };
-
-        assert.deepStrictEqual(yield* decodeRuleset(ruleset), ruleset);
-      })
-  );
-
-  it.effect.each(["", "-a", "a b", "é", "a\n", "__proto__", "a".repeat(129)])(
-    "rejects the flag key %j instead of dropping the flag",
-    (key) =>
-      Effect.gen(function* () {
-        const flags = Object.fromEntries([[key, checkout]]);
-
-        const [issue] = yield* issuesOf({ ...rulesetWith({}), flags });
-
-        assert.match(issue ?? "", /^Expected a key of 1 to 128 letters/u);
-      })
-  );
-});
-
-describe(FlagConfigSchema, () => {
-  it.effect("rejects repeated rules and targets on its own", () =>
-    Effect.gen(function* () {
-      const all = { conditions: [], id: "all", serve: on };
-      const u1 = { keys: ["u1"], kind: "user", variant: "on" };
-
-      const { message } = yield* Schema.decodeEffect(FlagConfigSchema, {
-        errors: "all",
-      })({ ...checkout, rules: [all, all], targets: [u1, u1] }).pipe(
-        Effect.flip
-      );
-
-      assert.include(message, 'rule "all" already exists');
-      assert.include(message, "this user already has a target");
     })
   );
 });

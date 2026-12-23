@@ -5,8 +5,8 @@ import * as Arbitrary from "effect/Arbitrary";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import { AttributeConditionSchema } from "~/model/condition.ts";
-import { ScalarSchema } from "~/model/context.ts";
+import { AttributeConditionSchema } from "~/ruleset/condition.ts";
+import { ScalarSchema } from "~/ruleset/context.ts";
 
 const variantIds = ["a", "b", "c", "d"] as const;
 

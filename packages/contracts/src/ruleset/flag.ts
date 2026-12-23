@@ -3,11 +3,11 @@ import type { Serve } from "@louver/core/serve";
 import * as Schema from "effect/Schema";
 
 import { KeySchema } from "~/key.ts";
-import { ConditionSchema } from "~/model/condition.ts";
-import { modelSchema } from "~/model/model-schema.ts";
-import { findRepeats } from "~/model/repeats.ts";
-import { KeyListSchema } from "~/model/segment.ts";
-import { ServeSchema } from "~/model/serve.ts";
+import { ConditionSchema } from "~/ruleset/condition.ts";
+import { modelSchema } from "~/ruleset/model-schema.ts";
+import { findRepeats } from "~/ruleset/repeats.ts";
+import { KeyListSchema } from "~/ruleset/segment.ts";
+import { ServeSchema } from "~/ruleset/serve.ts";
 
 const hasUniqueRules = Schema.makeFilter<Pick<FlagConfig, "rules">>(
   ({ rules }) =>
