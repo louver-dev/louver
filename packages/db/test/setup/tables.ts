@@ -24,6 +24,7 @@ interface TableConfig {
     readonly config: {
       readonly columns: readonly object[];
       readonly name?: string | undefined;
+      readonly unique?: boolean | undefined;
     };
   }[];
   readonly primaryKeys: readonly { readonly columns: readonly Column[] }[];
@@ -55,6 +56,7 @@ const describeTable = (table: TableConfig) => ({
   indexes: table.indexes.map(({ config }) => ({
     columns: namesOf(config.columns),
     name: config.name,
+    unique: config.unique ?? false,
   })),
   name: table.name,
   primaryKeys: table.primaryKeys.map(({ columns }) => namesOf(columns)),
