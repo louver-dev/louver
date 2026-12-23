@@ -1,0 +1,20 @@
+import type { EntityKey } from "@louver/contracts/key";
+import type { Name } from "@louver/contracts/text";
+import { customType, integer, text } from "drizzle-orm/sqlite-core";
+import { flow } from "effect";
+import type { Schema } from "effect";
+
+import { checkJson } from "#db/schema/json.ts";
+
+export const json = <Value>(schema: Schema.ConstraintCodec<Value, Value>) =>
+  customType<{ data: Value; driverData: unknown }>({
+    codec: "text:json",
+    dataType: () => "text",
+    fromDriver: checkJson(schema),
+    toDriver: flow(checkJson(schema), JSON.stringify),
+  })().notNull();
+
+export const id = <Id extends string>() => text().$type<Id>().primaryKey();
+export const createdAt = () => integer({ mode: "timestamp_ms" }).notNull();
+export const key = () => text().$type<EntityKey>().notNull();
+export const name = () => text().$type<Name>().notNull();

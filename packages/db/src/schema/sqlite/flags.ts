@@ -1,62 +1,19 @@
 import { FlagConfigSchema, VariantsSchema } from "@louver/contracts/flag";
-import type { EnvironmentId, FlagId, ProjectId } from "@louver/contracts/id";
-import type { EntityKey } from "@louver/contracts/key";
+import type { EnvironmentId, FlagId } from "@louver/contracts/id";
 import { DefaultVariantsSchema } from "@louver/contracts/project-flag";
-import type { Description, Name } from "@louver/contracts/text";
+import type { Description } from "@louver/contracts/text";
 import {
-  boolean,
-  customType,
   foreignKey,
   index,
   integer,
   primaryKey,
   snakeCase,
   text,
-  timestamp,
   unique,
-} from "drizzle-orm/pg-core";
-import { Schema } from "effect";
+} from "drizzle-orm/sqlite-core";
 
-import { checkJson } from "#db/schema/json.ts";
-
-const json = <Value>(schema: Schema.ConstraintCodec<Value, Value>) =>
-  customType<{ data: Value; driverData: unknown }>({
-    codec: "json",
-    dataType: () => "json",
-    fromDriver: checkJson(schema),
-    toDriver: checkJson(schema),
-  })().notNull();
-
-const id = <Id extends string>() => text().$type<Id>().primaryKey();
-const createdAt = () => timestamp({ withTimezone: true }).notNull();
-const key = () => text().$type<EntityKey>().notNull();
-const name = () => text().$type<Name>().notNull();
-
-export const projects = snakeCase.table("louver_projects", {
-  id: id<ProjectId>(),
-  key: key().unique(),
-  name: name(),
-  createdAt: createdAt(),
-});
-
-const projectId = () =>
-  text()
-    .$type<ProjectId>()
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade" });
-
-export const environments = snakeCase.table(
-  "louver_environments",
-  {
-    id: id<EnvironmentId>(),
-    projectId: projectId(),
-    key: key(),
-    name: name(),
-    version: integer().notNull(),
-    createdAt: createdAt(),
-  },
-  (table) => [unique().on(table.projectId, table.key)]
-);
+import { createdAt, id, json, key, name } from "#db/schema/sqlite/columns.ts";
+import { environments, projectId } from "#db/schema/sqlite/projects.ts";
 
 export const flags = snakeCase.table(
   "louver_flags",
@@ -66,7 +23,7 @@ export const flags = snakeCase.table(
     key: key(),
     name: name(),
     description: text().$type<Description>().notNull(),
-    clientSide: boolean().notNull(),
+    clientSide: integer({ mode: "boolean" }).notNull(),
     salt: text().notNull(),
     variants: json(VariantsSchema),
     defaultVariants: json(DefaultVariantsSchema),
@@ -121,12 +78,3 @@ export const flagConfigs = snakeCase.table(
     index("louver_flag_configs_environment_idx").on(table.environmentId),
   ]
 );
-
-export const auditEvents = snakeCase.table("louver_audit_events", {
-  id: id<string>(),
-  createdAt: createdAt(),
-  actorId: text(),
-  projectId: text().$type<ProjectId>(),
-  environmentId: text().$type<EnvironmentId>(),
-  event: json(Schema.Record(Schema.String, Schema.Json)),
-});

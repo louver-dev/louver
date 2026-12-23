@@ -11,14 +11,13 @@ import type { Queries, Tables } from "#db/database.ts";
 import { Database } from "#db/database.ts";
 import { inReadCommitted, migratePostgres } from "#db/migrate.ts";
 import { migrations } from "#db/migrations/postgres.gen.ts";
+import { auditEvents } from "#db/schema/postgres/audit.ts";
 import {
-  auditEvents,
-  environments,
   flagConfigs,
   flagRevisions,
   flags,
-  projects,
-} from "#db/schema/postgres.ts";
+} from "#db/schema/postgres/flags.ts";
+import { environments, projects } from "#db/schema/postgres/projects.ts";
 import { makeDatabase } from "#db/service.ts";
 
 const postgresTables = {

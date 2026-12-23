@@ -6,14 +6,9 @@ import type { Queries } from "#db/database.ts";
 import { Database } from "#db/database.ts";
 import { migrateSqlite } from "#db/migrate.ts";
 import { migrations } from "#db/migrations/sqlite.gen.ts";
-import {
-  auditEvents,
-  environments,
-  flagConfigs,
-  flagRevisions,
-  flags,
-  projects,
-} from "#db/schema/sqlite.ts";
+import { auditEvents } from "#db/schema/sqlite/audit.ts";
+import { flagConfigs, flagRevisions, flags } from "#db/schema/sqlite/flags.ts";
+import { environments, projects } from "#db/schema/sqlite/projects.ts";
 import { makeDatabase } from "#db/service.ts";
 
 const tables = {

@@ -5,14 +5,13 @@ import type { Duration, Effect } from "effect";
 import { Context } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 
+import type { auditEvents } from "#db/schema/sqlite/audit.ts";
 import type {
-  auditEvents,
-  environments,
   flagConfigs,
   flagRevisions,
   flags,
-  projects,
-} from "#db/schema/sqlite.ts";
+} from "#db/schema/sqlite/flags.ts";
+import type { environments, projects } from "#db/schema/sqlite/projects.ts";
 import type { UniqueViolation } from "#db/unique-violation.ts";
 
 export interface QueryResult extends QueryEffectHKTBase {

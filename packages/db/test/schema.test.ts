@@ -4,8 +4,15 @@ import { getTableName } from "drizzle-orm";
 import { getTableConfig as readPostgresTable } from "drizzle-orm/pg-core";
 import { getTableConfig as readSqliteTable } from "drizzle-orm/sqlite-core";
 
-import * as postgres from "#db/schema/postgres.ts";
-import * as sqlite from "#db/schema/sqlite.ts";
+import * as postgresAudit from "#db/schema/postgres/audit.ts";
+import * as postgresFlags from "#db/schema/postgres/flags.ts";
+import * as postgresProjects from "#db/schema/postgres/projects.ts";
+import * as sqliteAudit from "#db/schema/sqlite/audit.ts";
+import * as sqliteFlags from "#db/schema/sqlite/flags.ts";
+import * as sqliteProjects from "#db/schema/sqlite/projects.ts";
+
+const postgres = { ...postgresAudit, ...postgresFlags, ...postgresProjects };
+const sqlite = { ...sqliteAudit, ...sqliteFlags, ...sqliteProjects };
 
 interface TableConfig {
   readonly name: string;

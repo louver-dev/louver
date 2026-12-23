@@ -30,7 +30,7 @@ const recordFile = ({ folder }: Dialect) =>
 const generateArgs = (dialect: Dialect) => [
   "generate",
   `--dialect=${dialect.name}`,
-  `--schema=packages/db/src/schema/${dialect.folder}.ts`,
+  `--schema=packages/db/src/schema/${dialect.folder}`,
   `--out=${migrationsFolder(dialect)}`,
 ];
 
