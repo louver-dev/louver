@@ -1,14 +1,14 @@
+import { own } from "~/evaluate/own.ts";
 import type {
   AttributeCondition,
   Condition,
   NumberOperator,
   Test,
   TextOperator,
-} from "~/condition.ts";
-import type { EvaluationContext, Scalar } from "~/context.ts";
-import { own } from "~/own.ts";
-import type { Ruleset } from "~/ruleset.ts";
-import type { KeyList, Segment } from "~/segment.ts";
+} from "~/ruleset/condition.ts";
+import type { EvaluationContext, Scalar } from "~/ruleset/context.ts";
+import type { Ruleset } from "~/ruleset/ruleset.ts";
+import type { KeyList, Segment } from "~/ruleset/segment.ts";
 
 type ValueTest = Exclude<Test, { readonly operator: "exists" }>;
 

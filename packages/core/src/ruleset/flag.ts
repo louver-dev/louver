@@ -1,6 +1,6 @@
-import type { Condition } from "~/condition.ts";
-import type { KeyList } from "~/segment.ts";
-import type { Serve } from "~/serve.ts";
+import type { Condition } from "~/ruleset/condition.ts";
+import type { KeyList } from "~/ruleset/segment.ts";
+import type { Serve } from "~/ruleset/serve.ts";
 
 /** A value that JSON can represent. A variant of a flag has such a value. */
 export type Json =

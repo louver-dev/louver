@@ -1,4 +1,4 @@
-import type { AttributeCondition } from "~/condition.ts";
+import type { AttributeCondition } from "~/ruleset/condition.ts";
 
 export interface KeyList {
   readonly kind: string;

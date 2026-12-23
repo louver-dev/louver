@@ -1,8 +1,8 @@
-import type { EvaluationContext } from "~/context.ts";
-import { decide } from "~/decide.ts";
-import type { Evaluation, ServedFlags } from "~/evaluation.ts";
-import { own } from "~/own.ts";
-import type { Ruleset } from "~/ruleset.ts";
+import { decide } from "~/evaluate/decide.ts";
+import type { Evaluation, ServedFlags } from "~/evaluate/evaluation.ts";
+import { own } from "~/evaluate/own.ts";
+import type { EvaluationContext } from "~/ruleset/context.ts";
+import type { Ruleset } from "~/ruleset/ruleset.ts";
 
 export const evaluate: (
   ruleset: Ruleset,

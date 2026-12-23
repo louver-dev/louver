@@ -8,7 +8,7 @@ const docs = ["apps/docs/**"];
 const tooling = ["lint/**", "test/**", "*.config.ts"];
 
 export const zones = {
-  bucket: { files: ["packages/core/src/bucket.ts"] },
+  bucket: { files: ["packages/core/src/evaluate/bucket.ts"] },
   docs: { files: docs },
   effect: {
     excludeFiles: [...withoutEffect, ...docs],
@@ -25,9 +25,9 @@ export const zones = {
 export const samples = {
   api: "packages/api/src/flag.ts",
   auth: "packages/auth/src/flag.ts",
-  bucket: "packages/core/src/bucket.ts",
+  bucket: "packages/core/src/evaluate/bucket.ts",
   config: "vite.config.ts",
-  contracts: "packages/contracts/src/model/flag.ts",
+  contracts: "packages/contracts/src/ruleset/flag.ts",
   core: "packages/core/src/flag.ts",
   "core tests": "packages/core/test/flag.test.ts",
   dashboard: "apps/dashboard/src/page.ts",

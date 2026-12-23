@@ -1,4 +1,4 @@
-import type { Scalar } from "~/context.ts";
+import type { Scalar } from "~/ruleset/context.ts";
 
 export type TextOperator = "contains" | "endsWith" | "startsWith";
 

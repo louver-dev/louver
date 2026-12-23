@@ -2,8 +2,7 @@ import { evaluate } from "@louver/core/evaluate";
 import type { Flag } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
 import { describe, expect, it } from "vite-plus/test";
-
-import { rulesetWith } from "./setup/rulesets.ts";
+import { rulesetWith } from "~test/rulesets.ts";
 
 const users = Array.from({ length: 50_000 }, (_, index) => `user-${index}`);
 
