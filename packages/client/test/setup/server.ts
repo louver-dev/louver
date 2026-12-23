@@ -13,6 +13,18 @@ export const startServer = async () => {
   let status = 200;
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
+    response.setHeader("access-control-allow-origin", "*");
+
+    if (request.method === "OPTIONS") {
+      response.setHeader(
+        "access-control-allow-headers",
+        "authorization,content-type"
+      );
+      response.end();
+
+      return;
+    }
+
     contexts.push(await text(request));
     response.writeHead(status);
 
@@ -53,6 +65,11 @@ export const startServer = async () => {
       return {
         cut: () => {
           response.destroy();
+        },
+        ended: async () => {
+          if (!response.closed) {
+            await once(response, "close");
+          }
         },
         send: (served: ServedFlags) => {
           response.write(`data: ${JSON.stringify(served)}\n\n`);

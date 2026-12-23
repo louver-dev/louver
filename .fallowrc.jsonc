@@ -38,6 +38,10 @@
           "pattern": "packages/client/src/client.ts",
           "exports": ["createClient"],
         },
+        {
+          "pattern": "packages/react/src/flags-provider.tsx",
+          "exports": ["FlagsProvider"],
+        },
       ],
     },
   ],
