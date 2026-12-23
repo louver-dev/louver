@@ -1,0 +1,53 @@
+import { assert, it } from "@effect/vitest";
+import { Effect, Layer } from "effect";
+import { McpProtocol, McpServer, Tool, Toolkit } from "effect/ai";
+
+import { App, Louver, serve } from "./setup/app.ts";
+import { connect } from "./setup/client.ts";
+
+it.live.each(["2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"])(
+  "a client with the protocol %s uses the tools",
+  (version) =>
+    Effect.gen(function* () {
+      const { call } = yield* connect("owner", { version });
+
+      const answer = yield* call("turn_flag", {
+        environment: "production",
+        flag: "missing",
+        on: true,
+        project: "shop",
+      });
+
+      assert.deepStrictEqual(answer, {
+        refused:
+          'The project "shop" has no flag with this key. Call list_flags to see its flags.',
+      });
+    }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+const ownTools = Toolkit.make(Tool.make("own"));
+
+const ownServer = McpServer.layerHttp({
+  name: "own",
+  path: "/mcp",
+  protocols: [McpProtocol.v2026_07_28],
+  registrations: McpServer.toolkit(ownTools).pipe(
+    Layer.provide(ownTools.toLayer({ own: () => Effect.void }))
+  ),
+  version: "1.0.0",
+});
+
+it.live("an app keeps its own MCP server apart from the one of Louver", () =>
+  Effect.gen(function* () {
+    const own = yield* connect("owner", { path: "/mcp" });
+    const louver = yield* connect("owner");
+
+    assert.deepStrictEqual(yield* own.toolNames, ["own"]);
+    assert.notInclude(yield* louver.toolNames, "own");
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      serve(Layer.merge(Louver, Layer.provide(Layer.empty, ownServer)))
+    )
+  )
+);

@@ -3,7 +3,12 @@
   "minimumVersion": "3.59.0",
   "includeEntryExports": true,
   "failOnParseError": true,
-  "publicPackages": ["louver", "@louver/client", "@louver/react"],
+  "publicPackages": [
+    "louver",
+    "@louver/client",
+    "@louver/mcp",
+    "@louver/react",
+  ],
   "testOnlyExports": { "includeTypes": true },
   "framework": [
     {
@@ -42,7 +47,7 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{client,louver,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
+          "pattern": "packages/{client,louver,mcp,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
           "exports": ["*"],
         },
         { "pattern": "packages/louver/src/sqlite/*.ts", "exports": ["*"] },
@@ -71,6 +76,7 @@
       { "name": "auth", "patterns": ["packages/auth/**"] },
       { "name": "louver", "patterns": ["packages/louver/src/**"] },
       { "name": "louver-tests", "patterns": ["packages/louver/test/**"] },
+      { "name": "mcp", "patterns": ["packages/mcp/**"] },
       { "name": "client", "patterns": ["packages/client/**"] },
       { "name": "react", "patterns": ["packages/react/**"] },
       { "name": "worker", "patterns": ["apps/worker/**"] },
@@ -88,6 +94,7 @@
         "from": "louver-tests",
         "allow": ["louver", "client", "contracts", "db", "server"],
       },
+      { "from": "mcp", "allow": ["core", "contracts", "louver"] },
       { "from": "client", "allow": ["core"] },
       { "from": "react", "allow": ["core", "client"] },
       {

@@ -1,0 +1,77 @@
+import type { ProjectRole } from "@louver/contracts/access";
+import type { ProjectId } from "@louver/contracts/id";
+import { Context, Effect, Option } from "effect";
+import { McpServer } from "effect/ai";
+import type { Headers } from "effect/http";
+import {
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+  HttpStatus,
+} from "effect/http";
+import { actAs } from "louver/management";
+
+/** The user who sent a request. */
+export interface Caller {
+  /** The id of the user. It appears in the audit log and in the history of a flag. */
+  readonly id: string;
+  /** The role of the user in each project, or `"everything"` for an owner. Louver runs it again for each check, so it must return the current roles. */
+  readonly roles: Effect.Effect<
+    "everything" | ReadonlyMap<ProjectId, ProjectRole>
+  >;
+}
+
+/** @stability unstable */
+export type Authenticate<R> = (
+  headers: Headers.Headers
+) => Effect.Effect<Option.Option<Caller>, never, R>;
+
+class CurrentCaller extends Context.Service<CurrentCaller, Caller>()(
+  "@louver/mcp/current-caller/CurrentCaller"
+) {}
+
+const unauthorized = HttpServerResponse.empty({
+  headers: { "www-authenticate": "Bearer" },
+  status: HttpStatus.fromLiteral("Unauthorized"),
+});
+
+/**
+ * Answers a request only if `authenticate` finds its user.
+ *
+ * @stability unstable
+ */
+export const requireCaller = <R>(authenticate: Authenticate<R>) =>
+  HttpRouter.middleware<{ provides: CurrentCaller }>()(
+    Effect.gen(function* () {
+      const context = yield* Effect.context<R>();
+
+      const callerOf = (headers: Headers.Headers) =>
+        Effect.updateContext(
+          authenticate(headers),
+          (request: Context.Context<never>) => Context.merge(context, request)
+        );
+
+      return (response) =>
+        Effect.gen(function* () {
+          const { headers } = yield* HttpServerRequest.HttpServerRequest;
+          const caller = yield* callerOf(headers);
+
+          return Option.isNone(caller)
+            ? unauthorized
+            : yield* Effect.provideService(
+                response,
+                CurrentCaller,
+                caller.value
+              );
+        });
+    })
+  ).layer;
+
+/**
+ * Runs each tool with the id and the roles of the user who sent the request.
+ *
+ * @stability unstable
+ */
+export const asCaller = McpServer.middleware((tool) =>
+  Effect.flatMap(CurrentCaller, (caller) => actAs(caller)(tool))
+).layer;

@@ -1,0 +1,36 @@
+{
+  "name": "@louver/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "imports": {
+    "#mcp/package.json": "./package.json",
+    "#mcp/*": "./src/*",
+    "#test/*": "./test/setup/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@louver/contracts": "workspace:*",
+    "effect": "catalog:",
+    "louver": "workspace:*"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1",
+    "louver": "workspace:^"
+  }
+}

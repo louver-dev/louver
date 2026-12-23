@@ -1,0 +1,101 @@
+import { Effect, Layer, Schema } from "effect";
+import { McpServer, Tool, Toolkit } from "effect/ai";
+import { Management } from "louver/management";
+import { Key, Name } from "louver/text";
+
+import { makeFindByKey } from "#mcp/find-by-key.ts";
+import { Refused, refuse } from "#mcp/refused.ts";
+import { project } from "#mcp/tools/fields.ts";
+import { creates, reads } from "#mcp/tools/hints.ts";
+
+const Named = Schema.Struct({ key: Key, name: Name });
+
+const newKey = Key.annotate({
+  description:
+    'A new key: 1 to 128 letters, digits, dots, underscores or hyphens, for example "web-shop". Nobody can change it later.',
+});
+
+const newName = Schema.optionalKey(Name).annotateKey({
+  description: "The name that people see. Defaults to the key.",
+});
+
+const toolkit = Toolkit.make(
+  Tool.make("list_projects", {
+    description:
+      "Lists the projects that you can use, with the environments of each project. Call it first to find the keys that the other tools need. If adminsOnly is true, only admins of the project can change what the environment serves.",
+    failure: Refused,
+    success: Schema.Struct({
+      projects: Schema.Array(
+        Schema.Struct({
+          ...Named.fields,
+          environments: Schema.Array(
+            Schema.Struct({ ...Named.fields, adminsOnly: Schema.Boolean })
+          ),
+        })
+      ),
+    }),
+  }).annotateMerge(reads),
+  Tool.make("create_project", {
+    description:
+      "Creates an empty project. Use it only for a new app or product. Then create its environments with create_environment. Only an owner can create projects.",
+    failure: Refused,
+    parameters: Schema.Struct({ key: newKey, name: newName }),
+    success: Named,
+  }).annotateMerge(creates),
+  Tool.make("create_environment", {
+    description:
+      'Creates an environment in a project, for example "staging". All flags of the project are off in the new environment. This needs the role "admin".',
+    failure: Refused,
+    parameters: Schema.Struct({ key: newKey, name: newName, project }),
+    success: Named,
+  }).annotateMerge(creates)
+);
+
+const handlers = toolkit.toLayer(
+  Effect.gen(function* () {
+    const { environments, projects } = yield* Management;
+    const { findProject } = yield* makeFindByKey;
+
+    return toolkit.of({
+      list_projects: Effect.fnUntraced(function* () {
+        const found = yield* Effect.forEach(
+          yield* projects.list,
+          ({ id, key, name }) =>
+            environments.list(id).pipe(
+              Effect.map((list) => [{ environments: list, key, name }]),
+              Effect.catchTag("ProjectNotFound", () => Effect.succeed([]))
+            ),
+          { concurrency: "unbounded" }
+        );
+
+        return { projects: found.flat() };
+      }),
+
+      create_project: Effect.fnUntraced(function* ({
+        key,
+        name = Name.make(key),
+      }) {
+        return yield* projects
+          .create({ key, name })
+          .pipe(Effect.mapError(refuse(key)));
+      }),
+
+      create_environment: Effect.fnUntraced(function* ({
+        key,
+        name = Name.make(key),
+        project: projectKey,
+      }) {
+        const { id: projectId } = yield* findProject(projectKey);
+
+        return yield* environments
+          .create({ key, name, projectId })
+          .pipe(Effect.mapError(refuse(projectKey)));
+      }),
+    });
+  })
+);
+
+/** @stability unstable */
+export const projectTools = McpServer.toolkit(toolkit).pipe(
+  Layer.provide(handlers)
+);

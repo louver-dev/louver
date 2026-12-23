@@ -496,6 +496,24 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
+  packages/mcp:
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
+      '@louver/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      louver:
+        specifier: workspace:*
+        version: link:../louver
+
   packages/react:
     dependencies:
       '@louver/client':

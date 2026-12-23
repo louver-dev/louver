@@ -13,6 +13,7 @@
     { "path": "packages/core" },
     { "path": "packages/db" },
     { "path": "packages/louver" },
+    { "path": "packages/mcp" },
     { "path": "packages/react" },
     { "path": "packages/rpc" },
     { "path": "packages/server" }

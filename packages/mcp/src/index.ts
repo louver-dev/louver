@@ -1,0 +1,56 @@
+import { Layer } from "effect";
+import { McpProtocol, McpServer } from "effect/ai";
+import type { HttpRouter } from "effect/http";
+
+import type { Authenticate } from "#mcp/current-caller.ts";
+import { asCaller, requireCaller } from "#mcp/current-caller.ts";
+import manifest from "#mcp/package.json" with { type: "json" };
+import { configTools } from "#mcp/tools/configs.ts";
+import { flagTools } from "#mcp/tools/flags.ts";
+import { projectTools } from "#mcp/tools/projects.ts";
+
+export type { Caller } from "#mcp/current-caller.ts";
+
+const instructions = `Louver manages feature flags. A project has flags and environments, such as "production" and "staging". A flag has the same variants in all environments, but each environment has its own configuration: on or off, targets, rules and a fallthrough.
+
+Tools take keys, not ids or names. Call list_projects first to find the keys of projects and environments, then list_flags or get_flag.
+
+To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. Changes reach running apps within seconds.`;
+
+/**
+ * An MCP server that lets an AI assistant manage feature flags. Add it to the `HttpRouter` of your app.
+ *
+ * @stability unstable
+ */
+export const layer = <R = never>({
+  authenticate,
+  path = "/louver/mcp",
+}: {
+  /** Finds the user who sent a request. Louver calls it for every request. Return `Option.none()` to refuse the request with the status 401. */
+  readonly authenticate: Authenticate<R>;
+  /** The path of the endpoint. Defaults to `/louver/mcp`. */
+  readonly path?: HttpRouter.PathInput;
+}) =>
+  Layer.empty.pipe(
+    Layer.provide(
+      McpServer.layerHttp({
+        instructions,
+        path,
+        allowSubscriptions: false,
+        name: "louver",
+        protocols: [
+          McpProtocol.v2026_07_28,
+          McpProtocol.v2025_11_25,
+          McpProtocol.v2025_06_18,
+          McpProtocol.v2025_03_26,
+        ],
+        registrations: Layer.mergeAll(
+          projectTools,
+          flagTools,
+          configTools
+        ).pipe(Layer.provide(asCaller)),
+        version: manifest.version,
+      }).pipe(Layer.fresh, Layer.orDie)
+    ),
+    Layer.provide(requireCaller(authenticate))
+  );

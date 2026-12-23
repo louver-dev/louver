@@ -1,0 +1,72 @@
+import type { Forbidden } from "@louver/contracts/access";
+import type { EnvironmentNotFound } from "@louver/contracts/environment";
+import type { RevisionConflict } from "@louver/contracts/flag-config";
+import type {
+  InvalidConfig,
+  InvalidFlag,
+} from "@louver/contracts/invalid-input";
+import type { KeyTaken } from "@louver/contracts/key";
+import type { ProjectNotFound } from "@louver/contracts/project";
+import type { FlagNotFound } from "@louver/contracts/project-flag";
+import { Match, Schema } from "effect";
+
+/** Tells the assistant why a tool did nothing and what to do next. */
+export class Refused extends Schema.TaggedError<
+  Refused,
+  { readonly brand: unique symbol }
+>()("Refused", { message: Schema.String }) {}
+
+export type ManagementError =
+  | EnvironmentNotFound
+  | FlagNotFound
+  | Forbidden
+  | InvalidConfig
+  | InvalidFlag
+  | KeyTaken
+  | ProjectNotFound
+  | RevisionConflict;
+
+export const unknownProject = (project: string) =>
+  `There is no project with the key "${project}", or you have no role in it. Call list_projects to see the projects that you can use.`;
+
+export const unknownEnvironment = (project: string) =>
+  `The project "${project}" has no environment with this key. Call list_projects to see its environments.`;
+
+export const unknownFlag = (project: string) =>
+  `The project "${project}" has no flag with this key. Call list_flags to see its flags.`;
+
+const invalid = ({ issues }: InvalidConfig | InvalidFlag) =>
+  [
+    "The input is not valid, so nothing was saved. Correct these fields and call the tool again:",
+    ...issues.map(({ message, path }) =>
+      path.length === 0 ? `- ${message}` : `- ${path.join(".")}: ${message}`
+    ),
+  ].join("\n");
+
+const explain = (project: string) =>
+  Match.type<ManagementError>().pipe(
+    Match.tag("EnvironmentNotFound", () => unknownEnvironment(project)),
+    Match.tag("FlagNotFound", () => unknownFlag(project)),
+    Match.tag("Forbidden", ({ needs }) =>
+      needs === "owner"
+        ? "Only an owner can do this. Ask an owner of this Louver installation to do it."
+        : `This needs the role "${needs}" in the project "${project}", so nothing was changed. Ask an admin of the project for this role.`
+    ),
+    Match.tag("InvalidConfig", "InvalidFlag", invalid),
+    Match.tag(
+      "KeyTaken",
+      () =>
+        "This key is already in use, so nothing was created. Choose another key, or use what already has this key."
+    ),
+    Match.tag("ProjectNotFound", () => unknownProject(project)),
+    Match.tag(
+      "RevisionConflict",
+      ({ currentRevision }) =>
+        `The current revision is ${currentRevision}, not the one that this change starts from, so nothing was saved. Call get_flag, check that your change still fits, and call the tool again.`
+    ),
+    Match.exhaustive
+  );
+
+/** Explains an error of `Management` to an assistant that only knows keys. */
+export const refuse = (project: string) => (error: ManagementError) =>
+  new Refused({ message: explain(project)(error) });

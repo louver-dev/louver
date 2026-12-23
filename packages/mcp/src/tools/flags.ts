@@ -1,0 +1,197 @@
+import type { ProjectId } from "@louver/contracts/id";
+import type { VariantInUse } from "@louver/contracts/project-flag";
+import { Effect, Layer, Schema, Struct } from "effect";
+import { McpServer, Tool, Toolkit } from "effect/ai";
+import { Management } from "louver/management";
+import { Description, Key, Name } from "louver/text";
+
+import { makeFindByKey } from "#mcp/find-by-key.ts";
+import { Refused, refuse } from "#mcp/refused.ts";
+import { FlagDetails, flag, project } from "#mcp/tools/fields.ts";
+import { creates, reads, replaces } from "#mcp/tools/hints.ts";
+
+const details = {
+  clientSide: Schema.Boolean.annotate({
+    description:
+      "True if browsers read the flag. They get its value, but never its rules. False if only servers read it.",
+  }),
+  defaultVariants: Schema.Struct({
+    off: Schema.String.annotate({
+      description: "The id of the variant while the flag is off.",
+    }),
+    on: Schema.String.annotate({
+      description: "The id of the variant while the flag is on.",
+    }),
+  }).annotate({
+    description:
+      "What an environment serves until somebody saves a configuration for it.",
+  }),
+  description: Description.annotateKey({
+    description: "What the flag controls, for the people who see it later.",
+  }),
+  name: Name.annotateKey({ description: "The name that people see." }),
+  variants: Schema.NonEmptyArray(
+    Schema.Struct({
+      id: Schema.String.annotate({
+        description:
+          'The id that configurations refer to, for example "blue". It has the form of a key.',
+      }),
+      value: Schema.Json.annotate({
+        description: "The value that the app gets. It can be any JSON.",
+      }),
+    })
+  ).annotate({
+    description:
+      'All values that the flag can have, for example [{"id": "blue", "value": "#0000ff"}, {"id": "red", "value": "#ff0000"}].',
+  }),
+};
+
+const booleanVariants = [
+  { id: "on", value: true },
+  { id: "off", value: false },
+] as const;
+
+const toolkit = Toolkit.make(
+  Tool.make("list_flags", {
+    description:
+      "Lists all flags of a project. Use it to find the key of a flag. To see in which environments a flag is on, call get_flag.",
+    failure: Refused,
+    parameters: Schema.Struct({ project }),
+    success: Schema.Struct({ flags: Schema.Array(FlagDetails) }),
+  }).annotateMerge(reads),
+  Tool.make("create_flag", {
+    description:
+      'Creates a flag in a project. The flag is off in all environments until you call turn_flag. Without variants, it is a boolean flag: the variant "on" has the value true and the variant "off" has the value false. If you pass variants, also pass defaultVariants. This needs the role "editor".',
+    failure: Refused,
+    parameters: Schema.Struct({
+      ...Struct.map(details, Schema.optionalKey),
+      key: Key.annotate({
+        description:
+          'The key that the code of the app uses, for example "new-checkout": 1 to 128 letters, digits, dots, underscores or hyphens. Nobody can change it later.',
+      }),
+      project,
+    }),
+    success: FlagDetails,
+  }).annotateMerge(creates),
+  Tool.make("update_flag", {
+    description:
+      'Changes the name, the description, the variants or clientSide of a flag, in all environments at once. Fields that you leave out stay as they are. The field variants replaces the whole list, so include the variants that you want to keep. A variant that an environment still uses cannot be removed. To turn a flag on or off, use turn_flag. This needs the role "editor".',
+    failure: Refused,
+    parameters: Schema.Struct({
+      ...Struct.map(details, Schema.optionalKey),
+      expectedRevision: Schema.Natural.annotate({
+        description:
+          "The revision of the flag itself from get_flag or list_flags. If somebody changed the flag since then, nothing is saved.",
+      }),
+      flag,
+      project,
+    }),
+    success: FlagDetails,
+  }).annotateMerge(replaces),
+  Tool.make("delete_flag", {
+    description:
+      'Deletes a flag, its configurations and their history in all environments. Nobody can undo this. Apps that still read the flag get the default value from their code. Ask the user before you call it. This needs the role "editor".',
+    failure: Refused,
+    parameters: Schema.Struct({ flag, project }),
+    success: Schema.Struct({ deleted: Schema.Literal(true) }),
+  }).annotateMerge(replaces)
+);
+
+const handlers = toolkit.toLayer(
+  Effect.gen(function* () {
+    const { environments, flags } = yield* Management;
+    const { findFlag, findProject } = yield* makeFindByKey;
+
+    const refuseUsed = (
+      ref: { readonly project: string; readonly projectId: ProjectId },
+      { uses }: VariantInUse
+    ) =>
+      environments.list(ref.projectId).pipe(
+        Effect.mapError(refuse(ref.project)),
+        Effect.flatMap((all) => {
+          const keys = new Map(all.map(({ id, key }) => [id, key]));
+
+          const places = uses.map(
+            ({ environmentId, variant }) =>
+              `"${variant}" in the environment "${keys.get(environmentId) ?? environmentId}"`
+          );
+
+          return new Refused({
+            message: `Environments still use variants that you want to remove, so nothing was saved: ${places.join(", ")}. Change their configurations with save_flag_config first, then call this tool again.`,
+          });
+        })
+      );
+
+    return toolkit.of({
+      list_flags: Effect.fnUntraced(function* (keys) {
+        const { id: projectId } = yield* findProject(keys.project);
+
+        return {
+          flags: yield* flags
+            .list(projectId)
+            .pipe(Effect.mapError(refuse(keys.project))),
+        };
+      }),
+
+      create_flag: Effect.fnUntraced(function* ({
+        clientSide = false,
+        defaultVariants = { off: "off", on: "on" },
+        description = Description.make(""),
+        key,
+        name = Name.make(key),
+        project: projectKey,
+        variants = booleanVariants,
+      }) {
+        const { id: projectId } = yield* findProject(projectKey);
+
+        return yield* flags
+          .create({
+            clientSide,
+            defaultVariants,
+            description,
+            key,
+            name,
+            projectId,
+            variants,
+          })
+          .pipe(Effect.mapError(refuse(projectKey)));
+      }),
+
+      update_flag: Effect.fnUntraced(function* (input) {
+        const current = yield* findFlag(input);
+        const { id: flagId, projectId } = current;
+
+        return yield* flags
+          .update({
+            ...Struct.pick({ ...current, ...input }, Struct.keys(details)),
+            expectedRevision: input.expectedRevision,
+            flagId,
+            projectId,
+          })
+          .pipe(
+            Effect.catchTag(
+              "VariantInUse",
+              (error) =>
+                refuseUsed({ project: input.project, projectId }, error),
+              (error) => Effect.fail(refuse(input.project)(error))
+            )
+          );
+      }),
+
+      delete_flag: Effect.fnUntraced(function* (keys) {
+        const { id: flagId, projectId } = yield* findFlag(keys);
+
+        yield* flags
+          .delete({ flagId, projectId })
+          .pipe(Effect.mapError(refuse(keys.project)));
+
+        return { deleted: true as const };
+      }),
+    });
+  })
+);
+
+/** @stability unstable */
+export const flagTools = McpServer.toolkit(toolkit).pipe(
+  Layer.provide(handlers)
+);

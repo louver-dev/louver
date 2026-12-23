@@ -1,0 +1,114 @@
+import { Schema } from "effect";
+
+const variant = Schema.String.annotate({
+  description: "The id of a variant of the flag.",
+});
+
+const kind = Schema.String.annotate({
+  description:
+    'The part of the context of the app that this is about. Almost always "user".',
+});
+
+const test = Schema.Union([
+  Schema.Struct({ operator: Schema.Literal("exists") }),
+  Schema.Struct({
+    operator: Schema.Literal("in"),
+    values: Schema.Array(
+      Schema.Union([Schema.Boolean, Schema.Finite, Schema.String])
+    ),
+  }),
+  Schema.Struct({
+    operator: Schema.Literals(["contains", "endsWith", "startsWith"]),
+    values: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    operator: Schema.Literals([
+      "greaterThan",
+      "greaterThanOrEqual",
+      "lessThan",
+      "lessThanOrEqual",
+    ]),
+    value: Schema.Finite,
+  }),
+]).annotate({
+  description:
+    'How to test the attribute. For example {"operator": "in", "values": ["DE", "AT"]}, {"operator": "endsWith", "values": ["@example.com"]}, {"operator": "greaterThan", "value": 17} or {"operator": "exists"}. With several values, one match is enough. Upper and lower case matter.',
+});
+
+const condition = Schema.Struct({
+  kind,
+  test,
+  attribute: Schema.String.annotate({
+    description:
+      'The name of the attribute, for example "country", or "key" for the id of the user.',
+  }),
+  negate: Schema.Boolean.annotate({
+    description:
+      'True turns the test around. An attribute that the user does not have matches neither way, except with the operator "exists".',
+  }),
+  type: Schema.Literal("attribute"),
+}).annotate({
+  description:
+    'For example {"type": "attribute", "kind": "user", "attribute": "country", "negate": false, "test": {"operator": "in", "values": ["DE"]}}.',
+});
+
+const serve = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("variant"), variant }),
+  Schema.Struct({
+    kind,
+    split: Schema.Array(
+      Schema.Struct({
+        variant,
+        weight: Schema.Finite.annotate({
+          description:
+            "A whole number of thousandths of a percent: 1000 is 1 percent, 50000 is 50 percent. The weights of a split must add up to 100000.",
+        }),
+      })
+    ),
+    type: Schema.Literal("rollout"),
+  }),
+]).annotate({
+  description:
+    'What to serve. One variant for everybody: {"type": "variant", "variant": "on"}. A gradual rollout, here for 10 percent of the users: {"type": "rollout", "kind": "user", "split": [{"variant": "on", "weight": 10000}, {"variant": "off", "weight": 90000}]}. Each user keeps their variant. To extend a rollout, raise the weight and keep the order of the split, so that nobody who has the variant loses it.',
+});
+
+/** The shape of a configuration, described for an assistant. `Management` checks the values, so that an assistant learns what to correct. */
+export const Config = Schema.Struct({
+  fallthrough: serve,
+  offVariant: Schema.String.annotate({
+    description: "The id of the variant that everybody gets while on is false.",
+  }),
+  on: Schema.Boolean.annotate({
+    description: "False serves offVariant to everybody.",
+  }),
+  rules: Schema.Array(
+    Schema.Struct({
+      conditions: Schema.Array(condition).annotate({
+        description: "All conditions must hold.",
+      }),
+      id: Schema.String.annotate({
+        description:
+          'Any text that no other rule of this configuration has, for example "germany".',
+      }),
+      serve,
+    })
+  ).annotate({
+    description:
+      "Louver checks the rules in order. The first rule that matches decides.",
+  }),
+  targets: Schema.Array(
+    Schema.Struct({
+      keys: Schema.Array(Schema.String).annotate({
+        description: "The ids of the users in the app.",
+      }),
+      kind,
+      variant,
+    })
+  ).annotate({
+    description:
+      'Single users who always get one variant while the flag is on, for example [{"kind": "user", "keys": ["ada"], "variant": "on"}]. Targets go before rules.',
+  }),
+}).annotate({
+  description:
+    "The whole configuration. While the flag is on, Louver checks targets first, then rules. Everybody else gets the fallthrough.",
+});
