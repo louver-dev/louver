@@ -2,14 +2,7 @@ import type { FlagDefinition } from "@louver/core/definition";
 import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { Ruleset } from "@louver/core/ruleset";
 import type { Duration } from "effect";
-import {
-  Deferred,
-  Effect,
-  Equal,
-  Option,
-  Stream,
-  SubscriptionRef,
-} from "effect";
+import { Deferred, Effect, Equal, Stream, SubscriptionRef } from "effect";
 
 import { FlagContext } from "#louver/flag-context.ts";
 
@@ -47,7 +40,7 @@ const read = Effect.fnUntraced(function* <Value>(
   return flag.default;
 });
 
-/** Keeps the newest ruleset and evaluates flags with it. */
+/** Keeps the last ruleset and evaluates flags with it. Its version may be lower than before, because somebody restored a backup. */
 export const makeReader = Effect.fnUntraced(function* <R>(
   rulesets: Stream.Stream<Ruleset, never, R>,
   { waitAtMost = "5 seconds" }: WaitOptions = {}
@@ -57,9 +50,9 @@ export const makeReader = Effect.fnUntraced(function* <R>(
 
   yield* rulesets.pipe(
     Stream.runForEach((ruleset) =>
-      SubscriptionRef.updateSome(latest, ({ version }) =>
-        ruleset.version > version ? Option.some(ruleset) : Option.none()
-      ).pipe(Effect.andThen(Deferred.succeed(isLoaded, undefined)))
+      SubscriptionRef.set(latest, ruleset).pipe(
+        Effect.andThen(Deferred.succeed(isLoaded, undefined))
+      )
     ),
     Effect.andThen(Deferred.succeed(isLoaded, undefined)),
     Effect.forkScoped

@@ -175,19 +175,19 @@ const answering = (
 const rulesetServing = (version: number, value: string) =>
   `data: {"flags":{"color":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}},"segments":{},"version":${version}}\n\n`;
 
-it.live("a remote app never goes back to older rules", () =>
+it.live("a remote app follows Louver to the rules of a restored backup", () =>
   Effect.gen(function* () {
     const flags = yield* connect(unknownKey);
 
     yield* Effect.sleep("100 millis");
 
-    assert.strictEqual(yield* flags.get(color), "new");
+    assert.strictEqual(yield* flags.get(color), "restored");
   }).pipe(
     Effect.scoped,
     Effect.provide(
       answering(
         HttpServerResponse.text(
-          rulesetServing(2, "new") + rulesetServing(1, "old"),
+          rulesetServing(2, "lost") + rulesetServing(1, "restored"),
           { contentType: "text/event-stream" }
         )
       )

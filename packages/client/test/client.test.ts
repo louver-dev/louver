@@ -464,22 +464,22 @@ describe(createClient, () => {
     expect(server.contexts).toHaveLength(1);
   });
 
-  it("ignores what is older than the values that came with the page", async () => {
+  it("follows Louver from the values of the page to older ones, as after a restored backup", async () => {
     const { client, server } = await start({ initial: serving(5, "red") });
     const listener = vi.fn<(value: string) => void>();
     const { send } = await server.stream(0);
     const atOnce = client.get(color);
 
     client.subscribe(color, listener);
-    send(serving(4, "older"));
-    await pause(50);
-    send(serving(6, "blue"));
+    send(serving(4, "blue"));
+    await client.ready;
+    send(serving(3, "green"));
     await vi.waitFor(() => {
-      expect(client.get(color)).toBe("blue");
+      expect(client.get(color)).toBe("green");
     });
 
     expect(atOnce).toBe("red");
-    expect(listener.mock.calls).toStrictEqual([["blue"]]);
+    expect(listener.mock.calls).toStrictEqual([["blue"], ["green"]]);
   });
 
   it("does not connect again after it was closed", async () => {

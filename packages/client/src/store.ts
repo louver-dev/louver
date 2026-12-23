@@ -38,7 +38,6 @@ const warn = (error: Error) => {
 
 const makeValues = (initial: ServedFlags | undefined) => {
   const listeners = new Set<() => void>();
-  let version = initial?.version ?? 0;
   let values = new Map(Object.entries(initial?.flags ?? {}));
 
   const keepReference = (key: string, value: Json) => {
@@ -49,10 +48,9 @@ const makeValues = (initial: ServedFlags | undefined) => {
       : value;
   };
 
-  const replace = (served: ServedFlags) => {
-    ({ version } = served);
+  const replace = (flags: ServedFlags["flags"]) => {
     values = new Map(
-      Object.entries(served.flags).map(([key, value]) => [
+      Object.entries(flags).map(([key, value]) => [
         key,
         keepReference(key, value),
       ])
@@ -67,16 +65,7 @@ const makeValues = (initial: ServedFlags | undefined) => {
     }
   };
 
-  return {
-    listeners,
-    replace,
-    read: (key: string) => values.get(key),
-    replaceWithNewer: (served: ServedFlags) => {
-      if (served.version >= version) {
-        replace(served);
-      }
-    },
-  };
+  return { listeners, replace, read: (key: string) => values.get(key) };
 };
 
 /** Holds the newest flags of one context. */
@@ -85,7 +74,7 @@ export const createStore = ({
   onError = warn,
   ...options
 }: StoreOptions) => {
-  const { listeners, read, replace, replaceWithNewer } = makeValues(initial);
+  const { listeners, read, replace } = makeValues(initial);
   const initialValues = new Map(Object.entries(initial?.flags ?? {}));
   let currentContext: string | undefined;
   let shownContext: string | undefined;
@@ -97,15 +86,6 @@ export const createStore = ({
 
     currentContext = key;
     shownContext ??= key;
-
-    const show = (served: ServedFlags) => {
-      if (shownContext === key) {
-        replaceWithNewer(served);
-      } else {
-        shownContext = key;
-        replace(served);
-      }
-    };
 
     const finish = () => {
       clearTimeout(timer);
@@ -120,7 +100,7 @@ export const createStore = ({
     const finishWithoutAnswer = () => {
       if (shownContext !== currentContext) {
         shownContext = currentContext;
-        replace({ flags: {}, version: 0 });
+        replace({});
       }
 
       finish();
@@ -132,8 +112,9 @@ export const createStore = ({
       ...options,
       context,
       onError,
-      onFlags: (served) => {
-        show(served);
+      onFlags: ({ flags }) => {
+        shownContext = key;
+        replace(flags);
         finish();
       },
       onRefused: finishWithoutAnswer,
