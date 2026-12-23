@@ -47,9 +47,21 @@ onEachDatabase(Services, (it) => {
           { concurrency: 1 }
         ),
         [
-          { environmentId: production.environmentId, kind: "server" },
-          { environmentId: production.environmentId, kind: "client" },
-          { environmentId: staging.environmentId, kind: "server" },
+          {
+            environmentId: production.environmentId,
+            id: server.key.id,
+            kind: "server",
+          },
+          {
+            environmentId: production.environmentId,
+            id: client.key.id,
+            kind: "client",
+          },
+          {
+            environmentId: staging.environmentId,
+            id: other.key.id,
+            kind: "server",
+          },
         ]
       );
 

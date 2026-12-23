@@ -18,3 +18,9 @@ export type Evaluation =
       readonly type: "notServed";
       readonly error: "flagNotFound" | "variantNotFound";
     };
+
+/** What a client gets to see: values, never rules. */
+export interface ServedFlags {
+  readonly version: number;
+  readonly flags: Readonly<Record<string, Json>>;
+}

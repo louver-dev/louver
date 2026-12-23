@@ -14,3 +14,8 @@ export class SdkKeyRejected extends Schema.TaggedError<
   SdkKeyRejected,
   { readonly brand: unique symbol }
 >()("SdkKeyRejected", {}) {}
+
+export class ServerKeyRequired extends Schema.TaggedError<
+  ServerKeyRequired,
+  { readonly brand: unique symbol }
+>()("ServerKeyRequired", {}) {}

@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { EnvironmentRefSchema } from "#contracts/environment.ts";
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "#contracts/id.ts";
@@ -22,6 +22,10 @@ export const SdkKeySchema = Schema.Struct({
   lastCharacters: Schema.String,
   createdAt: Schema.Date,
 });
+
+export const AuthenticatedKeySchema = SdkKeySchema.mapFields(
+  Struct.pick(["environmentId", "id", "kind"])
+);
 
 export class SdkKeyNotFound extends Schema.TaggedError<
   SdkKeyNotFound,

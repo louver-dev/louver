@@ -1,7 +1,6 @@
 import type { EvaluationContext } from "#core/context.ts";
 import { decide } from "#core/decide.ts";
-import type { Evaluation } from "#core/evaluation.ts";
-import type { Json } from "#core/flag.ts";
+import type { Evaluation, ServedFlags } from "#core/evaluation.ts";
 import { own } from "#core/own.ts";
 import type { Ruleset } from "#core/ruleset.ts";
 
@@ -27,7 +26,7 @@ export const evaluate: (
 export const evaluateClientSide: (
   ruleset: Ruleset,
   context: EvaluationContext
-) => Readonly<Record<string, Json>> = (ruleset, context) => {
+) => ServedFlags = (ruleset, context) => {
   const served = Object.entries(ruleset.flags).flatMap(([key, flag]) => {
     if (!flag.clientSide) {
       return [];
@@ -40,5 +39,5 @@ export const evaluateClientSide: (
       : [];
   });
 
-  return { __proto__: null, ...Object.fromEntries(served) };
+  return { flags: Object.fromEntries(served), version: ruleset.version };
 };

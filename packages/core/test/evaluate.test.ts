@@ -355,7 +355,7 @@ describe(evaluate, () => {
 });
 
 describe(evaluateClientSide, () => {
-  it("returns the values of served client-side flags in a record without inherited keys", () => {
+  it("returns only the values of served client-side flags", () => {
     const shown = flagWith({ clientSide: true });
 
     const flags = Object.fromEntries([
@@ -371,15 +371,15 @@ describe(evaluateClientSide, () => {
       ],
     ]);
 
-    const values = evaluateClientSide(
-      { flags, segments: {}, version: 1 },
+    const result = evaluateClientSide(
+      { flags, segments: {}, version: 7 },
       { user }
     );
 
-    expect(Object.entries(values)).toStrictEqual([
+    expect(result.version).toBe(7);
+    expect(Object.entries(result.flags)).toStrictEqual([
       ["shown", "value of rest"],
       ["__proto__", "value of first"],
     ]);
-    expect(values.constructor).toBeUndefined();
   });
 });

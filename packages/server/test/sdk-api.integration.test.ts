@@ -1,0 +1,171 @@
+import { NodeHttpServer } from "@effect/platform-node";
+import { assert } from "@effect/vitest";
+import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
+import type { SdkKeyKind } from "@louver/contracts/sdk-key";
+import type { SdkSecret } from "@louver/contracts/sdk-secret";
+import { Flags } from "@louver/server/flags";
+import { sdkApiLayer } from "@louver/server/sdk-api";
+import { SdkKeys } from "@louver/server/sdk-keys";
+import { Effect, Layer, Queue, Stream } from "effect";
+import {
+  HttpClient,
+  HttpClientRequest,
+  HttpRouter,
+  HttpServerResponse,
+} from "effect/http";
+import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+
+import { onEachDatabase } from "./setup/databases.ts";
+import {
+  Services,
+  createShop,
+  editFlag,
+  named,
+  outcomeOf,
+  serving,
+} from "./setup/shop.ts";
+
+const routeOfHost = HttpRouter.add(
+  "GET",
+  "/of-host",
+  HttpServerResponse.text("host")
+);
+
+const App = HttpRouter.serve(Layer.merge(sdkApiLayer, routeOfHost), {
+  disableListenLog: true,
+  disableLogger: true,
+}).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
+
+const clientFor = (secret: SdkSecret) =>
+  HttpApiClient.make(SdkApi).pipe(
+    Effect.provide(
+      HttpApiMiddleware.layerClientSecurity(
+        SdkKeyAuth,
+        "bearer",
+        Effect.succeed(secret)
+      )
+    )
+  );
+
+const openShop = Effect.fnUntraced(function* (kind: SdkKeyKind) {
+  const keys = yield* SdkKeys;
+  const shop = yield* createShop;
+  const { environmentId, projectId } = shop.inProduction;
+
+  const { key, secret } = yield* keys.create({
+    ...named("app"),
+    environmentId,
+    kind,
+    projectId,
+  });
+
+  return {
+    ...shop,
+    client: yield* clientFor(secret),
+    deleteKey: keys.delete({ environmentId, projectId, sdkKeyId: key.id }),
+  };
+});
+
+const received = Effect.fnUntraced(function* <A, E>(
+  stream: Stream.Stream<A, E>
+) {
+  return yield* Stream.toQueue(stream, { capacity: "unbounded" });
+});
+
+const takeFrom = <A, E>(queue: Queue.Dequeue<A, E>) =>
+  Queue.take(queue).pipe(Effect.timeout("10 seconds"));
+
+onEachDatabase(Layer.merge(Services, App), (it) => {
+  it.effect("a server key gets the rules, and each change of them", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { client, inProduction } = yield* openShop("server");
+      const rulesets = yield* received(yield* client.rulesets());
+      const first = yield* takeFrom(rulesets);
+
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("beta"),
+        expectedRevision: 0,
+      });
+
+      const second = yield* takeFrom(rulesets);
+
+      assert.isFalse(first.flags["checkout"]?.on);
+      assert.isTrue(second.flags["checkout"]?.on);
+      assert.isAbove(second.version, first.version);
+    })
+  );
+
+  it.effect("a client key only gets the values made for clients", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+
+      const { client, flag, inProduction, projectId } =
+        yield* openShop("client");
+
+      const values = yield* received(
+        yield* client.flags({ payload: { context: { user: { key: "u1" } } } })
+      );
+
+      const hidden = yield* takeFrom(values);
+
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("beta"),
+        expectedRevision: 0,
+      });
+      yield* editFlag({ flagId: flag.id, projectId }, { clientSide: true });
+
+      const shown = yield* takeFrom(values);
+
+      assert.deepStrictEqual(hidden.flags, {});
+      assert.deepStrictEqual(shown.flags, { checkout: { color: "red" } });
+      assert.strictEqual(
+        yield* outcomeOf(client.rulesets()),
+        "ServerKeyRequired"
+      );
+    })
+  );
+
+  it.effect("deleting a key ends its open streams and closes the door", () =>
+    Effect.gen(function* () {
+      const { client, deleteKey } = yield* openShop("server");
+      const rulesets = yield* received(yield* client.rulesets());
+
+      yield* takeFrom(rulesets);
+      yield* deleteKey;
+
+      assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
+      assert.strictEqual(yield* outcomeOf(client.rulesets()), "SdkKeyRejected");
+    })
+  );
+
+  it.effect("browsers of every origin may call it, but not the host", () =>
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+
+      const preflight = yield* http.execute(
+        HttpClientRequest.make("OPTIONS")("/louver/sdk/flags", {
+          headers: {
+            "access-control-request-headers": "authorization,content-type",
+            "access-control-request-method": "POST",
+            origin: "https://shop.example",
+          },
+        })
+      );
+
+      const rejected = yield* http.post("/louver/sdk/flags");
+      const ofHost = yield* http.get("/of-host");
+
+      assert.strictEqual(preflight.status, 204);
+      assert.deepInclude(preflight.headers, {
+        "access-control-allow-headers": "authorization,content-type",
+        "access-control-allow-origin": "*",
+      });
+      assert.strictEqual(rejected.status, 401);
+      assert.strictEqual(rejected.headers["access-control-allow-origin"], "*");
+      assert.notProperty(ofHost.headers, "access-control-allow-origin");
+    })
+  );
+});

@@ -1,25 +1,34 @@
 import type { EnvironmentRefSchema } from "@louver/contracts/environment";
 import { EnvironmentNotFound } from "@louver/contracts/environment";
-import type { EnvironmentId } from "@louver/contracts/id";
 import { SdkKeyIdSchema } from "@louver/contracts/id";
 import type { ProjectNotFound } from "@louver/contracts/project";
 import type {
-  SdkKeyKind,
+  AuthenticatedKeySchema,
   SdkKeyRefSchema,
   SdkKeySchema,
 } from "@louver/contracts/sdk-key";
 import { SdkKeyNotFound } from "@louver/contracts/sdk-key";
 import type { SdkSecret } from "@louver/contracts/sdk-secret";
 import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
+import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Redacted, Struct } from "effect";
+import {
+  Context,
+  DateTime,
+  Effect,
+  Layer,
+  Redacted,
+  Stream,
+  Struct,
+} from "effect";
 import * as Digest from "effect/crypto/Digest";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 import * as Base64Url from "effect/encoding/Base64Url";
 
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
+import { watchEnvironments } from "#server/watch-environments.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 
@@ -45,10 +54,11 @@ export class SdkKeys extends Context.Service<
     ) => Effect.Effect<void, EnvironmentMissing | SdkKeyNotFound>;
     readonly authenticate: (
       secret: SdkSecret
-    ) => Effect.Effect<
-      { readonly environmentId: EnvironmentId; readonly kind: SdkKeyKind },
-      SdkKeyRejected
-    >;
+    ) => Effect.Effect<typeof AuthenticatedKeySchema.Type, SdkKeyRejected>;
+    /** Ends once the key no longer exists. */
+    readonly awaitDeletion: (
+      key: typeof AuthenticatedKeySchema.Type
+    ) => Effect.Effect<void>;
   }
 >()("@louver/server/sdk-keys/SdkKeys") {
   static readonly layer = Layer.effect(
@@ -56,6 +66,7 @@ export class SdkKeys extends Context.Service<
     Effect.gen(function* () {
       const db = yield* Database;
       const audit = yield* Audit;
+      const signal = yield* ChangeSignal;
       const { digestHex } = yield* Digest.Digest;
       const { randomBytes, uuidV7 } = yield* SecureRandom;
       const { writeProject } = yield* makeProjectWrites;
@@ -109,6 +120,19 @@ export class SdkKeys extends Context.Service<
           : Effect.void;
       });
 
+      const existingKeys = yield* watchEnvironments({
+        isSame: (left: ReadonlySet<string>, right) =>
+          left.symmetricDifference(right).size === 0,
+        read: (environmentId) =>
+          Effect.map(
+            db
+              .select({ id: sdkKeys.id })
+              .from(sdkKeys)
+              .where(eq(sdkKeys.environmentId, environmentId)),
+            (rows) => new Set(rows.map(({ id }) => id))
+          ),
+      });
+
       return SdkKeys.of({
         list: Effect.fn("SdkKeys.list")(
           find,
@@ -158,6 +182,7 @@ export class SdkKeys extends Context.Service<
           writeProject(ref.projectId, () =>
             find(ref).pipe(
               Effect.andThen(deleteKey(ref)),
+              Effect.andThen(signal.announce([ref.environmentId])),
               Effect.andThen(audit.record(events["sdkKey.deleted"].make(ref)))
             )
           )
@@ -167,6 +192,7 @@ export class SdkKeys extends Context.Service<
           const [key] = yield* db
             .select({
               environmentId: sdkKeys.environmentId,
+              id: sdkKeys.id,
               kind: sdkKeys.kind,
             })
             .from(sdkKeys)
@@ -175,6 +201,13 @@ export class SdkKeys extends Context.Service<
 
           return key ?? (yield* new SdkKeyRejected());
         }),
+
+        awaitDeletion: ({ environmentId, id }) =>
+          existingKeys(environmentId).pipe(
+            Stream.filter((ids) => !ids.has(id)),
+            Stream.take(1),
+            Stream.runDrain
+          ),
       });
     })
   ).pipe(Layer.provide([layerWebCrypto, Digest.layerWebCrypto]));

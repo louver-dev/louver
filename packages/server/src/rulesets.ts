@@ -1,14 +1,13 @@
 import { EnvironmentNotFound } from "@louver/contracts/environment";
 import type { EnvironmentId } from "@louver/contracts/id";
 import type { Ruleset } from "@louver/core/ruleset";
-import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, RcMap, Schedule, Scope, Stream } from "effect";
+import type { Stream } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { unconfigured } from "#server/unconfigured.ts";
-
-const longestDelayOfLostSignals = "30 seconds";
+import { watchEnvironments } from "#server/watch-environments.ts";
 
 export class Rulesets extends Context.Service<
   Rulesets,
@@ -25,7 +24,6 @@ export class Rulesets extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const signal = yield* ChangeSignal;
       const { select, tables } = yield* Database;
       const { environments, flagConfigs, flagRevisions, flags } = tables;
 
@@ -85,56 +83,13 @@ export class Rulesets extends Context.Service<
         };
       });
 
-      const readUntilItWorks = (environmentId: EnvironmentId) =>
-        read(environmentId).pipe(
-          Effect.tapErrorTag("EffectDrizzleQueryError", (error) =>
-            Effect.logWarning("Reading a ruleset failed", error)
-          ),
-          Effect.retry({
-            schedule: Schedule.spaced("1 second"),
-            while: ({ _tag }) => _tag === "EffectDrizzleQueryError",
-          }),
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die),
-          Effect.annotateLogs({ environmentId })
-        );
-
-      const ownContext = yield* Effect.context();
-
-      const watched: RcMap.RcMap<
-        EnvironmentId,
-        Stream.Stream<Ruleset, EnvironmentNotFound>
-      > = yield* RcMap.make({
-        lookup: (environmentId: EnvironmentId) => {
-          const rulesets: Stream.Stream<Ruleset, EnvironmentNotFound> = signal
-            .changes(environmentId)
-            .pipe(
-              Stream.merge(
-                Stream.drop(Stream.tick(longestDelayOfLostSignals), 1)
-              ),
-              Stream.buffer({ capacity: 1, strategy: "sliding" }),
-              Stream.mapEffect(() => readUntilItWorks(environmentId)),
-              Stream.changesWith(
-                (left, right) => left.version === right.version
-              ),
-              Stream.tapCause(() => RcMap.invalidate(watched, environmentId))
-            );
-
-          return rulesets.pipe(
-            Stream.broadcast({ capacity: 1, replay: 1, strategy: "sliding" }),
-            Effect.updateContext((caller: Context.Context<Scope.Scope>) =>
-              Context.add(
-                ownContext,
-                Scope.Scope,
-                Context.get(caller, Scope.Scope)
-              )
-            )
-          );
-        },
+      const changes = yield* watchEnvironments({
+        isSame: (left: Ruleset, right) => left.version === right.version,
+        read,
       });
 
       return {
-        changes: (environmentId) =>
-          Stream.unwrap(RcMap.get(watched, environmentId)),
+        changes,
         get: Effect.fn("Rulesets.get")(
           read,
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
