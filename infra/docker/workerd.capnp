@@ -18,7 +18,15 @@ const louver :Workerd.Worker = (
     (name = "AUTH_SECRET", fromEnvironment = "AUTH_SECRET"),
     (name = "CLIENT_IP_HEADER", fromEnvironment = "CLIENT_IP_HEADER"),
   ],
-  # The key is part of the path of the database. A new key starts with an empty database.
-  durableObjectNamespaces = [(className = "Louver", uniqueKey = "louver", enableSql = true)],
+  durableObjectNamespaces = [
+    (
+      className = "Louver",
+      # The key is part of the path of the database. A new key starts with an empty database.
+      uniqueKey = "louver",
+      enableSql = true,
+      # MCP sessions are in memory. Without this, they end after 10 seconds without a request.
+      preventEviction = true,
+    ),
+  ],
   durableObjectStorage = (localDisk = "data"),
 );

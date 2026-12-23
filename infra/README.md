@@ -58,7 +58,7 @@ The domain must belong to your account. If you leave out `DOMAIN`, Louver gets a
 
 The first user is an owner. **Create it right after the start, because until then anyone who can reach the server can become the owner.**
 
-The dashboard does not exist yet, so send a request with `curl` and [`jq`](https://jqlang.org). `APP_URL` is the address of your server. The password has at least 15 characters. Type it after `read`, which does not show it.
+The dashboard does not exist yet, so send a request with `curl` and [`jq`](https://jqlang.org). `APP_URL` is the address of your server. The password has 15 to 128 characters. Type it after `read`, which does not show it.
 
 ```sh
 APP_URL=http://localhost:8080
@@ -95,5 +95,7 @@ An assistant, such as Claude, can create projects and flags. It signs in with an
    claude mcp add --transport http louver "$APP_URL/louver/mcp" \
      --header "Authorization: Bearer louver_token_…"
    ```
+
+On Cloudflare, an assistant that uses an MCP version before `2026-07-28` loses its session after a short time without calls. Then it must connect again. Docker keeps the session until the container stops.
 
 The [README of `@louver/mcp`](../packages/mcp/README.md#tools) lists what the assistant can do.

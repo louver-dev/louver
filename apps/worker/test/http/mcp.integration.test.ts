@@ -2,7 +2,7 @@ import { NodeHttpClient } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
-import { Effect, Redacted } from "effect";
+import { Effect, Queue, Redacted } from "effect";
 import { HttpClient, HttpClientRequest, HttpStatus } from "effect/http";
 
 import { setUpOwner, startApp } from "#test/app.ts";
@@ -35,7 +35,7 @@ const listProjects = (href: string, token: Redacted.Redacted) =>
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("an assistant sees the projects of the user of its token", () =>
     Effect.gen(function* () {
-      const { href } = yield* startApp();
+      const { href, logs } = yield* startApp();
       const { rpc } = yield* setUpOwner(href);
       const client = yield* HttpClient.HttpClient;
 
@@ -54,7 +54,13 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         listProjects(href, Redacted.make("another token"))
       );
 
+      const entries = yield* Queue.takeAll(logs);
+
       assert.include(yield* text, '"key":"shop"');
+      assert.include(
+        entries.join("\n"),
+        "The assistant called list_projects: success"
+      );
       assert.strictEqual(status, HttpStatus.fromLiteral("Unauthorized"));
     })
   );
