@@ -217,6 +217,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
     test.effect.each([
       { setting: "APP_ENV", value: "" },
       { setting: "APP_URL", value: "flags" },
+      { setting: "APP_URL", value: "localhost:8080" },
       { setting: "AUTH_SECRET", value: "" },
       { setting: "AUTH_SECRET", value: "too short" },
     ])(

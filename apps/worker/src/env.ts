@@ -11,9 +11,15 @@ import {
 import type { Bindings } from "#worker/cloudflare.ts";
 import { config } from "#worker/env.gen.ts";
 
+const HttpUrl = Schema.URLFromString.check(
+  Schema.makeFilter(({ protocol }) => /^https?:$/u.test(protocol), {
+    expected: "an address that starts with http:// or https://",
+  })
+);
+
 const checked = Config.schema(
   Schema.Struct({
-    APP_URL: Schema.URLFromString,
+    APP_URL: HttpUrl,
     AUTH_SECRET: Schema.Redacted(Schema.String.check(Schema.isMinLength(32))),
   })
 );
