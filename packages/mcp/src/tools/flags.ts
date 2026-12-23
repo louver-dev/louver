@@ -1,5 +1,8 @@
 import type { ProjectId } from "@louver/contracts/id";
-import type { VariantInUse } from "@louver/contracts/project-flag";
+import type {
+  ProjectFlagSchema,
+  VariantInUse,
+} from "@louver/contracts/project-flag";
 import { Effect, Layer, Schema, Struct } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { Management } from "louver/management";
@@ -9,6 +12,7 @@ import { makeFindByKey } from "#mcp/find-by-key.ts";
 import { Refused, refuse } from "#mcp/refused.ts";
 import { FlagDetails, flag, project } from "#mcp/tools/fields.ts";
 import { creates, reads, replaces } from "#mcp/tools/hints.ts";
+import { Version, requireVersion, versionOfFlag } from "#mcp/versions.ts";
 
 const details = {
   clientSide: Schema.Boolean.annotate({
@@ -79,9 +83,9 @@ const toolkit = Toolkit.make(
     failure: Refused,
     parameters: Schema.Struct({
       ...Struct.map(details, Schema.optionalKey),
-      expectedRevision: Schema.Natural.annotate({
+      expectedVersion: Version.annotate({
         description:
-          "The revision of the flag itself from get_flag or list_flags. If somebody changed the flag since then, nothing is saved.",
+          "The version of the flag itself from get_flag or list_flags. If somebody changed the flag since then, nothing is saved.",
       }),
       flag,
       project,
@@ -96,6 +100,11 @@ const toolkit = Toolkit.make(
     success: Schema.Struct({ deleted: Schema.Literal(true) }),
   }).annotateMerge(replaces)
 );
+
+const withVersion = (found: typeof ProjectFlagSchema.Type) => ({
+  ...found,
+  version: versionOfFlag(found),
+});
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
@@ -126,11 +135,11 @@ const handlers = toolkit.toLayer(
       list_flags: Effect.fnUntraced(function* (keys) {
         const { id: projectId } = yield* findProject(keys.project);
 
-        return {
-          flags: yield* flags
-            .list(projectId)
-            .pipe(Effect.mapError(refuse(keys.project))),
-        };
+        const all = yield* flags
+          .list(projectId)
+          .pipe(Effect.mapError(refuse(keys.project)));
+
+        return { flags: all.map((found) => withVersion(found)) };
       }),
 
       create_flag: Effect.fnUntraced(function* ({
@@ -154,21 +163,31 @@ const handlers = toolkit.toLayer(
             projectId,
             variants,
           })
-          .pipe(Effect.mapError(refuse(projectKey)));
+          .pipe(
+            Effect.mapBoth({
+              onFailure: refuse(projectKey),
+              onSuccess: withVersion,
+            })
+          );
       }),
 
       update_flag: Effect.fnUntraced(function* (input) {
         const current = yield* findFlag(input);
-        const { id: flagId, projectId } = current;
+        const { id: flagId, projectId, revision } = current;
+
+        yield* requireVersion(input.expectedVersion, withVersion(current)).pipe(
+          Effect.mapError(refuse(input.project))
+        );
 
         return yield* flags
           .update({
             ...Struct.pick({ ...current, ...input }, Struct.keys(details)),
-            expectedRevision: input.expectedRevision,
+            expectedRevision: revision,
             flagId,
             projectId,
           })
           .pipe(
+            Effect.map(withVersion),
             Effect.catchTag(
               "VariantInUse",
               (error) =>

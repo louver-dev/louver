@@ -61,8 +61,8 @@ const explain = (project: string) =>
     Match.tag("ProjectNotFound", () => unknownProject(project)),
     Match.tag(
       "RevisionConflict",
-      ({ currentRevision }) =>
-        `The current revision is ${currentRevision}, not the one that this change starts from, so nothing was saved. Call get_flag, check that your change still fits, and call the tool again.`
+      () =>
+        "Somebody changed this after you read it, so nothing was saved. Call get_flag, check that your change still fits, and call the tool again."
     ),
     Match.exhaustive
   );

@@ -21,6 +21,15 @@ const decodeTools = Schema.decodeUnknownEffect(
   Schema.Struct({ tools: Schema.Array(Schema.Struct({ name: Schema.String })) })
 );
 
+const decodeVersions = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    result: Schema.Struct({
+      environments: Schema.Tuple([Schema.Struct({ version: Schema.Int })]),
+      version: Schema.Int,
+    }),
+  })
+);
+
 /** Sends a message of the MCP protocol as JSON over HTTP. */
 export const post = (path: string, message: Schema.Json) =>
   HttpClientRequest.post(path).pipe(
@@ -93,23 +102,33 @@ export const connect = Effect.fnUntraced(function* (
     return result;
   });
 
-  return {
-    call: Effect.fnUntraced(function* (
-      name: string,
-      input: Readonly<Record<string, Schema.Json>> = {}
-    ) {
-      const outcome = yield* decodeOutcome(
-        yield* request(
-          "tools/call",
-          { arguments: input, name },
-          { "mcp-name": name }
-        )
-      );
+  const call = Effect.fnUntraced(function* (
+    name: string,
+    input: Readonly<Record<string, Schema.Json>> = {}
+  ) {
+    const outcome = yield* decodeOutcome(
+      yield* request(
+        "tools/call",
+        { arguments: input, name },
+        { "mcp-name": name }
+      )
+    );
 
-      return outcome.isError === true
-        ? { refused: outcome.content.map(({ text }) => text).join("\n") }
-        : { result: outcome.structuredContent };
-    }),
+    return outcome.isError === true
+      ? { refused: outcome.content.map(({ text }) => text).join("\n") }
+      : { result: outcome.structuredContent };
+  });
+
+  return {
+    call,
+    versionsOf: (flag: { readonly flag: string; readonly project: string }) =>
+      call("get_flag", flag).pipe(
+        Effect.flatMap(decodeVersions),
+        Effect.map(({ result }) => ({
+          config: result.environments[0].version,
+          flag: result.version,
+        }))
+      ),
     toolNames: request("tools/list", {}).pipe(
       Effect.flatMap(decodeTools),
       Effect.map(({ tools }) => tools.map(({ name }) => name))

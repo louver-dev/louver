@@ -9,18 +9,22 @@ const newCheckout = { key: "new-checkout", project: "shop" };
 
 it.live("an update changes only the fields that it names", () =>
   Effect.gen(function* () {
-    const { call } = yield* connect("editor");
+    const { call, versionsOf } = yield* connect("editor");
 
     const created = yield* call("create_flag", {
       ...newCheckout,
       description: "The new checkout",
     });
 
+    const { flag: version } = yield* versionsOf(ref);
+
     const updated = yield* call("update_flag", {
       ...ref,
       clientSide: true,
-      expectedRevision: 1,
+      expectedVersion: version,
     });
+
+    const { flag: newVersion } = yield* versionsOf(ref);
 
     const flag = {
       clientSide: false,
@@ -28,36 +32,38 @@ it.live("an update changes only the fields that it names", () =>
       description: "The new checkout",
       key: "new-checkout",
       name: "new-checkout",
-      revision: 1,
       variants: [
         { id: "on", value: true },
         { id: "off", value: false },
       ],
+      version,
     };
 
     assert.deepStrictEqual(created, { result: flag });
     assert.deepStrictEqual(updated, {
-      result: { ...flag, clientSide: true, revision: 2 },
+      result: { ...flag, clientSide: true, version: newVersion },
     });
     assert.deepStrictEqual(yield* call("list_flags", { project: "shop" }), {
-      result: { flags: [{ ...flag, clientSide: true, revision: 2 }] },
+      result: { flags: [{ ...flag, clientSide: true, version: newVersion }] },
     });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
 it.live("a refused change of a flag names what stands in the way", () =>
   Effect.gen(function* () {
-    const { call } = yield* connect("editor");
+    const { call, versionsOf } = yield* connect("editor");
 
     yield* call("create_flag", newCheckout);
     yield* call("turn_flag", { ...ref, ...production, on: true });
+
+    const { flag: expectedVersion } = yield* versionsOf(ref);
 
     const taken = yield* call("create_flag", newCheckout);
 
     const used = yield* call("update_flag", {
       ...ref,
       defaultVariants: { off: "off", on: "off" },
-      expectedRevision: 1,
+      expectedVersion,
       variants: [{ id: "off", value: false }],
     });
 

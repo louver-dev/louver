@@ -138,6 +138,10 @@ The assistant uses the keys of projects, environments, and flags, not their ids.
 
 In an environment that only admins can change, a change of what it serves needs `admin`.
 
-If somebody else changed a flag after the assistant read it, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
+If somebody else changed a flag after the assistant read it, or replaced it with a new flag with the same key, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
+
+Each tool call writes a log entry with the name of the tool and `success` or `refused`.
+
+MCP versions before `2026-07-28` use sessions, which the server keeps in memory. After a restart, the assistant must connect again. A Cloudflare Durable Object also loses them after a short time without requests.
 
 No tool creates or shows an SDK key, because its secret would appear in the chat. Create SDK keys with `Management`.

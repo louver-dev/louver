@@ -1,6 +1,6 @@
 import type { ProjectRole } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
-import { Context, Effect, Option } from "effect";
+import { Context, Effect, Option, Schema } from "effect";
 import { McpServer } from "effect/ai";
 import type { Headers } from "effect/http";
 import {
@@ -67,11 +67,19 @@ export const requireCaller = <R>(authenticate: Authenticate<R>) =>
     })
   ).layer;
 
+const isRefused = Schema.is(Schema.Struct({ isError: Schema.Literal(true) }));
+
 /**
- * Runs each tool with the id and the roles of the user who sent the request.
+ * Runs each tool with the id and the roles of the user who sent the request, and logs its name and its outcome.
  *
  * @stability unstable
  */
-export const asCaller = McpServer.middleware((tool) =>
-  Effect.flatMap(CurrentCaller, (caller) => actAs(caller)(tool))
+export const asCaller = McpServer.middleware((tool, { target }) =>
+  Effect.flatMap(CurrentCaller, (caller) => actAs(caller)(tool)).pipe(
+    Effect.tap((result) =>
+      Effect.logInfo(
+        `The assistant called ${target}: ${isRefused(result) ? "refused" : "success"}`
+      )
+    )
+  )
 ).layer;

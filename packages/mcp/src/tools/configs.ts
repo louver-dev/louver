@@ -1,8 +1,8 @@
+import type { FlagConfigRefSchema } from "@louver/contracts/flag-config";
 import {
   CurrentConfigSchema,
   FlagRevisionSchema,
 } from "@louver/contracts/flag-config";
-import type { FlagRefSchema } from "@louver/contracts/project-flag";
 import { Effect, Layer, Schema } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 import { Management } from "louver/management";
@@ -13,19 +13,29 @@ import { Refused, refuse } from "#mcp/refused.ts";
 import { Config } from "#mcp/tools/config.ts";
 import { FlagDetails, environment, flag, project } from "#mcp/tools/fields.ts";
 import { reads, replaces } from "#mcp/tools/hints.ts";
+import {
+  Version,
+  requireVersion,
+  versionOfConfig,
+  versionOfFlag,
+} from "#mcp/versions.ts";
 
 const place = { environment, flag, project };
 
 const toolkit = Toolkit.make(
   Tool.make("get_flag", {
     description:
-      "Shows one flag: its variants and, for each environment, the configuration and its revision. The flag and each configuration have separate revisions. Pass the revision of the flag to update_flag, and the revision of an environment to save_flag_config.",
+      "Shows one flag: its variants and, for each environment, the configuration and its version. The flag and each configuration have separate versions. Pass the version of the flag to update_flag, and the version of an environment to save_flag_config.",
     failure: Refused,
     parameters: Schema.Struct({ flag, project }),
     success: Schema.Struct({
       ...FlagDetails.fields,
       environments: Schema.Array(
-        Schema.Struct({ ...CurrentConfigSchema.fields, environment: Key })
+        Schema.Struct({
+          config: CurrentConfigSchema.fields.config,
+          environment: Key,
+          version: Version,
+        })
       ),
     }),
   }).annotateMerge(reads),
@@ -39,7 +49,7 @@ const toolkit = Toolkit.make(
         description: "True turns the flag on, false turns it off.",
       }),
     }),
-    success: Schema.Struct({ on: Schema.Boolean, revision: Schema.Natural }),
+    success: Schema.Struct({ on: Schema.Boolean, version: Version }),
   }).annotateMerge(replaces),
   Tool.make("save_flag_config", {
     description:
@@ -48,12 +58,12 @@ const toolkit = Toolkit.make(
     parameters: Schema.Struct({
       ...place,
       config: Config,
-      expectedRevision: Schema.Natural.annotate({
+      expectedVersion: Version.annotate({
         description:
-          "The revision of this environment from get_flag. It is 0 if nobody saved a configuration yet. If somebody saved another one since then, nothing is saved.",
+          "The version of this environment from get_flag. If the configuration changed since then, nothing is saved.",
       }),
     }),
-    success: Schema.Struct({ revision: Schema.Natural }),
+    success: Schema.Struct({ version: Version }),
   }).annotateMerge(replaces),
   Tool.make("flag_history", {
     description:
@@ -77,63 +87,87 @@ const handlers = toolkit.toLayer(
     const { environments, flags } = yield* Management;
     const { findConfig, findFlag } = yield* makeFindByKey;
 
-    const configsOf = Effect.fnUntraced(function* (
-      ref: typeof FlagRefSchema.Type
+    const read = Effect.fnUntraced(function* (
+      ref: typeof FlagConfigRefSchema.Type
     ) {
-      return yield* Effect.forEach(
-        yield* environments.list(ref.projectId),
-        Effect.fnUntraced(function* ({ id: environmentId, key }) {
-          const current = yield* flags.getConfig({ ...ref, environmentId });
+      const current = yield* flags.getConfig(ref);
 
-          return { ...current, environment: key };
-        }),
-        { concurrency: "unbounded" }
-      );
+      return { ...current, version: versionOfConfig(ref, current) };
+    });
+
+    const save = Effect.fnUntraced(function* (
+      ref: typeof FlagConfigRefSchema.Type,
+      change: Pick<typeof CurrentConfigSchema.Type, "config"> & {
+        readonly expectedRevision: number;
+      }
+    ) {
+      const saved = yield* flags.saveConfig({ ...ref, ...change });
+
+      return versionOfConfig(ref, saved);
     });
 
     return toolkit.of({
       get_flag: Effect.fnUntraced(function* (keys) {
         const found = yield* findFlag(keys);
+        const { id: flagId, projectId } = found;
 
-        const configs = yield* configsOf({
-          flagId: found.id,
-          projectId: found.projectId,
-        }).pipe(Effect.mapError(refuse(keys.project)));
+        const configs = yield* environments
+          .list(projectId)
+          .pipe(
+            Effect.flatMap(
+              Effect.forEach(
+                ({ id: environmentId, key }) =>
+                  Effect.map(
+                    read({ environmentId, flagId, projectId }),
+                    (current) => ({ ...current, environment: key })
+                  ),
+                { concurrency: "unbounded" }
+              )
+            ),
+            Effect.mapError(refuse(keys.project))
+          );
 
-        return { ...found, environments: configs };
+        return {
+          ...found,
+          environments: configs,
+          version: versionOfFlag(found),
+        };
       }),
 
       turn_flag: Effect.fnUntraced(function* ({ on, ...keys }) {
         const ref = yield* findConfig(keys);
 
-        return yield* flags.getConfig(ref).pipe(
-          Effect.flatMap(({ config, revision }) =>
-            config.on === on
-              ? Effect.succeed({ on, revision })
-              : flags
-                  .saveConfig({
-                    ...ref,
-                    config: { ...config, on },
-                    expectedRevision: revision,
-                  })
-                  .pipe(
-                    Effect.map((saved) => ({ on, revision: saved.revision }))
-                  )
+        const version = yield* read(ref).pipe(
+          Effect.flatMap((current) =>
+            current.config.on === on
+              ? Effect.succeed(current.version)
+              : save(ref, {
+                  config: { ...current.config, on },
+                  expectedRevision: current.revision,
+                })
           ),
           Effect.mapError(refuse(keys.project))
         );
+
+        return { on, version };
       }),
 
       save_flag_config: Effect.fnUntraced(function* ({
         config,
-        expectedRevision,
+        expectedVersion,
         ...keys
       }) {
         const ref = yield* findConfig(keys);
 
-        return yield* flags
-          .saveConfig({ ...ref, config, expectedRevision })
-          .pipe(Effect.mapError(refuse(keys.project)));
+        const version = yield* read(ref).pipe(
+          Effect.tap((current) => requireVersion(expectedVersion, current)),
+          Effect.flatMap(({ revision }) =>
+            save(ref, { config, expectedRevision: revision })
+          ),
+          Effect.mapError(refuse(keys.project))
+        );
+
+        return { version };
       }),
 
       flag_history: Effect.fnUntraced(function* ({

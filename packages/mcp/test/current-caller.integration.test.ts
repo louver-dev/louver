@@ -64,11 +64,12 @@ it.live("a viewer reads a flag but cannot change it", () =>
     yield* owner.call("create_flag", { key: "new-checkout", project: "shop" });
 
     const before = yield* viewer.call("get_flag", flag);
+    const { flag: expectedVersion } = yield* viewer.versionsOf(flag);
 
     const answers = yield* Effect.all(
       [
         viewer.call("turn_flag", { ...flag, ...production, on: true }),
-        viewer.call("update_flag", { ...flag, expectedRevision: 1, name: "x" }),
+        viewer.call("update_flag", { ...flag, expectedVersion, name: "x" }),
         viewer.call("delete_flag", flag),
       ],
       { concurrency: 1 }
