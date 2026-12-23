@@ -127,7 +127,7 @@ export class SdkKeys extends Context.Service<
           .where(eq(sdkKeys.id, id))
           .pipe(
             Effect.map((rows) => rows.length === 0),
-            Effect.orDie
+            Effect.orElseSucceed(() => false)
           );
 
       const existingKeys = yield* watchEnvironments({
