@@ -4,6 +4,7 @@ import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { Context, Effect, Layer } from "effect";
 
+import { makeCreateBooleanFlag } from "#louver/boolean-flag.ts";
 import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";
 
 export { EntityKeySchema as Key } from "@louver/contracts/key";
@@ -23,6 +24,8 @@ export { databaseAudit as auditLayer } from "@louver/server/audit";
 export class Management extends Context.Service<
   Management,
   {
+    /** Creates a flag that is on or off. It is off in every environment, and serves `true` once it is turned on. */
+    readonly createBooleanFlag: Effect.Success<typeof makeCreateBooleanFlag>;
     /** Finds an environment, or creates it and its project. Its ids are what the other services ask for. */
     readonly environmentByKey: Effect.Success<typeof makeEnvironmentByKey>;
     readonly environments: Environments["Service"];
@@ -35,6 +38,7 @@ export class Management extends Context.Service<
     this,
     Effect.all(
       {
+        createBooleanFlag: makeCreateBooleanFlag,
         environmentByKey: makeEnvironmentByKey,
         environments: Environments,
         flags: Flags,
