@@ -3,22 +3,21 @@ import { Context, Effect, Layer, PubSub, Stream } from "effect";
 
 import { Database } from "#db/database.ts";
 
-/** Tells which environments changed. On Postgres it reaches every process of the database, on SQLite only the listeners of the same layer. */
+/** Reports changes of environments. On Postgres, the signal reaches all processes that use the database. On SQLite, it reaches only the listeners in the same layer. */
 export class ChangeSignal extends Context.Service<
   ChangeSignal,
   {
-    /** Belongs into the transaction of the change. Only its commit sends the signal. */
+    /** Call this in the transaction that makes the change. Louver sends the signal after the commit. */
     readonly announce: (
       environmentIds: readonly EnvironmentId[]
     ) => Effect.Effect<void>;
-    /** Emits at the start, and again whenever the environment may have changed since. A signal can get lost, so also read again from time to time. */
+    /** Emits once at the start and then after each possible change. Signals can get lost, so also read the environment at regular intervals. */
     readonly changes: (environmentId: EnvironmentId) => Stream.Stream<void>;
   }
 >()("@louver/db/change-signal/ChangeSignal") {}
 
 const everyEnvironment = "every environment";
 
-/** Hands signals to the streams of this process. */
 export const makeSignals = Effect.gen(function* () {
   const signals = yield* PubSub.unbounded<string>();
 

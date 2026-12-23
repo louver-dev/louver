@@ -19,7 +19,7 @@ export const InstallationWithOwner = Owner.layer.pipe(
   Layer.provideMerge(Installation)
 );
 
-/** Changes at the same time meet here, because each one takes a while. */
+/** Each transaction stays open for 50 ms, so that concurrent changes overlap. */
 export const SlowInstallation = Owner.layer.pipe(
   Layer.provideMerge(OnServer),
   Layer.provide(holdTransactionsOpen)

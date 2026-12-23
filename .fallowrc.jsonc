@@ -28,7 +28,7 @@
           "pattern": "packages/*/test/setup/durable-object.ts",
           "exports": ["Louver"],
         },
-        // The app with the dashboard will import these.
+        // Entry points for `apps/worker`.
         {
           "pattern": "packages/auth/src/{auth,rpc}.ts",
           "exports": ["AuthRoutes", "AuthenticatedLayer", "UserHandlers"],
@@ -37,7 +37,7 @@
           "pattern": "packages/server/src/rpc.ts",
           "exports": ["ManagementHandlers"],
         },
-        // The apps of other people import these, so only our tests do here.
+        // The public API. Apps import it from npm.
         {
           "pattern": "packages/{client,louver,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
           "exports": ["*"],
@@ -87,7 +87,7 @@
       { "from": "react", "allow": ["core", "client"] },
     ],
   },
-  // Drizzle has one table builder per database, so both schemas repeat the same columns.
+  // Drizzle needs one schema per database, so both schemas have the same columns.
   "duplicates": {
     "ignore": ["packages/{auth,db}/src/schema/{postgres,sqlite}/**"],
   },
@@ -166,7 +166,7 @@
     "security-client-server-leak": "error",
   },
   "overrides": [
-    // The client asks the address that the app itself gives it.
+    // The app sets the address that the client calls.
     {
       "files": ["packages/client/src/connection.ts"],
       "rules": { "security-sink": "off" },

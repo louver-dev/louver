@@ -1,14 +1,14 @@
 import type { Json } from "#core/flag.ts";
 
-/** A flag as code reads it. Every SDK takes the same definition, so an app defines a flag once. */
+/** The definition of a flag in your code: its key, its default value, and how to parse a value. */
 export interface FlagDefinition<Value> {
   readonly key: string;
-  /** What the app gets without a connection, for an unknown flag, and for a value that `parse` rejects. */
+  /** The value of the flag if there is no connection, the flag does not exist, or `parse` returns `undefined`. */
   readonly default: Value;
   readonly parse: (value: Json) => Value | undefined;
 }
 
-/** The entries that tests give. The flag alone sets the type of its value. */
+/** Pairs of a flag and its value for a test. */
 export type FixedValues<Values extends readonly unknown[]> = {
   readonly [Index in keyof Values]: readonly [
     FlagDefinition<Values[Index]>,
@@ -16,7 +16,7 @@ export type FixedValues<Values extends readonly unknown[]> = {
   ];
 };
 
-/** What tests give instead of a connection. A flag is found by its definition, so its value keeps the type. The last entry of a flag wins. */
+/** Returns the value of a flag from a list of pairs, or its default value. If a flag is in the list more than once, the last pair applies. */
 export const fixedValue = <Value>(
   values: readonly (readonly [FlagDefinition<unknown>, unknown])[],
   flag: FlagDefinition<Value>
@@ -36,7 +36,7 @@ export const fixedValue = <Value>(
   return value;
 };
 
-/** Flags whose default already tells which values fit. */
+/** Flags with a boolean, string, or number value. */
 export const simpleFlags = {
   boolean: (key: string, options: { readonly default: boolean }) =>
     ({

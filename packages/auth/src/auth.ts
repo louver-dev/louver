@@ -33,11 +33,11 @@ const basePath = "/louver/auth";
 const clientIpHeader = "x-louver-client-ip";
 
 export interface AuthConfig {
-  /** Where the browser finds the app, for example `https://flags.example.com`. Requests from other origins cannot sign in. */
+  /** The address of the app in the browser, for example `https://flags.example.com`. Louver rejects requests from other origins. */
   readonly baseUrl: string;
-  /** A header that the proxy in front always sets to the one address of the client, for example `cf-connecting-ip`. Without it, the address of the connection counts, which Cloudflare Workers do not know. Louver allows each address three sign-ins in ten seconds. */
+  /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
-  /** At least 32 random characters, or the app does not start. It signs the cookies, so a new one signs everybody out. */
+  /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users. */
   readonly secret: RedactedType.Redacted;
 }
 
@@ -120,7 +120,7 @@ const makeReadRequest = Effect.fnUntraced(function* ({
 }: AuthConfig) {
   const warnOnce = yield* Effect.cached(
     Effect.logWarning(
-      "Requests come without the address of the client, so all clients share one limit for sign-ins. Check clientIpHeader"
+      "A request has no client address, so all clients share one limit for sign-ins. Set clientIpHeader to a header that your proxy sends"
     )
   );
 
@@ -164,14 +164,14 @@ const isFromElsewhere = (
 
 const decodeUser = Schema.decodeUnknownEffect(UserSchema);
 
-/** Who is signed in. Better Auth checks passwords and keeps the sessions. */
+/** Signs users in and finds the user of a request. */
 export class Auth extends Context.Service<
   Auth,
   {
     readonly authenticate: (
       headers: EffectHeaders.Headers
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
-    /** Answers with one endpoint of Better Auth. Only `path` chooses it, because the URL of a request can hide another path. */
+    /** Runs the Better Auth endpoint at `path`, for example `/sign-in/email`. The path in the URL of the request has no effect. */
     readonly handle: (
       path: string
     ) => Effect.Effect<
@@ -233,7 +233,7 @@ export class Auth extends Context.Service<
     ).pipe(Layer.provide(PasswordLinks.layer), Layer.provide(AuthTables.layer));
 }
 
-/** What the browser needs of Better Auth. Its other endpoints stay closed. */
+/** The routes for sign-in, sign-out, passwords, and sessions, under `/louver/auth`. */
 export const AuthRoutes = Layer.unwrap(
   Effect.map(Auth, ({ handle }) => {
     const add = (method: "GET" | "POST", path: string) =>

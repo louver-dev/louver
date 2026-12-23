@@ -14,7 +14,7 @@ const successFirst = Order.mapInput(
   ({ outcome }: Step) => outcome !== "Success"
 );
 
-/** Gives transactions the time to meet, because each one waits before it commits. */
+/** Keeps each transaction open for 50 ms, so that concurrent transactions overlap. */
 export const holdTransactionsOpen = Layer.succeed(Audit, {
   record: () => Effect.sleep("50 millis"),
 });
@@ -25,7 +25,7 @@ export const step = <E, R>(
   run: Effect.Effect<string, E, R>
 ) => Effect.map(run, (outcome) => ({ action, args, outcome }) satisfies Step);
 
-/** Records what the code does, to compare it with a Spock model that has an `outcome`. `together` runs steps at the same time, so only the state after the last of them is known. */
+/** Records steps as a trace for a Spock model that has an `outcome`. `together` runs steps concurrently and records the state after the last step. */
 export const recordSteps = Effect.fnUntraced(function* <
   State extends Readonly<Record<string, Schema.Json>>,
   E,

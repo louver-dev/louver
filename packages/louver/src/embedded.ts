@@ -13,7 +13,7 @@ const withoutAudit = Layer.fresh(
   Layer.merge(Environments.layer, Projects.layer)
 );
 
-/** Evaluates flags on the database of the app, without a network. The first start creates the project and the environment. */
+/** Evaluates flags with the rules in the database of your app. On the first start, it creates the project and the environment. */
 export const layer = (options: EnvironmentKeys & WaitOptions) =>
   Layer.effect(
     Flags,
@@ -26,7 +26,7 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
         rulesets.changes(environmentId).pipe(
           Stream.tapError(() =>
             Effect.logWarning(
-              "The environment is missing. Flags keep the values they have. If you create it again, restart the app"
+              "The environment does not exist. The flags keep their values. To create the environment again, restart the app"
             )
           ),
           Stream.retry(Schedule.spaced("5 seconds")),
@@ -38,9 +38,9 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
   ).pipe(Layer.provide([withoutAudit, Rulesets.layer]));
 
 /**
- * The routes that browsers and other services read flags from. Add them to the `HttpRouter` of the app.
+ * The routes that browsers and other services load flags from. Add them to the `HttpRouter` of your app.
  *
- * Their streams stay open, so a Node server waits for them when it stops, by default for 20 seconds. Shorten that with `gracefulShutdownTimeout` of `NodeHttpServer.layer`. The SDKs connect again on their own.
+ * The connections stay open, so a Node server waits up to 20 seconds for them when it stops. To change this time, set `gracefulShutdownTimeout` in `NodeHttpServer.layer`. The SDKs reconnect automatically.
  *
  * @stability unstable
  */

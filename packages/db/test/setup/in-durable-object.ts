@@ -9,7 +9,7 @@ export type DurableObject = new (state: {
   readonly fetch: (request: Request) => Promise<Response>;
 };
 
-/** The class of a Durable Object that runs the test which a request names. `Workerd` sends the requests. */
+/** Creates a Durable Object class that runs a test by its name. Use `Workerd` to send the requests. */
 export const durableObject = (
   tests: Readonly<
     Record<

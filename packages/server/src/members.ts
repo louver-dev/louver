@@ -13,21 +13,21 @@ import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 
-/** Keeps a user from being removed until the transaction ends. Without it, every id counts as a user: an app with its own users knows them itself. */
+/** Makes sure that a user exists and stays until the transaction ends. By default, Louver accepts every id, because apps can have their own users. */
 export const HoldUser = Context.Reference<
   (userId: UserId) => Effect.Effect<void, UserNotFound>
 >("@louver/server/members/HoldUser", {
   defaultValue: () => () => Effect.void,
 });
 
-/** Who has which role in which project. */
+/** Manages the members of projects and their roles. */
 export class Members extends Context.Service<
   Members,
   {
     readonly list: (
       projectId: ProjectId
     ) => Effect.Effect<readonly (typeof MemberSchema.Type)[], ProjectNotFound>;
-    /** Adds a member, or changes the role. It fails with `UserNotFound` only if Louver keeps the users. */
+    /** Adds a member or changes the role. It fails with `UserNotFound` only if Louver manages the users. */
     readonly set: (
       member: typeof MemberSchema.Type
     ) => Effect.Effect<
@@ -37,7 +37,7 @@ export class Members extends Context.Service<
     readonly remove: (
       member: typeof MemberRefSchema.Type
     ) => Effect.Effect<void, Forbidden | MemberNotFound | ProjectNotFound>;
-    /** Takes a user out of every project. */
+    /** Removes a user from all projects. */
     readonly removeUser: (userId: UserId) => Effect.Effect<void>;
     readonly rolesOf: (userId: UserId) => Effect.Effect<ProjectRoles>;
   }

@@ -10,7 +10,7 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
-/** Reads again after each change of an environment. All readers of one environment share the reads. A failing database only delays them, and so does a row that this version cannot read, such as one of a newer version. */
+/** Creates streams that read an environment again after each change. All readers of one environment share the reads. If a read fails, the stream tries again every second. */
 export const watchEnvironments = Effect.fnUntraced(function* <
   A,
   E extends { readonly _tag: string } = never,
@@ -30,7 +30,10 @@ export const watchEnvironments = Effect.fnUntraced(function* <
     read(environmentId).pipe(
       Effect.catchTag("EffectDrizzleQueryError", Effect.die),
       Effect.tapDefect((defect) =>
-        Effect.logWarning("Reading an environment failed", defect)
+        Effect.logWarning(
+          "Could not read an environment. Trying again in 1 second",
+          defect
+        )
       ),
       Effect.sandbox,
       Effect.retry({

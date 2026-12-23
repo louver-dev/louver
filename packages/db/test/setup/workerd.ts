@@ -20,7 +20,7 @@ const bundle = (entry: string) =>
     })
   ).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Bundle)));
 
-/** Runs a test by its name in a Durable Object of its own, and answers with what went wrong. */
+/** Runs a test by its name in a new Durable Object. Returns an empty string, or the error if the test fails. */
 export class Workerd extends Context.Service<Workerd>()(
   "@louver/db/test/setup/workerd",
   {
@@ -65,7 +65,7 @@ export class Workerd extends Context.Service<Workerd>()(
     }),
   }
 ) {
-  /** The entry is a file that exports the class `Louver`, made with `durableObject`. */
+  /** `entry` is the path of a file that exports a class with the name `Louver`. Create the class with `durableObject`. */
   static readonly layer = (entry: string) =>
     Layer.effect(this, this.make(entry));
 }

@@ -85,7 +85,7 @@ it.effect("a fixed value has the type of its flag", () =>
   Effect.sync(() => {
     const text = "yes";
 
-    // @ts-expect-error -- The flag is on or off.
+    // @ts-expect-error -- The value must be a boolean.
     const layer = Flags.layerTest([[checkout, text]]);
 
     assert.isDefined(layer);

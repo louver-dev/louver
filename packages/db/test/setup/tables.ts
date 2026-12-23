@@ -65,7 +65,7 @@ const describeTable = (table: TableConfig) => ({
   ),
 });
 
-/** The keys and indexes of every table in a Postgres schema. */
+/** Describes the columns, keys, and indexes of all tables in a Postgres schema. */
 export const describePostgresTables = (
   schema: Readonly<Record<string, PgTable | (() => ColumnBuilderBase)>>
 ) =>
@@ -73,7 +73,7 @@ export const describePostgresTables = (
     .filter((entry) => is(entry, PgTable))
     .map((table) => describeTable(readPostgresTable(table)));
 
-/** The keys and indexes of every table in a SQLite schema, to compare with those in Postgres. */
+/** Describes the columns, keys, and indexes of all tables in a SQLite schema. */
 export const describeSqliteTables = (
   schema: Readonly<Record<string, SQLiteTable | (() => ColumnBuilderBase)>>
 ) =>

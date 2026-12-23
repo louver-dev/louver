@@ -53,7 +53,7 @@ const reconnects = Schedule.min([
   Schedule.while(({ input }) => !isRefused(input))
 );
 
-/** Follows the rulesets of one environment. It reconnects until the key is refused, which only a new key can fix. */
+/** Loads the rules of one environment and gets changes. It reconnects until Louver rejects the SDK key. */
 export const followRulesets = ({
   sdkKey,
   url,
@@ -84,7 +84,10 @@ export const followRulesets = ({
         : Stream.unwrap(
             Effect.as(
               Cause.hasDies(cause)
-                ? Effect.logError("Louver broke off with a defect", cause)
+                ? Effect.logError(
+                    "The connection to Louver failed with an unexpected error",
+                    cause
+                  )
                 : Effect.void,
               Stream.fail(new ConnectionClosed())
             )
@@ -93,9 +96,9 @@ export const followRulesets = ({
     Stream.tapError((error) =>
       (isRefused(error)
         ? Effect.logError(
-            "Louver refuses this SDK key. Flags keep the values they have"
+            "Louver rejected this SDK key. The flags keep their values. Create a new key and restart the app"
           )
-        : Effect.logWarning("No connection to Louver, trying again")
+        : Effect.logWarning("No connection to Louver. Trying again")
       ).pipe(
         Effect.annotateLogs({
           reason:

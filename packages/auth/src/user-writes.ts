@@ -11,7 +11,6 @@ import { AuthTables } from "#auth/auth-tables.ts";
 
 type User = typeof UserSchema.Type;
 
-/** Owners change users one after another, because each of them holds the row of the oldest user. */
 export const makeUserWrites = Effect.gen(function* () {
   const db = yield* Database;
   const { users } = yield* AuthTables;

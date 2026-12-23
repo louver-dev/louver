@@ -4,7 +4,7 @@ export type StandardResult<Value> =
   | { readonly issues?: undefined; readonly value: Value }
   | { readonly issues: readonly object[] };
 
-/** The part of https://standardschema.dev that reading a flag needs. */
+/** The validation part of the [Standard Schema](https://standardschema.dev) interface. */
 export interface StandardSchema<Value> {
   readonly "~standard": {
     readonly validate: (

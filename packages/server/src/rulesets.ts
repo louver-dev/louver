@@ -15,7 +15,7 @@ export class Rulesets extends Context.Service<
     readonly get: (
       environmentId: EnvironmentId
     ) => Effect.Effect<Ruleset, EnvironmentNotFound>;
-    /** Emits the current ruleset, then each newer one. A slow reader skips to the newest. Never wait for it inside a transaction, because it may only read after the commit. */
+    /** Emits the current rules and then each newer version. A slow reader gets only the newest version. Do not wait for this stream in a transaction, because it reads only committed changes. */
     readonly changes: (
       environmentId: EnvironmentId
     ) => Stream.Stream<Ruleset, EnvironmentNotFound>;

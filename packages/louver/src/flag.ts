@@ -2,7 +2,7 @@ import type { FlagDefinition } from "@louver/core/definition";
 import { simpleFlags } from "@louver/core/definition";
 import { Option, Schema } from "effect";
 
-/** Defines the flags of an app. The default is what the app gets until Louver answers. The schema has to decode at once, without a promise. */
+/** Defines a flag. The app gets `default` until Louver loads the flag. The schema must decode synchronously. */
 export const Flag = {
   ...simpleFlags,
   make: <Value>(

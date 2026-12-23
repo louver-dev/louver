@@ -8,20 +8,23 @@ const longestSilence = 45_000;
 const firstDelay = 500;
 const longestDelay = 30_000;
 
-/** Louver refuses the key or the context. Trying again would not help. */
+/** Louver rejected the SDK key or the context. The client does not connect again. */
 export class RefusedError extends Error {
   override readonly name = "RefusedError";
 }
 
 const refusals = new Map([
-  [400, "Louver cannot read this context"],
-  [401, "Louver does not know this SDK key"],
+  [
+    400,
+    'Louver rejected the context. Each kind needs a key, for example { user: { key: "u1" } }',
+  ],
+  [401, "Louver does not know this SDK key. Make sure that nobody deleted it"],
 ]);
 
 export interface ConnectionOptions {
-  /** Where Louver runs, for example `https://louver.example.com`. */
+  /** The address of the app that serves the flags, for example `https://louver.example.com`. */
   readonly url: string;
-  /** A client key of the environment. It is public. */
+  /** An SDK key with the kind `client`. This key is public. */
   readonly sdkKey: string;
 }
 
@@ -40,7 +43,7 @@ const receive = async (
 
   const waitForSignOfLife = () =>
     setTimeout(() => {
-      silence.abort(new Error("Louver has been silent for too long"));
+      silence.abort(new Error("Louver sent nothing for 45 seconds"));
     }, longestSilence);
 
   let timer = waitForSignOfLife();
@@ -97,7 +100,7 @@ const receive = async (
   }
 };
 
-/** Follows the flags of one context until it is stopped or Louver refuses. Returns a function that stops it. */
+/** Loads the flags of one context and gets changes. It reconnects until Louver rejects the request. Returns a function that ends the connection. */
 export const followFlags = (session: Session) => {
   const connection = new AbortController();
   let delay = firstDelay;

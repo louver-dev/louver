@@ -6,10 +6,10 @@ export const UserIdSchema = Schema.NonEmptyString.check(isStorable).pipe(
   Schema.brand("UserId")
 );
 
-/** An app with its own users brings their ids, so this can be any text. */
+/** The id of a user. If your app has its own users, use the ids from your app. */
 export type UserId = typeof UserIdSchema.Type;
 
-/** Decodes to lower case, so that nobody gets two accounts by typing it differently. */
+/** An email address. Decoding trims it and changes it to lower case. */
 export const EmailSchema = Schema.String.pipe(
   Schema.decode(SchemaTransformation.trim()),
   Schema.decode(SchemaTransformation.toLowerCase()),

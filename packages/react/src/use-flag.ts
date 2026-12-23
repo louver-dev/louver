@@ -5,7 +5,7 @@ import { useContext, useMemo, useSyncExternalStore } from "react";
 
 import { StoreContext } from "#react/store-context.ts";
 
-/** The value of a flag. The component renders again when it changes. */
+/** Returns the value of a flag. The component renders again when the value changes. */
 export const useFlag = <Value>(flag: FlagDefinition<Value>) => {
   const store = useContext(StoreContext);
 

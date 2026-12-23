@@ -1,4 +1,4 @@
-/** Takes a `text/event-stream`, however the network cuts it, and hands over the data of each event. */
+/** Parses a `text/event-stream` and calls the listener with the data of each event. */
 export const eventReader = (onEvent: (data: string) => void) => {
   let data: string[] = [];
   let rest = "";

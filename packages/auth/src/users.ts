@@ -30,16 +30,16 @@ interface NewUser {
 
 const firstOwnerId = UserIdSchema.make("first-owner");
 
-/** Who may sign in. Everybody who is signed in can read the list to choose members, and change the own name. The rest is for owners. */
+/** Manages the users who can sign in. All signed-in users can list the users and change their own name. All other changes need an owner. */
 export class Users extends Context.Service<
   Users,
   {
     readonly isSetUp: Effect.Effect<boolean>;
-    /** Creates the first owner. Whoever calls it first on a new installation owns it. */
+    /** Creates the first owner. It works once for each installation and does not need a session, so run it immediately after you deploy. */
     readonly setUp: (
       owner: NewUser & { readonly password: typeof PasswordSchema.Type }
     ) => Effect.Effect<User, AlreadySetUp>;
-    /** The first user comes first. */
+    /** All users, oldest first. */
     readonly list: Effect.Effect<readonly User[]>;
     readonly isOwner: (userId: UserId) => Effect.Effect<boolean>;
     readonly hold: (typeof HoldUser)["Service"];
@@ -47,14 +47,14 @@ export class Users extends Context.Service<
       userId: UserId,
       name: Name
     ) => Effect.Effect<User, UserNotFound>;
-    /** The link lets the new user set a password. Louver sends no mails, so the owner passes it on. */
+    /** Creates a user. Louver does not send mail, so give the link to the user. The user sets a password with it. */
     readonly create: (
       user: NewUser & Pick<User, "owner">
     ) => Effect.Effect<
       { readonly link: typeof PasswordLinkSchema.Type; readonly user: User },
       EmailTaken | Forbidden
     >;
-    /** The old password works until somebody uses the link. */
+    /** Creates a link to set a new password. The old password works until the user opens the link and sets a new one. */
     readonly createPasswordLink: (
       userId: UserId
     ) => Effect.Effect<
@@ -64,7 +64,7 @@ export class Users extends Context.Service<
     readonly setOwner: (
       user: Pick<User, "owner"> & { readonly userId: UserId }
     ) => Effect.Effect<User, Forbidden | LastOwner | UserNotFound>;
-    /** Signs the user out everywhere and takes the user out of every project. */
+    /** Deletes the user, ends all their sessions, and removes them from all projects. */
     readonly remove: (
       userId: UserId
     ) => Effect.Effect<void, Forbidden | LastOwner | UserNotFound>;

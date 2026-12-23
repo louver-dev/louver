@@ -10,7 +10,7 @@ export const parseServedFlags = (text: string) => {
   const parsed: unknown = JSON.parse(text);
 
   if (!isServedFlags(parsed)) {
-    throw new Error("Louver sent something else than flags");
+    throw new Error("Louver sent a response that does not contain flags");
   }
 
   return parsed;

@@ -7,10 +7,10 @@ import { Effect, Schema } from "effect";
 export interface BooleanFlag {
   readonly projectId: ProjectId;
   readonly key: string;
-  /** Without it, browsers never get the flag. */
+  /** Set it to `true` to send the flag to browsers. Defaults to `false`. */
   readonly clientSide?: boolean;
   readonly description?: string;
-  /** Without it, the key is the name. */
+  /** Defaults to the key. */
   readonly name?: string;
 }
 

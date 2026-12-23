@@ -5,26 +5,26 @@ import type { StoreOptions } from "#client/store.ts";
 import { createStore } from "#client/store.ts";
 
 export interface ClientOptions extends StoreOptions {
-  /** Who uses the app, for example `{ user: { key: "u1", plan: "pro" } }`. */
+  /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. */
   readonly context?: EvaluationContext | undefined;
 }
 
 export interface Client {
-  /** Ends with the first flags. Without an answer it ends after 5 seconds, and flags have their defaults. */
+  /** Resolves when the first flags arrive, or after 5 seconds. Until flags arrive, each flag has its default value. */
   readonly ready: Promise<void>;
   readonly get: <Value>(flag: FlagDefinition<Value>) => Value;
-  /** Calls the listener with the newest value each time the flag has changed. Returns a function that stops it. */
+  /** Calls the listener with the new value each time the flag changes. Returns a function that ends the subscription. */
   readonly subscribe: <Value>(
     flag: FlagDefinition<Value>,
     listener: (value: Value) => void
   ) => () => void;
-  /** Switches to another user, for example after a login. Until the promise ends, flags have the values of the previous one. */
+  /** Loads the flags of another user, for example after a login. The flags keep the values of the previous user until the promise resolves. */
   readonly identify: (context: EvaluationContext) => Promise<void>;
-  /** Ends the connection for good. Flags keep their values. */
+  /** Closes the connection permanently. The flags keep their last values. */
   readonly close: () => void;
 }
 
-/** Reads flags in browsers and everywhere else that has `fetch`. It connects right away and follows changes until `close`. */
+/** Creates a client that reads flags in browsers and in other runtimes that have `fetch`. It connects immediately and gets changes until you call `close`. */
 export const createClient = ({ context = {}, ...options }: ClientOptions) => {
   const { connect, disconnect, observe } = createStore(options);
   let isClosed = false;

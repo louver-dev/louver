@@ -19,7 +19,7 @@ export type Evaluation =
       readonly error: "flagNotFound" | "variantNotFound";
     };
 
-/** What a client gets to see: values, never rules. */
+/** The flags that Louver sends to a client. They contain values, but no rules. */
 export interface ServedFlags {
   readonly flags: Readonly<Record<string, Json>>;
 }

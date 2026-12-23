@@ -56,11 +56,11 @@ export interface AddedTables<Sqlite, Postgres> {
 }
 
 export class Database extends Context.Service<
-  // oxlint-disable-next-line effecttsgo/class-self-mismatch -- The types of layers then name only LouverDatabase.
+  // oxlint-disable-next-line effecttsgo/class-self-mismatch -- Keeps the Drizzle types out of the types of layers.
   LouverDatabase,
   Queries & {
     readonly tables: Tables;
-    /** Creates the tables of another package, and brings them up to date. Their names and the names of the migrations start with `louver_`. */
+    /** Creates the tables of another package and runs its migrations. The names of the tables and the migrations must start with `louver_`. */
     readonly addTables: <Sqlite, Postgres>(
       added: AddedTables<Sqlite, Postgres>
     ) => Effect.Effect<Sqlite, MigrationError | SqlError>;

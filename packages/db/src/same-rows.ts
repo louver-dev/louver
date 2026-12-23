@@ -9,7 +9,7 @@ export type Rows<Tables> = {
     : never;
 };
 
-/** The tables for Postgres, if they hold the same rows as the ones for SQLite. */
+/** Resolves to the Postgres tables if their rows have the same types as the SQLite tables. */
 export type SameRows<Postgres, Sqlite> = [
   Rows<Postgres>,
   Rows<Sqlite>,

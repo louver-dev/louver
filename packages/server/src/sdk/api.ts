@@ -70,7 +70,7 @@ const pastEveryProxy = HttpRouter.middleware((response) =>
   )
 ).layer;
 
-/** The routes that the SDKs call. Browsers of every origin may call them, because a key is needed anyway. */
+/** The routes for the SDKs. They accept requests from all origins. Each request needs an SDK key. */
 export const sdkApiLayer = Layer.merge(
   HttpApiBuilder.layer(SdkApi).pipe(
     Layer.provide(handlers),

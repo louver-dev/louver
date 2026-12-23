@@ -30,7 +30,7 @@ export class SdkKeyAuth extends HttpApiMiddleware.Service<
 
 const keepAlive = "15 seconds";
 
-/** What the SDKs read. Both streams start with the current state, and end when the key is deleted. */
+/** The HTTP API for the SDKs. Both streams start with the current state and end when somebody deletes the SDK key. */
 export const SdkApi = HttpApi.make("louver-sdk").add(
   HttpApiGroup.make("sdk", { topLevel: true })
     .add(

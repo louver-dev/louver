@@ -7,13 +7,13 @@ const IssuesSchema = Schema.Array(
   })
 );
 
-/** Each issue says what is wrong and where, so that a form can show it at its field. */
+/** The flag is not valid. Each issue has a message and the path of the field. */
 export class InvalidConfig extends Schema.TaggedError<
   InvalidConfig,
   { readonly brand: unique symbol }
 >()("InvalidConfig", { issues: IssuesSchema }) {}
 
-/** Each issue says what is wrong and where, so that a form can show it at its field. */
+/** The configuration is not valid. Each issue has a message and the path of the field. */
 export class InvalidFlag extends Schema.TaggedError<
   InvalidFlag,
   { readonly brand: unique symbol }

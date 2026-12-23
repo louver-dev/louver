@@ -6,7 +6,7 @@ import { text } from "node:stream/consumers";
 import type { ServedFlags } from "@louver/core/evaluation";
 import { expect, vi } from "vite-plus/test";
 
-/** Speaks the protocol of Louver over real HTTP, and misbehaves on demand. The tests of `packages/louver` run the client against the real server. */
+/** An HTTP server that sends flags like Louver, and can also send errors or close connections. */
 export const startServer = async () => {
   const contexts: string[] = [];
   const streams: ServerResponse[] = [];

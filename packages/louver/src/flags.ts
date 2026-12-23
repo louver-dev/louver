@@ -10,30 +10,30 @@ import { makeReader } from "#louver/reader.ts";
 
 const isJson = Schema.is(Schema.Json);
 
-/** Reads flags for the current `FlagContext`. Reading never fails: without an answer from Louver, a flag has its default. */
+/** Reads flags for the user in `FlagContext`. A read never fails. If Louver has no value for a flag, the flag has its default value. */
 export class Flags extends Context.Service<
   Flags,
   {
     readonly get: <Value>(flag: FlagDefinition<Value>) => Effect.Effect<Value>;
-    /** Emits the current value, then each different one. */
+    /** Emits the current value and then each new value. */
     readonly changes: <Value>(
       flag: FlagDefinition<Value>
     ) => Stream.Stream<Value>;
-    /** The values that a client may see. Render a page with them and hand them to the client, so that nothing flickers. */
+    /** The values of all flags with `clientSide: true`. Render the page with them and pass them to the client as `initial`. */
     readonly forClient: Effect.Effect<ServedFlags>;
   }
 >()("louver/flags") {
-  /** Loads the rules from Louver and evaluates them in this process. Changes arrive on their own. */
+  /** Loads the rules from another app that runs Louver and evaluates the flags in this process. Changes arrive automatically. */
   static readonly layerRemote = (
     options: WaitOptions & {
-      /** A server key of the environment. */
+      /** An SDK key with the kind `server`. */
       readonly sdkKey: Redacted.Redacted;
-      /** Where Louver runs, for example `https://louver.example.com`. */
+      /** The address of the app that serves `Embedded.routes`, for example `https://louver.example.com`. */
       readonly url: string;
     }
   ) => Layer.effect(this, makeReader(followRulesets(options), options));
 
-  /** Fixed values for tests, without a database or a network. List the same definitions that the app reads. All other flags have their default. `forClient` leaves out values that are not JSON. */
+  /** Returns fixed values in tests. Pass the same flag objects that your code reads. All other flags have their default value. `forClient` omits values that are not JSON. */
   static readonly layerTest = <Values extends readonly unknown[]>(
     values: FixedValues<Values>
   ) =>

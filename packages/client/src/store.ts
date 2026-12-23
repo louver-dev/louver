@@ -9,31 +9,31 @@ import { followFlags } from "#client/connection.ts";
 const longestWait = 5000;
 
 export interface StoreOptions extends ConnectionOptions {
-  /** The result of `forClient` on the server. The first render then has the final values. */
+  /** The result of `flags.forClient` on the server. With it, the first render has the correct values. */
   readonly initial?: ServedFlags | undefined;
-  /** Hears about lost connections and a refused key. Without it they are warnings in the console. Flags keep their values either way. */
+  /** Called when the connection is lost or Louver rejects the SDK key. The flags keep their values. By default, the client writes a warning to the console. */
   readonly onError?: ((error: Error) => void) | undefined;
 }
 
 export interface FlagObserver<Value> {
   /** Returns the same reference until the value changes. */
   readonly get: () => Value;
-  /** The value that came with the page. */
+  /** Returns the value from `initial`. */
   readonly getInitial: () => Value;
-  /** Calls the listener with the newest value each time it has changed. Returns a function that stops it. */
+  /** Calls the listener with the new value each time the flag changes. Returns a function that ends the subscription. */
   readonly subscribe: (listener: (value: Value) => void) => () => void;
 }
 
 export interface Store {
-  /** Loads the flags of a context and follows them. The promise ends with the first flags, and at the latest after 5 seconds. Without an answer for a new context, flags then have their defaults. */
+  /** Loads the flags of a context and gets changes. The promise resolves when the first flags arrive, or after 5 seconds. If no flags arrive for a new context, the flags change to their default values. */
   readonly connect: (context: EvaluationContext) => Promise<void>;
   readonly disconnect: () => void;
   readonly observe: <Value>(flag: FlagDefinition<Value>) => FlagObserver<Value>;
 }
 
 const warn = (error: Error) => {
-  // oxlint-disable-next-line no-console -- Without onError nobody else hears about the error.
-  console.warn("Louver cannot load the flags:", error);
+  // oxlint-disable-next-line no-console -- The default for apps without `onError`.
+  console.warn("Louver could not load the flags:", error);
 };
 
 const makeValues = (initial: ServedFlags | undefined) => {
@@ -68,7 +68,7 @@ const makeValues = (initial: ServedFlags | undefined) => {
   return { listeners, replace, read: (key: string) => values.get(key) };
 };
 
-/** Holds the newest flags of one context. */
+/** Keeps the current flags of one context. */
 export const createStore = ({
   initial,
   onError = warn,

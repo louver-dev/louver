@@ -7,7 +7,7 @@ import { Deferred, Effect, Equal, Stream, SubscriptionRef } from "effect";
 import { FlagContext } from "#louver/flag-context.ts";
 
 export interface WaitOptions {
-  /** How long the app may wait for the first rules at its start. Defaults to 5 seconds. */
+  /** The maximum time that the app waits for the first flags when it starts. Defaults to 5 seconds. */
   readonly waitAtMost?: Duration.Input | undefined;
 }
 
@@ -23,9 +23,9 @@ const read = Effect.fnUntraced(function* <Value>(
   const evaluation = evaluate(ruleset, flag.key, yield* FlagContext);
 
   if (evaluation.type === "notServed") {
-    yield* Effect.logDebug("Louver does not serve this flag").pipe(
-      Effect.annotateLogs({ flag: flag.key })
-    );
+    yield* Effect.logDebug(
+      "Louver does not know this flag. The app uses the default value"
+    ).pipe(Effect.annotateLogs({ flag: flag.key }));
 
     return flag.default;
   }
@@ -39,7 +39,7 @@ const read = Effect.fnUntraced(function* <Value>(
   if (!flagsWithWarning.has(flag.key)) {
     flagsWithWarning.add(flag.key);
     yield* Effect.logWarning(
-      "The value of this flag does not fit its definition"
+      "The value of this flag does not match its definition. The app uses the default value"
     ).pipe(
       Effect.annotateLogs({ flag: flag.key, variant: evaluation.variant })
     );
@@ -48,7 +48,6 @@ const read = Effect.fnUntraced(function* <Value>(
   return flag.default;
 });
 
-/** Keeps the last ruleset and evaluates flags with it. Its version may be lower than before, because somebody restored a backup. */
 export const makeReader = Effect.fnUntraced(function* <R>(
   rulesets: Stream.Stream<Ruleset, never, R>,
   { waitAtMost = "5 seconds" }: WaitOptions = {}
@@ -74,7 +73,7 @@ export const makeReader = Effect.fnUntraced(function* <R>(
       duration: waitAtMost,
       orElse: () =>
         Effect.logWarning(
-          "Louver did not answer in time. Flags have their defaults until it does"
+          "Louver did not answer in time. The flags have their default values until it answers"
         ),
     })
   );

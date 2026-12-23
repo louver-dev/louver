@@ -1,4 +1,4 @@
-/** What `Management` takes as ids. Decode an id from a request or your own database with them. */
+/** Schemas for the ids that `Management` accepts. Use them to decode an id from a request or from your database. */
 export {
   EnvironmentIdSchema as EnvironmentId,
   FlagIdSchema as FlagId,

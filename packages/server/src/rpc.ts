@@ -14,17 +14,17 @@ import { HoldUser, Members } from "#server/members.ts";
 import { Projects } from "#server/projects.ts";
 import { SdkKeys } from "#server/sdk/keys.ts";
 
-/** The users of Louver itself. */
+/** Finds the users that sign in to Louver. */
 export interface KnownUsers {
   readonly authenticate: (
     headers: Headers.Headers
   ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
   readonly hold: (typeof HoldUser)["Service"];
-  /** Louver asks again in each write, so that somebody who just lost the role cannot use it. */
+  /** Louver runs it again for each check, so it must return the current state. */
   readonly isOwner: (userId: UserId) => Effect.Effect<boolean>;
 }
 
-/** Runs each call as the user of its request. An owner may do everything, everybody else what the roles in the projects allow. */
+/** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
 export const authenticatedBy = <E, R>(
   knownUsers: Effect.Effect<KnownUsers, E, R>
 ) =>

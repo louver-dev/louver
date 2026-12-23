@@ -129,7 +129,7 @@ it.live("no log shows a key that was pasted with a line break", () =>
       Effect.provideService(References.MinimumLogLevel, "All")
     );
 
-    assert.include(lines.join("\n"), "refuses this SDK key");
+    assert.include(lines.join("\n"), "rejected this SDK key");
     assert.notInclude(lines.join("\n"), "louver_server_");
   }).pipe(Effect.scoped, Effect.provide(Louver))
 );

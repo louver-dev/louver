@@ -9,7 +9,7 @@ export const PasswordSchema = Schema.Redacted(
   )
 );
 
-/** Lets its holder set the password of one user, once. */
+/** Lets one user set a password. It works once. */
 export const PasswordLinkSchema = Schema.Struct({
   expiresAt: Schema.Date,
   token: Schema.Redacted(Schema.String),

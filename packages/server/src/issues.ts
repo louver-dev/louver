@@ -5,7 +5,7 @@ import { Predicate, SchemaIssue } from "effect";
 const listIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 const isPathPart = Predicate.or(Predicate.isString, Predicate.isNumber);
 
-/** The issues of a failed decode. `placeOfInput` is the path to the input of the caller, which their paths leave out. */
+/** Lists the issues of a failed decode. `placeOfInput` is the path that the caller does not know. The function removes it from each issue. */
 export const issuesOf = (
   { issue }: Schema.SchemaError,
   placeOfInput: readonly string[] = []

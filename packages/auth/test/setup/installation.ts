@@ -38,7 +38,7 @@ export const Routes = Layer.merge(
   Layer.provide(RpcSerialization.layerNdjson)
 );
 
-/** The client reaches `Routes`, over a server or directly. */
+/** Adds the services of an installation to an HTTP client that calls `Routes`. */
 export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
   client.pipe(Layer.provideMerge(Services));
 

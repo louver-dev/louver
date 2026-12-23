@@ -43,7 +43,7 @@ export class SdkKeys extends Context.Service<
       readonly (typeof SdkKeySchema.Type)[],
       EnvironmentMissing
     >;
-    /** The only time that the secret is readable. The database keeps its hash. */
+    /** Creates a key and returns its secret. The database stores only a hash, so nobody can read the secret again. */
     readonly create: (
       input: typeof EnvironmentRefSchema.Type &
         Pick<typeof SdkKeySchema.Type, "kind" | "name">
@@ -57,7 +57,7 @@ export class SdkKeys extends Context.Service<
     readonly authenticate: (
       secret: SdkSecret
     ) => Effect.Effect<typeof AuthenticatedKeySchema.Type, SdkKeyRejected>;
-    /** Ends once the key no longer exists. */
+    /** Waits until somebody deletes the key. */
     readonly awaitDeletion: (
       key: typeof AuthenticatedKeySchema.Type
     ) => Effect.Effect<void>;

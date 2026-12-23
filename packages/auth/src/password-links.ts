@@ -9,13 +9,13 @@ import * as Base64Url from "effect/encoding/Base64Url";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
-/** Links that set a password, for somebody new and for somebody who forgot it. Better Auth redeems them as its password resets. */
+/** Creates links that let a new user, or a user who forgot the password, set a password. */
 export class PasswordLinks extends Context.Service<
   PasswordLinks,
   {
-    /** The database keeps this instead of the token, so that nobody who reads the database can use a link. */
+    /** Hashes a token. The database stores only the hash. */
     readonly hash: (identifier: string) => Effect.Effect<string>;
-    /** Earlier links of the user stop working. */
+    /** Creates a link that is valid for 3 days. All earlier links of the user stop working. */
     readonly replace: (
       userId: UserId
     ) => Effect.Effect<typeof PasswordLinkSchema.Type>;

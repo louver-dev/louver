@@ -9,7 +9,7 @@ import { StoreContext } from "#react/store-context.ts";
 
 const nobody = {};
 
-/** Gives `useFlag` its values. A new `context`, for example after a login, loads the flags of that user. All other options are read once. */
+/** Provides the flags to `useFlag`. When `context` changes, for example after a login, it loads the flags of the new user. It reads all other props only once. */
 export const FlagsProvider = ({
   children,
   context = nobody,

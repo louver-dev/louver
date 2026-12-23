@@ -20,7 +20,7 @@ const { id: userId, owner } = UserSchema.fields;
 
 const newUser = { email: EmailSchema, name: NameSchema };
 
-/** The only calls that work without a session. */
+/** The calls that set up a new installation. They do not need a session. */
 export const SetupRpcs = RpcGroup.make(
   Rpc.make("isDone", { success: Schema.Boolean }),
   Rpc.make("run", {
@@ -30,7 +30,7 @@ export const SetupRpcs = RpcGroup.make(
   })
 ).prefix("setup.");
 
-/** Everybody renames only themselves. The other changes are for owners. */
+/** The calls that manage users. `rename` changes the name of the signed-in user. `create`, `createPasswordLink`, `setOwner`, and `remove` need an owner. */
 export const UserRpcs = RpcGroup.make(
   Rpc.make("current", { success: UserSchema }),
   Rpc.make("list", { success: Schema.Array(UserSchema) }),

@@ -6,7 +6,7 @@ import { Context, Effect } from "effect";
 
 export type ProjectRoles = ReadonlyMap<ProjectId, ProjectRole>;
 
-/** What the caller may do. Without it, everything: the app itself is the caller. Each write asks for `roles` in its transaction, so a role that somebody just lost no longer counts. */
+/** The role of the caller in each project. By default, the caller can do everything. Louver runs `roles` again for each check, so it must return the current roles. */
 export const Access = Context.Reference<{
   readonly roles: Effect.Effect<"everything" | ProjectRoles>;
 }>("@louver/server/access", {
@@ -27,7 +27,7 @@ const roleIn = Effect.fnUntraced(function* (projectId: ProjectId) {
   return roles.get(projectId) ?? (yield* new ProjectNotFound({ projectId }));
 });
 
-/** A project without a role for the caller looks like one that does not exist. */
+/** Fails with `ProjectNotFound` if the caller has no role in the project. */
 export const requireVisible = (projectId: ProjectId) =>
   Effect.asVoid(roleIn(projectId));
 

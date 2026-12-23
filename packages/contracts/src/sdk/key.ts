@@ -6,7 +6,7 @@ import { NameSchema } from "#contracts/text.ts";
 
 const SdkKeyKindSchema = Schema.Literals(["server", "client"]);
 
-/** A server key reads the whole ruleset. A client key is public and only gets evaluated flags for the client side. */
+/** A `server` key reads all rules of an environment. Keep it secret. A `client` key is public and reads only the values of flags with `clientSide: true`. */
 export type SdkKeyKind = typeof SdkKeyKindSchema.Type;
 
 export const SdkKeyRefSchema = Schema.Struct({

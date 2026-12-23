@@ -7,22 +7,22 @@ import { Context, Effect, Layer } from "effect";
 import { makeCreateBooleanFlag } from "#louver/boolean-flag.ts";
 import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";
 
-/** Who makes a change, for the audit log and the history of a flag. */
+/** The id of the user who makes a change. It appears in the audit log and in the history of a flag. */
 export { Actor } from "@louver/server/actor";
 
-/** What the caller may do, for apps with roles. Give the role of the caller in each project, and `Management` checks it. Without it, the caller may do everything. */
+/** The role of the user in each project. `Management` checks it on each call. By default, `Management` allows every call. */
 export { Access } from "@louver/server/access";
 
-/** Provide it to `Management.layer` to record every change in the database. */
+/** Records each change in the database. Provide it to `Management.layer`. */
 export { databaseAudit as auditLayer } from "@louver/server/audit";
 
-/** Changes projects, environments, flags and SDK keys. Without `Access` it allows everything, so the app decides who may call it. */
+/** Changes projects, environments, flags, and SDK keys. By default, it allows every call. To check roles, provide `Access`. */
 export class Management extends Context.Service<
   Management,
   {
-    /** Creates a flag that is on or off. It is off in every environment, and serves `true` once it is turned on. A key or name that is not valid fails with a `SchemaError`. */
+    /** Creates a flag with the values `true` and `false`. The flag is off in all environments. If the key or the name is not valid, the call fails with a `SchemaError`. */
     readonly createBooleanFlag: Effect.Success<typeof makeCreateBooleanFlag>;
-    /** Finds an environment, or creates it and its project. Its ids are what the other services ask for. */
+    /** Returns the ids of an environment and its project. If one of them does not exist, the call creates it. */
     readonly environmentByKey: Effect.Success<typeof makeEnvironmentByKey>;
     readonly environments: Environments["Service"];
     readonly flags: Flags["Service"];

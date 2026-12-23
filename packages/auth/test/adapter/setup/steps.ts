@@ -171,7 +171,7 @@ const takeStep = (
   return steps[method]();
 };
 
-/** What each step answers, and the rows that it leaves. */
+/** Runs the steps and returns the result of each step with the rows after it. */
 export const changeLimits = Effect.fnUntraced(function* (
   adapter: DBAdapter,
   { rows, steps }: typeof LimitsCaseSchema.Type

@@ -1,12 +1,12 @@
 import { Schema } from "effect";
 
-/** An installation always keeps one owner, because only owners can name others. */
+/** The change would remove the last owner. Make another user an owner first. */
 export class LastOwner extends Schema.TaggedError<
   LastOwner,
   { readonly brand: unique symbol }
 >()("LastOwner", {}) {}
 
-/** The first owner exists, so everybody else needs an invitation. */
+/** The installation already has an owner. New users need an invitation from an owner. */
 export class AlreadySetUp extends Schema.TaggedError<
   AlreadySetUp,
   { readonly brand: unique symbol }

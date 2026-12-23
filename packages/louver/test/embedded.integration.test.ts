@@ -75,7 +75,7 @@ it.live("an app has the default for a value that its schema cannot read", () =>
   }).pipe(Effect.provide(App))
 );
 
-it.live("an app hears once about a value that does not fit", () => {
+it.live("an app hears once about a value that does not match", () => {
   const lines: string[] = [];
 
   const Lines = Logger.layer([
@@ -93,7 +93,7 @@ it.live("an app hears once about a value that does not fit", () => {
     yield* flags.get(wrong);
     yield* flags.get(wrong);
 
-    const warnings = lines.filter((line) => line.includes("does not fit"));
+    const warnings = lines.filter((line) => line.includes("does not match"));
 
     assert.strictEqual(warnings.length, 1);
   }).pipe(Effect.provide(Layer.merge(App, Lines)));

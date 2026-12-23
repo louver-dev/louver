@@ -44,7 +44,7 @@ const databaseLayer = Layer.effect(
 
     yield* migratePostgres($client, migrations);
 
-    // SAFETY: `SameRows` compares the rows of both schemas. `Queries` still allows `.get()`, `.all()`, `.run()`, `.values()` and `.limit()` on writes, which Postgres does not have. The semguard rule `query-runs-on-both-databases` reports them, but not on a query that comes from a function.
+    // SAFETY: `SameRows` proves that both schemas have the same rows. Do not use `.get()`, `.all()`, `.run()`, `.values()`, or `.limit()` on a write: `Queries` allows them, but Postgres does not have them.
     const shared = cast<
       {
         readonly db: EffectPgDatabase;
@@ -60,7 +60,7 @@ const databaseLayer = Layer.effect(
       }: AddedTables<Sqlite, Postgres>) =>
         Effect.as(
           migratePostgres($client, added),
-          // SAFETY: `SameRows` compared the rows of both schemas, as above.
+          // SAFETY: `SameRows` proves that both schemas have the same rows.
           cast<typeof tables, Sqlite>(tables)
         ),
       client: {
@@ -92,12 +92,12 @@ const changeSignalLayer = Layer.effect(
 
     yield* max < 2
       ? Effect.logWarning(
-          "Changes arrive late, because listening for them needs a pool of at least two connections"
+          "Changes can take up to 30 seconds. To get them immediately, use a pool with at least two connections"
         )
       : forwardUntilDisconnected.pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning(
-              "The listener for changes lost its connection",
+              "Lost the connection that listens for changes. Trying again in 1 second",
               cause
             )
           ),
@@ -116,7 +116,7 @@ const changeSignalLayer = Layer.effect(
   })
 );
 
-/** Keeps one connection of the pool to listen for changes. A client with a single connection does not listen. */
+/** Uses one connection of the pool to listen for changes. If the pool has only one connection, changes can take up to 30 seconds. */
 export const layer = Layer.merge(databaseLayer, changeSignalLayer);
 
 export const layerFromUrl = (url: Redacted.Redacted) =>

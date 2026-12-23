@@ -165,7 +165,7 @@ const makeAdapter = Effect.gen(function* () {
   };
 
   return {
-    // SAFETY: CustomAdapter lets the caller of these methods choose the type of the row. Each returns a row of the table of the model, and Better Auth turns it into the shape that the caller asked for.
+    // SAFETY: The caller of these methods chooses the row type. Each method returns a row from the table of the model, and Better Auth converts it to that type.
     ...Fn.cast<typeof rowTypedByCaller, RowTypedByCaller>(rowTypedByCaller),
     count: (query) => run(queries.count(query)),
     create: (query) =>
@@ -206,7 +206,7 @@ const runJoined = <A>(
     Effect.scoped
   );
 
-/** Better Auth keeps its data with the queries of Louver, so it shares the connection and works on each database. */
+/** The database adapter for Better Auth. It uses the connection and the transactions of Louver, and works with SQLite and Postgres. */
 export const makeBetterAuthDatabase = Effect.gen(function* () {
   const { transaction } = yield* Database;
   const adapter = yield* makeAdapter;

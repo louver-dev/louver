@@ -205,7 +205,7 @@ const sdkKeys = RpcGroup.make(
   })
 ).prefix("sdkKeys.");
 
-/** Everything that somebody who is signed in can ask of `@louver/server`. The payloads carry the checks of the contracts, so check a form with the same schemas before you send it. A payload that breaks them never reaches a handler. */
+/** The calls that manage projects, environments, flags, members, and SDK keys. All of them need a session. Use the payload schemas to check a form before you send it, because a payload that is not valid causes a defect and not a typed error. */
 export const ManagementRpcs = projects
   .merge(members, environments, flags, sdkKeys)
   .middleware(Authenticated);
