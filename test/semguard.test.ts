@@ -184,12 +184,18 @@ const fixtures = {
         "export const gone = HttpServerResponse.setStatus(response, 410);\nexport const missing = response.pipe(HttpServerResponse.setStatus(404));\n",
       "packages/server/src/status/annotation-name.ts":
         'export const annotations = { httpApiStatus: HttpStatus.fromLiteral("NotFound") };\n',
+      "packages/server/test/status/asserted-number.ts":
+        "assert.strictEqual(response.status, 404);\nassert.strictEqual(404, response.status);\n",
+      "packages/server/test/status/asserted-name.ts":
+        'assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));\nassert.strictEqual(rows.length, 404);\n',
     },
     findings: [
       "packages/server/src/status/annotation-number.ts:1",
       "packages/server/src/status/number.ts:1",
       "packages/server/src/status/set-number.ts:1",
       "packages/server/src/status/set-number.ts:2",
+      "packages/server/test/status/asserted-number.ts:1",
+      "packages/server/test/status/asserted-number.ts:2",
     ],
   },
   "process-listener-released": {
@@ -217,6 +223,27 @@ const fixtures = {
       "packages/server/src/listeners/other-event.ts:2",
       "packages/server/src/listeners/other-function.ts:2",
       "packages/server/src/listeners/release-without-off.ts:2",
+    ],
+  },
+  "query-runs-on-both-databases": {
+    files: {
+      "packages/server/src/queries/run-by-method.ts":
+        "const first = db.select().from(flags).get();\nconst all = db.select().from(flags).all();\nconst raw = db.select().from(flags).values();\nconst done = db.delete(flags).run();\n",
+      "packages/server/src/queries/limited-write.ts":
+        "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\n",
+      "packages/server/src/queries/kept-query.ts":
+        "const query = db.select().from(flags);\nconst first = query.get();\n",
+      "packages/server/src/queries/on-both.ts":
+        "const added = db.insert(flags).values({ key });\nconst newest = db.select().from(flags).orderBy(flags.id).limit(1);\nconst known = new Map().get(key);\nconst every = known.values();\n",
+    },
+    findings: [
+      "packages/server/src/queries/kept-query.ts:2",
+      "packages/server/src/queries/limited-write.ts:2",
+      "packages/server/src/queries/limited-write.ts:3",
+      "packages/server/src/queries/run-by-method.ts:1",
+      "packages/server/src/queries/run-by-method.ts:2",
+      "packages/server/src/queries/run-by-method.ts:3",
+      "packages/server/src/queries/run-by-method.ts:4",
     ],
   },
   "rpc-groups-in-rpc": {
@@ -277,6 +304,25 @@ const fixtures = {
       "test/unmirrored/module.test.ts": "export const checked = 1;\n",
     },
     findings: ["test/unmirrored/module.test.ts:1"],
+  },
+  "transaction-runs-one-by-one": {
+    files: {
+      "packages/server/src/transactions/direct.ts":
+        "const saved = db.transaction(\n  Effect.all([a, b], { concurrency: 2 })\n);\n",
+      "packages/server/src/transactions/in-function.ts":
+        'const saved = writeProject(id, () =>\n  Effect.gen(function* () {\n    yield* Effect.all([a, b], { concurrency: "unbounded" });\n  })\n);\n',
+      "packages/server/src/transactions/by-name.ts":
+        "const write = Effect.fnUntraced(function* () {\n  yield* Effect.forEach(rows, save, { concurrency: 4 });\n});\nconst saved = writeProject(id, () => write());\n",
+      "packages/server/src/transactions/one-by-one.ts":
+        "const saved = db.transaction(\n  Effect.all([a, b], { concurrency: 1 })\n);\n",
+      "packages/server/src/transactions/before.ts":
+        "const read = Effect.all([a, b], { concurrency: 2 });\nconst saved = read.pipe(Effect.flatMap((rows) => db.transaction(save(rows))));\n",
+    },
+    findings: [
+      "packages/server/src/transactions/by-name.ts:2",
+      "packages/server/src/transactions/direct.ts:2",
+      "packages/server/src/transactions/in-function.ts:3",
+    ],
   },
 } satisfies Record<string, RuleFixture>;
 

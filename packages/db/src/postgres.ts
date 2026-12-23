@@ -62,7 +62,7 @@ const databaseLayer = Layer.effect(
 
     yield* migratePostgres($client, migrations);
 
-    // SAFETY: `PostgresTables` compares the rows of both schemas. `Queries` still allows `.get()`, `.all()`, `.run()`, `.values()` and `.limit()` on writes, which Postgres does not have, so every query needs a test on Postgres.
+    // SAFETY: `PostgresTables` compares the rows of both schemas. `Queries` still allows `.get()`, `.all()`, `.run()`, `.values()` and `.limit()` on writes, which Postgres does not have. The semguard rule `query-runs-on-both-databases` reports them.
     const shared = cast<
       { readonly db: EffectPgDatabase; readonly tables: PostgresTables },
       { readonly db: Queries; readonly tables: Tables }

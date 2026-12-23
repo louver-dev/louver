@@ -1,0 +1,25 @@
+% Inside a transaction, effects run one after the other: no `concurrency` other than `1`.
+%
+% A transaction has one connection. Effects that run at the same time share it, so their
+% queries wait for each other at best, and nested transactions mix up their savepoints. Read
+% what can run at the same time before the transaction starts. This looks at the arguments of
+% `transaction(...)`, `writeProject(...)` and `withTransaction(...)`, and follows the
+% functions of the same file that they use.
+% semguard-ignore: reason
+inside(X, P) :- ts:argument(P, _, X).
+inside(X, P) :- ts:operand(P, _, X).
+inside(X, P) :- ts:property(P, _, X).
+inside(X, W) :- ts:expr(X, W, _, _, _, _).
+in_transaction(E) :-
+  ts:expr(C, _, call, Name, _, _),
+  matchesRegex(Name, "^(transaction|writeProject|withTransaction)$"),
+  ts:argument(C, _, E).
+in_transaction(E) :- in_transaction(P), inside(E, P).
+in_transaction(E) :- in_transaction(N), ts:names(N, B), ts:binding_init(B, E).
+one(E) :- ts:expr(E, _, number, "1", _, _).
+found(File, Line) :-
+  ts:property(O, "concurrency", E), in_transaction(O), !one(E),
+  ts:expr(E, _, _, _, File, Line),
+  zone_code(Zone), matchesRegex(File, Zone),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain).
+found(File, Line)

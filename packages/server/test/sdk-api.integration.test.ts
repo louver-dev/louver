@@ -12,6 +12,7 @@ import {
   HttpClientRequest,
   HttpRouter,
   HttpServerResponse,
+  HttpStatus,
 } from "effect/http";
 import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
 
@@ -211,12 +212,15 @@ onEachDatabase(Layer.merge(Services, App), (it) => {
       const rejected = yield* http.post("/louver/sdk/flags");
       const ofHost = yield* http.get("/of-host");
 
-      assert.strictEqual(preflight.status, 204);
+      assert.strictEqual(preflight.status, HttpStatus.fromLiteral("NoContent"));
       assert.deepInclude(preflight.headers, {
         "access-control-allow-headers": "authorization,content-type",
         "access-control-allow-origin": "*",
       });
-      assert.strictEqual(rejected.status, 401);
+      assert.strictEqual(
+        rejected.status,
+        HttpStatus.fromLiteral("Unauthorized")
+      );
       assert.strictEqual(rejected.headers["access-control-allow-origin"], "*");
       assert.notProperty(ofHost.headers, "access-control-allow-origin");
     })

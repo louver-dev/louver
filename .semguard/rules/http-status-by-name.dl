@@ -4,7 +4,8 @@
 % `HttpStatus.fromLiteral("NotFound")` from `effect/http` where an API wants a number. Codes
 % that `HttpStatus` does not know, such as nginx's 499, stay a named constant. This finds a
 % status number in a `status` or `httpApiStatus` property, as the argument of a
-% `status(...)` or `setStatus(...)` call, and compared with `.status`. The packages without Effect have no
+% `status(...)` or `setStatus(...)` call, and compared with `.status`, also by an assertion
+% such as `assert.strictEqual(response.status, 404)`. The packages without Effect have no
 % `HttpStatus` and are left out.
 % semguard-ignore: reason
 status_use(E) :- ts:property(_, "status", E).
@@ -14,6 +15,10 @@ status_use(E) :- ts:argument(C, _, E), ts:expr(C, _, call, "setStatus", _, _).
 status_use(E) :-
   ts:operand(B, _, E), ts:expr(B, _, binary, Op, _, _), matchesRegex(Op, "^[!=]==?$"),
   ts:operand(B, _, S), ts:expr(S, _, member, "status", _, _).
+status_use(E) :-
+  ts:argument(C, _, E), ts:expr(C, _, call, Name, _, _),
+  matchesRegex(Name, "^(strictEqual|deepStrictEqual|equal|deepEqual)$"),
+  ts:argument(C, _, S), ts:expr(S, _, member, "status", _, _).
 found(Code, File, Line) :-
   ts:expr(E, _, number, Code, File, Line), matchesRegex(Code, "^[1-5][0-9][0-9]$"),
   status_use(E),
