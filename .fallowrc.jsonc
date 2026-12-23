@@ -16,7 +16,6 @@
       "enablers": ["vite-plus"],
       "entryPoints": [
         "lint/config.ts",
-        "**/*.tla.ts",
         "apps/worker/src/index.ts",
         "infra/**/*.run.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
@@ -26,11 +25,9 @@
         "@interfere/landmines",
         "eslint-plugin-sonarjs",
         "spock-cli",
-        "tla-ts",
       ],
       "usedExports": [
         { "pattern": "lint/config.ts", "exports": ["ignored", "lint"] },
-        { "pattern": "**/*.tla.ts", "exports": ["*"] },
         {
           "pattern": "apps/worker/src/index.ts",
           "exports": ["Louver", "default"],

@@ -2,7 +2,6 @@
 paths:
   - "**/test/**"
   - "**/*.test.{ts,tsx}"
-  - "**/*.tla.ts"
   - "e2e/**"
   - "spec/**"
 ---

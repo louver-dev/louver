@@ -46,7 +46,6 @@ export default defineConfig({
           "vp run fallow",
           "vp run semguard",
           "vp run spock",
-          "vp run tla",
           "vp run migrations",
           "vp run settings",
           "vp run rules:off",
@@ -64,9 +63,8 @@ export default defineConfig({
         ],
       },
       skills: { cache: false, command: "intent list" },
-      spock: { cache: false, command: "vpx lint/check-spock.ts" },
+      spock: { cache: false, command: "spock check spec" },
       "test:changed": { cache: false, command: "vp test run --changed" },
-      tla: { cache: false, command: "vpx lint/check-tla.ts" },
       "web-guidance": {
         cache: false,
         command: "DISABLE_TELEMETRY=1 modern-web-guidance",

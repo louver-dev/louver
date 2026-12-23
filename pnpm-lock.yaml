@@ -252,9 +252,6 @@ importers:
       spock-cli:
         specifier: 0.18.0
         version: 0.18.0
-      tla-ts:
-        specifier: 0.0.24
-        version: 0.0.24
       tsrs:
         specifier: 7.1.0
         version: 7.1.0
@@ -2082,10 +2079,6 @@ packages:
   '@types/ws@8.5.10':
     resolution: {integrity: sha512-vmQSUcfalpIq0R9q7uTo2lXs6eGIpt9wtnLdMv9LVpIjCA/+ufZRozlVoVelIYixx1ugCBKDhn89vnsEGOCx9A==}
 
-  '@typescript/typescript6@6.0.2':
-    resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
-    hasBin: true
-
   '@varlock/effect-plugin@0.1.0':
     resolution: {integrity: sha512-M1xMMdoUEiw1mgyeGTsNaCTTde0PTmswNZZuEKWCgdGU6oso9maK6WdkZLSwJhXhXHiXucIWjRY3Kh90xAVriw==}
     engines: {node: '>=22'}
@@ -3747,10 +3740,6 @@ packages:
     resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
 
-  tla-ts@0.0.24:
-    resolution: {integrity: sha512-+HKusuyk1ginOnB+dOIcslUBzGiH8uRiVSsf3KBGLLhtVQDFr0ckNOKxIpAp7Z8dgt8DU2KhRy1yc43rH8gAOQ==}
-    hasBin: true
-
   tmp@0.2.7:
     resolution: {integrity: sha512-e0votIpp4Uo2AJYSzVHV6xCcawuiez3DzqDAbrTc3YxBkplN6e+dM13ZeIcZnDg/QpSuU2zfZ3rzwY8ukEnaXw==}
     engines: {node: '>=14.14'}
@@ -5109,10 +5098,6 @@ snapshots:
   '@types/ws@8.5.10':
     dependencies:
       '@types/node': 26.6.12
-
-  '@typescript/typescript6@6.0.2':
-    dependencies:
-      '@typescript/old': typescript@6.0.3
 
   '@varlock/effect-plugin@0.1.0(effect@4.2.1)(varlock@1.26.0)':
     dependencies:
@@ -6545,10 +6530,6 @@ snapshots:
   tinypool@2.2.0: {}
 
   tinyrainbow@3.2.1: {}
-
-  tla-ts@0.0.24:
-    dependencies:
-      '@typescript/typescript6': 6.0.2
 
   tmp@0.2.7: {}
 
