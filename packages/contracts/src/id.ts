@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-const UuidSchema = Schema.String.check(Schema.isUUID(7), Schema.isLowercased());
+import { UuidSchema } from "#contracts/uuid.ts";
 
 export const ProjectIdSchema = UuidSchema.pipe(Schema.brand("ProjectId"));
 

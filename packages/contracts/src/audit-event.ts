@@ -7,12 +7,14 @@ import {
   ProjectIdSchema,
   SdkKeyIdSchema,
 } from "#contracts/id.ts";
+import { AccessTokenIdSchema } from "#contracts/users/access-token.ts";
 import { UserIdSchema } from "#contracts/users/user.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };
 const sdkKey = { ...environment, sdkKeyId: SdkKeyIdSchema };
 const user = { userId: UserIdSchema };
+const accessToken = { ...user, accessTokenId: AccessTokenIdSchema };
 const member = { ...project, ...user };
 const flag = { ...project, flagId: FlagIdSchema };
 
@@ -37,4 +39,6 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "user.ownerSet": { ...user, owner: Schema.Boolean },
   "user.passwordLinkCreated": user,
   "user.removed": user,
+  "accessToken.created": accessToken,
+  "accessToken.deleted": accessToken,
 });

@@ -8,6 +8,7 @@
   },
   "exports": {
     "./access": "./src/access.ts",
+    "./access-token": "./src/users/access-token.ts",
     "./audit-event": "./src/audit-event.ts",
     "./context": "./src/model/context.ts",
     "./environment": "./src/environment.ts",
