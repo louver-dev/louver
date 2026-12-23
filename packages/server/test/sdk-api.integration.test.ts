@@ -6,7 +6,7 @@ import type { SdkSecret } from "@louver/contracts/sdk-secret";
 import { Flags } from "@louver/server/flags";
 import { sdkApiLayer } from "@louver/server/sdk-api";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { Effect, Layer, Queue, Stream } from "effect";
+import { Effect, Layer, Option, Queue, Stream } from "effect";
 import {
   HttpClient,
   HttpClientRequest,
@@ -139,6 +139,38 @@ onEachDatabase(Layer.merge(Services, App), (it) => {
 
       assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
       assert.strictEqual(yield* outcomeOf(client.rulesets()), "SdkKeyRejected");
+    })
+  );
+
+  it.effect("a new key works at once, while an older key has a stream", () =>
+    Effect.gen(function* () {
+      const keys = yield* SdkKeys;
+      const { client, inProduction } = yield* openShop("server");
+      const { environmentId, projectId } = inProduction;
+
+      yield* takeFrom(yield* received(yield* client.rulesets()));
+
+      const ref = { environmentId, projectId };
+
+      const { key, secret } = yield* keys.create({
+        ...ref,
+        ...named("second"),
+        kind: "server",
+      });
+
+      const second = yield* clientFor(secret);
+      const rulesets = yield* received(yield* second.rulesets());
+
+      yield* takeFrom(rulesets);
+
+      const early = yield* Queue.take(rulesets).pipe(
+        Effect.timeoutOption("300 millis")
+      );
+
+      yield* keys.delete({ ...ref, sdkKeyId: key.id });
+
+      assert.isTrue(Option.isNone(early));
+      assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
     })
   );
 

@@ -120,9 +120,18 @@ export class SdkKeys extends Context.Service<
           : Effect.void;
       });
 
+      const isDeleted = (id: (typeof AuthenticatedKeySchema.Type)["id"]) =>
+        db
+          .select({ id: sdkKeys.id })
+          .from(sdkKeys)
+          .where(eq(sdkKeys.id, id))
+          .pipe(
+            Effect.map((rows) => rows.length === 0),
+            Effect.orDie
+          );
+
       const existingKeys = yield* watchEnvironments({
-        isSame: (left: ReadonlySet<string>, right) =>
-          left.symmetricDifference(right).size === 0,
+        isSame: () => false,
         read: (environmentId) =>
           Effect.map(
             db
@@ -205,6 +214,7 @@ export class SdkKeys extends Context.Service<
         awaitDeletion: ({ environmentId, id }) =>
           existingKeys(environmentId).pipe(
             Stream.filter((ids) => !ids.has(id)),
+            Stream.filterEffect(() => isDeleted(id)),
             Stream.take(1),
             Stream.runDrain
           ),
