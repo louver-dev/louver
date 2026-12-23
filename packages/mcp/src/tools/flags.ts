@@ -41,7 +41,8 @@ const details = {
           'The id that configurations refer to, for example "blue". It has the form of a key.',
       }),
       value: Schema.Json.annotate({
-        description: "The value that the app gets. It can be any JSON.",
+        description:
+          "The value that the app gets. It can be any JSON with at most 32 levels of objects and arrays.",
       }),
     })
   ).annotate({

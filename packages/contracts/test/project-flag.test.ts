@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
+import { VariantsSchema } from "@louver/contracts/flag";
 import { FlagDetailsSchema } from "@louver/contracts/project-flag";
-import { Effect, Schema } from "effect";
+import { Array as Arr, Effect, Schema } from "effect";
 
 it.effect("the default variants of a flag are among its variants", () =>
   Effect.gen(function* () {
@@ -15,6 +16,31 @@ it.effect("the default variants of a flag are among its variants", () =>
     assert.strictEqual(
       message,
       'variant "gone" does not exist\n  at ["defaultVariants"]["off"]'
+    );
+  })
+);
+
+const nested = (levels: number) =>
+  Arr.reduce(Arr.range(1, levels), 1, (inner: Schema.Json, level) =>
+    level % 2 === 0 ? [inner] : { inner }
+  );
+
+const messageFor = (levels: number) =>
+  Schema.decodeEffect(VariantsSchema)([
+    { id: "on", value: nested(levels) },
+  ]).pipe(
+    Effect.match({
+      onFailure: ({ message }) => message,
+      onSuccess: () => "valid",
+    })
+  );
+
+it.effect("a value has at most 32 levels", () =>
+  Effect.gen(function* () {
+    assert.strictEqual(yield* messageFor(32), "valid");
+    assert.strictEqual(
+      yield* messageFor(33),
+      'the value has more than 32 levels of objects and arrays\n  at [0]["value"]'
     );
   })
 );

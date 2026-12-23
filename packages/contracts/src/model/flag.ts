@@ -45,6 +45,30 @@ const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
   )
 );
 
+const maxLevels = 32;
+
+const isPrimitive = Schema.is(
+  Schema.Union([Schema.Null, Schema.Boolean, Schema.Finite, Schema.String])
+);
+
+const hasAtMost = (levels: number, value: Schema.Json): boolean =>
+  isPrimitive(value) ||
+  (levels > 0 &&
+    Object.values<Schema.Json>(value).every((inner) =>
+      hasAtMost(levels - 1, inner)
+    ));
+
+const hasShallowValues = Schema.makeFilter<Flag["variants"]>((variants) =>
+  variants.flatMap(({ value }, index) =>
+    hasAtMost(maxLevels, value)
+      ? []
+      : {
+          issue: `the value has more than ${maxLevels} levels of objects and arrays`,
+          path: [index, "value"],
+        }
+  )
+);
+
 const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
   serve.type === "variant"
     ? [{ path: [...path, "variant"], variant: serve.variant }]
@@ -53,8 +77,10 @@ const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
         variant,
       }));
 
-export const VariantsSchema =
-  Schema.NonEmptyArray(VariantSchema).check(hasUniqueIds);
+export const VariantsSchema = Schema.NonEmptyArray(VariantSchema).check(
+  hasUniqueIds,
+  hasShallowValues
+);
 
 export const findVariantUses = (config: FlagConfig) => [
   { path: ["offVariant"], variant: config.offVariant },
