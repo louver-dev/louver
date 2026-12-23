@@ -13,8 +13,10 @@ import {
   Record,
   Ref,
   Schema,
+  Stream,
 } from "effect";
 
+import { ChangeSignal } from "#db/change-signal.ts";
 import type { Tables } from "#db/database.ts";
 import { Database } from "#db/database.ts";
 import type { UniqueViolation } from "#db/unique-violation.ts";
@@ -175,6 +177,34 @@ const cases = {
       assert.deepEqual(outcomes.toSorted(), ["conflict", "saved"]);
       assert.deepEqual(yield* Ref.get(signals), [2]);
       assert.equal(yield* readVersion(flag), 2);
+    }
+  ),
+
+  "a listener that reads after a signal sees the change": Effect.gen(
+    function* () {
+      const { announce, changes } = yield* ChangeSignal;
+      const { transaction } = yield* Database;
+      const flag = yield* createFlag;
+      const isListening = yield* Deferred.make();
+
+      const listener = yield* changes(flag.environment).pipe(
+        Stream.mapEffect(() => readVersion(flag)),
+        Stream.tap(() => Deferred.succeed(isListening, undefined)),
+        Stream.takeUntil((version) => version === 2),
+        Stream.runDrain,
+        Effect.timeout("10 seconds"),
+        Effect.orDie,
+        Effect.forkChild
+      );
+
+      yield* Deferred.await(isListening);
+      yield* transaction(
+        announce([flag.environment]).pipe(
+          Effect.andThen(bumpVersion(flag, 2)),
+          Effect.andThen(Effect.sleep("50 millis"))
+        )
+      );
+      yield* Fiber.join(listener);
     }
   ),
 

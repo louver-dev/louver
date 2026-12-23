@@ -1,11 +1,13 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import type { ProjectSchema } from "@louver/contracts/project";
 import { ProjectNotFound } from "@louver/contracts/project";
+import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 export const makeProjectWrites = Effect.gen(function* () {
+  const { announce } = yield* ChangeSignal;
   const { tables, transaction, update } = yield* Database;
   const { environments, projects } = tables;
 
@@ -36,7 +38,9 @@ export const makeProjectWrites = Effect.gen(function* () {
             ? undefined
             : eq(environments.id, environmentId)
         )
-      );
+      )
+      .returning({ id: environments.id })
+      .pipe(Effect.flatMap((changed) => announce(changed.map(({ id }) => id))));
 
   return { raiseVersions, writeProject };
 });

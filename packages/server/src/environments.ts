@@ -48,7 +48,7 @@ export class Environments extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { uuidV7 } = yield* SecureRandom;
-      const { writeProject } = yield* makeProjectWrites;
+      const { raiseVersions, writeProject } = yield* makeProjectWrites;
       const { environments, projects } = db.tables;
 
       const isEnvironment = ({
@@ -132,6 +132,8 @@ export class Environments extends Context.Service<
           ({ environmentId, projectId }) =>
             writeProject(projectId, () =>
               Effect.gen(function* () {
+                yield* raiseVersions(projectId, environmentId);
+
                 const deleted = yield* db
                   .delete(environments)
                   .where(isEnvironment({ environmentId, projectId }))

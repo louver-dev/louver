@@ -33,7 +33,7 @@ export class Projects extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { uuidV7 } = yield* SecureRandom;
-      const { writeProject } = yield* makeProjectWrites;
+      const { raiseVersions, writeProject } = yield* makeProjectWrites;
       const { projects } = db.tables;
 
       return Projects.of({
@@ -84,6 +84,7 @@ export class Projects extends Context.Service<
         delete: Effect.fn("Projects.delete")((projectId) =>
           writeProject(projectId, () =>
             Effect.gen(function* () {
+              yield* raiseVersions(projectId);
               yield* db.delete(projects).where(eq(projects.id, projectId));
               yield* audit.record(
                 events["project.deleted"].make({ projectId })

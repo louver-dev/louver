@@ -1,6 +1,7 @@
 import { Effect, Layer } from "effect";
 import type { SqlClient } from "effect/sql/SqlClient";
 
+import { layerInProcess } from "#db/change-signal.ts";
 import type { Queries } from "#db/database.ts";
 import { Database } from "#db/database.ts";
 import { migrateSqlite } from "#db/migrate.ts";
@@ -32,12 +33,15 @@ export const sqliteLayer = <R>(
   >,
   sharedConnection?: WeakKey
 ) =>
-  Layer.effect(
-    Database,
-    makeDrizzle.pipe(
-      Effect.tap(({ $client }) =>
-        migrateSqlite($client, migrations, sharedConnection)
-      ),
-      Effect.map((db) => makeDatabase({ client: db.$client, db, tables }))
+  Layer.provideMerge(
+    layerInProcess,
+    Layer.effect(
+      Database,
+      makeDrizzle.pipe(
+        Effect.tap(({ $client }) =>
+          migrateSqlite($client, migrations, sharedConnection)
+        ),
+        Effect.map((db) => makeDatabase({ client: db.$client, db, tables }))
+      )
     )
   );

@@ -1,0 +1,132 @@
+// A process keeps the ruleset of an environment current. Each write announces itself, but
+// the database only tells listeners that are connected at that moment. The process
+// therefore reads again after each announcement and after each new connection.
+const ANNOUNCES_ON_COMMIT: Bool;
+const READS_ON_CONNECT: Bool;
+const LAST: Nat;
+
+// `on_the_way` is an announcement that the listener has not received yet. `outdated` says
+// that the process has to read. `served` is the version it read last.
+struct State {
+    version: Nat,
+    served: Nat,
+    writing: Bool,
+    connected: Bool,
+    on_the_way: Bool,
+    outdated: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            version: 0,
+            served: 0,
+            writing: false,
+            connected: false,
+            on_the_way: false,
+            outdated: true,
+        }
+    }
+
+    action write(self) -> State {
+        require !self.writing && self.version < LAST;
+        Self {
+            ..self,
+            writing: true,
+            on_the_way: self.on_the_way || (!ANNOUNCES_ON_COMMIT && self.connected),
+        }
+    }
+
+    action commit(self) -> State {
+        require self.writing;
+        Self {
+            ..self,
+            version: self.version + 1,
+            writing: false,
+            on_the_way: self.on_the_way || (ANNOUNCES_ON_COMMIT && self.connected),
+        }
+    }
+
+    action rollback(self) -> State {
+        require self.writing;
+        Self {
+            ..self,
+            writing: false,
+        }
+    }
+
+    action connect(self) -> State {
+        require !self.connected;
+        Self {
+            ..self,
+            connected: true,
+            outdated: self.outdated || READS_ON_CONNECT,
+        }
+    }
+
+    action disconnect(self) -> State {
+        require self.connected;
+        Self {
+            ..self,
+            connected: false,
+            on_the_way: false,
+        }
+    }
+
+    action receive(self) -> State {
+        require self.on_the_way;
+        Self {
+            ..self,
+            on_the_way: false,
+            outdated: true,
+        }
+    }
+
+    action read(self) -> State {
+        require self.outdated;
+        Self {
+            ..self,
+            served: self.version,
+            outdated: false,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.write(),
+            self.commit(),
+            self.rollback(),
+            self.connect(),
+            self.disconnect(),
+            self.receive(),
+            self.read(),
+        }
+    }
+
+    fn serves_the_last_version(self) -> Bool {
+        self.connected && !self.on_the_way && !self.outdated
+        ==> self.served == self.version
+    }
+}
+
+model signal {
+    const ANNOUNCES_ON_COMMIT = true;
+    const READS_ON_CONNECT = true;
+    const LAST = 4;
+    init = State::init;
+    next = State::next;
+    invariants = [State::serves_the_last_version];
+    hidden = [State::write, State::connect, State::receive];
+}
+
+model announced_early {
+    ..signal;
+    const ANNOUNCES_ON_COMMIT = false;
+    expect = invariant(State::serves_the_last_version);
+}
+
+model no_read_on_connect {
+    ..signal;
+    const READS_ON_CONNECT = false;
+    expect = invariant(State::serves_the_last_version);
+}

@@ -1,5 +1,6 @@
 import type { Vitest } from "@effect/vitest";
 import { layer as withLayer } from "@effect/vitest";
+import type { ChangeSignal } from "@louver/db/change-signal";
 import type { Database } from "@louver/db/database";
 import { layerFromFile } from "@louver/db/node";
 import { layerFromUrl } from "@louver/db/postgres";
@@ -7,23 +8,31 @@ import { PostgresServer } from "@louver/db/postgres-test-server";
 import { Effect, Layer } from "effect";
 
 const Postgres = Layer.unwrap(
-  Effect.map(PostgresServer, (urlOf) =>
+  Effect.map(PostgresServer, ({ urlOf }) =>
     layerFromUrl(urlOf("postgres", "postgres"))
   )
-).pipe(Layer.provide(PostgresServer.layer));
+).pipe(Layer.provideMerge(PostgresServer.layer));
+
+const onDatabase =
+  <P, Failure>(name: string, database: Layer.Layer<P, Failure>) =>
+  <R, E>(
+    services: Layer.Layer<R, E, P>,
+    tests: (it: Vitest.MethodsNonLive<P | R>) => void
+  ) => {
+    withLayer(services.pipe(Layer.provideMerge(database)), {
+      excludeTestServices: true,
+      timeout: "2 minutes",
+    })(name, tests);
+  };
+
+export const onSqlite = onDatabase("SQLite", layerFromFile(":memory:"));
+
+export const onPostgres = onDatabase("Postgres", Postgres);
 
 export const onEachDatabase = <R, E>(
-  services: Layer.Layer<R, E, Database>,
-  tests: (it: Vitest.MethodsNonLive<Database | R>) => void
+  services: Layer.Layer<R, E, ChangeSignal | Database>,
+  tests: (it: Vitest.MethodsNonLive<ChangeSignal | Database | R>) => void
 ) => {
-  const options = { excludeTestServices: true, timeout: "2 minutes" } as const;
-
-  withLayer(
-    services.pipe(Layer.provideMerge(layerFromFile(":memory:"))),
-    options
-  )("SQLite", tests);
-  withLayer(services.pipe(Layer.provideMerge(Postgres)), options)(
-    "Postgres",
-    tests
-  );
+  onSqlite(services, tests);
+  onPostgres(services, tests);
 };

@@ -8,6 +8,7 @@
   },
   "exports": {
     "./bun": "./src/bun.ts",
+    "./change-signal": "./src/change-signal.ts",
     "./database": "./src/database.ts",
     "./durable-object": "./src/durable-object.ts",
     "./node": "./src/node.ts",

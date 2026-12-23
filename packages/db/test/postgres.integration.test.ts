@@ -1,5 +1,6 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import { assert, layer as withLayer } from "@effect/vitest";
+import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { layer, layerFromUrl } from "@louver/db/postgres";
 import {
@@ -10,6 +11,8 @@ import {
   Exit,
   Fiber,
   Layer,
+  Queue,
+  Stream,
 } from "effect";
 
 import { migratePostgres } from "#db/migrate.ts";
@@ -19,24 +22,13 @@ import { PostgresServer } from "./setup/postgres-server.ts";
 import { scenarios } from "./setup/scenarios.ts";
 import { startsTogetherAndAgain } from "./setup/starts.ts";
 
-const asAdmin = (database: string, statement: string) =>
-  Effect.gen(function* () {
-    const urlOf = yield* PostgresServer;
-
-    yield* Effect.flatMap(PgClient.PgClient, (sql) =>
-      sql.unsafe(statement)
-    ).pipe(
-      Effect.provide(PgClient.layer({ url: urlOf("postgres", database) }))
-    );
-  });
-
 const HostClient = Layer.unwrap(
   Effect.gen(function* () {
-    const urlOf = yield* PostgresServer;
+    const { execute, urlOf } = yield* PostgresServer;
 
-    yield* asAdmin("postgres", "CREATE DATABASE host");
-    yield* asAdmin("host", "CREATE ROLE host LOGIN");
-    yield* asAdmin("host", "CREATE SCHEMA app AUTHORIZATION host");
+    yield* execute("postgres", "CREATE DATABASE host");
+    yield* execute("host", "CREATE ROLE host LOGIN");
+    yield* execute("host", "CREATE SCHEMA app AUTHORIZATION host");
 
     return PgClient.layer({
       startupParameters: {
@@ -142,14 +134,114 @@ withLayer(EmbeddedDatabase, {
 
   it.effect("starts together and again on its data", () =>
     Effect.gen(function* () {
-      const urlOf = yield* PostgresServer;
-      yield* asAdmin("postgres", "CREATE DATABASE fresh");
-      yield* asAdmin(
+      const { execute, urlOf } = yield* PostgresServer;
+      yield* execute("postgres", "CREATE DATABASE fresh");
+      yield* execute(
         "postgres",
         "ALTER DATABASE fresh SET default_transaction_isolation = 'repeatable read'"
       );
 
       yield* startsTogetherAndAgain(layerFromUrl(urlOf("postgres", "fresh")));
+    })
+  );
+
+  it.effect("a change reaches the listeners of every process", () =>
+    Effect.gen(function* () {
+      const { execute, urlOf } = yield* PostgresServer;
+      yield* execute("postgres", "CREATE DATABASE shared");
+      const start = layerFromUrl(urlOf("postgres", "shared"));
+
+      const flag = yield* Effect.provide(createFlag, start, { local: true });
+      const versions = yield* Queue.unbounded<number | undefined>();
+
+      yield* Effect.flatMap(ChangeSignal, ({ changes }) =>
+        changes(flag.environment).pipe(
+          Stream.mapEffect(() => readVersion(flag)),
+          Stream.runForEach((version) => Queue.offer(versions, version))
+        )
+      ).pipe(Effect.provide(start, { local: true }), Effect.forkScoped);
+
+      yield* Queue.take(versions);
+
+      yield* Effect.gen(function* () {
+        const { announce } = yield* ChangeSignal;
+        const { transaction } = yield* Database;
+
+        yield* transaction(
+          Effect.andThen(bumpVersion(flag, 2), announce([flag.environment]))
+        );
+      }).pipe(Effect.provide(start, { local: true }));
+
+      yield* Queue.take(versions).pipe(
+        Effect.repeat({ until: (version) => version === 2 }),
+        Effect.timeout("10 seconds")
+      );
+    })
+  );
+
+  it.effect("a change right after a reconnect is heard", () =>
+    Effect.gen(function* () {
+      const { execute, urlOf } = yield* PostgresServer;
+      yield* execute("postgres", "CREATE DATABASE slow");
+      const url = urlOf("postgres", "slow");
+
+      const SlowToConnect = PgClient.layer({
+        onAcquire: Effect.sleep("500 millis"),
+        url,
+      });
+
+      yield* Effect.gen(function* () {
+        const { announce } = yield* ChangeSignal;
+        const { environment } = yield* createFlag;
+        const signals = yield* Queue.unbounded<undefined>();
+        const hear = () => Queue.offer(signals, undefined);
+
+        yield* Effect.flatMap(ChangeSignal, ({ changes }) =>
+          Stream.runForEach(changes(environment), hear)
+        ).pipe(
+          Effect.provide(layer.pipe(Layer.provide(SlowToConnect)), {
+            local: true,
+          }),
+          Effect.forkScoped
+        );
+
+        yield* Queue.take(signals);
+        yield* announce([environment]).pipe(
+          Effect.andThen(Effect.sleep("100 millis")),
+          Effect.andThen(Queue.size(signals)),
+          Effect.repeat({ until: (size) => size > 0 })
+        );
+        yield* execute(
+          "slow",
+          "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'slow' AND query LIKE 'LISTEN%'"
+        );
+        yield* Queue.clear(signals);
+        yield* Queue.take(signals);
+        yield* announce([environment]);
+
+        yield* Queue.take(signals).pipe(Effect.timeout("10 seconds"));
+      }).pipe(Effect.provide(layerFromUrl(url), { local: true }));
+    })
+  );
+
+  it.effect("a client with a single connection still works", () =>
+    Effect.gen(function* () {
+      const { execute, urlOf } = yield* PostgresServer;
+      yield* execute("postgres", "CREATE DATABASE single");
+
+      const SingleConnection = PgClient.layer({
+        maxConnections: 1,
+        url: urlOf("postgres", "single"),
+      });
+
+      const flag = yield* createFlag.pipe(
+        Effect.provide(layer.pipe(Layer.provide(SingleConnection)), {
+          local: true,
+        }),
+        Effect.timeout("10 seconds")
+      );
+
+      assert.isString(flag.environment);
     })
   );
 
