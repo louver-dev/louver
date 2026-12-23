@@ -1,0 +1,46 @@
+# Louver
+
+Feature flags that you run yourself. Turn a feature on for a few users, watch it, then turn it on for everyone, without a new release.
+
+Louver is in development. It is not on npm yet, and the dashboard does not exist yet.
+
+## Choose how to run it
+
+- **Inside your app.** Your [Effect](https://effect.website) app keeps the flags in its own database, SQLite or Postgres. You do not run a separate server. Start with the [README of `louver`](packages/louver/README.md).
+- **As its own server.** One installation holds the flags of all your apps, with users and roles. It runs in Docker or on Cloudflare. Start with the [README of `infra`](infra/README.md).
+
+## Read flags
+
+| Your code | Package |
+| --- | --- |
+| Effect | [`louver`](packages/louver/README.md) |
+| React | [`@louver/react`](packages/react/README.md) |
+| Any other TypeScript, in browsers and on servers | [`@louver/client`](packages/client/README.md) |
+
+All packages get a change within seconds. If Louver is not reachable, they keep the last values that they received.
+
+An AI assistant can also manage flags. [`@louver/mcp`](packages/mcp/README.md) adds the endpoint for it to your app. An installation already has it.
+
+## Projects, environments, and roles
+
+A project is usually one app. It has environments, such as `production` and `staging`. A flag belongs to a project and has its own configuration in each environment.
+
+An installation holds many projects. Each user has one role per project:
+
+| Role     | Can                                             |
+| -------- | ----------------------------------------------- |
+| `viewer` | See the project                                 |
+| `editor` | Also change flags                               |
+| `admin`  | Also manage environments, SDK keys, and members |
+
+An owner can do everything in all projects. The first user of an installation is an owner.
+
+## Work on Louver
+
+You need [Vite+](https://viteplus.dev), Bun, and Docker.
+
+```sh
+vp install
+vp run test:changed # tests of the files that you changed
+vp run ready # all checks
+```
