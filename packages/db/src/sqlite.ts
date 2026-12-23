@@ -1,0 +1,43 @@
+import { Effect, Layer } from "effect";
+import type { SqlClient } from "effect/sql/SqlClient";
+
+import type { Queries } from "#db/database.ts";
+import { Database } from "#db/database.ts";
+import { migrateSqlite } from "#db/migrate.ts";
+import { migrations } from "#db/migrations/sqlite.gen.ts";
+import {
+  auditEvents,
+  environments,
+  flagConfigs,
+  flagRevisions,
+  flags,
+  projects,
+} from "#db/schema/sqlite.ts";
+import { makeDatabase } from "#db/service.ts";
+
+const tables = {
+  auditEvents,
+  environments,
+  flagConfigs,
+  flagRevisions,
+  flags,
+  projects,
+};
+
+export const sqliteLayer = <R>(
+  makeDrizzle: Effect.Effect<
+    Queries & { readonly $client: SqlClient },
+    never,
+    R
+  >,
+  sharedConnection?: WeakKey
+) =>
+  Layer.effect(
+    Database,
+    makeDrizzle.pipe(
+      Effect.tap(({ $client }) =>
+        migrateSqlite($client, migrations, sharedConnection)
+      ),
+      Effect.map((db) => makeDatabase({ client: db.$client, db, tables }))
+    )
+  );

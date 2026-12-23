@@ -1,0 +1,33 @@
+{
+  "name": "@louver/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#db/*": "./src/*"
+  },
+  "exports": {
+    "./bun": "./src/bun.ts",
+    "./database": "./src/database.ts",
+    "./durable-object": "./src/durable-object.ts",
+    "./node": "./src/node.ts",
+    "./postgres": "./src/postgres.ts"
+  },
+  "dependencies": {
+    "@effect/sql-pg": "4.2.1",
+    "@effect/sql-sqlite-bun": "4.2.1",
+    "@effect/sql-sqlite-do": "4.2.1",
+    "@effect/sql-sqlite-node": "4.2.1",
+    "@louver/contracts": "workspace:*",
+    "@louver/core": "workspace:*",
+    "drizzle-orm": "1.0.0-rc.6",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "drizzle-kit": "1.0.0-rc.6",
+    "miniflare": "5.20261217.1",
+    "vite-plus": "catalog:"
+  }
+}

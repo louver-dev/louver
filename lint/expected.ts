@@ -46,6 +46,7 @@ export const settings = {
     "semguard check --no-server",
     "vpx lint/check-spock.ts",
     "vpx lint/check-tla.ts",
+    "vpx packages/db/scripts/migrations.ts",
     "vpx lint/rules-off.ts",
     "vp test run",
   ],

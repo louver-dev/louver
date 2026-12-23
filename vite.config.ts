@@ -23,6 +23,10 @@ export default defineConfig({
           "fallow security --fail-on-issues --no-cache --quiet",
         ],
       },
+      migrations: {
+        cache: false,
+        command: "vpx packages/db/scripts/migrations.ts",
+      },
       ready: {
         cache: false,
         command: [
@@ -31,6 +35,7 @@ export default defineConfig({
           "vp run semguard",
           "vp run spock",
           "vp run tla",
+          "vp run migrations",
           "vp run rules:off",
           "vp test run",
         ],

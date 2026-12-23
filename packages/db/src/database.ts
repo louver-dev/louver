@@ -1,0 +1,52 @@
+import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
+import type { QueryEffectHKTBase } from "drizzle-orm/effect-core/query-effect";
+import type { SQLiteEffectDatabase } from "drizzle-orm/sqlite-core/effect/db";
+import type { Duration, Effect } from "effect";
+import { Context } from "effect";
+import type { SqlError } from "effect/sql/SqlError";
+
+import type {
+  auditEvents,
+  environments,
+  flagConfigs,
+  flagRevisions,
+  flags,
+  projects,
+} from "#db/schema/sqlite.ts";
+import type { UniqueViolation } from "#db/unique-violation.ts";
+
+export interface QueryResult extends QueryEffectHKTBase {
+  readonly error: EffectDrizzleQueryError;
+  readonly context: never;
+}
+
+export interface Tables {
+  readonly auditEvents: typeof auditEvents;
+  readonly environments: typeof environments;
+  readonly flagConfigs: typeof flagConfigs;
+  readonly flagRevisions: typeof flagRevisions;
+  readonly flags: typeof flags;
+  readonly projects: typeof projects;
+}
+
+export type Queries = Pick<
+  SQLiteEffectDatabase<QueryResult, unknown>,
+  "$count" | "delete" | "insert" | "select" | "update"
+>;
+
+export class Database extends Context.Service<
+  Database,
+  Queries & {
+    readonly tables: Tables;
+    readonly transaction: <A, E, R>(
+      body: Effect.Effect<A, E, R>,
+      options?: { readonly timeLimit?: Duration.Input }
+    ) => Effect.Effect<A, Exclude<E, SqlError>, R>;
+    readonly afterCommit: <R>(
+      effect: Effect.Effect<void, never, R>
+    ) => Effect.Effect<void, never, R>;
+    readonly expectUnique: <A, R>(
+      write: Effect.Effect<A, EffectDrizzleQueryError, R>
+    ) => Effect.Effect<A, UniqueViolation, R>;
+  }
+>()("@louver/db/database") {}

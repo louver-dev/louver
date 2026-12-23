@@ -1,0 +1,147 @@
+import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import { Console, Effect, FileSystem, Path, Runtime, Schema } from "effect";
+import { Command, Flag } from "effect/cli";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+
+const dialects = [
+  { folder: "sqlite", name: "sqlite" },
+  { folder: "postgres", name: "postgresql" },
+] as const;
+
+type Dialect = (typeof dialects)[number];
+
+class MigrationsOutdated extends Schema.TaggedError<
+  MigrationsOutdated,
+  { readonly brand: unique symbol }
+>()("MigrationsOutdated", { problems: Schema.Array(Schema.String) }) {
+  override readonly [Runtime.errorReported] = false;
+}
+
+const encodeRecord = Schema.encodeEffect(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.String))
+);
+
+const migrationsFolder = ({ folder }: Dialect) =>
+  `packages/db/migrations/${folder}`;
+
+const recordFile = ({ folder }: Dialect) =>
+  `packages/db/src/migrations/${folder}.gen.ts`;
+
+const generateArgs = (dialect: Dialect) => [
+  "generate",
+  `--dialect=${dialect.name}`,
+  `--schema=packages/db/src/schema/${dialect.folder}.ts`,
+  `--out=${migrationsFolder(dialect)}`,
+];
+
+const drizzleKit = "packages/db/node_modules/.bin/drizzle-kit";
+
+const renderRecord = Effect.fnUntraced(function* (dialect: Dialect) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files = yield* fs.glob(`${migrationsFolder(dialect)}/*/migration.sql`);
+
+  const entries = yield* Effect.forEach(
+    files.toSorted(),
+    (file) =>
+      Effect.map(
+        fs.readFileString(file),
+        (sql) => [path.basename(path.dirname(file)), sql] as const
+      ),
+    { concurrency: "unbounded" }
+  );
+
+  const record = yield* encodeRecord(Object.fromEntries(entries));
+
+  return `export const migrations = ${record};\n`;
+});
+
+const run = Effect.fnUntraced(function* (
+  command: string,
+  args: readonly string[]
+) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  yield* spawner
+    .exitCode(
+      ChildProcess.make(command, args, {
+        stderr: "inherit",
+        stdin: "inherit",
+        stdout: "inherit",
+      })
+    )
+    .pipe(
+      Effect.filterOrFail(
+        (exitCode) => exitCode === 0,
+        () => new MigrationsOutdated({ problems: [`${command} failed`] })
+      )
+    );
+});
+
+const write = Effect.fnUntraced(function* (dialect: Dialect) {
+  const fs = yield* FileSystem.FileSystem;
+
+  yield* run(drizzleKit, generateArgs(dialect));
+  yield* run("node_modules/.bin/vp", ["fmt", migrationsFolder(dialect)]);
+  yield* fs.writeFileString(recordFile(dialect), yield* renderRecord(dialect));
+});
+
+const findProblems = Effect.fnUntraced(function* (dialect: Dialect) {
+  const fs = yield* FileSystem.FileSystem;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  const output = yield* spawner.string(
+    ChildProcess.make(drizzleKit, [
+      ...generateArgs(dialect),
+      "--explain",
+      "--output=json",
+    ])
+  );
+
+  const record = yield* fs.readFileString(recordFile(dialect));
+
+  return [
+    ...(output.includes('"status":"no_changes"')
+      ? []
+      : [`${migrationsFolder(dialect)} does not match its schema: ${output}`]),
+    ...(record === (yield* renderRecord(dialect))
+      ? []
+      : [`${recordFile(dialect)} does not match ${migrationsFolder(dialect)}`]),
+  ];
+});
+
+const check = Effect.gen(function* () {
+  const problems = (yield* Effect.forEach(dialects, findProblems, {
+    concurrency: "unbounded",
+  })).flat();
+
+  yield* Effect.forEach(problems, (problem) => Console.error(problem), {
+    concurrency: 1,
+    discard: true,
+  });
+
+  return yield* problems.length === 0
+    ? Effect.void
+    : new MigrationsOutdated({ problems });
+});
+
+const migrations = Command.make(
+  "migrations",
+  {
+    write: Flag.Boolean("write").pipe(
+      Flag.withDescription("Generate the missing migrations"),
+      Flag.withDefault(false)
+    ),
+  },
+  ({ write: shouldWrite }) =>
+    shouldWrite
+      ? Effect.forEach(dialects, write, { concurrency: 1, discard: true })
+      : check
+);
+
+NodeRuntime.runMain(
+  migrations.pipe(
+    Command.run({ version: "0.0.0" }),
+    Effect.provide(NodeServices.layer)
+  )
+);

@@ -7,6 +7,9 @@ savePrefix: ""
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 
+allowBuilds:
+  workerd: false
+
 catalog:
   "@effect/platform-node": 4.2.1
   "@effect/vitest": 4.2.1

@@ -33,15 +33,14 @@ const hasUniqueTargets = Schema.makeFilter<Pick<FlagConfig, "targets">>(
     )
 );
 
-const hasUniqueVariants = Schema.makeFilter<Pick<Flag, "variants">>(
-  ({ variants }) =>
-    findRepeats(
-      variants.map(({ id }, index) => ({
-        id,
-        issue: `variant "${id}" already exists`,
-        path: ["variants", index, "id"],
-      }))
-    )
+const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
+  findRepeats(
+    variants.map(({ id }, index) => ({
+      id,
+      issue: `variant "${id}" already exists`,
+      path: [index, "id"],
+    }))
+  )
 );
 
 const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
@@ -97,11 +96,6 @@ export const FlagSchema = modelSchema<Flag>()(
     salt: Schema.NonEmptyString,
     variants: Schema.Array(
       Schema.Struct({ id: KeySchema, value: Schema.Json })
-    ).check(Schema.isMinLength(1)),
-  }).check(
-    hasUniqueRules,
-    hasUniqueTargets,
-    hasUniqueVariants,
-    servesKnownVariants
-  )
+    ).check(Schema.isMinLength(1), hasUniqueIds),
+  }).check(hasUniqueRules, hasUniqueTargets, servesKnownVariants)
 );

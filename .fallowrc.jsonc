@@ -8,7 +8,11 @@
     {
       "name": "toolchain",
       "enablers": ["vite-plus"],
-      "entryPoints": ["lint/config.ts", "**/*.tla.ts"],
+      "entryPoints": [
+        "lint/config.ts",
+        "**/*.tla.ts",
+        "packages/db/test/setup/{bun,durable-object}.ts",
+      ],
       "entryPointRole": "support",
       "toolingDependencies": [
         "@interfere/landmines",
@@ -19,6 +23,10 @@
       "usedExports": [
         { "pattern": "lint/config.ts", "exports": ["ignored", "lint"] },
         { "pattern": "**/*.tla.ts", "exports": ["*"] },
+        {
+          "pattern": "packages/db/test/setup/durable-object.ts",
+          "exports": ["Louver"],
+        },
       ],
     },
   ],
@@ -30,10 +38,12 @@
     "zones": [
       { "name": "core", "patterns": ["packages/core/**"] },
       { "name": "contracts", "patterns": ["packages/contracts/**"] },
+      { "name": "db", "patterns": ["packages/db/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
       { "from": "contracts", "allow": ["core"] },
+      { "from": "db", "allow": ["core", "contracts"] },
     ],
   },
   "security": { "categories": { "exclude": ["prototype-pollution"] } },
