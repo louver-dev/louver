@@ -62,6 +62,16 @@ const fromEveryOrigin = HttpRouter.middleware(
   })
 ).layer;
 
+const pastEveryProxy = HttpRouter.middleware((response) =>
+  Effect.map(
+    response,
+    HttpServerResponse.setHeaders({
+      "cache-control": "no-store",
+      "x-accel-buffering": "no",
+    })
+  )
+).layer;
+
 /** The routes that the SDKs call. Browsers of every origin may call them, because a key is needed anyway. */
 export const sdkApiLayer = Layer.merge(
   HttpApiBuilder.layer(SdkApi).pipe(
@@ -70,6 +80,6 @@ export const sdkApiLayer = Layer.merge(
   ),
   HttpRouter.add("OPTIONS", "/louver/sdk/*", HttpServerResponse.empty())
 ).pipe(
-  Layer.provide(fromEveryOrigin),
+  Layer.provide([fromEveryOrigin, pastEveryProxy]),
   Layer.provide([Rulesets.layer, SdkKeys.layer])
 );

@@ -62,6 +62,7 @@ const openShop = Effect.fnUntraced(function* (kind: SdkKeyKind) {
   return {
     ...shop,
     client: yield* clientFor(secret),
+    secret,
     deleteKey: keys.delete({ environmentId, projectId, sdkKeyId: key.id }),
   };
 });
@@ -138,6 +139,26 @@ onEachDatabase(Layer.merge(Services, App), (it) => {
 
       assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
       assert.strictEqual(yield* outcomeOf(client.rulesets()), "SdkKeyRejected");
+    })
+  );
+
+  it.effect("no proxy keeps the values or holds them back", () =>
+    Effect.gen(function* () {
+      const { secret } = yield* openShop("client");
+      const http = yield* HttpClient.HttpClient;
+
+      const { headers } = yield* HttpClientRequest.post(
+        "/louver/sdk/flags"
+      ).pipe(
+        HttpClientRequest.bearerToken(secret),
+        HttpClientRequest.bodyJsonUnsafe({ context: {} }),
+        http.execute
+      );
+
+      assert.deepInclude(headers, {
+        "cache-control": "no-store",
+        "x-accel-buffering": "no",
+      });
     })
   );
 
