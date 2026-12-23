@@ -1,13 +1,34 @@
 import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import type { Redacted } from "effect";
-import { Effect, Layer, Schedule, Schema, Stream } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { Cause, Effect, Layer, Schedule, Schema, Stream } from "effect";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
 
 class ConnectionClosed extends Schema.TaggedError<
   ConnectionClosed,
   { readonly brand: unique symbol }
 >()("ConnectionClosed", {}) {}
+
+const longestSilence = "45 seconds";
+
+const endWhenSilent = HttpClient.transformResponse(
+  Effect.flatMap(({ headers, request, status, stream }) =>
+    Stream.timeout(stream, longestSilence).pipe(
+      Stream.toReadableStreamEffect(),
+      Effect.map((body) =>
+        HttpClientResponse.fromWeb(
+          request,
+          new Response(body, { headers, status })
+        )
+      )
+    )
+  )
+);
 
 const isRefused = ({ _tag }: { readonly _tag: string }) =>
   _tag === "SdkKeyRejected" || _tag === "ServerKeyRequired";
@@ -31,10 +52,27 @@ export const followRulesets = ({
 }) =>
   Stream.unwrap(
     HttpApiClient.make(SdkApi, {
-      transformClient: HttpClient.mapRequest(HttpClientRequest.prependUrl(url)),
-    }).pipe(Effect.flatMap((client) => client.rulesets()))
+      transformClient: (client) =>
+        client.pipe(
+          HttpClient.mapRequest(HttpClientRequest.prependUrl(url)),
+          endWhenSilent
+        ),
+    }).pipe(
+      Effect.flatMap((client) => client.rulesets()),
+      Effect.timeout(longestSilence)
+    )
   ).pipe(
     Stream.concat(Stream.fail(new ConnectionClosed())),
+    Stream.catchCause((cause) =>
+      Cause.hasFails(cause)
+        ? Stream.failCause(cause)
+        : Stream.unwrap(
+            Effect.as(
+              Effect.logError("Louver broke off with a defect", cause),
+              Stream.fail(new ConnectionClosed())
+            )
+          )
+    ),
     Stream.tapError((error) =>
       (isRefused(error)
         ? Effect.logError(

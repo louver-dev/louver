@@ -1,6 +1,22 @@
+import { NodeHttpServer } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
-import { Effect, Exit, Layer, Redacted, Scope } from "effect";
-import { FetchHttpClient, HttpServer } from "effect/http";
+import {
+  Clock,
+  Effect,
+  Exit,
+  Layer,
+  Queue,
+  Redacted,
+  Scope,
+  Stream,
+} from "effect";
+import {
+  FetchHttpClient,
+  HttpRouter,
+  HttpServer,
+  HttpServerResponse,
+} from "effect/http";
+import { TestClock } from "effect/testing";
 import { Flags } from "louver";
 
 import { Louver, createKey } from "./setup/server.ts";
@@ -99,4 +115,85 @@ it.live("an app starts with its defaults while Louver is down", () =>
       })
     )
   )
+);
+
+const secondsUntilReconnect = Effect.fnUntraced(function* (
+  answer: HttpServerResponse.HttpServerResponse
+) {
+  const requests = yield* Queue.unbounded<string>();
+
+  const Server = HttpRouter.serve(
+    HttpRouter.add(
+      "GET",
+      "/louver/sdk/rulesets",
+      Effect.as(Queue.offer(requests, "request"), answer)
+    ),
+    { disableListenLog: true, disableLogger: true }
+  ).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
+
+  yield* connect(Redacted.make("louver_server_any")).pipe(
+    Effect.provide(yield* Layer.build(Server)),
+    Effect.forkScoped
+  );
+  yield* Queue.take(requests);
+
+  return yield* TestClock.adjust("1 second").pipe(
+    Effect.andThen(TestClock.withLive(Effect.sleep("5 millis"))),
+    Effect.andThen(Queue.size(requests)),
+    Effect.repeat({ until: (size) => size > 0 }),
+    Effect.andThen(Clock.currentTimeMillis),
+    Effect.map((now) => now / 1000)
+  );
+}, Effect.scoped);
+
+it.effect("a connection that falls silent counts as lost", () =>
+  Effect.gen(function* () {
+    const seconds = yield* secondsUntilReconnect(
+      HttpServerResponse.stream(
+        Stream.concat(
+          Stream.make(new TextEncoder().encode(": keepalive\n\n")),
+          Stream.never
+        ),
+        { contentType: "text/event-stream" }
+      )
+    );
+
+    assert.isAtLeast(seconds, 45);
+    assert.isAtMost(seconds, 50);
+  })
+);
+
+it.effect("a server that never answers counts as lost", () =>
+  Effect.gen(function* () {
+    const seconds = yield* secondsUntilReconnect(
+      HttpServerResponse.stream(Stream.never, {
+        contentType: "text/event-stream",
+      })
+    );
+
+    assert.isAtLeast(seconds, 45);
+    assert.isAtMost(seconds, 50);
+  })
+);
+
+it.effect.each([
+  { answer: "data: not a ruleset", reason: "no ruleset" },
+  {
+    answer: `event: effect/http-api/stream/failure\ndata: [{"_tag":"Die","defect":"broken"}]`,
+    reason: "a defect of the server",
+  },
+  {
+    answer: `event: effect/http-api/stream/failure\ndata: [{"_tag":"Interrupt","fiberId":1}]`,
+    reason: "an interrupted server",
+  },
+])("an answer counts as lost if it is $reason", ({ answer }) =>
+  Effect.gen(function* () {
+    const seconds = yield* secondsUntilReconnect(
+      HttpServerResponse.text(`${answer}\n\n`, {
+        contentType: "text/event-stream",
+      })
+    );
+
+    assert.isAtMost(seconds, 5);
+  })
 );
