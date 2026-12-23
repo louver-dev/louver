@@ -1,11 +1,20 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert } from "@effect/vitest";
-import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
+import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
+import { sdkApiLayer } from "@louver/api/sdk/routes";
 import type { SdkKeyKind } from "@louver/contracts/sdk-key";
 import type { SdkSecret } from "@louver/contracts/sdk-secret";
 import { Flags } from "@louver/server/flags";
-import { sdkApiLayer } from "@louver/server/sdk-api";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { onEachDatabase } from "@louver/server/test-databases";
+import {
+  Services,
+  createShop,
+  editFlag,
+  named,
+  outcomeOf,
+  serving,
+} from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
@@ -18,16 +27,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-
-import { onEachDatabase } from "./setup/databases.ts";
-import {
-  Services,
-  createShop,
-  editFlag,
-  named,
-  outcomeOf,
-  serving,
-} from "./setup/shop.ts";
 
 const routeOfHost = HttpRouter.add(
   "GET",

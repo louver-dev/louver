@@ -7,6 +7,7 @@ const reactSource: readonly ZoneName[] = ["docs", "react"];
 const published: readonly ZoneName[] = ["effect-ui", "louver", "mcp"];
 
 const effectSource: readonly ZoneName[] = [
+  "api",
   "auth",
   "config",
   "contracts",

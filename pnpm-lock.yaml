@@ -282,6 +282,9 @@ importers:
       '@effect/sql-sqlite-do':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)
+      '@louver/api':
+        specifier: workspace:*
+        version: link:../../packages/api
       '@louver/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -362,6 +365,31 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(typescript@6.0.3)(yaml@2.9.1)
+
+  packages/api:
+    dependencies:
+      '@louver/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@louver/core':
+        specifier: workspace:*
+        version: link:../core
+      '@louver/db':
+        specifier: workspace:*
+        version: link:../db
+      '@louver/server':
+        specifier: workspace:*
+        version: link:../server
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
 
   packages/auth:
     dependencies:
@@ -492,6 +520,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
+      '@louver/api':
+        specifier: workspace:*
+        version: link:../api
       '@louver/client':
         specifier: workspace:*
         version: link:../client

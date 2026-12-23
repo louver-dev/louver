@@ -1,6 +1,7 @@
-import { CurrentSdkKey, SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import { ServerKeyRequired } from "@louver/contracts/sdk-secret";
 import { evaluateClientSide } from "@louver/core/evaluate";
+import { Rulesets } from "@louver/server/rulesets";
+import { SdkKeys } from "@louver/server/sdk-keys";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -10,8 +11,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { Rulesets } from "~/rulesets.ts";
-import { SdkKeys } from "~/sdk/keys.ts";
+import { SdkApi, SdkKeyAuth } from "~/sdk/contract.ts";
+import { CurrentSdkKey } from "~/sdk/current-key.ts";
 
 const auth = Layer.effect(
   SdkKeyAuth,

@@ -23,6 +23,7 @@ export const zones = {
 } satisfies Record<string, Zone>;
 
 export const samples = {
+  api: "packages/api/src/flag.ts",
   auth: "packages/auth/src/flag.ts",
   bucket: "packages/core/src/bucket.ts",
   config: "vite.config.ts",

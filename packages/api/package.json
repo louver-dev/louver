@@ -1,0 +1,21 @@
+{
+  "name": "@louver/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sdk": "./src/sdk/contract.ts",
+    "./sdk/routes": "./src/sdk/routes.ts"
+  },
+  "dependencies": {
+    "@louver/contracts": "workspace:*",
+    "@louver/core": "workspace:*",
+    "@louver/db": "workspace:*",
+    "@louver/server": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:"
+  }
+}

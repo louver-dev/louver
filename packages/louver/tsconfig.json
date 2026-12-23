@@ -5,6 +5,7 @@
   },
   "include": ["src", "test"],
   "references": [
+    { "path": "../api" },
     { "path": "../client" },
     { "path": "../contracts" },
     { "path": "../core" },

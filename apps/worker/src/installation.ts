@@ -1,10 +1,10 @@
 import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
+import { sdkApiLayer } from "@louver/api/sdk/routes";
 import { Auth, AuthRoutes } from "@louver/auth/auth";
 import { Users } from "@louver/auth/users";
 import { layer as databaseLayer } from "@louver/db/durable-object";
 import { databaseAudit } from "@louver/server/audit";
 import { Members } from "@louver/server/members";
-import { sdkApiLayer } from "@louver/server/sdk-api";
 import * as ByteSize from "effect/ByteSize";
 import * as Effect from "effect/Effect";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";

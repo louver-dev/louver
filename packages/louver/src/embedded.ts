@@ -52,4 +52,4 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
  *
  * @stability unstable
  */
-export { sdkApiLayer as routes } from "@louver/server/sdk-api";
+export { sdkApiLayer as routes } from "@louver/api/sdk/routes";

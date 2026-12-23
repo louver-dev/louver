@@ -20,9 +20,9 @@
     "./project": "./src/project.ts",
     "./project-flag": "./src/project-flag.ts",
     "./ruleset": "./src/model/ruleset.ts",
-    "./sdk-api": "./src/sdk/api.ts",
     "./sdk-key": "./src/sdk/key.ts",
     "./sdk-secret": "./src/sdk/secret.ts",
+    "./served-flags": "./src/sdk/served-flags.ts",
     "./text": "./src/text.ts",
     "./unauthorized": "./src/users/unauthorized.ts",
     "./user": "./src/users/user.ts"

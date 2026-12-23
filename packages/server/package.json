@@ -13,7 +13,6 @@
     "./projects": "./src/projects.ts",
     "./rpc": "./src/rpc.ts",
     "./rulesets": "./src/rulesets.ts",
-    "./sdk-api": "./src/sdk/api.ts",
     "./sdk-keys": "./src/sdk/keys.ts",
     "./test-databases": "./test/setup/databases.ts",
     "./test-shop": "./test/setup/shop.ts",

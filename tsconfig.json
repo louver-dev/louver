@@ -7,6 +7,7 @@
   "references": [
     { "path": "apps/worker" },
     { "path": "infra" },
+    { "path": "packages/api" },
     { "path": "packages/auth" },
     { "path": "packages/client" },
     { "path": "packages/contracts" },

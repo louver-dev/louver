@@ -1,4 +1,10 @@
-import * as Context from "effect/Context";
+import { EvaluationContextSchema } from "@louver/contracts/context";
+import { RulesetSchema } from "@louver/contracts/ruleset";
+import {
+  SdkKeyRejected,
+  ServerKeyRequired,
+} from "@louver/contracts/sdk-secret";
+import { ServedFlagsSchema } from "@louver/contracts/served-flags";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
@@ -7,21 +13,12 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity";
 import * as Schema from "effect/Schema";
 
-import { EvaluationContextSchema } from "~/model/context.ts";
-import { RulesetSchema } from "~/model/ruleset.ts";
-import type { AuthenticatedKeySchema } from "~/sdk/key.ts";
-import { SdkKeyRejected, ServerKeyRequired } from "~/sdk/secret.ts";
-import { ServedFlagsSchema } from "~/sdk/served-flags.ts";
-
-export class CurrentSdkKey extends Context.Service<
-  CurrentSdkKey,
-  typeof AuthenticatedKeySchema.Type
->()("@louver/contracts/sdk/api/CurrentSdkKey") {}
+import type { CurrentSdkKey } from "~/sdk/current-key.ts";
 
 export class SdkKeyAuth extends HttpApiMiddleware.Service<
   SdkKeyAuth,
   { provides: CurrentSdkKey }
->()("@louver/contracts/sdk/api/SdkKeyAuth", {
+>()("@louver/api/sdk/contract/SdkKeyAuth", {
   error: SdkKeyRejected.pipe(HttpApiSchema.status("Unauthorized")),
   requiredForClient: true,
   security: { bearer: HttpApiSecurity.bearer },

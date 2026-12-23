@@ -1,8 +1,8 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Database } from "@louver/db/database";
 import { layerFromFile } from "@louver/db/node";

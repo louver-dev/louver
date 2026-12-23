@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@effect/sql-sqlite-do": "catalog:",
+    "@louver/api": "workspace:*",
     "@louver/auth": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/mcp": "workspace:*",

@@ -8,6 +8,7 @@
   },
   "include": ["src", "test", "vite.config.ts"],
   "references": [
+    { "path": "../../packages/api" },
     { "path": "../../packages/auth" },
     { "path": "../../packages/contracts" },
     { "path": "../../packages/db" },
