@@ -18,7 +18,14 @@ const readBoth = Effect.gen(function* () {
 it.effect("a test sets some flags, the others keep their default", () =>
   Effect.gen(function* () {
     assert.deepStrictEqual(yield* readBoth, [true, "Welcome"]);
-  }).pipe(Effect.provide(Flags.layerTest([[checkout, true]])))
+  }).pipe(
+    Effect.provide(
+      Flags.layerTest([
+        [checkout, false],
+        [checkout, true],
+      ])
+    )
+  )
 );
 
 it.effect("null is a value like any other", () =>
