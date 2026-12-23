@@ -1,0 +1,22 @@
+---
+paths:
+  - "**/test/**"
+  - "**/*.test.{ts,tsx}"
+  - "**/*.tla.ts"
+  - "e2e/**"
+  - "spec/**"
+---
+
+# Tests
+
+Each test earns its place: a realistic mistake in our code turns it red, and no other test would catch that mistake. Code without such a risk gets no test.
+
+Test each behaviour once, at the first level that can prove it:
+
+1. **Unit test**: logic without I/O. If a rule holds for every input, such as a calculation or a round trip, use a property test, in Effect code `it.effect.prop` from `@effect/vitest`.
+2. **Integration test** (`*.integration.test.ts`): exercise the boundary between components, such as a service and its database.
+3. **Playwright** in `e2e`: one test per important user journey through dashboard, API and database, plus what only the whole system shows, such as sessions and server-rendered HTML. Tests share one database and run repeatedly on it, so each creates its own data and looks only for that. After a click or step that navigates, assert the new page first, with `await expect(page).toHaveURL(...)` or its heading, and only then interact with it. A locator can still match the page you are leaving.
+
+When the order of steps or concurrent requests can break a rule, such as "a save on an old revision never wins", describe the rule as a Spock model in `spec`. Every model needs an integration test that runs the real code, records each step with `createTrace` from `vitest-spock` and compares the trace with the model. After changing a model, run `vp run spock` and its integration test. `vp run test:changed` does not notice changes in `spec`.
+
+Name a test after the module it exercises: `test/http/health.integration.test.ts` exercises `src/http/health.ts`.

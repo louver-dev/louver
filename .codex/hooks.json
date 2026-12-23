@@ -1,0 +1,35 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/.agents/hooks/check-changes.sh\"",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bin=\"$(git rev-parse --show-toplevel)/node_modules/.bin/semguard\"; [ -x \"$bin\" ] || exit 0; exec \"$bin\" hook codex",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bin=\"$(git rev-parse --show-toplevel)/node_modules/.bin/semguard\"; [ -x \"$bin\" ] || exit 0; exec \"$bin\" hook codex",
+            "timeout": 1
+          }
+        ]
+      }
+    ]
+  }
+}

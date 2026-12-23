@@ -1,0 +1,9 @@
+minVersion = "2.0.3"
+
+# Vendored skills and their lockfile hold example tokens and commit hashes.
+prefilter = '''
+matchesAny(attributes["path"], [`^\.agents/skills/`, `^\.claude/skills/`, `^skills-lock\.json$`])
+'''
+
+[extend]
+useDefault = true

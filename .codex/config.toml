@@ -1,0 +1,6 @@
+[mcp_servers.better-auth]
+url = "https://mcp.better-auth.com/mcp"
+
+[mcp_servers.semguard]
+command = "vp"
+args = ["exec", "semguard", "mcp"]
