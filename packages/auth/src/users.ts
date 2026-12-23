@@ -9,6 +9,7 @@ import type { Name } from "@louver/contracts/text";
 import type { EmailSchema, UserId, UserSchema } from "@louver/contracts/user";
 import { EmailTaken, UserIdSchema, UserNotFound } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
+import type { ProjectRoles } from "@louver/server/access";
 import { Audit, events } from "@louver/server/audit";
 import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
@@ -41,7 +42,10 @@ export class Users extends Context.Service<
     ) => Effect.Effect<User, AlreadySetUp>;
     /** All users, oldest first. */
     readonly list: Effect.Effect<readonly User[]>;
-    readonly isOwner: (userId: UserId) => Effect.Effect<boolean>;
+    /** The current role of the user in each project. An owner can do everything. */
+    readonly rolesOf: (
+      userId: UserId
+    ) => Effect.Effect<"everything" | ProjectRoles>;
     readonly hold: (typeof HoldUser)["Service"];
     readonly rename: (
       userId: UserId,
@@ -151,11 +155,13 @@ export class Users extends Context.Service<
           .orderBy(users.createdAt, users.id)
           .pipe(Effect.orDie, Effect.withSpan("Users.list")),
 
-        isOwner: (userId) =>
-          db.$count(users, and(users.owner, eq(users.id, userId))).pipe(
-            Effect.map((found) => found > 0),
-            Effect.orDie
-          ),
+        rolesOf: Effect.fnUntraced(function* (userId) {
+          const owners = yield* db
+            .$count(users, and(users.owner, eq(users.id, userId)))
+            .pipe(Effect.orDie);
+
+          return owners > 0 ? "everything" : yield* members.rolesOf(userId);
+        }),
 
         hold: Effect.fn("Users.hold")(function* (userId) {
           const held = yield* db

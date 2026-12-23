@@ -9,9 +9,9 @@ import { Users } from "#auth/users.ts";
 export const AuthenticatedLayer = authenticatedBy(
   Effect.gen(function* () {
     const { authenticate } = yield* Auth;
-    const { hold, isOwner } = yield* Users;
+    const { hold, rolesOf } = yield* Users;
 
-    return { authenticate, hold, isOwner };
+    return { authenticate, hold, rolesOf };
   })
 ).pipe(Layer.provide(Users.layer));
 

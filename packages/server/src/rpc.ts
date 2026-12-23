@@ -6,6 +6,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import { Context, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 
+import type { ProjectRoles } from "#server/access.ts";
 import { Access } from "#server/access.ts";
 import { Actor } from "#server/actor.ts";
 import { Environments } from "#server/environments.ts";
@@ -20,8 +21,10 @@ export interface KnownUsers {
     headers: Headers.Headers
   ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
   readonly hold: (typeof HoldUser)["Service"];
-  /** Louver runs it again for each check, so it must return the current state. */
-  readonly isOwner: (userId: UserId) => Effect.Effect<boolean>;
+  /** Returns `everything` for an owner. Louver runs it again for each check, so it must return the current roles. */
+  readonly rolesOf: (
+    userId: UserId
+  ) => Effect.Effect<"everything" | ProjectRoles>;
 }
 
 /** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
@@ -31,14 +34,7 @@ export const authenticatedBy = <E, R>(
   Layer.effect(
     Authenticated,
     Effect.gen(function* () {
-      const { authenticate, hold, isOwner } = yield* knownUsers;
-      const { rolesOf: memberRoles } = yield* Members;
-
-      const rolesOf = Effect.fnUntraced(function* (userId: UserId) {
-        return (yield* isOwner(userId))
-          ? "everything"
-          : yield* memberRoles(userId);
-      });
+      const { authenticate, hold, rolesOf } = yield* knownUsers;
 
       return (handler, { headers }) =>
         Effect.flatMap(authenticate(headers), (user) =>

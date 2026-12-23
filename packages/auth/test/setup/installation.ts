@@ -6,7 +6,6 @@ import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
-import { Members } from "@louver/server/members";
 import { ManagementHandlers } from "@louver/server/rpc";
 import type { Schema } from "effect";
 import { Context, Effect, Layer, Redacted, Ref } from "effect";
@@ -26,7 +25,6 @@ const Services = Layer.mergeAll(
     clientIpHeader,
     secret: Redacted.make("a secret of 32 characters or more"),
   }),
-  Members.layer,
   Users.layer
 );
 
