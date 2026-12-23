@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+
+import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import { count, eq } from "drizzle-orm";
+import * as Cause from "effect/Cause";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import {
+  bumpVersion,
+  config,
+  createFlag,
+  newId,
+  production,
+  readVersion,
+} from "~test/flag.ts";
+
+import { Database } from "~/database.ts";
+import type { UniqueViolation } from "~/unique-violation.ts";
+
+const epoch = DateTime.toDateUtc(DateTime.makeUnsafe(0));
+
+const isTaken = <A, R>(write: Effect.Effect<A, UniqueViolation, R>) =>
+  write.pipe(
+    Effect.as(false),
+    Effect.catchTag("UniqueViolation", () => Effect.succeed(true))
+  );
+
+export const constraintScenarios = {
+  "a taken key is a unique violation and leaves the transaction usable":
+    Effect.gen(function* () {
+      const { expectUnique, insert, tables, transaction } = yield* Database;
+      const flag = yield* createFlag;
+      const id = EnvironmentIdSchema.make(yield* newId);
+
+      const isKeyTaken = yield* transaction(
+        Effect.gen(function* () {
+          const taken = yield* isTaken(
+            expectUnique(
+              insert(tables.environments).values({
+                createdAt: epoch,
+                ...production,
+                projectId: flag.project,
+                version: 1,
+                id,
+              })
+            )
+          );
+
+          yield* bumpVersion(flag, 2);
+
+          return taken;
+        })
+      );
+
+      assert.ok(isKeyTaken);
+      assert.equal(yield* readVersion(flag), 2);
+    }),
+
+  "a taken primary key is a unique violation": Effect.gen(function* () {
+    const { expectUnique, insert, tables } = yield* Database;
+    const { environment, flag } = yield* createFlag;
+
+    const isRevisionTaken = yield* isTaken(
+      expectUnique(
+        insert(tables.flagRevisions).values({
+          createdAt: epoch,
+          environmentId: environment,
+          flagId: flag,
+          revision: 1,
+          config,
+        })
+      )
+    );
+
+    assert.ok(isRevisionTaken);
+  }),
+
+  "a missing parent is a defect, not a unique violation": Effect.gen(
+    function* () {
+      const { expectUnique, insert, tables } = yield* Database;
+      const id = EnvironmentIdSchema.make(yield* newId);
+
+      const exit = yield* expectUnique(
+        insert(tables.environments).values({
+          createdAt: epoch,
+          ...production,
+          projectId: ProjectIdSchema.make(id),
+          version: 1,
+          id,
+        })
+      ).pipe(Effect.exit);
+
+      assert.ok(Exit.isFailure(exit));
+      assert.ok(Cause.hasDies(exit.cause));
+    }
+  ),
+
+  "a deleted project takes its flags along and leaves its audit events":
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { auditEvents, flagConfigs, projects } = db.tables;
+      const { flag, project } = yield* createFlag;
+
+      yield* db.insert(auditEvents).values({
+        createdAt: epoch,
+        event: { type: "project.deleted" },
+        id: yield* newId,
+        projectId: project,
+      });
+      yield* db.delete(projects).where(eq(projects.id, project));
+
+      const [configs] = yield* db
+        .select({ left: count() })
+        .from(flagConfigs)
+        .where(eq(flagConfigs.flagId, flag));
+
+      assert.equal(configs?.left, 0);
+      assert.equal(
+        yield* db.$count(auditEvents, eq(auditEvents.projectId, project)),
+        1
+      );
+    }),
+};

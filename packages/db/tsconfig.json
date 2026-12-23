@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "paths": { "~/*": ["./src/*"] }
+    "paths": { "~/*": ["./src/*"], "~test/*": ["./test/setup/*"] }
   },
   "include": ["scripts", "src", "test"],
   "references": [{ "path": "../contracts" }, { "path": "../core" }]
