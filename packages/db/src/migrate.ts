@@ -32,13 +32,11 @@ const findPending = Effect.fnUntraced(function* (
   return Object.entries(migrations).filter(([name]) => !names.has(name));
 });
 
-const applyPending = Effect.fnUntraced(function* (
+const applyAll = (
   sql: SqlClient,
-  migrations: Migrations
-) {
-  const pending = yield* findPending(sql, migrations);
-
-  yield* Effect.forEach(
+  pending: Effect.Success<ReturnType<typeof findPending>>
+) =>
+  Effect.forEach(
     pending,
     ([name, migration]) =>
       Effect.mapError(
@@ -52,7 +50,11 @@ const applyPending = Effect.fnUntraced(function* (
       ),
     { concurrency: 1, discard: true }
   );
-});
+
+const applyPending = (sql: SqlClient, migrations: Migrations) =>
+  Effect.flatMap(findPending(sql, migrations), (pending) =>
+    applyAll(sql, pending)
+  );
 
 const requireForeignKeys = Effect.fnUntraced(function* (
   sql: SqlClient,
@@ -97,17 +99,23 @@ const rejectOrphans = Effect.fnUntraced(function* (sql: SqlClient) {
       });
 });
 
+const rebuildsTable = (migration: string) =>
+  migration.includes("PRAGMA foreign_keys=OFF");
+
 const migrateConnection = Effect.fnUntraced(function* (
   sql: SqlClient,
   migrations: Migrations
 ) {
-  const endingImplicitTransaction = sql.withTransaction;
-
-  const pending = yield* endingImplicitTransaction(
-    findPending(sql, migrations)
+  const hasRebuild = yield* findPending(sql, migrations).pipe(
+    Effect.flatMap((pending) =>
+      pending.some(([, migration]) => rebuildsTable(migration))
+        ? Effect.succeed(true)
+        : Effect.as(applyAll(sql, pending), false)
+    ),
+    sql.withTransaction
   );
 
-  if (pending.length === 0) {
+  if (!hasRebuild) {
     return yield* enableForeignKeys(sql);
   }
 

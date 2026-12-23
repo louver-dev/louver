@@ -264,6 +264,8 @@ it.effect("shows the new checkout", () =>
 
 `layerFromFile` and `layerFromUrl` open their own connection. If your app already has an Effect SQL client, provide it to `layer` instead. The names of all tables start with `louver_`.
 
+On SQLite, Louver turns on `PRAGMA foreign_keys` for its connection. If your app deletes rows that others still point to, give Louver its own connection with `layerFromFile`.
+
 If several processes serve flags, use Postgres. Processes that share a SQLite file can be 30 seconds apart.
 
 ## Restore a backup

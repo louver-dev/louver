@@ -94,7 +94,8 @@ const cases = {
 
     const error = yield* migrateSqlite(sql, {
       ...first,
-      "2_lossy": "DELETE FROM louver_parents",
+      "2_lossy":
+        "PRAGMA foreign_keys=OFF; --> statement-breakpoint\nDELETE FROM louver_parents",
     }).pipe(Effect.flip);
 
     assert.equal(
