@@ -48,6 +48,23 @@
       { "from": "server", "allow": ["core", "contracts", "db"] },
     ],
   },
+  // Drizzle has one table builder per database, so both schemas repeat the same columns.
+  "duplicates": { "ignore": ["packages/db/src/schema/{postgres,sqlite}/**"] },
+  "ignoreExports": [
+    {
+      "file": "packages/db/src/schema/postgres/**",
+      "exports": [
+        "auditEvents",
+        "environments",
+        "flagConfigs",
+        "flagRevisions",
+        "flags",
+        "projectId",
+        "projects",
+        "sdkKeys",
+      ],
+    },
+  ],
   "security": { "categories": { "exclude": ["prototype-pollution"] } },
   "rules": {
     "private-type-leaks": "error",
