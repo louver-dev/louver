@@ -8,8 +8,8 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { makeCreateBooleanFlag } from "~/boolean-flag.ts";
-import { makeEnvironmentByKey } from "~/environment-by-key.ts";
+import { makeCreateBooleanFlag } from "~/flag/boolean-flag.ts";
+import { makeEnvironmentByKey } from "~/project/environment-by-key.ts";
 
 /** The id of the user who makes a change. It appears in the audit log and in the history of a flag. */
 export { Actor } from "@louver/server/actor";

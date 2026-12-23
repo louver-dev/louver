@@ -1,0 +1,30 @@
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import type * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import { Flags } from "louver";
+
+export const unknownKey = Redacted.make(`louver_server_${"a".repeat(43)}`);
+
+export const connect = Effect.fnUntraced(function* (sdkKey: Redacted.Redacted) {
+  const url = yield* HttpServer.addressFormattedWith(Effect.succeed);
+
+  return yield* Flags.pipe(
+    Effect.provideContext(
+      yield* Layer.build(Flags.layerRemote({ sdkKey, url }))
+    )
+  );
+});
+
+export const answering = (
+  answer:
+    | Effect.Effect<HttpServerResponse.HttpServerResponse>
+    | HttpServerResponse.HttpServerResponse
+) =>
+  HttpRouter.serve(HttpRouter.add("GET", "/louver/sdk/rulesets", answer), {
+    disableListenLog: true,
+    disableLogger: true,
+  }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));

@@ -8,9 +8,9 @@ import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { followRulesets } from "~/connection.ts";
-import type { WaitOptions } from "~/reader.ts";
-import { makeReader } from "~/reader.ts";
+import { followRulesets } from "~/flag/connection.ts";
+import type { WaitOptions } from "~/flag/reader.ts";
+import { makeReader } from "~/flag/reader.ts";
 
 const isJson = Schema.is(Schema.Json);
 
@@ -26,7 +26,7 @@ export class Flags extends Context.Service<
     /** The values of all flags with `clientSide: true`. Render the page with them and pass them to the client as `initial`. */
     readonly forClient: Effect.Effect<ServedFlags>;
   }
->()("louver/flags") {
+>()("louver/flag/flags") {
   /**
    * Loads the rules from another app that runs Louver and evaluates the flags in this process. Changes arrive automatically.
    *
