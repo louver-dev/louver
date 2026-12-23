@@ -10,15 +10,15 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import type { ProjectRoles } from "~/access.ts";
-import { requireVisible } from "~/access.ts";
-import { Audit, events } from "~/audit.ts";
+import { Audit, events } from "~/audit/audit.ts";
+import type { ProjectRoles } from "~/project/access.ts";
+import { requireVisible } from "~/project/access.ts";
 import { makeProjectWrites } from "~/project/writes.ts";
 
 /** Makes sure that a user exists and stays until the transaction ends. By default, Louver accepts every id, because apps can have their own users. */
 export const HoldUser = Context.Reference<
   (userId: UserId) => Effect.Effect<void, UserNotFound>
->("@louver/server/members/HoldUser", {
+>("@louver/server/project/members/HoldUser", {
   defaultValue: () => () => Effect.void,
 });
 
@@ -43,7 +43,7 @@ export class Members extends Context.Service<
     readonly removeUser: (userId: UserId) => Effect.Effect<void>;
     readonly rolesOf: (userId: UserId) => Effect.Effect<ProjectRoles>;
   }
->()("@louver/server/members") {
+>()("@louver/server/project/members") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

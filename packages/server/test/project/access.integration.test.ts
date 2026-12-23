@@ -10,8 +10,7 @@ import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import * as Effect from "effect/Effect";
-
-import { onEachDatabase } from "./setup/databases.ts";
+import { onEachDatabase } from "~test/databases.ts";
 import {
   Services,
   checkout,
@@ -21,7 +20,7 @@ import {
   newId,
   outcomeOf,
   serving,
-} from "./setup/shop.ts";
+} from "~test/shop.ts";
 
 const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
 const { name } = named("new");

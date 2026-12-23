@@ -10,7 +10,7 @@ export type ProjectRoles = ReadonlyMap<ProjectId, ProjectRole>;
 /** The role of the caller in each project. By default, the caller can do everything. Louver runs `roles` again for each check, so it must return the current roles. */
 export const Access = Context.Reference<{
   readonly roles: Effect.Effect<"everything" | ProjectRoles>;
-}>("@louver/server/access", {
+}>("@louver/server/project/access", {
   defaultValue: () => ({ roles: Effect.succeed("everything") }),
 });
 

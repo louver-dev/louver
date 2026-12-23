@@ -8,13 +8,13 @@ import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 
-import type { ProjectRoles } from "~/access.ts";
-import { Access } from "~/access.ts";
-import { Actor } from "~/actor.ts";
-import { Environments } from "~/environments.ts";
-import { Flags } from "~/flags.ts";
-import { HoldUser, Members } from "~/members.ts";
-import { Projects } from "~/projects.ts";
+import { Actor } from "~/audit/actor.ts";
+import { Flags } from "~/flag/flags.ts";
+import type { ProjectRoles } from "~/project/access.ts";
+import { Access } from "~/project/access.ts";
+import { Environments } from "~/project/environments.ts";
+import { HoldUser, Members } from "~/project/members.ts";
+import { Projects } from "~/project/projects.ts";
 import { SdkKeys } from "~/sdk/keys.ts";
 
 /** Finds the users that sign in to Louver. */

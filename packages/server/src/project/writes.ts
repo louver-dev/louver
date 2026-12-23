@@ -7,7 +7,7 @@ import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 
-import { requireRole } from "~/access.ts";
+import { requireRole } from "~/project/access.ts";
 
 export const makeProjectWrites = Effect.gen(function* () {
   const { announce } = yield* ChangeSignal;

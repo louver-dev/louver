@@ -4,7 +4,7 @@ import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 
-import { requireVisible } from "~/access.ts";
+import { requireVisible } from "~/project/access.ts";
 
 /** Makes a function that lists what belongs to a project. It fails with `ProjectNotFound` if the project does not exist, or if the caller has no role in it. */
 export const makeListOfProject = Effect.gen(function* () {

@@ -6,13 +6,13 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Actor } from "~/actor.ts";
+import { Actor } from "~/audit/actor.ts";
 
 export const events = AuditEventSchema.cases;
 
 export const Audit = Context.Reference<{
   readonly record: (event: typeof AuditEventSchema.Type) => Effect.Effect<void>;
-}>("@louver/server/audit", {
+}>("@louver/server/audit/audit", {
   defaultValue: () => ({ record: () => Effect.void }),
 });
 

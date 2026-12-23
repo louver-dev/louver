@@ -16,7 +16,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Audit, events } from "~/audit.ts";
+import { Audit, events } from "~/audit/audit.ts";
 import { makeListOfProject } from "~/project/reads.ts";
 import { makeProjectWrites } from "~/project/writes.ts";
 
@@ -50,7 +50,7 @@ export class Environments extends Context.Service<
       environment: typeof EnvironmentRefSchema.Type
     ) => Effect.Effect<void, EnvironmentMissing>;
   }
->()("@louver/server/environments") {
+>()("@louver/server/project/environments") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

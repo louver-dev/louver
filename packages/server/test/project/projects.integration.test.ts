@@ -3,15 +3,14 @@ import { ProjectIdSchema } from "@louver/contracts/id";
 import { NameSchema } from "@louver/contracts/text";
 import { Projects } from "@louver/server/projects";
 import * as Effect from "effect/Effect";
-
-import { onEachDatabase } from "./setup/databases.ts";
+import { onEachDatabase } from "~test/databases.ts";
 import {
   Services,
   createProject,
   named,
   newId,
   outcomeOf,
-} from "./setup/shop.ts";
+} from "~test/shop.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("creates, renames and deletes a project", () =>

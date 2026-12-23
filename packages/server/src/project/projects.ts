@@ -11,8 +11,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { currentRoles, requireOwner } from "~/access.ts";
-import { Audit, events } from "~/audit.ts";
+import { Audit, events } from "~/audit/audit.ts";
+import { currentRoles, requireOwner } from "~/project/access.ts";
 import { makeProjectWrites } from "~/project/writes.ts";
 
 export class Projects extends Context.Service<
@@ -31,7 +31,7 @@ export class Projects extends Context.Service<
       projectId: ProjectId
     ) => Effect.Effect<void, Forbidden | ProjectNotFound>;
   }
->()("@louver/server/projects") {
+>()("@louver/server/project/projects") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

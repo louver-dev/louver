@@ -32,10 +32,10 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { requireVisible } from "~/access.ts";
-import { Audit, events } from "~/audit.ts";
-import { makeFlagConfigs } from "~/flag-configs.ts";
-import { issuesOf } from "~/issues.ts";
+import { Audit, events } from "~/audit/audit.ts";
+import { makeFlagConfigs } from "~/flag/configs.ts";
+import { issuesOf } from "~/flag/issues.ts";
+import { requireVisible } from "~/project/access.ts";
 import { makeListOfProject } from "~/project/reads.ts";
 import { makeProjectWrites } from "~/project/writes.ts";
 
@@ -116,7 +116,7 @@ export class Flags extends Context.Service<
       ConfigNotFound
     >;
   }
->()("@louver/server/flags") {
+>()("@louver/server/flag/flags") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

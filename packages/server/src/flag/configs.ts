@@ -14,11 +14,11 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { Actor } from "~/actor.ts";
-import { Audit, events } from "~/audit.ts";
-import { issuesOf } from "~/issues.ts";
+import { Actor } from "~/audit/actor.ts";
+import { Audit, events } from "~/audit/audit.ts";
+import { issuesOf } from "~/flag/issues.ts";
 import { makeProjectWrites } from "~/project/writes.ts";
-import { unconfigured } from "~/unconfigured.ts";
+import { unconfigured } from "~/ruleset/unconfigured.ts";
 
 const historyPageSize = 20;
 

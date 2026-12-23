@@ -9,8 +9,8 @@ import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import type * as Stream from "effect/Stream";
 
-import { unconfigured } from "~/unconfigured.ts";
-import { watchEnvironments } from "~/watch-environments.ts";
+import { unconfigured } from "~/ruleset/unconfigured.ts";
+import { watchEnvironments } from "~/ruleset/watch-environments.ts";
 
 export class Rulesets extends Context.Service<
   Rulesets,
@@ -23,7 +23,7 @@ export class Rulesets extends Context.Service<
       environmentId: EnvironmentId
     ) => Stream.Stream<Ruleset, EnvironmentNotFound>;
   }
->()("@louver/server/rulesets") {
+>()("@louver/server/ruleset/rulesets") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

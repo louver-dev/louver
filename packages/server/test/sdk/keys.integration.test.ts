@@ -12,9 +12,8 @@ import { eq } from "drizzle-orm";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-
-import { onEachDatabase } from "./setup/databases.ts";
-import { Services, createShop, named, newId, outcomeOf } from "./setup/shop.ts";
+import { onEachDatabase } from "~test/databases.ts";
+import { Services, createShop, named, newId, outcomeOf } from "~test/shop.ts";
 
 const { name } = named("backend");
 
