@@ -4,14 +4,17 @@ import type { FlagDefinition } from "@louver/core/definition";
 import type { StoreOptions } from "#client/store.ts";
 import { createStore } from "#client/store.ts";
 
+/** The settings of `createClient`. */
 export interface ClientOptions extends StoreOptions {
   /** The user to evaluate flags for, for example `{ user: { key: "u1", plan: "pro" } }`. */
   readonly context?: EvaluationContext | undefined;
 }
 
+/** Reads the flags of one user and gets changes. Create it with `createClient`. */
 export interface Client {
   /** Resolves when the first flags arrive, or after 5 seconds. Until flags arrive, each flag has its default value. */
   readonly ready: Promise<void>;
+  /** Returns the current value of a flag, or its default value if Louver has none. */
   readonly get: <Value>(flag: FlagDefinition<Value>) => Value;
   /** Calls the listener with the new value each time the flag changes. Returns a function that ends the subscription. */
   readonly subscribe: <Value>(

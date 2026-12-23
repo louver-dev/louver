@@ -8,6 +8,7 @@ import { followFlags } from "#client/connection.ts";
 
 const longestWait = 5000;
 
+/** The settings of a connection to Louver. */
 export interface StoreOptions extends ConnectionOptions {
   /** The result of `flags.forClient` on the server. With it, the first render has the correct values. */
   readonly initial?: ServedFlags | undefined;
@@ -15,6 +16,7 @@ export interface StoreOptions extends ConnectionOptions {
   readonly onError?: ((error: Error) => void) | undefined;
 }
 
+/** Reads one flag and gets its changes. */
 export interface FlagObserver<Value> {
   /** Returns the same reference until the value changes. */
   readonly get: () => Value;
@@ -24,6 +26,7 @@ export interface FlagObserver<Value> {
   readonly subscribe: (listener: (value: Value) => void) => () => void;
 }
 
+/** Holds the flags of one context at a time. Create it with `createStore`. */
 export interface Store {
   /** Loads the flags of a context and gets changes. The promise resolves when the first flags arrive, or after 5 seconds. If no flags arrive for a new context, the flags change to their default values. */
   readonly connect: (context: EvaluationContext) => Promise<void>;

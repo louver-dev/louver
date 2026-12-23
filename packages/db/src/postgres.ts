@@ -119,5 +119,6 @@ const changeSignalLayer = Layer.effect(
 /** Uses one connection of the pool to listen for changes. If the pool has only one connection, changes can take up to 30 seconds. */
 export const layer = Layer.merge(databaseLayer, changeSignalLayer);
 
+/** Connects to the Postgres database at the URL and creates the tables of Louver. */
 export const layerFromUrl = (url: Redacted.Redacted) =>
   layer.pipe(Layer.provide(PgClient.layer({ keepAlive: "30 seconds", url })));
