@@ -1,0 +1,113 @@
+import { NameSchema } from "@louver/contracts/text";
+import { EmailSchema } from "@louver/contracts/user";
+import { AppRpcs } from "@louver/rpc/app";
+import type { Schema } from "effect";
+import { Effect, Layer, Queue, Redacted, Ref } from "effect";
+import type { Cookies } from "effect/http";
+import { HttpClient, HttpClientRequest } from "effect/http";
+import { RpcClient, RpcSerialization } from "effect/rpc";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+
+import { bundle } from "./bundle.ts";
+
+const appUrl = "http://flags.test";
+
+export const settings = {
+  APP_ENV: "production",
+  APP_URL: appUrl,
+  AUTH_SECRET: "a".repeat(32),
+  CLIENT_IP_HEADER: "x-real-ip",
+};
+
+export const owner = {
+  email: EmailSchema.make("owner@example.com"),
+  name: NameSchema.make("First Owner"),
+};
+
+const password = Redacted.make("correct horse battery");
+
+/** Starts the built Worker in workerd. An app with the same `resourcePersistencePath` finds the data of the app before it. */
+export const startApp = Effect.fnUntraced(function* (
+  bindings: Readonly<Record<string, string>> = settings,
+  storage: { readonly resourcePersistencePath?: string } = {}
+) {
+  const code = yield* bundle;
+  const logs = yield* Queue.unbounded<string>();
+
+  const miniflare = yield* Effect.acquireRelease(
+    Effect.sync(
+      () =>
+        new Miniflare(
+          convertV4MiniflareOptions({
+            bindings,
+            compatibilityDate: "2026-12-01",
+            compatibilityFlags: ["nodejs_compat"],
+            durableObjects: {
+              LOUVER: { className: "Louver", useSQLite: true },
+            },
+            handleStructuredLogs: ({ message }) => {
+              Queue.offerUnsafe(logs, message);
+            },
+            modules: [{ contents: code, path: "worker.js", type: "ESModule" }],
+            ...storage,
+          })
+        )
+    ),
+    (running) => Effect.promise(() => running.dispose())
+  );
+
+  const { href } = yield* Effect.promise(() => miniflare.ready);
+
+  return { href, logs };
+});
+
+/** Calls the app like a browser that keeps its cookies. */
+export const openBrowser = Effect.fnUntraced(function* (
+  href: string,
+  origin: string = appUrl
+) {
+  const cookies = yield* Ref.make<readonly Cookies.Cookie[]>([]);
+
+  const browser = (yield* HttpClient.HttpClient).pipe(
+    HttpClient.mapRequest(
+      HttpClientRequest.setHeaders({ origin, "x-real-ip": "192.0.2.1" })
+    ),
+    HttpClient.withCookiesRef(cookies)
+  );
+
+  const client = HttpClient.mapRequestInput(
+    browser,
+    HttpClientRequest.prependUrl(href)
+  );
+
+  const rpc = yield* RpcClient.make(AppRpcs, { flatten: true }).pipe(
+    Effect.provide(
+      RpcClient.layerProtocolHttp({ url: `${href}louver/rpc` }).pipe(
+        Layer.provide([
+          RpcSerialization.layerNdjson,
+          Layer.succeed(HttpClient.HttpClient, browser),
+        ])
+      )
+    )
+  );
+
+  const post = (path: string, body: Schema.Json) =>
+    HttpClientRequest.post(path).pipe(
+      HttpClientRequest.bodyJsonUnsafe(body),
+      client.execute
+    );
+
+  return { client, post, rpc };
+});
+
+/** The first user of a new installation, signed in. */
+export const setUpOwner = Effect.fnUntraced(function* (href: string) {
+  const browser = yield* openBrowser(href);
+  yield* browser.rpc("setup.run", { ...owner, password });
+  yield* browser.post("/louver/auth/sign-in/email", {
+    email: owner.email,
+    password: Redacted.value(password),
+  });
+
+  return browser;
+});

@@ -5,6 +5,7 @@
   },
   "include": ["lint", "test", "vite.config.ts"],
   "references": [
+    { "path": "apps/worker" },
     { "path": "packages/auth" },
     { "path": "packages/client" },
     { "path": "packages/contracts" },

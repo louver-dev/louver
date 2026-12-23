@@ -1,0 +1,45 @@
+/**
+ * Generated from .env.schema by Varlock for Effect 4. Do not edit by hand.
+ */
+import * as Config from "effect/Config"
+import * as Effect from "effect/Effect"
+import * as Redacted from "effect/Redacted"
+import * as Schema from "effect/Schema"
+import * as SchemaIssue from "effect/SchemaIssue"
+
+function redactErrors<A>(config: Config.Config<A>, key: string): Config.Config<A> {
+  return Config.orElse(config, () => {
+    const error = new Schema.SchemaError(
+      new SchemaIssue.Pointer([key], new SchemaIssue.InvalidValue({ message: "<redacted>" })),
+    )
+    // Config.fail is typed as Config<unknown> in this Effect release, but never succeeds.
+    return Config.fail(error) as Config.Config<never>
+  })
+}
+
+
+export const config = Config.all({
+  /**
+   * `development` prints logs in color. `production` prints one line of JSON for each request.
+   */
+  "APP_ENV": Config.Literals(["development", "production"], "APP_ENV"),
+  /**
+   * The address of Louver in the browser, for example `https://flags.example.com`.
+   * Louver rejects requests from pages with a different address.
+   */
+  "APP_URL": Config.String("APP_URL"),
+  /**
+   * Signs the session cookies. Create one with `openssl rand -base64 32`.
+   * A new secret signs out all users.
+   */
+  "AUTH_SECRET": redactErrors(Config.map(Config.String("AUTH_SECRET"), Redacted.make), "AUTH_SECRET"),
+  /**
+   * The request header that contains the IP address of the client, for example `x-real-ip`.
+   * Your proxy must set it on every request. Without it, all clients share one
+   * limit of three sign-ins in ten seconds.
+   */
+  "CLIENT_IP_HEADER": Config.option(Config.String("CLIENT_IP_HEADER")),
+})
+
+/** Loads environment values when executed, converting config failures to defects. */
+export const generated = config.pipe(Effect.orDie)

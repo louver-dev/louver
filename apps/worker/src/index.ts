@@ -1,0 +1,35 @@
+import { HttpRouter } from "effect/http";
+
+import type {
+  Bindings,
+  DurableObjects,
+  DurableObjectState,
+} from "#worker/cloudflare.ts";
+import { installation } from "#worker/installation.ts";
+
+const startApp = ({ storage }: DurableObjectState, bindings: Bindings) =>
+  HttpRouter.toWebHandler(installation(storage, bindings), {
+    disableLogger: true,
+  });
+
+/** The Durable Object that holds the data of an installation and answers all requests. */
+export class Louver {
+  #app: ReturnType<typeof startApp> | undefined;
+
+  constructor(state: DurableObjectState, bindings: Bindings) {
+    void state.blockConcurrencyWhile(() => {
+      this.#app = startApp(state, bindings);
+
+      return this.#app.ready();
+    });
+  }
+
+  fetch(request: Request) {
+    return this.#app?.handler(request);
+  }
+}
+
+export default {
+  fetch: (request: Request, { LOUVER }: { readonly LOUVER: DurableObjects }) =>
+    LOUVER.getByName("louver").fetch(request),
+};

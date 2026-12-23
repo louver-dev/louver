@@ -1,0 +1,30 @@
+{
+  "name": "@louver/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#worker/*": "./src/*"
+  },
+  "scripts": {
+    "typegen": "varlock codegen"
+  },
+  "dependencies": {
+    "@effect/sql-sqlite-do": "catalog:",
+    "@louver/auth": "workspace:*",
+    "@louver/db": "workspace:*",
+    "@louver/rpc": "workspace:*",
+    "@louver/server": "workspace:*",
+    "effect": "catalog:",
+    "evlog": "2.41.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@louver/contracts": "workspace:*",
+    "@varlock/effect-plugin": "0.1.0",
+    "miniflare": "catalog:",
+    "varlock": "1.26.0",
+    "vite-plus": "catalog:"
+  }
+}

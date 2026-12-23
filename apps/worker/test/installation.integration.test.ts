@@ -1,0 +1,235 @@
+import { NodeHttpClient, NodeServices } from "@effect/platform-node";
+import { assert, it } from "@effect/vitest";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { Database } from "@louver/db/database";
+import { layerFromFile } from "@louver/db/node";
+import { Effect, FileSystem, Layer, Queue, Schema, Stream } from "effect";
+import { HttpStatus } from "effect/http";
+import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+
+import {
+  openBrowser,
+  owner,
+  setUpOwner,
+  settings,
+  startApp,
+} from "./setup/app.ts";
+
+const LogEntry = Schema.fromJsonString(
+  Schema.Struct({
+    path: Schema.String,
+    rpcs: Schema.optionalKey(
+      Schema.Array(
+        Schema.Struct({ name: Schema.String, outcome: Schema.String })
+      )
+    ),
+    status: Schema.Finite,
+  })
+);
+
+const named = (key: string) => ({
+  key: EntityKeySchema.make(key),
+  name: NameSchema.make(`The ${key}`),
+});
+
+const config = {
+  fallthrough: { type: "variant" as const, variant: "on" },
+  offVariant: "off",
+  on: true,
+  rules: [],
+  targets: [],
+};
+
+const auditEvents = Effect.fnUntraced(function* (folder: string) {
+  const files = yield* FileSystem.FileSystem;
+  const objects = `${folder}/do/-Louver`;
+  const names = yield* files.readDirectory(objects);
+
+  const filename = names.find(
+    (name) => name.endsWith(".sqlite") && name !== "metadata.sqlite"
+  );
+
+  const read = Effect.flatMap(Database, ({ select, tables }) =>
+    select({ event: tables.auditEvents.event }).from(tables.auditEvents)
+  );
+
+  const events = yield* Effect.provide(
+    read,
+    layerFromFile(`${objects}/${filename}`)
+  );
+
+  return events.map(({ event }) => event["_tag"]);
+});
+
+it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
+  (test) => {
+    test.effect("logs the calls of a request without their content", () =>
+      Effect.gen(function* () {
+        const { href, logs } = yield* startApp();
+        const { client, rpc } = yield* setUpOwner(href);
+        yield* client.get("/health");
+        yield* rpc("projects.create", named("shop"));
+        const lines = yield* Queue.takeN(logs, 3);
+
+        const entries = yield* Schema.decodeEffect(Schema.Array(LogEntry))(
+          lines
+        );
+
+        assert.deepStrictEqual(entries, [
+          {
+            path: "/louver/rpc/",
+            rpcs: [{ name: "setup.run", outcome: "success" }],
+            status: HttpStatus.fromLiteral("Ok"),
+          },
+          {
+            path: "/louver/auth/sign-in/email",
+            status: HttpStatus.fromLiteral("Ok"),
+          },
+          {
+            path: "/louver/rpc/",
+            rpcs: [{ name: "projects.create", outcome: "success" }],
+            status: HttpStatus.fromLiteral("Ok"),
+          },
+        ]);
+
+        for (const content of [owner.email, owner.name, "shop"]) {
+          assert.notInclude(lines.join("\n"), content);
+        }
+      })
+    );
+
+    test.effect("sends a changed flag to an app that is connected", () =>
+      Effect.gen(function* () {
+        const { href } = yield* startApp();
+        const { rpc } = yield* setUpOwner(href);
+        const { id: projectId } = yield* rpc("projects.create", named("shop"));
+
+        const { id: environmentId } = yield* rpc("environments.create", {
+          ...named("production"),
+          projectId,
+        });
+
+        const { id: flagId } = yield* rpc("flags.create", {
+          ...named("checkout"),
+          clientSide: false,
+          defaultVariants: { off: "off", on: "on" },
+          description: DescriptionSchema.make(""),
+          projectId,
+          variants: [
+            { id: "on", value: true },
+            { id: "off", value: false },
+          ],
+        });
+
+        const { secret } = yield* rpc("sdkKeys.create", {
+          environmentId,
+          projectId,
+          kind: "server",
+          name: NameSchema.make("The shop"),
+        });
+
+        const app = yield* HttpApiClient.make(SdkApi, { baseUrl: href }).pipe(
+          Effect.provide(
+            HttpApiMiddleware.layerClientSecurity(
+              SdkKeyAuth,
+              "bearer",
+              Effect.succeed(secret)
+            )
+          )
+        );
+
+        const rulesets = yield* Stream.toQueue(yield* app.rulesets(), {
+          capacity: "unbounded",
+        });
+
+        const before = yield* Queue.take(rulesets);
+
+        yield* rpc("flags.saveConfig", {
+          config,
+          environmentId,
+          flagId,
+          projectId,
+          expectedRevision: 0,
+        });
+
+        const after = yield* Queue.take(rulesets);
+
+        assert.isFalse(before.flags["checkout"]?.on);
+        assert.isTrue(after.flags["checkout"]?.on);
+      })
+    );
+
+    test.effect("keeps its data after a restart", () =>
+      Effect.gen(function* () {
+        const files = yield* FileSystem.FileSystem;
+
+        const storage = {
+          resourcePersistencePath: yield* files.makeTempDirectoryScoped(),
+        };
+
+        yield* startApp(settings, storage).pipe(
+          Effect.flatMap(({ href }) => setUpOwner(href)),
+          Effect.scoped
+        );
+
+        const { href } = yield* startApp(settings, storage);
+        const { rpc } = yield* openBrowser(href);
+
+        assert.isTrue(yield* rpc("setup.isDone", undefined));
+        assert.deepStrictEqual(
+          yield* auditEvents(storage.resourcePersistencePath),
+          ["user.created"]
+        );
+      })
+    );
+
+    test.effect("adds a warning to the log entry of its request", () =>
+      Effect.gen(function* () {
+        const { APP_ENV, APP_URL, AUTH_SECRET } = settings;
+
+        const { href, logs } = yield* startApp({
+          APP_ENV,
+          APP_URL,
+          AUTH_SECRET,
+        });
+
+        const { post } = yield* openBrowser(href);
+        yield* post("/louver/auth/sign-in/email", {});
+
+        const entry = yield* Schema.decodeEffect(
+          Schema.fromJsonString(
+            Schema.Struct({
+              level: Schema.String,
+              requestLogs: Schema.Tuple([
+                Schema.Struct({ message: Schema.String }),
+              ]),
+            })
+          )
+        )(yield* Queue.take(logs));
+
+        assert.strictEqual(entry.level, "warn");
+        assert.include(entry.requestLogs[0].message, "no client address");
+      })
+    );
+
+    test.effect("names a missing setting, and serves no request", () =>
+      Effect.gen(function* () {
+        const { href, logs } = yield* startApp({
+          APP_ENV: settings.APP_ENV,
+          APP_URL: settings.APP_URL,
+        });
+
+        const { client } = yield* openBrowser(href);
+        const { status } = yield* client.get("/health");
+
+        assert.strictEqual(
+          status,
+          HttpStatus.fromLiteral("InternalServerError")
+        );
+        assert.include(yield* Queue.take(logs), "AUTH_SECRET");
+      })
+    );
+  }
+);

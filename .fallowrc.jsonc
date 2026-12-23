@@ -12,6 +12,7 @@
       "entryPoints": [
         "lint/config.ts",
         "**/*.tla.ts",
+        "apps/worker/src/index.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
       ],
       "entryPointRole": "support",
@@ -25,17 +26,17 @@
         { "pattern": "lint/config.ts", "exports": ["ignored", "lint"] },
         { "pattern": "**/*.tla.ts", "exports": ["*"] },
         {
+          "pattern": "apps/worker/src/index.ts",
+          "exports": ["Louver", "default"],
+        },
+        // Varlock writes both exports.
+        {
+          "pattern": "apps/worker/src/env.gen.ts",
+          "exports": ["config", "generated"],
+        },
+        {
           "pattern": "packages/*/test/setup/durable-object.ts",
           "exports": ["Louver"],
-        },
-        // Entry points for `apps/worker`.
-        {
-          "pattern": "packages/auth/src/{auth,rpc}.ts",
-          "exports": ["AuthRoutes", "AuthenticatedLayer", "UserHandlers"],
-        },
-        {
-          "pattern": "packages/server/src/rpc.ts",
-          "exports": ["ManagementHandlers"],
         },
         // The public API. Apps import it from npm.
         {
@@ -70,6 +71,7 @@
       { "name": "louver-tests", "patterns": ["packages/louver/test/**"] },
       { "name": "client", "patterns": ["packages/client/**"] },
       { "name": "react", "patterns": ["packages/react/**"] },
+      { "name": "worker", "patterns": ["apps/worker/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
@@ -85,6 +87,10 @@
       },
       { "from": "client", "allow": ["core"] },
       { "from": "react", "allow": ["core", "client"] },
+      {
+        "from": "worker",
+        "allow": ["contracts", "db", "rpc", "server", "auth"],
+      },
     ],
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.

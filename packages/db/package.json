@@ -23,7 +23,7 @@
   "dependencies": {
     "@effect/sql-pg": "4.2.1",
     "@effect/sql-sqlite-bun": "4.2.1",
-    "@effect/sql-sqlite-do": "4.2.1",
+    "@effect/sql-sqlite-do": "catalog:",
     "@effect/sql-sqlite-node": "4.2.1",
     "@louver/contracts": "workspace:*",
     "@louver/core": "workspace:*",
@@ -35,7 +35,7 @@
     "@effect/vitest": "catalog:",
     "@testcontainers/postgresql": "12.2.3",
     "drizzle-kit": "1.0.0-rc.6",
-    "miniflare": "5.20261217.1",
+    "miniflare": "catalog:",
     "vite-plus": "catalog:"
   }
 }
