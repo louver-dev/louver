@@ -17,8 +17,12 @@ status_use(E) :-
   ts:operand(B, _, S), ts:expr(S, _, member, "status", _, _).
 status_use(E) :-
   ts:argument(C, _, E), ts:expr(C, _, call, Name, _, _),
-  matchesRegex(Name, "^(strictEqual|deepStrictEqual|equal|deepEqual)$"),
+  matchesRegex(Name, "^(not)?([sS]trict|[dD]eep|[dD]eepStrict)?[eE]qual$"),
   ts:argument(C, _, S), ts:expr(S, _, member, "status", _, _).
+status_use(E) :-
+  ts:argument(C, 0, E), ts:operand(C, 0, M), ts:operand(M, 0, X),
+  ts:expr(X, _, call, "expect", _, _),
+  ts:argument(X, 0, S), ts:expr(S, _, member, "status", _, _).
 found(Code, File, Line) :-
   ts:expr(E, _, number, Code, File, Line), matchesRegex(Code, "^[1-5][0-9][0-9]$"),
   status_use(E),

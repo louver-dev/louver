@@ -185,7 +185,7 @@ const fixtures = {
       "packages/server/src/status/annotation-name.ts":
         'export const annotations = { httpApiStatus: HttpStatus.fromLiteral("NotFound") };\n',
       "packages/server/test/status/asserted-number.ts":
-        "assert.strictEqual(response.status, 404);\nassert.strictEqual(404, response.status);\n",
+        "assert.strictEqual(response.status, 404);\nassert.strictEqual(404, response.status);\nassert.notStrictEqual(response.status, 404);\nexpect(response.status).toBe(404);\n",
       "packages/server/test/status/asserted-name.ts":
         'assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));\nassert.strictEqual(rows.length, 404);\n',
     },
@@ -196,6 +196,8 @@ const fixtures = {
       "packages/server/src/status/set-number.ts:2",
       "packages/server/test/status/asserted-number.ts:1",
       "packages/server/test/status/asserted-number.ts:2",
+      "packages/server/test/status/asserted-number.ts:3",
+      "packages/server/test/status/asserted-number.ts:4",
     ],
   },
   "process-listener-released": {
@@ -228,7 +230,7 @@ const fixtures = {
   "query-runs-on-both-databases": {
     files: {
       "packages/server/src/queries/run-by-method.ts":
-        "const first = db.select().from(flags).get();\nconst all = db.select().from(flags).all();\nconst raw = db.select().from(flags).values();\nconst done = db.delete(flags).run();\n",
+        "const first = db.select().from(flags).get();\nconst all = db.select().from(flags).all();\nconst raw = db.select().from(flags).values();\nconst done = db.delete(flags).run();\nconst bound = db.select().from(flags).values({ key });\n",
       "packages/server/src/queries/limited-write.ts":
         "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\n",
       "packages/server/src/queries/kept-query.ts":
@@ -244,6 +246,7 @@ const fixtures = {
       "packages/server/src/queries/run-by-method.ts:2",
       "packages/server/src/queries/run-by-method.ts:3",
       "packages/server/src/queries/run-by-method.ts:4",
+      "packages/server/src/queries/run-by-method.ts:5",
     ],
   },
   "rpc-groups-in-rpc": {
@@ -315,13 +318,22 @@ const fixtures = {
         "const write = Effect.fnUntraced(function* () {\n  yield* Effect.forEach(rows, save, { concurrency: 4 });\n});\nconst saved = writeProject(id, () => write());\n",
       "packages/server/src/transactions/one-by-one.ts":
         "const saved = db.transaction(\n  Effect.all([a, b], { concurrency: 1 })\n);\n",
+      "packages/server/src/transactions/in-pipe.ts":
+        "const write = () => Effect.all([a, b], { concurrency: 3 });\nconst saved = lock.pipe(\n  Effect.andThen(write()),\n  sql.withTransaction,\n  Effect.andThen(Effect.all([c, d], { concurrency: 2 }))\n);\nconst other = Effect.all([a, b], { concurrency: 2 }).pipe(sql.withTransaction);\n",
+      "packages/server/src/transactions/as-last-step.ts":
+        "const create = Effect.fn(function* () {\n  yield* Effect.all([a, b], { concurrency: 2 });\n}, (write) => db.transaction(write));\nconst added = db.expectUnique(Effect.all([a, b], { concurrency: 2 }));\nconst both = db.transaction(Effect.zip(a, b, { concurrent: true }));\n",
       "packages/server/src/transactions/before.ts":
-        "const read = Effect.all([a, b], { concurrency: 2 });\nconst saved = read.pipe(Effect.flatMap((rows) => db.transaction(save(rows))));\n",
+        "const read = Effect.all([a, b], { concurrency: 2 });\nconst saved = read.pipe(Effect.flatMap((rows) => db.transaction(save(rows))));\nconst done = Effect.gen(function* () {\n  const rows = yield* read;\n  const more = yield* Effect.all([a, b], { concurrency: 2 });\n  yield* db.transaction(save(rows, more));\n});\n",
     },
     findings: [
+      "packages/server/src/transactions/as-last-step.ts:2",
+      "packages/server/src/transactions/as-last-step.ts:4",
+      "packages/server/src/transactions/as-last-step.ts:5",
       "packages/server/src/transactions/by-name.ts:2",
       "packages/server/src/transactions/direct.ts:2",
       "packages/server/src/transactions/in-function.ts:3",
+      "packages/server/src/transactions/in-pipe.ts:1",
+      "packages/server/src/transactions/in-pipe.ts:7",
     ],
   },
 } satisfies Record<string, RuleFixture>;

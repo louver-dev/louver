@@ -14,6 +14,8 @@ only_sqlite(C) :-
   query(C, _), ts:expr(C, _, call, Method, _, _), matchesRegex(Method, "^(get|all|run)$").
 only_sqlite(C) :- query(C, _), ts:expr(C, _, call, "values", _, _), !has_argument(C).
 only_sqlite(C) :-
+  query(C, Name), Name != "insert", ts:expr(C, _, call, "values", _, _).
+only_sqlite(C) :-
   query(C, Name), matchesRegex(Name, "^(update|delete)$"),
   ts:expr(C, _, call, Method, _, _), matchesRegex(Method, "^(limit|orderBy)$").
 found(Method, File, Line) :-

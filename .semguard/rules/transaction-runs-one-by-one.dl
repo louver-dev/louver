@@ -1,24 +1,41 @@
-% Inside a transaction, effects run one after the other: no `concurrency` other than `1`.
+% Inside a transaction, effects run one after the other: no `concurrency` other than `1`, no `concurrent: true`.
 %
 % A transaction has one connection. Effects that run at the same time share it, so their
 % queries wait for each other at best, and nested transactions mix up their savepoints. Read
-% what can run at the same time before the transaction starts. This looks at the arguments of
-% `transaction(...)`, `writeProject(...)` and `withTransaction(...)`, and follows the
-% functions of the same file that they use.
+% what can run at the same time before the transaction starts, and `yield*` it there. This
+% looks at what `transaction`, `expectUnique`, `writeProject` and `withTransaction` get as an
+% argument, in a `pipe`, or from `(write) => transaction(write)` as a last step. It follows
+% the functions of the same file.
 % semguard-ignore: reason
+transacts("transaction").
+transacts("expectUnique").
+transacts("writeProject").
+transacts("withTransaction").
 inside(X, P) :- ts:argument(P, _, X).
 inside(X, P) :- ts:operand(P, _, X).
 inside(X, P) :- ts:property(P, _, X).
 inside(X, W) :- ts:expr(X, W, _, _, _, _).
+done(E) :- ts:expr(E, _, yield, _, _, _).
+% A call hands what comes before `Step` to a transaction.
+step(C, Step) :-
+  ts:expr(C, _, call, "pipe", _, _), ts:argument(C, Step, W),
+  ts:expr(W, _, _, Name, _, _), transacts(Name).
+step(C, Step) :-
+  ts:argument(C, Step, F), ts:param(F, _, Write), ts:names(N, Write),
+  ts:argument(T, _, N), ts:expr(T, _, call, Name, _, _), transacts(Name).
 in_transaction(E) :-
-  ts:expr(C, _, call, Name, _, _),
-  matchesRegex(Name, "^(transaction|writeProject|withTransaction)$"),
-  ts:argument(C, _, E).
+  ts:expr(C, _, call, Name, _, _), transacts(Name), ts:argument(C, _, E).
+in_transaction(E) :- step(C, Step), ts:argument(C, Before, E), Before < Step.
+in_transaction(E) :- step(C, _), ts:operand(C, 0, M), ts:operand(M, 0, E).
 in_transaction(E) :- in_transaction(P), inside(E, P).
-in_transaction(E) :- in_transaction(N), ts:names(N, B), ts:binding_init(B, E).
+in_transaction(E) :-
+  in_transaction(N), ts:names(N, B), ts:binding_init(B, E), !done(E).
+at_once(O, E) :- ts:property(O, "concurrency", E), !one(E).
+at_once(O, E) :- ts:property(O, "concurrent", E), !never(E).
 one(E) :- ts:expr(E, _, number, "1", _, _).
+never(E) :- ts:expr(E, _, _, "false", _, _).
 found(File, Line) :-
-  ts:property(O, "concurrency", E), in_transaction(O), !one(E),
+  at_once(O, E), in_transaction(O),
   ts:expr(E, _, _, _, File, Line),
   zone_code(Zone), matchesRegex(File, Zone),
   zone_without_effect(Plain), notMatchesRegex(File, Plain).
