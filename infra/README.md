@@ -50,7 +50,7 @@ The domain must belong to your account. If you leave out `DOMAIN`, Louver gets a
 
 The first user is an owner. **Create it right after the start, because until then anyone who can reach the server can become the owner.**
 
-The dashboard does not exist yet, so send a request. `APP_URL` is the address of your server. The password has at least 8 characters.
+The dashboard does not exist yet, so send a request. `APP_URL` is the address of your server. The password has at least 15 characters.
 
 ```sh
 read -rs PASSWORD
