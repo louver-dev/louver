@@ -1,9 +1,11 @@
 import { assert } from "@effect/vitest";
+import { UserIdSchema } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, databaseAudit } from "@louver/server/audit";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
+import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { eq } from "drizzle-orm";
@@ -23,6 +25,7 @@ import {
 } from "./setup/shop.ts";
 
 const { name } = named("new");
+const userId = UserIdSchema.make("bob");
 
 onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("every change leaves one event with its ids and its actor", () =>
@@ -30,6 +33,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const { select, tables } = yield* Database;
       const environments = yield* Environments;
       const flags = yield* Flags;
+      const members = yield* Members;
       const projects = yield* Projects;
       const sdkKeys = yield* SdkKeys;
 
@@ -37,6 +41,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const { environmentId, flagId } = inProduction;
       const staging = { environmentId: inStaging.environmentId, projectId };
       const flag = { flagId, projectId };
+      const member = { projectId, userId };
 
       const { key } = yield* sdkKeys.create({
         ...staging,
@@ -56,6 +61,9 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         [
           projects.rename({ name, projectId }),
           environments.rename({ ...staging, name }),
+          environments.setAdminsOnly({ ...staging, adminsOnly: true }),
+          members.set({ ...member, role: "editor" }),
+          members.remove(member),
           sdkKeys.delete(sdkKey),
           environments.delete(staging),
           save,
@@ -94,6 +102,14 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
           ["sdkKey.created", null, staging.environmentId, sdkKey],
           ["project.renamed", "ann", null, project],
           ["environment.renamed", "ann", staging.environmentId, staging],
+          [
+            "environment.adminsOnlySet",
+            "ann",
+            staging.environmentId,
+            { ...staging, adminsOnly: true },
+          ],
+          ["member.set", "ann", null, { ...member, role: "editor" }],
+          ["member.removed", "ann", null, member],
           ["sdkKey.deleted", "ann", staging.environmentId, sdkKey],
           ["environment.deleted", "ann", staging.environmentId, staging],
           ["flagConfig.saved", "ann", environmentId, revision],
@@ -115,6 +131,7 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const environments = yield* Environments;
       const flags = yield* Flags;
+      const members = yield* Members;
       const projects = yield* Projects;
       const { inProduction, projectId } = yield* createShop;
       const { environmentId, flagId } = inProduction;
@@ -135,11 +152,14 @@ onEachDatabase(Services, (it) => {
           environments: environments.list(projectId),
           flags: flags.list(projectId),
           history: flags.history(inProduction),
+          members: members.list(projectId),
           projects: projects.list,
           sdkKeys: sdkKeys.list(environment),
         },
         { concurrency: 1 }
       );
+
+      yield* members.set({ role: "editor", projectId, userId });
 
       const before = yield* everything;
 
@@ -147,6 +167,7 @@ onEachDatabase(Services, (it) => {
         const broken = {
           environments: yield* Environments,
           flags: yield* Flags,
+          members: yield* Members,
           projects: yield* Projects,
           sdkKeys: yield* SdkKeys,
         };
@@ -161,6 +182,14 @@ onEachDatabase(Services, (it) => {
             ),
             isDefect(broken.environments.rename({ ...environment, name })),
             isDefect(broken.environments.delete(environment)),
+            isDefect(
+              broken.environments.setAdminsOnly({
+                ...environment,
+                adminsOnly: true,
+              })
+            ),
+            isDefect(broken.members.set({ role: "admin", projectId, userId })),
+            isDefect(broken.members.remove({ projectId, userId })),
             isDefect(
               broken.flags.create({ ...checkout, ...named("new"), projectId })
             ),
@@ -192,7 +221,7 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(
         undone,
-        EffectArray.makeBy(12, () => true)
+        EffectArray.makeBy(15, () => true)
       );
       assert.deepStrictEqual(yield* everything, before);
     })

@@ -30,7 +30,7 @@
         },
         // The apps of other people import these, so only our tests do here.
         {
-          "pattern": "packages/{client,louver,react}/src/{index,store,embedded,management,postgres}.ts",
+          "pattern": "packages/{client,louver,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
           "exports": ["*"],
         },
         { "pattern": "packages/louver/src/sqlite/*.ts", "exports": ["*"] },
@@ -85,6 +85,7 @@
         "flagConfigs",
         "flagRevisions",
         "flags",
+        "members",
         "projectId",
         "projects",
         "sdkKeys",

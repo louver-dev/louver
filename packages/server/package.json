@@ -7,10 +7,12 @@
     "#server/*": "./src/*"
   },
   "exports": {
+    "./access": "./src/access.ts",
     "./actor": "./src/actor.ts",
     "./audit": "./src/audit.ts",
     "./environments": "./src/environments.ts",
     "./flags": "./src/flags.ts",
+    "./members": "./src/members.ts",
     "./projects": "./src/projects.ts",
     "./rulesets": "./src/rulesets.ts",
     "./sdk-api": "./src/sdk-api.ts",

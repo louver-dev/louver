@@ -1,3 +1,4 @@
+import type { ProjectRole } from "@louver/contracts/access";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import type { ProjectSchema } from "@louver/contracts/project";
 import { ProjectNotFound } from "@louver/contracts/project";
@@ -5,6 +6,8 @@ import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
+
+import { requireRole } from "#server/access.ts";
 
 export const makeProjectWrites = Effect.gen(function* () {
   const { announce } = yield* ChangeSignal;
@@ -22,11 +25,15 @@ export const makeProjectWrites = Effect.gen(function* () {
 
   const writeProject = <A, E, R>(
     projectId: ProjectId,
+    needs: ProjectRole,
     write: (project: typeof ProjectSchema.Type) => Effect.Effect<A, E, R>
   ) =>
-    transaction(Effect.flatMap(lockProject(projectId), write)).pipe(
-      Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-    );
+    transaction(
+      lockProject(projectId).pipe(
+        Effect.tap(() => requireRole(projectId, needs)),
+        Effect.flatMap(write)
+      )
+    ).pipe(Effect.catchTag("EffectDrizzleQueryError", Effect.die));
 
   const raiseVersions = (projectId: ProjectId, environmentId?: EnvironmentId) =>
     update(environments)
@@ -39,8 +46,19 @@ export const makeProjectWrites = Effect.gen(function* () {
             : eq(environments.id, environmentId)
         )
       )
-      .returning({ id: environments.id })
-      .pipe(Effect.flatMap((changed) => announce(changed.map(({ id }) => id))));
+      .returning({ adminsOnly: environments.adminsOnly, id: environments.id })
+      .pipe(Effect.tap((changed) => announce(changed.map(({ id }) => id))));
 
-  return { raiseVersions, writeProject };
+  const changeServed = Effect.fnUntraced(function* (
+    projectId: ProjectId,
+    environmentId?: EnvironmentId
+  ) {
+    const changed = yield* raiseVersions(projectId, environmentId);
+
+    return yield* changed.some(({ adminsOnly }) => adminsOnly)
+      ? requireRole(projectId, "admin")
+      : Effect.void;
+  });
+
+  return { changeServed, raiseVersions, writeProject };
 });

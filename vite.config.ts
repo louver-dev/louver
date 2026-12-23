@@ -13,7 +13,7 @@ export default defineConfig({
     },
     dts: { generator: "tsrs" },
     entry: [
-      "src/{embedded,index,management,postgres,store}.ts",
+      "src/{embedded,id,index,management,postgres,store,text}.ts",
       "src/sqlite/*.ts",
     ],
     fixedExtension: false,

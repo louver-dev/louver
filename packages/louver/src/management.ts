@@ -7,20 +7,16 @@ import { Context, Effect, Layer } from "effect";
 import { makeCreateBooleanFlag } from "#louver/boolean-flag.ts";
 import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";
 
-export { EntityKeySchema as Key } from "@louver/contracts/key";
-
-export {
-  DescriptionSchema as Description,
-  NameSchema as Name,
-} from "@louver/contracts/text";
-
 /** Who makes a change, for the audit log and the history of a flag. */
 export { Actor } from "@louver/server/actor";
+
+/** What the caller may do, for apps with roles. Give the role of the caller in each project, and `Management` checks it. Without it, the caller may do everything. */
+export { Access } from "@louver/server/access";
 
 /** Provide it to `Management.layer` to record every change in the database. */
 export { databaseAudit as auditLayer } from "@louver/server/audit";
 
-/** Changes projects, environments, flags and SDK keys. It checks no permissions, so the app decides who may call it. */
+/** Changes projects, environments, flags and SDK keys. Without `Access` it allows everything, so the app decides who may call it. */
 export class Management extends Context.Service<
   Management,
   {

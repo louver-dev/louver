@@ -1,3 +1,4 @@
+import type { Forbidden } from "@louver/contracts/access";
 import type { EnvironmentRefSchema } from "@louver/contracts/environment";
 import { EnvironmentNotFound } from "@louver/contracts/environment";
 import { SdkKeyIdSchema } from "@louver/contracts/id";
@@ -26,6 +27,7 @@ import * as Digest from "effect/crypto/Digest";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 import * as Base64Url from "effect/encoding/Base64Url";
 
+import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 import { watchEnvironments } from "#server/watch-environments.ts";
@@ -39,7 +41,7 @@ export class SdkKeys extends Context.Service<
       environment: typeof EnvironmentRefSchema.Type
     ) => Effect.Effect<
       readonly (typeof SdkKeySchema.Type)[],
-      EnvironmentNotFound
+      EnvironmentMissing
     >;
     /** The only time that the secret is readable. The database keeps its hash. */
     readonly create: (
@@ -47,11 +49,11 @@ export class SdkKeys extends Context.Service<
         Pick<typeof SdkKeySchema.Type, "kind" | "name">
     ) => Effect.Effect<
       { readonly key: typeof SdkKeySchema.Type; readonly secret: SdkSecret },
-      EnvironmentMissing
+      EnvironmentMissing | Forbidden
     >;
     readonly delete: (
       key: typeof SdkKeyRefSchema.Type
-    ) => Effect.Effect<void, EnvironmentMissing | SdkKeyNotFound>;
+    ) => Effect.Effect<void, EnvironmentMissing | Forbidden | SdkKeyNotFound>;
     readonly authenticate: (
       secret: SdkSecret
     ) => Effect.Effect<typeof AuthenticatedKeySchema.Type, SdkKeyRejected>;
@@ -144,7 +146,11 @@ export class SdkKeys extends Context.Service<
 
       return SdkKeys.of({
         list: Effect.fn("SdkKeys.list")(
-          find,
+          (environment) =>
+            Effect.andThen(
+              requireVisible(environment.projectId),
+              find(environment)
+            ),
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
         ),
 
@@ -161,7 +167,7 @@ export class SdkKeys extends Context.Service<
 
           const secretHash = yield* hash(secret);
 
-          return yield* writeProject(environment.projectId, () =>
+          return yield* writeProject(environment.projectId, "admin", () =>
             Effect.gen(function* () {
               yield* find(environment);
 
@@ -188,7 +194,7 @@ export class SdkKeys extends Context.Service<
         }),
 
         delete: Effect.fn("SdkKeys.delete")((ref) =>
-          writeProject(ref.projectId, () =>
+          writeProject(ref.projectId, "admin", () =>
             find(ref).pipe(
               Effect.andThen(deleteKey(ref)),
               Effect.andThen(signal.announce([ref.environmentId])),

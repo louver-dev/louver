@@ -1,3 +1,4 @@
+import type { Forbidden } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
@@ -7,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 
+import { Access, requireOwner } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 
@@ -16,15 +18,15 @@ export class Projects extends Context.Service<
     readonly list: Effect.Effect<readonly (typeof ProjectSchema.Type)[]>;
     readonly create: (
       input: Pick<typeof ProjectSchema.Type, "key" | "name">
-    ) => Effect.Effect<typeof ProjectSchema.Type, KeyTaken>;
+    ) => Effect.Effect<typeof ProjectSchema.Type, Forbidden | KeyTaken>;
     readonly rename: (
       input: Pick<typeof ProjectSchema.Type, "name"> & {
         readonly projectId: ProjectId;
       }
-    ) => Effect.Effect<typeof ProjectSchema.Type, ProjectNotFound>;
+    ) => Effect.Effect<typeof ProjectSchema.Type, Forbidden | ProjectNotFound>;
     readonly delete: (
       projectId: ProjectId
-    ) => Effect.Effect<void, ProjectNotFound>;
+    ) => Effect.Effect<void, Forbidden | ProjectNotFound>;
   }
 >()("@louver/server/projects") {
   static readonly layer = Layer.effect(
@@ -37,14 +39,23 @@ export class Projects extends Context.Service<
       const { projects } = db.tables;
 
       return Projects.of({
-        list: db
-          .select()
-          .from(projects)
-          .orderBy(projects.id)
-          .pipe(Effect.orDie, Effect.withSpan("Projects.list")),
+        list: Effect.gen(function* () {
+          const access = yield* Access;
+          const all = yield* db.select().from(projects).orderBy(projects.id);
+
+          if (access === "everything") {
+            return all;
+          }
+
+          const roles = yield* access.roles;
+
+          return all.filter(({ id }) => roles.has(id));
+        }).pipe(Effect.orDie, Effect.withSpan("Projects.list")),
 
         create: Effect.fn("Projects.create")(
           function* ({ key, name }) {
+            yield* requireOwner;
+
             const project = {
               createdAt: yield* DateTime.nowAsDate,
               id: ProjectIdSchema.make(yield* uuidV7()),
@@ -66,7 +77,7 @@ export class Projects extends Context.Service<
         ),
 
         rename: Effect.fn("Projects.rename")(({ name, projectId }) =>
-          writeProject(projectId, (project) =>
+          writeProject(projectId, "admin", (project) =>
             Effect.gen(function* () {
               yield* db
                 .update(projects)
@@ -82,7 +93,7 @@ export class Projects extends Context.Service<
         ),
 
         delete: Effect.fn("Projects.delete")((projectId) =>
-          writeProject(projectId, () =>
+          writeProject(projectId, "admin", () =>
             Effect.gen(function* () {
               yield* raiseVersions(projectId);
               yield* db.delete(projects).where(eq(projects.id, projectId));

@@ -19,6 +19,7 @@ import {
 } from "#db/schema/postgres/flags.ts";
 import {
   environments,
+  members,
   projects,
   sdkKeys,
 } from "#db/schema/postgres/projects.ts";
@@ -30,6 +31,7 @@ const postgresTables = {
   flagConfigs,
   flagRevisions,
   flags,
+  members,
   projects,
   sdkKeys,
 };

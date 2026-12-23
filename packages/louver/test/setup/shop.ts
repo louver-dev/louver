@@ -1,6 +1,7 @@
 import { Effect, Schema, Stream } from "effect";
 import { Flag } from "louver";
-import { Description, Key, Management, Name } from "louver/management";
+import { Management } from "louver/management";
+import { Description, Key, Name } from "louver/text";
 
 export const shop = { environment: "production", project: "shop" };
 

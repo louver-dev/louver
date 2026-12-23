@@ -41,7 +41,7 @@ const requireValid = (flag: Flag) =>
 export const makeFlagConfigs = Effect.gen(function* () {
   const { insert, select, tables } = yield* Database;
   const audit = yield* Audit;
-  const { raiseVersions, writeProject } = yield* makeProjectWrites;
+  const { changeServed, writeProject } = yield* makeProjectWrites;
   const { environments, flagConfigs, flagRevisions, flags, projects } = tables;
 
   const isCurrentRevision = and(
@@ -163,7 +163,7 @@ export const makeFlagConfigs = Effect.gen(function* () {
         set: { revision },
         target: [flagConfigs.flagId, flagConfigs.environmentId],
       });
-    yield* raiseVersions(projectId, environmentId);
+    yield* changeServed(projectId, environmentId);
     yield* audit.record(events["flagConfig.saved"].make({ ...ref, revision }));
 
     return { config, revision };
@@ -201,6 +201,6 @@ export const makeFlagConfigs = Effect.gen(function* () {
     read,
     requireUnused,
     save: (input: Parameters<typeof write>[0]) =>
-      writeProject(input.projectId, () => write(input)),
+      writeProject(input.projectId, "editor", () => write(input)),
   };
 });

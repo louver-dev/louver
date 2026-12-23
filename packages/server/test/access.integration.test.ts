@@ -1,0 +1,263 @@
+import { assert } from "@effect/vitest";
+import { ProjectRoleSchema } from "@louver/contracts/access";
+import type { ProjectId } from "@louver/contracts/id";
+import { UserIdSchema } from "@louver/contracts/user";
+import { Database } from "@louver/db/database";
+import { Access } from "@louver/server/access";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Members } from "@louver/server/members";
+import { Projects } from "@louver/server/projects";
+import { SdkKeys } from "@louver/server/sdk-keys";
+import { Effect } from "effect";
+
+import { onEachDatabase } from "./setup/databases.ts";
+import {
+  Services,
+  checkout,
+  createShop,
+  editFlag,
+  named,
+  newId,
+  outcomeOf,
+  serving,
+} from "./setup/shop.ts";
+
+const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
+const { name } = named("new");
+
+const callers = ["stranger", ...ProjectRoleSchema.literals, "owner"] as const;
+
+const actAs = Effect.fnUntraced(function* (
+  caller: (typeof callers)[number],
+  projectId: ProjectId
+) {
+  const members = yield* Members;
+  const userId = yield* newUser;
+
+  if (caller === "owner") {
+    return "everything" as const;
+  }
+
+  if (caller !== "stranger") {
+    yield* members.set({ role: caller, projectId, userId });
+  }
+
+  return members.accessOf(userId);
+});
+
+const undoing = <A, E extends { readonly _tag: string }, R>(
+  write: Effect.Effect<A, E, R>
+) =>
+  Effect.flatMap(Database, ({ transaction }) =>
+    outcomeOf(write).pipe(
+      Effect.flatMap((outcome) => Effect.fail(outcome)),
+      transaction,
+      Effect.flip
+    )
+  );
+
+const outcomesOf = (
+  operations: Readonly<
+    Record<string, Effect.Effect<unknown, { readonly _tag: string }, Flags>>
+  >,
+  access: (typeof Access)["Service"]
+) =>
+  Effect.all(
+    Object.fromEntries(
+      Object.entries(operations).map(([title, operation]) => [
+        title,
+        undoing(operation).pipe(Effect.provideService(Access, access)),
+      ])
+    ),
+    { concurrency: 1 }
+  );
+
+const makeOperations = Effect.gen(function* () {
+  const environments = yield* Environments;
+  const flags = yield* Flags;
+  const members = yield* Members;
+  const projects = yield* Projects;
+  const sdkKeys = yield* SdkKeys;
+  const shop = yield* createShop;
+  const { flag, inProduction, inStaging, projectId } = shop;
+  const member = { projectId, userId: yield* newUser };
+  const ref = { flagId: flag.id, projectId };
+  const production = { environmentId: inProduction.environmentId, projectId };
+
+  const { key } = yield* sdkKeys.create({
+    ...production,
+    kind: "server",
+    name,
+  });
+
+  yield* members.set({ ...member, role: "viewer" });
+
+  const save = (where: typeof inProduction) =>
+    flags.saveConfig({
+      ...where,
+      config: serving("beta"),
+      expectedRevision: 0,
+    });
+
+  const operations = {
+    "environments.list": environments.list(projectId),
+    "flags.get": flags.get(ref),
+    "flags.getConfig": flags.getConfig(inProduction),
+    "flags.history": flags.history(inProduction),
+    "flags.list": flags.list(projectId),
+    "members.list": members.list(projectId),
+    "sdkKeys.list": sdkKeys.list(production),
+    "environments.create": environments.create({ ...named("new"), projectId }),
+    "environments.delete": environments.delete(production),
+    "environments.rename": environments.rename({ ...production, name }),
+    "environments.setAdminsOnly": environments.setAdminsOnly({
+      ...production,
+      adminsOnly: false,
+    }),
+    "flags.create": flags.create({ ...checkout, ...named("new"), projectId }),
+    "flags.delete": flags.delete(ref),
+    "flags.saveConfig in production": save(inProduction),
+    "flags.saveConfig in staging": save(inStaging),
+    "flags.update of its name": editFlag(ref, { name }),
+    "flags.update of what it serves": editFlag(ref, { clientSide: true }),
+    "members.remove": members.remove(member),
+    "members.set": members.set({ ...member, role: "admin" }),
+    "projects.create": projects.create(named(yield* newId)),
+    "projects.delete": projects.delete(projectId),
+    "projects.rename": projects.rename({ name, projectId }),
+    "sdkKeys.create": sdkKeys.create({ ...production, kind: "client", name }),
+    "sdkKeys.delete": sdkKeys.delete({ ...production, sdkKeyId: key.id }),
+  };
+
+  const outcomesFor = (caller: (typeof callers)[number]) =>
+    Effect.flatMap(actAs(caller, projectId), (access) =>
+      outcomesOf(operations, access)
+    );
+
+  return {
+    all: Effect.forEach(callers, outcomesFor, { concurrency: 1 }).pipe(
+      Effect.map((outcomes) =>
+        Object.fromEntries(
+          Object.keys(operations).map((title) => [
+            title,
+            outcomes.map((outcome) => outcome[title]),
+          ])
+        )
+      )
+    ),
+    production,
+  };
+});
+
+const allowedFrom = (caller: (typeof callers)[number]) =>
+  callers.map((_, rank) => {
+    if (rank >= callers.indexOf(caller)) {
+      return "Success";
+    }
+
+    return rank === 0 ? "ProjectNotFound" : "Forbidden";
+  });
+
+const onlyOwner = callers.map((caller) =>
+  caller === "owner" ? "Success" : "Forbidden"
+);
+
+const expected = {
+  "environments.create": allowedFrom("admin"),
+  "environments.delete": allowedFrom("admin"),
+  "environments.list": allowedFrom("viewer"),
+  "environments.rename": allowedFrom("admin"),
+  "environments.setAdminsOnly": allowedFrom("admin"),
+  "flags.create": allowedFrom("editor"),
+  "flags.delete": allowedFrom("editor"),
+  "flags.get": allowedFrom("viewer"),
+  "flags.getConfig": allowedFrom("viewer"),
+  "flags.history": allowedFrom("viewer"),
+  "flags.list": allowedFrom("viewer"),
+  "flags.saveConfig in production": allowedFrom("editor"),
+  "flags.saveConfig in staging": allowedFrom("editor"),
+  "flags.update of its name": allowedFrom("editor"),
+  "flags.update of what it serves": allowedFrom("editor"),
+  "members.list": allowedFrom("viewer"),
+  "members.remove": allowedFrom("admin"),
+  "members.set": allowedFrom("admin"),
+  "projects.create": onlyOwner,
+  "projects.delete": allowedFrom("admin"),
+  "projects.rename": allowedFrom("admin"),
+  "sdkKeys.create": allowedFrom("admin"),
+  "sdkKeys.delete": allowedFrom("admin"),
+  "sdkKeys.list": allowedFrom("viewer"),
+};
+
+onEachDatabase(Services, (it) => {
+  it.effect("each role may do what it is for, and strangers see nothing", () =>
+    Effect.gen(function* () {
+      const { all } = yield* makeOperations;
+
+      assert.deepStrictEqual(yield* all, expected);
+    })
+  );
+
+  it.effect("only admins change what an environment for admins serves", () =>
+    Effect.gen(function* () {
+      const environments = yield* Environments;
+      const { all, production } = yield* makeOperations;
+
+      yield* environments.setAdminsOnly({ ...production, adminsOnly: true });
+
+      assert.deepStrictEqual(yield* all, {
+        ...expected,
+        "flags.delete": allowedFrom("admin"),
+        "flags.saveConfig in production": allowedFrom("admin"),
+        "flags.update of what it serves": allowedFrom("admin"),
+      });
+    })
+  );
+
+  it.effect("a member finds their own projects in the list", () =>
+    Effect.gen(function* () {
+      const projects = yield* Projects;
+      const { projectId } = yield* createShop;
+      yield* createShop;
+
+      const listAs = Effect.fnUntraced(function* (
+        caller: (typeof callers)[number]
+      ) {
+        const list = yield* projects.list.pipe(
+          Effect.provideService(Access, yield* actAs(caller, projectId))
+        );
+
+        return list.map(({ id }) => id);
+      });
+
+      assert.deepStrictEqual(yield* listAs("stranger"), []);
+      assert.deepStrictEqual(yield* listAs("viewer"), [projectId]);
+    })
+  );
+
+  it.effect("a member can change roles and leave every project at once", () =>
+    Effect.gen(function* () {
+      const members = yield* Members;
+      const { projectId } = yield* createShop;
+      const { projectId: otherId } = yield* createShop;
+      const userId = yield* newUser;
+
+      yield* members.set({ role: "viewer", projectId, userId });
+      yield* members.set({ role: "editor", projectId, userId });
+      yield* members.set({ projectId: otherId, role: "admin", userId });
+
+      const before = yield* members.list(projectId);
+
+      yield* members.removeUser(userId);
+
+      assert.deepStrictEqual(before, [{ role: "editor", projectId, userId }]);
+      assert.deepStrictEqual(yield* members.list(projectId), []);
+      assert.deepStrictEqual(yield* members.list(otherId), []);
+      assert.strictEqual(
+        yield* outcomeOf(members.remove({ projectId, userId })),
+        "MemberNotFound"
+      );
+    })
+  );
+});

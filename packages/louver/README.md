@@ -88,7 +88,7 @@ This example uses SQLite on Node, so it needs `louver`, `effect`, `@effect/platf
 
 ## Create and change flags
 
-`Management` changes projects, environments, flags, and SDK keys. It checks no permissions, so your app decides who may call it.
+`Management` changes projects, environments, flags, and SDK keys. It allows everything, so your app decides who may call it.
 
 This script creates a flag and turns it on for 10 percent of the users. The user `ada` always gets it.
 
@@ -140,6 +140,37 @@ The weights add up to 100,000. If somebody else saved the config in the meantime
 
 Running apps get a change without a restart. On SQLite, a change from another process can take up to 30 seconds. On Postgres, every process hears about it at once.
 
+If your app has its own roles, provide `Access` when you call it. A `viewer` reads, an `editor` also changes flags, and an `admin` may do everything in the project. A call that needs a higher role fails with `Forbidden`.
+
+```ts
+// src/delete-flag.ts
+import { Effect, Schema } from "effect";
+import { FlagId, ProjectId } from "louver/id";
+import { Access, Actor, Management } from "louver/management";
+
+const decodeRef = Schema.decodeUnknownEffect(
+  Schema.Struct({ flagId: FlagId, projectId: ProjectId })
+);
+
+/** Deletes a flag for a user who is an editor of its project. */
+export const deleteFlag = Effect.fnUntraced(function* (
+  body: unknown,
+  userId: string
+) {
+  const { flags } = yield* Management;
+  const ref = yield* decodeRef(body);
+
+  yield* flags.delete(ref).pipe(
+    Effect.provideService(Actor, userId),
+    Effect.provideService(Access, {
+      roles: Effect.succeed(new Map([[ref.projectId, "editor" as const]])),
+    })
+  );
+});
+```
+
+`louver/id` and `louver/text` have the schemas of what `Management` takes.
+
 To record who changed what, provide `auditLayer` from `louver/management` to `Management.layer`, and set `Actor` when you call it.
 
 ## Read flags from another service
@@ -150,7 +181,8 @@ An app with `Embedded.routes` serves the rules to other services. Each service n
 // scripts/create-key.ts
 import { NodeRuntime } from "@effect/platform-node";
 import { Console, Effect, Redacted } from "effect";
-import { Management, Name } from "louver/management";
+import { Management } from "louver/management";
+import { Name } from "louver/text";
 
 import { LouverLive, shop } from "../src/louver.ts";
 

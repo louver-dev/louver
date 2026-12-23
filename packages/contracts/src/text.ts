@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-const isStorable = Schema.makeFilter<string>(
+export const isStorable = Schema.makeFilter<string>(
   (text) =>
     (text.isWellFormed() && !text.includes("\0")) ||
     "NUL characters and broken Unicode are not allowed"

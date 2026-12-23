@@ -1,12 +1,15 @@
+import type { ProjectRole } from "@louver/contracts/access";
 import type {
   EnvironmentId,
   ProjectId,
   SdkKeyIdSchema,
 } from "@louver/contracts/id";
 import type { SdkKeyKind } from "@louver/contracts/sdk-key";
+import type { UserId } from "@louver/contracts/user";
 import {
   index,
   integer,
+  primaryKey,
   snakeCase,
   text,
   unique,
@@ -34,6 +37,7 @@ export const environments = snakeCase.table(
     projectId: projectId(),
     key: key(),
     name: name(),
+    adminsOnly: integer({ mode: "boolean" }).notNull().default(false),
     version: integer().notNull(),
     createdAt: createdAt(),
   },
@@ -55,4 +59,17 @@ export const sdkKeys = snakeCase.table(
     createdAt: createdAt(),
   },
   (table) => [index("louver_sdk_keys_environment_idx").on(table.environmentId)]
+);
+
+export const members = snakeCase.table(
+  "louver_members",
+  {
+    projectId: projectId(),
+    userId: text().$type<UserId>().notNull(),
+    role: text().$type<ProjectRole>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.userId] }),
+    index("louver_members_user_idx").on(table.userId),
+  ]
 );

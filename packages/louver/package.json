@@ -12,11 +12,13 @@
   "exports": {
     ".": "./src/index.ts",
     "./embedded": "./src/embedded.ts",
+    "./id": "./src/id.ts",
     "./management": "./src/management.ts",
     "./postgres": "./src/postgres.ts",
     "./sqlite/bun": "./src/sqlite/bun.ts",
     "./sqlite/durable-object": "./src/sqlite/durable-object.ts",
-    "./sqlite/node": "./src/sqlite/node.ts"
+    "./sqlite/node": "./src/sqlite/node.ts",
+    "./text": "./src/text.ts"
   },
   "publishConfig": {
     "exports": {
@@ -27,6 +29,10 @@
       "./embedded": {
         "types": "./dist/embedded.d.ts",
         "default": "./dist/embedded.js"
+      },
+      "./id": {
+        "types": "./dist/id.d.ts",
+        "default": "./dist/id.js"
       },
       "./management": {
         "types": "./dist/management.d.ts",
@@ -47,6 +53,10 @@
       "./sqlite/node": {
         "types": "./dist/sqlite/node.d.ts",
         "default": "./dist/sqlite/node.js"
+      },
+      "./text": {
+        "types": "./dist/text.d.ts",
+        "default": "./dist/text.js"
       }
     }
   },

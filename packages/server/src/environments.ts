@@ -1,3 +1,4 @@
+import type { Forbidden } from "@louver/contracts/access";
 import type {
   EnvironmentRefSchema,
   EnvironmentSchema,
@@ -12,8 +13,11 @@ import { and, eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 
+import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
+
+type EnvironmentMissing = EnvironmentNotFound | Forbidden | ProjectNotFound;
 
 export class Environments extends Context.Service<
   Environments,
@@ -28,18 +32,20 @@ export class Environments extends Context.Service<
       input: Pick<typeof EnvironmentSchema.Type, "key" | "name" | "projectId">
     ) => Effect.Effect<
       typeof EnvironmentSchema.Type,
-      KeyTaken | ProjectNotFound
+      Forbidden | KeyTaken | ProjectNotFound
     >;
     readonly rename: (
       input: typeof EnvironmentRefSchema.Type &
         Pick<typeof EnvironmentSchema.Type, "name">
-    ) => Effect.Effect<
-      typeof EnvironmentSchema.Type,
-      EnvironmentNotFound | ProjectNotFound
-    >;
+    ) => Effect.Effect<typeof EnvironmentSchema.Type, EnvironmentMissing>;
+    /** Only admins can change what such an environment serves. Editors can still create flags, which are off at first. */
+    readonly setAdminsOnly: (
+      input: typeof EnvironmentRefSchema.Type &
+        Pick<typeof EnvironmentSchema.Type, "adminsOnly">
+    ) => Effect.Effect<typeof EnvironmentSchema.Type, EnvironmentMissing>;
     readonly delete: (
       environment: typeof EnvironmentRefSchema.Type
-    ) => Effect.Effect<void, EnvironmentNotFound | ProjectNotFound>;
+    ) => Effect.Effect<void, EnvironmentMissing>;
   }
 >()("@louver/server/environments") {
   static readonly layer = Layer.effect(
@@ -60,8 +66,37 @@ export class Environments extends Context.Service<
           eq(environments.projectId, projectId)
         );
 
+      const change = (
+        ref: typeof EnvironmentRefSchema.Type,
+        changes: Partial<
+          Pick<typeof EnvironmentSchema.Type, "adminsOnly" | "name">
+        >,
+        event: Parameters<typeof audit.record>[0]
+      ) =>
+        writeProject(ref.projectId, "admin", () =>
+          Effect.gen(function* () {
+            const { environmentId } = ref;
+
+            const [environment] = yield* db
+              .update(environments)
+              .set(changes)
+              .where(isEnvironment(ref))
+              .returning();
+
+            if (environment === undefined) {
+              return yield* new EnvironmentNotFound({ environmentId });
+            }
+
+            yield* audit.record(event);
+
+            return environment;
+          })
+        );
+
       return Environments.of({
         list: Effect.fn("Environments.list")(function* (projectId) {
+          yield* requireVisible(projectId);
+
           const rows = yield* db
             .select({ environment: environments })
             .from(projects)
@@ -76,9 +111,10 @@ export class Environments extends Context.Service<
         }),
 
         create: Effect.fn("Environments.create")(({ key, name, projectId }) =>
-          writeProject(projectId, () =>
+          writeProject(projectId, "admin", () =>
             Effect.gen(function* () {
               const environment = {
+                adminsOnly: false,
                 createdAt: yield* DateTime.nowAsDate,
                 id: EnvironmentIdSchema.make(yield* uuidV7()),
                 version: 1,
@@ -102,35 +138,22 @@ export class Environments extends Context.Service<
           ).pipe(Effect.catchTag("UniqueViolation", () => new KeyTaken()))
         ),
 
-        rename: Effect.fn("Environments.rename")(
-          ({ environmentId, name, projectId }) =>
-            writeProject(projectId, () =>
-              Effect.gen(function* () {
-                const [environment] = yield* db
-                  .update(environments)
-                  .set({ name })
-                  .where(isEnvironment({ environmentId, projectId }))
-                  .returning();
+        rename: Effect.fn("Environments.rename")(({ name, ...ref }) =>
+          change(ref, { name }, events["environment.renamed"].make(ref))
+        ),
 
-                if (environment === undefined) {
-                  return yield* new EnvironmentNotFound({ environmentId });
-                }
-
-                yield* audit.record(
-                  events["environment.renamed"].make({
-                    environmentId,
-                    projectId,
-                  })
-                );
-
-                return environment;
-              })
+        setAdminsOnly: Effect.fn("Environments.setAdminsOnly")(
+          ({ adminsOnly, ...ref }) =>
+            change(
+              ref,
+              { adminsOnly },
+              events["environment.adminsOnlySet"].make({ ...ref, adminsOnly })
             )
         ),
 
         delete: Effect.fn("Environments.delete")(
           ({ environmentId, projectId }) =>
-            writeProject(projectId, () =>
+            writeProject(projectId, "admin", () =>
               Effect.gen(function* () {
                 yield* raiseVersions(projectId, environmentId);
 

@@ -8,6 +8,7 @@ import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/flag";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
+import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
@@ -17,6 +18,7 @@ import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
 export const Services = Layer.mergeAll(
   Environments.layer,
   Flags.layer,
+  Members.layer,
   Projects.layer,
   Rulesets.layer,
   SdkKeys.layer

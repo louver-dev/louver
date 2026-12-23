@@ -14,6 +14,7 @@ import type {
 } from "#db/schema/sqlite/flags.ts";
 import type {
   environments,
+  members,
   projects,
   sdkKeys,
 } from "#db/schema/sqlite/projects.ts";
@@ -30,6 +31,7 @@ export interface Tables {
   readonly flagConfigs: typeof flagConfigs;
   readonly flagRevisions: typeof flagRevisions;
   readonly flags: typeof flags;
+  readonly members: typeof members;
   readonly projects: typeof projects;
   readonly sdkKeys: typeof sdkKeys;
 }

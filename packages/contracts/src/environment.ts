@@ -14,6 +14,7 @@ export const EnvironmentSchema = Schema.Struct({
   projectId: ProjectIdSchema,
   key: EntityKeySchema,
   name: NameSchema,
+  adminsOnly: Schema.Boolean,
   version: Schema.Natural,
   createdAt: Schema.Date,
 });

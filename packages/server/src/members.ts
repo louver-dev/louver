@@ -1,0 +1,122 @@
+import type { Forbidden } from "@louver/contracts/access";
+import type { ProjectId } from "@louver/contracts/id";
+import type { MemberRefSchema, MemberSchema } from "@louver/contracts/member";
+import { MemberNotFound } from "@louver/contracts/member";
+import type { ProjectNotFound } from "@louver/contracts/project";
+import type { UserId } from "@louver/contracts/user";
+import { Database } from "@louver/db/database";
+import { and, eq } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
+
+import type { Access } from "#server/access.ts";
+import { requireVisible } from "#server/access.ts";
+import { Audit, events } from "#server/audit.ts";
+import { makeProjectWrites } from "#server/project-writes.ts";
+
+/** Who has which role in which project. The ids of users come from the app, so this service does not know who exists. */
+export class Members extends Context.Service<
+  Members,
+  {
+    readonly list: (
+      projectId: ProjectId
+    ) => Effect.Effect<readonly (typeof MemberSchema.Type)[], ProjectNotFound>;
+    /** Adds a member, or changes the role. */
+    readonly set: (
+      member: typeof MemberSchema.Type
+    ) => Effect.Effect<typeof MemberSchema.Type, Forbidden | ProjectNotFound>;
+    readonly remove: (
+      member: typeof MemberRefSchema.Type
+    ) => Effect.Effect<void, Forbidden | MemberNotFound | ProjectNotFound>;
+    /** Takes a user out of every project. */
+    readonly removeUser: (userId: UserId) => Effect.Effect<void>;
+    /** What a user may do as a member of projects. */
+    readonly accessOf: (userId: UserId) => (typeof Access)["Service"];
+  }
+>()("@louver/server/members") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const audit = yield* Audit;
+      const { writeProject } = yield* makeProjectWrites;
+      const { members } = db.tables;
+
+      return Members.of({
+        list: Effect.fn("Members.list")(function* (projectId) {
+          yield* requireVisible(projectId);
+
+          return yield* db
+            .select()
+            .from(members)
+            .where(eq(members.projectId, projectId))
+            .orderBy(members.userId)
+            .pipe(Effect.orDie);
+        }),
+
+        set: Effect.fn("Members.set")((member) =>
+          writeProject(member.projectId, "admin", () =>
+            Effect.gen(function* () {
+              const { role } = member;
+
+              yield* db
+                .insert(members)
+                .values(member)
+                .onConflictDoUpdate({
+                  set: { role },
+                  target: [members.projectId, members.userId],
+                });
+              yield* audit.record(events["member.set"].make(member));
+
+              return member;
+            })
+          )
+        ),
+
+        remove: Effect.fn("Members.remove")((member) =>
+          writeProject(member.projectId, "admin", () =>
+            Effect.gen(function* () {
+              const { projectId, userId } = member;
+
+              const removed = yield* db
+                .delete(members)
+                .where(
+                  and(
+                    eq(members.projectId, projectId),
+                    eq(members.userId, userId)
+                  )
+                )
+                .returning();
+
+              if (removed.length === 0) {
+                return yield* new MemberNotFound({ userId });
+              }
+
+              return yield* audit.record(events["member.removed"].make(member));
+            })
+          )
+        ),
+
+        removeUser: Effect.fn("Members.removeUser")((userId) =>
+          db
+            .delete(members)
+            .where(eq(members.userId, userId))
+            .pipe(Effect.orDie, Effect.asVoid)
+        ),
+
+        accessOf: (userId) => ({
+          roles: db
+            .select({ projectId: members.projectId, role: members.role })
+            .from(members)
+            .where(eq(members.userId, userId))
+            .pipe(
+              Effect.map(
+                (rows) =>
+                  new Map(rows.map(({ projectId, role }) => [projectId, role]))
+              ),
+              Effect.orDie
+            ),
+        }),
+      });
+    })
+  );
+}

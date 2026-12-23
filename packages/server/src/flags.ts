@@ -1,3 +1,4 @@
+import type { Forbidden } from "@louver/contracts/access";
 import type { EnvironmentNotFound } from "@louver/contracts/environment";
 import type {
   CurrentConfigSchema,
@@ -32,6 +33,7 @@ import {
 } from "effect";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 
+import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeFlagConfigs } from "#server/flag-configs.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
@@ -53,6 +55,8 @@ type FlagMissing = FlagNotFound | ProjectNotFound;
 
 type ConfigNotFound = EnvironmentNotFound | FlagMissing;
 
+type WriteRefused = Forbidden | RevisionConflict;
+
 export class Flags extends Context.Service<
   Flags,
   {
@@ -64,24 +68,24 @@ export class Flags extends Context.Service<
     >;
     readonly get: (
       flag: typeof FlagRefSchema.Type
-    ) => Effect.Effect<typeof ProjectFlagSchema.Type, FlagNotFound>;
+    ) => Effect.Effect<typeof ProjectFlagSchema.Type, FlagMissing>;
     readonly create: (
       input: typeof FlagDetailsSchema.Type &
         Pick<typeof ProjectFlagSchema.Type, "key" | "projectId">
     ) => Effect.Effect<
       typeof ProjectFlagSchema.Type,
-      KeyTaken | ProjectNotFound
+      Forbidden | KeyTaken | ProjectNotFound
     >;
     readonly update: (
       input: typeof FlagRefSchema.Type &
         typeof FlagDetailsSchema.Type & { readonly expectedRevision: number }
     ) => Effect.Effect<
       typeof ProjectFlagSchema.Type,
-      FlagMissing | RevisionConflict | VariantInUse
+      FlagMissing | VariantInUse | WriteRefused
     >;
     readonly delete: (
       flag: typeof FlagRefSchema.Type
-    ) => Effect.Effect<void, FlagMissing>;
+    ) => Effect.Effect<void, FlagMissing | Forbidden>;
     readonly getConfig: (
       ref: typeof FlagConfigRefSchema.Type
     ) => Effect.Effect<typeof CurrentConfigSchema.Type, ConfigNotFound>;
@@ -92,7 +96,7 @@ export class Flags extends Context.Service<
         }
     ) => Effect.Effect<
       typeof CurrentConfigSchema.Type,
-      ConfigNotFound | InvalidConfig | RevisionConflict
+      ConfigNotFound | InvalidConfig | WriteRefused
     >;
     readonly history: (
       input: typeof FlagConfigRefSchema.Type & { readonly before?: number }
@@ -108,7 +112,10 @@ export class Flags extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { uuidV4, uuidV7 } = yield* SecureRandom;
-      const { raiseVersions, writeProject } = yield* makeProjectWrites;
+
+      const { changeServed, raiseVersions, writeProject } =
+        yield* makeProjectWrites;
+
       const configs = yield* makeFlagConfigs;
       const { flags, projects } = db.tables;
 
@@ -128,6 +135,8 @@ export class Flags extends Context.Service<
 
       return Flags.of({
         list: Effect.fn("Flags.list")(function* (projectId) {
+          yield* requireVisible(projectId);
+
           const rows = yield* db
             .select({ flag: columns })
             .from(projects)
@@ -142,12 +151,12 @@ export class Flags extends Context.Service<
         }),
 
         get: Effect.fn("Flags.get")(
-          find,
+          (flag) => Effect.andThen(requireVisible(flag.projectId), find(flag)),
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
         ),
 
         create: Effect.fn("Flags.create")(({ key, projectId, ...details }) =>
-          writeProject(projectId, () =>
+          writeProject(projectId, "editor", () =>
             Effect.gen(function* () {
               const flag = {
                 ...(yield* Effect.orDie(decodeDetails(details))),
@@ -176,7 +185,7 @@ export class Flags extends Context.Service<
 
         update: Effect.fn("Flags.update")(
           ({ expectedRevision, flagId, projectId, ...details }) =>
-            writeProject(projectId, () =>
+            writeProject(projectId, "editor", () =>
               Effect.gen(function* () {
                 const current = yield* find({ flagId, projectId });
                 const { revision: currentRevision } = current;
@@ -203,7 +212,7 @@ export class Flags extends Context.Service<
                   .where(eq(flags.id, flagId));
 
                 if (!servesTheSame(current, next)) {
-                  yield* raiseVersions(projectId);
+                  yield* changeServed(projectId);
                 }
 
                 yield* audit.record(
@@ -216,11 +225,11 @@ export class Flags extends Context.Service<
         ),
 
         delete: Effect.fn("Flags.delete")(({ flagId, projectId }) =>
-          writeProject(projectId, () =>
+          writeProject(projectId, "editor", () =>
             Effect.gen(function* () {
               yield* find({ flagId, projectId });
               yield* db.delete(flags).where(eq(flags.id, flagId));
-              yield* raiseVersions(projectId);
+              yield* changeServed(projectId);
               yield* audit.record(
                 events["flag.deleted"].make({ flagId, projectId })
               );
@@ -230,6 +239,8 @@ export class Flags extends Context.Service<
 
         getConfig: Effect.fn("Flags.getConfig")(
           function* (ref) {
+            yield* requireVisible(ref.projectId);
+
             const { config, revision } = yield* configs.read(ref);
 
             return { config, revision };
@@ -240,7 +251,11 @@ export class Flags extends Context.Service<
         saveConfig: Effect.fn("Flags.saveConfig")(configs.save),
 
         history: Effect.fn("Flags.history")(
-          configs.history,
+          (input) =>
+            Effect.andThen(
+              requireVisible(input.projectId),
+              configs.history(input)
+            ),
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
         ),
       });
