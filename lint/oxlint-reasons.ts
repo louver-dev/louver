@@ -89,7 +89,6 @@ export const oxlintReasons: readonly Reason[] = [
     rules: [
       "{id-length,init-declarations,no-magic-numbers}",
       "typescript/prefer-readonly-parameter-types",
-      "unicorn/{no-array-callback-reference,prefer-reflect-apply}",
     ],
   },
   {

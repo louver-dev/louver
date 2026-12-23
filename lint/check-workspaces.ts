@@ -98,7 +98,7 @@ const checkWorkspaces = Effect.gen(function* () {
   const problems = [
     ...Map.groupBy(uses.flat(), ({ name }) => name)
       .values()
-      .flatMap(specifierProblems),
+      .flatMap((group) => specifierProblems(group)),
     ...withoutBase.map(
       (workspace) =>
         `${workspace} needs a tsconfig.json that extends tsconfig.base.json.`

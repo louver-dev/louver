@@ -30,7 +30,9 @@ const requireValid = (flag: Flag) =>
         new InvalidConfig({
           issues: listIssues(issue).issues.map(({ message, path = [] }) => ({
             message,
-            path: path.slice(placeOfFlag.length).filter(isPathPart),
+            path: path
+              .slice(placeOfFlag.length)
+              .filter((part) => isPathPart(part)),
           })),
         })
     )

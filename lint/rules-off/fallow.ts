@@ -75,7 +75,7 @@ export const fallowOff = Effect.fnUntraced(function* (
     .filter((id) => include?.includes(id) ?? !includeOnly.has(id));
 
   const on = new Set([
-    ...Object.keys(config.rules).filter(isError),
+    ...Object.keys(config.rules).filter((rule) => isError(rule)),
     ...new Set(activeSinks).difference(new Set(exclude)),
     "code-duplication",
     "high-complexity",
@@ -87,8 +87,11 @@ export const fallowOff = Effect.fnUntraced(function* (
       !commands.some((command) => command.startsWith(lineFor(issue)))
   );
 
-  return new Set([...issues.map(nameOf), ...Object.keys(config.rules)])
+  return new Set([
+    ...issues.map((issue) => nameOf(issue)),
+    ...Object.keys(config.rules),
+  ])
     .difference(on)
-    .union(new Set(notRun.map(nameOf)))
+    .union(new Set(notRun.map((issue) => nameOf(issue))))
     .union(new Set(withoutPrerequisite(config)));
 });
