@@ -3,17 +3,15 @@ import { assert, layer as withLayer } from "@effect/vitest";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { layer, layerFromUrl } from "@louver/db/postgres";
-import {
-  Cause,
-  Deferred,
-  Effect,
-  String as EffectString,
-  Exit,
-  Fiber,
-  Layer,
-  Queue,
-  Stream,
-} from "effect";
+import * as Cause from "effect/Cause";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
+import * as EffectString from "effect/String";
 
 import { migratePostgres } from "#db/migrate.ts";
 

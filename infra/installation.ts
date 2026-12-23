@@ -1,6 +1,8 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import { Config, Effect, Option } from "effect";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
 /** Louver on Cloudflare. `DOMAIN` is a domain of the account, for example `flags.example.com`. Without it, Louver gets an address on `workers.dev`. */
 export const installation = Effect.gen(function* () {

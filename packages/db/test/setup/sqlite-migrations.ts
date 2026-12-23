@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
-import { Effect, Record } from "effect";
-import { SqlClient } from "effect/sql/SqlClient";
+import * as Effect from "effect/Effect";
+import * as Record from "effect/Record";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import { migrateSqlite } from "#db/migrate.ts";
 
@@ -34,7 +35,7 @@ export const rebuildParents = `
 `;
 
 export const readState = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sql = yield* SqlClient.SqlClient;
 
   const [foreignKeys] = yield* sql`PRAGMA foreign_keys`.values;
   const migrations = yield* sql`SELECT name FROM louver_migrations`.values;
@@ -66,7 +67,7 @@ export const afterRebuild = {
 
 const cases = {
   "a rebuilt table keeps the rows that point to it": Effect.gen(function* () {
-    const sql = yield* SqlClient;
+    const sql = yield* SqlClient.SqlClient;
 
     yield* migrateSqlite(sql, first);
     yield* migrateSqlite(sql, { ...first, "2_rebuild": rebuildParents });
@@ -75,7 +76,7 @@ const cases = {
   }),
 
   "a failing migration leaves the database as it was": Effect.gen(function* () {
-    const sql = yield* SqlClient;
+    const sql = yield* SqlClient.SqlClient;
     yield* migrateSqlite(sql, first);
 
     const error = yield* migrateSqlite(sql, {
@@ -89,7 +90,7 @@ const cases = {
   }),
 
   "a migration that loses a parent is undone": Effect.gen(function* () {
-    const sql = yield* SqlClient;
+    const sql = yield* SqlClient.SqlClient;
     yield* migrateSqlite(sql, first);
 
     const error = yield* migrateSqlite(sql, {
@@ -107,7 +108,7 @@ const cases = {
 
   "a rebuild inside a transaction of the host stops before it loses rows":
     Effect.gen(function* () {
-      const sql = yield* SqlClient;
+      const sql = yield* SqlClient.SqlClient;
       yield* migrateSqlite(sql, first);
 
       const error = yield* migrateSqlite(sql, {
@@ -121,7 +122,7 @@ const cases = {
 
   "broken foreign keys of the host do not stop a migration": Effect.gen(
     function* () {
-      const sql = yield* SqlClient;
+      const sql = yield* SqlClient.SqlClient;
 
       yield* sql`PRAGMA foreign_keys=0`;
       yield* sql`CREATE TABLE users (id text PRIMARY KEY)`;
@@ -135,7 +136,7 @@ const cases = {
   ),
 
   "a migration merged late still runs": Effect.gen(function* () {
-    const sql = yield* SqlClient;
+    const sql = yield* SqlClient.SqlClient;
 
     yield* migrateSqlite(sql, first);
     yield* migrateSqlite(sql, {

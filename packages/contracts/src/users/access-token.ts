@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { NameSchema } from "#contracts/text.ts";
 import { UuidSchema } from "#contracts/uuid.ts";

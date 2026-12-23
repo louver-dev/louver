@@ -1,9 +1,12 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres/driver";
 import { makeWithDefaults } from "drizzle-orm/effect-postgres/driver";
-import type { Redacted } from "effect";
-import { Effect, Layer, Schedule, Stream } from "effect";
-import { cast } from "effect/Function";
+import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Layer from "effect/Layer";
+import type * as Redacted from "effect/Redacted";
+import * as Schedule from "effect/Schedule";
+import * as Stream from "effect/Stream";
 
 import { ChangeSignal, makeSignals } from "#db/change-signal.ts";
 import type { AddedTables, Queries, Tables } from "#db/database.ts";
@@ -45,7 +48,7 @@ const databaseLayer = Layer.effect(
     yield* migratePostgres($client, migrations);
 
     // SAFETY: `SameRows` proves that both schemas have the same rows. Do not use `.get()`, `.all()`, `.run()`, `.values()`, or `.limit()` on a write: `Queries` allows them, but Postgres does not have them.
-    const shared = cast<
+    const shared = Fn.cast<
       {
         readonly db: EffectPgDatabase;
         readonly tables: SameRows<typeof postgresTables, Tables>;
@@ -61,7 +64,7 @@ const databaseLayer = Layer.effect(
         Effect.as(
           migratePostgres($client, added),
           // SAFETY: `SameRows` proves that both schemas have the same rows.
-          cast<typeof tables, Sqlite>(tables)
+          Fn.cast<typeof tables, Sqlite>(tables)
         ),
       client: {
         afterCommit: $client.afterCommit,

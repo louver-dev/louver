@@ -1,5 +1,9 @@
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Console, Effect, Runtime, Schema } from "effect";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Console from "effect/Console";
+import * as Effect from "effect/Effect";
+import * as Runtime from "effect/Runtime";
+import * as Schema from "effect/Schema";
 import { createFilter } from "vite-plus";
 
 import { ruleOptions, settings } from "./expected.ts";

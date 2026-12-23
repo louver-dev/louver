@@ -1,7 +1,9 @@
-import { NodeHttpClient } from "@effect/platform-node";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
-import { Effect, Queue } from "effect";
-import { HttpClientRequest, HttpStatus } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Queue from "effect/Queue";
 
 import { openBrowser, startApp } from "#test/app.ts";
 

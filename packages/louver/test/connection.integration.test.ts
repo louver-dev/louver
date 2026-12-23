@@ -1,26 +1,22 @@
-import { NodeHttpServer } from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert, it } from "@effect/vitest";
-import {
-  Clock,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  Logger,
-  Queue,
-  Redacted,
-  References,
-  Scope,
-  Stream,
-} from "effect";
-import {
-  FetchHttpClient,
-  HttpRouter,
-  HttpServer,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
-import { TestClock } from "effect/testing";
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
+import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
+import * as References from "effect/References";
+import * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { Flags } from "louver";
 
 import { Louver, createKey } from "./setup/server.ts";

@@ -1,5 +1,5 @@
 import { Unauthorized } from "@louver/contracts/unauthorized";
-import { RpcMiddleware } from "effect/rpc";
+import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
 
 import type { CurrentUser } from "#rpc/current-user.ts";
 

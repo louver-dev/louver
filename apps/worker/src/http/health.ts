@@ -1,6 +1,8 @@
 import { Database } from "@louver/db/database";
-import { Effect } from "effect";
-import { HttpRouter, HttpServerResponse, HttpStatus } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
 import { EvlogLogger } from "evlog/effect";
 
 /** `GET /health` returns 200 if the database answers in two seconds, and 503 if it does not. The log contains only failed checks. */

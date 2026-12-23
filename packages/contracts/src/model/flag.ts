@@ -1,6 +1,6 @@
 import type { Flag, FlagConfig } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { KeySchema } from "#contracts/key.ts";
 import { ConditionSchema } from "#contracts/model/condition.ts";

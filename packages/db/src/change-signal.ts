@@ -1,5 +1,9 @@
 import type { EnvironmentId } from "@louver/contracts/id";
-import { Context, Effect, Layer, PubSub, Stream } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as PubSub from "effect/PubSub";
+import * as Stream from "effect/Stream";
 
 import { Database } from "#db/database.ts";
 

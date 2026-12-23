@@ -1,5 +1,9 @@
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
-import { Cause, Context, Effect, Layer, Redacted } from "effect";
+import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 const user = "postgres";
 

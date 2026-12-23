@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { ProjectIdSchema } from "#contracts/id.ts";
 import { EntityKeySchema } from "#contracts/key.ts";

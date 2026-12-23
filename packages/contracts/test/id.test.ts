@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 describe("id", () => {
   it("has one spelling, so that every database finds it", () => {

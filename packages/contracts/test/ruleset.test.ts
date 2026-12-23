@@ -4,7 +4,8 @@ import { RulesetSchema } from "@louver/contracts/ruleset";
 import type { AttributeCondition } from "@louver/core/condition";
 import type { Flag } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
-import { Effect, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 import { validRuleset } from "./setup/arbitraries.ts";
 

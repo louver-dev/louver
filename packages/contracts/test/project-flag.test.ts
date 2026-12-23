@@ -1,7 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import { VariantsSchema } from "@louver/contracts/flag";
 import { FlagDetailsSchema } from "@louver/contracts/project-flag";
-import { Array as Arr, Effect, Schema } from "effect";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 it.effect("the default variants of a flag are among its variants", () =>
   Effect.gen(function* () {

@@ -3,7 +3,7 @@ import type {
   Condition,
   Test,
 } from "@louver/core/condition";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { KeySchema } from "#contracts/key.ts";
 import { ScalarSchema } from "#contracts/model/context.ts";

@@ -1,7 +1,13 @@
 import type { EnvironmentId } from "@louver/contracts/id";
 import { ChangeSignal } from "@louver/db/change-signal";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import { Cause, Context, Effect, RcMap, Schedule, Scope, Stream } from "effect";
+import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as RcMap from "effect/RcMap";
+import * as Schedule from "effect/Schedule";
+import * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 
 const longestDelayOfLostSignals = "30 seconds";
 

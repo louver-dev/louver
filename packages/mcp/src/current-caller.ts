@@ -1,14 +1,15 @@
 import type { ProjectRole } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
-import { Context, Effect, Option, Schema } from "effect";
-import { McpServer } from "effect/ai";
-import type { Headers } from "effect/http";
-import {
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
+import * as McpServer from "effect/ai/McpServer";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import type * as Headers from "effect/http/Headers";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { actAs } from "louver/management";
 
 /** The user who sent a request. */

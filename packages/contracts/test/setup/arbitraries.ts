@@ -1,7 +1,9 @@
 import type { Flag } from "@louver/core/flag";
 import type { Ruleset } from "@louver/core/ruleset";
 import type { Serve } from "@louver/core/serve";
-import { Arbitrary, Order, Schema } from "effect";
+import * as Arbitrary from "effect/Arbitrary";
+import * as Order from "effect/Order";
+import * as Schema from "effect/Schema";
 
 import { AttributeConditionSchema } from "#contracts/model/condition.ts";
 import { ScalarSchema } from "#contracts/model/context.ts";

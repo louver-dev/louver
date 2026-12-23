@@ -8,9 +8,11 @@ import { Audit } from "@louver/server/audit";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Redacted } from "effect";
-import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
-import { Headers } from "effect/http";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Headers from "effect/http/Headers";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
@@ -202,7 +204,7 @@ onEachDatabase(Services, (it) => {
       const roles = rolesOf(user.id);
 
       const { id: projectId } = yield* askOwner("projects.create", {
-        key: EntityKeySchema.make(uuidV7Unsafe()),
+        key: EntityKeySchema.make(SecureRandom.uuidV7Unsafe()),
         name,
       });
 

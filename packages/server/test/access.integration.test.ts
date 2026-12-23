@@ -9,7 +9,7 @@ import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {

@@ -5,7 +5,9 @@ import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/flag";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
-import { Array as EffectArray, DateTime, Effect } from "effect";
+import * as EffectArray from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {

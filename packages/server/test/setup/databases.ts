@@ -5,7 +5,8 @@ import type { LouverDatabase } from "@louver/db/louver-database";
 import { layerFromFile } from "@louver/db/node";
 import { layerFromUrl } from "@louver/db/postgres";
 import { PostgresServer } from "@louver/db/test-postgres";
-import { Effect, Layer } from "effect";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 const Postgres = Layer.unwrap(
   Effect.map(PostgresServer, ({ urlOf }) =>

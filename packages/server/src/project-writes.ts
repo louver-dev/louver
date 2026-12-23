@@ -5,7 +5,7 @@ import { ProjectNotFound } from "@louver/contracts/project";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 import { requireRole } from "#server/access.ts";
 

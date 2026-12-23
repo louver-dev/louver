@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import type { Layer } from "effect";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
+import type * as Layer from "effect/Layer";
 
 import type { LouverDatabase } from "#db/louver-database.ts";
 

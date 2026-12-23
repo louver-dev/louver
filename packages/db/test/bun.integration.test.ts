@@ -1,7 +1,12 @@
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer as withLayer } from "@effect/vitest";
-import { Effect, FileSystem, Path, Record, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Record from "effect/Record";
+import * as Schema from "effect/Schema";
 
 import { scenarios } from "./setup/scenarios.ts";
 import { sqliteMigrations } from "./setup/sqlite-migrations.ts";

@@ -1,5 +1,5 @@
 import type { Segment } from "@louver/core/segment";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { KeySchema } from "#contracts/key.ts";
 import { AttributeConditionSchema } from "#contracts/model/condition.ts";

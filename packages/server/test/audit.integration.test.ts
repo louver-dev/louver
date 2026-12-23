@@ -9,7 +9,9 @@ import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { eq } from "drizzle-orm";
-import { Array as EffectArray, Effect, Layer } from "effect";
+import * as EffectArray from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {

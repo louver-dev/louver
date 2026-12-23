@@ -10,7 +10,9 @@ import { RulesetSchema } from "@louver/contracts/ruleset";
 import type { Flag, FlagConfig } from "@louver/core/flag";
 import { Database } from "@louver/db/database";
 import { and, desc, eq, lt } from "drizzle-orm";
-import { DateTime, Effect, Schema } from "effect";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 import { Actor } from "#server/actor.ts";
 import { Audit, events } from "#server/audit.ts";

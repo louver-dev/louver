@@ -1,7 +1,8 @@
 import { AccessTokens } from "@louver/auth/access-tokens";
 import { Users } from "@louver/auth/users";
 import * as LouverMcp from "@louver/mcp";
-import { Effect, Layer } from "effect";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { Management } from "louver/management";
 
 /** Serves the MCP server at `/louver/mcp`. An assistant signs in with an access token and has the roles of its user. */

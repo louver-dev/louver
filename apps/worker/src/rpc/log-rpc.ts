@@ -1,6 +1,11 @@
-import { Cause, Clock, Duration, Effect, Exit, Layer } from "effect";
-import { RpcMiddleware } from "effect/rpc";
-import type { RpcServer } from "effect/rpc";
+import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Layer from "effect/Layer";
+import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
+import type * as RpcServer from "effect/rpc/RpcServer";
 import { set } from "evlog/effect";
 
 import { trackInRequest } from "#worker/rpc/request-calls.ts";

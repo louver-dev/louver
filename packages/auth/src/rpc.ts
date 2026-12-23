@@ -1,7 +1,8 @@
 import { CurrentUser } from "@louver/rpc/current-user";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { authenticatedBy } from "@louver/server/rpc";
-import { Effect, Layer } from "effect";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { AccessTokens } from "#auth/access-tokens.ts";
 import { Auth } from "#auth/auth.ts";

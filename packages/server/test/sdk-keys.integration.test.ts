@@ -9,8 +9,9 @@ import { Database } from "@louver/db/database";
 import { Environments } from "@louver/server/environments";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { eq } from "drizzle-orm";
-import { Effect, Redacted } from "effect";
 import * as Digest from "effect/crypto/Digest";
+import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import { Services, createShop, named, newId, outcomeOf } from "./setup/shop.ts";

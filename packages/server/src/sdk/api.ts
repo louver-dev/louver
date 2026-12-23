@@ -1,9 +1,14 @@
 import { CurrentSdkKey, SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import { ServerKeyRequired } from "@louver/contracts/sdk-secret";
 import { evaluateClientSide } from "@louver/core/evaluate";
-import { Effect, Equal, Layer, Stream } from "effect";
-import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
-import { HttpApiBuilder } from "effect/http-api";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
+import * as HttpMiddleware from "effect/http/HttpMiddleware";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 
 import { Rulesets } from "#server/rulesets.ts";
 import { SdkKeys } from "#server/sdk/keys.ts";

@@ -1,21 +1,18 @@
 import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
-import {
-  Cause,
-  Effect,
-  Layer,
-  Redacted,
-  Schedule,
-  Schema,
-  Stream,
-} from "effect";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
-import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+import * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
+import * as HttpApiClient from "effect/http-api/HttpApiClient";
+import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as Schedule from "effect/Schedule";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 class ConnectionClosed extends Schema.TaggedError<
   ConnectionClosed,

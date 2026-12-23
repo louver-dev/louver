@@ -1,7 +1,7 @@
 import type { EntityKey } from "@louver/contracts/key";
 import type { Name } from "@louver/contracts/text";
 import { customType, text, timestamp } from "drizzle-orm/pg-core";
-import type { Schema } from "effect";
+import type * as Schema from "effect/Schema";
 
 import { checkJson } from "#db/schema/json.ts";
 

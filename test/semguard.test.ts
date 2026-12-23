@@ -1,7 +1,13 @@
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Schema from "effect/Schema";
 
 import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
 
@@ -12,36 +18,58 @@ interface RuleFixture {
 
 const safetyCases = {
   "src/safety/cast-without-comment.ts":
-    'import { Function as Fn } from "effect";\nconst row = Fn.cast<unknown, string>(value);\n',
+    'import * as Fn from "effect/Function";\nconst row = Fn.cast<unknown, string>(value);\n',
   "src/safety/renamed-unsafe-coerce.ts":
     'import { unsafeCoerce as coerce } from "effect/Function";\nconst row = coerce(value);\n',
   "src/safety/cast-passed-on.ts":
-    'import * as Fn from "effect/Function";\nconst rows = values.map(Fn.cast);\n',
+    'import * as Fn from "effect/Function";\nconst decodeRows = compose(Fn.cast);\n',
   "src/safety/blank-line-before-cast.ts":
-    'import { Function as Fn } from "effect";\n// SAFETY: the rows come from our own table.\n\nconst row = Fn.cast(value);\n',
+    'import * as Fn from "effect/Function";\n// SAFETY: the rows come from our own table.\n\nconst row = Fn.cast(value);\n',
   "src/safety/comment-behind-code.ts":
-    'import { Function as Fn } from "effect";\nrun(); // SAFETY: the rows come from our own table.\nconst row = Fn.cast(value);\n',
+    'import * as Fn from "effect/Function";\nrun(); // SAFETY: the rows come from our own table.\nconst row = Fn.cast(value);\n',
   "src/safety/comment-above-ordinary-code.ts":
     "// SAFETY: the id is never empty.\nconst id = ids[0];\n",
   "src/safety/comment-above-foreign-cast.ts":
     'import { cast } from "./cast.ts";\n// SAFETY: the rows come from our own table.\nconst row = cast(value);\n',
   "src/safety/comment-above-other-helper.ts":
-    'import { Function as Fn } from "effect";\n// SAFETY: the rows come from our own table.\nconst row = Fn.identity(value);\n',
+    'import * as Fn from "effect/Function";\n// SAFETY: the rows come from our own table.\nconst row = Fn.identity(value);\n',
   "src/safety/comment-above-cast-in-object.ts":
-    'import { Function as Fn } from "effect";\nconst adapter = {\n  // SAFETY: the caller names the row type, and the factory builds that row.\n  ...Fn.cast<Typed, ByCaller>(typed),\n};\n',
+    'import * as Fn from "effect/Function";\nconst adapter = {\n  // SAFETY: the caller names the row type, and the factory builds that row.\n  ...Fn.cast<Typed, ByCaller>(typed),\n};\n',
   "src/safety/function-under-own-name.ts":
-    'import { Function } from "effect";\n// SAFETY: the rows come from our own table.\nconst row = Function.unsafeCoerce(value);\n',
+    'import * as Function from "effect/Function";\n// SAFETY: the rows come from our own table.\nconst row = Function.unsafeCoerce(value);\n',
   "src/safety/effect-namespace.ts":
     'import * as Effect from "effect";\n// SAFETY: the rows come from our own table.\nconst row = Effect.Function.cast(value);\n',
   "src/safety/named-import.ts":
     'import { cast } from "effect/Function";\n// SAFETY: the rows come from our own table.\nconst row = cast(value);\n',
   "src/safety/shadowed-import.ts":
-    'import { Function as Fn } from "effect";\nconst rows = (Fn: Rows) => Fn.cast(value);\n',
+    'import * as Fn from "effect/Function";\nconst rows = (Fn: Rows) => Fn.cast(value);\n',
   "src/safety/other-helpers.ts":
-    'import { Function as Fn } from "effect";\nconst done = Fn.constVoid;\n',
+    'import * as Fn from "effect/Function";\nconst done = Fn.constVoid;\n',
 };
 
 const fixtures = {
+  "array-callbacks-in-place": {
+    files: {
+      "packages/server/src/arrays/loops.ts":
+        "ids.forEach((id) => add(id));\nload(ids)?.forEach((id) => add(id));\nfor (const id of ids) {\n  add(id);\n}\n",
+      "packages/server/src/arrays/by-name.ts":
+        'import * as own from "./own.ts";\nconst rows = ids.map(load);\nconst known = ids.filter(own.isKnown).map((id) => id);\nconst total = sizes.reduce(add, 0);\n',
+      "packages/server/src/arrays/in-place.ts":
+        "const rows = ids.map((id) => load(id));\nconst set = ids.filter(Boolean);\nconst texts = ids.map(String);\n",
+      "packages/server/src/arrays/effect.ts":
+        'import * as Arr from "effect/Array";\nimport * as Effect from "effect/Effect";\nimport * as Fx from "effect";\nconst rows = Effect.forEach(ids, load);\nconst sizes = Arr.map(ids, size);\nconst names = Fx.Record.map(byId, nameOf);\nconst first = program.pipe(Effect.map(head));\n',
+      "lint/arrays/tooling.ts": "const rows = ids.flatMap(load);\n",
+      "packages/core/src/arrays/plain.ts": "const rows = ids.map(load);\n",
+    },
+    findings: [
+      "lint/arrays/tooling.ts:1",
+      "packages/server/src/arrays/by-name.ts:2",
+      "packages/server/src/arrays/by-name.ts:3",
+      "packages/server/src/arrays/by-name.ts:4",
+      "packages/server/src/arrays/loops.ts:1",
+      "packages/server/src/arrays/loops.ts:2",
+    ],
+  },
   "closed-set-as-schema": {
     files: {
       "packages/server/src/closed-set/find.ts":
@@ -59,7 +87,7 @@ const fixtures = {
       "packages/server/src/closed-set/open-list.ts":
         "export const known = (ids: readonly string[], id: string) =>\n  ids.find((candidate) => candidate === id);\n",
       "packages/server/src/closed-set/schema.ts":
-        'import { Schema } from "effect";\nconst ModeSchema = Schema.Literals(["light", "dark"]);\nexport const isMode = Schema.is(ModeSchema);\n',
+        'import * as Schema from "effect/Schema";\nconst ModeSchema = Schema.Literals(["light", "dark"]);\nexport const isMode = Schema.is(ModeSchema);\n',
     },
     findings: [
       "packages/server/src/closed-set/find.ts:2",
@@ -69,17 +97,17 @@ const fixtures = {
   "contracts-stay-readonly": {
     files: {
       "packages/contracts/src/mutable.ts":
-        'import { Schema } from "effect";\nexport const Ids = Schema.mutable(Schema.Array(Schema.String));\n',
+        'import * as Schema from "effect/Schema";\nexport const Ids = Schema.mutable(Schema.Array(Schema.String));\n',
       "packages/contracts/src/mutable-key.ts":
-        'import { Schema } from "effect";\nexport const Row = Schema.Struct({ id: Schema.mutableKey(Schema.String) });\n',
+        'import * as Schema from "effect/Schema";\nexport const Row = Schema.Struct({ id: Schema.mutableKey(Schema.String) });\n',
       "packages/contracts/src/mutable-pipe.ts":
-        'import { Schema } from "effect";\nexport const Ids = Schema.Array(Schema.String).pipe(Schema.mutable);\n',
+        'import * as Schema from "effect/Schema";\nexport const Ids = Schema.Array(Schema.String).pipe(Schema.mutable);\n',
       "packages/contracts/src/mutable-namespace.ts":
         'import * as Fx from "effect";\nexport const Ids = Fx.Schema.mutable(Fx.Schema.Array(Fx.Schema.String));\n',
       "packages/rpc/src/mutable-import.ts":
-        'import { Schema } from "effect";\nimport { mutable } from "effect/Schema";\nexport const Ids = mutable(Schema.Array(Schema.String));\n',
+        'import * as Schema from "effect/Schema";\nimport { mutable } from "effect/Schema";\nexport const Ids = mutable(Schema.Array(Schema.String));\n',
       "packages/server/src/mutable/drizzle.ts":
-        'import { Schema } from "effect";\nexport const decodeIds = Schema.decodeUnknownEffect(\n  Schema.mutable(Schema.Array(Schema.String))\n);\n',
+        'import * as Schema from "effect/Schema";\nexport const decodeIds = Schema.decodeUnknownEffect(\n  Schema.mutable(Schema.Array(Schema.String))\n);\n',
     },
     findings: [
       "packages/contracts/src/mutable.ts:2",
@@ -103,31 +131,31 @@ const fixtures = {
   "effects-run-at-entry": {
     files: {
       "packages/server/src/runs/direct.ts":
-        'import { Effect } from "effect";\nexport const load = () => Effect.runPromise(program);\nexport const read = () => Effect.runSyncExit(program);\n',
+        'import * as Effect from "effect/Effect";\nexport const load = () => Effect.runPromise(program);\nexport const read = () => Effect.runSyncExit(program);\n',
       "packages/server/src/runs/piped.ts":
-        'import { Effect } from "effect";\nexport const load = () => program.pipe(Effect.runPromise);\nexport const start = program.pipe(Effect.runForkWith(services));\n',
+        'import * as Effect from "effect/Effect";\nexport const load = () => program.pipe(Effect.runPromise);\nexport const start = program.pipe(Effect.runForkWith(services));\n',
       "packages/server/src/runs/renamed.ts":
         'import { runPromise as go } from "effect/Effect";\nimport * as Fx from "effect";\nimport * as Eff from "effect/Effect";\nexport const load = () => go(program);\nexport const read = () => Fx.Effect.runSync(program);\nexport const start = () => Eff.runCallback(program);\nconst { runFork } = Eff;\n',
       "packages/server/src/runs/runtime.ts":
-        'import { ManagedRuntime } from "effect";\nexport const runtime = ManagedRuntime.make(AppLayer);\n',
+        'import * as ManagedRuntime from "effect/ManagedRuntime";\nexport const runtime = ManagedRuntime.make(AppLayer);\n',
       "packages/server/src/runs/runtime-import.ts":
         'import { make } from "effect/ManagedRuntime";\nexport const runtime = make(AppLayer);\n',
       "packages/server/src/runs/fiber-set.ts":
-        'import { Effect, FiberSet } from "effect";\nexport const listen = Effect.gen(function* () {\n  const runPromise = yield* FiberSet.makeRuntimePromise();\n  client.onChange(() => runPromise(reload));\n});\n',
+        'import * as Effect from "effect/Effect"; import * as FiberSet from "effect/FiberSet";\nexport const listen = Effect.gen(function* () {\n  const runPromise = yield* FiberSet.makeRuntimePromise();\n  client.onChange(() => runPromise(reload));\n});\n',
       "packages/client/src/runs/other.ts":
         'import { Effect } from "./own.ts";\nexport const load = () => Effect.runPromise(program);\n',
       "packages/core/src/runs/effect.ts":
-        'import { Effect } from "effect";\nexport const load = () => Effect.runPromise(program);\n',
+        'import * as Effect from "effect/Effect";\nexport const load = () => Effect.runPromise(program);\n',
       "packages/server/test/runs/load.test.ts":
-        'import { Effect } from "effect";\nexport const loaded = Effect.runPromise(program);\n',
+        'import * as Effect from "effect/Effect";\nexport const loaded = Effect.runPromise(program);\n',
       "apps/worker/src/runs/direct.ts":
-        'import { Effect } from "effect";\nexport const start = () => Effect.runFork(program);\n',
+        'import * as Effect from "effect/Effect";\nexport const start = () => Effect.runFork(program);\n',
       "apps/worker/src/runs/runtime.ts":
-        'import { ManagedRuntime } from "effect";\nconst runtime = ManagedRuntime.make(AppLayer);\nexport default { fetch: (request: Request) => runtime.runPromise(handle(request)) };\n',
+        'import * as ManagedRuntime from "effect/ManagedRuntime";\nconst runtime = ManagedRuntime.make(AppLayer);\nexport default { fetch: (request: Request) => runtime.runPromise(handle(request)) };\n',
       "apps/worker/src/runs/main.ts":
-        'import { NodeRuntime } from "@effect/platform-node";\nNodeRuntime.runMain(program);\n',
+        'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\nNodeRuntime.runMain(program);\n',
       "scripts/runs/main.ts":
-        'import { NodeRuntime } from "@effect/platform-node";\nNodeRuntime.runMain(program);\n',
+        'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\nNodeRuntime.runMain(program);\n',
     },
     findings: [
       "apps/worker/src/runs/direct.ts:2",
@@ -148,19 +176,19 @@ const fixtures = {
       "packages/server/src/failures/throws.ts":
         'export const parse = () => {\n  throw new Error("invalid");\n};\n',
       "packages/server/src/failures/fails.ts":
-        'import { Effect } from "effect";\nexport const parse = () => Effect.fail(new Invalid());\n',
+        'import * as Effect from "effect/Effect";\nexport const parse = () => Effect.fail(new Invalid());\n',
       "packages/server/src/failures/fails-with-string.ts":
-        'import { Effect } from "effect";\nexport const parse = () => Effect.fail("invalid");\nexport const read = () => Effect.fail(`invalid`);\nexport const find = (id: string) => Effect.fail("missing " + id);\n',
+        'import * as Effect from "effect/Effect";\nexport const parse = () => Effect.fail("invalid");\nexport const read = () => Effect.fail(`invalid`);\nexport const find = (id: string) => Effect.fail("missing " + id);\n',
       "packages/server/src/failures/catches-as-string.ts":
-        'import { Effect } from "effect";\nexport const load = Effect.tryPromise({\n  catch: () => "unreachable",\n  try: () => fetchFlags(),\n});\nexport const save = Effect.tryPromise({ catch: String, try: () => saveFlags() });\nexport const drop = Effect.tryPromise({ catch: (cause) => String(cause), try: () => dropFlags() });\n',
+        'import * as Effect from "effect/Effect";\nexport const load = Effect.tryPromise({\n  catch: () => "unreachable",\n  try: () => fetchFlags(),\n});\nexport const save = Effect.tryPromise({ catch: String, try: () => saveFlags() });\nexport const drop = Effect.tryPromise({ catch: (cause) => String(cause), try: () => dropFlags() });\n',
       "packages/server/src/failures/fails-under-other-name.ts":
         'import { fail } from "effect/Effect";\nimport * as Eff from "effect/Effect";\nexport const parse = () => fail("invalid");\nexport const read = (cause: unknown) => Eff.fail(String(cause));\n',
       "packages/server/src/failures/maps-to-string.ts":
-        'import { Effect } from "effect";\nexport const load = read.pipe(Effect.mapError(() => "unreachable"));\nexport const parse = Effect.failSync(() => "invalid");\nexport const find = read.pipe(Effect.filterOrFail(isKnown, () => `missing`));\nexport const save = write.pipe(Effect.orElseFail(() => new Unreachable()));\n',
+        'import * as Effect from "effect/Effect";\nexport const load = read.pipe(Effect.mapError(() => "unreachable"));\nexport const parse = Effect.failSync(() => "invalid");\nexport const find = read.pipe(Effect.filterOrFail(isKnown, () => `missing`));\nexport const save = write.pipe(Effect.orElseFail(() => new Unreachable()));\n',
       "packages/server/src/failures/catches-as-error.ts":
-        'import { Effect } from "effect";\nexport const load = Effect.tryPromise({\n  catch: (cause) => new Unreachable({ cause, reason: "network" }),\n  try: () => fetchFlags(),\n});\n',
+        'import * as Effect from "effect/Effect";\nexport const load = Effect.tryPromise({\n  catch: (cause) => new Unreachable({ cause, reason: "network" }),\n  try: () => fetchFlags(),\n});\n',
       "packages/server/test/failures/string.test.ts":
-        'import { Effect } from "effect";\nexport const broken = Effect.fail("boom");\n',
+        'import * as Effect from "effect/Effect";\nexport const broken = Effect.fail("boom");\n',
     },
     findings: [
       "packages/server/src/failures/throws.ts:2",
@@ -265,30 +293,30 @@ const fixtures = {
   "rpc-groups-in-rpc": {
     files: {
       "src/rpc/group.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"));\n',
       "packages/rpc/src/group.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"));\n',
     },
     findings: ["src/rpc/group.ts:2"],
   },
   "rpc-middleware-last": {
     files: {
       "packages/rpc/src/added-after-middleware.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"))\n  .middleware(Authenticated)\n  .add(Rpc.make("export"));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"))\n  .middleware(Authenticated)\n  .add(Rpc.make("export"));\n',
       "packages/rpc/src/added-to-renamed.ts":
-        'import { Rpc, RpcGroup as Group } from "effect/rpc";\nexport const Rpcs = Group.make(Rpc.make("list")).middleware(Authenticated).add(Rpc.make("export"));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as Group from "effect/rpc/RpcGroup";\nexport const Rpcs = Group.make(Rpc.make("list")).middleware(Authenticated).add(Rpc.make("export"));\n',
       "packages/rpc/src/added-to-class.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nclass Rpcs extends RpcGroup.make(Rpc.make("list")).middleware(Authenticated) {}\nexport const All = Rpcs.add(Rpc.make("export"));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nclass Rpcs extends RpcGroup.make(Rpc.make("list")).middleware(Authenticated) {}\nexport const All = Rpcs.add(Rpc.make("export"));\n',
       "packages/rpc/src/added-to-variable.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nconst Rpcs = RpcGroup.make(Rpc.make("list")).middleware(Authenticated);\nexport const All = Rpcs.merge(OtherRpcs);\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nconst Rpcs = RpcGroup.make(Rpc.make("list")).middleware(Authenticated);\nexport const All = Rpcs.merge(OtherRpcs);\n',
       "packages/rpc/src/merged-with-own-middleware.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nconst Admin = RpcGroup.make(Rpc.make("list")).middleware(AdminOnly);\nconst Users = RpcGroup.make(Rpc.make("get")).middleware(Authenticated);\nexport const All = Admin.merge(Users);\nexport const More = Admin.merge(RpcGroup.make(Rpc.make("me")).middleware(Authenticated));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nconst Admin = RpcGroup.make(Rpc.make("list")).middleware(AdminOnly);\nconst Users = RpcGroup.make(Rpc.make("get")).middleware(Authenticated);\nexport const All = Admin.merge(Users);\nexport const More = Admin.merge(RpcGroup.make(Rpc.make("me")).middleware(Authenticated));\n',
       "packages/rpc/src/merged-with-one-uncovered.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nconst Admin = RpcGroup.make(Rpc.make("list")).middleware(AdminOnly);\nconst Users = RpcGroup.make(Rpc.make("get")).middleware(Authenticated);\nexport const All = Admin.merge(Users, RpcGroup.make(Rpc.make("me")));\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nconst Admin = RpcGroup.make(Rpc.make("list")).middleware(AdminOnly);\nconst Users = RpcGroup.make(Rpc.make("get")).middleware(Authenticated);\nexport const All = Admin.merge(Users, RpcGroup.make(Rpc.make("me")));\n',
       "packages/rpc/src/variable-before-middleware.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nconst Rpcs = RpcGroup.make(Rpc.make("list"));\nexport const All = Rpcs.add(Rpc.make("export")).middleware(Authenticated);\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nconst Rpcs = RpcGroup.make(Rpc.make("list"));\nexport const All = Rpcs.add(Rpc.make("export")).middleware(Authenticated);\n',
       "packages/rpc/src/added-before-middleware.ts":
-        'import { Rpc, RpcGroup } from "effect/rpc";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"))\n  .add(Rpc.make("export"))\n  .middleware(Authenticated);\n',
+        'import * as Rpc from "effect/rpc/Rpc"; import * as RpcGroup from "effect/rpc/RpcGroup";\nexport const Rpcs = RpcGroup.make(Rpc.make("list"))\n  .add(Rpc.make("export"))\n  .middleware(Authenticated);\n',
     },
     findings: [
       "packages/rpc/src/added-after-middleware.ts:2",
@@ -316,19 +344,19 @@ const fixtures = {
   "secrets-are-redacted": {
     files: {
       "packages/contracts/src/secrets/plain.ts":
-        'import { Schema } from "effect";\nexport const Login = Schema.Struct({ password: Schema.String });\n',
+        'import * as Schema from "effect/Schema";\nexport const Login = Schema.Struct({ password: Schema.String });\n',
       "packages/contracts/src/secrets/checked.ts":
         'import * as Schema from "effect/Schema";\nexport const Link = Schema.Struct({\n  resetToken: Schema.NonEmptyString.check(isShort),\n});\n',
       "packages/rpc/src/secrets/optional.ts":
-        'import { Schema } from "effect";\nexport const payload = { clientSecret: Schema.optionalKey(Schema.String) };\n',
+        'import * as Schema from "effect/Schema";\nexport const payload = { clientSecret: Schema.optionalKey(Schema.String) };\n',
       "packages/contracts/src/secrets/redacted.ts":
-        'import { Schema } from "effect";\nexport const Login = Schema.Struct({ password: Schema.Redacted(Schema.String.check(isLong)) });\n',
+        'import * as Schema from "effect/Schema";\nexport const Login = Schema.Struct({ password: Schema.Redacted(Schema.String.check(isLong)) });\n',
       "packages/contracts/src/secrets/optional-redacted.ts":
-        'import { Schema } from "effect";\nexport const Login = Schema.Struct({ token: Schema.optionalKey(Schema.Redacted(Schema.String)) });\n',
+        'import * as Schema from "effect/Schema";\nexport const Login = Schema.Struct({ token: Schema.optionalKey(Schema.Redacted(Schema.String)) });\n',
       "packages/contracts/src/secrets/other-names.ts":
-        'import { Schema } from "effect";\nexport const Key = Schema.Struct({ name: Schema.String, passwordLinkId: Schema.String });\n',
+        'import * as Schema from "effect/Schema";\nexport const Key = Schema.Struct({ name: Schema.String, passwordLinkId: Schema.String });\n',
       "packages/db/src/secrets/elsewhere.ts":
-        'import { Schema } from "effect";\nexport const Row = Schema.Struct({ password: Schema.String });\n',
+        'import * as Schema from "effect/Schema";\nexport const Row = Schema.Struct({ password: Schema.String });\n',
     },
     findings: [
       "packages/contracts/src/secrets/checked.ts:3",
@@ -351,7 +379,7 @@ const fixtures = {
       "packages/server/src/transactions/in-function.ts":
         'const saved = writeProject(id, () =>\n  Effect.gen(function* () {\n    yield* Effect.all([a, b], { concurrency: "unbounded" });\n  })\n);\n',
       "packages/server/src/transactions/by-name.ts":
-        "const write = Effect.fnUntraced(function* () {\n  yield* Effect.forEach(rows, save, { concurrency: 4 });\n});\nconst saved = writeProject(id, () => write());\n",
+        'import * as Effect from "effect/Effect"; const write = Effect.fnUntraced(function* () {\n  yield* Effect.forEach(rows, save, { concurrency: 4 });\n});\nconst saved = writeProject(id, () => write());\n',
       "packages/server/src/transactions/one-by-one.ts":
         "const saved = db.transaction(\n  Effect.all([a, b], { concurrency: 1 })\n);\n",
       "packages/server/src/transactions/in-pipe.ts":

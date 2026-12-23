@@ -25,7 +25,7 @@ This example uses SQLite on Node. It needs `louver`, `effect`, `@effect/platform
 
    ```ts
    // src/louver.ts
-   import { Layer } from "effect";
+   import * as Layer from "effect/Layer";
    import * as Embedded from "louver/embedded";
    import { Management } from "louver/management";
    import * as Sqlite from "louver/sqlite/node";
@@ -44,13 +44,13 @@ This example uses SQLite on Node. It needs `louver`, `effect`, `@effect/platform
    // src/server.ts
    import { createServer } from "node:http";
 
-   import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
-   import { Effect, Layer } from "effect";
-   import {
-     HttpRouter,
-     HttpServerRequest,
-     HttpServerResponse,
-   } from "effect/http";
+   import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+   import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+   import * as Effect from "effect/Effect";
+   import * as HttpRouter from "effect/http/HttpRouter";
+   import * as HttpServerRequest from "effect/http/HttpServerRequest";
+   import * as HttpServerResponse from "effect/http/HttpServerResponse";
+   import * as Layer from "effect/Layer";
    import { FlagContext, Flags } from "louver";
    import * as Embedded from "louver/embedded";
 
@@ -94,8 +94,8 @@ This script creates a flag and turns it on for 10 percent of the users. The user
 
 ```ts
 // scripts/start-rollout.ts
-import { NodeRuntime } from "@effect/platform-node";
-import { Effect } from "effect";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as Effect from "effect/Effect";
 import { Management } from "louver/management";
 
 import { newCheckout } from "../src/flags.ts";
@@ -152,7 +152,8 @@ If a call needs a higher role, it fails with `Forbidden`. If the user has no rol
 
 ```ts
 // src/delete-flag.ts
-import { Effect, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import { FlagId, ProjectId } from "louver/id";
 import { actAs, Management } from "louver/management";
 
@@ -189,8 +190,10 @@ A service can load its flags from an app that serves `Embedded.routes`. The serv
 
 ```ts
 // scripts/create-key.ts
-import { NodeRuntime } from "@effect/platform-node";
-import { Console, Effect, Redacted } from "effect";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as Console from "effect/Console";
+import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
 import { Management } from "louver/management";
 import { Name } from "louver/text";
 
@@ -217,8 +220,11 @@ In the other service, provide `Flags.layerRemote`:
 
 ```ts
 // src/other-service.ts
-import { NodeRuntime } from "@effect/platform-node";
-import { Config, Effect, Layer, Stream } from "effect";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 import { FlagContext, Flags } from "louver";
 
 import { newCheckout } from "./flags.ts";
@@ -251,7 +257,7 @@ Provide `Flags.layerTest` with a value for each flag. All other flags have their
 ```ts
 // test/checkout.test.ts
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 import { Flags } from "louver";
 
 import { newCheckout } from "../src/flags.ts";

@@ -1,8 +1,8 @@
-import { NodeHttpServer } from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { databaseAudit } from "@louver/server/audit";
 import { holdTransactionsOpen } from "@louver/server/test-trace";
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
 
 import { Owner, Routes, installationWith } from "./installation.ts";
 

@@ -1,5 +1,6 @@
-import { Effect, Layer } from "effect";
-import type { SqlClient } from "effect/sql/SqlClient";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import type * as SqlClient from "effect/sql/SqlClient";
 
 import { layerInProcess } from "#db/change-signal.ts";
 import type { Queries } from "#db/database.ts";
@@ -29,7 +30,7 @@ const tables = {
 
 export const sqliteLayer = <R>(
   makeDrizzle: Effect.Effect<
-    Queries & { readonly $client: SqlClient },
+    Queries & { readonly $client: SqlClient.SqlClient },
     never,
     R
   >,

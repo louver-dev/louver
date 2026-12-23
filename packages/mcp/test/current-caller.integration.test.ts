@@ -1,6 +1,8 @@
 import { assert, it } from "@effect/vitest";
-import { Effect } from "effect";
-import { HttpClient, HttpClientRequest, HttpStatus } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpStatus from "effect/http/HttpStatus";
 
 import { App, production } from "./setup/app.ts";
 import { connect, post } from "./setup/client.ts";

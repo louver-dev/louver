@@ -2,19 +2,17 @@ import assert from "node:assert/strict";
 
 import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { count, eq, sql } from "drizzle-orm";
-import {
-  Cause,
-  DateTime,
-  Deferred,
-  Effect,
-  Number as EffectNumber,
-  Exit,
-  Fiber,
-  Record,
-  Ref,
-  Schema,
-  Stream,
-} from "effect";
+import * as Cause from "effect/Cause";
+import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as EffectNumber from "effect/Number";
+import * as Record from "effect/Record";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 import { ChangeSignal } from "#db/change-signal.ts";
 import type { Tables } from "#db/database.ts";

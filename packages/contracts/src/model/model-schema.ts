@@ -1,4 +1,5 @@
-import type { Schema, Types } from "effect";
+import type * as Schema from "effect/Schema";
+import type * as Types from "effect/Types";
 
 export const modelSchema =
   <Model>() =>

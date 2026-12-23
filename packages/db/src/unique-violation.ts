@@ -1,6 +1,8 @@
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import { Cause, Predicate, Schema } from "effect";
-import { isSqlError } from "effect/sql/SqlError";
+import * as Cause from "effect/Cause";
+import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
+import * as SqlError from "effect/sql/SqlError";
 
 export class UniqueViolation extends Schema.TaggedError<
   UniqueViolation,
@@ -10,7 +12,7 @@ export class UniqueViolation extends Schema.TaggedError<
 export const isUniqueViolation = ({ cause }: EffectDrizzleQueryError) => {
   const error = Cause.isCause(cause) ? Cause.squash(cause) : cause;
 
-  if (!isSqlError(error)) {
+  if (!SqlError.isSqlError(error)) {
     return false;
   }
 

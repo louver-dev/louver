@@ -4,28 +4,23 @@ import { UserIdSchema, UserSchema } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";
-import type { Redacted as RedactedType } from "effect";
-import {
-  ByteSize,
-  Cause,
-  Context,
-  Effect,
-  FiberSet,
-  Layer,
-  Option,
-  Predicate,
-  Redacted,
-  Schema,
-} from "effect";
-import {
-  HttpIncomingMessage,
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerRespondable,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
+import * as ByteSize from "effect/ByteSize";
+import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as FiberSet from "effect/FiberSet";
 import * as EffectHeaders from "effect/http/Headers";
+import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
+import * as RedactedType from "effect/Redacted";
+import * as Schema from "effect/Schema";
 
 import { makeBetterAuthDatabase } from "#auth/adapter/adapter.ts";
 import { AuthTables } from "#auth/auth-tables.ts";
@@ -107,7 +102,7 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
       enabled: true,
       storage: "database",
     },
-    secret: Redacted.value(secret),
+    secret: RedactedType.value(secret),
     session: { freshAge: 0 },
     telemetry: { enabled: false },
     user: {

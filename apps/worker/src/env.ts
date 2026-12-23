@@ -1,12 +1,10 @@
-import {
-  Config,
-  ConfigProvider,
-  Context,
-  Layer,
-  Predicate,
-  Record,
-  Schema,
-} from "effect";
+import * as Config from "effect/Config";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Context from "effect/Context";
+import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
+import * as Schema from "effect/Schema";
 
 import type { Bindings } from "#worker/cloudflare.ts";
 import { config } from "#worker/env.gen.ts";

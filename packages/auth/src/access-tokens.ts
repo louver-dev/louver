@@ -10,11 +10,16 @@ import type { UserId, UserNotFound, UserSchema } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { Audit, events } from "@louver/server/audit";
 import { and, eq, getColumns } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Redacted, Struct } from "effect";
+import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
-import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
-import type { Headers } from "effect/http";
+import type * as Headers from "effect/http/Headers";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as Struct from "effect/Struct";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { makeUserWrites } from "#auth/user-writes.ts";
@@ -61,7 +66,7 @@ export class AccessTokens extends Context.Service<
       const { accessTokens, users } = yield* AuthTables;
       const { columns: userColumns } = yield* makeUserWrites;
       const { digestHex } = yield* Digest.Digest;
-      const { randomBytes, uuidV7 } = yield* SecureRandom;
+      const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
 
       const hash = (secret: string) =>
         digestHex(Digest.sha256, new TextEncoder().encode(secret));
@@ -164,7 +169,7 @@ export class AccessTokens extends Context.Service<
       AuthTables.layer,
       Digest.layerWebCrypto,
       Users.layer,
-      layerWebCrypto,
+      SecureRandom.layerWebCrypto,
     ])
   );
 }

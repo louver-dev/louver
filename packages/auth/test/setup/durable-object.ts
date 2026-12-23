@@ -4,16 +4,16 @@ import { layer } from "@louver/db/durable-object";
 import type { DurableObject } from "@louver/db/test-durable-object";
 import { durableObject } from "@louver/db/test-durable-object";
 import { outcomeOf } from "@louver/server/test-shop";
-import { Effect, Layer, Record } from "effect";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientRequest,
-  HttpEffect,
-  HttpRouter,
-  HttpServer,
-  HttpStatus,
-} from "effect/http";
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpEffect from "effect/http/HttpEffect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 
 import {
   Owner,

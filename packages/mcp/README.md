@@ -20,10 +20,15 @@ This example runs on Node with SQLite. It needs `@louver/mcp`, `louver`, `effect
 // src/server.ts
 import { createServer } from "node:http";
 
-import { NodeHttpServer, NodeRuntime } from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as LouverMcp from "@louver/mcp";
-import { Config, Effect, Layer, Option, Redacted } from "effect";
-import { HttpRouter } from "effect/http";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";
 import * as Sqlite from "louver/sqlite/node";
@@ -84,8 +89,10 @@ A viewer reads, an editor also changes flags, and an admin also creates environm
 
 ```ts
 // src/authenticate.ts
-import { Context, Effect, Option } from "effect";
-import type { Headers } from "effect/http";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import type * as Headers from "effect/http/Headers";
+import * as Option from "effect/Option";
 import type { ProjectId } from "louver/id";
 
 /** The users of your app. */

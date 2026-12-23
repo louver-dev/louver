@@ -1,5 +1,7 @@
 import { Database } from "@louver/db/database";
-import { Context, Effect, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { postgres } from "#auth/postgres.ts";
 import { sqlite } from "#auth/sqlite.ts";

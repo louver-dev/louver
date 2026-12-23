@@ -1,5 +1,10 @@
-import { Context, Effect, Layer, Predicate, Schema } from "effect";
-import { RpcMessage, RpcServer } from "effect/rpc";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as RpcMessage from "effect/rpc/RpcMessage";
+import * as RpcServer from "effect/rpc/RpcServer";
+import * as Schema from "effect/Schema";
 
 const IsRequest = Context.Reference<boolean>(
   "@louver/worker/rpc/hide-defects/IsRequest",

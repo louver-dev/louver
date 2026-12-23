@@ -1,8 +1,12 @@
 import type { FixedValues, FlagDefinition } from "@louver/core/definition";
 import { fixedValue } from "@louver/core/definition";
 import type { ServedFlags } from "@louver/core/evaluation";
-import type { Redacted } from "effect";
-import { Context, Effect, Layer, Schema, Stream } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import type * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 import { followRulesets } from "#louver/connection.ts";
 import type { WaitOptions } from "#louver/reader.ts";

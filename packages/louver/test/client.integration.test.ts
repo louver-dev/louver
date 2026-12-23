@@ -1,7 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import * as Client from "@louver/client";
-import { Effect, Queue, Redacted } from "effect";
-import { HttpServer } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpServer from "effect/http/HttpServer";
+import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 import { Flags } from "louver";
 
 import { Louver, createKey } from "./setup/server.ts";

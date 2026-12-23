@@ -5,8 +5,15 @@ import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
-import { Arbitrary, DateTime, Effect, Layer, Logger, Redacted } from "effect";
-import { HttpServerRequest, HttpServerResponse, HttpStatus } from "effect/http";
+import * as Arbitrary from "effect/Arbitrary";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
+import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 

@@ -8,7 +8,8 @@ import type {
 import type { KeyTaken } from "@louver/contracts/key";
 import type { ProjectNotFound } from "@louver/contracts/project";
 import type { FlagNotFound } from "@louver/contracts/project-flag";
-import { Match, Schema } from "effect";
+import * as Match from "effect/Match";
+import * as Schema from "effect/Schema";
 
 /** Tells the assistant why a tool did nothing and what to do next. */
 export class Refused extends Schema.TaggedError<

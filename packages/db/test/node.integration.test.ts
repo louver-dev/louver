@@ -1,21 +1,19 @@
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import { assert, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { layer, layerFromFile } from "@louver/db/node";
-import {
-  Deferred,
-  Effect,
-  Array as EffectArray,
-  String as EffectString,
-  Exit,
-  Fiber,
-  FileSystem,
-  Layer,
-  Path,
-} from "effect";
-import { SqlClient } from "effect/sql/SqlClient";
-import { TestClock } from "effect/testing";
+import * as EffectArray from "effect/Array";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as EffectString from "effect/String";
+import * as TestClock from "effect/testing/TestClock";
 
 import { migrateSqlite } from "#db/migrate.ts";
 
@@ -56,7 +54,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("transactions of the host keep their foreign keys meanwhile", () =>
     Effect.gen(function* () {
-      const sql = yield* SqlClient;
+      const sql = yield* SqlClient.SqlClient;
       const users = EffectArray.range(1, 30);
 
       yield* sql`CREATE TABLE users (id integer PRIMARY KEY)`;
@@ -109,7 +107,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
         ])
       );
 
-      const start = Effect.flatMap(SqlClient, (sql) =>
+      const start = Effect.flatMap(SqlClient.SqlClient, (sql) =>
         migrateSqlite(sql, migrations)
       ).pipe(Effect.provide(SqliteClient.layer({ filename }), { local: true }));
 

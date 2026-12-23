@@ -1,4 +1,4 @@
-import { NodeHttpServer } from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert } from "@effect/vitest";
 import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import type { SdkKeyKind } from "@louver/contracts/sdk-key";
@@ -6,15 +6,18 @@ import type { SdkSecret } from "@louver/contracts/sdk-secret";
 import { Flags } from "@louver/server/flags";
 import { sdkApiLayer } from "@louver/server/sdk-api";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { Effect, Layer, Option, Queue, Stream } from "effect";
-import {
-  HttpClient,
-  HttpClientRequest,
-  HttpRouter,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
-import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+import * as Effect from "effect/Effect";
+import * as HttpApiClient from "effect/http-api/HttpApiClient";
+import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {

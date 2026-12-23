@@ -17,7 +17,11 @@ import {
 } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
-import { Array as Arr, Effect, Predicate, Record as Rec, Schema } from "effect";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Predicate from "effect/Predicate";
+import * as Rec from "effect/Record";
+import * as Schema from "effect/Schema";
 
 class UnsupportedQuery extends Schema.TaggedError<
   UnsupportedQuery,

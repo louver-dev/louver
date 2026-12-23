@@ -1,5 +1,5 @@
 import type { Serve } from "@louver/core/serve";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { KeySchema } from "#contracts/key.ts";
 import { modelSchema } from "#contracts/model/model-schema.ts";

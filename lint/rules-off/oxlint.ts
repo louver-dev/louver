@@ -1,4 +1,7 @@
-import { Effect, Equal, Predicate, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
 import { createFilter } from "vite-plus";
 
 import { runJson } from "./run.ts";

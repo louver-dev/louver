@@ -1,7 +1,10 @@
 import { Environments } from "@louver/server/environments";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
-import { Effect, Layer, Schedule, Stream } from "effect";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schedule from "effect/Schedule";
+import * as Stream from "effect/Stream";
 
 import type { EnvironmentKeys } from "#louver/environment-by-key.ts";
 import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";

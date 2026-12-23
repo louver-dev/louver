@@ -10,8 +10,11 @@ import { KeyTaken } from "@louver/contracts/key";
 import { ProjectNotFound } from "@louver/contracts/project";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer } from "effect";
-import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
@@ -53,7 +56,7 @@ export class Environments extends Context.Service<
     Effect.gen(function* () {
       const db = yield* Database;
       const audit = yield* Audit;
-      const { uuidV7 } = yield* SecureRandom;
+      const { uuidV7 } = yield* SecureRandom.SecureRandom;
       const { raiseVersions, writeProject } = yield* makeProjectWrites;
       const { environments, projects } = db.tables;
 
@@ -177,5 +180,5 @@ export class Environments extends Context.Service<
         ),
       });
     })
-  ).pipe(Layer.provide(layerWebCrypto));
+  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
 }

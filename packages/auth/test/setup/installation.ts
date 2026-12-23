@@ -7,12 +7,19 @@ import { EmailSchema } from "@louver/contracts/user";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { ManagementHandlers } from "@louver/server/rpc";
-import type { Schema } from "effect";
-import { Context, Effect, Layer, Redacted, Ref } from "effect";
-import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
-import type { Cookies } from "effect/http";
-import { HttpClient, HttpClientRequest } from "effect/http";
-import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import type * as Cookies from "effect/http/Cookies";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
+import * as RpcServer from "effect/rpc/RpcServer";
+import type * as Schema from "effect/Schema";
 
 export const baseUrl = "http://flags.test";
 const clientIpHeader = "X-Test-Ip";
@@ -40,7 +47,9 @@ export const Routes = Layer.merge(
 export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
   client.pipe(Layer.provideMerge(Services));
 
-const newAddress = Effect.sync(() => `2001:db8:${uuidV7Unsafe().slice(-4)}::1`);
+const newAddress = Effect.sync(
+  () => `2001:db8:${SecureRandom.uuidV7Unsafe().slice(-4)}::1`
+);
 
 export const openBrowser = Effect.fnUntraced(function* (
   headers: Readonly<Record<string, string>> = {}
@@ -103,7 +112,7 @@ export const openBrowser = Effect.fnUntraced(function* (
 export const password = Redacted.make("correct horse battery");
 
 export const newUser = Effect.sync(() => {
-  const id = uuidV7Unsafe();
+  const id = SecureRandom.uuidV7Unsafe();
 
   return {
     email: EmailSchema.make(`${id}@example.com`),

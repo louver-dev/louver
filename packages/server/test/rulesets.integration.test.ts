@@ -10,19 +10,17 @@ import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
 import { sql } from "drizzle-orm";
-import {
-  Array as EffectArray,
-  Deferred,
-  Effect,
-  Fiber,
-  Layer,
-  Queue,
-  Ref,
-  Schema,
-  Stream,
-} from "effect";
-import { increment } from "effect/Number";
-import { TestClock } from "effect/testing";
+import * as EffectArray from "effect/Array";
+import * as Deferred from "effect/Deferred";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
+import * as Queue from "effect/Queue";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
 import { onEachDatabase, onPostgres, onSqlite } from "./setup/databases.ts";
@@ -676,7 +674,7 @@ onSqlite(Services, (it) => {
       const slowToClose = Layer.succeed(ChangeSignal, {
         announce: () => Effect.void,
         changes: () =>
-          Stream.fromEffect(Ref.update(watches, increment)).pipe(
+          Stream.fromEffect(Ref.update(watches, Num.increment)).pipe(
             Stream.concat(Stream.never),
             Stream.ensuring(
               Effect.andThen(

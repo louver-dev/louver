@@ -1,7 +1,10 @@
 import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
-import type { Scope } from "effect";
-import { Cause, Effect, Exit, Record } from "effect";
-import type { SqlClient } from "effect/sql/SqlClient";
+import * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Record from "effect/Record";
+import type * as Scope from "effect/Scope";
+import type * as SqlClient from "effect/sql/SqlClient";
 
 export type DurableObject = new (state: {
   readonly storage: NonNullable<SqliteClient.SqliteClientConfig["storage"]>;
@@ -17,7 +20,7 @@ export const durableObject = (
       Effect.Effect<
         void,
         unknown,
-        Scope.Scope | SqlClient | SqliteClient.SqliteClient
+        Scope.Scope | SqlClient.SqlClient | SqliteClient.SqliteClient
       >
     >
   >

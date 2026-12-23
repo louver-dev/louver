@@ -2,10 +2,14 @@ import type { PasswordLinkSchema } from "@louver/contracts/credentials";
 import type { UserId } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Redacted } from "effect";
+import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
-import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
@@ -28,7 +32,7 @@ export class PasswordLinks extends Context.Service<
       const db = yield* Database;
       const { verifications } = yield* AuthTables;
       const { digestHex } = yield* Digest.Digest;
-      const { randomBytes, uuidV7 } = yield* SecureRandom;
+      const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
 
       const hash = (identifier: string) =>
         digestHex(Digest.sha256, new TextEncoder().encode(identifier));
@@ -65,5 +69,5 @@ export class PasswordLinks extends Context.Service<
 
       return { hash, replace, revoke };
     })
-  ).pipe(Layer.provide([layerWebCrypto, Digest.layerWebCrypto]));
+  ).pipe(Layer.provide([SecureRandom.layerWebCrypto, Digest.layerWebCrypto]));
 }

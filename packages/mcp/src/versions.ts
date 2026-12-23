@@ -4,7 +4,9 @@ import type {
 } from "@louver/contracts/flag-config";
 import { RevisionConflict } from "@louver/contracts/flag-config";
 import type { ProjectFlagSchema } from "@louver/contracts/project-flag";
-import { Effect, Hash, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Hash from "effect/Hash";
+import * as Schema from "effect/Schema";
 
 /** Identifies what an assistant read. A new flag or environment with the same key has another version. */
 export const Version = Schema.Int;

@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { Flag, Flags } from "louver";
 import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";

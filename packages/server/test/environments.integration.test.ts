@@ -2,7 +2,7 @@ import { assert } from "@effect/vitest";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { NameSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {

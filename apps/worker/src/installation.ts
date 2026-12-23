@@ -5,14 +5,15 @@ import { layer as databaseLayer } from "@louver/db/durable-object";
 import { databaseAudit } from "@louver/server/audit";
 import { Members } from "@louver/server/members";
 import { sdkApiLayer } from "@louver/server/sdk-api";
-import { ByteSize, Effect, Layer, Option } from "effect";
-import {
-  HttpIncomingMessage,
-  HttpRouter,
-  HttpServer,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
+import * as ByteSize from "effect/ByteSize";
+import * as Effect from "effect/Effect";
+import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
 import type { Bindings, DurableObjectState } from "#worker/cloudflare.ts";

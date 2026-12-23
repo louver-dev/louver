@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Predicate } from "effect";
+import * as Effect from "effect/Effect";
+import * as Predicate from "effect/Predicate";
 import type { FlagDefinition } from "louver";
 import { Management } from "louver/management";
 

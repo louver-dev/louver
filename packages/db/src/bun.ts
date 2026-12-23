@@ -1,6 +1,6 @@
 import * as SqliteClient from "@effect/sql-sqlite-bun/SqliteClient";
 import { makeWithDefaults } from "drizzle-orm/effect-sqlite-bun/driver";
-import { Layer } from "effect";
+import * as Layer from "effect/Layer";
 
 import { sqliteLayer } from "#db/sqlite.ts";
 

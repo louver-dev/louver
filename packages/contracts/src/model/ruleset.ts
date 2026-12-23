@@ -1,5 +1,5 @@
 import type { Ruleset } from "@louver/core/ruleset";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { recordByKey } from "#contracts/key.ts";
 import { FlagSchema } from "#contracts/model/flag.ts";

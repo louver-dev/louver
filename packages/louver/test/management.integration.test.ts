@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 import { Management } from "louver/management";
 
 import { LouverWithAudit, createKey } from "./setup/server.ts";

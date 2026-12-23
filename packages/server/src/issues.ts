@@ -1,6 +1,7 @@
 import type { InvalidFlag } from "@louver/contracts/invalid-input";
-import type { Schema } from "effect";
-import { Predicate, SchemaIssue } from "effect";
+import * as Predicate from "effect/Predicate";
+import type * as Schema from "effect/Schema";
+import * as SchemaIssue from "effect/SchemaIssue";
 
 const listIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 const isPathPart = Predicate.or(Predicate.isString, Predicate.isNumber);

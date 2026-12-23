@@ -3,8 +3,11 @@ import type { EnvironmentId } from "@louver/contracts/id";
 import type { Ruleset } from "@louver/core/ruleset";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import type { Stream } from "effect";
-import { Context, Effect, Equal, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Layer from "effect/Layer";
+import type * as Stream from "effect/Stream";
 
 import { unconfigured } from "#server/unconfigured.ts";
 import { watchEnvironments } from "#server/watch-environments.ts";

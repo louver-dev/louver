@@ -1,6 +1,8 @@
 import { assert, layer as withLayer } from "@effect/vitest";
-import { Effect, Layer } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { GenericContainer, Wait } from "testcontainers";
 
 import { isSetUp, setUp } from "./setup/first-user.ts";

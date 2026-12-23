@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 
 import { layer } from "@louver/db/durable-object";
-import { Effect, Record } from "effect";
-import { SqlClient } from "effect/sql/SqlClient";
+import * as Effect from "effect/Effect";
+import * as Record from "effect/Record";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import { migrateSqlite } from "#db/migrate.ts";
 
@@ -19,7 +20,7 @@ import {
 import { startsTogetherAndAgain } from "./starts.ts";
 
 const failedStartNextToGoodOne = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sql = yield* SqlClient.SqlClient;
 
   const start = (migrations: Readonly<Record<string, string>>) =>
     migrateSqlite(sql, migrations, sql);

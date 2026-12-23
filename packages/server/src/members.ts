@@ -6,7 +6,9 @@ import type { ProjectNotFound } from "@louver/contracts/project";
 import type { UserId, UserNotFound } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import type { ProjectRoles } from "#server/access.ts";
 import { requireVisible } from "#server/access.ts";

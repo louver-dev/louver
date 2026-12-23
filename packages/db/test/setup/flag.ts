@@ -7,8 +7,10 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/flag";
 import { and, eq } from "drizzle-orm";
-import { DateTime, Effect, Schema } from "effect";
-import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 import { Database } from "#db/database.ts";
 
@@ -30,7 +32,7 @@ export const production = {
   name: NameSchema.make("Production"),
 };
 
-export const newId = Effect.sync(() => uuidV7Unsafe());
+export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
 
 export const createFlag = Effect.gen(function* () {
   const { insert, tables } = yield* Database;

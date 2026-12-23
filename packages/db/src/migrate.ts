@@ -1,12 +1,13 @@
-import { DateTime, Effect, Semaphore } from "effect";
-import { MigrationError } from "effect/sql/Migrator";
-import type { SqlClient } from "effect/sql/SqlClient";
-import { BeginTransaction } from "effect/sql/SqlClient";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Semaphore from "effect/Semaphore";
+import * as Migrator from "effect/sql/Migrator";
+import * as SqlClient from "effect/sql/SqlClient";
 
 export type Migrations = Readonly<Record<string, string>>;
 
 const apply = Effect.fnUntraced(function* (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   name: string,
   migration: string
 ) {
@@ -21,7 +22,7 @@ const apply = Effect.fnUntraced(function* (
 });
 
 const findPending = Effect.fnUntraced(function* (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   migrations: Migrations
 ) {
   yield* sql`CREATE TABLE IF NOT EXISTS louver_migrations (name text PRIMARY KEY, applied_at text NOT NULL)`;
@@ -33,7 +34,7 @@ const findPending = Effect.fnUntraced(function* (
 });
 
 const applyAll = (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   pending: Effect.Success<ReturnType<typeof findPending>>
 ) =>
   Effect.forEach(
@@ -42,7 +43,7 @@ const applyAll = (
       Effect.mapError(
         apply(sql, name, migration),
         (cause) =>
-          new MigrationError({
+          new Migrator.MigrationError({
             cause,
             kind: "Failed",
             message: `Migration ${name} failed`,
@@ -51,29 +52,29 @@ const applyAll = (
     { concurrency: 1, discard: true }
   );
 
-const applyPending = (sql: SqlClient, migrations: Migrations) =>
+const applyPending = (sql: SqlClient.SqlClient, migrations: Migrations) =>
   Effect.flatMap(findPending(sql, migrations), (pending) =>
     applyAll(sql, pending)
   );
 
 const requireForeignKeys = Effect.fnUntraced(function* (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   expected: 0 | 1
 ) {
   const [row] = yield* sql`PRAGMA foreign_keys`.values;
 
   return yield* row?.[0] === expected
     ? Effect.void
-    : new MigrationError({
+    : new Migrator.MigrationError({
         kind: "BadState",
         message: `SQLite ignored PRAGMA foreign_keys=${expected}`,
       });
 });
 
-const enableForeignKeys = (sql: SqlClient) =>
+const enableForeignKeys = (sql: SqlClient.SqlClient) =>
   sql`PRAGMA foreign_keys=1`.pipe(Effect.andThen(requireForeignKeys(sql, 1)));
 
-const rejectOrphans = Effect.fnUntraced(function* (sql: SqlClient) {
+const rejectOrphans = Effect.fnUntraced(function* (sql: SqlClient.SqlClient) {
   const children = yield* sql`
     SELECT DISTINCT tables.name
     FROM sqlite_schema AS tables, pragma_foreign_key_list(tables.name) AS keys
@@ -93,7 +94,7 @@ const rejectOrphans = Effect.fnUntraced(function* (sql: SqlClient) {
 
   return yield* tablesWithOrphans.length === 0
     ? Effect.void
-    : new MigrationError({
+    : new Migrator.MigrationError({
         kind: "BadState",
         message: `Migrations left rows without a parent in ${tablesWithOrphans.join(", ")}`,
       });
@@ -103,7 +104,7 @@ const rebuildsTable = (migration: string) =>
   migration.includes("PRAGMA foreign_keys=OFF");
 
 const migrateConnection = Effect.fnUntraced(function* (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   migrations: Migrations
 ) {
   const hasRebuild = yield* findPending(sql, migrations).pipe(
@@ -142,26 +143,29 @@ const lockOf = (connection: WeakKey) => {
 };
 
 export const migrateSqlite = (
-  sql: SqlClient,
+  sql: SqlClient.SqlClient,
   migrations: Migrations,
   connection: WeakKey = thisProcess
 ) => lockOf(connection).withPermit(migrateConnection(sql, migrations));
 
 export const inReadCommitted =
-  (sql: SqlClient) =>
+  (sql: SqlClient.SqlClient) =>
   <A, E, R>(body: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(BeginTransaction, (beginOfHost) =>
+    Effect.flatMap(SqlClient.BeginTransaction, (beginOfHost) =>
       body.pipe(
-        Effect.provideService(BeginTransaction, beginOfHost),
+        Effect.provideService(SqlClient.BeginTransaction, beginOfHost),
         sql.withTransaction,
         Effect.provideService(
-          BeginTransaction,
+          SqlClient.BeginTransaction,
           "BEGIN ISOLATION LEVEL READ COMMITTED"
         )
       )
     );
 
-export const migratePostgres = (sql: SqlClient, migrations: Migrations) =>
+export const migratePostgres = (
+  sql: SqlClient.SqlClient,
+  migrations: Migrations
+) =>
   sql`SELECT pg_advisory_xact_lock(hashtext('louver_migrations'))`.pipe(
     Effect.andThen(applyPending(sql, migrations)),
     inReadCommitted(sql)

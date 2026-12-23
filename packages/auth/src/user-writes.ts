@@ -5,7 +5,9 @@ import { Database } from "@louver/db/database";
 import { requireOwner } from "@louver/server/access";
 import { and, eq, getColumns, inArray, ne, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import { DateTime, Effect, Struct } from "effect";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Struct from "effect/Struct";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 

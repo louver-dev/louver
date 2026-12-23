@@ -15,8 +15,12 @@ import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { Context, DateTime, Effect, Layer, Redacted } from "effect";
-import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
@@ -82,7 +86,7 @@ export class Users extends Context.Service<
       const links = yield* PasswordLinks;
       const members = yield* Members;
       const { accounts, users } = yield* AuthTables;
-      const { uuidV7 } = yield* SecureRandom;
+      const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
       const { change, columns, isSetUp, requireOtherOwner, write } =
         yield* makeUserWrites;
@@ -263,6 +267,6 @@ export class Users extends Context.Service<
     })
   ).pipe(
     Layer.provide([Members.layer, PasswordLinks.layer]),
-    Layer.provide([AuthTables.layer, layerWebCrypto])
+    Layer.provide([AuthTables.layer, SecureRandom.layerWebCrypto])
   );
 }

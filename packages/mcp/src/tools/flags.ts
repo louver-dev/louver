@@ -3,8 +3,13 @@ import type {
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/project-flag";
-import { Effect, Layer, Schema, Struct } from "effect";
-import { McpServer, Tool, Toolkit } from "effect/ai";
+import * as McpServer from "effect/ai/McpServer";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import { Management } from "louver/management";
 import { Description, Key, Name } from "louver/text";
 

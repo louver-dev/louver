@@ -3,7 +3,7 @@ import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect } from "@louver/server/test-shop";
 import type { DBAdapter, DBTransactionAdapter } from "better-auth/adapters";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 import { makeBetterAuthDatabase } from "#auth/adapter/adapter.ts";
 import { AuthTables } from "#auth/auth-tables.ts";

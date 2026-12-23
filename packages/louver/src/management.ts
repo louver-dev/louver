@@ -4,7 +4,9 @@ import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { Context, Effect, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { makeCreateBooleanFlag } from "#louver/boolean-flag.ts";
 import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";

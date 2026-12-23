@@ -14,18 +14,16 @@ import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
-import {
-  Context,
-  DateTime,
-  Effect,
-  Layer,
-  Redacted,
-  Stream,
-  Struct,
-} from "effect";
+import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
-import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 
 import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
@@ -70,7 +68,7 @@ export class SdkKeys extends Context.Service<
       const audit = yield* Audit;
       const signal = yield* ChangeSignal;
       const { digestHex } = yield* Digest.Digest;
-      const { randomBytes, uuidV7 } = yield* SecureRandom;
+      const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
       const { writeProject } = yield* makeProjectWrites;
       const { environments, sdkKeys } = db.tables;
 
@@ -226,5 +224,5 @@ export class SdkKeys extends Context.Service<
           ),
       });
     })
-  ).pipe(Layer.provide([layerWebCrypto, Digest.layerWebCrypto]));
+  ).pipe(Layer.provide([SecureRandom.layerWebCrypto, Digest.layerWebCrypto]));
 }

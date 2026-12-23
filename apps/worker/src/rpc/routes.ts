@@ -1,13 +1,12 @@
 import { AuthenticatedLayer, UserHandlers } from "@louver/auth/rpc";
 import { AppRpcs } from "@louver/rpc/app";
 import { ManagementHandlers } from "@louver/server/rpc";
-import { Effect, Layer } from "effect";
-import {
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
 
 import { Env } from "#worker/env.ts";
 import { serve } from "#worker/rpc/serve.ts";

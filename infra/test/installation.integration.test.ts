@@ -1,6 +1,12 @@
 import { assert, layer as withLayer } from "@effect/vitest";
-import { Effect, FileSystem, Path, Predicate, Queue, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
 
 import { isSetUp, setUp } from "./setup/first-user.ts";
 import { Platform, repository } from "./setup/repository.ts";

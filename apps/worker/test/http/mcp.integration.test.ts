@@ -1,9 +1,13 @@
-import { NodeHttpClient } from "@effect/platform-node";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
-import { Effect, Queue, Redacted } from "effect";
-import { HttpClient, HttpClientRequest, HttpStatus } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 
 import { setUpOwner, startApp } from "#test/app.ts";
 

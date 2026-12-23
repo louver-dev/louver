@@ -1,6 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
-import { McpProtocol, McpServer, Tool, Toolkit } from "effect/ai";
+import * as McpProtocol from "effect/ai/McpProtocol";
+import * as McpServer from "effect/ai/McpServer";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { App, Louver, serve } from "./setup/app.ts";
 import { connect } from "./setup/client.ts";

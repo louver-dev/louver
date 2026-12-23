@@ -1,6 +1,7 @@
-import { Layer } from "effect";
-import { McpProtocol, McpServer } from "effect/ai";
-import type { HttpRouter } from "effect/http";
+import * as McpProtocol from "effect/ai/McpProtocol";
+import * as McpServer from "effect/ai/McpServer";
+import type * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
 
 import type { Authenticate } from "#mcp/current-caller.ts";
 import { asCaller, requireCaller } from "#mcp/current-caller.ts";

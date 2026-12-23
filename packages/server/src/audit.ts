@@ -1,7 +1,10 @@
 import { AuditEventSchema } from "@louver/contracts/audit-event";
 import { Database } from "@louver/db/database";
-import { Context, DateTime, Effect, Layer } from "effect";
-import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 import { Actor } from "#server/actor.ts";
 
@@ -17,7 +20,7 @@ export const databaseAudit = Layer.effect(
   Audit,
   Effect.gen(function* () {
     const { insert, tables } = yield* Database;
-    const { uuidV7 } = yield* SecureRandom;
+    const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
     const record = Effect.fn("Audit.record")(function* (
       event: typeof AuditEventSchema.Type
@@ -34,4 +37,4 @@ export const databaseAudit = Layer.effect(
 
     return { record };
   })
-).pipe(Layer.provide(layerWebCrypto));
+).pipe(Layer.provide(SecureRandom.layerWebCrypto));

@@ -1,15 +1,21 @@
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
-import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Schema from "effect/Schema";
 
 import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
 
 const effectImport =
-  'import { Effect } from "effect";\n\nexport const one = Effect.succeed(1);\n';
+  'import * as Effect from "effect/Effect";\n\nexport const one = Effect.succeed(1);\n';
 
 const floatingEffect =
-  'import { Effect } from "effect";\n\nEffect.succeed(1);\n\nexport const one = 1;\n';
+  'import * as Effect from "effect/Effect";\n\nEffect.succeed(1);\n\nexport const one = 1;\n';
 
 const asyncFunction =
   "export const read = async (load: () => Promise<string>) => {\n  const text = await load();\n\n  return text.trim();\n};\n";

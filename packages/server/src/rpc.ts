@@ -3,8 +3,10 @@ import type { UserId, UserSchema } from "@louver/contracts/user";
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { ManagementRpcs } from "@louver/rpc/management";
-import { Context, Effect, Layer } from "effect";
-import type { Headers } from "effect/http";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import type * as Headers from "effect/http/Headers";
+import * as Layer from "effect/Layer";
 
 import type { ProjectRoles } from "#server/access.ts";
 import { Access } from "#server/access.ts";

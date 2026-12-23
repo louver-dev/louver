@@ -1,13 +1,20 @@
-import { NodeHttpClient, NodeServices } from "@effect/platform-node";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Database } from "@louver/db/database";
 import { layerFromFile } from "@louver/db/node";
-import { Effect, FileSystem, Layer, Queue, Schema, Stream } from "effect";
-import { HttpStatus } from "effect/http";
-import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as HttpApiClient from "effect/http-api/HttpApiClient";
+import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Queue from "effect/Queue";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 import {
   openBrowser,

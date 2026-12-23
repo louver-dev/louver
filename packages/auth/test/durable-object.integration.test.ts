@@ -1,6 +1,6 @@
 import { assert, layer as withLayer } from "@effect/vitest";
 import { Workerd } from "@louver/db/test-workerd";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 const entry = `${import.meta.dirname}/setup/durable-object.ts`;
 

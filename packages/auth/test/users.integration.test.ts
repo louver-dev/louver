@@ -12,8 +12,10 @@ import {
   recordSteps,
   step,
 } from "@louver/server/test-trace";
-import { Effect, Layer, Record } from "effect";
-import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 
 import {
   Owner,
@@ -194,7 +196,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("changes of a user that does not exist fail", () =>
     Effect.gen(function* () {
       const { rpc } = yield* Owner;
-      const userId = UserIdSchema.make(uuidV7Unsafe());
+      const userId = UserIdSchema.make(SecureRandom.uuidV7Unsafe());
 
       const outcomes = yield* Effect.all(
         [

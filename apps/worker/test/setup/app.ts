@@ -1,11 +1,17 @@
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user";
 import { AppRpcs } from "@louver/rpc/app";
-import type { Schema } from "effect";
-import { Effect, Layer, Queue, Redacted, Ref } from "effect";
-import type { Cookies } from "effect/http";
-import { HttpClient, HttpClientRequest } from "effect/http";
-import { RpcClient, RpcSerialization } from "effect/rpc";
+import * as Effect from "effect/Effect";
+import type * as Cookies from "effect/http/Cookies";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as Layer from "effect/Layer";
+import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
+import type * as Schema from "effect/Schema";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 import { bundle } from "./bundle.ts";

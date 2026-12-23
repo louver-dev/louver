@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { EnvironmentIdSchema } from "#contracts/id.ts";
 import { FlagConfigSchema } from "#contracts/model/flag.ts";

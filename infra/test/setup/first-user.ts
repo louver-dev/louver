@@ -1,8 +1,11 @@
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user";
 import { AppRpcs } from "@louver/rpc/app";
-import { Effect, Layer, Redacted } from "effect";
-import { RpcClient, RpcSerialization } from "effect/rpc";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
 
 const callsTo = (url: string) =>
   RpcClient.make(AppRpcs, { flatten: true }).pipe(

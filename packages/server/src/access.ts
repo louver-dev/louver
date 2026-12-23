@@ -2,7 +2,8 @@ import type { ProjectRole } from "@louver/contracts/access";
 import { Forbidden, ProjectRoleSchema } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
 import { ProjectNotFound } from "@louver/contracts/project";
-import { Context, Effect } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 export type ProjectRoles = ReadonlyMap<ProjectId, ProjectRole>;
 

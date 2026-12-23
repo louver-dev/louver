@@ -1,8 +1,8 @@
-import type { SqliteClientConfig } from "@effect/sql-sqlite-do/SqliteClient";
+import type * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 
 export interface DurableObjectState {
   readonly blockConcurrencyWhile: (start: () => Promise<void>) => Promise<void>;
-  readonly storage: NonNullable<SqliteClientConfig["storage"]>;
+  readonly storage: NonNullable<SqliteClient.SqliteClientConfig["storage"]>;
 }
 
 export interface DurableObjects {

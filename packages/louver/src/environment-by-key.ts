@@ -3,7 +3,7 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
 import { Projects } from "@louver/server/projects";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 export interface EnvironmentKeys {
   readonly environment: string;

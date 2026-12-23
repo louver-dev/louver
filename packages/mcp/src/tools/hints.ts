@@ -1,5 +1,5 @@
-import { Context } from "effect";
-import { Tool } from "effect/ai";
+import * as Tool from "effect/ai/Tool";
+import * as Context from "effect/Context";
 
 const everyTool = Context.make(Tool.OpenWorld, false).pipe(
   Context.add(Tool.Strict, true)

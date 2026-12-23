@@ -1,6 +1,6 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { snakeCase, text } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { createdAt, id, json } from "#db/schema/postgres/columns.ts";
 

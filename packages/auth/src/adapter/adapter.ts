@@ -10,7 +10,10 @@ import type {
 import { createAdapterFactory } from "better-auth/adapters";
 import { and, asc, desc, getColumns, inArray, sql } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
-import { Effect, FiberSet, Function as Fn, Record as Rec } from "effect";
+import * as Effect from "effect/Effect";
+import * as FiberSet from "effect/FiberSet";
+import * as Fn from "effect/Function";
+import * as Rec from "effect/Record";
 
 import { filterBy, findNamed, rowFor } from "#auth/adapter/table-lookup.ts";
 import { AuthTables } from "#auth/auth-tables.ts";

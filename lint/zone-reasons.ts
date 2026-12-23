@@ -80,8 +80,8 @@ export const zoneReasons: readonly Reason[] = [
     rules: ["effecttsgo/unnecessary-arrow-block"],
   },
   {
-    reason: "Does nothing until it gets a list of packages.",
-    rules: ["effecttsgo/prefer-{barrel,namespace}-import"],
+    reason: "Asks for the opposite of effecttsgo/prefer-namespace-import.",
+    rules: ["effecttsgo/prefer-barrel-import"],
   },
   {
     reason: "Deprecated.",
@@ -106,6 +106,12 @@ export const zoneReasons: readonly Reason[] = [
   {
     reason: "Contradicts effecttsgo/async-function.",
     rules: ["typescript/promise-function-async"],
+    zones: effect,
+  },
+  {
+    reason:
+      "Reads Effect.forEach and Effect.map as array methods. semguard's array-callbacks-in-place covers arrays.",
+    rules: ["unicorn/no-array-{callback-reference,for-each}"],
     zones: effect,
   },
   {

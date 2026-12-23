@@ -1,6 +1,8 @@
 import { Audit } from "@louver/server/audit";
-import type { Schema } from "effect";
-import { Effect, Layer, Order } from "effect";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Order from "effect/Order";
+import type * as Schema from "effect/Schema";
 import { createTrace } from "vitest-spock";
 
 interface Step {

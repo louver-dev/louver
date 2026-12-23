@@ -1,5 +1,5 @@
 import type { ContextEntry, EvaluationContext } from "@louver/core/context";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { recordByKey } from "#contracts/key.ts";
 import { modelSchema } from "#contracts/model/model-schema.ts";

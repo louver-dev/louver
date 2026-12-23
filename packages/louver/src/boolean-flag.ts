@@ -2,7 +2,8 @@ import type { ProjectId } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Flags } from "@louver/server/flags";
-import { Effect, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 export interface BooleanFlag {
   readonly projectId: ProjectId;

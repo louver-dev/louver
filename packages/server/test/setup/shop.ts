@@ -12,8 +12,11 @@ import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { Cause, Effect, Layer, Struct } from "effect";
-import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
+import * as Cause from "effect/Cause";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Struct from "effect/Struct";
 
 export const Services = Layer.mergeAll(
   Environments.layer,
@@ -24,7 +27,7 @@ export const Services = Layer.mergeAll(
   SdkKeys.layer
 );
 
-export const newId = Effect.sync(() => uuidV7Unsafe());
+export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
 
 export const named = (key: string) => ({
   key: EntityKeySchema.make(key),

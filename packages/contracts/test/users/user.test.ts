@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { EmailSchema } from "@louver/contracts/user";
-import { Effect, Schema } from "effect";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 const decodeEmail = Schema.decodeEffect(EmailSchema);
 

@@ -1,5 +1,6 @@
 import { ProjectFlagSchema } from "@louver/contracts/project-flag";
-import { Schema, Struct } from "effect";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 import { Version } from "#mcp/versions.ts";
 

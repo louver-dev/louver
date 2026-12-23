@@ -1,8 +1,12 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { Ruleset } from "@louver/core/ruleset";
-import type { Duration } from "effect";
-import { Deferred, Effect, Equal, Stream, SubscriptionRef } from "effect";
+import * as Deferred from "effect/Deferred";
+import type * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { FlagContext } from "#louver/flag-context.ts";
 

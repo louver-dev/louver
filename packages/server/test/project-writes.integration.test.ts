@@ -3,7 +3,9 @@ import { NameSchema, DescriptionSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
-import { Effect, Equal, Layer } from "effect";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Layer from "effect/Layer";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {

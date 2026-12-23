@@ -1,4 +1,4 @@
-import { HttpRouter } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
 
 import type {
   Bindings,

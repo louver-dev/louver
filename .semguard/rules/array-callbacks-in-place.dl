@@ -1,0 +1,26 @@
+% In Effect code, an array has no `.forEach`, and a method such as `.map` gets its callback written in place: `ids.map((id) => load(id))`, not `ids.map(load)`.
+%
+% `.forEach` hides `await` and `yield*` from the loop: use `for...of` or `Effect.forEach`. A
+% function passed by name also gets the index and the whole array, so an optional second
+% parameter silently receives a number. Functions of the Effect modules, such as
+% `Effect.forEach(ids, load)`, pass one value and are left out. `Boolean`, `String` and
+% `Number` take one argument and are fine by name.
+% semguard-ignore: reason
+module(N) :- ts:names(N, Ref), matchesRegex(Ref, "^(effect|@effect/[^/#]+)([/#]|$)").
+% `import * as Fx from "effect"` and `Fx.Array`.
+module(M) :- ts:expr(M, _, member, _, _, _), ts:operand(M, 0, N), ts:names(N, "effect").
+array_call(C, Method) :-
+  ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _),
+  ts:operand(M, 0, List), !module(List).
+by_name(F) :-
+  ts:expr(F, _, name, Name, _, _), notMatchesRegex(Name, "^(Boolean|String|Number)$").
+by_name(F) :- ts:expr(F, _, member, _, _, _).
+wrong(C) :- array_call(C, "forEach").
+wrong(C) :-
+  array_call(C, Method),
+  matchesRegex(Method, "^(every|filter|find|findIndex|findLast|findLastIndex|flatMap|map|reduce|reduceRight|some)$"),
+  ts:argument(C, 0, F), by_name(F).
+found(File, Line) :-
+  wrong(C), ts:expr(C, _, _, _, File, Line),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain).
+found(File, Line)

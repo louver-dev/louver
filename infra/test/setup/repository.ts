@@ -1,6 +1,9 @@
-import { NodeHttpClient, NodeServices } from "@effect/platform-node";
-import { Effect, Layer } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 /** The root folder of the repository. */
 export const repository = `${import.meta.dirname}/../../..`;

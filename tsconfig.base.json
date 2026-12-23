@@ -25,6 +25,18 @@
     "noUncheckedIndexedAccess": true,
     "noUncheckedSideEffectImports": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "noUnusedParameters": true,
+
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnostics": false,
+        "namespaceImportPackages": [
+          "effect",
+          "@effect/platform-node",
+          "@effect/sql-sqlite-do"
+        ]
+      }
+    ]
   }
 }

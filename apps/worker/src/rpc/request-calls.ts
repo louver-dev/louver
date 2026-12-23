@@ -1,10 +1,14 @@
-import { Context, Effect, Exit, Fiber, FiberSet, Option, Schema } from "effect";
-import {
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-  HttpStatus,
-} from "effect/http";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as FiberSet from "effect/FiberSet";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 class RequestCalls extends Context.Service<RequestCalls, FiberSet.FiberSet>()(
   "@louver/worker/rpc/request-calls/RequestCalls"

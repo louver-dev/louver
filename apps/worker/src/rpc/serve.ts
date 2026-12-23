@@ -1,7 +1,10 @@
-import { Effect, Layer } from "effect";
-import type { HttpRouter } from "effect/http";
-import type { Rpc, RpcGroup } from "effect/rpc";
-import { RpcSerialization, RpcServer } from "effect/rpc";
+import * as Effect from "effect/Effect";
+import type * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
+import type * as Rpc from "effect/rpc/Rpc";
+import type * as RpcGroup from "effect/rpc/RpcGroup";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
+import * as RpcServer from "effect/rpc/RpcServer";
 
 import { asRequest, HideDefects } from "#worker/rpc/hide-defects.ts";
 import { LogRpc, LogRpcLayer, logInvalidRpc } from "#worker/rpc/log-rpc.ts";

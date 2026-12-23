@@ -1,6 +1,9 @@
-import { Cause, Duration, Effect, Option } from "effect";
-import type { SqlClient } from "effect/sql/SqlClient";
-import { isSqlError } from "effect/sql/SqlError";
+import * as Cause from "effect/Cause";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import type * as SqlClient from "effect/sql/SqlClient";
+import * as SqlError from "effect/sql/SqlError";
 
 import type { Queries, Tables } from "#db/database.ts";
 import { Database } from "#db/database.ts";
@@ -13,7 +16,7 @@ export const makeDatabase = ({
   tables,
 }: Pick<(typeof Database)["Service"], "addTables"> & {
   readonly client: Pick<
-    SqlClient,
+    SqlClient.SqlClient,
     "afterCommit" | "transactionService" | "withTransaction"
   >;
   readonly db: Queries;
@@ -35,7 +38,7 @@ export const makeDatabase = ({
             Effect.die(new Cause.TimeoutError("Transaction timed out")),
         }),
         client.withTransaction,
-        Effect.catchIf(isSqlError, Effect.die, Effect.fail)
+        Effect.catchIf(SqlError.isSqlError, Effect.die, Effect.fail)
       );
     });
 

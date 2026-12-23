@@ -1,16 +1,14 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { PostgresServer } from "@louver/db/test-postgres";
-import {
-  Effect,
-  Layer,
-  Logger,
-  Ref,
-  Schema,
-  SchemaGetter,
-  Stream,
-} from "effect";
-import { TestClock } from "effect/testing";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
+import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { Flag, FlagContext, Flags } from "louver";
 import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";

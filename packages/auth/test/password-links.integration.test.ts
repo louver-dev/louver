@@ -4,8 +4,10 @@ import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Redacted } from "effect";
-import { HttpStatus } from "effect/http";
+import * as Effect from "effect/Effect";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
