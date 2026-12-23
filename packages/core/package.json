@@ -9,6 +9,7 @@
   "exports": {
     "./condition": "./src/condition.ts",
     "./context": "./src/context.ts",
+    "./definition": "./src/definition.ts",
     "./evaluate": "./src/evaluate.ts",
     "./evaluation": "./src/evaluation.ts",
     "./flag": "./src/flag.ts",

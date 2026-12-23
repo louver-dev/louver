@@ -3,6 +3,7 @@
   "minimumVersion": "3.59.0",
   "includeEntryExports": true,
   "failOnParseError": true,
+  "publicPackages": ["louver", "@louver/client", "@louver/react"],
   "testOnlyExports": { "includeTypes": true },
   "framework": [
     {
@@ -40,12 +41,23 @@
       { "name": "contracts", "patterns": ["packages/contracts/**"] },
       { "name": "db", "patterns": ["packages/db/**"] },
       { "name": "server", "patterns": ["packages/server/**"] },
+      { "name": "louver", "patterns": ["packages/louver/src/**"] },
+      { "name": "louver-tests", "patterns": ["packages/louver/test/**"] },
+      { "name": "client", "patterns": ["packages/client/**"] },
+      { "name": "react", "patterns": ["packages/react/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
       { "from": "contracts", "allow": ["core"] },
       { "from": "db", "allow": ["core", "contracts"] },
       { "from": "server", "allow": ["core", "contracts", "db"] },
+      { "from": "louver", "allow": ["core", "contracts", "db", "server"] },
+      {
+        "from": "louver-tests",
+        "allow": ["louver", "client", "contracts", "db"],
+      },
+      { "from": "client", "allow": ["core"] },
+      { "from": "react", "allow": ["core", "client"] },
     ],
   },
   // Drizzle has one table builder per database, so both schemas repeat the same columns.

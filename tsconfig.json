@@ -5,9 +5,11 @@
   },
   "include": ["lint", "test", "vite.config.ts"],
   "references": [
+    { "path": "packages/client" },
     { "path": "packages/contracts" },
     { "path": "packages/core" },
     { "path": "packages/db" },
+    { "path": "packages/louver" },
     { "path": "packages/server" }
   ]
 }

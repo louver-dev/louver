@@ -1,0 +1,30 @@
+{
+  "name": "louver",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#louver/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./embedded": "./src/embedded.ts",
+    "./management": "./src/management.ts",
+    "./postgres": "./src/postgres.ts",
+    "./sqlite/bun": "./src/sqlite/bun.ts",
+    "./sqlite/durable-object": "./src/sqlite/durable-object.ts",
+    "./sqlite/node": "./src/sqlite/node.ts"
+  },
+  "dependencies": {
+    "@louver/contracts": "workspace:*",
+    "@louver/core": "workspace:*",
+    "@louver/db": "workspace:*",
+    "@louver/server": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@louver/client": "workspace:*"
+  }
+}

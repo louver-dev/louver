@@ -1,0 +1,235 @@
+import { setTimeout as pause } from "node:timers/promises";
+
+import { Flag, createClient } from "@louver/client";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+
+import { startServer } from "./setup/server.ts";
+
+const color = Flag.string("color", { default: "grey" });
+
+const layout = Flag.make("layout", {
+  default: { columns: 1 },
+  schema: {
+    "~standard": {
+      validate: (value) =>
+        typeof value === "object" && value !== null && "columns" in value
+          ? { value: { columns: Number(value["columns"]) } }
+          : { issues: [{ message: "not a layout" }] },
+    },
+  },
+});
+
+const serving = (version: number, value: string) => ({
+  flags: { color: value },
+  version,
+});
+
+const start = async (
+  options: Partial<Parameters<typeof createClient>[0]> = {},
+  status = 200
+) => {
+  vi.useFakeTimers({ toFake: ["Date", "clearTimeout", "setTimeout"] });
+
+  const server = await startServer();
+
+  server.answerWith(status);
+
+  const { promise: firstError, resolve: onError } =
+    Promise.withResolvers<Error>();
+
+  const client = createClient({
+    onError,
+    sdkKey: "key",
+    url: server.url,
+    ...options,
+  });
+
+  onTestFinished(async () => {
+    client.close();
+    vi.useRealTimers();
+    await server.stop();
+  });
+
+  return { client, firstError, server };
+};
+
+const passSeconds = async (seconds: number) => {
+  if (seconds > 0) {
+    await vi.advanceTimersByTimeAsync(1000);
+    await pause(5);
+    await passSeconds(seconds - 1);
+  }
+};
+
+describe(createClient, () => {
+  it("has the default, then what Louver serves, then each different value", async () => {
+    const { client, server } = await start();
+    const listener = vi.fn<(value: string) => void>();
+    const before = client.get(color);
+    const stream = await server.stream(0);
+
+    client.subscribe(color, listener);
+    stream.send(serving(1, "red"));
+    await client.ready;
+    stream.send(serving(2, "red"));
+    stream.send(serving(3, "blue"));
+    await vi.waitFor(() => {
+      expect(client.get(color)).toBe("blue");
+    });
+
+    expect(before).toBe("grey");
+    expect(listener.mock.calls).toStrictEqual([["red"], ["blue"]]);
+  });
+
+  it("reads an event that the network cuts, even inside a letter", async () => {
+    const { client, server } = await start();
+    const { write } = await server.stream(0);
+    const event = `data: ${JSON.stringify(serving(1, "grün"))}\n\n`;
+    const bytes = new TextEncoder().encode(event);
+    const middleOfLetter = event.indexOf("ü") + 1;
+
+    write(": keepalive\n\n");
+    write(bytes.slice(0, 3));
+    await pause(20);
+    write(bytes.slice(3, middleOfLetter));
+    await pause(20);
+    write(bytes.slice(middleOfLetter));
+    await client.ready;
+
+    expect(client.get(color)).toBe("grün");
+  });
+
+  it("keeps the reference of an object that did not change", async () => {
+    const { client, server } = await start();
+    const listener = vi.fn<(value: { readonly columns: number }) => void>();
+    const { send } = await server.stream(0);
+    const flags = { layout: { columns: 2 } };
+
+    client.subscribe(layout, listener);
+    send({ flags, version: 1 });
+    send({ flags, version: 2 });
+    send({ flags: { ...flags, color: "red" }, version: 3 });
+    await vi.waitFor(() => {
+      expect(client.get(color)).toBe("red");
+    });
+
+    expect(listener.mock.calls).toStrictEqual([[{ columns: 2 }]]);
+  });
+
+  it("connects again after a lost connection, with growing pauses", async () => {
+    const { client, server } = await start();
+    const first = await server.stream(0);
+
+    first.send(serving(1, "red"));
+    await client.ready;
+    server.answerWith(503);
+    first.cut();
+    await passSeconds(60);
+
+    const attemptsInAMinute = server.contexts.length;
+
+    server.answerWith(200);
+    await passSeconds(31);
+
+    const second = await server.stream(1);
+
+    second.send(serving(2, "blue"));
+    await vi.waitFor(() => {
+      expect(client.get(color)).toBe("blue");
+    });
+
+    expect(attemptsInAMinute).toBeGreaterThan(5);
+    expect(attemptsInAMinute).toBeLessThan(12);
+  });
+
+  it("connects again when Louver falls silent", async () => {
+    const { client, firstError, server } = await start();
+    const { send, write } = await server.stream(0);
+
+    send(serving(1, "red"));
+    await client.ready;
+    await vi.advanceTimersByTimeAsync(44_000);
+    write(": keepalive\n\n");
+    await pause(50);
+    await vi.advanceTimersByTimeAsync(44_000);
+
+    const connectionsWhileAlive = server.contexts.length;
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await firstError;
+    await vi.advanceTimersByTimeAsync(500);
+    await server.stream(1);
+
+    expect(connectionsWhileAlive).toBe(1);
+  });
+
+  it("stops when Louver refuses the key", async () => {
+    const { client, firstError, server } = await start({}, 401);
+
+    await client.ready;
+    await passSeconds(5);
+
+    await expect(firstError).resolves.toMatchObject({ name: "RefusedError" });
+    expect(server.contexts).toHaveLength(1);
+  });
+
+  it("waits at most 5 seconds for Louver", async () => {
+    const { client, server } = await start();
+
+    await server.stream(0);
+    await vi.advanceTimersByTimeAsync(5000);
+
+    await expect(client.ready).resolves.toBeUndefined();
+  });
+
+  it("never shows a new user what still arrives for the previous one", async () => {
+    const { client, server } = await start({
+      context: { user: { key: "ada" } },
+    });
+
+    const listener = vi.fn<(value: string) => void>();
+    const ofAda = await server.stream(0);
+
+    client.subscribe(color, listener);
+    ofAda.send(serving(1, "of ada"));
+
+    const switched = client.identify({ user: { key: "bob" } });
+    const ofBob = await server.stream(1);
+
+    ofBob.send(serving(1, "of bob"));
+    await switched;
+
+    expect(server.contexts).toStrictEqual([
+      '{"context":{"user":{"key":"ada"}}}',
+      '{"context":{"user":{"key":"bob"}}}',
+    ]);
+    expect(listener.mock.calls).toStrictEqual([["of bob"]]);
+  });
+
+  it("ignores what is older than the values that came with the page", async () => {
+    const { client, server } = await start({ initial: serving(5, "red") });
+    const listener = vi.fn<(value: string) => void>();
+    const { send } = await server.stream(0);
+    const atOnce = client.get(color);
+
+    client.subscribe(color, listener);
+    send(serving(4, "older"));
+    send(serving(6, "blue"));
+    await vi.waitFor(() => {
+      expect(client.get(color)).toBe("blue");
+    });
+
+    expect(atOnce).toBe("red");
+    expect(listener.mock.calls).toStrictEqual([["blue"]]);
+  });
+
+  it("does not connect again after it was closed", async () => {
+    const { client, firstError, server } = await start({}, 503);
+
+    await firstError;
+    client.close();
+    await passSeconds(5);
+
+    expect(server.contexts).toHaveLength(1);
+  });
+});

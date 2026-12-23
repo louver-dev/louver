@@ -1,0 +1,58 @@
+import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
+import type { Redacted } from "effect";
+import { Effect, Layer, Schedule, Schema, Stream } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+
+class ConnectionClosed extends Schema.TaggedError<
+  ConnectionClosed,
+  { readonly brand: unique symbol }
+>()("ConnectionClosed", {}) {}
+
+const isRefused = ({ _tag }: { readonly _tag: string }) =>
+  _tag === "SdkKeyRejected" || _tag === "ServerKeyRequired";
+
+const reconnects = Schedule.min([
+  Schedule.exponential("500 millis"),
+  Schedule.spaced("30 seconds"),
+]).pipe(
+  Schedule.jittered,
+  Schedule.setInputType<{ readonly _tag: string }>(),
+  Schedule.while(({ input }) => !isRefused(input))
+);
+
+/** Follows the rulesets of one environment. It reconnects until the key is refused, which only a new key can fix. */
+export const followRulesets = ({
+  sdkKey,
+  url,
+}: {
+  readonly sdkKey: Redacted.Redacted;
+  readonly url: string;
+}) =>
+  Stream.unwrap(
+    HttpApiClient.make(SdkApi, {
+      transformClient: HttpClient.mapRequest(HttpClientRequest.prependUrl(url)),
+    }).pipe(Effect.flatMap((client) => client.rulesets()))
+  ).pipe(
+    Stream.concat(Stream.fail(new ConnectionClosed())),
+    Stream.tapError((error) =>
+      isRefused(error)
+        ? Effect.logError(
+            "Louver refuses this SDK key. Flags keep the values they have",
+            error
+          )
+        : Effect.logWarning("No connection to Louver, trying again", error)
+    ),
+    Stream.retry(reconnects),
+    Stream.catch(() => Stream.empty),
+    Stream.provide(
+      Layer.merge(
+        HttpApiMiddleware.layerClientSecurity(
+          SdkKeyAuth,
+          "bearer",
+          Effect.succeed(sdkKey)
+        ),
+        FetchHttpClient.layer
+      )
+    )
+  );

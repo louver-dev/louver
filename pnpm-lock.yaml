@@ -262,6 +262,16 @@ importers:
         specifier: 'catalog:'
         version: 0.18.0(vitest@5.1.2)
 
+  packages/client:
+    dependencies:
+      '@louver/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(typescript@6.0.3)(yaml@2.9.1)
+
   packages/contracts:
     dependencies:
       '@louver/core':
@@ -323,6 +333,34 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(typescript@6.0.3)(yaml@2.9.1)
+
+  packages/louver:
+    dependencies:
+      '@louver/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@louver/core':
+        specifier: workspace:*
+        version: link:../core
+      '@louver/db':
+        specifier: workspace:*
+        version: link:../db
+      '@louver/server':
+        specifier: workspace:*
+        version: link:../server
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
+      '@louver/client':
+        specifier: workspace:*
+        version: link:../client
 
   packages/server:
     dependencies:

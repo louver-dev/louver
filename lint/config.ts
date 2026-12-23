@@ -102,7 +102,10 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     {
       ...zones.published,
       plugins: ["effecttsgo"],
-      rules: { "effecttsgo/api-stability-leak": "error" },
+      rules: {
+        "effecttsgo/api-stability-leak": "error",
+        "jsdoc/check-tag-names": ["error", { definedTags: ["stability"] }],
+      },
     },
     {
       ...zones.withoutEffect,
