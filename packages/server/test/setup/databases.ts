@@ -4,7 +4,7 @@ import type { ChangeSignal } from "@louver/db/change-signal";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { layerFromFile } from "@louver/db/node";
 import { layerFromUrl } from "@louver/db/postgres";
-import { PostgresServer } from "@louver/db/postgres-test-server";
+import { PostgresServer } from "@louver/db/test-postgres";
 import { Effect, Layer } from "effect";
 
 const Postgres = Layer.unwrap(

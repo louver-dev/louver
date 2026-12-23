@@ -15,7 +15,10 @@
     "./louver-database": "./src/louver-database.ts",
     "./node": "./src/node.ts",
     "./postgres": "./src/postgres.ts",
-    "./postgres-test-server": "./test/setup/postgres-server.ts"
+    "./test-durable-object": "./test/setup/in-durable-object.ts",
+    "./test-postgres": "./test/setup/postgres-server.ts",
+    "./test-tables": "./test/setup/tables.ts",
+    "./test-workerd": "./test/setup/workerd.ts"
   },
   "dependencies": {
     "@effect/sql-pg": "4.2.1",

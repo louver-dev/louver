@@ -7,10 +7,11 @@ import { Database } from "#db/database.ts";
 import { UniqueViolation, isUniqueViolation } from "#db/unique-violation.ts";
 
 export const makeDatabase = ({
+  addTables,
   client,
   db,
   tables,
-}: {
+}: Pick<(typeof Database)["Service"], "addTables"> & {
   readonly client: Pick<
     SqlClient,
     "afterCommit" | "transactionService" | "withTransaction"
@@ -39,6 +40,7 @@ export const makeDatabase = ({
     });
 
   return Database.of({
+    addTables,
     tables,
     transaction,
     $count: db.$count.bind(db),

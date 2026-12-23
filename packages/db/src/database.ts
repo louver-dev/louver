@@ -3,9 +3,12 @@ import type { QueryEffectHKTBase } from "drizzle-orm/effect-core/query-effect";
 import type { SQLiteEffectDatabase } from "drizzle-orm/sqlite-core/effect/db";
 import type { Duration, Effect } from "effect";
 import { Context } from "effect";
+import type { MigrationError } from "effect/sql/Migrator";
 import type { SqlError } from "effect/sql/SqlError";
 
 import type { LouverDatabase } from "#db/louver-database.ts";
+import type { Migrations } from "#db/migrate.ts";
+import type { SameRows } from "#db/same-rows.ts";
 import type { auditEvents } from "#db/schema/sqlite/audit.ts";
 import type {
   flagConfigs,
@@ -41,11 +44,26 @@ export type Queries = Pick<
   "$count" | "delete" | "insert" | "select" | "update"
 >;
 
+export interface AddedTables<Sqlite, Postgres> {
+  readonly postgres: {
+    readonly migrations: Migrations;
+    readonly tables: Postgres & SameRows<Postgres, Sqlite>;
+  };
+  readonly sqlite: {
+    readonly migrations: Migrations;
+    readonly tables: Sqlite;
+  };
+}
+
 export class Database extends Context.Service<
   // oxlint-disable-next-line effecttsgo/class-self-mismatch -- The types of layers then name only LouverDatabase.
   LouverDatabase,
   Queries & {
     readonly tables: Tables;
+    /** Creates the tables of another package, and brings them up to date. Their names and the names of the migrations start with `louver_`. */
+    readonly addTables: <Sqlite, Postgres>(
+      added: AddedTables<Sqlite, Postgres>
+    ) => Effect.Effect<Sqlite, MigrationError | SqlError>;
     readonly transaction: <A, E, R>(
       body: Effect.Effect<A, E, R>,
       options?: { readonly timeLimit?: Duration.Input }

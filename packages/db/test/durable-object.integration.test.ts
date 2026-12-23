@@ -12,7 +12,9 @@ const tests = [
   "starts together and again on its data",
 ];
 
-withLayer(Workerd.layer, { excludeTestServices: true })(
+const entry = `${import.meta.dirname}/setup/durable-object.ts`;
+
+withLayer(Workerd.layer(entry), { excludeTestServices: true })(
   "Durable Object",
   (it) => {
     it.effect.each(tests)("%s", (test) =>

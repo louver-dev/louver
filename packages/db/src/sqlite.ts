@@ -43,7 +43,18 @@ export const sqliteLayer = <R>(
         Effect.tap(({ $client }) =>
           migrateSqlite($client, migrations, sharedConnection)
         ),
-        Effect.map((db) => makeDatabase({ client: db.$client, db, tables }))
+        Effect.map((db) =>
+          makeDatabase({
+            addTables: ({ sqlite }) =>
+              Effect.as(
+                migrateSqlite(db.$client, sqlite.migrations, sharedConnection),
+                sqlite.tables
+              ),
+            client: db.$client,
+            db,
+            tables,
+          })
+        )
       )
     )
   );

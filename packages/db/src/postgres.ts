@@ -1,5 +1,4 @@
 import * as PgClient from "@effect/sql-pg/PgClient";
-import type { InferInsertModel, InferSelectModel, Table } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres/driver";
 import { makeWithDefaults } from "drizzle-orm/effect-postgres/driver";
 import type { Redacted } from "effect";
@@ -7,10 +6,11 @@ import { Effect, Layer, Schedule, Stream } from "effect";
 import { cast } from "effect/Function";
 
 import { ChangeSignal, makeSignals } from "#db/change-signal.ts";
-import type { Queries, Tables } from "#db/database.ts";
+import type { AddedTables, Queries, Tables } from "#db/database.ts";
 import { Database } from "#db/database.ts";
 import { inReadCommitted, migratePostgres } from "#db/migrate.ts";
 import { migrations } from "#db/migrations/postgres.gen.ts";
+import type { SameRows } from "#db/same-rows.ts";
 import { auditEvents } from "#db/schema/postgres/audit.ts";
 import {
   flagConfigs,
@@ -36,26 +36,6 @@ const postgresTables = {
   sdkKeys,
 };
 
-type Rows<Schema> = {
-  [Name in keyof Schema]: Schema[Name] extends Table
-    ? {
-        readonly insert: InferInsertModel<Schema[Name]>;
-        readonly select: InferSelectModel<Schema[Name]>;
-      }
-    : never;
-};
-
-type SameRows<Left, Right> = [Left] extends [Right]
-  ? [Right] extends [Left]
-    ? true
-    : false
-  : false;
-
-type PostgresTables =
-  SameRows<Rows<typeof postgresTables>, Rows<Tables>> extends true
-    ? typeof postgresTables
-    : "rows differ between SQLite and Postgres";
-
 const databaseLayer = Layer.effect(
   Database,
   Effect.gen(function* () {
@@ -64,14 +44,25 @@ const databaseLayer = Layer.effect(
 
     yield* migratePostgres($client, migrations);
 
-    // SAFETY: `PostgresTables` compares the rows of both schemas. `Queries` still allows `.get()`, `.all()`, `.run()`, `.values()` and `.limit()` on writes, which Postgres does not have. The semguard rule `query-runs-on-both-databases` reports them, but not on a query that comes from a function.
+    // SAFETY: `SameRows` compares the rows of both schemas. `Queries` still allows `.get()`, `.all()`, `.run()`, `.values()` and `.limit()` on writes, which Postgres does not have. The semguard rule `query-runs-on-both-databases` reports them, but not on a query that comes from a function.
     const shared = cast<
-      { readonly db: EffectPgDatabase; readonly tables: PostgresTables },
+      {
+        readonly db: EffectPgDatabase;
+        readonly tables: SameRows<typeof postgresTables, Tables>;
+      },
       { readonly db: Queries; readonly tables: Tables }
     >({ db: drizzle, tables: postgresTables });
 
     return makeDatabase({
       ...shared,
+      addTables: <Sqlite, Postgres>({
+        postgres: { migrations: added, tables },
+      }: AddedTables<Sqlite, Postgres>) =>
+        Effect.as(
+          migratePostgres($client, added),
+          // SAFETY: `SameRows` compared the rows of both schemas, as above.
+          cast<typeof tables, Sqlite>(tables)
+        ),
       client: {
         afterCommit: $client.afterCommit,
         transactionService: $client.transactionService,

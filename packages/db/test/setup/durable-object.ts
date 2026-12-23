@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 
-import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 import { layer } from "@louver/db/durable-object";
-import { Cause, Effect, Exit, Record } from "effect";
+import { Effect, Record } from "effect";
 import { SqlClient } from "effect/sql/SqlClient";
 
 import { migrateSqlite } from "#db/migrate.ts";
 
+import type { DurableObject } from "./in-durable-object.ts";
+import { durableObject } from "./in-durable-object.ts";
 import { scenarios } from "./scenarios.ts";
 import {
   afterRebuild,
@@ -16,8 +17,6 @@ import {
   sqliteMigrations,
 } from "./sqlite-migrations.ts";
 import { startsTogetherAndAgain } from "./starts.ts";
-
-export type Storage = NonNullable<SqliteClient.SqliteClientConfig["storage"]>;
 
 const failedStartNextToGoodOne = Effect.gen(function* () {
   const sql = yield* SqlClient;
@@ -39,36 +38,9 @@ const failedStartNextToGoodOne = Effect.gen(function* () {
   assert.deepEqual(yield* readState, afterRebuild);
 });
 
-const tests: Readonly<
-  Record<
-    string,
-    Effect.Effect<void, unknown, SqliteClient.SqliteClient | SqlClient>
-  >
-> = {
+export const Louver: DurableObject = durableObject({
   ...Record.map(scenarios, Effect.provide(layer)),
   ...sqliteMigrations,
   "a failed start next to a good one loses no rows": failedStartNextToGoodOne,
   "starts together and again on its data": startsTogetherAndAgain(layer),
-};
-
-const run = Effect.fnUntraced(function* (storage: Storage, request: Request) {
-  const { searchParams } = new URL(request.url);
-
-  const test = Record.get(tests, searchParams.get("test") ?? "");
-
-  const exit = yield* Effect.fromOption(test).pipe(
-    Effect.flatten,
-    Effect.provide(SqliteClient.layer({ storage })),
-    Effect.exit
-  );
-
-  return new Response(Exit.isSuccess(exit) ? "" : Cause.pretty(exit.cause));
 });
-
-export class Louver {
-  readonly fetch: (request: Request) => Promise<Response>;
-
-  constructor({ storage }: { readonly storage: Storage }) {
-    this.fetch = (request) => Effect.runPromise(run(storage, request));
-  }
-}

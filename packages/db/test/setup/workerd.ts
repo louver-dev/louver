@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Path, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { build } from "vite-plus";
 
@@ -6,31 +6,28 @@ const Bundle = Schema.Struct({
   output: Schema.Tuple([Schema.Struct({ code: Schema.String })]),
 });
 
-const bundle = Path.Path.pipe(
-  Effect.flatMap((path) =>
-    Effect.promise(() =>
-      build({
-        build: {
-          rolldownOptions: { external: /^node:/u },
-          ssr: path.join(import.meta.dirname, "durable-object.ts"),
-          write: false,
-        },
-        configFile: false,
-        logLevel: "silent",
-        ssr: { noExternal: true, target: "webworker" },
-      })
-    )
-  ),
-  Effect.flatMap(Schema.decodeUnknownEffect(Bundle))
-);
+const bundle = (entry: string) =>
+  Effect.promise(() =>
+    build({
+      build: {
+        rolldownOptions: { external: /^node:/u },
+        ssr: entry,
+        write: false,
+      },
+      configFile: false,
+      logLevel: "silent",
+      ssr: { noExternal: true, target: "webworker" },
+    })
+  ).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Bundle)));
 
+/** Runs a test by its name in a Durable Object of its own, and answers with what went wrong. */
 export class Workerd extends Context.Service<Workerd>()(
   "@louver/db/test/setup/workerd",
   {
-    make: Effect.gen(function* () {
+    make: Effect.fnUntraced(function* (entry: string) {
       const {
         output: [{ code }],
-      } = yield* bundle;
+      } = yield* bundle(entry);
 
       const miniflare = yield* Effect.acquireRelease(
         Effect.sync(
@@ -68,7 +65,7 @@ export class Workerd extends Context.Service<Workerd>()(
     }),
   }
 ) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(Path.layer)
-  );
+  /** The entry is a file that exports the class `Louver`, made with `durableObject`. */
+  static readonly layer = (entry: string) =>
+    Layer.effect(this, this.make(entry));
 }
