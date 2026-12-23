@@ -23,7 +23,7 @@ export const zones = {
 export const samples = {
   bucket: "packages/core/src/bucket.ts",
   config: "vite.config.ts",
-  contracts: "packages/contracts/src/flag.ts",
+  contracts: "packages/contracts/src/model/flag.ts",
   core: "packages/core/src/flag.ts",
   "core tests": "packages/core/test/flag.test.ts",
   dashboard: "apps/dashboard/src/page.ts",

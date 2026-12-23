@@ -3,8 +3,8 @@ import type { Ruleset } from "@louver/core/ruleset";
 import type { Serve } from "@louver/core/serve";
 import { Arbitrary, Order, Schema } from "effect";
 
-import { AttributeConditionSchema } from "#contracts/condition.ts";
-import { ScalarSchema } from "#contracts/context.ts";
+import { AttributeConditionSchema } from "#contracts/model/condition.ts";
+import { ScalarSchema } from "#contracts/model/context.ts";
 
 const variantIds = ["a", "b", "c", "d"] as const;
 

@@ -1,12 +1,12 @@
 import { Schema } from "effect";
 
-import { FlagConfigSchema, VariantsSchema } from "#contracts/flag.ts";
 import {
   EnvironmentIdSchema,
   FlagIdSchema,
   ProjectIdSchema,
 } from "#contracts/id.ts";
 import { EntityKeySchema, KeySchema } from "#contracts/key.ts";
+import { FlagConfigSchema, VariantsSchema } from "#contracts/model/flag.ts";
 import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
 
 export const FlagRefSchema = Schema.Struct({

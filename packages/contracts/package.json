@@ -8,14 +8,14 @@
   },
   "exports": {
     "./audit-event": "./src/audit-event.ts",
-    "./context": "./src/context.ts",
+    "./context": "./src/model/context.ts",
     "./environment": "./src/environment.ts",
-    "./flag": "./src/flag.ts",
+    "./flag": "./src/model/flag.ts",
     "./id": "./src/id.ts",
     "./key": "./src/key.ts",
     "./project": "./src/project.ts",
     "./project-flag": "./src/project-flag.ts",
-    "./ruleset": "./src/ruleset.ts",
+    "./ruleset": "./src/model/ruleset.ts",
     "./text": "./src/text.ts"
   },
   "dependencies": {

@@ -5,9 +5,9 @@ import type {
 } from "@louver/core/condition";
 import { Schema } from "effect";
 
-import { ScalarSchema } from "#contracts/context.ts";
 import { KeySchema } from "#contracts/key.ts";
-import { modelSchema } from "#contracts/model.ts";
+import { ScalarSchema } from "#contracts/model/context.ts";
+import { modelSchema } from "#contracts/model/model-schema.ts";
 
 const TestSchema = modelSchema<Test>()(
   Schema.Union([

@@ -2,7 +2,7 @@ import type { ContextEntry, EvaluationContext } from "@louver/core/context";
 import { Schema } from "effect";
 
 import { recordByKey } from "#contracts/key.ts";
-import { modelSchema } from "#contracts/model.ts";
+import { modelSchema } from "#contracts/model/model-schema.ts";
 
 export const ScalarSchema = Schema.Union([
   Schema.Boolean,
