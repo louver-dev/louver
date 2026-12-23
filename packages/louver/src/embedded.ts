@@ -1,7 +1,7 @@
 import { Environments } from "@louver/server/environments";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
-import { Effect, Layer, Stream } from "effect";
+import { Effect, Layer, Schedule, Stream } from "effect";
 
 import type { EnvironmentKeys } from "#louver/environment-by-key.ts";
 import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";
@@ -19,9 +19,15 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
       const rulesets = yield* Rulesets;
 
       return yield* makeReader(
-        rulesets
-          .changes(environmentId)
-          .pipe(Stream.catchTag("EnvironmentNotFound", () => Stream.empty)),
+        rulesets.changes(environmentId).pipe(
+          Stream.tapError(() =>
+            Effect.logWarning(
+              "The environment is missing. Flags keep the values they have"
+            )
+          ),
+          Stream.retry(Schedule.spaced("5 seconds")),
+          Stream.orDie
+        ),
         options
       );
     })

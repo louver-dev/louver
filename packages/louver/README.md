@@ -232,4 +232,10 @@ it.effect("shows the new checkout", () =>
 
 `layerFromFile` and `layerFromUrl` open their own connection. If your app already has an Effect SQL client, provide it to `layer` instead. The names of all tables start with `louver_`.
 
-After you restore a backup, running apps follow the restored flags within 30 seconds.
+If several processes serve flags, use Postgres. Processes that share a SQLite file can be 30 seconds apart.
+
+## Restore a backup
+
+On Postgres, restore the backup in one transaction, for example with `pg_restore --single-transaction`. Otherwise an app can read a database without its keys and stop. Running apps follow the restored flags within 30 seconds.
+
+On SQLite, stop the app before you replace the file.

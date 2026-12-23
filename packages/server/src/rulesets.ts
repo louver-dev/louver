@@ -4,7 +4,7 @@ import type { Ruleset } from "@louver/core/ruleset";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import type { Stream } from "effect";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Equal, Layer } from "effect";
 
 import { unconfigured } from "#server/unconfigured.ts";
 import { watchEnvironments } from "#server/watch-environments.ts";
@@ -84,7 +84,7 @@ export class Rulesets extends Context.Service<
       });
 
       const changes = yield* watchEnvironments({
-        isSame: (left: Ruleset, right) => left.version === right.version,
+        isSame: (left: Ruleset, right) => Equal.equals(left, right),
         read,
       });
 

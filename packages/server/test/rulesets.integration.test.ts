@@ -555,6 +555,29 @@ onSqlite(Services, (it) => {
     }).pipe(Effect.provide(TestClock.layer()))
   );
 
+  it.effect(
+    "other rules arrive even if a restored backup counts the same",
+    () =>
+      Effect.gen(function* () {
+        const { tables, update } = yield* Database;
+        const { inProduction } = yield* createShop;
+
+        yield* Effect.gen(function* () {
+          const versions = yield* versionsOf(inProduction.environmentId);
+          const first = yield* Queue.take(versions);
+
+          yield* update(tables.flags).set({ salt: "of the backup" });
+          yield* TestClock.adjust("30 seconds");
+
+          assert.strictEqual(yield* Queue.take(versions), first);
+        }).pipe(
+          Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
+            local: true,
+          })
+        );
+      }).pipe(Effect.provide(TestClock.layer()))
+  );
+
   it.effect("a change of another environment costs no query", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;

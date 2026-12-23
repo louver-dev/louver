@@ -1,6 +1,8 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
+import { Database } from "@louver/db/database";
 import { PostgresServer } from "@louver/db/postgres-test-server";
 import { Effect, Layer, Schema, SchemaGetter } from "effect";
+import { TestClock } from "effect/testing";
 import { Flag, FlagContext, Flags } from "louver";
 import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";
@@ -62,6 +64,29 @@ it.live("an app has the default for a value that its schema cannot read", () =>
     );
     assert.strictEqual(yield* flags.get(broken), "GREY");
     assert.isTrue(yield* flags.get(Flag.boolean("color", { default: true })));
+  }).pipe(Effect.provide(App))
+);
+
+it.effect("an app follows its environment again after a gap in a restore", () =>
+  Effect.gen(function* () {
+    const flags = yield* Flags;
+    const { environments } = yield* Management;
+    const { insert, select, tables } = yield* Database;
+    const ref = yield* createColor({ clientSide: false });
+    const rows = yield* select().from(tables.environments);
+
+    yield* awaitValue(flags.changes(color), "red");
+    yield* environments.delete(ref);
+    yield* TestClock.adjust("10 seconds");
+
+    const inTheGap = yield* flags.get(color);
+
+    yield* insert(tables.environments).values(rows);
+    yield* turnOn(ref);
+    yield* TestClock.adjust("5 seconds");
+    yield* TestClock.withLive(awaitValue(flags.changes(color), "blue"));
+
+    assert.strictEqual(inTheGap, "red");
   }).pipe(Effect.provide(App))
 );
 
