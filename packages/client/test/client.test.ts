@@ -298,6 +298,24 @@ describe(createClient, () => {
     expect(server.contexts).toHaveLength(1);
   });
 
+  it("warns in the console when the app does not listen for errors", async () => {
+    const warn = vi.spyOn(console, "warn");
+
+    onTestFinished(() => {
+      warn.mockRestore();
+    });
+
+    const { server } = await start({}, 401);
+
+    await createClient({ sdkKey: "key", url: server.url }).ready;
+
+    const [[text, error] = [], ...others] = warn.mock.calls;
+
+    expect(text).toContain("Louver");
+    expect(error).toMatchObject({ name: "RefusedError" });
+    expect(others).toStrictEqual([]);
+  });
+
   it("waits at most 5 seconds for Louver", async () => {
     const { client, server } = await start();
 

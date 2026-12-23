@@ -11,7 +11,7 @@ const longestWait = 5000;
 export interface StoreOptions extends ConnectionOptions {
   /** The result of `forClient` on the server. The first render then has the final values. */
   readonly initial?: ServedFlags | undefined;
-  /** Hears about lost connections and a refused key. Flags keep their values either way. */
+  /** Hears about lost connections and a refused key. Without it they are warnings in the console. Flags keep their values either way. */
   readonly onError?: ((error: Error) => void) | undefined;
 }
 
@@ -30,6 +30,11 @@ export interface Store {
   readonly disconnect: () => void;
   readonly observe: <Value>(flag: FlagDefinition<Value>) => FlagObserver<Value>;
 }
+
+const warn = (error: Error) => {
+  // oxlint-disable-next-line no-console -- Without onError nobody else hears about the error.
+  console.warn("Louver has no connection, so flags do not change:", error);
+};
 
 const makeValues = (initial: ServedFlags | undefined) => {
   const listeners = new Set<() => void>();
@@ -75,7 +80,11 @@ const makeValues = (initial: ServedFlags | undefined) => {
 };
 
 /** Holds the newest flags of one context. */
-export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
+export const createStore = ({
+  initial,
+  onError = warn,
+  ...options
+}: StoreOptions) => {
   const { listeners, read, replace, replaceWithNewer } = makeValues(initial);
   const initialValues = new Map(Object.entries(initial?.flags ?? {}));
   let currentContext: string | undefined;
@@ -122,7 +131,7 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
     const stopFollowing = followFlags({
       ...options,
       context,
-      onError: (error) => onError?.(error),
+      onError,
       onFlags: (served) => {
         show(served);
         finish();
