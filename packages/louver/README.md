@@ -142,7 +142,7 @@ Running apps get a change without a restart. On Postgres, all processes get it i
 
 ### Limit access by role
 
-If your app has its own roles, provide `Access` with the role of the user in each project:
+If your app has its own roles, run each call with `actAs`. It needs the id of the user and the role of the user in each project:
 
 - `viewer` reads.
 - `editor` also changes flags.
@@ -154,7 +154,7 @@ If a call needs a higher role, it fails with `Forbidden`. If the user has no rol
 // src/delete-flag.ts
 import { Effect, Schema } from "effect";
 import { FlagId, ProjectId } from "louver/id";
-import { Access, Actor, Management } from "louver/management";
+import { actAs, Management } from "louver/management";
 
 const decodeRef = Schema.decodeUnknownEffect(
   Schema.Struct({ flagId: FlagId, projectId: ProjectId })
@@ -169,8 +169,8 @@ export const deleteFlag = Effect.fnUntraced(function* (
   const ref = yield* decodeRef(body);
 
   yield* flags.delete(ref).pipe(
-    Effect.provideService(Actor, userId),
-    Effect.provideService(Access, {
+    actAs({
+      id: userId,
       roles: Effect.succeed(new Map([[ref.projectId, "editor" as const]])),
     })
   );
@@ -181,7 +181,7 @@ Use the schemas from `louver/id` and `louver/text` to decode ids, keys, names, a
 
 ### Record changes
 
-To keep an audit log, provide `auditLayer` from `louver/management` to `Management.layer`. For each call, provide `Actor` with the id of the user who makes the change.
+To keep an audit log, provide `auditLayer` from `louver/management` to `Management.layer`. It records the id from `actAs` with each change. If your app has no roles, provide `Actor` with the id of the user instead.
 
 ## Read flags from another service
 
