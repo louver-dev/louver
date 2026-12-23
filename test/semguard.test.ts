@@ -313,6 +313,29 @@ const fixtures = {
       "src/safety/comment-above-other-helper.ts:2",
     ],
   },
+  "secrets-are-redacted": {
+    files: {
+      "packages/contracts/src/secrets/plain.ts":
+        'import { Schema } from "effect";\nexport const Login = Schema.Struct({ password: Schema.String });\n',
+      "packages/contracts/src/secrets/checked.ts":
+        'import * as Schema from "effect/Schema";\nexport const Link = Schema.Struct({\n  resetToken: Schema.NonEmptyString.check(isShort),\n});\n',
+      "packages/rpc/src/secrets/optional.ts":
+        'import { Schema } from "effect";\nexport const payload = { clientSecret: Schema.optionalKey(Schema.String) };\n',
+      "packages/contracts/src/secrets/redacted.ts":
+        'import { Schema } from "effect";\nexport const Login = Schema.Struct({ password: Schema.Redacted(Schema.String.check(isLong)) });\n',
+      "packages/contracts/src/secrets/optional-redacted.ts":
+        'import { Schema } from "effect";\nexport const Login = Schema.Struct({ token: Schema.optionalKey(Schema.Redacted(Schema.String)) });\n',
+      "packages/contracts/src/secrets/other-names.ts":
+        'import { Schema } from "effect";\nexport const Key = Schema.Struct({ name: Schema.String, passwordLinkId: Schema.String });\n',
+      "packages/db/src/secrets/elsewhere.ts":
+        'import { Schema } from "effect";\nexport const Row = Schema.Struct({ password: Schema.String });\n',
+    },
+    findings: [
+      "packages/contracts/src/secrets/checked.ts:3",
+      "packages/contracts/src/secrets/plain.ts:2",
+      "packages/rpc/src/secrets/optional.ts:2",
+    ],
+  },
   "tests-mirror-src": {
     files: {
       "src/mirrored/module.ts": "export const value = 1;\n",
