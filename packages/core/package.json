@@ -1,0 +1,22 @@
+{
+  "name": "@louver/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#core/*": "./src/*"
+  },
+  "exports": {
+    "./condition": "./src/condition.ts",
+    "./context": "./src/context.ts",
+    "./evaluate": "./src/evaluate.ts",
+    "./evaluation": "./src/evaluation.ts",
+    "./flag": "./src/flag.ts",
+    "./ruleset": "./src/ruleset.ts",
+    "./segment": "./src/segment.ts",
+    "./serve": "./src/serve.ts"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}

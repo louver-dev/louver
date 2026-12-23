@@ -3,5 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["lint", "test", "vite.config.ts"]
+  "include": ["lint", "test", "vite.config.ts"],
+  "references": [{ "path": "packages/core" }]
 }
