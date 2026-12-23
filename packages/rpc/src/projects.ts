@@ -1,0 +1,94 @@
+import { Forbidden } from "@louver/contracts/access";
+import {
+  EnvironmentNotFound,
+  EnvironmentRefSchema,
+  EnvironmentSchema,
+} from "@louver/contracts/environment";
+import { ProjectIdSchema } from "@louver/contracts/id";
+import { KeyTaken } from "@louver/contracts/key";
+import {
+  MemberNotFound,
+  MemberRefSchema,
+  MemberSchema,
+} from "@louver/contracts/member";
+import { ProjectNotFound, ProjectSchema } from "@louver/contracts/project";
+import { UserNotFound } from "@louver/contracts/user";
+import * as Rpc from "effect/rpc/Rpc";
+import * as RpcGroup from "effect/rpc/RpcGroup";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+
+const projectRef = { projectId: ProjectIdSchema };
+const environmentMissing = [EnvironmentNotFound, ProjectNotFound];
+
+export const projects = RpcGroup.make(
+  Rpc.make("list", { success: Schema.Array(ProjectSchema) }),
+  Rpc.make("create", {
+    error: Schema.Union([Forbidden, KeyTaken]),
+    payload: Struct.pick(ProjectSchema.fields, ["key", "name"]),
+    success: ProjectSchema,
+  }),
+  Rpc.make("rename", {
+    error: Schema.Union([Forbidden, ProjectNotFound]),
+    payload: { ...projectRef, name: ProjectSchema.fields.name },
+    success: ProjectSchema,
+  }),
+  Rpc.make("delete", {
+    error: Schema.Union([Forbidden, ProjectNotFound]),
+    payload: projectRef,
+  })
+).prefix("projects.");
+
+export const members = RpcGroup.make(
+  Rpc.make("list", {
+    error: ProjectNotFound,
+    payload: projectRef,
+    success: Schema.Array(MemberSchema),
+  }),
+  Rpc.make("set", {
+    error: Schema.Union([Forbidden, ProjectNotFound, UserNotFound]),
+    payload: MemberSchema,
+    success: MemberSchema,
+  }),
+  Rpc.make("remove", {
+    error: Schema.Union([Forbidden, MemberNotFound, ProjectNotFound]),
+    payload: MemberRefSchema,
+  })
+).prefix("members.");
+
+export const environments = RpcGroup.make(
+  Rpc.make("list", {
+    error: ProjectNotFound,
+    payload: projectRef,
+    success: Schema.Array(EnvironmentSchema),
+  }),
+  Rpc.make("create", {
+    error: Schema.Union([Forbidden, KeyTaken, ProjectNotFound]),
+    payload: Struct.pick(EnvironmentSchema.fields, [
+      "key",
+      "name",
+      "projectId",
+    ]),
+    success: EnvironmentSchema,
+  }),
+  Rpc.make("rename", {
+    error: Schema.Union([Forbidden, ...environmentMissing]),
+    payload: {
+      ...EnvironmentRefSchema.fields,
+      name: EnvironmentSchema.fields.name,
+    },
+    success: EnvironmentSchema,
+  }),
+  Rpc.make("setAdminsOnly", {
+    error: Schema.Union([Forbidden, ...environmentMissing]),
+    payload: {
+      ...EnvironmentRefSchema.fields,
+      adminsOnly: EnvironmentSchema.fields.adminsOnly,
+    },
+    success: EnvironmentSchema,
+  }),
+  Rpc.make("delete", {
+    error: Schema.Union([Forbidden, ...environmentMissing]),
+    payload: EnvironmentRefSchema,
+  })
+).prefix("environments.");

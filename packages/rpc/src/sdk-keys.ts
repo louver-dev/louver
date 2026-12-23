@@ -1,0 +1,38 @@
+import { Forbidden } from "@louver/contracts/access";
+import {
+  EnvironmentNotFound,
+  EnvironmentRefSchema,
+} from "@louver/contracts/environment";
+import { ProjectNotFound } from "@louver/contracts/project";
+import {
+  SdkKeyNotFound,
+  SdkKeyRefSchema,
+  SdkKeySchema,
+} from "@louver/contracts/sdk-key";
+import { SdkSecretSchema } from "@louver/contracts/sdk-secret";
+import * as Rpc from "effect/rpc/Rpc";
+import * as RpcGroup from "effect/rpc/RpcGroup";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+
+const environmentMissing = [EnvironmentNotFound, ProjectNotFound];
+
+export const sdkKeys = RpcGroup.make(
+  Rpc.make("list", {
+    error: Schema.Union(environmentMissing),
+    payload: EnvironmentRefSchema,
+    success: Schema.Array(SdkKeySchema),
+  }),
+  Rpc.make("create", {
+    error: Schema.Union([Forbidden, ...environmentMissing]),
+    payload: {
+      ...EnvironmentRefSchema.fields,
+      ...Struct.pick(SdkKeySchema.fields, ["kind", "name"]),
+    },
+    success: Schema.Struct({ key: SdkKeySchema, secret: SdkSecretSchema }),
+  }),
+  Rpc.make("delete", {
+    error: Schema.Union([Forbidden, SdkKeyNotFound, ...environmentMissing]),
+    payload: SdkKeyRefSchema,
+  })
+).prefix("sdkKeys.");
