@@ -1,3 +1,5 @@
+import { Access } from "@louver/server/access";
+import { Actor } from "@louver/server/actor";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
@@ -12,6 +14,15 @@ export { Actor } from "@louver/server/actor";
 
 /** The role of the user in each project. `Management` checks it on each call. By default, `Management` allows every call. */
 export { Access } from "@louver/server/access";
+
+/** Runs an effect with the id and the roles of a user. It provides `Actor` and `Access`. */
+export const actAs = ({
+  id,
+  roles,
+}: (typeof Access)["Service"] & { readonly id: string }) =>
+  Effect.provideContext(
+    Context.make(Actor, id).pipe(Context.add(Access, { roles }))
+  );
 
 /** Records each change in the database. Provide it to `Management.layer`. */
 export { databaseAudit as auditLayer } from "@louver/server/audit";
