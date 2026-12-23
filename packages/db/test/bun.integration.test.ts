@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer as withLayer } from "@effect/vitest";
 import { Effect, FileSystem, Path, Record, Schema } from "effect";
@@ -30,7 +28,7 @@ withLayer(NodeServices.layer, { excludeTestServices: true })("Bun", (it) => {
           ChildProcess.make(
             "bun",
             [
-              fileURLToPath(new URL("setup/bun.ts", import.meta.url)),
+              path.join(import.meta.dirname, "setup/bun.ts"),
               path.join(directory, "louver.sqlite"),
             ],
             { stderr: "inherit" }

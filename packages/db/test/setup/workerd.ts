@@ -1,6 +1,4 @@
-import { fileURLToPath } from "node:url";
-
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Path, Schema } from "effect";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { build } from "vite-plus";
 
@@ -8,18 +6,23 @@ const Bundle = Schema.Struct({
   output: Schema.Tuple([Schema.Struct({ code: Schema.String })]),
 });
 
-const bundle = Effect.promise(() =>
-  build({
-    build: {
-      rolldownOptions: { external: /^node:/u },
-      ssr: fileURLToPath(new URL("durable-object.ts", import.meta.url)),
-      write: false,
-    },
-    configFile: false,
-    logLevel: "silent",
-    ssr: { noExternal: true, target: "webworker" },
-  })
-).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Bundle)));
+const bundle = Path.Path.pipe(
+  Effect.flatMap((path) =>
+    Effect.promise(() =>
+      build({
+        build: {
+          rolldownOptions: { external: /^node:/u },
+          ssr: path.join(import.meta.dirname, "durable-object.ts"),
+          write: false,
+        },
+        configFile: false,
+        logLevel: "silent",
+        ssr: { noExternal: true, target: "webworker" },
+      })
+    )
+  ),
+  Effect.flatMap(Schema.decodeUnknownEffect(Bundle))
+);
 
 export class Workerd extends Context.Service<Workerd>()(
   "@louver/db/test/setup/workerd",
@@ -65,5 +68,7 @@ export class Workerd extends Context.Service<Workerd>()(
     }),
   }
 ) {
-  static readonly layer = Layer.effect(this, this.make);
+  static readonly layer = Layer.effect(this, this.make).pipe(
+    Layer.provide(Path.layer)
+  );
 }
