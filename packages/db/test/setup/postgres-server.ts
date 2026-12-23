@@ -26,7 +26,7 @@ export class PostgresServer extends Context.Service<PostgresServer>()(
           "--publish=127.0.0.1::5432",
           "postgres:18-alpine"
         ),
-        () => Effect.orDie(docker("rm", "--force", name))
+        () => Effect.orDie(docker("rm", "--force", "--volumes", name))
       );
 
       yield* docker("exec", name, "pg_isready", "--host=127.0.0.1").pipe(
