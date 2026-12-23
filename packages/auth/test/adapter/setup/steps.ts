@@ -58,6 +58,7 @@ const StepSchema = Schema.Struct({
   method: Schema.Literals([
     "consumeOne",
     "count",
+    "delete",
     "deleteMany",
     "findMany",
     "findOne",
@@ -99,7 +100,7 @@ export const UsersCaseSchema = Schema.Struct({
           connector,
           field: Schema.Literal("image"),
           operator: equality,
-          value: Schema.Null,
+          value: Schema.NullOr(Schema.Literals(["cat", "dog"])),
         }),
         Schema.Struct({
           connector,
@@ -147,6 +148,7 @@ const takeStep = (
   const steps = {
     consumeOne: () => adapter.consumeOne(one),
     count: () => adapter.count(all),
+    delete: () => adapter.delete(all),
     deleteMany: () => adapter.deleteMany(all),
     findMany: () =>
       adapter.findMany({

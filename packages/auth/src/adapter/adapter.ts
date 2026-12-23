@@ -175,7 +175,12 @@ const makeAdapter = Effect.gen(function* () {
           ...row,
         }))
       ),
-    delete: (query) => run(Effect.asVoid(queries.delete(query))),
+    delete: ({ model, where }) =>
+      run(
+        where.length === 0
+          ? Effect.void
+          : Effect.asVoid(queries.delete({ model, where }))
+      ),
     deleteMany: (query) => runLength(queries.delete(query)),
     updateMany: (query) => runLength(queries.update(query)),
   } satisfies CustomAdapter;

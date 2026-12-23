@@ -1,3 +1,4 @@
+import { isStorable } from "@louver/contracts/text";
 import type { CleanedWhere, CustomAdapter } from "better-auth/adapters";
 import {
   and,
@@ -12,10 +13,11 @@ import {
   lte,
   ne,
   or,
+  sql,
 } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
-import { Array as Arr, Effect, Record as Rec, Schema } from "effect";
+import { Array as Arr, Effect, Predicate, Record as Rec, Schema } from "effect";
 
 class UnsupportedQuery extends Schema.TaggedError<
   UnsupportedQuery,
@@ -31,6 +33,8 @@ export const findNamed = <A>(
     () => new UnsupportedQuery({ asked: name })
   );
 
+const isStorableText = Schema.is(Schema.String.check(isStorable));
+
 type Condition = (column: SQLiteColumn, value: CleanedWhere["value"]) => SQL;
 
 const conditions = {
@@ -38,10 +42,20 @@ const conditions = {
   gte,
   lt,
   lte,
-  eq: (column, value) => (value === null ? isNull(column) : eq(column, value)),
+  eq: (column, value) => {
+    if (value === null) {
+      return isNull(column);
+    }
+
+    return Predicate.isString(value) && !isStorableText(value)
+      ? sql`1 = 0`
+      : eq(column, value);
+  },
   in: (column, value) => inArray(column, Arr.ensure(value)),
   ne: (column, value) =>
-    value === null ? isNotNull(column) : ne(column, value),
+    value === null
+      ? isNotNull(column)
+      : sql`(${ne(column, value)} or ${column} is null)`,
 } satisfies Record<string, Condition>;
 
 const conditionOf = Effect.fnUntraced(function* (

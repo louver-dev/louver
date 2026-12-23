@@ -51,6 +51,39 @@ onEachDatabase(AuthTables.layer, (it) => {
     60_000
   );
 
+  it.effect("changes one row, even if more match", () =>
+    Effect.gen(function* () {
+      const adapter = (yield* makeBetterAuthDatabase)(options);
+      const model = "rateLimit";
+
+      const countOf = (lastRequest: number) => ({
+        model,
+        where: [{ field: "lastRequest", value: lastRequest }],
+      });
+
+      const count = (lastRequest: number) =>
+        Effect.promise(() => adapter.count(countOf(lastRequest)));
+
+      yield* Effect.forEach(
+        ["first", "second", "third"],
+        (key) =>
+          Effect.promise(() =>
+            adapter.create({ data: { key, count: 1, lastRequest: 7 }, model })
+          ),
+        { concurrency: 1 }
+      );
+
+      yield* Effect.promise(() => adapter.consumeOne(countOf(7)));
+      assert.strictEqual(yield* count(7), 2);
+
+      yield* Effect.promise(() =>
+        adapter.incrementOne({ ...countOf(7), increment: { lastRequest: 1 } })
+      );
+      assert.strictEqual(yield* count(7), 1);
+      assert.strictEqual(yield* count(8), 1);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("a transaction that fails leaves nothing", () =>
     Effect.gen(function* () {
       const adapter = (yield* makeBetterAuthDatabase)(options);
