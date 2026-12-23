@@ -23,7 +23,13 @@ import {
   openBrowser,
   password,
 } from "./setup/installation.ts";
-import { Installation, InstallationWithOwner } from "./setup/node.ts";
+import {
+  Installation,
+  InstallationWithOwner,
+  SlowInstallation,
+} from "./setup/node.ts";
+
+const shop = { key: EntityKeySchema.make("shop") };
 
 onEachDatabase(Installation, (it) => {
   it.effect("only one of two visitors can set up an installation", () =>
@@ -56,7 +62,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { rpc, user } = yield* join();
 
       const input = {
-        key: EntityKeySchema.make("shop"),
+        ...shop,
         name: (yield* newUser).name,
       };
 
@@ -131,22 +137,38 @@ onEachDatabase(InstallationWithOwner, (it) => {
       yield* rpc("users.createPasswordLink", { userId });
       yield* rpc("users.setOwner", { owner: true, userId });
       yield* rpc("users.remove", { userId });
+      yield* rpc("users.rename", { name: (yield* newUser).name });
 
       const rows = yield* select().from(tables.auditEvents);
 
       const events = rows.flatMap(
         ({ actorId, event: { _tag, ...ids }, projectId }) =>
-          "userId" in ids && ids["userId"] === userId
-            ? [[_tag, actorId, projectId]]
+          "userId" in ids &&
+          [owner.id, userId].some((id) => id === ids["userId"])
+            ? [[_tag, ids["userId"], actorId, projectId]]
             : []
       );
 
       assert.sameDeepMembers(events, [
-        ["user.created", owner.id, null],
-        ["user.passwordLinkCreated", owner.id, null],
-        ["user.ownerSet", owner.id, null],
-        ["user.removed", owner.id, null],
+        ["user.created", owner.id, null, null],
+        ["user.created", userId, owner.id, null],
+        ["user.passwordLinkCreated", userId, owner.id, null],
+        ["user.ownerSet", userId, owner.id, null],
+        ["user.removed", userId, owner.id, null],
+        ["user.renamed", owner.id, owner.id, null],
       ]);
+    })
+  );
+
+  it.effect("everybody changes the own name", () =>
+    Effect.gen(function* () {
+      const { rpc, user } = yield* join();
+      const { name } = yield* newUser;
+
+      const renamed = yield* rpc("users.rename", { name });
+
+      assert.deepStrictEqual(renamed, { ...user, name });
+      assert.deepStrictEqual(yield* rpc("users.current", undefined), renamed);
     })
   );
 
@@ -190,6 +212,79 @@ onEachDatabase(InstallationWithOwner, (it) => {
         "UserNotFound",
         "UserNotFound",
       ]);
+    })
+  );
+});
+
+onEachDatabase(SlowInstallation, (it) => {
+  it.effect("somebody who loses the owner role cannot take it back", () =>
+    Effect.gen(function* () {
+      const { rpc: askOwner } = yield* Owner;
+      const { rpc, user } = yield* join("owner");
+      const { id: userId } = user;
+
+      yield* Effect.all(
+        [
+          outcomeOf(askOwner("users.setOwner", { owner: false, userId })),
+          outcomeOf(rpc("users.setOwner", { owner: true, userId })).pipe(
+            Effect.delay("20 millis")
+          ),
+        ],
+        { concurrency: "unbounded" }
+      );
+
+      assert.isFalse((yield* rpc("users.current", undefined)).owner);
+    })
+  );
+
+  it.effect("of two links at the same time, one works", () =>
+    Effect.gen(function* () {
+      const { rpc } = yield* Owner;
+      const { setPassword, user } = yield* invite();
+
+      const links = yield* Effect.replicateEffect(
+        rpc("users.createPasswordLink", { userId: user.id }),
+        2,
+        { concurrency: "unbounded" }
+      );
+
+      const statuses = yield* Effect.forEach(
+        links,
+        (link) => setPassword(link),
+        { concurrency: 1 }
+      );
+
+      assert.sameMembers(statuses, [200, 400]);
+    })
+  );
+
+  it.effect("a removed user stays out of every project", () =>
+    Effect.gen(function* () {
+      const { rpc } = yield* Owner;
+      const { id: userId } = (yield* invite()).user;
+
+      const { id: projectId } = yield* rpc("projects.create", {
+        ...shop,
+        name: (yield* newUser).name,
+      });
+
+      const addToProject = outcomeOf(
+        rpc("members.set", { role: "viewer", projectId, userId })
+      );
+
+      const [, removed] = yield* Effect.all(
+        [
+          addToProject,
+          outcomeOf(rpc("users.remove", { userId })).pipe(
+            Effect.delay("10 millis")
+          ),
+        ],
+        { concurrency: "unbounded" }
+      );
+
+      assert.strictEqual(removed, "Success");
+      assert.deepStrictEqual(yield* rpc("members.list", { projectId }), []);
+      assert.strictEqual(yield* addToProject, "UserNotFound");
     })
   );
 });

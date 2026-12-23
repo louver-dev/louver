@@ -33,6 +33,7 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "flag.deleted": flag,
   "flagConfig.saved": { ...environment, ...flag, revision: Schema.Natural },
   "user.created": user,
+  "user.renamed": user,
   "user.ownerSet": { ...user, owner: Schema.Boolean },
   "user.passwordLinkCreated": user,
   "user.removed": user,

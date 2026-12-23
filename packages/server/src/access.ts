@@ -6,23 +6,25 @@ import { Context, Effect } from "effect";
 
 export type ProjectRoles = ReadonlyMap<ProjectId, ProjectRole>;
 
-/** What the caller may do. Without it, everything: the app itself is the caller. */
-export const Access = Context.Reference<
-  "everything" | { readonly roles: Effect.Effect<ProjectRoles> }
->("@louver/server/access", { defaultValue: () => "everything" });
+/** What the caller may do. Without it, everything: the app itself is the caller. Each write asks for `roles` in its transaction, so a role that somebody just lost no longer counts. */
+export const Access = Context.Reference<{
+  readonly roles: Effect.Effect<"everything" | ProjectRoles>;
+}>("@louver/server/access", {
+  defaultValue: () => ({ roles: Effect.succeed("everything") }),
+});
+
+export const currentRoles = Effect.flatMap(Access, ({ roles }) => roles);
 
 const { literals: rolesByRank } = ProjectRoleSchema;
 
 const roleIn = Effect.fnUntraced(function* (projectId: ProjectId) {
-  const access = yield* Access;
+  const roles = yield* currentRoles;
 
-  if (access === "everything") {
+  if (roles === "everything") {
     return "admin";
   }
 
-  const role = (yield* access.roles).get(projectId);
-
-  return role ?? (yield* new ProjectNotFound({ projectId }));
+  return roles.get(projectId) ?? (yield* new ProjectNotFound({ projectId }));
 });
 
 /** A project without a role for the caller looks like one that does not exist. */
@@ -40,6 +42,6 @@ export const requireRole = Effect.fnUntraced(function* (
     : Effect.void;
 });
 
-export const requireOwner = Effect.flatMap(Access, (access) =>
-  access === "everything" ? Effect.void : new Forbidden({ needs: "owner" })
+export const requireOwner = Effect.flatMap(currentRoles, (roles) =>
+  roles === "everything" ? Effect.void : new Forbidden({ needs: "owner" })
 );

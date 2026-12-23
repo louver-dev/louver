@@ -7,8 +7,13 @@ import { Auth } from "#auth/auth.ts";
 import { Users } from "#auth/users.ts";
 
 export const AuthenticatedLayer = authenticatedBy(
-  Effect.map(Auth, ({ authenticate }) => authenticate)
-);
+  Effect.gen(function* () {
+    const { authenticate } = yield* Auth;
+    const { hold, isOwner } = yield* Users;
+
+    return { authenticate, hold, isOwner };
+  })
+).pipe(Layer.provide(Users.layer));
 
 const setup = SetupRpcs.toLayer(
   Effect.map(Users, ({ isSetUp, setUp }) => ({
@@ -24,6 +29,8 @@ const management = UserRpcs.toLayer(
       users.createPasswordLink(userId),
     "users.current": () => CurrentUser,
     "users.list": () => users.list,
+    "users.rename": ({ name }) =>
+      Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
     "users.remove": ({ userId }) => users.remove(userId),
     "users.setOwner": users.setOwner,
   }))

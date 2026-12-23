@@ -1,5 +1,5 @@
 // Only owners change the list of users, so one of them has to stay. Somebody who takes
-// an owner away first looks for another one. Holding the lock of all owners in between
+// an owner away first looks for another one. All changes of users share one lock, which
 // keeps what it saw true.
 type User;
 
@@ -34,11 +34,13 @@ impl State {
     }
 
     action invite(self, user: User, owner: Bool) -> State {
+        require self.is_free();
         require self.roles[user] == Outside;
         self.finish(user, if owner { Owner } else { Member })
     }
 
     action promote(self, user: User) -> State {
+        require self.is_free();
         require self.roles[user] != Outside;
         require self.saw_other[user] == None;
         self.finish(user, Owner)
@@ -47,10 +49,7 @@ impl State {
     action look(self, user: User) -> State {
         require self.roles[user] != Outside;
         require self.saw_other[user] == None;
-        require !LOCKS
-        || all other: User {
-            self.saw_other[other] == None
-        };
+        require self.is_free();
         Self {
             ..self,
             saw_other: self.saw_other.update(user, Some(self.has_other_owner(user))),
@@ -67,6 +66,13 @@ impl State {
                 ..self.finish(user, self.roles[user]),
                 outcome: LastOwner,
             }
+        }
+    }
+
+    fn is_free(self) -> Bool {
+        !LOCKS
+        || all user: User {
+            self.saw_other[user] == None
         }
     }
 

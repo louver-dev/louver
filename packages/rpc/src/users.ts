@@ -11,7 +11,7 @@ import {
   UserNotFound,
   UserSchema,
 } from "@louver/contracts/user";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { Authenticated } from "#rpc/authenticated.ts";
@@ -30,6 +30,7 @@ export const SetupRpcs = RpcGroup.make(
   })
 ).prefix("setup.");
 
+/** Everybody renames only themselves. The other changes are for owners. */
 export const UserRpcs = RpcGroup.make(
   Rpc.make("current", { success: UserSchema }),
   Rpc.make("list", { success: Schema.Array(UserSchema) }),
@@ -37,6 +38,11 @@ export const UserRpcs = RpcGroup.make(
     error: Schema.Union([EmailTaken, Forbidden]),
     payload: { ...newUser, owner },
     success: Schema.Struct({ link: PasswordLinkSchema, user: UserSchema }),
+  }),
+  Rpc.make("rename", {
+    error: Schema.Union([UserNotFound]),
+    payload: Struct.pick(newUser, ["name"]),
+    success: UserSchema,
   }),
   Rpc.make("createPasswordLink", {
     error: Schema.Union([Forbidden, UserNotFound]),

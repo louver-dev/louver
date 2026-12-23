@@ -36,14 +36,14 @@ const actAs = Effect.fnUntraced(function* (
   const userId = yield* newUser;
 
   if (caller === "owner") {
-    return "everything" as const;
+    return { roles: Effect.succeed("everything" as const) };
   }
 
   if (caller !== "stranger") {
     yield* members.set({ role: caller, projectId, userId });
   }
 
-  return members.accessOf(userId);
+  return { roles: members.rolesOf(userId) };
 });
 
 const undoing = <A, E extends { readonly _tag: string }, R>(

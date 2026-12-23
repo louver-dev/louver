@@ -56,6 +56,49 @@ onEachDatabase(Services, (it) => {
       })
   );
 
+  it.effect("a user can be removed while a browser uses the link", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { accounts, verifications } = yield* AuthTables;
+      const { rpc: askOwner } = yield* Owner;
+      const { user } = yield* invite();
+      const { createdAt, id: userId } = user;
+
+      const useLink = db.transaction(
+        Effect.gen(function* () {
+          yield* db
+            .delete(verifications)
+            .where(eq(verifications.value, userId));
+          yield* Effect.sleep("100 millis");
+          yield* db.insert(accounts).values({
+            accountId: userId,
+            id: userId,
+            providerId: "credential",
+            updatedAt: createdAt,
+            createdAt,
+            userId,
+          });
+        })
+      );
+
+      const removed = yield* Effect.all(
+        [
+          useLink,
+          outcomeOf(askOwner("users.remove", { userId })).pipe(
+            Effect.delay("30 millis")
+          ),
+        ],
+        { concurrency: "unbounded" }
+      );
+
+      assert.strictEqual(removed[1], "Success");
+      assert.strictEqual(
+        yield* db.$count(accounts, eq(accounts.userId, userId)),
+        0
+      );
+    })
+  );
+
   it.effect("links in two browsers follow the model", () =>
     Effect.gen(function* () {
       const db = yield* Database;
@@ -134,6 +177,7 @@ onEachDatabase(Services, (it) => {
       yield* together(replace);
       yield* together(setPassword("phone", 2));
       yield* together(setPassword("laptop", 3), setPassword("phone", 3));
+      yield* together(replace, replace);
       yield* together(signIn("phone", 1, false));
       yield* together(signIn("phone", 3, true));
 

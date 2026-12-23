@@ -3,22 +3,23 @@ import type {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/credentials";
-import { AlreadySetUp, LastOwner } from "@louver/contracts/owner";
+import type { LastOwner } from "@louver/contracts/owner";
+import { AlreadySetUp } from "@louver/contracts/owner";
 import type { Name } from "@louver/contracts/text";
 import type { EmailSchema, UserId, UserSchema } from "@louver/contracts/user";
 import { EmailTaken, UserIdSchema, UserNotFound } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
-import { requireOwner } from "@louver/server/access";
 import { Audit, events } from "@louver/server/audit";
+import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
 import { hashPassword } from "better-auth/crypto";
-import { eq, getColumns } from "drizzle-orm";
-import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import { Context, DateTime, Effect, Layer, Redacted, Struct } from "effect";
+import { and, eq, sql } from "drizzle-orm";
+import { Context, DateTime, Effect, Layer, Redacted } from "effect";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
+import { makeUserWrites } from "#auth/user-writes.ts";
 
 type User = typeof UserSchema.Type;
 
@@ -29,7 +30,7 @@ interface NewUser {
 
 const firstOwnerId = UserIdSchema.make("first-owner");
 
-/** Who may sign in. Only owners change this list, and everybody who is signed in can read it to choose members. */
+/** Who may sign in. Everybody who is signed in can read the list to choose members, and change the own name. The rest is for owners. */
 export class Users extends Context.Service<
   Users,
   {
@@ -40,6 +41,12 @@ export class Users extends Context.Service<
     ) => Effect.Effect<User, AlreadySetUp>;
     /** The first user comes first. */
     readonly list: Effect.Effect<readonly User[]>;
+    readonly isOwner: (userId: UserId) => Effect.Effect<boolean>;
+    readonly hold: (typeof HoldUser)["Service"];
+    readonly rename: (
+      userId: UserId,
+      name: Name
+    ) => Effect.Effect<User, UserNotFound>;
     /** The link lets the new user set a password. Louver sends no mails, so the owner passes it on. */
     readonly create: (
       user: NewUser & Pick<User, "owner">
@@ -73,22 +80,8 @@ export class Users extends Context.Service<
       const { accounts, users } = yield* AuthTables;
       const { uuidV7 } = yield* SecureRandom;
 
-      const columns = Struct.pick(getColumns(users), [
-        "createdAt",
-        "email",
-        "id",
-        "name",
-        "owner",
-      ]);
-
-      const isSetUp = db
-        .select({ id: users.id })
-        .from(users)
-        .limit(1)
-        .pipe(
-          Effect.map((rows) => rows.length > 0),
-          Effect.orDie
-        );
+      const { change, columns, isSetUp, requireOtherOwner, write } =
+        yield* makeUserWrites;
 
       const insertUser = Effect.fnUntraced(function* (
         user: Omit<User, "createdAt">
@@ -106,25 +99,6 @@ export class Users extends Context.Service<
         yield* audit.record(events["user.created"].make({ userId: user.id }));
 
         return { ...user, createdAt };
-      });
-
-      const write = <A, E, R>(
-        body: Effect.Effect<A, E | EffectDrizzleQueryError, R>
-      ) =>
-        db
-          .transaction(Effect.andThen(requireOwner, body))
-          .pipe(Effect.catchTag("EffectDrizzleQueryError", Effect.die));
-
-      const requireOtherOwner = Effect.fnUntraced(function* (userId: UserId) {
-        const owners = yield* db
-          .update(users)
-          .set({ owner: true })
-          .where(eq(users.owner, true))
-          .returning({ id: users.id });
-
-        return yield* owners.some(({ id }) => id !== userId)
-          ? Effect.void
-          : new LastOwner();
       });
 
       return Users.of({
@@ -177,6 +151,35 @@ export class Users extends Context.Service<
           .orderBy(users.createdAt, users.id)
           .pipe(Effect.orDie, Effect.withSpan("Users.list")),
 
+        isOwner: (userId) =>
+          db.$count(users, and(users.owner, eq(users.id, userId))).pipe(
+            Effect.map((found) => found > 0),
+            Effect.orDie
+          ),
+
+        hold: Effect.fn("Users.hold")(function* (userId) {
+          const held = yield* db
+            .update(users)
+            .set({ owner: sql`${users.owner}` })
+            .where(eq(users.id, userId))
+            .returning({ id: users.id })
+            .pipe(Effect.orDie);
+
+          return yield* held.length > 0
+            ? Effect.void
+            : new UserNotFound({ userId });
+        }),
+
+        rename: Effect.fn("Users.rename")((userId, name) =>
+          db
+            .transaction(
+              Effect.tap(change(userId, { name }), () =>
+                audit.record(events["user.renamed"].make({ userId }))
+              )
+            )
+            .pipe(Effect.catchTag("EffectDrizzleQueryError", Effect.die))
+        ),
+
         create: Effect.fn("Users.create")((user) =>
           write(
             Effect.gen(function* () {
@@ -216,15 +219,7 @@ export class Users extends Context.Service<
                 yield* requireOtherOwner(userId);
               }
 
-              const [user] = yield* db
-                .update(users)
-                .set({ owner, updatedAt: yield* DateTime.nowAsDate })
-                .where(eq(users.id, userId))
-                .returning(columns);
-
-              if (user === undefined) {
-                return yield* new UserNotFound({ userId });
-              }
+              const user = yield* change(userId, { owner });
 
               yield* audit.record(
                 events["user.ownerSet"].make({ owner, userId })
@@ -239,6 +234,7 @@ export class Users extends Context.Service<
           write(
             Effect.gen(function* () {
               yield* requireOtherOwner(userId);
+              yield* links.revoke(userId);
 
               const removed = yield* db
                 .delete(users)
@@ -249,7 +245,6 @@ export class Users extends Context.Service<
                 return yield* new UserNotFound({ userId });
               }
 
-              yield* links.revoke(userId);
               yield* members.removeUser(userId);
 
               return yield* audit.record(

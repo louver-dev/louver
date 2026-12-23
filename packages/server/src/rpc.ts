@@ -1,5 +1,5 @@
 import type { Unauthorized } from "@louver/contracts/unauthorized";
-import type { UserSchema } from "@louver/contracts/user";
+import type { UserId, UserSchema } from "@louver/contracts/user";
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { ManagementRpcs } from "@louver/rpc/management";
@@ -10,33 +10,44 @@ import { Access } from "#server/access.ts";
 import { Actor } from "#server/actor.ts";
 import { Environments } from "#server/environments.ts";
 import { Flags } from "#server/flags.ts";
-import { Members } from "#server/members.ts";
+import { HoldUser, Members } from "#server/members.ts";
 import { Projects } from "#server/projects.ts";
 import { SdkKeys } from "#server/sdk/keys.ts";
 
+/** The users of Louver itself. */
+export interface KnownUsers {
+  readonly authenticate: (
+    headers: Headers.Headers
+  ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
+  readonly hold: (typeof HoldUser)["Service"];
+  /** Louver asks again in each write, so that somebody who just lost the role cannot use it. */
+  readonly isOwner: (userId: UserId) => Effect.Effect<boolean>;
+}
+
 /** Runs each call as the user of its request. An owner may do everything, everybody else what the roles in the projects allow. */
 export const authenticatedBy = <E, R>(
-  findUser: Effect.Effect<
-    (
-      headers: Headers.Headers
-    ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>,
-    E,
-    R
-  >
+  knownUsers: Effect.Effect<KnownUsers, E, R>
 ) =>
   Layer.effect(
     Authenticated,
     Effect.gen(function* () {
-      const find = yield* findUser;
-      const { accessOf } = yield* Members;
+      const { authenticate, hold, isOwner } = yield* knownUsers;
+      const { rolesOf: memberRoles } = yield* Members;
+
+      const rolesOf = Effect.fnUntraced(function* (userId: UserId) {
+        return (yield* isOwner(userId))
+          ? "everything"
+          : yield* memberRoles(userId);
+      });
 
       return (handler, { headers }) =>
-        Effect.flatMap(find(headers), (user) =>
+        Effect.flatMap(authenticate(headers), (user) =>
           Effect.provideContext(
             handler,
             Context.make(CurrentUser, user).pipe(
               Context.add(Actor, user.id),
-              Context.add(Access, user.owner ? "everything" : accessOf(user.id))
+              Context.add(Access, { roles: rolesOf(user.id) }),
+              Context.add(HoldUser, hold)
             )
           )
         );

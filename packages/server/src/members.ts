@@ -3,34 +3,43 @@ import type { ProjectId } from "@louver/contracts/id";
 import type { MemberRefSchema, MemberSchema } from "@louver/contracts/member";
 import { MemberNotFound } from "@louver/contracts/member";
 import type { ProjectNotFound } from "@louver/contracts/project";
-import type { UserId } from "@louver/contracts/user";
+import type { UserId, UserNotFound } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
-import type { Access } from "#server/access.ts";
+import type { ProjectRoles } from "#server/access.ts";
 import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 
-/** Who has which role in which project. The ids of users come from the app, so this service does not know who exists. */
+/** Keeps a user from being removed until the transaction ends. Without it, every id counts as a user: an app with its own users knows them itself. */
+export const HoldUser = Context.Reference<
+  (userId: UserId) => Effect.Effect<void, UserNotFound>
+>("@louver/server/members/HoldUser", {
+  defaultValue: () => () => Effect.void,
+});
+
+/** Who has which role in which project. */
 export class Members extends Context.Service<
   Members,
   {
     readonly list: (
       projectId: ProjectId
     ) => Effect.Effect<readonly (typeof MemberSchema.Type)[], ProjectNotFound>;
-    /** Adds a member, or changes the role. */
+    /** Adds a member, or changes the role. It fails with `UserNotFound` only if Louver keeps the users. */
     readonly set: (
       member: typeof MemberSchema.Type
-    ) => Effect.Effect<typeof MemberSchema.Type, Forbidden | ProjectNotFound>;
+    ) => Effect.Effect<
+      typeof MemberSchema.Type,
+      Forbidden | ProjectNotFound | UserNotFound
+    >;
     readonly remove: (
       member: typeof MemberRefSchema.Type
     ) => Effect.Effect<void, Forbidden | MemberNotFound | ProjectNotFound>;
     /** Takes a user out of every project. */
     readonly removeUser: (userId: UserId) => Effect.Effect<void>;
-    /** What a user may do as a member of projects. */
-    readonly accessOf: (userId: UserId) => (typeof Access)["Service"];
+    readonly rolesOf: (userId: UserId) => Effect.Effect<ProjectRoles>;
   }
 >()("@louver/server/members") {
   static readonly layer = Layer.effect(
@@ -56,8 +65,10 @@ export class Members extends Context.Service<
         set: Effect.fn("Members.set")((member) =>
           writeProject(member.projectId, "admin", () =>
             Effect.gen(function* () {
-              const { role } = member;
+              const { role, userId } = member;
+              const holdUser = yield* HoldUser;
 
+              yield* holdUser(userId);
               yield* db
                 .insert(members)
                 .values(member)
@@ -103,8 +114,8 @@ export class Members extends Context.Service<
             .pipe(Effect.orDie, Effect.asVoid)
         ),
 
-        accessOf: (userId) => ({
-          roles: db
+        rolesOf: (userId) =>
+          db
             .select({ projectId: members.projectId, role: members.role })
             .from(members)
             .where(eq(members.userId, userId))
@@ -115,7 +126,6 @@ export class Members extends Context.Service<
               ),
               Effect.orDie
             ),
-        }),
       });
     })
   );

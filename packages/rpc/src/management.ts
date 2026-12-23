@@ -32,6 +32,7 @@ import {
   SdkKeySchema,
 } from "@louver/contracts/sdk-key";
 import { SdkSecretSchema } from "@louver/contracts/sdk-secret";
+import { UserNotFound } from "@louver/contracts/user";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -69,7 +70,7 @@ const members = RpcGroup.make(
     success: Schema.Array(MemberSchema),
   }),
   Rpc.make("set", {
-    error: Schema.Union([Forbidden, ProjectNotFound]),
+    error: Schema.Union([Forbidden, ProjectNotFound, UserNotFound]),
     payload: MemberSchema,
     success: MemberSchema,
   }),
@@ -204,7 +205,7 @@ const sdkKeys = RpcGroup.make(
   })
 ).prefix("sdkKeys.");
 
-/** Everything that somebody who is signed in can ask of `@louver/server`. */
+/** Everything that somebody who is signed in can ask of `@louver/server`. The payloads carry the checks of the contracts, so check a form with the same schemas before you send it. A payload that breaks them never reaches a handler. */
 export const ManagementRpcs = projects
   .merge(members, environments, flags, sdkKeys)
   .middleware(Authenticated);

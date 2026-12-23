@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer } from "effect";
 import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 
-import { Access, requireOwner } from "#server/access.ts";
+import { currentRoles, requireOwner } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 
@@ -40,16 +40,12 @@ export class Projects extends Context.Service<
 
       return Projects.of({
         list: Effect.gen(function* () {
-          const access = yield* Access;
+          const roles = yield* currentRoles;
           const all = yield* db.select().from(projects).orderBy(projects.id);
 
-          if (access === "everything") {
-            return all;
-          }
-
-          const roles = yield* access.roles;
-
-          return all.filter(({ id }) => roles.has(id));
+          return roles === "everything"
+            ? all
+            : all.filter(({ id }) => roles.has(id));
         }).pipe(Effect.orDie, Effect.withSpan("Projects.list")),
 
         create: Effect.fn("Projects.create")(

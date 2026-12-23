@@ -6,7 +6,6 @@ import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
-import { databaseAudit } from "@louver/server/audit";
 import { Members } from "@louver/server/members";
 import { ManagementHandlers } from "@louver/server/rpc";
 import type { Schema } from "effect";
@@ -17,7 +16,7 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import { RpcClient, RpcSerialization, RpcServer } from "effect/rpc";
 
 export const baseUrl = "http://flags.test";
-const clientIpHeader = "x-test-ip";
+const clientIpHeader = "X-Test-Ip";
 
 export const Rpcs = SetupRpcs.merge(UserRpcs, ManagementRpcs);
 
@@ -41,7 +40,7 @@ export const Routes = Layer.merge(
 
 /** The client reaches `Routes`, over a server or directly. */
 export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
-  client.pipe(Layer.provideMerge(Services), Layer.provide(databaseAudit));
+  client.pipe(Layer.provideMerge(Services));
 
 const newAddress = Effect.sync(() => `2001:db8:${uuidV7Unsafe().slice(-4)}::1`);
 
@@ -86,6 +85,10 @@ export const openBrowser = Effect.fnUntraced(function* (
   return {
     post,
     rpc,
+    get: (path: string) =>
+      client
+        .get(`/louver/auth${path}`)
+        .pipe(Effect.map(({ status }) => status)),
     setPassword: (
       { token }: typeof PasswordLinkSchema.Type,
       newPassword: Redacted.Redacted = password
