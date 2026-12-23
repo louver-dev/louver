@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 import { ProjectRoleSchema } from "#contracts/access.ts";
 import { ProjectIdSchema } from "#contracts/id.ts";
-import { UserIdSchema } from "#contracts/user.ts";
+import { UserIdSchema } from "#contracts/users/user.ts";
 
 export const MemberRefSchema = Schema.Struct({
   projectId: ProjectIdSchema,

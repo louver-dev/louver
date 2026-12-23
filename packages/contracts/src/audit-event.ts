@@ -7,12 +7,13 @@ import {
   ProjectIdSchema,
   SdkKeyIdSchema,
 } from "#contracts/id.ts";
-import { UserIdSchema } from "#contracts/user.ts";
+import { UserIdSchema } from "#contracts/users/user.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };
 const sdkKey = { ...environment, sdkKeyId: SdkKeyIdSchema };
-const member = { ...project, userId: UserIdSchema };
+const user = { userId: UserIdSchema };
+const member = { ...project, ...user };
 const flag = { ...project, flagId: FlagIdSchema };
 
 export const AuditEventSchema = Schema.TaggedUnion({
@@ -31,4 +32,8 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "flag.updated": flag,
   "flag.deleted": flag,
   "flagConfig.saved": { ...environment, ...flag, revision: Schema.Natural },
+  "user.created": user,
+  "user.ownerSet": { ...user, owner: Schema.Boolean },
+  "user.passwordLinkCreated": user,
+  "user.removed": user,
 });

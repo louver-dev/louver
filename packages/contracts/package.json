@@ -16,7 +16,9 @@
     "./id": "./src/id.ts",
     "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",
-    "./member": "./src/member.ts",
+    "./member": "./src/users/member.ts",
+    "./owner": "./src/users/owner.ts",
+    "./credentials": "./src/users/credentials.ts",
     "./project": "./src/project.ts",
     "./project-flag": "./src/project-flag.ts",
     "./ruleset": "./src/model/ruleset.ts",
@@ -24,7 +26,8 @@
     "./sdk-key": "./src/sdk/key.ts",
     "./sdk-secret": "./src/sdk/secret.ts",
     "./text": "./src/text.ts",
-    "./user": "./src/user.ts"
+    "./unauthorized": "./src/users/unauthorized.ts",
+    "./user": "./src/users/user.ts"
   },
   "dependencies": {
     "@louver/core": "workspace:*",

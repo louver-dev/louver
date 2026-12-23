@@ -27,7 +27,7 @@ export const databaseAudit = Layer.effect(
         createdAt: yield* DateTime.nowAsDate,
         environmentId: "environmentId" in event ? event.environmentId : null,
         id: yield* uuidV7(),
-        projectId: event.projectId,
+        projectId: "projectId" in event ? event.projectId : null,
         event,
       });
     }, Effect.orDie);
