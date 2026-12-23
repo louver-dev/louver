@@ -1,0 +1,37 @@
+{
+  "name": "@louver/react",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "imports": {
+    "#react/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "dependencies": {
+    "@louver/client": "workspace:*"
+  },
+  "devDependencies": {
+    "@louver/core": "workspace:*",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}

@@ -10,6 +10,7 @@
     { "path": "packages/core" },
     { "path": "packages/db" },
     { "path": "packages/louver" },
+    { "path": "packages/react" },
     { "path": "packages/server" }
   ]
 }

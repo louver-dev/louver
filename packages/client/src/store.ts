@@ -18,6 +18,8 @@ export interface StoreOptions extends ConnectionOptions {
 export interface FlagObserver<Value> {
   /** Returns the same reference until the value changes. */
   readonly get: () => Value;
+  /** The value that came with the page. */
+  readonly getInitial: () => Value;
   /** Calls the listener with each new value. Returns a function that stops it. */
   readonly subscribe: (listener: (value: Value) => void) => () => void;
 }
@@ -72,6 +74,7 @@ const makeValues = (initial: ServedFlags | undefined) => {
 /** Holds the newest flags of one context. */
 export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
   const { accept, listeners, read } = makeValues(initial);
+  const initialValues = new Map(Object.entries(initial?.flags ?? {}));
   let stop: (() => void) | undefined;
 
   const store: Store = {
@@ -113,6 +116,7 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
         return value;
       };
 
+      const first = parse(initialValues.get(flag.key));
       let latestRaw = read(flag.key);
       let latest = parse(latestRaw);
 
@@ -129,6 +133,7 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
 
       return {
         get,
+        getInitial: () => first,
         subscribe: (listener) => {
           let previous = get();
 

@@ -2,6 +2,9 @@
   "name": "@louver/client",
   "version": "0.0.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#client/*": "./src/*"
@@ -10,10 +13,20 @@
     ".": "./src/index.ts",
     "./store": "./src/store.ts"
   },
-  "dependencies": {
-    "@louver/core": "workspace:*"
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./store": {
+        "types": "./dist/store.d.ts",
+        "default": "./dist/store.js"
+      }
+    }
   },
   "devDependencies": {
+    "@louver/core": "workspace:*",
     "vite-plus": "catalog:"
   }
 }

@@ -2,6 +2,9 @@
   "name": "louver",
   "version": "0.0.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#louver/*": "./src/*"
@@ -15,16 +18,70 @@
     "./sqlite/durable-object": "./src/sqlite/durable-object.ts",
     "./sqlite/node": "./src/sqlite/node.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./embedded": {
+        "types": "./dist/embedded.d.ts",
+        "default": "./dist/embedded.js"
+      },
+      "./management": {
+        "types": "./dist/management.d.ts",
+        "default": "./dist/management.js"
+      },
+      "./postgres": {
+        "types": "./dist/postgres.d.ts",
+        "default": "./dist/postgres.js"
+      },
+      "./sqlite/bun": {
+        "types": "./dist/sqlite/bun.d.ts",
+        "default": "./dist/sqlite/bun.js"
+      },
+      "./sqlite/durable-object": {
+        "types": "./dist/sqlite/durable-object.d.ts",
+        "default": "./dist/sqlite/durable-object.js"
+      },
+      "./sqlite/node": {
+        "types": "./dist/sqlite/node.d.ts",
+        "default": "./dist/sqlite/node.js"
+      }
+    }
+  },
   "dependencies": {
+    "drizzle-orm": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@louver/client": "workspace:*",
     "@louver/contracts": "workspace:*",
     "@louver/core": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/server": "workspace:*",
     "effect": "catalog:"
   },
-  "devDependencies": {
-    "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:",
-    "@louver/client": "workspace:*"
+  "peerDependencies": {
+    "@effect/sql-pg": "^4.2.1",
+    "@effect/sql-sqlite-bun": "^4.2.1",
+    "@effect/sql-sqlite-do": "^4.2.1",
+    "@effect/sql-sqlite-node": "^4.2.1",
+    "effect": "^4.2.1"
+  },
+  "peerDependenciesMeta": {
+    "@effect/sql-pg": {
+      "optional": true
+    },
+    "@effect/sql-sqlite-bun": {
+      "optional": true
+    },
+    "@effect/sql-sqlite-do": {
+      "optional": true
+    },
+    "@effect/sql-sqlite-node": {
+      "optional": true
+    }
   }
 }

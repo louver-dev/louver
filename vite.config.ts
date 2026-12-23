@@ -7,6 +7,20 @@ import { ignored, lint } from "./lint/config.ts";
 export default defineConfig({
   lint,
   fmt: { ...ultraciteFormat, ignorePatterns: ignored },
+  pack: {
+    deps: {
+      alwaysBundle: [/^@louver\/(?:contracts|core|db|server)(?:\/|$)/u],
+    },
+    dts: { generator: "tsrs" },
+    entry: [
+      "src/{embedded,index,management,postgres,store}.ts",
+      "src/sqlite/*.ts",
+    ],
+    fixedExtension: false,
+    platform: "neutral",
+    sourcemap: true,
+    workspace: ["packages/{client,louver,react}"],
+  },
   run: {
     tasks: {
       check: {
