@@ -5,7 +5,7 @@ export const eventReader = (onEvent: (data: string) => void) => {
 
   return new WritableStream<string>({
     write: (chunk) => {
-      const lines = `${rest}${chunk}`.split("\n");
+      const lines = `${rest}${chunk}`.split(/\r?\n/u);
       rest = lines.pop() ?? "";
 
       for (const line of lines) {

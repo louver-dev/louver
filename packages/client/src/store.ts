@@ -20,7 +20,7 @@ export interface FlagObserver<Value> {
   readonly get: () => Value;
   /** The value that came with the page. */
   readonly getInitial: () => Value;
-  /** Calls the listener with each new value. Returns a function that stops it. */
+  /** Calls the listener with the newest value each time it has changed. Returns a function that stops it. */
   readonly subscribe: (listener: (value: Value) => void) => () => void;
 }
 
@@ -84,6 +84,7 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
   const start = (context: EvaluationContext) => {
     const loaded = Promise.withResolvers<undefined>();
     const key = JSON.stringify(context);
+    let isReplaced = false;
 
     shownContext ??= key;
 
@@ -96,13 +97,18 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
       }
     };
 
-    const finish = (next?: Promise<undefined>) => {
+    const finish = () => {
       clearTimeout(timer);
-      loaded.resolve(next);
+      loaded.resolve(undefined);
+    };
+
+    const finishAfter = async (next: Promise<undefined>) => {
+      await next;
+      finish();
     };
 
     const finishWithoutAnswer = () => {
-      if (shownContext !== key) {
+      if (!isReplaced && shownContext !== key) {
         show({ flags: {}, version: 0 });
       }
 
@@ -124,7 +130,13 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
 
     stop = (next) => {
       stopFollowing();
-      finish(next);
+
+      if (next === undefined) {
+        finish();
+      } else {
+        isReplaced = true;
+        void finishAfter(next);
+      }
     };
 
     return loaded;
@@ -133,10 +145,10 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
   const store: Store = {
     connect: async (context) => {
       const stopPrevious = stop;
-      const { promise } = start(context);
+      const loaded = start(context);
 
-      stopPrevious?.(promise);
-      await promise;
+      stopPrevious?.(loaded.promise);
+      await loaded.promise;
     },
 
     disconnect: () => {
