@@ -11,7 +11,8 @@
     "./database": "./src/database.ts",
     "./durable-object": "./src/durable-object.ts",
     "./node": "./src/node.ts",
-    "./postgres": "./src/postgres.ts"
+    "./postgres": "./src/postgres.ts",
+    "./postgres-test-server": "./test/setup/postgres-server.ts"
   },
   "dependencies": {
     "@effect/sql-pg": "4.2.1",
@@ -20,7 +21,7 @@
     "@effect/sql-sqlite-node": "4.2.1",
     "@louver/contracts": "workspace:*",
     "@louver/core": "workspace:*",
-    "drizzle-orm": "1.0.0-rc.6",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

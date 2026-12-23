@@ -1,0 +1,188 @@
+// Administrators change one flag of a project at the same time. A write reads the flag
+// first and stores its change later. Holding the lock of the project in between keeps
+// what it read true.
+type Admin;
+
+const LOCKS: Bool;
+const LAST: Nat;
+
+type Revision = 0..=LAST;
+
+type Outcome =
+    | Success
+    | RevisionConflict
+    | InvalidConfig
+    | VariantInUse
+
+// The flag has a variant "beta". `serves_beta` says that the current config uses it.
+// `revision` counts the saves of the config, `edits` those of the flag itself.
+struct Flag {
+    revision: Revision,
+    edits: Revision,
+    has_beta: Bool,
+    serves_beta: Bool,
+}
+
+struct State {
+    flag: Flag,
+    version: Nat,
+    history: Nat,
+    outcome: Outcome,
+    seen: Map<Admin, Option<Flag>>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            flag: Flag { revision: 0, edits: 1, has_beta: true, serves_beta: false },
+            version: 0,
+            history: 0,
+            outcome: Success,
+            seen: {admin -> None for admin: Admin},
+        }
+    }
+
+    action read(self, admin: Admin) -> State {
+        require self.seen[admin] == None;
+        require !LOCKS
+        || all other: Admin {
+            self.seen[other] == None
+        };
+        Self {
+            ..self,
+            seen: self.seen.update(admin, Some(self.flag)),
+        }
+    }
+
+    action save(self, admin: Admin, expected: Revision, beta: Bool) -> State {
+        require let Some(seen) = self.seen[admin];
+        require expected < LAST;
+        let done = self.finish(admin);
+        if expected != seen.revision {
+            Self {
+                ..done,
+                outcome: RevisionConflict,
+            }
+        } else if beta && !seen.has_beta {
+            Self {
+                ..done,
+                outcome: InvalidConfig,
+            }
+        } else {
+            Self {
+                ..done,
+                flag:
+                    Flag {
+                        ..self.flag,
+                        revision: expected + 1,
+                        serves_beta: beta,
+                    },
+                version: self.version + 1,
+                history: self.history + 1,
+            }
+        }
+    }
+
+    action edit(self, admin: Admin, expected: Revision, beta: Bool) -> State {
+        require let Some(seen) = self.seen[admin];
+        require expected < LAST;
+        let done = self.finish(admin);
+        if expected != seen.edits {
+            Self {
+                ..done,
+                outcome: RevisionConflict,
+            }
+        } else if seen.serves_beta && !beta {
+            Self {
+                ..done,
+                outcome: VariantInUse,
+            }
+        } else {
+            Self {
+                ..done,
+                flag:
+                    Flag {
+                        ..self.flag,
+                        edits: expected + 1,
+                        has_beta: beta,
+                    },
+                version:
+                    if beta == seen.has_beta {
+                        self.version
+                    } else {
+                        self.version + 1
+                    },
+            }
+        }
+    }
+
+    fn finish(self, admin: Admin) -> State {
+        Self {
+            ..self,
+            outcome: Success,
+            seen: self.seen.update(admin, None),
+        }
+    }
+
+    action next(self) -> State {
+        any admin: Admin {
+            self.read(admin),
+            any expected: Revision,
+            beta: Bool {
+                self.save(admin, expected, beta),
+                self.edit(admin, expected, beta),
+            },
+        }
+    }
+
+    fn serves_known_variants(self) -> Bool {
+        self.flag.serves_beta ==> self.flag.has_beta
+    }
+
+    fn keeps_every_revision(self) -> Bool {
+        self.history == self.flag.revision
+    }
+
+    fn change_raises_version(self, after: State) -> Bool {
+        if after.flag.revision == self.flag.revision
+        && after.flag.has_beta == self.flag.has_beta {
+            after.version == self.version
+        } else {
+            after.version == self.version + 1
+        }
+    }
+
+    fn is_small(self) -> Bool {
+        self.version <= 2 * LAST
+    }
+}
+
+model locked {
+    type Admin = {ann, bob};
+    const LOCKS = true;
+    const LAST = 6;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::serves_known_variants,
+        State::keeps_every_revision,
+    ];
+    step_properties = [State::change_raises_version];
+    constraints = [State::is_small];
+    hidden = [State::read];
+    symmetry = [Admin];
+}
+
+model unlocked {
+    ..locked;
+    const LOCKS = false;
+    invariants = [State::serves_known_variants];
+    step_properties = [];
+    expect = invariant(State::serves_known_variants);
+}
+
+model unlocked_history {
+    ..unlocked;
+    invariants = [State::keeps_every_revision];
+    expect = invariant(State::keeps_every_revision);
+}

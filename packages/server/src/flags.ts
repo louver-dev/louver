@@ -1,0 +1,247 @@
+import type { EnvironmentNotFound } from "@louver/contracts/environment";
+import type { ProjectId } from "@louver/contracts/id";
+import { FlagIdSchema } from "@louver/contracts/id";
+import { KeyTaken } from "@louver/contracts/key";
+import { ProjectNotFound } from "@louver/contracts/project";
+import type {
+  CurrentConfigSchema,
+  FlagConfigRefSchema,
+  FlagRefSchema,
+  FlagRevisionSchema,
+  InvalidConfig,
+  ProjectFlagSchema,
+  VariantInUse,
+} from "@louver/contracts/project-flag";
+import {
+  FlagDetailsSchema,
+  FlagNotFound,
+  RevisionConflict,
+} from "@louver/contracts/project-flag";
+import { Database } from "@louver/db/database";
+import { and, eq, getColumns } from "drizzle-orm";
+import {
+  Context,
+  DateTime,
+  Effect,
+  Equal,
+  Layer,
+  Schema,
+  Struct,
+} from "effect";
+import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+
+import { Audit, events } from "#server/audit.ts";
+import { makeFlagConfigs } from "#server/flag-configs.ts";
+import { makeProjectWrites } from "#server/project-writes.ts";
+
+const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
+  new Set(variants.map(({ id }) => id));
+
+const servesTheSame = (
+  left: typeof FlagDetailsSchema.Type,
+  right: typeof FlagDetailsSchema.Type
+) =>
+  left.clientSide === right.clientSide &&
+  Equal.equals(left.variants, right.variants) &&
+  Equal.equals(left.defaultVariants, right.defaultVariants);
+
+const decodeDetails = Schema.decodeEffect(FlagDetailsSchema);
+
+type FlagMissing = FlagNotFound | ProjectNotFound;
+
+type ConfigNotFound = EnvironmentNotFound | FlagMissing;
+
+export class Flags extends Context.Service<
+  Flags,
+  {
+    readonly list: (
+      projectId: ProjectId
+    ) => Effect.Effect<
+      readonly (typeof ProjectFlagSchema.Type)[],
+      ProjectNotFound
+    >;
+    readonly get: (
+      flag: typeof FlagRefSchema.Type
+    ) => Effect.Effect<typeof ProjectFlagSchema.Type, FlagNotFound>;
+    readonly create: (
+      input: typeof FlagDetailsSchema.Type &
+        Pick<typeof ProjectFlagSchema.Type, "key" | "projectId">
+    ) => Effect.Effect<
+      typeof ProjectFlagSchema.Type,
+      KeyTaken | ProjectNotFound
+    >;
+    readonly update: (
+      input: typeof FlagRefSchema.Type &
+        typeof FlagDetailsSchema.Type & { readonly expectedRevision: number }
+    ) => Effect.Effect<
+      typeof ProjectFlagSchema.Type,
+      FlagMissing | RevisionConflict | VariantInUse
+    >;
+    readonly delete: (
+      flag: typeof FlagRefSchema.Type
+    ) => Effect.Effect<void, FlagMissing>;
+    readonly getConfig: (
+      ref: typeof FlagConfigRefSchema.Type
+    ) => Effect.Effect<typeof CurrentConfigSchema.Type, ConfigNotFound>;
+    readonly saveConfig: (
+      input: typeof FlagConfigRefSchema.Type &
+        Pick<typeof CurrentConfigSchema.Type, "config"> & {
+          readonly expectedRevision: number;
+        }
+    ) => Effect.Effect<
+      typeof CurrentConfigSchema.Type,
+      ConfigNotFound | InvalidConfig | RevisionConflict
+    >;
+    readonly history: (
+      input: typeof FlagConfigRefSchema.Type & { readonly before?: number }
+    ) => Effect.Effect<
+      readonly (typeof FlagRevisionSchema.Type)[],
+      ConfigNotFound
+    >;
+  }
+>()("@louver/server/flags") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const audit = yield* Audit;
+      const { uuidV4, uuidV7 } = yield* SecureRandom;
+      const { raiseVersions, writeProject } = yield* makeProjectWrites;
+      const configs = yield* makeFlagConfigs;
+      const { flags, projects } = db.tables;
+
+      const columns = Struct.omit(getColumns(flags), ["salt"]);
+
+      const find = Effect.fnUntraced(function* ({
+        flagId,
+        projectId,
+      }: typeof FlagRefSchema.Type) {
+        const [flag] = yield* db
+          .select(columns)
+          .from(flags)
+          .where(and(eq(flags.id, flagId), eq(flags.projectId, projectId)));
+
+        return flag ?? (yield* new FlagNotFound({ flagId }));
+      });
+
+      return Flags.of({
+        list: Effect.fn("Flags.list")(function* (projectId) {
+          const rows = yield* db
+            .select({ flag: columns })
+            .from(projects)
+            .leftJoin(flags, eq(flags.projectId, projects.id))
+            .where(eq(projects.id, projectId))
+            .orderBy(flags.id)
+            .pipe(Effect.orDie);
+
+          return rows.length === 0
+            ? yield* new ProjectNotFound({ projectId })
+            : rows.flatMap(({ flag }) => flag ?? []);
+        }),
+
+        get: Effect.fn("Flags.get")(
+          find,
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+
+        create: Effect.fn("Flags.create")(({ key, projectId, ...details }) =>
+          writeProject(projectId, () =>
+            Effect.gen(function* () {
+              const flag = {
+                ...(yield* Effect.orDie(decodeDetails(details))),
+                createdAt: yield* DateTime.nowAsDate,
+                id: FlagIdSchema.make(yield* uuidV7()),
+                revision: 1,
+                key,
+                projectId,
+              };
+
+              yield* db.expectUnique(
+                db.insert(flags).values({ ...flag, salt: yield* uuidV4() })
+              );
+              yield* raiseVersions(projectId);
+              yield* audit.record(
+                events["flag.created"].make({
+                  flagId: flag.id,
+                  projectId,
+                })
+              );
+
+              return flag;
+            })
+          ).pipe(Effect.catchTag("UniqueViolation", () => new KeyTaken()))
+        ),
+
+        update: Effect.fn("Flags.update")(
+          ({ expectedRevision, flagId, projectId, ...details }) =>
+            writeProject(projectId, () =>
+              Effect.gen(function* () {
+                const current = yield* find({ flagId, projectId });
+                const { revision: currentRevision } = current;
+
+                if (currentRevision !== expectedRevision) {
+                  return yield* new RevisionConflict({ currentRevision });
+                }
+
+                const changes = {
+                  ...(yield* Effect.orDie(decodeDetails(details))),
+                  revision: currentRevision + 1,
+                };
+
+                const next = { ...current, ...changes };
+
+                const removed = idsOf(current.variants).difference(
+                  idsOf(next.variants)
+                );
+
+                yield* configs.requireUnused(flagId, removed);
+                yield* db
+                  .update(flags)
+                  .set(changes)
+                  .where(eq(flags.id, flagId));
+
+                if (!servesTheSame(current, next)) {
+                  yield* raiseVersions(projectId);
+                }
+
+                yield* audit.record(
+                  events["flag.updated"].make({ flagId, projectId })
+                );
+
+                return next;
+              })
+            )
+        ),
+
+        delete: Effect.fn("Flags.delete")(({ flagId, projectId }) =>
+          writeProject(projectId, () =>
+            Effect.gen(function* () {
+              yield* find({ flagId, projectId });
+              yield* db.delete(flags).where(eq(flags.id, flagId));
+              yield* raiseVersions(projectId);
+              yield* audit.record(
+                events["flag.deleted"].make({ flagId, projectId })
+              );
+            })
+          )
+        ),
+
+        getConfig: Effect.fn("Flags.getConfig")(
+          function* (ref) {
+            const { config, revision } = yield* configs.read(ref);
+
+            return { config, revision };
+          },
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+
+        saveConfig: Effect.fn("Flags.saveConfig")(configs.save),
+
+        history: Effect.fn("Flags.history")(
+          configs.history,
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+      });
+    })
+  ).pipe(Layer.provide(layerWebCrypto));
+}

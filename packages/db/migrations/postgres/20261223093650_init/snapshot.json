@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "bbe86a66-6e5d-4ea3-9b0a-ce4f3d1f3703",
+  "id": "34f87592-2f17-4872-b94f-c24b5f4e6e75",
   "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "footprints": [
     {
@@ -632,6 +632,32 @@
       "table": "louver_flags",
       "name": "variants",
       "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "default_variants",
+      "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "revision",
+      "type": "integer",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,

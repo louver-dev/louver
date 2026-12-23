@@ -47,6 +47,8 @@ CREATE TABLE `louver_flags` (
 	`client_side` integer NOT NULL,
 	`salt` text NOT NULL,
 	`variants` text NOT NULL,
+	`default_variants` text NOT NULL,
+	`revision` integer NOT NULL,
 	`created_at` integer NOT NULL,
 	CONSTRAINT `fk_louver_flags_project_id_louver_projects_id_fk` FOREIGN KEY (`project_id`) REFERENCES `louver_projects`(`id`) ON DELETE CASCADE,
 	CONSTRAINT `louver_flags_project_id_key_unique` UNIQUE(`project_id`,`key`)

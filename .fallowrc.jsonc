@@ -39,11 +39,13 @@
       { "name": "core", "patterns": ["packages/core/**"] },
       { "name": "contracts", "patterns": ["packages/contracts/**"] },
       { "name": "db", "patterns": ["packages/db/**"] },
+      { "name": "server", "patterns": ["packages/server/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
       { "from": "contracts", "allow": ["core"] },
       { "from": "db", "allow": ["core", "contracts"] },
+      { "from": "server", "allow": ["core", "contracts", "db"] },
     ],
   },
   "security": { "categories": { "exclude": ["prototype-pollution"] } },

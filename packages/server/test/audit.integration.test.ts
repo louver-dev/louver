@@ -1,0 +1,171 @@
+import { assert } from "@effect/vitest";
+import { Database } from "@louver/db/database";
+import { Actor } from "@louver/server/actor";
+import { Audit, databaseAudit } from "@louver/server/audit";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Projects } from "@louver/server/projects";
+import { eq } from "drizzle-orm";
+import { Array as EffectArray, Effect, Layer } from "effect";
+
+import { onEachDatabase } from "./setup/databases.ts";
+import {
+  Services,
+  checkout,
+  createProject,
+  createShop,
+  editFlag,
+  isDefect,
+  named,
+  outcomeOf,
+  serving,
+} from "./setup/shop.ts";
+
+const { name } = named("new");
+
+onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
+  it.effect("every change leaves one event with its ids and its actor", () =>
+    Effect.gen(function* () {
+      const { select, tables } = yield* Database;
+      const environments = yield* Environments;
+      const flags = yield* Flags;
+      const projects = yield* Projects;
+
+      const { inProduction, inStaging, projectId } = yield* createShop;
+      const { environmentId, flagId } = inProduction;
+      const staging = { environmentId: inStaging.environmentId, projectId };
+      const flag = { flagId, projectId };
+
+      const save = flags.saveConfig({
+        ...inProduction,
+        config: serving("beta"),
+        expectedRevision: 0,
+      });
+
+      yield* Effect.all(
+        [
+          projects.rename({ name, projectId }),
+          environments.rename({ ...staging, name }),
+          environments.delete(staging),
+          save,
+          outcomeOf(save),
+          editFlag(flag, { name }),
+          flags.delete(flag),
+          projects.delete(projectId),
+        ],
+        { concurrency: 1, discard: true }
+      ).pipe(Effect.provideService(Actor, "ann"));
+
+      const rows = yield* select({
+        actorId: tables.auditEvents.actorId,
+        environmentId: tables.auditEvents.environmentId,
+        event: tables.auditEvents.event,
+      })
+        .from(tables.auditEvents)
+        .where(eq(tables.auditEvents.projectId, projectId))
+        .orderBy(tables.auditEvents.id);
+
+      const production = { environmentId, projectId };
+      const revision = { ...inProduction, revision: 1 };
+      const project = { projectId };
+
+      assert.deepStrictEqual(
+        rows.map(({ actorId, environmentId: column, event }) => {
+          const { _tag, ...ids } = event;
+
+          return [_tag, actorId, column, ids];
+        }),
+        [
+          ["project.created", null, null, project],
+          ["environment.created", null, environmentId, production],
+          ["environment.created", null, staging.environmentId, staging],
+          ["flag.created", null, null, flag],
+          ["project.renamed", "ann", null, project],
+          ["environment.renamed", "ann", staging.environmentId, staging],
+          ["environment.deleted", "ann", staging.environmentId, staging],
+          ["flagConfig.saved", "ann", environmentId, revision],
+          ["flag.updated", "ann", null, flag],
+          ["flag.deleted", "ann", null, flag],
+          ["project.deleted", "ann", null, project],
+        ]
+      );
+    })
+  );
+});
+
+const brokenAudit = Layer.succeed(Audit, {
+  record: () => Effect.die("no space left"),
+});
+
+onEachDatabase(Services, (it) => {
+  it.effect("a change without its event is undone", () =>
+    Effect.gen(function* () {
+      const environments = yield* Environments;
+      const flags = yield* Flags;
+      const projects = yield* Projects;
+      const { inProduction, projectId } = yield* createShop;
+      const { environmentId, flagId } = inProduction;
+      const environment = { environmentId, projectId };
+      const flag = { flagId, projectId };
+
+      const everything = Effect.all(
+        {
+          config: flags.getConfig(inProduction),
+          environments: environments.list(projectId),
+          flags: flags.list(projectId),
+          history: flags.history(inProduction),
+          projects: projects.list,
+        },
+        { concurrency: 1 }
+      );
+
+      const before = yield* everything;
+
+      const writes = Effect.gen(function* () {
+        const broken = {
+          environments: yield* Environments,
+          flags: yield* Flags,
+          projects: yield* Projects,
+        };
+
+        return yield* Effect.all(
+          [
+            isDefect(createProject),
+            isDefect(broken.projects.rename({ name, projectId })),
+            isDefect(broken.projects.delete(projectId)),
+            isDefect(
+              broken.environments.create({ ...named("new"), projectId })
+            ),
+            isDefect(broken.environments.rename({ ...environment, name })),
+            isDefect(broken.environments.delete(environment)),
+            isDefect(
+              broken.flags.create({ ...checkout, ...named("new"), projectId })
+            ),
+            isDefect(editFlag(flag, { name })),
+            isDefect(broken.flags.delete(flag)),
+            isDefect(
+              broken.flags.saveConfig({
+                ...inProduction,
+                config: serving("beta"),
+                expectedRevision: 0,
+              })
+            ),
+          ],
+          { concurrency: 1 }
+        );
+      });
+
+      const undone = yield* writes.pipe(
+        Effect.provide(Services.pipe(Layer.provide(brokenAudit)), {
+          local: true,
+        })
+      );
+
+      assert.deepStrictEqual(
+        undone,
+        EffectArray.makeBy(10, () => true)
+      );
+      assert.deepStrictEqual(yield* everything, before);
+    })
+  );
+});

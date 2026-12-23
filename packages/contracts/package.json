@@ -7,9 +7,16 @@
     "#contracts/*": "./src/*"
   },
   "exports": {
+    "./audit-event": "./src/audit-event.ts",
     "./context": "./src/context.ts",
+    "./environment": "./src/environment.ts",
     "./flag": "./src/flag.ts",
-    "./ruleset": "./src/ruleset.ts"
+    "./id": "./src/id.ts",
+    "./key": "./src/key.ts",
+    "./project": "./src/project.ts",
+    "./project-flag": "./src/project-flag.ts",
+    "./ruleset": "./src/ruleset.ts",
+    "./text": "./src/text.ts"
   },
   "dependencies": {
     "@louver/core": "workspace:*",

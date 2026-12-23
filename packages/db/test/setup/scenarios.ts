@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { count, eq, sql } from "drizzle-orm";
 import {
   Cause,
@@ -14,6 +15,7 @@ import {
   Schema,
 } from "effect";
 
+import type { Tables } from "#db/database.ts";
 import { Database } from "#db/database.ts";
 import type { UniqueViolation } from "#db/unique-violation.ts";
 
@@ -23,6 +25,7 @@ import {
   config,
   createFlag,
   newId,
+  production,
   readVersion,
   saveConfig,
 } from "./flag.ts";
@@ -194,7 +197,7 @@ const cases = {
         },
         { id: "null", value: null },
       ],
-    };
+    } satisfies Partial<Tables["flags"]["$inferInsert"]>;
 
     yield* update(tables.flags).set(written).where(eq(tables.flags.id, flag));
 
@@ -268,7 +271,7 @@ const cases = {
     Effect.gen(function* () {
       const { expectUnique, insert, tables, transaction } = yield* Database;
       const flag = yield* createFlag;
-      const id = yield* newId;
+      const id = EnvironmentIdSchema.make(yield* newId);
 
       const isKeyTaken = yield* transaction(
         Effect.gen(function* () {
@@ -276,8 +279,7 @@ const cases = {
             expectUnique(
               insert(tables.environments).values({
                 createdAt: epoch,
-                key: "production",
-                name: "Production",
+                ...production,
                 projectId: flag.project,
                 version: 1,
                 id,
@@ -317,14 +319,13 @@ const cases = {
   "a missing parent is a defect, not a unique violation": Effect.gen(
     function* () {
       const { expectUnique, insert, tables } = yield* Database;
-      const id = yield* newId;
+      const id = EnvironmentIdSchema.make(yield* newId);
 
       const exit = yield* expectUnique(
         insert(tables.environments).values({
           createdAt: epoch,
-          key: "production",
-          name: "Production",
-          projectId: id,
+          ...production,
+          projectId: ProjectIdSchema.make(id),
           version: 1,
           id,
         })

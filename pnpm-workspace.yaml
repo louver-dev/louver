@@ -13,6 +13,7 @@ allowBuilds:
 catalog:
   "@effect/platform-node": 4.2.1
   "@effect/vitest": 4.2.1
+  drizzle-orm: 1.0.0-rc.6
   effect: 4.2.1
   tsrs: 7.1.0
   vite-plus: 1.11.1

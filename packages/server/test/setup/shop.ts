@@ -1,0 +1,118 @@
+import { EntityKeySchema } from "@louver/contracts/key";
+import type {
+  FlagDetailsSchema,
+  FlagRefSchema,
+  ProjectFlagSchema,
+} from "@louver/contracts/project-flag";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import type { FlagConfig } from "@louver/core/flag";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { Projects } from "@louver/server/projects";
+import { Rulesets } from "@louver/server/rulesets";
+import { Cause, Effect, Layer, Struct } from "effect";
+import { uuidV7Unsafe } from "effect/crypto/SecureRandom";
+
+export const Services = Layer.mergeAll(
+  Environments.layer,
+  Flags.layer,
+  Projects.layer,
+  Rulesets.layer
+);
+
+export const newId = Effect.sync(() => uuidV7Unsafe());
+
+export const named = (key: string) => ({
+  key: EntityKeySchema.make(key),
+  name: NameSchema.make(`Name of ${key}`),
+});
+
+export const outcomeOf = <A, E extends { readonly _tag: string }, R>(
+  effect: Effect.Effect<A, E, R>
+) =>
+  Effect.match(effect, {
+    onFailure: ({ _tag }) => _tag,
+    onSuccess: () => "Success",
+  });
+
+export const isDefect = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.matchCause(effect, {
+    onFailure: Cause.hasDies,
+    onSuccess: () => false,
+  });
+
+export const createProject = Effect.gen(function* () {
+  const projects = yield* Projects;
+
+  return yield* projects.create(named(yield* newId));
+});
+
+export const checkout = {
+  ...named("checkout"),
+  clientSide: false,
+  description: DescriptionSchema.make("The new checkout"),
+  variants: [
+    { id: "on", value: true },
+    { id: "beta", value: { color: "red" } },
+    { id: "off", value: null },
+  ],
+  defaultVariants: { off: "off", on: "on" },
+} satisfies Omit<
+  typeof ProjectFlagSchema.Type,
+  "createdAt" | "id" | "projectId" | "revision"
+>;
+
+export const details = Struct.omit(checkout, ["key"]);
+
+export const editFlag = Effect.fnUntraced(function* (
+  ref: typeof FlagRefSchema.Type,
+  changes: Partial<typeof FlagDetailsSchema.Type>
+) {
+  const flags = yield* Flags;
+  const { revision, ...flag } = yield* flags.get(ref);
+
+  return yield* flags.update({
+    ...Struct.pick(flag, Struct.keys(details)),
+    ...changes,
+    ...ref,
+    expectedRevision: revision,
+  });
+});
+
+export const serving = (variant: string) =>
+  ({
+    fallthrough: { type: "variant", variant },
+    offVariant: "off",
+    on: true,
+    rules: [],
+    targets: [],
+  }) satisfies FlagConfig;
+
+export const createShop = Effect.gen(function* () {
+  const environments = yield* Environments;
+  const flags = yield* Flags;
+  const { id: projectId } = yield* createProject;
+
+  const production = yield* environments.create({
+    ...named("production"),
+    projectId,
+  });
+
+  const staging = yield* environments.create({
+    ...named("staging"),
+    projectId,
+  });
+
+  const flag = yield* flags.create({ ...checkout, projectId });
+
+  return {
+    inProduction: {
+      environmentId: production.id,
+      flagId: flag.id,
+      projectId,
+    },
+    inStaging: { environmentId: staging.id, flagId: flag.id, projectId },
+    flag,
+    projectId,
+  };
+});

@@ -9,3 +9,12 @@ export const KeySchema = Schema.String.check(
 
 export const recordByKey = <Value extends Schema.Constraint>(value: Value) =>
   Schema.Record(Schema.String, value).check(Schema.isPropertyNames(KeySchema));
+
+export const EntityKeySchema = KeySchema.pipe(Schema.brand("EntityKey"));
+
+export type EntityKey = typeof EntityKeySchema.Type;
+
+export class KeyTaken extends Schema.TaggedError<
+  KeyTaken,
+  { readonly brand: unique symbol }
+>()("KeyTaken", {}) {}

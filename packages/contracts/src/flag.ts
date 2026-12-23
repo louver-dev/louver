@@ -26,12 +26,14 @@ const hasUniqueTargets = Schema.makeFilter<Pick<FlagConfig, "targets">>(
       targets.flatMap(({ keys, kind }, target) =>
         keys.map((key, index) => ({
           id: `${kind}:${key}`,
-          issue: `${kind} "${key}" already has a target`,
+          issue: `this ${kind} already has a target`,
           path: ["targets", target, "keys", index],
         }))
       )
     )
 );
+
+const VariantSchema = Schema.Struct({ id: KeySchema, value: Schema.Json });
 
 const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
   findRepeats(
@@ -51,20 +53,25 @@ const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
         variant,
       }));
 
+export const VariantsSchema =
+  Schema.NonEmptyArray(VariantSchema).check(hasUniqueIds);
+
+export const findVariantUses = (config: FlagConfig) => [
+  { path: ["offVariant"], variant: config.offVariant },
+  ...config.targets.map(({ variant }, index) => ({
+    path: ["targets", index, "variant"],
+    variant,
+  })),
+  ...config.rules.flatMap(({ serve }, index) =>
+    variantsServed(serve, ["rules", index, "serve"])
+  ),
+  ...variantsServed(config.fallthrough, ["fallthrough"]),
+];
+
 const servesKnownVariants = Schema.makeFilter<Flag>((flag) => {
   const known = new Set(flag.variants.map(({ id }) => id));
 
-  return [
-    { path: ["offVariant"], variant: flag.offVariant },
-    ...flag.targets.map(({ variant }, index) => ({
-      path: ["targets", index, "variant"],
-      variant,
-    })),
-    ...flag.rules.flatMap(({ serve }, index) =>
-      variantsServed(serve, ["rules", index, "serve"])
-    ),
-    ...variantsServed(flag.fallthrough, ["fallthrough"]),
-  ].flatMap(({ path, variant }) =>
+  return findVariantUses(flag).flatMap(({ path, variant }) =>
     known.has(variant)
       ? []
       : { issue: `variant "${variant}" does not exist`, path }
@@ -94,8 +101,9 @@ export const FlagSchema = modelSchema<Flag>()(
     ...FlagConfigSchema.fields,
     clientSide: Schema.Boolean,
     salt: Schema.NonEmptyString,
-    variants: Schema.Array(
-      Schema.Struct({ id: KeySchema, value: Schema.Json })
-    ).check(Schema.isMinLength(1), hasUniqueIds),
+    variants: Schema.Array(VariantSchema).check(
+      Schema.isMinLength(1),
+      hasUniqueIds
+    ),
   }).check(hasUniqueRules, hasUniqueTargets, servesKnownVariants)
 );

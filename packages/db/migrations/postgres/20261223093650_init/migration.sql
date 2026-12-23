@@ -43,6 +43,8 @@ CREATE TABLE "louver_flags" (
 	"client_side" boolean NOT NULL,
 	"salt" text NOT NULL,
 	"variants" json NOT NULL,
+	"default_variants" json NOT NULL,
+	"revision" integer NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "louver_flags_project_id_key_unique" UNIQUE("project_id","key")
 );

@@ -313,7 +313,7 @@ describe(FlagConfigSchema, () => {
       );
 
       assert.include(message, 'rule "all" already exists');
-      assert.include(message, 'user "u1" already has a target');
+      assert.include(message, "this user already has a target");
     })
   );
 });

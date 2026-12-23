@@ -1,4 +1,8 @@
-import { FlagConfigSchema, FlagSchema } from "@louver/contracts/flag";
+import { FlagConfigSchema, VariantsSchema } from "@louver/contracts/flag";
+import type { EnvironmentId, FlagId, ProjectId } from "@louver/contracts/id";
+import type { EntityKey } from "@louver/contracts/key";
+import { DefaultVariantsSchema } from "@louver/contracts/project-flag";
+import type { Description, Name } from "@louver/contracts/text";
 import {
   boolean,
   customType,
@@ -23,28 +27,31 @@ const json = <Value>(schema: Schema.ConstraintCodec<Value, Value>) =>
     toDriver: checkJson(schema),
   })().notNull();
 
-const id = () => text().primaryKey();
+const id = <Id extends string>() => text().$type<Id>().primaryKey();
 const createdAt = () => timestamp({ withTimezone: true }).notNull();
+const key = () => text().$type<EntityKey>().notNull();
+const name = () => text().$type<Name>().notNull();
 
 export const projects = snakeCase.table("louver_projects", {
-  id: id(),
-  key: text().notNull().unique(),
-  name: text().notNull(),
+  id: id<ProjectId>(),
+  key: key().unique(),
+  name: name(),
   createdAt: createdAt(),
 });
 
 const projectId = () =>
   text()
+    .$type<ProjectId>()
     .notNull()
     .references(() => projects.id, { onDelete: "cascade" });
 
 export const environments = snakeCase.table(
   "louver_environments",
   {
-    id: id(),
+    id: id<EnvironmentId>(),
     projectId: projectId(),
-    key: text().notNull(),
-    name: text().notNull(),
+    key: key(),
+    name: name(),
     version: integer().notNull(),
     createdAt: createdAt(),
   },
@@ -54,14 +61,16 @@ export const environments = snakeCase.table(
 export const flags = snakeCase.table(
   "louver_flags",
   {
-    id: id(),
+    id: id<FlagId>(),
     projectId: projectId(),
-    key: text().notNull(),
-    name: text().notNull(),
-    description: text().notNull(),
+    key: key(),
+    name: name(),
+    description: text().$type<Description>().notNull(),
     clientSide: boolean().notNull(),
     salt: text().notNull(),
-    variants: json(FlagSchema.fields.variants),
+    variants: json(VariantsSchema),
+    defaultVariants: json(DefaultVariantsSchema),
+    revision: integer().notNull(),
     createdAt: createdAt(),
   },
   (table) => [unique().on(table.projectId, table.key)]
@@ -71,9 +80,11 @@ export const flagRevisions = snakeCase.table(
   "louver_flag_revisions",
   {
     flagId: text()
+      .$type<FlagId>()
       .notNull()
       .references(() => flags.id, { onDelete: "cascade" }),
     environmentId: text()
+      .$type<EnvironmentId>()
       .notNull()
       .references(() => environments.id, { onDelete: "cascade" }),
     revision: integer().notNull(),
@@ -92,8 +103,8 @@ export const flagRevisions = snakeCase.table(
 export const flagConfigs = snakeCase.table(
   "louver_flag_configs",
   {
-    flagId: text().notNull(),
-    environmentId: text().notNull(),
+    flagId: text().$type<FlagId>().notNull(),
+    environmentId: text().$type<EnvironmentId>().notNull(),
     revision: integer().notNull(),
   },
   (table) => [
@@ -112,10 +123,10 @@ export const flagConfigs = snakeCase.table(
 );
 
 export const auditEvents = snakeCase.table("louver_audit_events", {
-  id: id(),
+  id: id<string>(),
   createdAt: createdAt(),
   actorId: text(),
-  projectId: text(),
-  environmentId: text(),
+  projectId: text().$type<ProjectId>(),
+  environmentId: text().$type<EnvironmentId>(),
   event: json(Schema.Record(Schema.String, Schema.Json)),
 });

@@ -1,3 +1,10 @@
+import {
+  EnvironmentIdSchema,
+  FlagIdSchema,
+  ProjectIdSchema,
+} from "@louver/contracts/id";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/flag";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Effect, Schema } from "effect";
@@ -18,36 +25,42 @@ export const config = {
   targets: [],
 } satisfies FlagConfig;
 
+export const production = {
+  key: EntityKeySchema.make("production"),
+  name: NameSchema.make("Production"),
+};
+
 export const newId = Effect.sync(() => uuidV7Unsafe());
 
 export const createFlag = Effect.gen(function* () {
   const { insert, tables } = yield* Database;
   const createdAt = yield* DateTime.nowAsDate;
-  const project = yield* newId;
-  const environment = yield* newId;
-  const flag = yield* newId;
+  const project = ProjectIdSchema.make(yield* newId);
+  const environment = EnvironmentIdSchema.make(yield* newId);
+  const flag = FlagIdSchema.make(yield* newId);
 
   yield* insert(tables.projects).values({
     id: project,
-    key: project,
-    name: "Shop",
+    key: EntityKeySchema.make(project),
+    name: NameSchema.make("Shop"),
     createdAt,
   });
   yield* insert(tables.environments).values({
     id: environment,
-    key: "production",
-    name: "Production",
+    ...production,
     projectId: project,
     version: 1,
     createdAt,
   });
   yield* insert(tables.flags).values({
     clientSide: true,
-    description: "",
+    description: DescriptionSchema.make(""),
     id: flag,
-    key: "checkout",
-    name: "Checkout",
+    key: EntityKeySchema.make("checkout"),
+    name: NameSchema.make("Checkout"),
     projectId: project,
+    defaultVariants: { off: "off", on: "on" },
+    revision: 1,
     salt: flag,
     variants: [
       { id: "on", value: true },

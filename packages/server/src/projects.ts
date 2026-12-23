@@ -1,0 +1,97 @@
+import type { ProjectId } from "@louver/contracts/id";
+import { ProjectIdSchema } from "@louver/contracts/id";
+import { KeyTaken } from "@louver/contracts/key";
+import type { ProjectSchema, ProjectNotFound } from "@louver/contracts/project";
+import { Database } from "@louver/db/database";
+import { eq } from "drizzle-orm";
+import { Context, DateTime, Effect, Layer } from "effect";
+import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+
+import { Audit, events } from "#server/audit.ts";
+import { makeProjectWrites } from "#server/project-writes.ts";
+
+export class Projects extends Context.Service<
+  Projects,
+  {
+    readonly list: Effect.Effect<readonly (typeof ProjectSchema.Type)[]>;
+    readonly create: (
+      input: Pick<typeof ProjectSchema.Type, "key" | "name">
+    ) => Effect.Effect<typeof ProjectSchema.Type, KeyTaken>;
+    readonly rename: (
+      input: Pick<typeof ProjectSchema.Type, "name"> & {
+        readonly projectId: ProjectId;
+      }
+    ) => Effect.Effect<typeof ProjectSchema.Type, ProjectNotFound>;
+    readonly delete: (
+      projectId: ProjectId
+    ) => Effect.Effect<void, ProjectNotFound>;
+  }
+>()("@louver/server/projects") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const audit = yield* Audit;
+      const { uuidV7 } = yield* SecureRandom;
+      const { writeProject } = yield* makeProjectWrites;
+      const { projects } = db.tables;
+
+      return Projects.of({
+        list: db
+          .select()
+          .from(projects)
+          .orderBy(projects.id)
+          .pipe(Effect.orDie, Effect.withSpan("Projects.list")),
+
+        create: Effect.fn("Projects.create")(
+          function* ({ key, name }) {
+            const project = {
+              createdAt: yield* DateTime.nowAsDate,
+              id: ProjectIdSchema.make(yield* uuidV7()),
+              key,
+              name,
+            };
+
+            yield* db.expectUnique(db.insert(projects).values(project));
+            yield* audit.record(
+              events["project.created"].make({
+                projectId: project.id,
+              })
+            );
+
+            return project;
+          },
+          (write) => db.transaction(write),
+          Effect.catchTag("UniqueViolation", () => new KeyTaken())
+        ),
+
+        rename: Effect.fn("Projects.rename")(({ name, projectId }) =>
+          writeProject(projectId, (project) =>
+            Effect.gen(function* () {
+              yield* db
+                .update(projects)
+                .set({ name })
+                .where(eq(projects.id, projectId));
+              yield* audit.record(
+                events["project.renamed"].make({ projectId })
+              );
+
+              return { ...project, name };
+            })
+          )
+        ),
+
+        delete: Effect.fn("Projects.delete")((projectId) =>
+          writeProject(projectId, () =>
+            Effect.gen(function* () {
+              yield* db.delete(projects).where(eq(projects.id, projectId));
+              yield* audit.record(
+                events["project.deleted"].make({ projectId })
+              );
+            })
+          )
+        ),
+      });
+    })
+  ).pipe(Layer.provide(layerWebCrypto));
+}

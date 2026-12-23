@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "7317e67b-b5fd-42c5-83d8-347fd8df5b2e",
+  "id": "2a2890f9-a92f-4986-a63a-c0dbecf05acb",
   "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "ddl": [
     {
@@ -312,6 +312,26 @@
       "table": "louver_flags",
       "name": "variants",
       "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "louver_flags",
+      "name": "default_variants",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "louver_flags",
+      "name": "revision",
+      "type": "integer",
       "notNull": true,
       "autoincrement": false,
       "default": null,
