@@ -1,9 +1,9 @@
-export type { Client, ClientOptions } from "#client/client.ts";
+export type { Client, ClientOptions } from "~/client.ts";
 
-export { createClient } from "#client/client.ts";
+export { createClient } from "~/client.ts";
 
-export { RefusedError } from "#client/connection.ts";
+export { RefusedError } from "~/connection.ts";
 
-export { Flag } from "#client/flag.ts";
+export { Flag } from "~/flag.ts";
 
 export type { Json } from "@louver/core/flag";

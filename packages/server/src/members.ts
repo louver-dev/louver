@@ -10,10 +10,10 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import type { ProjectRoles } from "#server/access.ts";
-import { requireVisible } from "#server/access.ts";
-import { Audit, events } from "#server/audit.ts";
-import { makeProjectWrites } from "#server/project/writes.ts";
+import type { ProjectRoles } from "~/access.ts";
+import { requireVisible } from "~/access.ts";
+import { Audit, events } from "~/audit.ts";
+import { makeProjectWrites } from "~/project/writes.ts";
 
 /** Makes sure that a user exists and stays until the transaction ends. By default, Louver accepts every id, because apps can have their own users. */
 export const HoldUser = Context.Reference<

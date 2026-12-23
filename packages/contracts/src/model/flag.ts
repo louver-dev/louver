@@ -2,12 +2,12 @@ import type { Flag, FlagConfig } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
 import * as Schema from "effect/Schema";
 
-import { KeySchema } from "#contracts/key.ts";
-import { ConditionSchema } from "#contracts/model/condition.ts";
-import { modelSchema } from "#contracts/model/model-schema.ts";
-import { findRepeats } from "#contracts/model/repeats.ts";
-import { KeyListSchema } from "#contracts/model/segment.ts";
-import { ServeSchema } from "#contracts/model/serve.ts";
+import { KeySchema } from "~/key.ts";
+import { ConditionSchema } from "~/model/condition.ts";
+import { modelSchema } from "~/model/model-schema.ts";
+import { findRepeats } from "~/model/repeats.ts";
+import { KeyListSchema } from "~/model/segment.ts";
+import { ServeSchema } from "~/model/serve.ts";
 
 const hasUniqueRules = Schema.makeFilter<Pick<FlagConfig, "rules">>(
   ({ rules }) =>

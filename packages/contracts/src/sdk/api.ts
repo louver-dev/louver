@@ -7,11 +7,11 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity";
 import * as Schema from "effect/Schema";
 
-import { EvaluationContextSchema } from "#contracts/model/context.ts";
-import { RulesetSchema } from "#contracts/model/ruleset.ts";
-import type { AuthenticatedKeySchema } from "#contracts/sdk/key.ts";
-import { SdkKeyRejected, ServerKeyRequired } from "#contracts/sdk/secret.ts";
-import { ServedFlagsSchema } from "#contracts/sdk/served-flags.ts";
+import { EvaluationContextSchema } from "~/model/context.ts";
+import { RulesetSchema } from "~/model/ruleset.ts";
+import type { AuthenticatedKeySchema } from "~/sdk/key.ts";
+import { SdkKeyRejected, ServerKeyRequired } from "~/sdk/secret.ts";
+import { ServedFlagsSchema } from "~/sdk/served-flags.ts";
 
 export class CurrentSdkKey extends Context.Service<
   CurrentSdkKey,

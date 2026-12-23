@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { migrateSqlite } from "#db/migrate.ts";
+import { migrateSqlite } from "~/migrate.ts";
 
 export const first = {
   "1_first": `

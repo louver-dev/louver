@@ -6,9 +6,6 @@
     "dist"
   ],
   "type": "module",
-  "imports": {
-    "#louver/*": "./src/*"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./embedded": "./src/embedded.ts",

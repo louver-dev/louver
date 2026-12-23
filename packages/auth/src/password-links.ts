@@ -11,7 +11,7 @@ import * as Base64Url from "effect/encoding/Base64Url";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "#auth/auth-tables.ts";
+import { AuthTables } from "~/auth-tables.ts";
 
 /** Creates links that let a new user, or a user who forgot the password, set a password. */
 export class PasswordLinks extends Context.Service<

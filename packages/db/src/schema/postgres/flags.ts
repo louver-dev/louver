@@ -13,8 +13,8 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
-import { createdAt, id, json, key, name } from "#db/schema/postgres/columns.ts";
-import { environments, projectId } from "#db/schema/postgres/projects.ts";
+import { createdAt, id, json, key, name } from "~/schema/postgres/columns.ts";
+import { environments, projectId } from "~/schema/postgres/projects.ts";
 
 export const flags = snakeCase.table(
   "louver_flags",

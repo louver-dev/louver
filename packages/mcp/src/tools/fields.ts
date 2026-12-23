@@ -2,7 +2,7 @@ import { ProjectFlagSchema } from "@louver/contracts/project-flag";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { Version } from "#mcp/versions.ts";
+import { Version } from "~/versions.ts";
 
 export const project = Schema.String.annotate({
   description: 'The key of the project, for example "shop".',

@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
-import { isStorable } from "#contracts/text.ts";
+import { isStorable } from "~/text.ts";
 
 export const UserIdSchema = Schema.NonEmptyString.check(isStorable).pipe(
   Schema.brand("UserId")

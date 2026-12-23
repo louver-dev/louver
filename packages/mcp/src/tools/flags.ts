@@ -13,11 +13,11 @@ import * as Struct from "effect/Struct";
 import { Management } from "louver/management";
 import { Description, Key, Name } from "louver/text";
 
-import { makeFindByKey } from "#mcp/find-by-key.ts";
-import { Refused, refuse } from "#mcp/refused.ts";
-import { FlagDetails, flag, project } from "#mcp/tools/fields.ts";
-import { creates, reads, replaces } from "#mcp/tools/hints.ts";
-import { Version, requireVersion, versionOfFlag } from "#mcp/versions.ts";
+import { makeFindByKey } from "~/find-by-key.ts";
+import { Refused, refuse } from "~/refused.ts";
+import { FlagDetails, flag, project } from "~/tools/fields.ts";
+import { creates, reads, replaces } from "~/tools/hints.ts";
+import { Version, requireVersion, versionOfFlag } from "~/versions.ts";
 
 const details = {
   clientSide: Schema.Boolean.annotate({

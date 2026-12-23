@@ -11,9 +11,9 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { currentRoles, requireOwner } from "#server/access.ts";
-import { Audit, events } from "#server/audit.ts";
-import { makeProjectWrites } from "#server/project/writes.ts";
+import { currentRoles, requireOwner } from "~/access.ts";
+import { Audit, events } from "~/audit.ts";
+import { makeProjectWrites } from "~/project/writes.ts";
 
 export class Projects extends Context.Service<
   Projects,

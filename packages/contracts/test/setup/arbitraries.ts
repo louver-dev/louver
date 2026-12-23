@@ -5,8 +5,8 @@ import * as Arbitrary from "effect/Arbitrary";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import { AttributeConditionSchema } from "#contracts/model/condition.ts";
-import { ScalarSchema } from "#contracts/model/context.ts";
+import { AttributeConditionSchema } from "~/model/condition.ts";
+import { ScalarSchema } from "~/model/context.ts";
 
 const variantIds = ["a", "b", "c", "d"] as const;
 

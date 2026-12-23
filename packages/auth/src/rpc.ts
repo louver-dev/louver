@@ -4,9 +4,9 @@ import { authenticatedBy } from "@louver/server/rpc";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { AccessTokens } from "#auth/access-tokens.ts";
-import { Auth } from "#auth/auth.ts";
-import { Users } from "#auth/users.ts";
+import { AccessTokens } from "~/access-tokens.ts";
+import { Auth } from "~/auth.ts";
+import { Users } from "~/users.ts";
 
 export const AuthenticatedLayer = authenticatedBy(
   Effect.gen(function* () {

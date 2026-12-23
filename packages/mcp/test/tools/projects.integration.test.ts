@@ -1,8 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-
-import { App } from "#test/app.ts";
-import { connect } from "#test/client.ts";
+import { App } from "~test/app.ts";
+import { connect } from "~test/client.ts";
 
 it.live("an owner sets up a project, and an admin adds environments", () =>
   Effect.gen(function* () {

@@ -14,7 +14,7 @@ import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "#auth/auth-tables.ts";
+import { AuthTables } from "~/auth-tables.ts";
 
 import { Owner, invite, join } from "./setup/installation.ts";
 import { InstallationWithOwner } from "./setup/node.ts";

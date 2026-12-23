@@ -8,8 +8,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 
-import { Env } from "#worker/env.ts";
-import { serve } from "#worker/rpc/serve.ts";
+import { Env } from "~/env.ts";
+import { serve } from "~/rpc/serve.ts";
 
 const RequireAppOrigin = HttpRouter.middleware(
   Effect.map(Env, ({ APP_URL }) => {

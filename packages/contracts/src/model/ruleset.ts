@@ -1,10 +1,10 @@
 import type { Ruleset } from "@louver/core/ruleset";
 import * as Schema from "effect/Schema";
 
-import { recordByKey } from "#contracts/key.ts";
-import { FlagSchema } from "#contracts/model/flag.ts";
-import { modelSchema } from "#contracts/model/model-schema.ts";
-import { SegmentSchema } from "#contracts/model/segment.ts";
+import { recordByKey } from "~/key.ts";
+import { FlagSchema } from "~/model/flag.ts";
+import { modelSchema } from "~/model/model-schema.ts";
+import { SegmentSchema } from "~/model/segment.ts";
 
 const usesKnownSegments = Schema.makeFilter<Ruleset>(({ flags, segments }) =>
   Object.entries(flags).flatMap(([key, { rules }]) =>

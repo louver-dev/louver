@@ -8,7 +8,7 @@ import * as Equal from "effect/Equal";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { FlagContext } from "#louver/flag-context.ts";
+import { FlagContext } from "~/flag-context.ts";
 
 /** How long an app waits for its flags. */
 export interface WaitOptions {

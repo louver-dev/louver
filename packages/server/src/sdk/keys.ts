@@ -25,10 +25,10 @@ import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import * as Struct from "effect/Struct";
 
-import { requireVisible } from "#server/access.ts";
-import { Audit, events } from "#server/audit.ts";
-import { makeProjectWrites } from "#server/project/writes.ts";
-import { watchEnvironments } from "#server/watch-environments.ts";
+import { requireVisible } from "~/access.ts";
+import { Audit, events } from "~/audit.ts";
+import { makeProjectWrites } from "~/project/writes.ts";
+import { watchEnvironments } from "~/watch-environments.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 

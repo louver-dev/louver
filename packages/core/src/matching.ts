@@ -4,11 +4,11 @@ import type {
   NumberOperator,
   Test,
   TextOperator,
-} from "#core/condition.ts";
-import type { EvaluationContext, Scalar } from "#core/context.ts";
-import { own } from "#core/own.ts";
-import type { Ruleset } from "#core/ruleset.ts";
-import type { KeyList, Segment } from "#core/segment.ts";
+} from "~/condition.ts";
+import type { EvaluationContext, Scalar } from "~/context.ts";
+import { own } from "~/own.ts";
+import type { Ruleset } from "~/ruleset.ts";
+import type { KeyList, Segment } from "~/segment.ts";
 
 type ValueTest = Exclude<Test, { readonly operator: "exists" }>;
 

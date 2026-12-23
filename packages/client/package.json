@@ -6,9 +6,6 @@
     "dist"
   ],
   "type": "module",
-  "imports": {
-    "#client/*": "./src/*"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./store": "./src/store.ts",

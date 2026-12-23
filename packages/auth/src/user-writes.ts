@@ -9,7 +9,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
-import { AuthTables } from "#auth/auth-tables.ts";
+import { AuthTables } from "~/auth-tables.ts";
 
 type User = typeof UserSchema.Type;
 

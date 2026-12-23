@@ -12,17 +12,17 @@ import * as Schema from "effect/Schema";
 import { Management } from "louver/management";
 import { Key } from "louver/text";
 
-import { makeFindByKey } from "#mcp/find-by-key.ts";
-import { Refused, refuse } from "#mcp/refused.ts";
-import { Config } from "#mcp/tools/config.ts";
-import { FlagDetails, environment, flag, project } from "#mcp/tools/fields.ts";
-import { reads, replaces } from "#mcp/tools/hints.ts";
+import { makeFindByKey } from "~/find-by-key.ts";
+import { Refused, refuse } from "~/refused.ts";
+import { Config } from "~/tools/config.ts";
+import { FlagDetails, environment, flag, project } from "~/tools/fields.ts";
+import { reads, replaces } from "~/tools/hints.ts";
 import {
   Version,
   requireVersion,
   versionOfConfig,
   versionOfFlag,
-} from "#mcp/versions.ts";
+} from "~/versions.ts";
 
 const place = { environment, flag, project };
 

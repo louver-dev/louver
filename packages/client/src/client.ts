@@ -1,8 +1,8 @@
 import type { EvaluationContext } from "@louver/core/context";
 import type { FlagDefinition } from "@louver/core/definition";
 
-import type { StoreOptions } from "#client/store.ts";
-import { createStore } from "#client/store.ts";
+import type { StoreOptions } from "~/store.ts";
+import { createStore } from "~/store.ts";
 
 /** The settings of `createClient`. */
 export interface ClientOptions extends StoreOptions {

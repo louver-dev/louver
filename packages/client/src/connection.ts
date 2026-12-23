@@ -1,8 +1,8 @@
 import type { EvaluationContext } from "@louver/core/context";
 import type { ServedFlags } from "@louver/core/evaluation";
 
-import { eventReader } from "#client/event-stream.ts";
-import { parseServedFlags } from "#client/served-flags.ts";
+import { eventReader } from "~/event-stream.ts";
+import { parseServedFlags } from "~/served-flags.ts";
 
 const longestSilence = 45_000;
 const firstDelay = 500;

@@ -3,8 +3,8 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { postgres } from "#auth/postgres.ts";
-import { sqlite } from "#auth/sqlite.ts";
+import { postgres } from "~/postgres.ts";
+import { sqlite } from "~/sqlite.ts";
 
 /** The tables for users, sessions, and sign-ins. The layer creates them in the database of Louver. */
 export class AuthTables extends Context.Service<AuthTables>()(

@@ -15,7 +15,7 @@ import {
   unique,
 } from "drizzle-orm/sqlite-core";
 
-import { createdAt, id, key, name } from "#db/schema/sqlite/columns.ts";
+import { createdAt, id, key, name } from "~/schema/sqlite/columns.ts";
 
 export const projects = snakeCase.table("louver_projects", {
   id: id<ProjectId>(),

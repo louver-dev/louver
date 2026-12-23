@@ -3,14 +3,14 @@ import * as McpServer from "effect/ai/McpServer";
 import type * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 
-import type { Authenticate } from "#mcp/current-caller.ts";
-import { asCaller, requireCaller } from "#mcp/current-caller.ts";
-import manifest from "#mcp/package.json" with { type: "json" };
-import { configTools } from "#mcp/tools/configs.ts";
-import { flagTools } from "#mcp/tools/flags.ts";
-import { projectTools } from "#mcp/tools/projects.ts";
+import manifest from "#package.json" with { type: "json" };
+import type { Authenticate } from "~/current-caller.ts";
+import { asCaller, requireCaller } from "~/current-caller.ts";
+import { configTools } from "~/tools/configs.ts";
+import { flagTools } from "~/tools/flags.ts";
+import { projectTools } from "~/tools/projects.ts";
 
-export type { Caller } from "#mcp/current-caller.ts";
+export type { Caller } from "~/current-caller.ts";
 
 const instructions = `Louver manages feature flags. A project has flags and environments, such as "production" and "staging". A flag has the same variants in all environments, but each environment has its own configuration: on or off, targets, rules and a fallthrough.
 

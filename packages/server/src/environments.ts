@@ -16,9 +16,9 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Audit, events } from "#server/audit.ts";
-import { makeListOfProject } from "#server/project/reads.ts";
-import { makeProjectWrites } from "#server/project/writes.ts";
+import { Audit, events } from "~/audit.ts";
+import { makeListOfProject } from "~/project/reads.ts";
+import { makeProjectWrites } from "~/project/writes.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | Forbidden | ProjectNotFound;
 

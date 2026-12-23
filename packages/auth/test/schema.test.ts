@@ -4,8 +4,8 @@ import {
   describeSqliteTables,
 } from "@louver/db/test-tables";
 
-import * as postgres from "#auth/schema/postgres/tables.ts";
-import * as sqlite from "#auth/schema/sqlite/tables.ts";
+import * as postgres from "~/schema/postgres/tables.ts";
+import * as sqlite from "~/schema/sqlite/tables.ts";
 
 describe("schema", () => {
   it("has the same keys and indexes in both databases", () => {

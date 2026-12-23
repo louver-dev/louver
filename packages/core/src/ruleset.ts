@@ -1,5 +1,5 @@
-import type { Flag } from "#core/flag.ts";
-import type { Segment } from "#core/segment.ts";
+import type { Flag } from "~/flag.ts";
+import type { Segment } from "~/segment.ts";
 
 export interface Ruleset {
   readonly version: number;

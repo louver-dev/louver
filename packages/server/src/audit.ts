@@ -6,7 +6,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Actor } from "#server/actor.ts";
+import { Actor } from "~/actor.ts";
 
 export const events = AuditEventSchema.cases;
 

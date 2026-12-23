@@ -14,11 +14,11 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { ChangeSignal } from "#db/change-signal.ts";
-import type { Tables } from "#db/database.ts";
-import { Database } from "#db/database.ts";
-import type { LouverDatabase } from "#db/louver-database.ts";
-import type { UniqueViolation } from "#db/unique-violation.ts";
+import { ChangeSignal } from "~/change-signal.ts";
+import type { Tables } from "~/database.ts";
+import { Database } from "~/database.ts";
+import type { LouverDatabase } from "~/louver-database.ts";
+import type { UniqueViolation } from "~/unique-violation.ts";
 
 import type { Flag } from "./flag.ts";
 import {

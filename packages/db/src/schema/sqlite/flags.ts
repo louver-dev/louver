@@ -12,8 +12,8 @@ import {
   unique,
 } from "drizzle-orm/sqlite-core";
 
-import { createdAt, id, json, key, name } from "#db/schema/sqlite/columns.ts";
-import { environments, projectId } from "#db/schema/sqlite/projects.ts";
+import { createdAt, id, json, key, name } from "~/schema/sqlite/columns.ts";
+import { environments, projectId } from "~/schema/sqlite/projects.ts";
 
 export const flags = snakeCase.table(
   "louver_flags",

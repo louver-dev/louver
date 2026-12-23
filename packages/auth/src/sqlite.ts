@@ -1,4 +1,4 @@
-import { migrations } from "#auth/migrations/sqlite.gen.ts";
+import { migrations } from "~/migrations/sqlite.gen.ts";
 import {
   accessTokens,
   accounts,
@@ -6,7 +6,7 @@ import {
   sessions,
   users,
   verifications,
-} from "#auth/schema/sqlite/tables.ts";
+} from "~/schema/sqlite/tables.ts";
 
 export const sqlite = {
   migrations,

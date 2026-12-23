@@ -3,10 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "imports": {
-    "#server/*": "./src/*",
-    "#test/*": "./test/setup/*"
-  },
   "exports": {
     "./access": "./src/access.ts",
     "./actor": "./src/actor.ts",

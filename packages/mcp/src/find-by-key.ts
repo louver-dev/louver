@@ -7,7 +7,7 @@ import {
   unknownEnvironment,
   unknownFlag,
   unknownProject,
-} from "#mcp/refused.ts";
+} from "~/refused.ts";
 
 /** Finds the projects, environments and flags that belong to the keys of an assistant. */
 export const makeFindByKey = Effect.gen(function* () {

@@ -8,7 +8,7 @@ import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
 import type * as RpcServer from "effect/rpc/RpcServer";
 import { set } from "evlog/effect";
 
-import { trackInRequest } from "#worker/rpc/request-calls.ts";
+import { trackInRequest } from "~/rpc/request-calls.ts";
 
 const outcomeOf = (exit: Exit.Exit<unknown, unknown>) => {
   if (Exit.isSuccess(exit)) {

@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "imports": {
-    "#db/*": "./src/*"
-  },
   "exports": {
     "./bun": "./src/bun.ts",
     "./change-signal": "./src/change-signal.ts",

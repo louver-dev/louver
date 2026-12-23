@@ -7,10 +7,10 @@ import * as Schema from "effect/Schema";
 import { Management } from "louver/management";
 import { Key, Name } from "louver/text";
 
-import { makeFindByKey } from "#mcp/find-by-key.ts";
-import { Refused, refuse } from "#mcp/refused.ts";
-import { project } from "#mcp/tools/fields.ts";
-import { creates, reads } from "#mcp/tools/hints.ts";
+import { makeFindByKey } from "~/find-by-key.ts";
+import { Refused, refuse } from "~/refused.ts";
+import { project } from "~/tools/fields.ts";
+import { creates, reads } from "~/tools/hints.ts";
 
 const Named = Schema.Struct({ key: Key, name: Name });
 

@@ -1,9 +1,9 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { EnvironmentRefSchema } from "#contracts/environment.ts";
-import { EnvironmentIdSchema, SdkKeyIdSchema } from "#contracts/id.ts";
-import { NameSchema } from "#contracts/text.ts";
+import { EnvironmentRefSchema } from "~/environment.ts";
+import { EnvironmentIdSchema, SdkKeyIdSchema } from "~/id.ts";
+import { NameSchema } from "~/text.ts";
 
 const SdkKeyKindSchema = Schema.Literals(["server", "client"]);
 

@@ -22,9 +22,9 @@ import * as Predicate from "effect/Predicate";
 import * as RedactedType from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import { makeBetterAuthDatabase } from "#auth/adapter/adapter.ts";
-import { AuthTables } from "#auth/auth-tables.ts";
-import { PasswordLinks } from "#auth/password-links.ts";
+import { makeBetterAuthDatabase } from "~/adapter/adapter.ts";
+import { AuthTables } from "~/auth-tables.ts";
+import { PasswordLinks } from "~/password-links.ts";
 
 const basePath = "/louver/auth";
 const clientIpHeader = "x-louver-client-ip";

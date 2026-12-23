@@ -15,7 +15,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as EffectString from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
-import { migrateSqlite } from "#db/migrate.ts";
+import { migrateSqlite } from "~/migrate.ts";
 
 import { scenarios } from "./setup/scenarios.ts";
 import { first, sqliteMigrations } from "./setup/sqlite-migrations.ts";

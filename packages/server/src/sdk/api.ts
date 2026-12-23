@@ -10,8 +10,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { Rulesets } from "#server/rulesets.ts";
-import { SdkKeys } from "#server/sdk/keys.ts";
+import { Rulesets } from "~/rulesets.ts";
+import { SdkKeys } from "~/sdk/keys.ts";
 
 const auth = Layer.effect(
   SdkKeyAuth,

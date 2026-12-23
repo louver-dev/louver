@@ -1,14 +1,14 @@
 import * as Schema from "effect/Schema";
 
-import { ProjectRoleSchema } from "#contracts/access.ts";
+import { ProjectRoleSchema } from "~/access.ts";
 import {
   EnvironmentIdSchema,
   FlagIdSchema,
   ProjectIdSchema,
   SdkKeyIdSchema,
-} from "#contracts/id.ts";
-import { AccessTokenIdSchema } from "#contracts/users/access-token.ts";
-import { UserIdSchema } from "#contracts/users/user.ts";
+} from "~/id.ts";
+import { AccessTokenIdSchema } from "~/users/access-token.ts";
+import { UserIdSchema } from "~/users/user.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };

@@ -15,8 +15,8 @@ import * as FiberSet from "effect/FiberSet";
 import * as Fn from "effect/Function";
 import * as Rec from "effect/Record";
 
-import { filterBy, findNamed, rowFor } from "#auth/adapter/table-lookup.ts";
-import { AuthTables } from "#auth/auth-tables.ts";
+import { filterBy, findNamed, rowFor } from "~/adapter/table-lookup.ts";
+import { AuthTables } from "~/auth-tables.ts";
 
 type Query<
   Method extends Exclude<keyof CustomAdapter, "createSchema" | "options">,

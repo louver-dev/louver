@@ -22,9 +22,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "#auth/auth-tables.ts";
-import { PasswordLinks } from "#auth/password-links.ts";
-import { makeUserWrites } from "#auth/user-writes.ts";
+import { AuthTables } from "~/auth-tables.ts";
+import { PasswordLinks } from "~/password-links.ts";
+import { makeUserWrites } from "~/user-writes.ts";
 
 type User = typeof UserSchema.Type;
 

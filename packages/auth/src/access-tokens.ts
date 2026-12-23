@@ -21,9 +21,9 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Struct from "effect/Struct";
 
-import { AuthTables } from "#auth/auth-tables.ts";
-import { makeUserWrites } from "#auth/user-writes.ts";
-import { Users } from "#auth/users.ts";
+import { AuthTables } from "~/auth-tables.ts";
+import { makeUserWrites } from "~/user-writes.ts";
+import { Users } from "~/users.ts";
 
 type AccessToken = typeof AccessTokenSchema.Type;
 

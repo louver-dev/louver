@@ -5,7 +5,7 @@ import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 
-import { Database } from "#db/database.ts";
+import { Database } from "~/database.ts";
 
 /** Reports changes of environments. On Postgres, the signal reaches all processes that use the database. On SQLite, it reaches only the listeners in the same layer. */
 export class ChangeSignal extends Context.Service<

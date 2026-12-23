@@ -32,12 +32,12 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { requireVisible } from "#server/access.ts";
-import { Audit, events } from "#server/audit.ts";
-import { makeFlagConfigs } from "#server/flag-configs.ts";
-import { issuesOf } from "#server/issues.ts";
-import { makeListOfProject } from "#server/project/reads.ts";
-import { makeProjectWrites } from "#server/project/writes.ts";
+import { requireVisible } from "~/access.ts";
+import { Audit, events } from "~/audit.ts";
+import { makeFlagConfigs } from "~/flag-configs.ts";
+import { issuesOf } from "~/issues.ts";
+import { makeListOfProject } from "~/project/reads.ts";
+import { makeProjectWrites } from "~/project/writes.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
   new Set(variants.map(({ id }) => id));

@@ -8,25 +8,21 @@ import type * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
-import { ChangeSignal, makeSignals } from "#db/change-signal.ts";
-import type { AddedTables, Queries, Tables } from "#db/database.ts";
-import { Database } from "#db/database.ts";
-import { inReadCommitted, migratePostgres } from "#db/migrate.ts";
-import { migrations } from "#db/migrations/postgres.gen.ts";
-import type { SameRows } from "#db/same-rows.ts";
-import { auditEvents } from "#db/schema/postgres/audit.ts";
-import {
-  flagConfigs,
-  flagRevisions,
-  flags,
-} from "#db/schema/postgres/flags.ts";
+import { ChangeSignal, makeSignals } from "~/change-signal.ts";
+import type { AddedTables, Queries, Tables } from "~/database.ts";
+import { Database } from "~/database.ts";
+import { inReadCommitted, migratePostgres } from "~/migrate.ts";
+import { migrations } from "~/migrations/postgres.gen.ts";
+import type { SameRows } from "~/same-rows.ts";
+import { auditEvents } from "~/schema/postgres/audit.ts";
+import { flagConfigs, flagRevisions, flags } from "~/schema/postgres/flags.ts";
 import {
   environments,
   members,
   projects,
   sdkKeys,
-} from "#db/schema/postgres/projects.ts";
-import { makeDatabase } from "#db/service.ts";
+} from "~/schema/postgres/projects.ts";
+import { makeDatabase } from "~/service.ts";
 
 const postgresTables = {
   auditEvents,

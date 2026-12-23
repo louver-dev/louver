@@ -6,11 +6,11 @@ import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
-import type { EnvironmentKeys } from "#louver/environment-by-key.ts";
-import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";
-import { Flags } from "#louver/flags.ts";
-import type { WaitOptions } from "#louver/reader.ts";
-import { makeReader } from "#louver/reader.ts";
+import type { EnvironmentKeys } from "~/environment-by-key.ts";
+import { makeEnvironmentByKey } from "~/environment-by-key.ts";
+import { Flags } from "~/flags.ts";
+import type { WaitOptions } from "~/reader.ts";
+import { makeReader } from "~/reader.ts";
 
 const withoutAudit = Layer.fresh(
   Layer.merge(Environments.layer, Projects.layer)

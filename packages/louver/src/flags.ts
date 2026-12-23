@@ -8,9 +8,9 @@ import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { followRulesets } from "#louver/connection.ts";
-import type { WaitOptions } from "#louver/reader.ts";
-import { makeReader } from "#louver/reader.ts";
+import { followRulesets } from "~/connection.ts";
+import type { WaitOptions } from "~/reader.ts";
+import { makeReader } from "~/reader.ts";
 
 const isJson = Schema.is(Schema.Json);
 

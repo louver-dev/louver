@@ -13,7 +13,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as EffectString from "effect/String";
 
-import { migratePostgres } from "#db/migrate.ts";
+import { migratePostgres } from "~/migrate.ts";
 
 import { bumpVersion, createFlag, readVersion } from "./setup/flag.ts";
 import { PostgresServer } from "./setup/postgres-server.ts";

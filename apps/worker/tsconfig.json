@@ -1,5 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "~/*": ["./src/*"],
+      "~test/*": ["./test/setup/*"]
+    }
+  },
   "include": ["src", "test", "vite.config.ts"],
   "references": [
     { "path": "../../packages/auth" },

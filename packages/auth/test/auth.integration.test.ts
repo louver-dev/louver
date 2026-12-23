@@ -15,7 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "#auth/auth-tables.ts";
+import { AuthTables } from "~/auth-tables.ts";
 
 import {
   Owner,

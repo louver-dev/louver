@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { migrateSqlite } from "#db/migrate.ts";
+import { migrateSqlite } from "~/migrate.ts";
 
 import type { DurableObject } from "./in-durable-object.ts";
 import { durableObject } from "./in-durable-object.ts";
