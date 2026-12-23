@@ -12,21 +12,29 @@ vp build apps/worker
 docker build --file infra/docker/Dockerfile --tag louver .
 ```
 
-Then start it:
+Create the file `louver.env` with your settings:
+
+```sh
+echo "APP_URL=http://localhost:8080" > louver.env
+echo "AUTH_SECRET=$(openssl rand -base64 32)" >> louver.env
+```
+
+Then start Louver:
 
 ```sh
 docker run --detach --name louver \
   --publish 127.0.0.1:8080:8080 \
   --volume louver:/data \
-  --env APP_URL=http://localhost:8080 \
-  --env AUTH_SECRET="$(openssl rand -base64 32)" \
+  --env-file louver.env \
   louver
 ```
+
+To update Louver, build a new image, remove the container with `docker rm --force louver`, and run the last command again.
 
 | Setting | Value |
 | --- | --- |
 | `APP_URL` | The address of Louver in the browser. Use `https://` for every address except `localhost`. |
-| `AUTH_SECRET` | Signs the sessions. It has at least 32 characters. Keep it, because a new secret signs out all users. |
+| `AUTH_SECRET` | Signs the sessions. It has at least 32 characters. Keep it secret, and keep it the same, because a new one signs out all users. |
 | `CLIENT_IP_HEADER` | The header in which your proxy sends the address of the client, for example `x-real-ip`. Without it, all users share one limit for sign-ins. |
 
 If a setting is missing or not valid, the container stops, and its log names the setting.
@@ -50,13 +58,14 @@ The domain must belong to your account. If you leave out `DOMAIN`, Louver gets a
 
 The first user is an owner. **Create it right after the start, because until then anyone who can reach the server can become the owner.**
 
-The dashboard does not exist yet, so send a request. `APP_URL` is the address of your server. The password has at least 15 characters.
+The dashboard does not exist yet, so send a request with `curl` and [`jq`](https://jqlang.org). `APP_URL` is the address of your server. The password has at least 15 characters. Type it after `read`, which does not show it.
 
 ```sh
+APP_URL=http://localhost:8080
 read -rs PASSWORD
-curl "$APP_URL/louver/rpc" --header "Content-Type: application/ndjson" --data '
-{"_tag":"Request","id":"1","headers":[],"tag":"setup.run","payload":{"email":"ada@example.com","name":"Ada","password":"'"$PASSWORD"'"}}
-'
+jq --null-input --compact-output --arg password "$PASSWORD" \
+  '{_tag: "Request", id: "1", headers: [], tag: "setup.run", payload: {email: "ada@example.com", name: "Ada", $password}}' |
+  curl "$APP_URL/louver/rpc" --header "Content-Type: application/ndjson" --data-binary @-
 ```
 
 ## Connect an assistant
@@ -66,9 +75,9 @@ An assistant, such as Claude, can create projects and flags. It signs in with an
 1. Sign in:
 
    ```sh
-   curl "$APP_URL/louver/auth/sign-in/email" --cookie-jar cookies.txt \
-     --header "Content-Type: application/json" --header "Origin: $APP_URL" \
-     --data '{"email":"ada@example.com","password":"'"$PASSWORD"'"}'
+   jq --null-input --arg password "$PASSWORD" '{email: "ada@example.com", $password}' |
+     curl "$APP_URL/louver/auth/sign-in/email" --cookie-jar cookies.txt \
+       --header "Content-Type: application/json" --header "Origin: $APP_URL" --data-binary @-
    ```
 
 2. Create a token. Louver shows its `secret` only once.

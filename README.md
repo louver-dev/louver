@@ -41,6 +41,8 @@ You need [Vite+](https://viteplus.dev), Bun, and Docker.
 
 ```sh
 vp install
-vp run test:changed # tests of the files that you changed
-vp run ready # all checks
+vp run test:changed
+vp run ready
 ```
+
+`test:changed` runs the tests of the files that you changed. `ready` runs all checks.
