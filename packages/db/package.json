@@ -30,6 +30,7 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
+    "@testcontainers/postgresql": "12.2.3",
     "drizzle-kit": "1.0.0-rc.6",
     "miniflare": "5.20261217.1",
     "vite-plus": "catalog:"

@@ -8,6 +8,9 @@ minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 
 allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
   workerd: false
 
 catalog:
