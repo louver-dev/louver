@@ -1,4 +1,4 @@
-% Inside a transaction, effects run one after the other: no `concurrency` other than `1`, no `concurrent: true`.
+% Inside a transaction, effects run one after the other: no `concurrency` other than `1`, no `concurrent: true`, no race and no fork.
 %
 % A transaction has one connection. Effects that run at the same time share it, so their
 % queries wait for each other at best, and nested transactions mix up their savepoints. Read
@@ -34,9 +34,14 @@ at_once(O, E) :- ts:property(O, "concurrency", E), !one(E).
 at_once(O, E) :- ts:property(O, "concurrent", E), !never(E).
 one(E) :- ts:expr(E, _, number, "1", _, _).
 never(E) :- ts:expr(E, _, _, "false", _, _).
+parallel(E) :- at_once(O, E), in_transaction(O).
+parallel(E) :-
+  ts:expr(E, _, member, Name, _, _),
+  matchesRegex(Name, "^(race|raceAll|raceFirst|raceAllFirst|fork|forkChild|forkDetach|forkIn|forkScoped)$"),
+  in_transaction(E), ts:expr(E, _, _, _, File, _),
+  zone_tests(Tests), notMatchesRegex(File, Tests).
 found(File, Line) :-
-  at_once(O, E), in_transaction(O),
-  ts:expr(E, _, _, _, File, Line),
+  parallel(E), ts:expr(E, _, _, _, File, Line),
   zone_code(Zone), matchesRegex(File, Zone),
   zone_without_effect(Plain), notMatchesRegex(File, Plain).
 found(File, Line)

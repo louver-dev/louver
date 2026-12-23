@@ -155,6 +155,8 @@ const fixtures = {
         'import { Effect } from "effect";\nexport const load = Effect.tryPromise({\n  catch: () => "unreachable",\n  try: () => fetchFlags(),\n});\nexport const save = Effect.tryPromise({ catch: String, try: () => saveFlags() });\nexport const drop = Effect.tryPromise({ catch: (cause) => String(cause), try: () => dropFlags() });\n',
       "packages/server/src/failures/fails-under-other-name.ts":
         'import { fail } from "effect/Effect";\nimport * as Eff from "effect/Effect";\nexport const parse = () => fail("invalid");\nexport const read = (cause: unknown) => Eff.fail(String(cause));\n',
+      "packages/server/src/failures/maps-to-string.ts":
+        'import { Effect } from "effect";\nexport const load = read.pipe(Effect.mapError(() => "unreachable"));\nexport const parse = Effect.failSync(() => "invalid");\nexport const find = read.pipe(Effect.filterOrFail(isKnown, () => `missing`));\nexport const save = write.pipe(Effect.orElseFail(() => new Unreachable()));\n',
       "packages/server/src/failures/catches-as-error.ts":
         'import { Effect } from "effect";\nexport const load = Effect.tryPromise({\n  catch: (cause) => new Unreachable({ cause, reason: "network" }),\n  try: () => fetchFlags(),\n});\n',
       "packages/server/test/failures/string.test.ts":
@@ -170,6 +172,9 @@ const fixtures = {
       "packages/server/src/failures/catches-as-string.ts:7",
       "packages/server/src/failures/fails-under-other-name.ts:3",
       "packages/server/src/failures/fails-under-other-name.ts:4",
+      "packages/server/src/failures/maps-to-string.ts:2",
+      "packages/server/src/failures/maps-to-string.ts:3",
+      "packages/server/src/failures/maps-to-string.ts:4",
     ],
   },
   "http-status-by-name": {
@@ -182,6 +187,8 @@ const fixtures = {
         "export const annotations = { httpApiStatus: 404 };\n",
       "packages/server/src/status/set-number.ts":
         "export const gone = HttpServerResponse.setStatus(response, 410);\nexport const missing = response.pipe(HttpServerResponse.setStatus(404));\n",
+      "packages/server/src/status/chosen-number.ts":
+        "export const answer = { status: isKnown ? 200 : 404 };\nexport const size = isLarge ? 400 : 200;\n",
       "packages/server/src/status/annotation-name.ts":
         'export const annotations = { httpApiStatus: HttpStatus.fromLiteral("NotFound") };\n',
       "packages/server/test/status/asserted-number.ts":
@@ -191,6 +198,8 @@ const fixtures = {
     },
     findings: [
       "packages/server/src/status/annotation-number.ts:1",
+      "packages/server/src/status/chosen-number.ts:1",
+      "packages/server/src/status/chosen-number.ts:1",
       "packages/server/src/status/number.ts:1",
       "packages/server/src/status/set-number.ts:1",
       "packages/server/src/status/set-number.ts:2",
@@ -235,6 +244,8 @@ const fixtures = {
         "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\n",
       "packages/server/src/queries/kept-query.ts":
         "const query = db.select().from(flags);\nconst first = query.get();\n",
+      "packages/server/src/queries/renamed.ts":
+        'import { Database } from "@louver/db/database";\nconst program = Effect.gen(function* () {\n  const { select: read, update: change } = yield* Database;\n  const first = yield* read().from(flags).get();\n  const all = yield* read().from(flags).all();\n  yield* change(flags).set(name);\n  return yield* read().from(flags).orderBy(flags.id);\n});\n',
       "packages/server/src/queries/on-both.ts":
         "const added = db.insert(flags).values({ key });\nconst newest = db.select().from(flags).orderBy(flags.id).limit(1);\nconst known = new Map().get(key);\nconst every = known.values();\n",
     },
@@ -242,6 +253,8 @@ const fixtures = {
       "packages/server/src/queries/kept-query.ts:2",
       "packages/server/src/queries/limited-write.ts:2",
       "packages/server/src/queries/limited-write.ts:3",
+      "packages/server/src/queries/renamed.ts:4",
+      "packages/server/src/queries/renamed.ts:5",
       "packages/server/src/queries/run-by-method.ts:1",
       "packages/server/src/queries/run-by-method.ts:2",
       "packages/server/src/queries/run-by-method.ts:3",
@@ -322,6 +335,8 @@ const fixtures = {
         "const write = () => Effect.all([a, b], { concurrency: 3 });\nconst saved = lock.pipe(\n  Effect.andThen(write()),\n  sql.withTransaction,\n  Effect.andThen(Effect.all([c, d], { concurrency: 2 }))\n);\nconst other = Effect.all([a, b], { concurrency: 2 }).pipe(sql.withTransaction);\n",
       "packages/server/src/transactions/as-last-step.ts":
         "const create = Effect.fn(function* () {\n  yield* Effect.all([a, b], { concurrency: 2 });\n}, (write) => db.transaction(write));\nconst added = db.expectUnique(Effect.all([a, b], { concurrency: 2 }));\nconst both = db.transaction(Effect.zip(a, b, { concurrent: true }));\n",
+      "packages/server/src/transactions/race-and-fork.ts":
+        "const first = db.transaction(Effect.race(a, b));\nconst saved = db.transaction(\n  Effect.gen(function* () {\n    yield* save.pipe(Effect.forkChild);\n  })\n);\nconst outside = Effect.race(a, b);\n",
       "packages/server/src/transactions/before.ts":
         "const read = Effect.all([a, b], { concurrency: 2 });\nconst saved = read.pipe(Effect.flatMap((rows) => db.transaction(save(rows))));\nconst done = Effect.gen(function* () {\n  const rows = yield* read;\n  const more = yield* Effect.all([a, b], { concurrency: 2 });\n  yield* db.transaction(save(rows, more));\n});\n",
     },
@@ -334,6 +349,8 @@ const fixtures = {
       "packages/server/src/transactions/in-function.ts:3",
       "packages/server/src/transactions/in-pipe.ts:1",
       "packages/server/src/transactions/in-pipe.ts:7",
+      "packages/server/src/transactions/race-and-fork.ts:1",
+      "packages/server/src/transactions/race-and-fork.ts:4",
     ],
   },
 } satisfies Record<string, RuleFixture>;

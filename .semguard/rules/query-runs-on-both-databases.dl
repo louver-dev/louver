@@ -2,10 +2,16 @@
 %
 % `Queries` in `packages/db` has the types of SQLite, so these compile and then fail on
 % Postgres. Yield the query itself and take the first row: `const [row] = yield* select()…`.
-% To write only some rows, choose their ids with a `select` first.
+% To write only some rows, choose their ids with a `select` first. A renamed `const { select: read }`
+% counts too, but nobody sees what it was, so `.limit()` and `.orderBy()` on it pass.
 % semguard-ignore: reason
 starts(C, Name) :-
   ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(select|insert|update|delete)$").
+starts(C, "renamed") :-
+  ts:expr(C, _, call, Local, _, _),
+  notMatchesRegex(Local, "^(select|insert|update|transaction|expectUnique|afterCommit)$"),
+  ts:operand(C, 0, N), ts:names(N, B), ts:destructures(B, Y), ts:operand(Y, 0, D),
+  ts:names(D, Service), endsWith(Service, "#Database").
 query(C, Name) :- starts(C, Name).
 query(C, Name) :- ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:operand(M, 0, Q), query(Q, Name).
 query(C, Name) :- ts:names(C, B), ts:binding_init(B, Q), query(Q, Name).
@@ -14,7 +20,7 @@ only_sqlite(C) :-
   query(C, _), ts:expr(C, _, call, Method, _, _), matchesRegex(Method, "^(get|all|run)$").
 only_sqlite(C) :- query(C, _), ts:expr(C, _, call, "values", _, _), !has_argument(C).
 only_sqlite(C) :-
-  query(C, Name), Name != "insert", ts:expr(C, _, call, "values", _, _).
+  query(C, Name), notMatchesRegex(Name, "^(insert|renamed)$"), ts:expr(C, _, call, "values", _, _).
 only_sqlite(C) :-
   query(C, Name), matchesRegex(Name, "^(update|delete)$"),
   ts:expr(C, _, call, Method, _, _), matchesRegex(Method, "^(limit|orderBy)$").

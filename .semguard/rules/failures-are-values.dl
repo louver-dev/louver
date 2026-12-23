@@ -13,6 +13,9 @@ failure("fail", File, Line) :-
 failure("catch", File, Line) :-
   ts:property(_, "catch", F), ts:return(F, E), text(E), ts:expr(E, _, _, _, File, Line).
 failure("catch", File, Line) :- ts:property(_, "catch", F), ts:expr(F, _, name, "String", File, Line).
+failure("fail", File, Line) :-
+  ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(mapError|failSync|orElseFail|filterOrFail)$"),
+  ts:argument(C, _, F), ts:return(F, E), text(E), ts:expr(E, _, _, _, File, Line).
 fail(M) :-
   ts:expr(M, _, member, "fail", _, _), ts:operand(M, 0, N), ts:names(N, Ref),
   matchesRegex(Ref, "^(effect#Effect|effect/Effect)$").
