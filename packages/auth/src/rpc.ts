@@ -3,6 +3,7 @@ import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { authenticatedBy } from "@louver/server/rpc";
 import { Effect, Layer } from "effect";
 
+import { AccessTokens } from "#auth/access-tokens.ts";
 import { Auth } from "#auth/auth.ts";
 import { Users } from "#auth/users.ts";
 
@@ -23,19 +24,32 @@ const setup = SetupRpcs.toLayer(
 );
 
 const management = UserRpcs.toLayer(
-  Effect.map(Users, (users) => ({
-    "users.create": users.create,
-    "users.createPasswordLink": ({ userId }) =>
-      users.createPasswordLink(userId),
-    "users.current": () => CurrentUser,
-    "users.list": () => users.list,
-    "users.rename": ({ name }) =>
-      Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
-    "users.remove": ({ userId }) => users.remove(userId),
-    "users.setOwner": users.setOwner,
-  }))
+  Effect.gen(function* () {
+    const accessTokens = yield* AccessTokens;
+    const users = yield* Users;
+
+    return {
+      "accessTokens.create": ({ name }) =>
+        Effect.flatMap(CurrentUser, ({ id }) => accessTokens.create(id, name)),
+      "accessTokens.delete": ({ accessTokenId }) =>
+        Effect.flatMap(CurrentUser, ({ id }) =>
+          accessTokens.delete(id, accessTokenId)
+        ),
+      "accessTokens.list": () =>
+        Effect.flatMap(CurrentUser, ({ id }) => accessTokens.list(id)),
+      "users.create": users.create,
+      "users.createPasswordLink": ({ userId }) =>
+        users.createPasswordLink(userId),
+      "users.current": () => CurrentUser,
+      "users.list": () => users.list,
+      "users.rename": ({ name }) =>
+        Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
+      "users.remove": ({ userId }) => users.remove(userId),
+      "users.setOwner": users.setOwner,
+    };
+  })
 );
 
 export const UserHandlers = Layer.merge(setup, management).pipe(
-  Layer.provide(Users.layer)
+  Layer.provide([AccessTokens.layer, Users.layer])
 );

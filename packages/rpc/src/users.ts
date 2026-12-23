@@ -1,5 +1,11 @@
 import { Forbidden } from "@louver/contracts/access";
 import {
+  AccessTokenIdSchema,
+  AccessTokenNotFound,
+  AccessTokenSchema,
+  AccessTokenSecretSchema,
+} from "@louver/contracts/access-token";
+import {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/credentials";
@@ -30,8 +36,7 @@ export const SetupRpcs = RpcGroup.make(
   })
 ).prefix("setup.");
 
-/** The calls that manage users. `rename` changes the name of the signed-in user. `create`, `createPasswordLink`, `setOwner`, and `remove` need an owner. */
-export const UserRpcs = RpcGroup.make(
+const users = RpcGroup.make(
   Rpc.make("current", { success: UserSchema }),
   Rpc.make("list", { success: Schema.Array(UserSchema) }),
   Rpc.make("create", {
@@ -58,6 +63,23 @@ export const UserRpcs = RpcGroup.make(
     error: Schema.Union([Forbidden, LastOwner, UserNotFound]),
     payload: { userId },
   })
-)
-  .prefix("users.")
-  .middleware(Authenticated);
+).prefix("users.");
+
+const accessTokens = RpcGroup.make(
+  Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
+  Rpc.make("create", {
+    error: Schema.Union([UserNotFound]),
+    payload: Struct.pick(newUser, ["name"]),
+    success: Schema.Struct({
+      secret: AccessTokenSecretSchema,
+      token: AccessTokenSchema,
+    }),
+  }),
+  Rpc.make("delete", {
+    error: Schema.Union([AccessTokenNotFound]),
+    payload: { accessTokenId: AccessTokenIdSchema },
+  })
+).prefix("accessTokens.");
+
+/** The calls that manage users and access tokens. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` calls manage the tokens of the signed-in user. */
+export const UserRpcs = users.merge(accessTokens).middleware(Authenticated);

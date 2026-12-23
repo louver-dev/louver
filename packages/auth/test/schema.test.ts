@@ -11,7 +11,7 @@ describe("schema", () => {
   it("has the same keys and indexes in both databases", () => {
     const tables = describeSqliteTables(sqlite);
 
-    assert.lengthOf(tables, 5);
+    assert.lengthOf(tables, 6);
     assert.deepStrictEqual(describePostgresTables(postgres), tables);
   });
 });

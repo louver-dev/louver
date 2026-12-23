@@ -7,6 +7,7 @@
     "#auth/*": "./src/*"
   },
   "exports": {
+    "./access-tokens": "./src/access-tokens.ts",
     "./auth": "./src/auth.ts",
     "./rpc": "./src/rpc.ts",
     "./users": "./src/users.ts"

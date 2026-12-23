@@ -1,5 +1,6 @@
 import { migrations } from "#auth/migrations/postgres.gen.ts";
 import {
+  accessTokens,
   accounts,
   rateLimits,
   sessions,
@@ -9,5 +10,12 @@ import {
 
 export const postgres = {
   migrations,
-  tables: { accounts, rateLimits, sessions, users, verifications },
+  tables: {
+    accessTokens,
+    accounts,
+    rateLimits,
+    sessions,
+    users,
+    verifications,
+  },
 };

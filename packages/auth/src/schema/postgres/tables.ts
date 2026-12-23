@@ -1,3 +1,5 @@
+import type { AccessTokenIdSchema } from "@louver/contracts/access-token";
+import type { Name } from "@louver/contracts/text";
 import type { UserId } from "@louver/contracts/user";
 import {
   bigint,
@@ -63,6 +65,19 @@ export const accounts = snakeCase.table(
     ...timestamps,
   },
   (table) => [index("louver_accounts_user_idx").on(table.userId)]
+);
+
+export const accessTokens = snakeCase.table(
+  "louver_access_tokens",
+  {
+    id: text().$type<typeof AccessTokenIdSchema.Type>().primaryKey(),
+    userId: userId(),
+    name: text().$type<Name>().notNull(),
+    secretHash: text().notNull().unique(),
+    lastCharacters: text().notNull(),
+    createdAt: date().notNull(),
+  },
+  (table) => [index("louver_access_tokens_user_idx").on(table.userId)]
 );
 
 export const verifications = snakeCase.table(

@@ -115,6 +115,7 @@
     {
       "file": "packages/auth/src/schema/postgres/**",
       "exports": [
+        "accessTokens",
         "accounts",
         "rateLimits",
         "sessions",
