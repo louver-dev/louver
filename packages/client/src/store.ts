@@ -33,7 +33,7 @@ export interface Store {
 
 const warn = (error: Error) => {
   // oxlint-disable-next-line no-console -- Without onError nobody else hears about the error.
-  console.warn("Louver has no connection, so flags do not change:", error);
+  console.warn("Louver cannot load the flags:", error);
 };
 
 const makeValues = (initial: ServedFlags | undefined) => {

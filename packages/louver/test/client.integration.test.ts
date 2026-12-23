@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import * as Client from "@louver/client";
-import { Effect, Redacted } from "effect";
+import { Effect, Queue, Redacted } from "effect";
 import { HttpServer } from "effect/http";
 import { Flags } from "louver";
 
@@ -17,13 +17,15 @@ it.live("a browser follows the flags of its user", () =>
     yield* awaitValue(flags.changes(color), "red");
 
     const initial = yield* flags.forClient;
-    const refused = Promise.withResolvers<Error>();
+    const errors = yield* Queue.unbounded<string>();
 
     const client = yield* Effect.acquireRelease(
       Effect.sync(() =>
         Client.createClient({
           context: { user: { key: "bob" } },
-          onError: refused.resolve,
+          onError: ({ name }) => {
+            Queue.offerUnsafe(errors, name);
+          },
           sdkKey: Redacted.value(sdkKey),
           initial,
           url,
@@ -48,11 +50,12 @@ it.live("a browser follows the flags of its user", () =>
 
     yield* deleteKey;
 
-    const { name } = yield* Effect.promise(() => refused.promise);
+    const lost = yield* Queue.take(errors);
+    const refused = yield* Queue.take(errors);
 
     assert.strictEqual(atOnce, "red");
     assert.strictEqual(ofBob, "blue");
     assert.strictEqual(ofAda, "red");
-    assert.strictEqual(name, "RefusedError");
+    assert.deepStrictEqual([lost, refused], ["Error", "RefusedError"]);
   }).pipe(Effect.scoped, Effect.provide(Louver))
 );

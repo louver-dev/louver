@@ -66,6 +66,9 @@ export const startServer = async () => {
         cut: () => {
           response.destroy();
         },
+        end: () => {
+          response.end();
+        },
         ended: async () => {
           if (!response.closed) {
             await once(response, "close");

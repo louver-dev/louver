@@ -255,6 +255,24 @@ describe(createClient, () => {
     expect(attemptsInAMinute).toBeLessThan(12);
   });
 
+  it("reports a connection that Louver closes, and connects again", async () => {
+    const { client, firstError, server } = await start();
+    const { end, send } = await server.stream(0);
+
+    send(serving(1, "red"));
+    await client.ready;
+    end();
+
+    await expect(firstError).resolves.toMatchObject({
+      message: "Louver closed the connection",
+    });
+
+    await vi.advanceTimersByTimeAsync(500);
+    await server.stream(1);
+
+    expect(client.get(color)).toBe("red");
+  });
+
   it("never pauses longer than 30 seconds", async () => {
     const { server } = await start({}, 503);
 

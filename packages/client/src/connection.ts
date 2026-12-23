@@ -90,6 +90,8 @@ const receive = async (
           }
         })
       );
+
+    throw new Error("Louver closed the connection");
   } finally {
     clearTimeout(timer);
   }
@@ -135,7 +137,6 @@ export const followFlags = (session: Session) => {
   const connect = async () => {
     try {
       await receive({ ...session, onFlags }, connection.signal);
-      scheduleRetry();
     } catch (error) {
       handle(
         error instanceof Error
