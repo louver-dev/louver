@@ -25,7 +25,7 @@ export class PasswordLinks extends Context.Service<
     ) => Effect.Effect<typeof PasswordLinkSchema.Type>;
     readonly revoke: (userId: UserId) => Effect.Effect<void>;
   }
->()("@louver/auth/password-links/PasswordLinks") {
+>()("@louver/auth/user/password-links/PasswordLinks") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

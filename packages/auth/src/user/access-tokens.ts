@@ -22,8 +22,8 @@ import * as Redacted from "effect/Redacted";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "~/auth-tables.ts";
-import { makeUserWrites } from "~/user-writes.ts";
-import { Users } from "~/users.ts";
+import { Users } from "~/user/users.ts";
+import { makeUserWrites } from "~/user/writes.ts";
 
 type AccessToken = typeof AccessTokenSchema.Type;
 
@@ -56,7 +56,7 @@ export class AccessTokens extends Context.Service<
       headers: Headers.Headers
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
   }
->()("@louver/auth/access-tokens/AccessTokens") {
+>()("@louver/auth/user/access-tokens/AccessTokens") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

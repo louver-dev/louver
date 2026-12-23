@@ -8,11 +8,10 @@ import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import { Owner, invite, openBrowser } from "~test/installation.ts";
+import { InstallationWithOwner } from "~test/node.ts";
 
 import { AuthTables } from "~/auth-tables.ts";
-
-import { Owner, invite, openBrowser } from "./setup/installation.ts";
-import { InstallationWithOwner } from "./setup/node.ts";
 
 const outcomes = new Map<number, string>([
   [HttpStatus.fromLiteral("Ok"), "Success"],

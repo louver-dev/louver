@@ -5,8 +5,8 @@ import type { DBAdapter, DBTransactionAdapter } from "better-auth/adapters";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import * as Effect from "effect/Effect";
 
-import { makeBetterAuthDatabase } from "~/adapter/adapter.ts";
 import { AuthTables } from "~/auth-tables.ts";
+import { makeBetterAuthDatabase } from "~/session/adapter/adapter.ts";
 
 import {
   LimitsCaseSchema,

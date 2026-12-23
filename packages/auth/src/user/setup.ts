@@ -8,7 +8,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { Users } from "~/users.ts";
+import { Users } from "~/user/users.ts";
 
 type SetUp = (typeof Users)["Service"]["setUp"];
 
@@ -43,7 +43,7 @@ export class Setup extends Context.Service<
       AlreadySetUp | WrongSetupCode
     >;
   }
->()("@louver/auth/setup") {
+>()("@louver/auth/user/setup") {
   /** Logs the setup code on each start until the installation has an owner. The code depends only on `secret`, the secret of `Auth.layer`. */
   static readonly layer = (secret: Redacted.Redacted) =>
     Layer.effect(

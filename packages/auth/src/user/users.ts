@@ -23,8 +23,8 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "~/auth-tables.ts";
-import { PasswordLinks } from "~/password-links.ts";
-import { makeUserWrites } from "~/user-writes.ts";
+import { PasswordLinks } from "~/user/password-links.ts";
+import { makeUserWrites } from "~/user/writes.ts";
 
 type User = typeof UserSchema.Type;
 
@@ -77,7 +77,7 @@ export class Users extends Context.Service<
       userId: UserId
     ) => Effect.Effect<void, Forbidden | LastOwner | UserNotFound>;
   }
->()("@louver/auth/users") {
+>()("@louver/auth/user/users") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

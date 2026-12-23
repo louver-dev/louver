@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./access-tokens": "./src/access-tokens.ts",
-    "./auth": "./src/auth.ts",
+    "./access-tokens": "./src/user/access-tokens.ts",
+    "./auth": "./src/session/auth.ts",
     "./rpc": "./src/rpc.ts",
-    "./setup": "./src/setup.ts",
-    "./users": "./src/users.ts"
+    "./setup": "./src/user/setup.ts",
+    "./users": "./src/user/users.ts"
   },
   "dependencies": {
     "@louver/contracts": "workspace:*",

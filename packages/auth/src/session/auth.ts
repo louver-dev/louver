@@ -22,9 +22,9 @@ import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import { makeBetterAuthDatabase } from "~/adapter/adapter.ts";
 import { AuthTables } from "~/auth-tables.ts";
-import { PasswordLinks } from "~/password-links.ts";
+import { makeBetterAuthDatabase } from "~/session/adapter/adapter.ts";
+import { PasswordLinks } from "~/user/password-links.ts";
 
 const basePath = "/louver/auth";
 const clientIpHeader = "x-louver-client-ip";
@@ -186,7 +186,7 @@ export class Auth extends Context.Service<
       HttpServerRequest.HttpServerRequest
     >;
   }
->()("@louver/auth/auth") {
+>()("@louver/auth/session/auth") {
   static readonly layer = (config: AuthConfig) =>
     Layer.effect(
       this,
