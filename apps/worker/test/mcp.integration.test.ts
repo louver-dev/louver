@@ -1,0 +1,61 @@
+import { NodeHttpClient } from "@effect/platform-node";
+import { assert, it } from "@effect/vitest";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NameSchema } from "@louver/contracts/text";
+import { Effect, Redacted } from "effect";
+import { HttpClient, HttpClientRequest, HttpStatus } from "effect/http";
+
+import { setUpOwner, startApp } from "./setup/app.ts";
+
+const listProjects = (href: string, token: Redacted.Redacted) =>
+  HttpClientRequest.post(`${href}louver/mcp`).pipe(
+    HttpClientRequest.accept("application/json, text/event-stream"),
+    HttpClientRequest.bearerToken(token),
+    HttpClientRequest.setHeaders({
+      "mcp-method": "tools/call",
+      "mcp-name": "list_projects",
+      "mcp-protocol-version": "2026-07-28",
+    }),
+    HttpClientRequest.bodyJsonUnsafe({
+      id: 1,
+      jsonrpc: "2.0",
+      method: "tools/call",
+      params: {
+        _meta: {
+          "io.modelcontextprotocol/clientCapabilities": {},
+          "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        },
+        arguments: {},
+        name: "list_projects",
+      },
+    })
+  );
+
+it.layer(NodeHttpClient.layerUndici)((test) => {
+  test.effect("an assistant sees the projects of the user of its token", () =>
+    Effect.gen(function* () {
+      const { href } = yield* startApp();
+      const { rpc } = yield* setUpOwner(href);
+      const client = yield* HttpClient.HttpClient;
+
+      yield* rpc("projects.create", {
+        key: EntityKeySchema.make("shop"),
+        name: NameSchema.make("The shop"),
+      });
+
+      const { secret } = yield* rpc("accessTokens.create", {
+        name: NameSchema.make("The assistant"),
+      });
+
+      const { text } = yield* client.execute(listProjects(href, secret));
+
+      const { status } = yield* client.execute(
+        listProjects(href, Redacted.make("another token"))
+      );
+
+      assert.include(yield* text, '"key":"shop"');
+      assert.strictEqual(status, HttpStatus.fromLiteral("Unauthorized"));
+    })
+  );
+});

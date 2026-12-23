@@ -18,6 +18,7 @@ import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 import type { Bindings, DurableObjectState } from "#worker/cloudflare.ts";
 import { Env } from "#worker/env.ts";
 import { Health } from "#worker/http/health.ts";
+import { McpRoutes } from "#worker/http/mcp.ts";
 import { RpcRoutes } from "#worker/rpc/routes.ts";
 
 const AuthLayer = Layer.unwrap(
@@ -61,7 +62,14 @@ export const installation = (
   storage: DurableObjectState["storage"],
   bindings: Bindings
 ) =>
-  Layer.mergeAll(AuthRoutes, Health, NotFound, RpcRoutes, sdkApiLayer).pipe(
+  Layer.mergeAll(
+    AuthRoutes,
+    Health,
+    McpRoutes,
+    NotFound,
+    RpcRoutes,
+    sdkApiLayer
+  ).pipe(
     Layer.provide([AuthLayer, Members.layer, Users.layer]),
     Layer.provide(databaseAudit),
     Layer.provide(databaseLayer),

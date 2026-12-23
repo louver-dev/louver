@@ -99,7 +99,7 @@
       { "from": "react", "allow": ["core", "client"] },
       {
         "from": "worker",
-        "allow": ["contracts", "db", "rpc", "server", "auth"],
+        "allow": ["contracts", "db", "rpc", "server", "auth", "louver", "mcp"],
       },
       { "from": "infra", "allow": ["contracts", "rpc", "worker"] },
     ],

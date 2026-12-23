@@ -5,6 +5,8 @@
     { "path": "../../packages/auth" },
     { "path": "../../packages/contracts" },
     { "path": "../../packages/db" },
+    { "path": "../../packages/louver" },
+    { "path": "../../packages/mcp" },
     { "path": "../../packages/rpc" },
     { "path": "../../packages/server" }
   ]
