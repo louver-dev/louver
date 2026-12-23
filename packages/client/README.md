@@ -1,8 +1,11 @@
 # @louver/client
 
-Reads [Louver](../louver/README.md) flags in browsers and everywhere else that has `fetch`. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
+Reads [Louver](../louver/README.md) flags in browsers and in other runtimes that have `fetch`. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
 
-You need the address of an app that serves `Embedded.routes`, and an SDK key of kind `client`. That key is public. It only gives out the values of flags with `clientSide`.
+You need two things:
+
+- The address of an app that serves `Embedded.routes`. See [Run Louver in your app](../louver/README.md#run-louver-in-your-app).
+- An SDK key with the kind `client`. This key is public. It returns only the values of flags with `clientSide: true`.
 
 ```ts
 // src/browser.ts
@@ -24,20 +27,21 @@ const stop = client.subscribe(newCheckout, (isOn) => {
 });
 ```
 
-- `client.ready` ends with the first flags, and after 5 seconds at the latest. Until then, a flag has its default.
-- `client.identify(context)` switches to another user, for example after a login.
-- `stop()` ends the subscription. `client.close()` ends the connection.
+- `client.ready` resolves when the first flags arrive, or after 5 seconds. Until then, each flag has its default value.
+- `client.identify(context)` loads the flags of another user, for example after a login.
+- `stop()` ends the subscription.
+- `client.close()` closes the connection. The flags keep their last values.
 
-If you declare the type of your context yourself, use `type`. TypeScript rejects an `interface` here.
+If you declare a type for your context, use `type`. TypeScript does not accept an `interface` here.
 
-Each client keeps one connection open. Over HTTP/1.1, a browser opens at most six per address, for all tabs together. So serve the routes over HTTP/2, which most proxies and hosts do, or from an address of their own. Otherwise the seventh tab waits, and your app with it.
+Each client keeps one connection open. Over HTTP/1.1, a browser opens at most six connections to one address, for all tabs together. If a user opens a seventh tab, that tab waits, and so do the other requests of your app to that address. To prevent this, serve the routes over HTTP/2 or from a separate address.
 
-Lost connections and a refused key are warnings in the console. Pass `onError` to handle them yourself.
+If the connection is lost or Louver rejects the SDK key, the browser console shows a warning. To handle these errors in your code, pass `onError`.
 
 ## Flags with other values
 
-`Flag.string` and `Flag.number` work like `Flag.boolean`. For everything else, `Flag.make` takes a [Standard Schema](https://standardschema.dev), such as one from Zod or Valibot. If a value does not fit the schema, the flag has its default.
+`Flag.string` and `Flag.number` work like `Flag.boolean`. For other types, pass a [Standard Schema](https://standardschema.dev) to `Flag.make`, for example from Zod or Valibot. The schema must validate synchronously. If a value does not match the schema, the flag has its default value.
 
 ## Render without flicker
 
-A server with `louver` can evaluate the flags for the page. Put the result of `flags.forClient` into the page and pass it as `initial`. The client then has the values from the start.
+If your server uses `louver`, it can send the flags with the page. Put the result of `flags.forClient` into the page and pass it to `createClient` as `initial`. The client then has the correct values immediately.
