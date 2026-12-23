@@ -1,7 +1,7 @@
 import type { Vitest } from "@effect/vitest";
 import { layer as withLayer } from "@effect/vitest";
 import type { ChangeSignal } from "@louver/db/change-signal";
-import type { Database } from "@louver/db/database";
+import type { LouverDatabase } from "@louver/db/louver-database";
 import { layerFromFile } from "@louver/db/node";
 import { layerFromUrl } from "@louver/db/postgres";
 import { PostgresServer } from "@louver/db/postgres-test-server";
@@ -30,8 +30,8 @@ export const onSqlite = onDatabase("SQLite", layerFromFile(":memory:"));
 export const onPostgres = onDatabase("Postgres", Postgres);
 
 export const onEachDatabase = <R, E>(
-  services: Layer.Layer<R, E, ChangeSignal | Database>,
-  tests: (it: Vitest.MethodsNonLive<ChangeSignal | Database | R>) => void
+  services: Layer.Layer<R, E, ChangeSignal | LouverDatabase>,
+  tests: (it: Vitest.MethodsNonLive<ChangeSignal | LouverDatabase | R>) => void
 ) => {
   onSqlite(services, tests);
   onPostgres(services, tests);

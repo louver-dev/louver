@@ -5,6 +5,7 @@ import type { Duration, Effect } from "effect";
 import { Context } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 
+import type { LouverDatabase } from "#db/louver-database.ts";
 import type { auditEvents } from "#db/schema/sqlite/audit.ts";
 import type {
   flagConfigs,
@@ -39,7 +40,8 @@ export type Queries = Pick<
 >;
 
 export class Database extends Context.Service<
-  Database,
+  // oxlint-disable-next-line effecttsgo/class-self-mismatch -- The types of layers then name only LouverDatabase.
+  LouverDatabase,
   Queries & {
     readonly tables: Tables;
     readonly transaction: <A, E, R>(

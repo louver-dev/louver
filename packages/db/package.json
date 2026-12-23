@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#db/*": "./src/*"
   },
@@ -11,6 +12,7 @@
     "./change-signal": "./src/change-signal.ts",
     "./database": "./src/database.ts",
     "./durable-object": "./src/durable-object.ts",
+    "./louver-database": "./src/louver-database.ts",
     "./node": "./src/node.ts",
     "./postgres": "./src/postgres.ts",
     "./postgres-test-server": "./test/setup/postgres-server.ts"

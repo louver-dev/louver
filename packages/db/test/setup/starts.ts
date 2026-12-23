@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import type { Layer } from "effect";
 import { Effect } from "effect";
 
-import type { Database } from "#db/database.ts";
+import type { LouverDatabase } from "#db/louver-database.ts";
 
 import { createFlag, readVersion } from "./flag.ts";
 
 export const startsTogetherAndAgain = <E, R>(
-  start: Layer.Layer<Database, E, R>
+  start: Layer.Layer<LouverDatabase, E, R>
 ) => {
   const startAnd = Effect.provide(start, { local: true });
 

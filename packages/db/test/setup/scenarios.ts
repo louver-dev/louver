@@ -19,6 +19,7 @@ import {
 import { ChangeSignal } from "#db/change-signal.ts";
 import type { Tables } from "#db/database.ts";
 import { Database } from "#db/database.ts";
+import type { LouverDatabase } from "#db/louver-database.ts";
 import type { UniqueViolation } from "#db/unique-violation.ts";
 
 import type { Flag } from "./flag.ts";
@@ -43,7 +44,7 @@ const isTaken = <A, R>(write: Effect.Effect<A, UniqueViolation, R>) =>
   );
 
 const keepsNothing = Effect.fnUntraced(function* <E>(
-  end: (flag: Flag) => Effect.Effect<unknown, E, Database>
+  end: (flag: Flag) => Effect.Effect<unknown, E, LouverDatabase>
 ) {
   const { afterCommit, transaction } = yield* Database;
   const flag = yield* createFlag;

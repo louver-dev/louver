@@ -18,7 +18,7 @@ export const makeDatabase = ({
   readonly db: Queries;
   readonly tables: Tables;
 }) => {
-  const transaction: Database["Service"]["transaction"] = (
+  const transaction: (typeof Database)["Service"]["transaction"] = (
     body,
     { timeLimit } = {}
   ) =>
