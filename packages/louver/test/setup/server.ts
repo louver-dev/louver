@@ -5,7 +5,7 @@ import * as Embedded from "louver/embedded";
 import { Management, Name } from "louver/management";
 import * as Sqlite from "louver/sqlite/node";
 
-import { findShop, shop } from "./shop.ts";
+import { shop } from "./shop.ts";
 
 export const Louver = HttpRouter.serve(Embedded.routes, {
   disableListenLog: true,
@@ -20,8 +20,8 @@ export const Louver = HttpRouter.serve(Embedded.routes, {
 export const createKey = Effect.fnUntraced(function* (
   kind: "client" | "server"
 ) {
-  const { sdkKeys } = yield* Management;
-  const ref = yield* findShop;
+  const { environmentByKey, sdkKeys } = yield* Management;
+  const ref = yield* environmentByKey(shop);
 
   const { key, secret } = yield* sdkKeys.create({
     ...ref,

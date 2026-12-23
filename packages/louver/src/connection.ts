@@ -36,12 +36,18 @@ export const followRulesets = ({
   ).pipe(
     Stream.concat(Stream.fail(new ConnectionClosed())),
     Stream.tapError((error) =>
-      isRefused(error)
+      (isRefused(error)
         ? Effect.logError(
-            "Louver refuses this SDK key. Flags keep the values they have",
-            error
+            "Louver refuses this SDK key. Flags keep the values they have"
           )
-        : Effect.logWarning("No connection to Louver, trying again", error)
+        : Effect.logWarning("No connection to Louver, trying again")
+      ).pipe(
+        Effect.annotateLogs({
+          reason:
+            "message" in error ? `${error._tag} ${error.message}` : error._tag,
+        }),
+        Effect.andThen(Effect.logDebug(error))
+      )
     ),
     Stream.retry(reconnects),
     Stream.catch(() => Stream.empty),

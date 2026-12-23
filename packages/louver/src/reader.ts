@@ -61,6 +61,7 @@ export const makeReader = Effect.fnUntraced(function* <R>(
         ruleset.version > version ? Option.some(ruleset) : Option.none()
       ).pipe(Effect.andThen(Deferred.succeed(isLoaded, undefined)))
     ),
+    Effect.andThen(Deferred.succeed(isLoaded, undefined)),
     Effect.forkScoped
   );
 

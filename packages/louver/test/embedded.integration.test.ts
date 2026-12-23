@@ -7,14 +7,7 @@ import { Management } from "louver/management";
 import * as Postgres from "louver/postgres";
 import * as Sqlite from "louver/sqlite/node";
 
-import {
-  awaitValue,
-  color,
-  createColor,
-  findShop,
-  shop,
-  turnOn,
-} from "./setup/shop.ts";
+import { awaitValue, color, createColor, shop, turnOn } from "./setup/shop.ts";
 
 const App = Embedded.layer(shop).pipe(
   Layer.provideMerge(Management.layer),
@@ -70,23 +63,25 @@ withLayer(PostgresServer.layer, {
   onServer.effect("processes that start at once share one environment", () =>
     Effect.gen(function* () {
       const { urlOf } = yield* PostgresServer;
-      const database = Postgres.layerFromUrl(urlOf("postgres", "postgres"));
 
-      const start = Layer.build(
-        Layer.fresh(
-          Embedded.layer(shop).pipe(Layer.provide(Layer.fresh(database)))
+      const start = Effect.flatMap(Management, ({ environmentByKey }) =>
+        environmentByKey(shop)
+      ).pipe(
+        Effect.provide(
+          Management.layer.pipe(
+            Layer.provide(Postgres.layerFromUrl(urlOf("postgres", "postgres")))
+          ),
+          { local: true }
         )
       );
 
-      yield* Effect.all([start, start, start, start], {
+      const found = yield* Effect.all([start, start, start, start], {
         concurrency: "unbounded",
       });
 
-      const { environmentId } = yield* findShop.pipe(
-        Effect.provide(Management.layer.pipe(Layer.provide(database)))
-      );
+      const ids = new Set(found.map(({ environmentId }) => environmentId));
 
-      assert.isNotEmpty(environmentId);
+      assert.strictEqual(ids.size, 1);
     })
   );
 });

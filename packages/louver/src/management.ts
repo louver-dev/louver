@@ -4,6 +4,8 @@ import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { Context, Effect, Layer } from "effect";
 
+import { makeEnvironmentByKey } from "#louver/environment-by-key.ts";
+
 export { EntityKeySchema as Key } from "@louver/contracts/key";
 
 export {
@@ -21,6 +23,8 @@ export { databaseAudit as auditLayer } from "@louver/server/audit";
 export class Management extends Context.Service<
   Management,
   {
+    /** Finds an environment, or creates it and its project. Its ids are what the other services ask for. */
+    readonly environmentByKey: Effect.Success<typeof makeEnvironmentByKey>;
     readonly environments: Environments["Service"];
     readonly flags: Flags["Service"];
     readonly projects: Projects["Service"];
@@ -31,6 +35,7 @@ export class Management extends Context.Service<
     this,
     Effect.all(
       {
+        environmentByKey: makeEnvironmentByKey,
         environments: Environments,
         flags: Flags,
         projects: Projects,

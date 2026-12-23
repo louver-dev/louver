@@ -75,6 +75,16 @@ it.live("a remote app gets what it missed while it had no connection", () =>
   }).pipe(Effect.scoped, Effect.provide(Louver))
 );
 
+it.live("an app with a refused key starts at once, with its defaults", () =>
+  Effect.gen(function* () {
+    const flags = yield* connect(Redacted.make("louver_server_unknown")).pipe(
+      Effect.timeout("2 seconds")
+    );
+
+    assert.strictEqual(yield* flags.get(color), "grey");
+  }).pipe(Effect.scoped, Effect.provide(Louver))
+);
+
 it.live("an app starts with its defaults while Louver is down", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;

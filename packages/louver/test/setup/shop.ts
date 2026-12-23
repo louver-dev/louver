@@ -9,30 +9,13 @@ export const color = Flag.make("color", {
   schema: Schema.String,
 });
 
-/** The project and the environment that `Embedded.layer` created. */
-export const findShop = Effect.gen(function* () {
-  const { environments, projects } = yield* Management;
-
-  const all = yield* Effect.forEach(
-    yield* projects.list,
-    ({ id }) => environments.list(id),
-    { concurrency: 1 }
-  );
-
-  const [environment, ...others] = all.flat();
-
-  return environment === undefined || others.length > 0
-    ? yield* Effect.die("the shop does not have exactly one environment")
-    : { environmentId: environment.id, projectId: environment.projectId };
-});
-
 export const createColor = Effect.fnUntraced(function* ({
   clientSide,
 }: {
   readonly clientSide: boolean;
 }) {
-  const { flags } = yield* Management;
-  const ref = yield* findShop;
+  const { environmentByKey, flags } = yield* Management;
+  const ref = yield* environmentByKey(shop);
 
   const { id: flagId } = yield* flags.create({
     clientSide,
