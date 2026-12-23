@@ -11,6 +11,7 @@ const effectSource: readonly ZoneName[] = [
   "contracts",
   "dashboard",
   "db",
+  "rpc",
   "server",
   "worker",
   ...published,

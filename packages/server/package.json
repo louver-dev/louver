@@ -14,6 +14,7 @@
     "./flags": "./src/flags.ts",
     "./members": "./src/members.ts",
     "./projects": "./src/projects.ts",
+    "./rpc": "./src/rpc.ts",
     "./rulesets": "./src/rulesets.ts",
     "./sdk-api": "./src/sdk/api.ts",
     "./sdk-keys": "./src/sdk/keys.ts",
@@ -25,6 +26,7 @@
     "@louver/contracts": "workspace:*",
     "@louver/core": "workspace:*",
     "@louver/db": "workspace:*",
+    "@louver/rpc": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },

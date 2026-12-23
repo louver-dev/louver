@@ -34,6 +34,7 @@ export const samples = {
   mcp: "packages/mcp/src/flag.ts",
   react: "packages/react/src/flag.tsx",
   "react tests": "packages/react/test/flag.test.tsx",
+  rpc: "packages/rpc/src/flag.ts",
   server: "packages/server/src/flag.ts",
   "server tests": "packages/server/test/flag.test.ts",
   "test helper": "packages/server/test/setup/database.ts",

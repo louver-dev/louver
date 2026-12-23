@@ -1,0 +1,19 @@
+{
+  "name": "@louver/rpc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#rpc/*": "./src/*"
+  },
+  "exports": {
+    "./authenticated": "./src/authenticated.ts",
+    "./current-user": "./src/current-user.ts",
+    "./management": "./src/management.ts",
+    "./users": "./src/users.ts"
+  },
+  "dependencies": {
+    "@louver/contracts": "workspace:*",
+    "effect": "catalog:"
+  }
+}

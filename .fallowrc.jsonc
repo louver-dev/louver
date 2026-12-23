@@ -12,7 +12,7 @@
       "entryPoints": [
         "lint/config.ts",
         "**/*.tla.ts",
-        "packages/db/test/setup/{bun,durable-object}.ts",
+        "packages/*/test/setup/{bun,durable-object}.ts",
       ],
       "entryPointRole": "support",
       "toolingDependencies": [
@@ -25,8 +25,13 @@
         { "pattern": "lint/config.ts", "exports": ["ignored", "lint"] },
         { "pattern": "**/*.tla.ts", "exports": ["*"] },
         {
-          "pattern": "packages/db/test/setup/durable-object.ts",
+          "pattern": "packages/*/test/setup/durable-object.ts",
           "exports": ["Louver"],
+        },
+        // The app with the dashboard will import these.
+        {
+          "pattern": "packages/server/src/rpc.ts",
+          "exports": ["ManagementHandlers"],
         },
         // The apps of other people import these, so only our tests do here.
         {
@@ -54,6 +59,7 @@
       { "name": "core", "patterns": ["packages/core/**"] },
       { "name": "contracts", "patterns": ["packages/contracts/**"] },
       { "name": "db", "patterns": ["packages/db/**"] },
+      { "name": "rpc", "patterns": ["packages/rpc/**"] },
       { "name": "server", "patterns": ["packages/server/**"] },
       { "name": "louver", "patterns": ["packages/louver/src/**"] },
       { "name": "louver-tests", "patterns": ["packages/louver/test/**"] },
@@ -64,7 +70,8 @@
       { "from": "core", "allow": [] },
       { "from": "contracts", "allow": ["core"] },
       { "from": "db", "allow": ["core", "contracts"] },
-      { "from": "server", "allow": ["core", "contracts", "db"] },
+      { "from": "rpc", "allow": ["contracts"] },
+      { "from": "server", "allow": ["core", "contracts", "db", "rpc"] },
       { "from": "louver", "allow": ["core", "contracts", "db", "server"] },
       {
         "from": "louver-tests",
@@ -75,7 +82,9 @@
     ],
   },
   // Drizzle has one table builder per database, so both schemas repeat the same columns.
-  "duplicates": { "ignore": ["packages/db/src/schema/{postgres,sqlite}/**"] },
+  "duplicates": {
+    "ignore": ["packages/db/src/schema/{postgres,sqlite}/**"],
+  },
   "ignoreExports": [
     {
       "file": "packages/db/src/schema/postgres/**",
