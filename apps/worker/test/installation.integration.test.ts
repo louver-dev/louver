@@ -15,7 +15,7 @@ import {
   setUpOwner,
   settings,
   startApp,
-} from "./setup/app.ts";
+} from "#test/app.ts";
 
 const LogEntry = Schema.fromJsonString(
   Schema.Struct({
@@ -214,22 +214,30 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
       })
     );
 
-    test.effect("names a missing setting, and serves no request", () =>
-      Effect.gen(function* () {
-        const { href, logs } = yield* startApp({
-          APP_ENV: settings.APP_ENV,
-          APP_URL: settings.APP_URL,
-        });
+    test.effect.each([
+      { setting: "APP_ENV", value: "" },
+      { setting: "APP_URL", value: "flags" },
+      { setting: "AUTH_SECRET", value: "" },
+      { setting: "AUTH_SECRET", value: "too short" },
+    ])(
+      "names the setting $setting if it is '$value', and serves no request",
+      ({ setting, value }) =>
+        Effect.gen(function* () {
+          const { href, logs } = yield* startApp({
+            ...settings,
+            [setting]: value,
+          });
 
-        const { client } = yield* openBrowser(href);
-        const { status } = yield* client.get("/health");
+          const { client } = yield* openBrowser(href);
+          const { status } = yield* client.get("/health");
+          const log = yield* Queue.take(logs);
 
-        assert.strictEqual(
-          status,
-          HttpStatus.fromLiteral("InternalServerError")
-        );
-        assert.include(yield* Queue.take(logs), "AUTH_SECRET");
-      })
+          assert.strictEqual(
+            status,
+            HttpStatus.fromLiteral("InternalServerError")
+          );
+          assert.include(log, setting);
+        })
     );
   }
 );

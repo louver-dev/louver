@@ -10,7 +10,7 @@ export const bundle = Effect.promise(() =>
   build({
     build: { write: false },
     logLevel: "silent",
-    root: new URL("../../", import.meta.url).pathname,
+    root: `${import.meta.dirname}/../..`,
   })
 ).pipe(
   Effect.flatMap(Schema.decodeUnknownEffect(Bundle)),
