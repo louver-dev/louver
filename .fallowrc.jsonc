@@ -13,6 +13,7 @@
         "lint/config.ts",
         "**/*.tla.ts",
         "apps/worker/src/index.ts",
+        "infra/**/*.run.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
       ],
       "entryPointRole": "support",
@@ -29,6 +30,7 @@
           "pattern": "apps/worker/src/index.ts",
           "exports": ["Louver", "default"],
         },
+        { "pattern": "infra/**/*.run.ts", "exports": ["default"] },
         // Varlock writes both exports.
         {
           "pattern": "apps/worker/src/env.gen.ts",
@@ -72,6 +74,7 @@
       { "name": "client", "patterns": ["packages/client/**"] },
       { "name": "react", "patterns": ["packages/react/**"] },
       { "name": "worker", "patterns": ["apps/worker/**"] },
+      { "name": "infra", "patterns": ["infra/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
@@ -91,6 +94,7 @@
         "from": "worker",
         "allow": ["contracts", "db", "rpc", "server", "auth"],
       },
+      { "from": "infra", "allow": ["contracts", "rpc", "worker"] },
     ],
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.

@@ -1,0 +1,31 @@
+import { NameSchema } from "@louver/contracts/text";
+import { EmailSchema } from "@louver/contracts/user";
+import { AppRpcs } from "@louver/rpc/app";
+import { Effect, Layer, Redacted } from "effect";
+import { RpcClient, RpcSerialization } from "effect/rpc";
+
+const callsTo = (url: string) =>
+  RpcClient.make(AppRpcs, { flatten: true }).pipe(
+    Effect.provide(
+      RpcClient.layerProtocolHttp({ url: `${url}/louver/rpc` }).pipe(
+        Layer.provide(RpcSerialization.layerNdjson)
+      )
+    )
+  );
+
+/** Creates the first user of the installation at `url`. */
+export const setUp = Effect.fnUntraced(function* (url: string) {
+  const call = yield* callsTo(url);
+
+  return yield* call("setup.run", {
+    email: EmailSchema.make("owner@example.com"),
+    name: NameSchema.make("First Owner"),
+    password: Redacted.make("correct horse battery"),
+  });
+});
+
+export const isSetUp = Effect.fnUntraced(function* (url: string) {
+  const call = yield* callsTo(url);
+
+  return yield* call("setup.isDone", undefined);
+});

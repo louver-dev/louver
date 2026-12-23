@@ -132,7 +132,11 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       rules: { "max-classes-per-file": ["error", 2] },
     },
     {
-      files: ["**/*.config.ts", "apps/worker/src/index.ts"],
+      files: [
+        "**/*.config.ts",
+        "apps/worker/src/index.ts",
+        "infra/**/*.run.ts",
+      ],
       rules: { "import/no-default-export": "off" },
     },
     {

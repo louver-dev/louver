@@ -40,8 +40,7 @@ export const startApp = Effect.fnUntraced(function* (
         new Miniflare(
           convertV4MiniflareOptions({
             bindings,
-            compatibilityDate: "2026-12-01",
-            compatibilityFlags: ["nodejs_compat"],
+            compatibilityDate: "2026-11-17",
             durableObjects: {
               LOUVER: { className: "Louver", useSQLite: true },
             },

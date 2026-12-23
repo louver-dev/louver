@@ -47,6 +47,8 @@ export const settings = {
     "vpx lint/check-spock.ts",
     "vpx lint/check-tla.ts",
     "vpx packages/db/scripts/migrations.ts",
+    "vp run @louver/worker#typegen",
+    "git diff --exit-code apps/worker/src/env.gen.ts",
     "vpx lint/rules-off.ts",
     "vp pack",
     "vp test run",

@@ -12,7 +12,7 @@ export const zones = {
   docs: { files: docs },
   effect: {
     excludeFiles: [...withoutEffect, ...docs],
-    files: ["{apps,packages}/**", ...tooling],
+    files: ["{apps,infra,packages}/**", ...tooling],
   },
   published: { files: ["packages/{louver,effect-ui,mcp}/src/**"] },
   react: { files: ["packages/react/**", ...docs] },
@@ -31,6 +31,7 @@ export const samples = {
   db: "packages/db/src/flag.ts",
   docs: "apps/docs/src/page.tsx",
   "effect-ui": "packages/effect-ui/src/flag.ts",
+  infra: "infra/flag.ts",
   louver: "packages/louver/src/flag.ts",
   mcp: "packages/mcp/src/flag.ts",
   react: "packages/react/src/flag.tsx",

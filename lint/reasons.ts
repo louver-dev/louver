@@ -102,6 +102,8 @@ const tasks: readonly Reason[] = [
   },
   { reason: "`ready` runs all tests.", rules: ["test:changed"] },
   { reason: "Runs after every install.", rules: ["prepare"] },
+  { reason: "`settings` runs it.", rules: ["apps/worker#typegen"] },
+  { reason: "Changes a Cloudflare account.", rules: ["infra#deploy"] },
 ];
 
 export const reasons = {

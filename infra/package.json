@@ -1,0 +1,26 @@
+{
+  "name": "@louver/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#infra/*": "./*"
+  },
+  "scripts": {
+    "deploy": "vp build ../apps/worker && alchemy deploy"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@effect/platform-node": "catalog:",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@louver/contracts": "workspace:*",
+    "@louver/rpc": "workspace:*",
+    "testcontainers": "12.2.3",
+    "vite-plus": "catalog:"
+  }
+}

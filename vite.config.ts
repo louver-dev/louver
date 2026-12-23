@@ -48,6 +48,7 @@ export default defineConfig({
           "vp run spock",
           "vp run tla",
           "vp run migrations",
+          "vp run settings",
           "vp run rules:off",
           "vp pack",
           "vp test run",
@@ -55,6 +56,13 @@ export default defineConfig({
       },
       "rules:off": { cache: false, command: "vpx lint/rules-off.ts" },
       semguard: { cache: false, command: "semguard check --no-server" },
+      settings: {
+        cache: false,
+        command: [
+          "vp run @louver/worker#typegen",
+          "git diff --exit-code apps/worker/src/env.gen.ts",
+        ],
+      },
       skills: { cache: false, command: "intent list" },
       spock: { cache: false, command: "vpx lint/check-spock.ts" },
       "test:changed": { cache: false, command: "vp test run --changed" },
@@ -94,7 +102,7 @@ export default defineConfig({
         plugins: [spock({ rootDir: import.meta.dirname })],
         test: {
           include: [
-            "{apps,packages}/**/*.integration.test.{ts,tsx}",
+            "{apps,infra,packages}/**/*.integration.test.{ts,tsx}",
             "test/**/*.integration.test.ts",
           ],
           name: "integration",
