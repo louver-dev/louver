@@ -1,9 +1,10 @@
 import { assert, layer as withLayer } from "@effect/vitest";
 import { Effect, Layer } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { GenericContainer, Wait } from "testcontainers";
 
 import { isSetUp, setUp } from "./setup/first-user.ts";
-import { BuiltWorker, outputOf } from "./setup/repository.ts";
+import { Platform, outputOf, repository } from "./setup/repository.ts";
 
 const image = "louver:test";
 const port = 8080;
@@ -14,13 +15,26 @@ const settings = {
 };
 
 const Image = Layer.effectDiscard(
-  outputOf("docker", [
-    "build",
-    "--file=infra/docker/Dockerfile",
-    `--tag=${image}`,
-    ".",
-  ])
-).pipe(Layer.provideMerge(BuiltWorker));
+  Effect.gen(function* () {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+    const exitCode = yield* spawner.exitCode(
+      ChildProcess.make(
+        "docker",
+        [
+          "build",
+          "--quiet",
+          "--file=infra/docker/Dockerfile",
+          `--tag=${image}`,
+          ".",
+        ],
+        { cwd: repository, stderr: "inherit" }
+      )
+    );
+
+    assert.strictEqual(exitCode, 0);
+  })
+).pipe(Layer.provideMerge(Platform));
 
 const start = Effect.acquireRelease(
   Effect.promise(() =>

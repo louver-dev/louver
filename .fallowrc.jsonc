@@ -36,6 +36,10 @@
           "exports": ["Louver", "default"],
         },
         { "pattern": "infra/**/*.run.ts", "exports": ["default"] },
+        {
+          "pattern": "infra/test/setup/build-worker.ts",
+          "exports": ["setup"],
+        },
         // Varlock writes both exports.
         {
           "pattern": "apps/worker/src/env.gen.ts",

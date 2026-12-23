@@ -10,7 +10,7 @@ export const installation = Effect.gen(function* () {
     bundle: false,
     compatibility: { date: "2026-11-17", flags: [] },
     domain: Option.getOrNull(domain),
-    main: new URL("../apps/worker/dist/index.js", import.meta.url).pathname,
+    main: `${import.meta.dirname}/../apps/worker/dist/index.js`,
     workersDev: Option.isNone(domain),
     env: {
       APP_ENV: "production",

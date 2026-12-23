@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 /** The root folder of the repository. */
-export const repository = new URL("../../../", import.meta.url).pathname;
+export const repository = `${import.meta.dirname}/../../..`;
 
 /** Runs a command and returns what it prints. */
 export const outputOf = Effect.fnUntraced(function* (
@@ -18,7 +18,7 @@ export const outputOf = Effect.fnUntraced(function* (
   );
 });
 
-/** Builds the Worker that both platforms run. */
-export const BuiltWorker = Layer.effectDiscard(
-  outputOf("vp", ["build", "apps/worker"])
-).pipe(Layer.provideMerge([NodeHttpClient.layerUndici, NodeServices.layer]));
+export const Platform = Layer.merge(
+  NodeHttpClient.layerUndici,
+  NodeServices.layer
+);
