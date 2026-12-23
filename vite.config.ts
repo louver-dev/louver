@@ -96,7 +96,11 @@ export default defineConfig({
   },
   staged: {
     "{package.json,pnpm-workspace.yaml}": () => "vp install --frozen-lockfile",
-    "*": ["vp check --fix", () => "semguard check --no-server"],
+    "*": [
+      "vp check --fix",
+      () => "semguard check --no-server",
+      () => "vp test run test/mirror.test.ts",
+    ],
   },
   test: {
     allowOnly: false,
@@ -132,7 +136,7 @@ export default defineConfig({
       {
         test: {
           globalSetup: "infra/test/setup/build-worker.ts",
-          include: ["infra/test/*.integration.test.ts"],
+          include: ["infra/test/**/*.integration.test.ts"],
           name: "infra",
         },
       },

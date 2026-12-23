@@ -15,8 +15,8 @@ import {
 const postgres = { ...postgresAudit, ...postgresFlags, ...postgresProjects };
 const sqlite = { ...sqliteAudit, ...sqliteFlags, ...sqliteProjects };
 
-describe("schema", () => {
-  it("has the same keys and indexes in both databases", () => {
+describe("SQLite tables", () => {
+  it("have the same keys and indexes as those of Postgres", () => {
     const tables = describeSqliteTables(sqlite);
 
     assert.lengthOf(tables, 8);

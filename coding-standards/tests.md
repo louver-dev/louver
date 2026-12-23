@@ -18,4 +18,4 @@ Test each behaviour once, at the first level that can prove it:
 
 When the order of steps or concurrent requests can break a rule, such as "a save on an old revision never wins", describe the rule as a Spock model in `spec`. Every model needs an integration test that runs the real code, records each step, with `recordSteps` from `@louver/server/test-trace` when steps run at the same time, and compares the trace with the model. After changing a model, run `vp run spock` and its integration test.
 
-Name a test after the module it exercises: `test/http/health.integration.test.ts` exercises `src/http/health.ts`.
+Name a test after the module it exercises: `test/http/health.integration.test.ts` exercises `src/http/health.ts`. When one file is too long for the tests of a module, add a folder with the name of the module and name each file after the behaviour: `test/ruleset/rulesets/changes.integration.test.ts` exercises `src/ruleset/rulesets.ts`.

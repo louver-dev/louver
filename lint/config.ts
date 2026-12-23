@@ -164,7 +164,6 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       rules: {
         "effecttsgo/strict-effect-provide": "off",
         "import/no-nodejs-modules": "off",
-        "max-lines": "off",
         "no-empty-function": "error",
         "sonarjs/no-empty-test-file": "off",
         "vitest/expect-expect": ["error", effectTests],

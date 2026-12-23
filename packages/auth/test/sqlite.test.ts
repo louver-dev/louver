@@ -7,8 +7,8 @@ import {
 import * as postgres from "~/schema/postgres/tables.ts";
 import * as sqlite from "~/schema/sqlite/tables.ts";
 
-describe("schema", () => {
-  it("has the same keys and indexes in both databases", () => {
+describe("SQLite tables", () => {
+  it("have the same keys and indexes as those of Postgres", () => {
     const tables = describeSqliteTables(sqlite);
 
     assert.lengthOf(tables, 6);
