@@ -1,5 +1,6 @@
 import ultraciteFormat from "ultracite/oxfmt";
 import { configDefaults, defineConfig } from "vite-plus";
+import { spock } from "vitest-spock/node";
 
 import { ignored, lint } from "./lint/config.ts";
 
@@ -77,6 +78,7 @@ export default defineConfig({
         },
       },
       {
+        plugins: [spock({ rootDir: import.meta.dirname })],
         test: {
           include: [
             "{apps,packages}/**/*.integration.test.{ts,tsx}",

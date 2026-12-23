@@ -1,11 +1,12 @@
-import { assert } from "@effect/vitest";
+import { assert, expect } from "@effect/vitest";
 import { NameSchema, DescriptionSchema } from "@louver/contracts/text";
 import { Audit } from "@louver/server/audit";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import type { Schema } from "effect";
-import { Effect, Equal, Layer, Order, Ref } from "effect";
+import { Effect, Equal, Layer, Order } from "effect";
+import { createTrace } from "vitest-spock";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {
@@ -18,8 +19,6 @@ import {
   outcomeOf,
   serving,
 } from "./setup/shop.ts";
-import type { TraceLine } from "./setup/spock.ts";
-import { checkTrace } from "./setup/spock.ts";
 
 const [on, beta, off] = checkout.variants;
 
@@ -172,7 +171,7 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
       });
 
       const start = { ...(yield* observe), outcome: "Success" };
-      const lines = yield* Ref.make<readonly TraceLine[]>([{ state: start }]);
+      const trace = createTrace(start);
 
       const together = Effect.fnUntraced(function* (
         ...steps: readonly Effect.Effect<Step>[]
@@ -180,15 +179,9 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
         const done = yield* Effect.all(steps, { concurrency: "unbounded" });
         const state = yield* observe;
 
-        const added = done
-          .toSorted(successFirst)
-          .map(({ action, args, outcome }) => ({
-            state: { ...state, outcome },
-            action,
-            args,
-          }));
-
-        yield* Ref.update(lines, (earlier) => [...earlier, ...added]);
+        for (const { action, args, outcome } of done.toSorted(successFirst)) {
+          trace.step(action, args, { ...state, outcome });
+        }
       });
 
       const save = (admin: string, expectedRevision: number, isBeta: boolean) =>
@@ -225,13 +218,14 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
       yield* together(save("ann", 2, false));
       yield* together(save("ann", 3, true), edit("bob", 4, false));
 
-      yield* checkTrace({
-        actions: ["save", "edit"],
-        fields: ["flag", "history", "outcome", "version"],
-        lines: yield* Ref.get(lines),
-        model: "locked",
-        spec: "flag-writes",
-      });
+      yield* Effect.promise(() =>
+        expect(trace).toConformTo("spec/flag-writes.spock", {
+          maxStutters: 0,
+          model: "locked",
+          requireActions: ["save", "edit"],
+          requireFields: ["flag", "history", "outcome", "version"],
+        })
+      );
     })
   );
 });

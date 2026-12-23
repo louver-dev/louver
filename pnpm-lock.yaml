@@ -198,6 +198,9 @@ catalogs:
     vite-plus:
       specifier: 1.11.1
       version: 1.11.1
+    vitest-spock:
+      specifier: 0.18.0
+      version: 0.18.0
 
 overrides:
   tsrs: 7.1.0
@@ -255,6 +258,9 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(typescript@6.0.3)(yaml@2.9.1)
+      vitest-spock:
+        specifier: 'catalog:'
+        version: 0.18.0(vitest@5.1.2)
 
   packages/contracts:
     dependencies:
@@ -336,12 +342,12 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
     devDependencies:
-      '@effect/platform-node':
-        specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
+      vitest-spock:
+        specifier: 'catalog:'
+        version: 0.18.0(vitest@5.1.2)
 
 packages:
 
@@ -2621,6 +2627,15 @@ packages:
       playwright:
         optional: true
 
+  vitest-spock@0.18.0:
+    resolution: {integrity: sha512-DTTFOq6Zu/7ZnYROwX5TQs6zPKo19Ms8PDTyggpkcuEDhLy8z69xvJRiCCs26IOK2YE+6/b0W3gQueBm6XJIFA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      vitest: '>=2.0.0'
+    peerDependenciesMeta:
+      vitest:
+        optional: true
+
   vitest@5.1.2:
     resolution: {integrity: sha512-VIa2wXV208WraXUbzH+dQUrGcFpPuaiRA8HlhXS8R6/sy9cynw6OMqGj8fmAlH1hot7huTCtWUE14+FdXU3eLw==}
     engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
@@ -4543,6 +4558,10 @@ snapshots:
       - utf-8-validate
       - vue-tsc
       - yaml
+
+  vitest-spock@0.18.0(vitest@5.1.2):
+    optionalDependencies:
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1))
 
   vitest@5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1)):
     dependencies:

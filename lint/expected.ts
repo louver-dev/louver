@@ -89,4 +89,9 @@ export const ruleOptions: readonly RuleOptions[] = [
     options: [{ allowNumber: false, allowString: false }],
   },
   { name: "vitest/expect-expect", options: [effectTests], zones: tests },
+  {
+    name: "vitest/no-standalone-expect",
+    options: [effectTests],
+    zones: tests,
+  },
 ];

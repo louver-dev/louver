@@ -141,6 +141,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "sonarjs/no-empty-test-file": "off",
         "vitest/expect-expect": ["error", effectTests],
         "vitest/no-conditional-in-test": "error",
+        "vitest/no-standalone-expect": ["error", effectTests],
         "vitest/prefer-strict-boolean-matchers": "error",
         "vitest/prefer-to-be-falsy": "off",
         "vitest/prefer-to-be-truthy": "off",

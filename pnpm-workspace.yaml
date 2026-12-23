@@ -17,6 +17,7 @@ catalog:
   effect: 4.2.1
   tsrs: 7.1.0
   vite-plus: 1.11.1
+  vitest-spock: 0.18.0
 
 overrides:
   tsrs: "catalog:"

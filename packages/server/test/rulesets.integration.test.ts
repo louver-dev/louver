@@ -1,4 +1,4 @@
-import { assert, vi } from "@effect/vitest";
+import { assert, expect, vi } from "@effect/vitest";
 import type { EnvironmentId } from "@louver/contracts/id";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { RulesetSchema } from "@louver/contracts/ruleset";
@@ -23,6 +23,7 @@ import {
 } from "effect";
 import { increment } from "effect/Number";
 import { TestClock } from "effect/testing";
+import { createTrace } from "vitest-spock";
 
 import { onEachDatabase, onPostgres, onSqlite } from "./setup/databases.ts";
 import {
@@ -35,7 +36,6 @@ import {
   outcomeOf,
   serving,
 } from "./setup/shop.ts";
-import { checkTrace } from "./setup/spock.ts";
 
 const { clientSide, variants } = checkout;
 
@@ -482,20 +482,21 @@ onPostgres(Services, (it) => {
       yield* save(1);
       const third = yield* read;
 
-      yield* checkTrace({
-        actions: ["commit", "disconnect", "read"],
-        fields: ["served", "version"],
-        lines: [
-          { state: { served: 0, version: 0 } },
-          { action: "commit", state: { version: 1 } },
-          { action: "read", state: { served: second } },
-          { action: "disconnect", state: {} },
-          { action: "commit", state: { version: 2 } },
-          { action: "read", state: { served: third } },
-        ],
-        model: "signal",
-        spec: "change-signal",
-      });
+      const trace = createTrace({ served: 0, version: 0 })
+        .step("commit", { version: 1 })
+        .step("read", { served: second })
+        .step("disconnect", {})
+        .step("commit", { version: 2 })
+        .step("read", { served: third });
+
+      yield* Effect.promise(() =>
+        expect(trace).toConformTo("spec/change-signal.spock", {
+          maxStutters: 0,
+          model: "signal",
+          requireActions: ["commit", "disconnect", "read"],
+          requireFields: ["served", "version"],
+        })
+      );
     })
   );
 
