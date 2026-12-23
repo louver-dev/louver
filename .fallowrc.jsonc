@@ -28,6 +28,16 @@
           "pattern": "packages/db/test/setup/durable-object.ts",
           "exports": ["Louver"],
         },
+        // The apps of other people import these, so only our tests do here.
+        {
+          "pattern": "packages/{client,louver,react}/src/{index,store,embedded,management,postgres}.ts",
+          "exports": ["*"],
+        },
+        { "pattern": "packages/louver/src/sqlite/*.ts", "exports": ["*"] },
+        {
+          "pattern": "packages/client/src/client.ts",
+          "exports": ["createClient"],
+        },
       ],
     },
   ],
@@ -125,4 +135,11 @@
     "security-sink": "error",
     "security-client-server-leak": "error",
   },
+  "overrides": [
+    // The client asks the address that the app itself gives it.
+    {
+      "files": ["packages/client/src/connection.ts"],
+      "rules": { "security-sink": "off" },
+    },
+  ],
 }
