@@ -24,15 +24,3 @@ export class RevisionConflict extends Schema.TaggedError<
   RevisionConflict,
   { readonly brand: unique symbol }
 >()("RevisionConflict", { currentRevision: Schema.Natural }) {}
-
-export class InvalidConfig extends Schema.TaggedError<
-  InvalidConfig,
-  { readonly brand: unique symbol }
->()("InvalidConfig", {
-  issues: Schema.Array(
-    Schema.Struct({
-      message: Schema.String,
-      path: Schema.Array(Schema.Union([Schema.String, Schema.Natural])),
-    })
-  ),
-}) {}

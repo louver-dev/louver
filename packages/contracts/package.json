@@ -14,6 +14,7 @@
     "./flag": "./src/model/flag.ts",
     "./flag-config": "./src/flag-config.ts",
     "./id": "./src/id.ts",
+    "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",
     "./member": "./src/member.ts",
     "./project": "./src/project.ts",

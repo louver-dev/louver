@@ -1,40 +1,32 @@
 import { EnvironmentNotFound } from "@louver/contracts/environment";
 import { findVariantUses } from "@louver/contracts/flag";
 import type { FlagConfigRefSchema } from "@louver/contracts/flag-config";
-import { InvalidConfig, RevisionConflict } from "@louver/contracts/flag-config";
+import { RevisionConflict } from "@louver/contracts/flag-config";
 import type { FlagIdSchema } from "@louver/contracts/id";
+import { InvalidConfig } from "@louver/contracts/invalid-input";
 import { ProjectNotFound } from "@louver/contracts/project";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/project-flag";
 import { RulesetSchema } from "@louver/contracts/ruleset";
 import type { Flag, FlagConfig } from "@louver/core/flag";
 import { Database } from "@louver/db/database";
 import { and, desc, eq, lt } from "drizzle-orm";
-import { DateTime, Effect, Predicate, Schema, SchemaIssue } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { Actor } from "#server/actor.ts";
 import { Audit, events } from "#server/audit.ts";
+import { issuesOf } from "#server/issues.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 import { unconfigured } from "#server/unconfigured.ts";
 
 const historyPageSize = 20;
 
 const decodeRuleset = Schema.decodeEffect(RulesetSchema, { errors: "all" });
-const listIssues = SchemaIssue.makeFormatterStandardSchemaV1();
-const isPathPart = Predicate.or(Predicate.isString, Predicate.isNumber);
 const placeOfFlag = ["flags", "flag"];
 
 const requireValid = (flag: Flag) =>
   decodeRuleset({ version: 0, flags: { flag }, segments: {} }).pipe(
     Effect.mapError(
-      ({ issue }) =>
-        new InvalidConfig({
-          issues: listIssues(issue).issues.map(({ message, path = [] }) => ({
-            message,
-            path: path
-              .slice(placeOfFlag.length)
-              .filter((part) => isPathPart(part)),
-          })),
-        })
+      (error) => new InvalidConfig({ issues: issuesOf(error, placeOfFlag) })
     )
   );
 

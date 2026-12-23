@@ -1,5 +1,6 @@
 import { assert } from "@effect/vitest";
 import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/flag";
 import { Actor } from "@louver/server/actor";
@@ -13,7 +14,6 @@ import {
   createShop,
   details,
   editFlag,
-  isDefect,
   named,
   newId,
   outcomeOf,
@@ -214,19 +214,27 @@ onEachDatabase(Services, (it) => {
       const { flag, projectId } = yield* createShop;
       const defaultVariants = { off: "gone", on: "on" };
       const search = { ...checkout, ...named("search"), projectId };
+      const ref = { flagId: flag.id, projectId };
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            isDefect(flags.create({ ...search, defaultVariants })),
-            isDefect(
-              editFlag({ flagId: flag.id, projectId }, { defaultVariants })
-            ),
-          ],
-          { concurrency: 1 }
-        ),
-        [true, true]
+      const errors = yield* Effect.all(
+        [
+          Effect.flip(flags.create({ ...search, defaultVariants })),
+          Effect.flip(editFlag(ref, { defaultVariants })),
+        ],
+        { concurrency: 1 }
       );
+
+      const issues = [
+        {
+          message: 'variant "gone" does not exist',
+          path: ["defaultVariants", "off"],
+        },
+      ];
+
+      assert.deepStrictEqual(errors, [
+        new InvalidFlag({ issues }),
+        new InvalidFlag({ issues }),
+      ]);
       assert.deepStrictEqual(yield* flags.list(projectId), [flag]);
     })
   );

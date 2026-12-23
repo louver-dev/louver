@@ -4,11 +4,12 @@ import type {
   CurrentConfigSchema,
   FlagConfigRefSchema,
   FlagRevisionSchema,
-  InvalidConfig,
 } from "@louver/contracts/flag-config";
 import { RevisionConflict } from "@louver/contracts/flag-config";
 import type { ProjectId } from "@louver/contracts/id";
 import { FlagIdSchema } from "@louver/contracts/id";
+import type { InvalidConfig } from "@louver/contracts/invalid-input";
+import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
 import { ProjectNotFound } from "@louver/contracts/project";
 import type {
@@ -36,6 +37,7 @@ import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
 import { requireVisible } from "#server/access.ts";
 import { Audit, events } from "#server/audit.ts";
 import { makeFlagConfigs } from "#server/flag-configs.ts";
+import { issuesOf } from "#server/issues.ts";
 import { makeProjectWrites } from "#server/project-writes.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
@@ -49,13 +51,23 @@ const servesTheSame = (
   Equal.equals(left.variants, right.variants) &&
   Equal.equals(left.defaultVariants, right.defaultVariants);
 
-const decodeDetails = Schema.decodeEffect(FlagDetailsSchema);
+const decodeFlag = Schema.decodeEffect(FlagDetailsSchema, { errors: "all" });
+
+const decodeDetails = (details: typeof FlagDetailsSchema.Type) =>
+  Effect.mapError(
+    decodeFlag(details),
+    (error) => new InvalidFlag({ issues: issuesOf(error) })
+  );
 
 type FlagMissing = FlagNotFound | ProjectNotFound;
 
 type ConfigNotFound = EnvironmentNotFound | FlagMissing;
 
+type CreateRefused = Forbidden | InvalidFlag | KeyTaken;
+
 type WriteRefused = Forbidden | RevisionConflict;
+
+type UpdateRefused = InvalidFlag | VariantInUse | WriteRefused;
 
 export class Flags extends Context.Service<
   Flags,
@@ -74,14 +86,14 @@ export class Flags extends Context.Service<
         Pick<typeof ProjectFlagSchema.Type, "key" | "projectId">
     ) => Effect.Effect<
       typeof ProjectFlagSchema.Type,
-      Forbidden | KeyTaken | ProjectNotFound
+      CreateRefused | ProjectNotFound
     >;
     readonly update: (
       input: typeof FlagRefSchema.Type &
         typeof FlagDetailsSchema.Type & { readonly expectedRevision: number }
     ) => Effect.Effect<
       typeof ProjectFlagSchema.Type,
-      FlagMissing | VariantInUse | WriteRefused
+      FlagMissing | UpdateRefused
     >;
     readonly delete: (
       flag: typeof FlagRefSchema.Type
@@ -159,7 +171,7 @@ export class Flags extends Context.Service<
           writeProject(projectId, "editor", () =>
             Effect.gen(function* () {
               const flag = {
-                ...(yield* Effect.orDie(decodeDetails(details))),
+                ...(yield* decodeDetails(details)),
                 createdAt: yield* DateTime.nowAsDate,
                 id: FlagIdSchema.make(yield* uuidV7()),
                 revision: 1,
@@ -195,7 +207,7 @@ export class Flags extends Context.Service<
                 }
 
                 const changes = {
-                  ...(yield* Effect.orDie(decodeDetails(details))),
+                  ...(yield* decodeDetails(details)),
                   revision: currentRevision + 1,
                 };
 

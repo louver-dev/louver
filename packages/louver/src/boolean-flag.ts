@@ -32,15 +32,17 @@ export const makeCreateBooleanFlag = Effect.gen(function* () {
     name = key,
     projectId,
   }: BooleanFlag) {
-    return yield* flags.create({
-      ...(yield* decodeTexts({ description, key, name })),
-      clientSide,
-      projectId,
-      defaultVariants: { off: "off", on: "on" },
-      variants: [
-        { id: "on", value: true },
-        { id: "off", value: false },
-      ],
-    });
+    return yield* flags
+      .create({
+        ...(yield* decodeTexts({ description, key, name })),
+        clientSide,
+        projectId,
+        defaultVariants: { off: "off", on: "on" },
+        variants: [
+          { id: "on", value: true },
+          { id: "off", value: false },
+        ],
+      })
+      .pipe(Effect.catchTag("InvalidFlag", Effect.die));
   });
 });
