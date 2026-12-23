@@ -29,7 +29,7 @@ export const createClient = ({ context = {}, ...options }: ClientOptions) => {
   const { connect, disconnect, observe } = createStore(options);
   let isClosed = false;
 
-  return {
+  const client: Client = {
     close: () => {
       isClosed = true;
       disconnect();
@@ -42,5 +42,7 @@ export const createClient = ({ context = {}, ...options }: ClientOptions) => {
     },
     ready: connect(context),
     subscribe: (flag, listener) => observe(flag).subscribe(listener),
-  } satisfies Client;
+  };
+
+  return client;
 };
