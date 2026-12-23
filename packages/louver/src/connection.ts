@@ -1,6 +1,14 @@
 import { SdkApi, SdkKeyAuth } from "@louver/contracts/sdk-api";
-import type { Redacted } from "effect";
-import { Cause, Effect, Layer, Schedule, Schema, Stream } from "effect";
+import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
+import {
+  Cause,
+  Effect,
+  Layer,
+  Redacted,
+  Schedule,
+  Schema,
+  Stream,
+} from "effect";
 import {
   FetchHttpClient,
   HttpClient,
@@ -15,6 +23,7 @@ class ConnectionClosed extends Schema.TaggedError<
 >()("ConnectionClosed", {}) {}
 
 const longestSilence = "45 seconds";
+const longestPauseBeforeJitter = "25 seconds";
 
 const endWhenSilent = HttpClient.transformResponse(
   Effect.flatMap(({ headers, request, status, stream }) =>
@@ -30,12 +39,14 @@ const endWhenSilent = HttpClient.transformResponse(
   )
 );
 
+const isSdkSecret = Schema.is(SdkSecretSchema);
+
 const isRefused = ({ _tag }: { readonly _tag: string }) =>
   _tag === "SdkKeyRejected" || _tag === "ServerKeyRequired";
 
 const reconnects = Schedule.min([
   Schedule.exponential("500 millis"),
-  Schedule.spaced("30 seconds"),
+  Schedule.spaced(longestPauseBeforeJitter),
 ]).pipe(
   Schedule.jittered,
   Schedule.setInputType<{ readonly _tag: string }>(),
@@ -49,8 +60,10 @@ export const followRulesets = ({
 }: {
   readonly sdkKey: Redacted.Redacted;
   readonly url: string;
-}) =>
-  Stream.unwrap(
+}) => {
+  const secret = Redacted.make(Redacted.value(sdkKey).trim());
+
+  return Stream.unwrap(
     HttpApiClient.make(SdkApi, {
       transformClient: (client) =>
         client.pipe(
@@ -58,7 +71,9 @@ export const followRulesets = ({
           endWhenSilent
         ),
     }).pipe(
-      Effect.flatMap((client) => client.rulesets()),
+      Effect.flatMap((client) =>
+        isSdkSecret(secret) ? client.rulesets() : new SdkKeyRejected()
+      ),
       Effect.timeout(longestSilence)
     )
   ).pipe(
@@ -68,7 +83,9 @@ export const followRulesets = ({
         ? Stream.failCause(cause)
         : Stream.unwrap(
             Effect.as(
-              Effect.logError("Louver broke off with a defect", cause),
+              Cause.hasDies(cause)
+                ? Effect.logError("Louver broke off with a defect", cause)
+                : Effect.void,
               Stream.fail(new ConnectionClosed())
             )
           )
@@ -94,9 +111,10 @@ export const followRulesets = ({
         HttpApiMiddleware.layerClientSecurity(
           SdkKeyAuth,
           "bearer",
-          Effect.succeed(sdkKey)
+          Effect.succeed(secret)
         ),
         FetchHttpClient.layer
       )
     )
   );
+};

@@ -1,7 +1,7 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { PostgresServer } from "@louver/db/postgres-test-server";
-import { Effect, Layer } from "effect";
-import { FlagContext, Flags } from "louver";
+import { Effect, Layer, Schema, SchemaGetter } from "effect";
+import { Flag, FlagContext, Flags } from "louver";
 import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";
 import * as Postgres from "louver/postgres";
@@ -31,6 +31,37 @@ it.live("a change in the database reaches the app without a restart", () =>
     assert.strictEqual(before, "grey");
     assert.strictEqual(yield* flags.get(color), "blue");
     assert.strictEqual(ofAda, "red");
+  }).pipe(Effect.provide(App))
+);
+
+const upperCase = (transform: (value: string) => string) =>
+  Flag.make("color", {
+    default: "GREY",
+    schema: Schema.String.pipe(
+      Schema.decode({
+        decode: SchemaGetter.transform(transform),
+        encode: SchemaGetter.passthrough(),
+      })
+    ),
+  });
+
+it.live("an app has the default for a value that its schema cannot read", () =>
+  Effect.gen(function* () {
+    const flags = yield* Flags;
+
+    const broken = upperCase(() => {
+      throw new Error("no color");
+    });
+
+    yield* createColor({ clientSide: false });
+    yield* awaitValue(flags.changes(color), "red");
+
+    assert.strictEqual(
+      yield* flags.get(upperCase((value) => value.toUpperCase())),
+      "RED"
+    );
+    assert.strictEqual(yield* flags.get(broken), "GREY");
+    assert.isTrue(yield* flags.get(Flag.boolean("color", { default: true })));
   }).pipe(Effect.provide(App))
 );
 
