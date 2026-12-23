@@ -62,7 +62,7 @@ export class SdkKeys extends Context.Service<
       key: typeof AuthenticatedKeySchema.Type
     ) => Effect.Effect<void>;
   }
->()("@louver/server/sdk-keys/SdkKeys") {
+>()("@louver/server/sdk/keys/SdkKeys") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

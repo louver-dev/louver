@@ -4,7 +4,7 @@ import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { RulesetSchema } from "@louver/contracts/ruleset";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
-import { PostgresServer } from "@louver/db/postgres-test-server";
+import { PostgresServer } from "@louver/db/test-postgres";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";

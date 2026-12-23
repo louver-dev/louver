@@ -1,6 +1,6 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { PostgresServer } from "@louver/db/postgres-test-server";
+import { PostgresServer } from "@louver/db/test-postgres";
 import {
   Effect,
   Layer,

@@ -15,8 +15,11 @@
     "./members": "./src/members.ts",
     "./projects": "./src/projects.ts",
     "./rulesets": "./src/rulesets.ts",
-    "./sdk-api": "./src/sdk-api.ts",
-    "./sdk-keys": "./src/sdk-keys.ts"
+    "./sdk-api": "./src/sdk/api.ts",
+    "./sdk-keys": "./src/sdk/keys.ts",
+    "./test-databases": "./test/setup/databases.ts",
+    "./test-shop": "./test/setup/shop.ts",
+    "./test-trace": "./test/setup/trace.ts"
   },
   "dependencies": {
     "@louver/contracts": "workspace:*",

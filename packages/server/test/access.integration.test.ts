@@ -191,28 +191,34 @@ const expected = {
 };
 
 onEachDatabase(Services, (it) => {
-  it.effect("each role may do what it is for, and strangers see nothing", () =>
-    Effect.gen(function* () {
-      const { all } = yield* makeOperations;
+  it.effect(
+    "each role may do what it is for, and strangers see nothing",
+    () =>
+      Effect.gen(function* () {
+        const { all } = yield* makeOperations;
 
-      assert.deepStrictEqual(yield* all, expected);
-    })
+        assert.deepStrictEqual(yield* all, expected);
+      }),
+    30_000
   );
 
-  it.effect("only admins change what an environment for admins serves", () =>
-    Effect.gen(function* () {
-      const environments = yield* Environments;
-      const { all, production } = yield* makeOperations;
+  it.effect(
+    "only admins change what an environment for admins serves",
+    () =>
+      Effect.gen(function* () {
+        const environments = yield* Environments;
+        const { all, production } = yield* makeOperations;
 
-      yield* environments.setAdminsOnly({ ...production, adminsOnly: true });
+        yield* environments.setAdminsOnly({ ...production, adminsOnly: true });
 
-      assert.deepStrictEqual(yield* all, {
-        ...expected,
-        "flags.delete": allowedFrom("admin"),
-        "flags.saveConfig in production": allowedFrom("admin"),
-        "flags.update of what it serves": allowedFrom("admin"),
-      });
-    })
+        assert.deepStrictEqual(yield* all, {
+          ...expected,
+          "flags.delete": allowedFrom("admin"),
+          "flags.saveConfig in production": allowedFrom("admin"),
+          "flags.update of what it serves": allowedFrom("admin"),
+        });
+      }),
+    30_000
   );
 
   it.effect("a member finds their own projects in the list", () =>

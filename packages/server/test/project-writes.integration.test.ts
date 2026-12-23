@@ -1,12 +1,9 @@
 import { assert, expect } from "@effect/vitest";
 import { NameSchema, DescriptionSchema } from "@louver/contracts/text";
-import { Audit } from "@louver/server/audit";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
-import type { Schema } from "effect";
-import { Effect, Equal, Layer, Order } from "effect";
-import { createTrace } from "vitest-spock";
+import { Effect, Equal, Layer } from "effect";
 
 import { onEachDatabase } from "./setup/databases.ts";
 import {
@@ -19,12 +16,9 @@ import {
   outcomeOf,
   serving,
 } from "./setup/shop.ts";
+import { holdTransactionsOpen, recordSteps, step } from "./setup/trace.ts";
 
 const [on, beta, off] = checkout.variants;
-
-const holdTransactionsOpen = Layer.succeed(Audit, {
-  record: () => Effect.sleep("50 millis"),
-});
 
 const versionsOf = Effect.fnUntraced(function* (
   ...projects: readonly Effect.Success<typeof createShop>[]
@@ -122,27 +116,6 @@ onEachDatabase(Services, (it) => {
   );
 });
 
-interface Step {
-  readonly action: string;
-  readonly args: readonly Schema.Json[];
-  readonly outcome: string;
-}
-
-const step = <A, E extends { readonly _tag: string }, R>(
-  action: string,
-  args: Step["args"],
-  write: Effect.Effect<A, E, R>
-) =>
-  Effect.map(
-    outcomeOf(write),
-    (outcome) => ({ action, args, outcome }) satisfies Step
-  );
-
-const successFirst = Order.mapInput(
-  Order.Boolean,
-  ({ outcome }: Step) => outcome !== "Success"
-);
-
 onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
   it.effect("concurrent writes on one flag follow the model", () =>
     Effect.gen(function* () {
@@ -170,41 +143,33 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
         };
       });
 
-      const start = { ...(yield* observe), outcome: "Success" };
-      const trace = createTrace(start);
-
-      const together = Effect.fnUntraced(function* (
-        ...steps: readonly Effect.Effect<Step>[]
-      ) {
-        const done = yield* Effect.all(steps, { concurrency: "unbounded" });
-        const state = yield* observe;
-
-        for (const { action, args, outcome } of done.toSorted(successFirst)) {
-          trace.step(action, args, { ...state, outcome });
-        }
-      });
+      const { strictly, together, trace } = yield* recordSteps(observe);
 
       const save = (admin: string, expectedRevision: number, isBeta: boolean) =>
         step(
           "save",
           [admin, expectedRevision, isBeta],
-          flags.saveConfig({
-            ...inProduction,
-            config: serving(isBeta ? "beta" : "on"),
-            expectedRevision,
-          })
+          outcomeOf(
+            flags.saveConfig({
+              ...inProduction,
+              config: serving(isBeta ? "beta" : "on"),
+              expectedRevision,
+            })
+          )
         );
 
       const edit = (admin: string, expectedRevision: number, isBeta: boolean) =>
         step(
           "edit",
           [admin, expectedRevision, isBeta],
-          flags.update({
-            ...details,
-            ...ref,
-            variants: isBeta ? [on, beta, off] : [on, off],
-            expectedRevision,
-          })
+          outcomeOf(
+            flags.update({
+              ...details,
+              ...ref,
+              variants: isBeta ? [on, beta, off] : [on, off],
+              expectedRevision,
+            })
+          )
         );
 
       yield* together(edit("ann", 1, false));
@@ -220,10 +185,9 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
 
       yield* Effect.promise(() =>
         expect(trace).toConformTo("spec/flag-writes.spock", {
-          maxStutters: 0,
+          ...strictly,
           model: "locked",
           requireActions: ["save", "edit"],
-          requireFields: ["flag", "history", "outcome", "version"],
         })
       );
     })

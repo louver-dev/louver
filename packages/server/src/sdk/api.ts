@@ -6,7 +6,7 @@ import { HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Rulesets } from "#server/rulesets.ts";
-import { SdkKeys } from "#server/sdk-keys.ts";
+import { SdkKeys } from "#server/sdk/keys.ts";
 
 const auth = Layer.effect(
   SdkKeyAuth,
