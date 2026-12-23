@@ -78,14 +78,15 @@ const makeValues = (initial: ServedFlags | undefined) => {
 export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
   const { listeners, read, replace, replaceWithNewer } = makeValues(initial);
   const initialValues = new Map(Object.entries(initial?.flags ?? {}));
+  let currentContext: string | undefined;
   let shownContext: string | undefined;
   let stop: ((next?: Promise<undefined>) => void) | undefined;
 
   const start = (context: EvaluationContext) => {
     const loaded = Promise.withResolvers<undefined>();
     const key = JSON.stringify(context);
-    let isReplaced = false;
 
+    currentContext = key;
     shownContext ??= key;
 
     const show = (served: ServedFlags) => {
@@ -108,8 +109,9 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
     };
 
     const finishWithoutAnswer = () => {
-      if (!isReplaced && shownContext !== key) {
-        show({ flags: {}, version: 0 });
+      if (shownContext !== currentContext) {
+        shownContext = currentContext;
+        replace({ flags: {}, version: 0 });
       }
 
       finish();
@@ -134,7 +136,6 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
       if (next === undefined) {
         finish();
       } else {
-        isReplaced = true;
         void finishAfter(next);
       }
     };
@@ -155,7 +156,7 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
       stop?.();
     },
 
-    observe: (flag) => {
+    observe: <Value>(flag: FlagDefinition<Value>) => {
       const parse = (raw: Json | undefined) => {
         const value = raw === undefined ? undefined : flag.parse(raw);
 
@@ -166,25 +167,37 @@ export const createStore = ({ initial, onError, ...options }: StoreOptions) => {
         return value;
       };
 
-      const first = parse(initialValues.get(flag.key));
-      let latestRaw = initialValues.get(flag.key);
-      let latest = first;
+      const initialRaw = initialValues.get(flag.key);
+      let first: { readonly value: Value } | undefined;
+
+      let latest:
+        | { readonly raw: Json | undefined; readonly value: Value }
+        | undefined;
+
+      const getInitial = () => {
+        first ??= { value: parse(initialRaw) };
+
+        return first.value;
+      };
 
       const get = () => {
         const raw = read(flag.key);
 
-        if (raw !== latestRaw) {
-          latestRaw = raw;
-          latest = parse(raw);
+        if (raw === initialRaw) {
+          return getInitial();
         }
 
-        return latest;
+        if (latest === undefined || latest.raw !== raw) {
+          latest = { raw, value: parse(raw) };
+        }
+
+        return latest.value;
       };
 
       return {
         get,
-        getInitial: () => first,
-        subscribe: (listener) => {
+        getInitial,
+        subscribe: (listener: (value: Value) => void) => {
           let previous = get();
 
           const notify = () => {

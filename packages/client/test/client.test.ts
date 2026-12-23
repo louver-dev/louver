@@ -187,10 +187,13 @@ describe(createClient, () => {
   });
 
   it("has the same reference in each read of an object", async () => {
-    const { client, server } = await start();
+    const { client, server } = await start({
+      initial: { flags: { layout: { columns: 3 } }, version: 1 },
+    });
+
     const { send } = await server.stream(0);
 
-    send({ flags: { layout: { columns: 2 } }, version: 1 });
+    send({ flags: { layout: { columns: 2 } }, version: 2 });
     await client.ready;
 
     expect(client.get(layout)).toStrictEqual({ columns: 2 });
@@ -365,6 +368,35 @@ describe(createClient, () => {
 
     expect(meanwhile).toBe("of ada");
     expect(client.get(color)).toBe("grey");
+  });
+
+  it("shows nobody else's flags after 5 seconds, even if the user changes twice", async () => {
+    const { client } = await start({ initial: serving(5, "of ada") });
+    const switched = client.identify({ user: { key: "bob" } });
+
+    await vi.advanceTimersByTimeAsync(4000);
+    void client.identify({ user: { key: "carol" } });
+    await vi.advanceTimersByTimeAsync(1000);
+    await switched;
+
+    expect(client.get(color)).toBe("grey");
+  });
+
+  it("keeps the flags of a user that comes back before anybody else has flags", async () => {
+    const ada = { user: { key: "ada" } };
+
+    const { client } = await start({
+      context: ada,
+      initial: serving(5, "of ada"),
+    });
+
+    const switched = client.identify({ user: { key: "bob" } });
+
+    void client.identify(ada);
+    await vi.advanceTimersByTimeAsync(5000);
+    await switched;
+
+    expect(client.get(color)).toBe("of ada");
   });
 
   it("is ready once the user that replaced the first one has flags", async () => {
