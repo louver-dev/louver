@@ -76,6 +76,7 @@ describe("schema", () => {
     [sqlite.flagRevisions, postgres.flagRevisions],
     [sqlite.flags, postgres.flags],
     [sqlite.projects, postgres.projects],
+    [sqlite.sdkKeys, postgres.sdkKeys],
   ])("has the same keys and indexes in both databases", (left, right) => {
     assert.deepStrictEqual(
       describeTable(readPostgresTable(right)),

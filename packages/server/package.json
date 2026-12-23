@@ -12,7 +12,8 @@
     "./environments": "./src/environments.ts",
     "./flags": "./src/flags.ts",
     "./projects": "./src/projects.ts",
-    "./rulesets": "./src/rulesets.ts"
+    "./rulesets": "./src/rulesets.ts",
+    "./sdk-keys": "./src/sdk-keys.ts"
   },
   "dependencies": {
     "@louver/contracts": "workspace:*",

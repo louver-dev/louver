@@ -11,7 +11,11 @@ import type {
   flagRevisions,
   flags,
 } from "#db/schema/sqlite/flags.ts";
-import type { environments, projects } from "#db/schema/sqlite/projects.ts";
+import type {
+  environments,
+  projects,
+  sdkKeys,
+} from "#db/schema/sqlite/projects.ts";
 import type { UniqueViolation } from "#db/unique-violation.ts";
 
 export interface QueryResult extends QueryEffectHKTBase {
@@ -26,6 +30,7 @@ export interface Tables {
   readonly flagRevisions: typeof flagRevisions;
   readonly flags: typeof flags;
   readonly projects: typeof projects;
+  readonly sdkKeys: typeof sdkKeys;
 }
 
 export type Queries = Pick<

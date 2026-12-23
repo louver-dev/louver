@@ -1,0 +1,184 @@
+import type { EnvironmentRefSchema } from "@louver/contracts/environment";
+import { EnvironmentNotFound } from "@louver/contracts/environment";
+import type { EnvironmentId } from "@louver/contracts/id";
+import { SdkKeyIdSchema } from "@louver/contracts/id";
+import type { ProjectNotFound } from "@louver/contracts/project";
+import type {
+  SdkKeyKind,
+  SdkKeyRefSchema,
+  SdkKeySchema,
+  SdkSecret,
+} from "@louver/contracts/sdk-key";
+import {
+  SdkKeyNotFound,
+  SdkKeyRejected,
+  SdkSecretSchema,
+} from "@louver/contracts/sdk-key";
+import { Database } from "@louver/db/database";
+import { and, eq, getColumns } from "drizzle-orm";
+import { Context, DateTime, Effect, Layer, Redacted, Struct } from "effect";
+import * as Digest from "effect/crypto/Digest";
+import { SecureRandom, layerWebCrypto } from "effect/crypto/SecureRandom";
+import * as Base64Url from "effect/encoding/Base64Url";
+
+import { Audit, events } from "#server/audit.ts";
+import { makeProjectWrites } from "#server/project-writes.ts";
+
+type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
+
+export class SdkKeys extends Context.Service<
+  SdkKeys,
+  {
+    readonly list: (
+      environment: typeof EnvironmentRefSchema.Type
+    ) => Effect.Effect<
+      readonly (typeof SdkKeySchema.Type)[],
+      EnvironmentNotFound
+    >;
+    /** The only time that the secret is readable. The database keeps its hash. */
+    readonly create: (
+      input: typeof EnvironmentRefSchema.Type &
+        Pick<typeof SdkKeySchema.Type, "kind" | "name">
+    ) => Effect.Effect<
+      { readonly key: typeof SdkKeySchema.Type; readonly secret: SdkSecret },
+      EnvironmentMissing
+    >;
+    readonly delete: (
+      key: typeof SdkKeyRefSchema.Type
+    ) => Effect.Effect<void, EnvironmentMissing | SdkKeyNotFound>;
+    readonly authenticate: (
+      secret: SdkSecret
+    ) => Effect.Effect<
+      { readonly environmentId: EnvironmentId; readonly kind: SdkKeyKind },
+      SdkKeyRejected
+    >;
+  }
+>()("@louver/server/sdk-keys/SdkKeys") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const audit = yield* Audit;
+      const { digestHex } = yield* Digest.Digest;
+      const { randomBytes, uuidV7 } = yield* SecureRandom;
+      const { writeProject } = yield* makeProjectWrites;
+      const { environments, sdkKeys } = db.tables;
+
+      const columns = Struct.omit(getColumns(sdkKeys), ["secretHash"]);
+
+      const hash = (secret: SdkSecret) =>
+        digestHex(
+          Digest.sha256,
+          new TextEncoder().encode(Redacted.value(secret))
+        );
+
+      const find = Effect.fnUntraced(function* ({
+        environmentId,
+        projectId,
+      }: typeof EnvironmentRefSchema.Type) {
+        const rows = yield* db
+          .select({ key: columns })
+          .from(environments)
+          .leftJoin(sdkKeys, eq(sdkKeys.environmentId, environments.id))
+          .where(
+            and(
+              eq(environments.id, environmentId),
+              eq(environments.projectId, projectId)
+            )
+          )
+          .orderBy(sdkKeys.id);
+
+        return rows.length === 0
+          ? yield* new EnvironmentNotFound({ environmentId })
+          : rows.flatMap(({ key }) => key ?? []);
+      });
+
+      const deleteKey = Effect.fnUntraced(function* ({
+        environmentId,
+        sdkKeyId,
+      }: typeof SdkKeyRefSchema.Type) {
+        const deleted = yield* db
+          .delete(sdkKeys)
+          .where(
+            and(
+              eq(sdkKeys.id, sdkKeyId),
+              eq(sdkKeys.environmentId, environmentId)
+            )
+          )
+          .returning({ id: sdkKeys.id });
+
+        return yield* deleted.length === 0
+          ? new SdkKeyNotFound({ sdkKeyId })
+          : Effect.void;
+      });
+
+      return SdkKeys.of({
+        list: Effect.fn("SdkKeys.list")(
+          find,
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+
+        create: Effect.fn("SdkKeys.create")(function* ({
+          kind,
+          name,
+          ...environment
+        }) {
+          const random = Base64Url.encode(yield* randomBytes(32));
+
+          const secret = SdkSecretSchema.make(
+            Redacted.make(`louver_${kind}_${random}`)
+          );
+
+          const secretHash = yield* hash(secret);
+
+          return yield* writeProject(environment.projectId, () =>
+            Effect.gen(function* () {
+              yield* find(environment);
+
+              const key = {
+                createdAt: yield* DateTime.nowAsDate,
+                environmentId: environment.environmentId,
+                id: SdkKeyIdSchema.make(yield* uuidV7()),
+                lastCharacters: random.slice(-4),
+                kind,
+                name,
+              };
+
+              yield* db.insert(sdkKeys).values({ ...key, secretHash });
+              yield* audit.record(
+                events["sdkKey.created"].make({
+                  ...environment,
+                  sdkKeyId: key.id,
+                })
+              );
+
+              return { key, secret };
+            })
+          );
+        }),
+
+        delete: Effect.fn("SdkKeys.delete")((ref) =>
+          writeProject(ref.projectId, () =>
+            find(ref).pipe(
+              Effect.andThen(deleteKey(ref)),
+              Effect.andThen(audit.record(events["sdkKey.deleted"].make(ref)))
+            )
+          )
+        ),
+
+        authenticate: Effect.fn("SdkKeys.authenticate")(function* (secret) {
+          const [key] = yield* db
+            .select({
+              environmentId: sdkKeys.environmentId,
+              kind: sdkKeys.kind,
+            })
+            .from(sdkKeys)
+            .where(eq(sdkKeys.secretHash, yield* hash(secret)))
+            .pipe(Effect.orDie);
+
+          return key ?? (yield* new SdkKeyRejected());
+        }),
+      });
+    })
+  ).pipe(Layer.provide([layerWebCrypto, Digest.layerWebCrypto]));
+}

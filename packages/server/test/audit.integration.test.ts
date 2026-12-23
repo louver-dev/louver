@@ -5,6 +5,7 @@ import { Audit, databaseAudit } from "@louver/server/audit";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
+import { SdkKeys } from "@louver/server/sdk-keys";
 import { eq } from "drizzle-orm";
 import { Array as EffectArray, Effect, Layer } from "effect";
 
@@ -30,11 +31,20 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const environments = yield* Environments;
       const flags = yield* Flags;
       const projects = yield* Projects;
+      const sdkKeys = yield* SdkKeys;
 
       const { inProduction, inStaging, projectId } = yield* createShop;
       const { environmentId, flagId } = inProduction;
       const staging = { environmentId: inStaging.environmentId, projectId };
       const flag = { flagId, projectId };
+
+      const { key } = yield* sdkKeys.create({
+        ...staging,
+        kind: "server",
+        name,
+      });
+
+      const sdkKey = { ...staging, sdkKeyId: key.id };
 
       const save = flags.saveConfig({
         ...inProduction,
@@ -46,6 +56,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         [
           projects.rename({ name, projectId }),
           environments.rename({ ...staging, name }),
+          sdkKeys.delete(sdkKey),
           environments.delete(staging),
           save,
           outcomeOf(save),
@@ -80,8 +91,10 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
           ["environment.created", null, environmentId, production],
           ["environment.created", null, staging.environmentId, staging],
           ["flag.created", null, null, flag],
+          ["sdkKey.created", null, staging.environmentId, sdkKey],
           ["project.renamed", "ann", null, project],
           ["environment.renamed", "ann", staging.environmentId, staging],
+          ["sdkKey.deleted", "ann", staging.environmentId, sdkKey],
           ["environment.deleted", "ann", staging.environmentId, staging],
           ["flagConfig.saved", "ann", environmentId, revision],
           ["flag.updated", "ann", null, flag],
@@ -106,6 +119,14 @@ onEachDatabase(Services, (it) => {
       const { inProduction, projectId } = yield* createShop;
       const { environmentId, flagId } = inProduction;
       const environment = { environmentId, projectId };
+      const sdkKeys = yield* SdkKeys;
+
+      const { key } = yield* sdkKeys.create({
+        ...environment,
+        kind: "server",
+        name,
+      });
+
       const flag = { flagId, projectId };
 
       const everything = Effect.all(
@@ -115,6 +136,7 @@ onEachDatabase(Services, (it) => {
           flags: flags.list(projectId),
           history: flags.history(inProduction),
           projects: projects.list,
+          sdkKeys: sdkKeys.list(environment),
         },
         { concurrency: 1 }
       );
@@ -126,6 +148,7 @@ onEachDatabase(Services, (it) => {
           environments: yield* Environments,
           flags: yield* Flags,
           projects: yield* Projects,
+          sdkKeys: yield* SdkKeys,
         };
 
         return yield* Effect.all(
@@ -140,6 +163,12 @@ onEachDatabase(Services, (it) => {
             isDefect(broken.environments.delete(environment)),
             isDefect(
               broken.flags.create({ ...checkout, ...named("new"), projectId })
+            ),
+            isDefect(
+              broken.sdkKeys.create({ ...environment, kind: "client", name })
+            ),
+            isDefect(
+              broken.sdkKeys.delete({ ...environment, sdkKeyId: key.id })
             ),
             isDefect(editFlag(flag, { name })),
             isDefect(broken.flags.delete(flag)),
@@ -163,7 +192,7 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(
         undone,
-        EffectArray.makeBy(10, () => true)
+        EffectArray.makeBy(12, () => true)
       );
       assert.deepStrictEqual(yield* everything, before);
     })

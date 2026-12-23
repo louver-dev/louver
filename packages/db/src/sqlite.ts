@@ -8,7 +8,7 @@ import { migrateSqlite } from "#db/migrate.ts";
 import { migrations } from "#db/migrations/sqlite.gen.ts";
 import { auditEvents } from "#db/schema/sqlite/audit.ts";
 import { flagConfigs, flagRevisions, flags } from "#db/schema/sqlite/flags.ts";
-import { environments, projects } from "#db/schema/sqlite/projects.ts";
+import { environments, projects, sdkKeys } from "#db/schema/sqlite/projects.ts";
 import { makeDatabase } from "#db/service.ts";
 
 const tables = {
@@ -18,6 +18,7 @@ const tables = {
   flagRevisions,
   flags,
   projects,
+  sdkKeys,
 };
 
 export const sqliteLayer = <R>(

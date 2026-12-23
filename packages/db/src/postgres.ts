@@ -17,7 +17,11 @@ import {
   flagRevisions,
   flags,
 } from "#db/schema/postgres/flags.ts";
-import { environments, projects } from "#db/schema/postgres/projects.ts";
+import {
+  environments,
+  projects,
+  sdkKeys,
+} from "#db/schema/postgres/projects.ts";
 import { makeDatabase } from "#db/service.ts";
 
 const postgresTables = {
@@ -27,6 +31,7 @@ const postgresTables = {
   flagRevisions,
   flags,
   projects,
+  sdkKeys,
 };
 
 type Rows<Schema> = {

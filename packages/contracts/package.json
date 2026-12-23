@@ -16,6 +16,7 @@
     "./project": "./src/project.ts",
     "./project-flag": "./src/project-flag.ts",
     "./ruleset": "./src/model/ruleset.ts",
+    "./sdk-key": "./src/sdk-key.ts",
     "./text": "./src/text.ts"
   },
   "dependencies": {

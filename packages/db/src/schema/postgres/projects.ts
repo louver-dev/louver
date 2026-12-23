@@ -1,5 +1,6 @@
-import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
-import { integer, snakeCase, text, unique } from "drizzle-orm/pg-core";
+import type { EnvironmentId, ProjectId, SdkKeyId } from "@louver/contracts/id";
+import type { SdkKeyKind } from "@louver/contracts/sdk-key";
+import { index, integer, snakeCase, text, unique } from "drizzle-orm/pg-core";
 
 import { createdAt, id, key, name } from "#db/schema/postgres/columns.ts";
 
@@ -27,4 +28,21 @@ export const environments = snakeCase.table(
     createdAt: createdAt(),
   },
   (table) => [unique().on(table.projectId, table.key)]
+);
+
+export const sdkKeys = snakeCase.table(
+  "louver_sdk_keys",
+  {
+    id: id<SdkKeyId>(),
+    environmentId: text()
+      .$type<EnvironmentId>()
+      .notNull()
+      .references(() => environments.id, { onDelete: "cascade" }),
+    kind: text().$type<SdkKeyKind>().notNull(),
+    name: name(),
+    secretHash: text().notNull().unique(),
+    lastCharacters: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("louver_sdk_keys_environment_idx").on(table.environmentId)]
 );

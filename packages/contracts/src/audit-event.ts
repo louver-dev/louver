@@ -4,10 +4,12 @@ import {
   EnvironmentIdSchema,
   FlagIdSchema,
   ProjectIdSchema,
+  SdkKeyIdSchema,
 } from "#contracts/id.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };
+const sdkKey = { ...environment, sdkKeyId: SdkKeyIdSchema };
 const flag = { ...project, flagId: FlagIdSchema };
 
 export const AuditEventSchema = Schema.TaggedUnion({
@@ -17,6 +19,8 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "environment.created": environment,
   "environment.renamed": environment,
   "environment.deleted": environment,
+  "sdkKey.created": sdkKey,
+  "sdkKey.deleted": sdkKey,
   "flag.created": flag,
   "flag.updated": flag,
   "flag.deleted": flag,
