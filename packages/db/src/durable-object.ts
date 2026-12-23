@@ -6,6 +6,6 @@ import { sqliteLayer } from "#db/sqlite.ts";
 
 export const layer = Layer.unwrap(
   Effect.map(SqliteClient, (client) =>
-    sqliteLayer(makeWithDefaults({}), client)
+    sqliteLayer(makeWithDefaults({ paramsInErrors: false }), client)
   )
 );

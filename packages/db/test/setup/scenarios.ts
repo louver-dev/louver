@@ -367,6 +367,24 @@ const cases = {
     }
   ),
 
+  "the error of a query does not repeat its values": Effect.gen(function* () {
+    const { insert, tables } = yield* Database;
+    const id = EnvironmentIdSchema.make(yield* newId);
+
+    const exit = yield* insert(tables.environments)
+      .values({
+        createdAt: epoch,
+        ...production,
+        projectId: ProjectIdSchema.make(id),
+        version: 1,
+        id,
+      })
+      .pipe(Effect.exit);
+
+    assert.ok(Exit.isFailure(exit));
+    assert.ok(!Cause.pretty(exit.cause).includes(id));
+  }),
+
   "a deleted project takes its flags along and leaves its audit events":
     Effect.gen(function* () {
       const db = yield* Database;

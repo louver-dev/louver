@@ -39,7 +39,7 @@ const postgresTables = {
 const databaseLayer = Layer.effect(
   Database,
   Effect.gen(function* () {
-    const drizzle = yield* makeWithDefaults();
+    const drizzle = yield* makeWithDefaults({ paramsInErrors: false });
     const { $client } = drizzle;
 
     yield* migratePostgres($client, migrations);
