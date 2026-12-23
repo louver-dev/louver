@@ -23,7 +23,7 @@ import {
   HttpServerResponse,
   HttpStatus,
 } from "effect/http";
-import type * as EffectHeaders from "effect/http/Headers";
+import * as EffectHeaders from "effect/http/Headers";
 
 import { makeBetterAuthDatabase } from "#auth/adapter/adapter.ts";
 import { AuthTables } from "#auth/auth-tables.ts";
@@ -35,9 +35,9 @@ const clientIpHeader = "x-louver-client-ip";
 export interface AuthConfig {
   /** Where the browser finds the app, for example `https://flags.example.com`. Requests from other origins cannot sign in. */
   readonly baseUrl: string;
-  /** A header that the proxy in front always sets to the one address of the client, for example `cf-connecting-ip`. Without it, the address of the connection counts. Louver allows each address three sign-ins in ten seconds. */
+  /** A header that the proxy in front always sets to the one address of the client, for example `cf-connecting-ip`. Without it, the address of the connection counts, which Cloudflare Workers do not know. Louver allows each address three sign-ins in ten seconds. */
   readonly clientIpHeader?: string;
-  /** At least 32 random characters. It signs the cookies, so a new one signs everybody out. */
+  /** At least 32 random characters, or the app does not start. It signs the cookies, so a new one signs everybody out. */
   readonly secret: RedactedType.Redacted;
 }
 
@@ -48,10 +48,16 @@ const logLevels = {
   warn: "Warn",
 } as const;
 
+const checkSecret = Schema.decodeUnknownEffect(
+  Schema.Redacted(Schema.String.check(Schema.isMinLength(32)))
+);
+
 const makeBetterAuth = Effect.fnUntraced(function* ({
   baseUrl,
   secret,
 }: AuthConfig) {
+  yield* Effect.orDie(checkSecret(secret));
+
   const { hash } = yield* PasswordLinks;
   const run = yield* FiberSet.makeRuntime();
   const runPromise = yield* FiberSet.makeRuntimePromise();
@@ -62,7 +68,7 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
       cookiePrefix: "louver",
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
     },
-    baseURL: baseUrl,
+    baseURL: new URL(baseUrl).origin,
     database: yield* makeBetterAuthDatabase,
     emailAndPassword: {
       disableSignUp: true,
@@ -91,6 +97,7 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
       storage: "database",
     },
     secret: Redacted.value(secret),
+    session: { freshAge: 0 },
     telemetry: { enabled: false },
     user: {
       additionalFields: {
@@ -107,28 +114,42 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
   return auth;
 });
 
-const readRequest = Effect.fnUntraced(function* (
-  request: HttpServerRequest.HttpServerRequest,
-  config: Pick<AuthConfig, "clientIpHeader">
-) {
-  const { headers, method, url } = yield* HttpServerRequest.toWeb(request);
+const makeReadRequest = Effect.fnUntraced(function* ({
+  baseUrl,
+  clientIpHeader: headerOfProxy,
+}: AuthConfig) {
+  const warnOnce = yield* Effect.cached(
+    Effect.logWarning(
+      "Requests come without the address of the client, so all clients share one limit for sign-ins. Check clientIpHeader"
+    )
+  );
 
-  const clientIp =
-    config.clientIpHeader === undefined
-      ? Option.getOrUndefined(request.remoteAddress)
-      : request.headers[config.clientIpHeader];
+  return Effect.fnUntraced(function* (
+    request: HttpServerRequest.HttpServerRequest,
+    path: string
+  ) {
+    const { headers, method, url } = yield* HttpServerRequest.toWeb(request);
+    const { search } = new URL(url);
 
-  const forwarded = new Headers(headers);
-  forwarded.delete(clientIpHeader);
+    const clientIp =
+      headerOfProxy === undefined
+        ? request.remoteAddress
+        : EffectHeaders.get(request.headers, headerOfProxy);
 
-  if (clientIp !== undefined) {
-    forwarded.set(clientIpHeader, clientIp);
-  }
+    const forwarded = new Headers(headers);
+    forwarded.delete(clientIpHeader);
 
-  return new Request(url, {
-    body: method === "GET" ? null : yield* request.arrayBuffer,
-    headers: forwarded,
-    method,
+    if (Option.isSome(clientIp)) {
+      forwarded.set(clientIpHeader, clientIp.value);
+    } else {
+      yield* warnOnce;
+    }
+
+    return new Request(new URL(`${basePath}${path}${search}`, baseUrl), {
+      body: method === "POST" ? yield* request.arrayBuffer : null,
+      headers: forwarded,
+      method,
+    });
   });
 });
 
@@ -150,7 +171,10 @@ export class Auth extends Context.Service<
     readonly authenticate: (
       headers: EffectHeaders.Headers
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
-    readonly handle: Effect.Effect<
+    /** Answers with one endpoint of Better Auth. Only `path` chooses it, because the URL of a request can hide another path. */
+    readonly handle: (
+      path: string
+    ) => Effect.Effect<
       HttpServerResponse.HttpServerResponse,
       never,
       HttpServerRequest.HttpServerRequest
@@ -162,6 +186,7 @@ export class Auth extends Context.Service<
       this,
       Effect.gen(function* () {
         const auth = yield* makeBetterAuth(config);
+        const readRequest = yield* makeReadRequest(config);
 
         return {
           authenticate: Effect.fn("Auth.authenticate")(function* (headers) {
@@ -181,21 +206,22 @@ export class Auth extends Context.Service<
               : yield* Effect.orDie(decodeUser(session.user));
           }),
 
-          handle: Effect.gen(function* () {
-            const request = yield* HttpServerRequest.HttpServerRequest;
+          handle: Effect.fn("Auth.handle")(
+            function* (path) {
+              const request = yield* HttpServerRequest.HttpServerRequest;
 
-            if (isFromElsewhere(request, config)) {
-              return HttpServerResponse.empty({
-                status: HttpStatus.fromLiteral("Forbidden"),
-              });
-            }
+              if (isFromElsewhere(request, config)) {
+                return HttpServerResponse.empty({
+                  status: HttpStatus.fromLiteral("Forbidden"),
+                });
+              }
 
-            const read = yield* readRequest(request, config);
+              const read = yield* readRequest(request, path);
 
-            return HttpServerResponse.fromWeb(
-              yield* Effect.promise(() => auth.handler(read))
-            );
-          }).pipe(
+              return HttpServerResponse.fromWeb(
+                yield* Effect.promise(() => auth.handler(read))
+              );
+            },
             Effect.provideService(
               HttpIncomingMessage.MaxBodySize,
               ByteSize.kibibytes(64)
@@ -211,7 +237,7 @@ export class Auth extends Context.Service<
 export const AuthRoutes = Layer.unwrap(
   Effect.map(Auth, ({ handle }) => {
     const add = (method: "GET" | "POST", path: string) =>
-      HttpRouter.add(method, `${basePath}${path}`, handle);
+      HttpRouter.add(method, `${basePath}${path}`, handle(path));
 
     return Layer.mergeAll(
       add("GET", "/get-session"),
@@ -221,8 +247,7 @@ export const AuthRoutes = Layer.unwrap(
       add("POST", "/revoke-other-sessions"),
       add("POST", "/revoke-session"),
       add("POST", "/sign-in/email"),
-      add("POST", "/sign-out"),
-      add("POST", "/update-user")
+      add("POST", "/sign-out")
     );
   })
 );

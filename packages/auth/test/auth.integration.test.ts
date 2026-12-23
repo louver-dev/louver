@@ -1,13 +1,19 @@
 import { assert } from "@effect/vitest";
+import { Auth } from "@louver/auth/auth";
 import { EmailSchema } from "@louver/contracts/user";
+import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
-import { outcomeOf } from "@louver/server/test-shop";
-import { Arbitrary, Effect, Redacted } from "effect";
-import { HttpStatus } from "effect/http";
+import { isDefect, outcomeOf } from "@louver/server/test-shop";
+import { eq } from "drizzle-orm";
+import { Arbitrary, DateTime, Effect, Layer, Logger, Redacted } from "effect";
+import { HttpServerRequest, HttpServerResponse, HttpStatus } from "effect/http";
+
+import { AuthTables } from "#auth/auth-tables.ts";
 
 import {
   Owner,
   Rpcs,
+  baseUrl,
   invite,
   join,
   openBrowser,
@@ -22,7 +28,30 @@ const notFound = HttpStatus.fromLiteral("NotFound");
 const tooLarge = HttpStatus.fromLiteral("PayloadTooLarge");
 const tooManyRequests = HttpStatus.fromLiteral("TooManyRequests");
 
+const secret = Redacted.make("x".repeat(32));
 const newPassword = Redacted.make("another good password");
+
+const handleDirectly = Effect.fnUntraced(function* (
+  path: string,
+  init: RequestInit = {},
+  pathOfRequest = path
+) {
+  const { handle } = yield* Auth;
+
+  const request = HttpServerRequest.fromWeb(
+    new Request(`${baseUrl}/louver/auth${pathOfRequest}`, init)
+  );
+
+  const response = HttpServerResponse.toWeb(
+    yield* handle(path).pipe(
+      Effect.provideService(HttpServerRequest.HttpServerRequest, request)
+    )
+  );
+
+  const body: unknown = yield* Effect.promise(() => response.json());
+
+  return { status: response.status, body };
+});
 
 onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("the first owner signs in, and each call knows who it is", () =>
@@ -162,9 +191,43 @@ onEachDatabase(InstallationWithOwner, (it) => {
         { concurrency: 1 }
       );
 
+      const withoutProxy = yield* Effect.forEach(
+        ["2001:db8:2::1", "2001:db8:3::1", "2001:db8:4::1", "2001:db8:5::1"],
+        (claimed) =>
+          handleDirectly("/sign-in/email", {
+            body: `{"email":"${user.email}","password":"${Redacted.value(newPassword)}"}`,
+            headers: {
+              "content-type": "application/json",
+              "x-louver-client-ip": claimed,
+            },
+            method: "POST",
+          }),
+        { concurrency: 1 }
+      );
+
       assert.strictEqual(statuses.at(-1), tooManyRequests);
+      assert.strictEqual(withoutProxy.at(-1)?.status, tooManyRequests);
     })
   );
+
+  it.effect("a proxy that sends no address is worth one warning", () => {
+    const lines: string[] = [];
+
+    const Lines = Logger.layer([
+      Logger.map(Logger.formatJson, (line) => {
+        lines.push(line);
+      }),
+    ]);
+
+    return Effect.gen(function* () {
+      yield* Effect.replicateEffect(handleDirectly("/get-session"), 2);
+
+      assert.strictEqual(lines.length, 1);
+      assert.include(lines[0], "clientIpHeader");
+    }).pipe(
+      Effect.provide(Layer.merge(Lines, Auth.layer({ baseUrl, secret })))
+    );
+  });
 
   it.effect("another website cannot use the session", () =>
     Effect.gen(function* () {
@@ -211,6 +274,63 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const huge = Redacted.make("x".repeat(100_000));
 
       assert.strictEqual(yield* signIn(user.email, huge), tooLarge);
+    })
+  );
+
+  it.effect("somebody signed in for days still sees the own sessions", () =>
+    Effect.gen(function* () {
+      const { update } = yield* Database;
+      const { sessions } = yield* AuthTables;
+      const { get, user } = yield* join();
+
+      const weekStart = yield* Effect.map(DateTime.now, (now) =>
+        DateTime.toDate(DateTime.subtract(now, { days: 6 }))
+      );
+
+      yield* update(sessions)
+        .set({ createdAt: weekStart })
+        .where(eq(sessions.userId, user.id));
+
+      assert.strictEqual(yield* get("/list-sessions"), ok);
+    }).pipe(Effect.provide(AuthTables.layer))
+  );
+
+  it.effect("the name changes only where it is checked", () =>
+    Effect.gen(function* () {
+      const { post } = yield* join();
+
+      assert.strictEqual(yield* post("/update-user", { name: "" }), notFound);
+    })
+  );
+
+  it.effect("a path cannot hide an endpoint that stays closed", () =>
+    Effect.gen(function* () {
+      const { body } = yield* handleDirectly("/get-session", {}, "/ok");
+
+      assert.isNull(body);
+    })
+  );
+
+  it.effect("a link with characters that no database keeps is a bad one", () =>
+    Effect.gen(function* () {
+      const { setPassword } = yield* openBrowser();
+
+      const status = yield* setPassword({
+        expiresAt: DateTime.toDate(DateTime.makeUnsafe(0)),
+        token: Redacted.make("a\u0000b"),
+      });
+
+      assert.strictEqual(status, badRequest);
+    })
+  );
+
+  it.effect("a short secret stops the start", () =>
+    Effect.gen(function* () {
+      const start = Layer.build(
+        Auth.layer({ baseUrl, secret: Redacted.make("short") })
+      );
+
+      assert.isTrue(yield* isDefect(start));
     })
   );
 
