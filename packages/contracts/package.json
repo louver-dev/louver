@@ -1,0 +1,21 @@
+{
+  "name": "@louver/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#contracts/*": "./src/*"
+  },
+  "exports": {
+    "./context": "./src/context.ts",
+    "./flag": "./src/flag.ts",
+    "./ruleset": "./src/ruleset.ts"
+  },
+  "dependencies": {
+    "@louver/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:"
+  }
+}

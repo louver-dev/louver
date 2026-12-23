@@ -1,0 +1,41 @@
+import { assert, describe, it } from "@effect/vitest";
+import { EvaluationContextSchema } from "@louver/contracts/context";
+import { Effect, Schema } from "effect";
+
+const decodeContext = Schema.decodeUnknownEffect(EvaluationContextSchema);
+
+describe(EvaluationContextSchema, () => {
+  it.effect("accepts several kinds with free attribute names", () =>
+    Effect.gen(function* () {
+      const context = {
+        organization: { key: "ü 1" },
+        user: {
+          "Plan name": "pro",
+          age: 30,
+          groups: ["a", 1, true],
+          key: "u1",
+        },
+      };
+
+      assert.deepStrictEqual(yield* decodeContext(context), context);
+    })
+  );
+
+  it.effect.each<[string, unknown, string]>([
+    ["an empty key", { user: { key: "" } }, '["user"]["key"]'],
+    ["no key", { user: { plan: "pro" } }, '["user"]["key"]'],
+    ["an empty attribute name", { user: { "": 1, key: "u1" } }, '["user"][""]'],
+    [
+      "a nested attribute",
+      { user: { a: { b: 1 }, key: "u1" } },
+      '["user"]["a"]',
+    ],
+    ["an invalid kind", { "a b": { key: "u1" } }, '["a b"]'],
+  ])("rejects %s", ([, context, place]) =>
+    Effect.gen(function* () {
+      const { message } = yield* Effect.flip(decodeContext(context));
+
+      assert.include(message, `at ${place}`);
+    })
+  );
+});
