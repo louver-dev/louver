@@ -56,8 +56,7 @@ export class Rulesets extends Context.Service<
               eq(flagRevisions.revision, flagConfigs.revision)
             )
           )
-          .where(eq(environments.id, environmentId))
-          .orderBy(flags.id);
+          .where(eq(environments.id, environmentId));
 
         const [first] = rows;
 

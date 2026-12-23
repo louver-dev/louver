@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@louver/contracts/id";
 import { ChangeSignal } from "@louver/db/change-signal";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
-import { Context, Effect, RcMap, Schedule, Scope, Stream } from "effect";
+import { Cause, Context, Effect, RcMap, Schedule, Scope, Stream } from "effect";
 
 const longestDelayOfLostSignals = "30 seconds";
 
@@ -10,7 +10,7 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
-/** Reads again after each change of an environment. All readers of one environment share the reads, and a failing database only delays them. */
+/** Reads again after each change of an environment. All readers of one environment share the reads. A failing database only delays them, and so does a row that this version cannot read, such as one of a newer version. */
 export const watchEnvironments = Effect.fnUntraced(function* <
   A,
   E extends { readonly _tag: string } = never,
@@ -28,14 +28,16 @@ export const watchEnvironments = Effect.fnUntraced(function* <
 
   const readUntilItWorks = (environmentId: EnvironmentId) =>
     read(environmentId).pipe(
-      Effect.tapErrorTag("EffectDrizzleQueryError", (error) =>
-        Effect.logWarning("Reading an environment failed", error)
+      Effect.catchTag("EffectDrizzleQueryError", Effect.die),
+      Effect.tapDefect((defect) =>
+        Effect.logWarning("Reading an environment failed", defect)
       ),
+      Effect.sandbox,
       Effect.retry({
         schedule: Schedule.spaced("1 second"),
-        while: ({ _tag }) => _tag === "EffectDrizzleQueryError",
+        while: (cause) => Cause.hasDies(cause),
       }),
-      Effect.catchTag("EffectDrizzleQueryError", Effect.die),
+      Effect.catch((error) => Effect.failCause(error)),
       Effect.annotateLogs({ environmentId })
     );
 

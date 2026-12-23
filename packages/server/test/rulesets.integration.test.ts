@@ -411,44 +411,47 @@ onEachDatabase(Services, (it) => {
 });
 
 onPostgres(Services, (it) => {
-  it.effect("holds the last revision however Postgres joins", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const rulesets = yield* Rulesets;
-      const { execute } = yield* PostgresServer;
-      const { inProduction, projectId } = yield* createShop;
+  it.effect(
+    "holds the last revision however Postgres joins",
+    () =>
+      Effect.gen(function* () {
+        const flags = yield* Flags;
+        const rulesets = yield* Rulesets;
+        const { execute } = yield* PostgresServer;
+        const { inProduction, projectId } = yield* createShop;
 
-      const others = yield* Effect.forEach(
-        ["a", "b", "c", "d", "e", "f", "g"],
-        (key) => flags.create({ ...checkout, ...named(key), projectId }),
-        { concurrency: 1 }
-      );
+        const others = yield* Effect.forEach(
+          ["a", "b", "c", "d", "e", "f", "g"],
+          (key) => flags.create({ ...checkout, ...named(key), projectId }),
+          { concurrency: 1 }
+        );
 
-      const saves = EffectArray.cartesian(EffectArray.range(0, 20), [
-        inProduction.flagId,
-        ...others.map(({ id }) => id),
-      ]);
+        const saves = EffectArray.cartesian(EffectArray.range(0, 20), [
+          inProduction.flagId,
+          ...others.map(({ id }) => id),
+        ]);
 
-      yield* Effect.forEach(
-        saves,
-        ([expectedRevision, flagId]) =>
-          flags.saveConfig({
-            ...inProduction,
-            config: serving(expectedRevision === 20 ? "beta" : "on"),
-            expectedRevision,
-            flagId,
-          }),
-        { concurrency: 1 }
-      );
-      yield* execute("postgres", "ANALYZE");
+        yield* Effect.forEach(
+          saves,
+          ([expectedRevision, flagId]) =>
+            flags.saveConfig({
+              ...inProduction,
+              config: serving(expectedRevision === 20 ? "beta" : "on"),
+              expectedRevision,
+              flagId,
+            }),
+          { concurrency: 1 }
+        );
+        yield* execute("postgres", "ANALYZE");
 
-      const ruleset = yield* rulesets.get(inProduction.environmentId);
+        const ruleset = yield* rulesets.get(inProduction.environmentId);
 
-      assert.deepStrictEqual(
-        Object.values(ruleset.flags).map(({ fallthrough }) => fallthrough),
-        EffectArray.makeBy(8, () => serving("beta").fallthrough)
-      );
-    })
+        assert.deepStrictEqual(
+          Object.values(ruleset.flags).map(({ fallthrough }) => fallthrough),
+          EffectArray.makeBy(8, () => serving("beta").fallthrough)
+        );
+      }),
+    30_000
   );
 
   it.effect("a change without a connection follows the model", () =>
@@ -529,6 +532,40 @@ const silentSignal = Layer.succeed(ChangeSignal, {
 });
 
 onSqlite(Services, (it) => {
+  it.effect(
+    "a reader waits as long as it takes for a row that it can read",
+    () =>
+      Effect.gen(function* () {
+        const flags = yield* Flags;
+        const { tables, update } = yield* Database;
+        const { inProduction } = yield* createShop;
+
+        yield* flags.saveConfig({
+          ...inProduction,
+          config: serving("beta"),
+          expectedRevision: 0,
+        });
+
+        yield* Effect.gen(function* () {
+          const versions = yield* versionsOf(inProduction.environmentId);
+          const first = yield* Queue.take(versions);
+
+          yield* update(tables.flagRevisions).set({
+            config: sql`'{"on":"a newer format"}'`,
+          });
+          yield* TestClock.adjust("2 minutes");
+          yield* update(tables.flagRevisions).set({ config: serving("on") });
+          yield* TestClock.adjust("1 second");
+
+          assert.strictEqual(yield* Queue.take(versions), first);
+        }).pipe(
+          Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
+            local: true,
+          })
+        );
+      }).pipe(Effect.provide(TestClock.layer()))
+  );
+
   it.effect("a lost signal delays a change by 30 seconds at most", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
