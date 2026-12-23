@@ -1,4 +1,4 @@
-import { Context, Effect, Exit, Fiber, FiberSet, Option } from "effect";
+import { Context, Effect, Exit, Fiber, FiberSet, Option, Schema } from "effect";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -12,16 +12,36 @@ class RequestCalls extends Context.Service<RequestCalls, FiberSet.FiberSet>()(
 
 const maxCalls = 100;
 
-/** Refuses a request with more than 100 calls. Sends the response when all calls of the request are done, so that the log entry of the request contains them. */
+const decodeMessage = Schema.decodeOption(
+  Schema.fromJsonString(Schema.Struct({ _tag: Schema.String }))
+);
+
+const tooManyCalls = HttpServerResponse.text(
+  `Send at most ${maxCalls} calls in one request.`,
+  { status: HttpStatus.fromLiteral("PayloadTooLarge") }
+);
+
+const notMessages = HttpServerResponse.text(
+  "Send one JSON message per line, and end each line with a line break.",
+  { status: HttpStatus.fromLiteral("BadRequest") }
+);
+
+/** Refuses a request that has more than 100 calls or a line that is not a message. Sends the response when all calls of the request are done, so that the log entry of the request contains them. */
 export const AwaitRequestCalls = HttpRouter.middleware((handler) =>
   Effect.gen(function* () {
-    const { text } = yield* HttpServerRequest.HttpServerRequest;
-    const messages = (yield* text).trim().split("\n");
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const body = yield* request.text;
+    const lines = body.trim().split("\n");
 
-    if (messages.length > maxCalls) {
-      return HttpServerResponse.empty({
-        status: HttpStatus.fromLiteral("PayloadTooLarge"),
-      });
+    if (lines.length > maxCalls) {
+      return tooManyCalls;
+    }
+
+    if (
+      !body.slice(body.trimEnd().length).includes("\n") ||
+      lines.some((line) => Option.isNone(decodeMessage(line)))
+    ) {
+      return notMessages;
     }
 
     const calls = yield* FiberSet.make();

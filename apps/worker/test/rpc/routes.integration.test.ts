@@ -54,6 +54,22 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     })
   );
 
+  test.effect.each(["null\n", "{}\n", '{"_tag":\n', "[]\n", '{"_tag":"Eof"}'])(
+    "rejects the body %j, which has no message or no line break",
+    (body) =>
+      Effect.gen(function* () {
+        const { href } = yield* startApp();
+        const { client } = yield* openBrowser(href);
+
+        const { status } = yield* HttpClientRequest.post("/louver/rpc").pipe(
+          HttpClientRequest.bodyText(body),
+          client.execute
+        );
+
+        assert.strictEqual(status, HttpStatus.fromLiteral("BadRequest"));
+      })
+  );
+
   test.effect("logs a call that does not exist", () =>
     Effect.gen(function* () {
       const { href, logs } = yield* startApp();
