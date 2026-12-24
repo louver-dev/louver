@@ -18,10 +18,10 @@
     "./test-workerd": "./test/setup/workerd.ts"
   },
   "dependencies": {
-    "@effect/sql-pg": "4.2.1",
-    "@effect/sql-sqlite-bun": "4.2.1",
+    "@effect/sql-pg": "4.2.2",
+    "@effect/sql-sqlite-bun": "4.2.2",
     "@effect/sql-sqlite-do": "catalog:",
-    "@effect/sql-sqlite-node": "4.2.1",
+    "@effect/sql-sqlite-node": "4.2.2",
     "@louver/contracts": "workspace:*",
     "@louver/core": "workspace:*",
     "drizzle-orm": "catalog:",

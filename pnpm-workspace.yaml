@@ -16,14 +16,14 @@ allowBuilds:
   workerd: false
 
 catalog:
-  "@effect/platform-node": 4.2.1
-  "@effect/sql-sqlite-do": 4.2.1
-  "@effect/vitest": 4.2.1
+  "@effect/platform-node": 4.2.2
+  "@effect/sql-sqlite-do": 4.2.2
+  "@effect/vitest": 4.2.2
   drizzle-orm: 1.0.0-rc.6
-  effect: 4.2.1
+  effect: 4.2.2
   miniflare: 5.20261217.1
   vite-plus: 1.11.1
-  vitest-spock: 0.18.0
+  vitest-spock: 0.19.0
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
