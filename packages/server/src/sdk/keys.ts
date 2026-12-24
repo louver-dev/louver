@@ -155,7 +155,9 @@ export class SdkKeys extends Context.Service<
             `louver_${kind}_`
           );
 
-          return yield* writeProject(environment.projectId, "admin", () =>
+          return yield* writeProject(
+            environment.projectId,
+            "admin",
             Effect.gen(function* () {
               yield* find(environment);
 
@@ -185,7 +187,9 @@ export class SdkKeys extends Context.Service<
         }),
 
         delete: Effect.fn("SdkKeys.delete")((ref) =>
-          writeProject(ref.projectId, "admin", () =>
+          writeProject(
+            ref.projectId,
+            "admin",
             find(ref).pipe(
               Effect.andThen(deleteKey(ref)),
               Effect.andThen(signal.announce([ref.environmentId])),

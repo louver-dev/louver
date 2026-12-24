@@ -2,10 +2,8 @@ import type { ProjectId } from "@louver/contracts/id";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
-import type {
-  ProjectSchema,
-  ProjectNotFound,
-} from "@louver/contracts/project/project";
+import type { ProjectSchema } from "@louver/contracts/project/project";
+import { ProjectNotFound } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -83,24 +81,33 @@ export class Projects extends Context.Service<
         ),
 
         rename: Effect.fn("Projects.rename")(({ name, projectId }) =>
-          writeProject(projectId, "admin", (project) =>
+          writeProject(
+            projectId,
+            "admin",
             Effect.gen(function* () {
-              yield* db
+              const [renamed] = yield* db
                 .update(projects)
                 .set({ name })
-                .where(eq(projects.id, projectId));
+                .where(eq(projects.id, projectId))
+                .returning();
+
+              if (renamed === undefined) {
+                return yield* new ProjectNotFound({ projectId });
+              }
 
               yield* audit.record(
                 events["project.renamed"].make({ projectId })
               );
 
-              return { ...project, name };
+              return renamed;
             })
           )
         ),
 
         delete: Effect.fn("Projects.delete")((projectId) =>
-          writeProject(projectId, "admin", () =>
+          writeProject(
+            projectId,
+            "admin",
             Effect.gen(function* () {
               yield* raiseVersions(projectId);
 

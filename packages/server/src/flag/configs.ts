@@ -244,8 +244,7 @@ export class FlagConfigs extends Context.Service<
         history,
         read,
         requireUnused,
-        save: (input) =>
-          writeProject(input.projectId, "editor", () => write(input)),
+        save: (input) => writeProject(input.projectId, "editor", write(input)),
       });
     })
   ).pipe(Layer.provide(ProjectRows.layer));

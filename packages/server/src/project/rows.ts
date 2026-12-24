@@ -1,6 +1,5 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import type { Forbidden, ProjectRole } from "@louver/contracts/project/access";
-import type { ProjectSchema } from "@louver/contracts/project/project";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { ChangeSignal } from "@louver/db/change-signal";
 import type { TransactionError } from "@louver/db/database";
@@ -27,7 +26,7 @@ export class ProjectRows extends Context.Service<
     readonly writeProject: <A, E, R>(
       projectId: ProjectId,
       needs: ProjectRole,
-      write: (project: typeof ProjectSchema.Type) => Effect.Effect<A, E, R>
+      change: Effect.Effect<A, E, R>
     ) => Effect.Effect<A, Forbidden | ProjectNotFound | TransactionError<E>, R>;
     /** Gives one or all environments of a project a new version, so that the SDKs load the flags again. */
     readonly raiseVersions: (
@@ -60,12 +59,12 @@ export class ProjectRows extends Context.Service<
       const writeProject = <A, E, R>(
         projectId: ProjectId,
         needs: ProjectRole,
-        write: (project: typeof ProjectSchema.Type) => Effect.Effect<A, E, R>
+        change: Effect.Effect<A, E, R>
       ) =>
         transaction(
           lockProject(projectId).pipe(
             Effect.tap(() => requireRole(projectId, needs)),
-            Effect.flatMap(write)
+            Effect.andThen(change)
           )
         );
 

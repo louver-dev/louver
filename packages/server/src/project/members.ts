@@ -69,7 +69,9 @@ export class Members extends Context.Service<
         }),
 
         set: Effect.fn("Members.set")((member) =>
-          writeProject(member.projectId, "admin", () =>
+          writeProject(
+            member.projectId,
+            "admin",
             Effect.gen(function* () {
               const { role, userId } = member;
               const holdUser = yield* HoldUser;
@@ -92,7 +94,9 @@ export class Members extends Context.Service<
         ),
 
         remove: Effect.fn("Members.remove")((member) =>
-          writeProject(member.projectId, "admin", () =>
+          writeProject(
+            member.projectId,
+            "admin",
             Effect.gen(function* () {
               const { projectId, userId } = member;
 

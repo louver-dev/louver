@@ -75,7 +75,9 @@ export class Environments extends Context.Service<
         >,
         event: Parameters<typeof audit.record>[0]
       ) =>
-        writeProject(ref.projectId, "admin", () =>
+        writeProject(
+          ref.projectId,
+          "admin",
           Effect.gen(function* () {
             const { environmentId } = ref;
 
@@ -108,7 +110,9 @@ export class Environments extends Context.Service<
         ),
 
         create: Effect.fn("Environments.create")(({ key, name, projectId }) =>
-          writeProject(projectId, "admin", () =>
+          writeProject(
+            projectId,
+            "admin",
             Effect.gen(function* () {
               const uuid = yield* uuidV7();
 
@@ -153,7 +157,9 @@ export class Environments extends Context.Service<
 
         delete: Effect.fn("Environments.delete")(
           ({ environmentId, projectId }) =>
-            writeProject(projectId, "admin", () =>
+            writeProject(
+              projectId,
+              "admin",
               Effect.gen(function* () {
                 yield* raiseVersions(projectId, environmentId);
 

@@ -159,7 +159,9 @@ export class Flags extends Context.Service<
         ),
 
         create: Effect.fn("Flags.create")(({ key, projectId, ...details }) =>
-          writeProject(projectId, "editor", () =>
+          writeProject(
+            projectId,
+            "editor",
             Effect.gen(function* () {
               const uuid = yield* uuidV7();
 
@@ -192,7 +194,9 @@ export class Flags extends Context.Service<
 
         update: Effect.fn("Flags.update")(
           ({ expectedRevision, flagId, projectId, ...details }) =>
-            writeProject(projectId, "editor", () =>
+            writeProject(
+              projectId,
+              "editor",
               Effect.gen(function* () {
                 const current = yield* find({ flagId, projectId });
                 const { revision: currentRevision } = current;
@@ -233,7 +237,9 @@ export class Flags extends Context.Service<
         ),
 
         delete: Effect.fn("Flags.delete")(({ flagId, projectId }) =>
-          writeProject(projectId, "editor", () =>
+          writeProject(
+            projectId,
+            "editor",
             Effect.gen(function* () {
               yield* find({ flagId, projectId });
 
