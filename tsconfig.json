@@ -3,7 +3,7 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["lint", "test", "vite.config.ts"],
+  "include": ["*.config.ts", "test"],
   "references": [
     { "path": "apps/worker" },
     { "path": "infra" },

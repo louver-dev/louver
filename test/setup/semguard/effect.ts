@@ -40,11 +40,11 @@ export const effectFixtures = {
         "const rows = ids.map((id) => load(id));\nconst set = ids.filter(Boolean);\nconst texts = ids.map(String);\n",
       "packages/server/src/arrays/effect.ts":
         'import * as Arr from "effect/Array";\nimport * as Effect from "effect/Effect";\nimport * as Fx from "effect";\nconst rows = Effect.forEach(ids, load);\nconst sizes = Arr.map(ids, size);\nconst names = Fx.Record.map(byId, nameOf);\nconst first = program.pipe(Effect.map(head));\n',
-      "lint/arrays/tooling.ts": "const rows = ids.flatMap(load);\n",
+      "test/arrays/tooling.ts": "const rows = ids.flatMap(load);\n",
       "packages/core/src/arrays/plain.ts": "const rows = ids.map(load);\n",
     },
     findings: [
-      "lint/arrays/tooling.ts:1",
+      "test/arrays/tooling.ts:1",
       "packages/server/src/arrays/by-name.ts:2",
       "packages/server/src/arrays/by-name.ts:3",
       "packages/server/src/arrays/by-name.ts:4",

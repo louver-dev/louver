@@ -4,13 +4,16 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { color, passSeconds, serving, start } from "./setup/client.ts";
 
+const isLayout = (value: unknown): value is { readonly columns: number } =>
+  typeof value === "object" && value !== null && "columns" in value;
+
 const layout = Flag.make("layout", {
   default: { columns: 1 },
   schema: {
     "~standard": {
       validate: (value) =>
-        typeof value === "object" && value !== null && "columns" in value
-          ? { value: { columns: Number(value["columns"]) } }
+        isLayout(value)
+          ? { value: { columns: value.columns } }
           : { issues: [{ message: "not a layout" }] },
     },
   },

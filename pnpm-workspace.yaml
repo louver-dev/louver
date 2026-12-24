@@ -4,6 +4,7 @@ packages:
   - packages/*
 
 savePrefix: ""
+catalogMode: prefer
 
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true

@@ -8,6 +8,7 @@ import type {
 import type { EvaluationContext, Scalar } from "../ruleset/context.ts";
 import type { Ruleset } from "../ruleset/ruleset.ts";
 import type { KeyList, Segment } from "../ruleset/segment.ts";
+import { isNumber, isText } from "../scalar.ts";
 import { own } from "./own.ts";
 
 type ValueTest = Exclude<Test, { readonly operator: "exists" }>;
@@ -36,12 +37,12 @@ const passes = (test: ValueTest, element: Scalar) => {
   }
 
   if (isTextTest(test)) {
-    return typeof element === "string"
+    return isText(element)
       ? test.values.some((part) => textTests[test.operator](element, part))
       : undefined;
   }
 
-  return typeof element === "number"
+  return isNumber(element)
     ? numberTests[test.operator](element, test.value)
     : undefined;
 };

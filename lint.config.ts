@@ -11,34 +11,7 @@ import typedJavascript from "ultracite/oxlint/typed-javascript";
 import vitest from "ultracite/oxlint/vitest";
 import type { UserConfig } from "vite-plus";
 
-import { zones } from "./zones.ts";
-
-export const effectImports = {
-  message:
-    "Browser apps install this package without Effect. Keep Effect in the packages that need it.",
-  regex: "^(?:effect|@effect/[^/]+)(?:/|$)",
-};
-
-export const helperImports = {
-  message:
-    "Effect has it: use Schema, Array, Record, Struct and the other modules of effect.",
-  regex:
-    "^(?:zod|es-toolkit|lodash|lodash-es|ramda|remeda|radash|yup|valibot|superstruct|io-ts|fp-ts)(?:/|$)",
-};
-
-export const effectTests = {
-  additionalTestBlockFunctions: ["it.effect", "it.live", "it.effect.prop"],
-};
-
-const plainCode = {
-  "anti-slop/no-runtime-typeof": "off",
-  "no-console": "error",
-  "promise/prefer-await-to-then": "error",
-} as const;
-
-const publicApi = selectJsPlugins(["jsdoc-js", "tsdoc"]);
-
-export const ignored = [
+export const ignorePatterns = [
   ...core.ignorePatterns,
   ".agents",
   ".claude",
@@ -47,7 +20,14 @@ export const ignored = [
   "skills-lock.json",
 ];
 
+const withoutEffect = ["packages/{core,client,react}/**"];
+
+const effectTests = {
+  additionalTestBlockFunctions: ["it.effect", "it.live", "it.effect.prop"],
+};
+
 export const lint: NonNullable<UserConfig["lint"]> = {
+  ignorePatterns,
   env: core.env,
   extends: [
     core,
@@ -57,7 +37,6 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     antiSlop,
     landmines,
   ],
-  ignorePatterns: ignored,
   jsPlugins: [
     { name: "github", specifier: "eslint-plugin-github" },
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
@@ -71,7 +50,8 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   settings: jsPluginSettings,
   overrides: [
     {
-      ...zones.effect,
+      excludeFiles: withoutEffect,
+      files: ["{apps,infra,packages,test}/**", "*.config.ts"],
       plugins: ["effecttsgo"],
       rules: {
         ...effectStrict.rules,
@@ -101,21 +81,32 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "effecttsgo/unsafe-effect-type-assertion": "error",
         "effecttsgo/unstable-api-usage": "off",
         "github/array-foreach": "off",
-        "no-restricted-imports": ["error", { patterns: [helperImports] }],
-        "promise/prefer-await-to-callbacks": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                message:
+                  "Effect has it: use Schema, Array, Record, Struct and the other modules of effect.",
+                regex:
+                  "^(?:zod|es-toolkit|lodash|lodash-es|ramda|remeda|radash|yup|valibot|superstruct|io-ts|fp-ts)(?:/|$)",
+              },
+            ],
+          },
+        ],
         "typescript/promise-function-async": "off",
-        "unicorn/no-array-callback-reference": "off",
         "unicorn/no-array-for-each": "off",
         "unicorn/no-array-method-this-argument": "off",
         "unicorn/throw-new-error": "off",
       },
     },
     {
-      ...zones.publicApi,
-      rules: publicApi.overrides.at(-1)?.rules ?? {},
+      files: ["packages/{client,louver,mcp,react}/src/**"],
+      rules:
+        selectJsPlugins(["jsdoc-js", "tsdoc"]).overrides.at(-1)?.rules ?? {},
     },
     {
-      ...zones.published,
+      files: ["packages/{louver,mcp}/src/**"],
       plugins: ["effecttsgo"],
       rules: {
         "effecttsgo/api-stability-leak": "error",
@@ -123,15 +114,28 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       },
     },
     {
-      ...zones.withoutEffect,
+      files: withoutEffect,
       rules: {
-        ...plainCode,
+        "no-console": "error",
+        "promise/prefer-await-to-then": "error",
+        "unicorn/no-array-callback-reference": "error",
         "import/no-nodejs-modules": "error",
-        "no-restricted-imports": ["error", { patterns: [effectImports] }],
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                message:
+                  "Browser apps install this package without Effect. Keep Effect in the packages that need it.",
+                regex: "^(?:effect|@effect/[^/]+)(?:/|$)",
+              },
+            ],
+          },
+        ],
       },
     },
     {
-      ...zones.react,
+      files: ["packages/react/**"],
       plugins: react.plugins,
       rules: {
         ...react.rules,
@@ -140,12 +144,10 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "react/no-unknown-property": "error",
       },
     },
-    { ...zones.docs, rules: plainCode },
     {
-      ...zones.tooling,
-      rules: { "react-doctor/no-dynamic-import-path": "off" },
+      files: ["packages/core/src/evaluate/bucket.ts"],
+      rules: { "no-bitwise": "off" },
     },
-    { ...zones.bucket, rules: { "no-bitwise": "off" } },
     {
       files: ["packages/contracts/**"],
       rules: { "max-classes-per-file": ["error", 2] },
@@ -159,7 +161,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       rules: { "import/no-default-export": "off" },
     },
     {
-      ...zones.tests,
+      files: ["**/test/**"],
       plugins: ["effecttsgo", "vitest"],
       rules: {
         "effecttsgo/strict-effect-provide": "off",
@@ -221,7 +223,6 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       { allowNumber: false, allowString: false },
     ],
     "unicorn/explicit-length-check": "error",
-    "unicorn/no-array-callback-reference": "error",
     "unicorn/no-process-exit": "error",
     "unicorn/no-useless-iterator-to-array": "error",
     "unicorn/prefer-global-this": "error",

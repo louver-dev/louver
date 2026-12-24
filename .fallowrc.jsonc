@@ -15,7 +15,6 @@
       "name": "toolchain",
       "enablers": ["vite-plus"],
       "entryPoints": [
-        "lint/config.ts",
         "apps/worker/src/index.ts",
         "infra/**/*.run.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
@@ -31,7 +30,6 @@
         "spock-cli",
       ],
       "usedExports": [
-        { "pattern": "lint/config.ts", "exports": ["ignored", "lint"] },
         {
           "pattern": "apps/worker/src/index.ts",
           "exports": ["Louver", "default"],
@@ -70,7 +68,7 @@
   "boundaries": {
     "coverage": {
       "requireAllFiles": true,
-      "allowUnmatched": ["lint/**", "test/**", "vite.config.ts"],
+      "allowUnmatched": ["*.config.ts", "test/**"],
     },
     "zones": [
       { "name": "core", "patterns": ["packages/core/**"] },
@@ -129,10 +127,6 @@
     "ignore": ["packages/{auth,db}/src/schema/{postgres,sqlite}/**"],
   },
   "effect": { "schemaExportsAsTypes": true },
-  "bannedDependencies": {
-    "@openfeature/*": "Louver has its own SDKs.",
-    "@launchdarkly/*": "Louver has its own SDKs.",
-  },
   "ignoreExports": [
     {
       "file": "packages/db/src/schema/postgres/**",

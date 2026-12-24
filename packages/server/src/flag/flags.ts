@@ -54,7 +54,7 @@ const decodeFlag = Schema.decodeEffect(FlagDetailsSchema, { errors: "all" });
 const decodeDetails = (details: typeof FlagDetailsSchema.Type) =>
   Effect.mapError(
     decodeFlag(details),
-    (error) => new InvalidFlag({ issues: issuesOf(error) })
+    (invalid) => new InvalidFlag({ issues: issuesOf(invalid) })
   );
 
 type FlagMissing = FlagNotFound | ProjectNotFound;

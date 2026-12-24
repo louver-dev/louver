@@ -2,11 +2,11 @@ import ultraciteFormat from "ultracite/oxfmt";
 import { configDefaults, defineConfig } from "vite-plus";
 import { spock } from "vitest-spock/node";
 
-import { ignored, lint } from "./lint/config.ts";
+import { ignorePatterns, lint } from "./lint.config.ts";
 
 export default defineConfig({
   lint,
-  fmt: { ...ultraciteFormat, ignorePatterns: ignored },
+  fmt: { ...ultraciteFormat, ignorePatterns },
   pack: {
     dts: { generator: "tsrs" },
     entry: [
@@ -22,10 +22,7 @@ export default defineConfig({
     tasks: {
       check: {
         cache: false,
-        command: [
-          "vp check --continue-on-error",
-          "vpx lint/check-workspaces.ts",
-        ],
+        command: "vp check --continue-on-error",
       },
       fallow: {
         cache: false,
@@ -48,12 +45,10 @@ export default defineConfig({
           "vp run spock",
           "vp run migrations",
           "vp run settings",
-          "vp run rules:off",
           "vp pack",
           "vp test run",
         ],
       },
-      "rules:off": { cache: false, command: "vpx lint/rules-off.ts" },
       semguard: { cache: false, command: "semguard check --no-server" },
       settings: {
         cache: false,
@@ -84,7 +79,6 @@ export default defineConfig({
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       "**/.semguard/**",
-      "**/lint/**",
       "**/semguard.toml",
       "**/spec/**",
     ],

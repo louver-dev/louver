@@ -51,10 +51,10 @@ export const databaseOf = ({
     delete: db.delete.bind(db),
     expectUnique: (write) =>
       transaction(write).pipe(
-        Effect.catch((error) =>
-          isUniqueViolation(error)
-            ? Effect.fail(new UniqueViolation())
-            : Effect.die(error)
+        Effect.catchIf(
+          isUniqueViolation,
+          () => Effect.fail(new UniqueViolation()),
+          Effect.die
         )
       ),
     insert: db.insert.bind(db),

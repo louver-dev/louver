@@ -30,7 +30,7 @@ const placeOfFlag = ["flags", "flag"];
 const requireValid = (flag: Flag) =>
   decodeRuleset({ version: 0, flags: { flag }, segments: {} }).pipe(
     Effect.mapError(
-      (error) => new InvalidConfig({ issues: issuesOf(error, placeOfFlag) })
+      (invalid) => new InvalidConfig({ issues: issuesOf(invalid, placeOfFlag) })
     )
   );
 

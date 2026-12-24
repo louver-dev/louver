@@ -11,12 +11,14 @@ const Shop = () => (
   </p>
 );
 
+const isText = (value: unknown): value is string => typeof value === "string";
+
 const limit = Flag.make("limit", {
   default: 1,
   schema: {
     "~standard": {
       validate: (value) =>
-        typeof value === "string"
+        isText(value)
           ? { value: Number(value) }
           : { issues: [{ message: "not a string" }] },
     },

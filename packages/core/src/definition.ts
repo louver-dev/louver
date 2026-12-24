@@ -1,4 +1,5 @@
 import type { Json } from "./ruleset/flag.ts";
+import { isBoolean, isNumber, isText } from "./scalar.ts";
 
 /** The definition of a flag in your code: its key, its default value, and how to parse a value. */
 export interface FlagDefinition<Value> {
@@ -36,24 +37,18 @@ export const fixedValue = <Value>(
   return value;
 };
 
+const flagOf =
+  <Value>(isValue: (value: unknown) => value is Value) =>
+  (key: string, options: { readonly default: Value }) =>
+    ({
+      ...options,
+      key,
+      parse: (value) => (isValue(value) ? value : undefined),
+    }) satisfies FlagDefinition<Value>;
+
 /** Flags with a boolean, string, or number value. */
 export const simpleFlags = {
-  boolean: (key: string, options: { readonly default: boolean }) =>
-    ({
-      ...options,
-      key,
-      parse: (value) => (typeof value === "boolean" ? value : undefined),
-    }) satisfies FlagDefinition<boolean>,
-  number: (key: string, options: { readonly default: number }) =>
-    ({
-      ...options,
-      key,
-      parse: (value) => (typeof value === "number" ? value : undefined),
-    }) satisfies FlagDefinition<number>,
-  string: (key: string, options: { readonly default: string }) =>
-    ({
-      ...options,
-      key,
-      parse: (value) => (typeof value === "string" ? value : undefined),
-    }) satisfies FlagDefinition<string>,
+  boolean: flagOf(isBoolean),
+  number: flagOf(isNumber),
+  string: flagOf(isText),
 };

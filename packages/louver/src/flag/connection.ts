@@ -94,8 +94,8 @@ export const followRulesets = ({
             )
           )
     ),
-    Stream.tapError((error) =>
-      (isRefused(error)
+    Stream.tapError((failure) =>
+      (isRefused(failure)
         ? Effect.logError(
             "Louver rejected this SDK key. The flags keep their values. Create a new key and restart the app"
           )
@@ -103,9 +103,11 @@ export const followRulesets = ({
       ).pipe(
         Effect.annotateLogs({
           reason:
-            "message" in error ? `${error._tag} ${error.message}` : error._tag,
+            "message" in failure
+              ? `${failure._tag} ${failure.message}`
+              : failure._tag,
         }),
-        Effect.andThen(Effect.logDebug(error))
+        Effect.andThen(Effect.logDebug(failure))
       )
     ),
     Stream.retry(reconnects),

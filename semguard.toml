@@ -26,7 +26,7 @@ packs = [
 dir = ".semguard/rules"
 inline_ignore = "reason"
 # Every rule the packs ship as a warning or off. `semguard check` passes with warnings, so
-# a warning would let a finding stay. `vp run rules:off` fails when one is missing here.
+# a warning would let a finding stay.
 deny = [
   "anti-slop/no-manual-effect-error-tag",
   "anti-slop/no-manual-tag-comparison",
@@ -200,10 +200,13 @@ deny = [
   "yaml/no-http-url",
   "yaml/no-latest-tag",
 ]
-# lint/reasons.ts says why.
 off = [
+  # oxlint has the same rule and can limit it to code with Effect.
   "anti-slop/no-runtime-typeof",
+  # `Effect.gen` in a layer is already three functions deep.
   "typescript/nested-closures",
+  # Drizzle writes the type as `timestamp with time zone`, which the rule does not know.
   "sql-postgres/prefer-timestamptz",
+  # Reads the statement breakpoints of Drizzle as comments.
   "sql/comment-restates-code",
 ]

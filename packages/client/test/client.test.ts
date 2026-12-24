@@ -3,12 +3,15 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { color, serving, start } from "./setup/client.ts";
 
+const isBannerText = (value: unknown): value is string | null =>
+  typeof value === "string" || value === null;
+
 const banner = Flag.make<string | null>("banner", {
   default: "Welcome",
   schema: {
     "~standard": {
       validate: (value) =>
-        typeof value === "string" || value === null
+        isBannerText(value)
           ? { value }
           : { issues: [{ message: "not a banner" }] },
     },

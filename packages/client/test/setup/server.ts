@@ -1,10 +1,15 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 
 import type { ServedFlags } from "@louver/core/evaluation";
 import { expect, vi } from "vite-plus/test";
+
+const isPort = (
+  address: ReturnType<ReturnType<typeof createServer>["address"]>
+): address is AddressInfo => typeof address === "object" && address !== null;
 
 /** An HTTP server that sends flags like Louver, and can also send errors or close connections. */
 export const startServer = async () => {
@@ -51,7 +56,7 @@ export const startServer = async () => {
 
   const address = server.address();
 
-  if (address === null || typeof address === "string") {
+  if (!isPort(address)) {
     throw new Error("the server listens on no port");
   }
 

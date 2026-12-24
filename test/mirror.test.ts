@@ -7,7 +7,7 @@ import * as Path from "effect/Path";
 import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
 
 const testFile =
-  /^(?:(?<workspace>.+?)\/)?test\/(?<name>.+?)(?:\.integration)?\.test\.tsx?$/u;
+  /^(?<workspace>.+?)\/test\/(?<name>.+?)(?:\.integration)?\.test\.tsx?$/u;
 
 const findStrayTests = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -34,10 +34,7 @@ const findStrayTests = Effect.fnUntraced(function* (root: string) {
   });
 
   const tests = yield* fs.glob(
-    [
-      "{apps/*,infra,packages/*}/test/**/*.test.{ts,tsx}",
-      "test/*/**/*.test.ts",
-    ],
+    "{apps/*,infra,packages/*}/test/**/*.test.{ts,tsx}",
     { root }
   );
 
@@ -63,9 +60,6 @@ layer(NodeServices.layer)("tests", (it) => {
   it.effect("are found at any other path", () =>
     Effect.gen(function* () {
       const project = yield* writeProject({
-        "lint/config.ts": "",
-        "test/lint/config.test.ts": "",
-        "test/nowhere/config.test.ts": "",
         "infra/docker/Dockerfile": "",
         "infra/test/docker.integration.test.ts": "",
         "packages/flags/src/flag/flags.ts": "",
@@ -84,7 +78,6 @@ layer(NodeServices.layer)("tests", (it) => {
         "packages/flags/test/flag.test.ts",
         "packages/flags/test/flag/history.test.ts",
         "packages/flags/test/flags.integration.test.ts",
-        "test/nowhere/config.test.ts",
       ]);
     })
   );

@@ -46,7 +46,7 @@ export const watchEnvironments = Effect.fnUntraced(function* <
         schedule: Schedule.spaced("1 second"),
         while: (cause) => Cause.hasDies(cause),
       }),
-      Effect.catch((error) => Effect.failCause(error)),
+      Effect.catch(Effect.failCause),
       Effect.annotateLogs({ environmentId })
     );
 
