@@ -23,9 +23,9 @@ export default defineConfig({
       fallow: {
         cache: false,
         command: [
-          "fallow --fail-on-issues --no-cache --quiet",
-          "fallow health --css --fail-on-issues --no-cache --quiet",
-          "fallow security --fail-on-issues --no-cache --quiet",
+          "fallow --fail-on-findings --no-cache --quiet",
+          "fallow health --css --fail-on-findings --no-cache --quiet",
+          "fallow security --fail-on-findings --no-cache --quiet",
         ],
       },
       migrations: {
@@ -72,7 +72,7 @@ export default defineConfig({
     "spec/**/*.spock": ["spock fmt", () => "vp run spock"],
     "*": [
       "vp check --fix",
-      () => "fallow --fail-on-issues --no-cache --quiet",
+      () => "fallow --fail-on-findings --no-cache --quiet",
       () => "semguard check --no-server",
       () => "vp test run test/mirror.test.ts",
     ],
