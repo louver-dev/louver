@@ -174,7 +174,7 @@ describe(createClient, () => {
 
     const [[text, error] = [], ...others] = warn.mock.calls;
 
-    expect(text).toContain("Louver");
+    expect(text).toContain(server.url);
     expect(error).toMatchObject({ name: "RefusedError" });
     expect(others).toStrictEqual([]);
   });

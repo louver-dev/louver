@@ -28,7 +28,13 @@ docker logs louver 2>&1 | grep "setup code"
 
 At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project shop with the environment production and a flag new-checkout."
 
-To create another access token later, run `vp run setup` again and sign in. If port 8080 is in use, publish another one. Then set `APP_URL` as in [Put it on the internet](#put-it-on-the-internet), and pass the same address to `vp run setup`.
+To create another access token later, run `vp run setup` again and sign in. If port 8080 is in use, choose another one and pass it to both commands:
+
+```sh
+docker run --detach --name louver --publish 127.0.0.1:9000:8080 --volume louver:/data \
+  --env APP_URL=http://localhost:9000 louver
+vp run setup http://localhost:9000
+```
 
 ## Read the flags in your app
 

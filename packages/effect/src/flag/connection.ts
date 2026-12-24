@@ -40,10 +40,16 @@ const endWhenSilent = HttpClient.transformResponse(
 
 const isSdkSecret = Schema.is(SdkSecretSchema);
 
-const isRefused = Predicate.or(
-  Predicate.isTagged("SdkKeyRejected"),
-  Predicate.isTagged("ServerKeyRequired")
-);
+const refusals = new Map([
+  [
+    "SdkKeyRejected",
+    "Louver rejected this SDK key. The flags keep their values. Create a new key and restart the app",
+  ],
+  [
+    "ServerKeyRequired",
+    "This SDK key is for browsers. The flags keep their values. Create a key of the kind `server` and restart the app",
+  ],
+]);
 
 const reconnects = Schedule.min([
   Schedule.exponential("500 millis"),
@@ -51,7 +57,7 @@ const reconnects = Schedule.min([
 ]).pipe(
   Schedule.jittered,
   Schedule.setInputType<{ readonly _tag: string }>(),
-  Schedule.while(({ input }) => !isRefused(input))
+  Schedule.while(({ input }) => !refusals.has(input._tag))
 );
 
 /**
@@ -94,13 +100,15 @@ export const followRulesets = ({
     Stream.catchCauseIf(Predicate.not(Cause.hasFails), () =>
       Stream.fail(new ConnectionClosed())
     ),
-    Stream.tapError((failure) =>
-      (isRefused(failure)
-        ? Effect.logError(
-            "Louver rejected this SDK key. The flags keep their values. Create a new key and restart the app"
-          )
-        : Effect.logWarning("No connection to Louver. Trying again")
-      ).pipe(
+    Stream.tapError((failure) => {
+      const refusal = refusals.get(failure._tag);
+
+      const log =
+        refusal === undefined
+          ? Effect.logWarning("No connection to Louver. Trying again")
+          : Effect.logError(refusal);
+
+      return log.pipe(
         Effect.annotateLogs({
           reason:
             "message" in failure
@@ -108,8 +116,8 @@ export const followRulesets = ({
               : failure._tag,
         }),
         Effect.andThen(Effect.logDebug(failure))
-      )
-    ),
+      );
+    }),
     Stream.retry(reconnects),
     Stream.catch(() => Stream.empty),
     Stream.provide(

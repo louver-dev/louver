@@ -27,6 +27,8 @@ it.live(
       assert.deepStrictEqual(
         Arr.map(rows, ({ event }) => event["_tag"]),
         [
+          "project.created",
+          "environment.created",
           "sdkKey.created",
           "flag.created",
           "sdkKey.deleted",

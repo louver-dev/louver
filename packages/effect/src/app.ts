@@ -31,10 +31,10 @@ export interface FileOptions extends AppOptions {
   readonly file: string;
 }
 
-const withoutAudit = Environments.layer.pipe(
-  Layer.merge(Projects.layer),
-  Layer.fresh
-);
+const withAudit = <A, E, R>(
+  layer: Layer.Layer<A, E, R>,
+  { audit = false }: AppOptions
+) => (audit ? Layer.provide(layer, databaseAudit) : layer);
 
 const flagsLayer = (options: AppOptions) =>
   Layer.effect(
@@ -61,7 +61,12 @@ const flagsLayer = (options: AppOptions) =>
         options
       );
     })
-  ).pipe(Layer.provide([withoutAudit, Rulesets.layer]));
+  ).pipe(
+    Layer.provide([
+      withAudit(Layer.merge(Environments.layer, Projects.layer), options),
+      Rulesets.layer,
+    ])
+  );
 
 /**
  * Runs Louver in an app that has the database.
@@ -73,18 +78,11 @@ const flagsLayer = (options: AppOptions) =>
 export const appLayer = <E, R>(
   database: Layer.Layer<ChangeSignal | LouverDatabase, E, R>,
   options: AppOptions = {}
-) => {
-  const management = Management.layer(options);
-
-  return flagsLayer(options).pipe(
-    Layer.provideMerge(
-      options.audit === true
-        ? Layer.provide(management, databaseAudit)
-        : management
-    ),
+) =>
+  flagsLayer(options).pipe(
+    Layer.provideMerge(withAudit(Management.layer(options), options)),
     Layer.provideMerge(database)
   );
-};
 
 /**
  * Runs Louver in an app that already has a client for the database.

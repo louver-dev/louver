@@ -51,7 +51,7 @@ const reasons = new Map<number, string>([
   ],
   [
     HttpStatus.fromLiteral("TooManyRequests"),
-    "Too many people tried to sign in. Wait ten seconds, and run the command again.",
+    "Too many sign-ins in a short time. Wait ten seconds, and run the command again.",
   ],
 ]);
 

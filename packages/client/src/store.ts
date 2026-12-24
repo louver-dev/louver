@@ -34,9 +34,9 @@ export interface Store {
   readonly observe: <Value>(flag: FlagDefinition<Value>) => FlagObserver<Value>;
 }
 
-const warn = (error: Error) => {
+const warnAbout = (url: string) => (error: Error) => {
   // oxlint-disable-next-line no-console -- The default for apps without `onError`.
-  console.warn("Louver could not load the flags:", error);
+  console.warn(`Louver could not load the flags from ${url}:`, error);
 };
 
 const makeValues = (initial: ServedFlags | undefined) => {
@@ -78,7 +78,8 @@ const makeValues = (initial: ServedFlags | undefined) => {
  */
 export const createStore = ({
   initial,
-  onError = warn,
+  url,
+  onError = warnAbout(url),
   ...options
 }: StoreOptions) => {
   const { listeners, read, replace } = makeValues(initial);
@@ -121,6 +122,7 @@ export const createStore = ({
 
     const stopFollowing = followFlags({
       ...options,
+      url,
       context,
       onError,
       onFlags: ({ flags }) => {

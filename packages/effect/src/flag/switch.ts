@@ -36,11 +36,12 @@ const decodeKey = Schema.decodeEffect(EntityKeySchema);
 
 const decodeOptions = Schema.decodeEffect(
   Schema.Struct({
-    percent: Schema.Finite.check(
-      Schema.isBetween({ maximum: 100, minimum: 0 })
+    percent: Schema.optional(
+      Schema.Finite.check(Schema.isBetween({ maximum: 100, minimum: 0 }))
     ),
-    users: Schema.Array(Schema.NonEmptyString),
-  })
+    users: Schema.NonEmptyString.pipe(Schema.Array, Schema.optional),
+  }),
+  { onExcessProperty: "error" }
 );
 
 const weightOfOnePercent = 1000;
@@ -197,11 +198,10 @@ export const switchesIn = (
     ),
     turnOn: Effect.fn("turnOn")(function* (
       flag: FlagDefinition<boolean>,
-      { percent, users = [] }: TurnOnOptions = {}
+      options: TurnOnOptions = {}
     ) {
+      const { percent, users = [] } = yield* decodeOptions(options);
       const part = percent ?? (users.length === 0 ? everyone : 0);
-
-      yield* decodeOptions({ percent: part, users });
 
       yield* save(flag, (_, { off, on }) => ({
         fallthrough: share(part, on, off),

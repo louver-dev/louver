@@ -103,27 +103,42 @@ it.live.each([
   }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
+const logsWith = Effect.fnUntraced(function* (key: Redacted.Redacted) {
+  const lines: string[] = [];
+
+  const Lines = Logger.layer([
+    Logger.map(Logger.formatJson, (line) => {
+      lines.push(line);
+    }),
+  ]);
+
+  yield* connect(key).pipe(
+    Effect.timeout("2 seconds"),
+    Effect.provide(Lines),
+    Effect.provideService(References.MinimumLogLevel, "All")
+  );
+
+  return Arr.join(lines, "\n");
+});
+
 it.live("no log shows a key that was pasted with a line break", () =>
   Effect.gen(function* () {
-    const lines: string[] = [];
-
-    const Lines = Logger.layer([
-      Logger.map(Logger.formatJson, (line) => {
-        lines.push(line);
-      }),
-    ]);
-
-    yield* connect(
+    const logs = yield* logsWith(
       Redacted.make("louver_server_first\nlouver_server_second")
-    ).pipe(
-      Effect.timeout("2 seconds"),
-      Effect.provide(Lines),
-      Effect.provideService(References.MinimumLogLevel, "All")
     );
 
-    assert.include(Arr.join(lines, "\n"), "rejected this SDK key");
+    assert.include(logs, "rejected this SDK key");
 
-    assert.notInclude(Arr.join(lines, "\n"), "louver_server_");
+    assert.notInclude(logs, "louver_server_");
+  }).pipe(Effect.scoped, Effect.provide(Server))
+);
+
+it.live("the log says which key an app needs if its key is for browsers", () =>
+  Effect.gen(function* () {
+    const { sdkKey } = yield* createKey("client");
+    const logs = yield* logsWith(sdkKey);
+
+    assert.include(logs, "Create a key of the kind `server`");
   }).pipe(Effect.scoped, Effect.provide(Server))
 );
 

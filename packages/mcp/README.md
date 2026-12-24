@@ -50,6 +50,8 @@ If you run the [Louver server](../../infra/README.md), you do not need this pack
      --header "Authorization: Bearer $LOUVER_MCP_TOKEN"
    ```
 
+If your app has routes already, merge them: `HttpRouter.serve(Layer.merge(routes, Mcp))`.
+
 Everyone who has the token can change all flags. In production, serve the endpoint over HTTPS.
 
 ## Give each user their own rights

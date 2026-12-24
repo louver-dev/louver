@@ -164,6 +164,11 @@ it.effect.each([
   { flag: checkout, options: { percent: Number.NaN }, reason: "SchemaError" },
   { flag: checkout, options: { users: [""] }, reason: "SchemaError" },
   {
+    flag: checkout,
+    options: { percent: 10, user: ["ada"] },
+    reason: "SchemaError",
+  },
+  {
     flag: Flag.boolean("new checkout"),
     options: {},
     reason: "SchemaError",
