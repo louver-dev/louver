@@ -1,4 +1,9 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import type { FlagDefinition } from "@louver/effect";
+import { FlagContext, Flags } from "@louver/effect";
+import * as Embedded from "@louver/effect/embedded";
+import { Management } from "@louver/effect/management";
+import * as Sqlite from "@louver/effect/sqlite/node";
 import * as LouverMcp from "@louver/mcp";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -8,11 +13,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Stream from "effect/Stream";
-import type { FlagDefinition } from "louver";
-import { FlagContext, Flags } from "louver";
-import * as Embedded from "louver/embedded";
-import { Management } from "louver/management";
-import * as Sqlite from "louver/sqlite/node";
 
 export const production = { environment: "production", project: "shop" };
 

@@ -1,5 +1,6 @@
 import type { ProjectId } from "@louver/contracts/id";
 import type { ProjectRole } from "@louver/contracts/project/access";
+import { actAs } from "@louver/effect/management";
 import * as McpServer from "effect/ai/McpServer";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -10,7 +11,6 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { actAs } from "louver/management";
 
 /** The user who sent a request. */
 export interface Caller {

@@ -1,12 +1,12 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as Embedded from "@louver/effect/embedded";
+import { Management, auditLayer } from "@louver/effect/management";
+import * as Sqlite from "@louver/effect/sqlite/node";
+import { Name } from "@louver/effect/text";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as Layer from "effect/Layer";
-import * as Embedded from "louver/embedded";
-import { Management, auditLayer } from "louver/management";
-import * as Sqlite from "louver/sqlite/node";
-import { Name } from "louver/text";
 
 import { App, shop } from "./shop.ts";
 

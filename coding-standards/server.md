@@ -6,7 +6,7 @@ paths:
   - "packages/auth/**"
   - "packages/contracts/**"
   - "packages/db/**"
-  - "packages/louver/**"
+  - "packages/effect/**"
   - "packages/mcp/**"
   - "packages/rpc/**"
   - "packages/server/**"

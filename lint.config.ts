@@ -192,7 +192,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       },
     },
     {
-      files: ["packages/{client,louver,mcp,react}/src/**"],
+      files: ["packages/{client,effect,mcp,react}/src/**"],
       plugins: ["effecttsgo"],
       rules: {
         ...enableAll(selectJsPlugins(["jsdoc-js", "tsdoc"]).overrides),

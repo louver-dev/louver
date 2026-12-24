@@ -11,12 +11,12 @@
     "@louver/api": "workspace:*",
     "@louver/auth": "workspace:*",
     "@louver/db": "workspace:*",
+    "@louver/effect": "workspace:*",
     "@louver/mcp": "workspace:*",
     "@louver/rpc": "workspace:*",
     "@louver/server": "workspace:*",
     "effect": "catalog:",
-    "evlog": "2.41.0",
-    "louver": "workspace:*"
+    "evlog": "2.41.0"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

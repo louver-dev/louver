@@ -1,4 +1,5 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import { Flags } from "@louver/effect";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
@@ -6,7 +7,6 @@ import type * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
-import { Flags } from "louver";
 
 export const unknownKey = Redacted.make(`louver_server_${Str.repeat("a", 43)}`);
 

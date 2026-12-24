@@ -13,7 +13,7 @@
     { "path": "packages/contracts" },
     { "path": "packages/core" },
     { "path": "packages/db" },
-    { "path": "packages/louver" },
+    { "path": "packages/effect" },
     { "path": "packages/mcp" },
     { "path": "packages/react" },
     { "path": "packages/rpc" },

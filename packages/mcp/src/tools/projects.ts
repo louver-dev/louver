@@ -1,11 +1,11 @@
+import { Management } from "@louver/effect/management";
+import { Key, Name } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { Management } from "louver/management";
-import { Key, Name } from "louver/text";
 
 import { findByKeyIn } from "../find-by-key.ts";
 import { Refused, refuse } from "../refused.ts";

@@ -28,7 +28,7 @@ export class Flags extends Context.Service<
     /** The values of all flags with `clientSide: true`. Render the page with them and pass them to the client as `initial`. */
     readonly forClient: Effect.Effect<ServedFlags>;
   }
->()("louver/flag/flags") {
+>()("@louver/effect/flag/flags") {
   /**
    * Loads the rules from another app that runs Louver and evaluates the flags in this process. Changes arrive automatically.
    *

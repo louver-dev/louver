@@ -1,8 +1,8 @@
 import { assert, it } from "@effect/vitest";
 import { Database } from "@louver/db/database";
+import { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import { Management } from "louver/management";
 
 import { LouverWithAudit, createKey } from "./setup/server.ts";
 import { createColor } from "./setup/shop.ts";

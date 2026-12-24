@@ -1,9 +1,9 @@
 import { assert, it } from "@effect/vitest";
+import type { FlagDefinition } from "@louver/effect";
+import { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
-import type { FlagDefinition } from "louver";
-import { Management } from "louver/management";
 
 import { App, awaitServed, production } from "../setup/app.ts";
 import { connect } from "../setup/client.ts";

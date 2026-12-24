@@ -15,7 +15,7 @@
       "path": "../../packages/db"
     },
     {
-      "path": "../../packages/louver"
+      "path": "../../packages/effect"
     },
     {
       "path": "../../packages/mcp"

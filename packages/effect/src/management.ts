@@ -46,7 +46,7 @@ export class Management extends Context.Service<
     readonly projects: Projects["Service"];
     readonly sdkKeys: SdkKeys["Service"];
   }
->()("louver/management") {
+>()("@louver/effect/management") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {

@@ -2,11 +2,11 @@
 
 Lets an AI assistant, such as Claude, manage the feature flags of your app. The assistant can create flags, turn them on, start a rollout, and look up who changed a flag. It connects over [MCP](https://modelcontextprotocol.io), the protocol that connects assistants to other software.
 
-`@louver/mcp` adds one endpoint to an [Effect](https://effect.website) app that runs [`louver`](../louver/README.md). It works in Node, Bun, and Cloudflare Durable Objects. It is not on npm yet.
+`@louver/mcp` adds one endpoint to an [Effect](https://effect.website) app that runs [`@louver/effect`](../louver/README.md). It works in Node, Bun, and Cloudflare Durable Objects. It is not on npm yet.
 
 ## Add the endpoint
 
-1. Set up Louver in your app, as the [README of `louver`](../louver/README.md) shows. The endpoint needs `Management` from `louver/management`.
+1. Set up Louver in your app, as the [README of `@louver/effect`](../louver/README.md) shows. The endpoint needs `Management` from `@louver/effect/management`.
 
 2. Write `authenticate`. Louver calls it for every request with the headers of the request. Return the user and their roles. If you return `Option.none()`, the request gets the status 401.
 
@@ -14,7 +14,7 @@ Lets an AI assistant, such as Claude, manage the feature flags of your app. The 
 
 4. Serve the app over HTTPS. The assistant sends a secret token with each request.
 
-This example runs on Node with SQLite. It needs `@louver/mcp`, `louver`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`. It accepts one token from the environment variable `LOUVER_MCP_TOKEN` and lets its owner do everything.
+This example runs on Node with SQLite. It needs `@louver/mcp`, `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`. It accepts one token from the environment variable `LOUVER_MCP_TOKEN` and lets its owner do everything.
 
 ```ts
 // src/server.ts
@@ -22,6 +22,9 @@ import { createServer } from "node:http";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as Embedded from "@louver/effect/embedded";
+import { Management } from "@louver/effect/management";
+import * as Sqlite from "@louver/effect/sqlite/node";
 import * as LouverMcp from "@louver/mcp";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -29,9 +32,6 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import * as Embedded from "louver/embedded";
-import { Management } from "louver/management";
-import * as Sqlite from "louver/sqlite/node";
 
 const LouverLive = Embedded.layer({
   environment: "production",
@@ -88,12 +88,12 @@ The `id` that `authenticate` returns appears in the history of a flag and in the
 A viewer reads, an editor also changes flags, and an admin also creates environments. The assistant does not learn that a project exists if the user has no role in it. Louver runs `roles` again for each check, so a user who loses a role loses it at once.
 
 ```ts
+import type { ProjectId } from "@louver/effect/id";
 // src/authenticate.ts
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
 import * as Option from "effect/Option";
-import type { ProjectId } from "louver/id";
 
 /** The users of your app. */
 export class Users extends Context.Service<

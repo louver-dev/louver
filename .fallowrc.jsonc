@@ -4,7 +4,7 @@
   "includeEntryExports": true,
   "failOnParseError": true,
   "publicPackages": [
-    "louver",
+    "@louver/effect",
     "@louver/client",
     "@louver/mcp",
     "@louver/react",
@@ -51,10 +51,10 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{client,louver,mcp,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
+          "pattern": "packages/{client,effect,mcp,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
           "exports": ["*"],
         },
-        { "pattern": "packages/louver/src/sqlite/*.ts", "exports": ["*"] },
+        { "pattern": "packages/effect/src/sqlite/*.ts", "exports": ["*"] },
         {
           "pattern": "packages/client/src/client.ts",
           "exports": ["createClient"],
@@ -79,8 +79,8 @@
       { "name": "server", "patterns": ["packages/server/**"] },
       { "name": "api", "patterns": ["packages/api/**"] },
       { "name": "auth", "patterns": ["packages/auth/**"] },
-      { "name": "louver", "patterns": ["packages/louver/src/**"] },
-      { "name": "louver-tests", "patterns": ["packages/louver/test/**"] },
+      { "name": "effect", "patterns": ["packages/effect/src/**"] },
+      { "name": "effect-tests", "patterns": ["packages/effect/test/**"] },
       { "name": "mcp", "patterns": ["packages/mcp/**"] },
       { "name": "client", "patterns": ["packages/client/**"] },
       { "name": "react", "patterns": ["packages/react/**"] },
@@ -96,14 +96,14 @@
       { "from": "api", "allow": ["core", "contracts", "db", "server"] },
       { "from": "auth", "allow": ["contracts", "db", "rpc", "server"] },
       {
-        "from": "louver",
+        "from": "effect",
         "allow": ["api", "core", "contracts", "db", "server"],
       },
       {
-        "from": "louver-tests",
-        "allow": ["louver", "client", "contracts", "db", "server"],
+        "from": "effect-tests",
+        "allow": ["effect", "client", "contracts", "db", "server"],
       },
-      { "from": "mcp", "allow": ["core", "contracts", "louver"] },
+      { "from": "mcp", "allow": ["core", "contracts", "effect"] },
       { "from": "client", "allow": ["core"] },
       { "from": "react", "allow": ["core", "client"] },
       {
@@ -115,7 +115,7 @@
           "rpc",
           "server",
           "auth",
-          "louver",
+          "effect",
           "mcp",
         ],
       },

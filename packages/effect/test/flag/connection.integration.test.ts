@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import { Flags } from "@louver/effect";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -8,7 +9,6 @@ import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
-import { Flags } from "louver";
 
 import { unknownKey, connect, answering } from "../setup/remote-app.ts";
 import { Louver, createKey } from "../setup/server.ts";

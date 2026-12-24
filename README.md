@@ -6,14 +6,14 @@ Louver is in development. It is not on npm yet, and the dashboard does not exist
 
 ## Choose how to run it
 
-- **Inside your app.** Your [Effect](https://effect.website) app keeps the flags in its own database, SQLite or Postgres. You do not run a separate server. Start with the [README of `louver`](packages/louver/README.md).
+- **Inside your app.** Your [Effect](https://effect.website) app keeps the flags in its own database, SQLite or Postgres. You do not run a separate server. Start with the [README of `@louver/effect`](packages/effect/README.md).
 - **As its own server.** One installation holds the flags of all your apps, with users and roles. It runs in Docker or on Cloudflare. Start with the [README of `infra`](infra/README.md).
 
 ## Read flags
 
 | Your code | Package |
 | --- | --- |
-| Effect | [`louver`](packages/louver/README.md) |
+| Effect | [`@louver/effect`](packages/effect/README.md) |
 | React | [`@louver/react`](packages/react/README.md) |
 | Any other TypeScript, in browsers and on servers | [`@louver/client`](packages/client/README.md) |
 

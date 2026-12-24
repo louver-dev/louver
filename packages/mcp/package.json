@@ -25,11 +25,11 @@
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@louver/contracts": "workspace:*",
-    "effect": "catalog:",
-    "louver": "workspace:*"
+    "@louver/effect": "workspace:*",
+    "effect": "catalog:"
   },
   "peerDependencies": {
-    "effect": "^4.2.1",
-    "louver": "workspace:^"
+    "@louver/effect": "workspace:^",
+    "effect": "^4.2.1"
   }
 }

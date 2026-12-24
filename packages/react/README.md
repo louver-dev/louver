@@ -37,7 +37,7 @@ If the connection is lost or Louver rejects the SDK key, the browser console sho
 
 By default, the server and the first render in the browser use the default values. To render the correct values immediately:
 
-1. Evaluate the flags on the server with `flags.forClient` from `louver`.
+1. Evaluate the flags on the server with `flags.forClient` from `@louver/effect`.
 2. Pass the result to `FlagsProvider` as `initial` on the server and in the browser. Both must get the same result, because different values break hydration.
 
 ## Set flags in tests and stories

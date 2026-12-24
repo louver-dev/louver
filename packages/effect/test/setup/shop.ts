@@ -1,12 +1,12 @@
+import { Flag } from "@louver/effect";
+import * as Embedded from "@louver/effect/embedded";
+import { Management } from "@louver/effect/management";
+import * as Sqlite from "@louver/effect/sqlite/node";
+import { Description, Key, Name } from "@louver/effect/text";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Flag } from "louver";
-import * as Embedded from "louver/embedded";
-import { Management } from "louver/management";
-import * as Sqlite from "louver/sqlite/node";
-import { Description, Key, Name } from "louver/text";
 
 export const shop = { environment: "production", project: "shop" };
 

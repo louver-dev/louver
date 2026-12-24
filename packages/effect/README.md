@@ -1,8 +1,8 @@
-# louver
+# @louver/effect
 
 Feature flags for [Effect](https://effect.website) apps. Your code reads a flag from the `Flags` service. The layer that you provide sets the source of the flags:
 
-- `louver/embedded` reads them from the database of your app. You do not run a separate server.
+- `@louver/effect/embedded` reads them from the database of your app. You do not run a separate server.
 - `Flags.layerRemote` loads them from another app that runs Louver.
 - `Flags.layerTest` returns fixed values in tests.
 
@@ -10,13 +10,13 @@ The code that reads a flag is the same for all three layers. Louver is not on np
 
 ## Run Louver in your app
 
-This example uses SQLite on Node. It needs `louver`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.
+This example uses SQLite on Node. It needs `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.
 
 1. Define the flags. Your app gets the default value until Louver loads the flag.
 
    ```ts
    // src/flags.ts
-   import { Flag } from "louver";
+   import { Flag } from "@louver/effect";
 
    export const newCheckout = Flag.boolean("new-checkout", { default: false });
    ```
@@ -24,11 +24,11 @@ This example uses SQLite on Node. It needs `louver`, `effect`, `@effect/platform
 2. Create the layers. On the first start, Louver creates the tables, the project, and the environment.
 
    ```ts
+   import * as Embedded from "@louver/effect/embedded";
+   import { Management } from "@louver/effect/management";
+   import * as Sqlite from "@louver/effect/sqlite/node";
    // src/louver.ts
    import * as Layer from "effect/Layer";
-   import * as Embedded from "louver/embedded";
-   import { Management } from "louver/management";
-   import * as Sqlite from "louver/sqlite/node";
 
    export const shop = { environment: "production", project: "shop" };
 
@@ -46,13 +46,13 @@ This example uses SQLite on Node. It needs `louver`, `effect`, `@effect/platform
 
    import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
    import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+   import { FlagContext, Flags } from "@louver/effect";
+   import * as Embedded from "@louver/effect/embedded";
    import * as Effect from "effect/Effect";
    import * as HttpRouter from "effect/http/HttpRouter";
    import * as HttpServerRequest from "effect/http/HttpServerRequest";
    import * as HttpServerResponse from "effect/http/HttpServerResponse";
    import * as Layer from "effect/Layer";
-   import { FlagContext, Flags } from "louver";
-   import * as Embedded from "louver/embedded";
 
    import { newCheckout } from "./flags.ts";
    import { LouverLive } from "./louver.ts";
@@ -95,8 +95,8 @@ This script creates a flag and turns it on for 10 percent of the users. The user
 ```ts
 // scripts/start-rollout.ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Management } from "@louver/effect/management";
 import * as Effect from "effect/Effect";
-import { Management } from "louver/management";
 
 import { newCheckout } from "../src/flags.ts";
 import { LouverLive, shop } from "../src/louver.ts";
@@ -151,11 +151,11 @@ If your app has its own roles, run each call with `actAs`. It needs the id of th
 If a call needs a higher role, it fails with `Forbidden`. If the user has no role in a project, the call fails with `ProjectNotFound`.
 
 ```ts
+import { FlagId, ProjectId } from "@louver/effect/id";
+import { actAs, Management } from "@louver/effect/management";
 // src/delete-flag.ts
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { FlagId, ProjectId } from "louver/id";
-import { actAs, Management } from "louver/management";
 
 const decodeRef = Schema.decodeUnknownEffect(
   Schema.Struct({ flagId: FlagId, projectId: ProjectId })
@@ -178,11 +178,11 @@ export const deleteFlag = Effect.fnUntraced(function* (
 });
 ```
 
-Use the schemas from `louver/id` and `louver/text` to decode ids, keys, names, and descriptions from a request.
+Use the schemas from `@louver/effect/id` and `@louver/effect/text` to decode ids, keys, names, and descriptions from a request.
 
 ### Record changes
 
-To keep an audit log, provide `auditLayer` from `louver/management` to `Management.layer`. It records the id from `actAs` with each change. If your app has no roles, provide `Actor` with the id of the user instead.
+To keep an audit log, provide `auditLayer` from `@louver/effect/management` to `Management.layer`. It records the id from `actAs` with each change. If your app has no roles, provide `Actor` with the id of the user instead.
 
 ## Read flags from another service
 
@@ -191,11 +191,11 @@ A service can load its flags from an app that serves `Embedded.routes`. The serv
 ```ts
 // scripts/create-key.ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Management } from "@louver/effect/management";
+import { Name } from "@louver/effect/text";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-import { Management } from "louver/management";
-import { Name } from "louver/text";
 
 import { LouverLive, shop } from "../src/louver.ts";
 
@@ -221,11 +221,11 @@ In the other service, provide `Flags.layerRemote`:
 ```ts
 // src/other-service.ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { FlagContext, Flags } from "@louver/effect";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { FlagContext, Flags } from "louver";
 
 import { newCheckout } from "./flags.ts";
 
@@ -257,8 +257,8 @@ Provide `Flags.layerTest` with a value for each flag. All other flags have their
 ```ts
 // test/checkout.test.ts
 import { assert, it } from "@effect/vitest";
+import { Flags } from "@louver/effect";
 import * as Effect from "effect/Effect";
-import { Flags } from "louver";
 
 import { newCheckout } from "../src/flags.ts";
 
@@ -275,10 +275,10 @@ it.effect("shows the new checkout", () =>
 
 | Import | Runs on | Also install |
 | --- | --- | --- |
-| `louver/sqlite/node` | SQLite in Node | `@effect/sql-sqlite-node` |
-| `louver/sqlite/bun` | SQLite in Bun | `@effect/sql-sqlite-bun` |
-| `louver/sqlite/durable-object` | Cloudflare Durable Object | `@effect/sql-sqlite-do` |
-| `louver/postgres` | Postgres | `@effect/sql-pg` |
+| `@louver/effect/sqlite/node` | SQLite in Node | `@effect/sql-sqlite-node` |
+| `@louver/effect/sqlite/bun` | SQLite in Bun | `@effect/sql-sqlite-bun` |
+| `@louver/effect/sqlite/durable-object` | Cloudflare Durable Object | `@effect/sql-sqlite-do` |
+| `@louver/effect/postgres` | Postgres | `@effect/sql-pg` |
 
 `layerFromFile` and `layerFromUrl` open a connection for Louver. If your app already has an Effect SQL client, provide it to `layer` instead. The names of all Louver tables start with `louver_`.
 

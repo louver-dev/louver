@@ -44,4 +44,4 @@ If the connection is lost or Louver rejects the SDK key, the browser console sho
 
 ## Render without flicker
 
-If your server uses `louver`, it can send the flags with the page. Put the result of `flags.forClient` into the page and pass it to `createClient` as `initial`. The client then has the correct values immediately.
+If your server uses `@louver/effect`, it can send the flags with the page. Put the result of `flags.forClient` into the page and pass it to `createClient` as `initial`. The client then has the correct values immediately.

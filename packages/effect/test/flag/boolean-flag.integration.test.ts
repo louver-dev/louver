@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
+import { Flag, Flags } from "@louver/effect";
+import { Management } from "@louver/effect/management";
 import * as Effect from "effect/Effect";
-import { Flag, Flags } from "louver";
-import { Management } from "louver/management";
 
 import { App, awaitValue, shop } from "../setup/shop.ts";
 
