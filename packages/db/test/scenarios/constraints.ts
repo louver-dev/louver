@@ -80,24 +80,31 @@ export const constraintScenarios = {
 
   "a missing parent is a defect that does not repeat the values": Effect.gen(
     function* () {
-      const { expectUnique, insert, tables } = yield* Database;
+      const { expectUnique, insert, tables, transaction } = yield* Database;
       const id = EnvironmentIdSchema.make(yield* newId);
 
-      const exit = yield* expectUnique(
-        insert(tables.environments).values({
-          createdAt: epoch,
-          ...production,
-          projectId: ProjectIdSchema.make(id),
-          version: 1,
-          id,
-        })
-      ).pipe(Effect.exit);
+      const write = insert(tables.environments).values({
+        createdAt: epoch,
+        ...production,
+        projectId: ProjectIdSchema.make(id),
+        version: 1,
+        id,
+      });
 
-      assert.ok(Exit.isFailure(exit));
+      const exits = yield* Effect.all(
+        [Effect.exit(expectUnique(write)), Effect.exit(transaction(write))],
+        { concurrency: 1 }
+      );
 
-      assert.ok(Cause.hasDies(exit.cause));
+      for (const exit of exits) {
+        assert.ok(Exit.isFailure(exit));
 
-      assert.ok(!exit.cause.pipe(Cause.pretty, Str.includes(id)));
+        assert.ok(Cause.hasDies(exit.cause));
+
+        assert.ok(!Cause.hasFails(exit.cause));
+
+        assert.ok(!exit.cause.pipe(Cause.pretty, Str.includes(id)));
+      }
     }
   ),
 

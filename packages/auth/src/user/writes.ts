@@ -1,10 +1,12 @@
+import type { Forbidden } from "@louver/contracts/project/access";
 import { LastOwner } from "@louver/contracts/user/owner";
 import type { UserId, UserSchema } from "@louver/contracts/user/user";
 import { UserNotFound } from "@louver/contracts/user/user";
+import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
 import { requireOwner } from "@louver/server/access";
 import { and, eq, getColumns, inArray, ne, sql } from "drizzle-orm";
-import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
+import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -21,14 +23,30 @@ export const userColumns = ({
 }: Pick<(typeof AuthTables)["Service"], "users">) =>
   Struct.pick(getColumns(users), ["createdAt", "email", "id", "name", "owner"]);
 
-export class UserWrites extends Context.Service<UserWrites>()(
-  "@louver/auth/user/writes/UserWrites",
+/** Changes the table of users so that an owner always remains. */
+export class UserWrites extends Context.Service<
+  UserWrites,
   {
-    make: Effect.gen(function* () {
+    readonly isSetUp: Effect.Effect<boolean>;
+    /** Runs a change that only an owner can make, in a transaction. All these changes run one after another. */
+    readonly write: <A, E, R>(
+      body: Effect.Effect<A, E, R>
+    ) => Effect.Effect<A, Forbidden | TransactionError<E>, R>;
+    /** Fails if no owner would remain without this user. */
+    readonly requireOtherOwner: (
+      userId: UserId
+    ) => Effect.Effect<void, LastOwner | QueryFailed>;
+    readonly change: (
+      userId: UserId,
+      changes: Partial<Pick<User, "name" | "owner">>
+    ) => Effect.Effect<User, QueryFailed | UserNotFound>;
+  }
+>()("@louver/auth/user/writes/UserWrites") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
       const db = yield* Database;
       const { users } = yield* AuthTables;
-
-      const columns = userColumns({ users });
 
       const isSetUp = db
         .select({ id: users.id })
@@ -57,14 +75,10 @@ export class UserWrites extends Context.Service<UserWrites>()(
           })
         );
 
-      const write = <A, E, R>(
-        body: Effect.Effect<A, E | EffectDrizzleQueryError, R>
-      ) =>
-        db
-          .transaction(
-            lockUsers.pipe(Effect.andThen(requireOwner), Effect.andThen(body))
-          )
-          .pipe(Effect.catchTag("EffectDrizzleQueryError", Effect.die));
+      const write = <A, E, R>(body: Effect.Effect<A, E, R>) =>
+        db.transaction(
+          lockUsers.pipe(Effect.andThen(requireOwner), Effect.andThen(body))
+        );
 
       const requireOtherOwner = Effect.fnUntraced(function* (userId: UserId) {
         const others = yield* db.$count(
@@ -83,16 +97,12 @@ export class UserWrites extends Context.Service<UserWrites>()(
           .update(users)
           .set({ ...changes, updatedAt: yield* DateTime.nowAsDate })
           .where(eq(users.id, userId))
-          .returning(columns);
+          .returning(userColumns({ users }));
 
         return user ?? (yield* new UserNotFound({ userId }));
       });
 
-      return { change, columns, isSetUp, requireOtherOwner, write };
-    }),
-  }
-) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(AuthTables.layer)
-  );
+      return UserWrites.of({ change, isSetUp, requireOtherOwner, write });
+    })
+  ).pipe(Layer.provide(AuthTables.layer));
 }

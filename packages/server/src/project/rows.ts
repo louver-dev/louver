@@ -1,10 +1,12 @@
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
-import type { ProjectRole } from "@louver/contracts/project/access";
+import type { Forbidden, ProjectRole } from "@louver/contracts/project/access";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { ChangeSignal } from "@louver/db/change-signal";
+import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";
+import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -12,11 +14,36 @@ import * as Layer from "effect/Layer";
 
 import { requireRole, requireVisible } from "./access.ts";
 
-/** Reads and changes what belongs to a project, after it checked the role of the caller. `listOfProject` fails with `ProjectNotFound` if the project does not exist, or if the caller has no role in it. */
-export class ProjectRows extends Context.Service<ProjectRows>()(
-  "@louver/server/project/rows/ProjectRows",
+/** Reads and changes what belongs to a project, after it checked the role of the caller. */
+export class ProjectRows extends Context.Service<
+  ProjectRows,
   {
-    make: Effect.gen(function* () {
+    /** Runs a query. Fails with `ProjectNotFound` if the project does not exist, or if the caller has no role in it. */
+    readonly listOfProject: <Row, E>(
+      projectId: ProjectId,
+      query: Effect.Effect<readonly Row[], E>
+    ) => Effect.Effect<readonly Row[], ProjectNotFound>;
+    /** Runs a change in a transaction. Changes of the same project run one after another. */
+    readonly writeProject: <A, E, R>(
+      projectId: ProjectId,
+      needs: ProjectRole,
+      write: (project: typeof ProjectSchema.Type) => Effect.Effect<A, E, R>
+    ) => Effect.Effect<A, Forbidden | ProjectNotFound | TransactionError<E>, R>;
+    /** Gives one or all environments of a project a new version, so that the SDKs load the flags again. */
+    readonly raiseVersions: (
+      projectId: ProjectId,
+      environmentId?: EnvironmentId
+    ) => Effect.Effect<void, QueryFailed>;
+    /** Like `raiseVersions`. Fails if only admins can change one of the environments and the caller is not an admin. */
+    readonly changeServed: (
+      projectId: ProjectId,
+      environmentId?: EnvironmentId
+    ) => Effect.Effect<void, Forbidden | ProjectNotFound | QueryFailed>;
+  }
+>()("@louver/server/project/rows/ProjectRows") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
       const { announce } = yield* ChangeSignal;
       const { select, tables, transaction, update } = yield* Database;
       const { environments, projects } = tables;
@@ -40,7 +67,7 @@ export class ProjectRows extends Context.Service<ProjectRows>()(
             Effect.tap(() => requireRole(projectId, needs)),
             Effect.flatMap(write)
           )
-        ).pipe(Effect.catchTag("EffectDrizzleQueryError", Effect.die));
+        );
 
       const listOfProject = Effect.fnUntraced(function* <Row, E>(
         projectId: ProjectId,
@@ -97,9 +124,12 @@ export class ProjectRows extends Context.Service<ProjectRows>()(
           : Effect.void;
       });
 
-      return { changeServed, listOfProject, raiseVersions, writeProject };
-    }),
-  }
-) {
-  static readonly layer = Layer.effect(this, this.make);
+      return ProjectRows.of({
+        changeServed,
+        listOfProject,
+        raiseVersions,
+        writeProject,
+      });
+    })
+  );
 }

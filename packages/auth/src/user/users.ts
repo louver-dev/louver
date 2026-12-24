@@ -32,7 +32,7 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "../auth-tables.ts";
 import { PasswordLinks } from "./password-links.ts";
-import { UserWrites } from "./writes.ts";
+import { UserWrites, userColumns } from "./writes.ts";
 
 type User = typeof UserSchema.Type;
 
@@ -96,8 +96,7 @@ export class Users extends Context.Service<
       const { accounts, users } = yield* AuthTables;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
-      const { change, columns, isSetUp, requireOtherOwner, write } =
-        yield* UserWrites;
+      const { change, isSetUp, requireOtherOwner, write } = yield* UserWrites;
 
       const insertUser = Effect.fnUntraced(function* (
         user: Omit<User, "createdAt">
@@ -163,7 +162,7 @@ export class Users extends Context.Service<
         ),
 
         list: db
-          .select(columns)
+          .select(userColumns({ users }))
           .from(users)
           .orderBy(users.createdAt, users.id)
           .pipe(Effect.orDie, Effect.withSpan("Users.list")),
@@ -190,13 +189,11 @@ export class Users extends Context.Service<
         }),
 
         rename: Effect.fn("Users.rename")((userId, name) =>
-          db
-            .transaction(
-              Effect.tap(change(userId, { name }), () =>
-                audit.record(events["user.renamed"].make({ userId }))
-              )
+          db.transaction(
+            Effect.tap(change(userId, { name }), () =>
+              audit.record(events["user.renamed"].make({ userId }))
             )
-            .pipe(Effect.catchTag("EffectDrizzleQueryError", Effect.die))
+          )
         ),
 
         create: Effect.fn("Users.create")((user) =>

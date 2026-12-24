@@ -56,6 +56,12 @@ export interface AddedTables<Sqlite, Postgres> {
   };
 }
 
+/** The errors that are left after a transaction. */
+export type TransactionError<E> = Exclude<
+  Exclude<E, SqlError.SqlError>,
+  EffectDrizzleQueryError
+>;
+
 export class Database extends Context.Service<
   // oxlint-disable-next-line effecttsgo/class-self-mismatch -- Keeps the Drizzle types out of the types of layers.
   LouverDatabase,
@@ -65,10 +71,11 @@ export class Database extends Context.Service<
     readonly addTables: <Sqlite, Postgres>(
       added: AddedTables<Sqlite, Postgres>
     ) => Effect.Effect<Sqlite, Migrator.MigrationError | SqlError.SqlError>;
+    /** Runs the body in a transaction, or in the outer transaction if there is one. A failed query is a defect. */
     readonly transaction: <A, E, R>(
       body: Effect.Effect<A, E, R>,
       options?: { readonly timeLimit?: Duration.Input }
-    ) => Effect.Effect<A, Exclude<E, SqlError.SqlError>, R>;
+    ) => Effect.Effect<A, TransactionError<E>, R>;
     readonly afterCommit: <R>(
       effect: Effect.Effect<void, never, R>
     ) => Effect.Effect<void, never, R>;

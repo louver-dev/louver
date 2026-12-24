@@ -1,15 +1,21 @@
-import type { FlagConfigRefSchema } from "@louver/contracts/flag/config";
+import type {
+  CurrentConfigSchema,
+  FlagConfigRefSchema,
+  FlagRevisionSchema,
+} from "@louver/contracts/flag/config";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
 import type { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
+import type { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { findVariantUses } from "@louver/contracts/ruleset/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
-import type { Flag, FlagConfig } from "@louver/core/ruleset/flag";
+import type { Flag } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
 import { and, desc, eq, lt } from "drizzle-orm";
+import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -35,10 +41,46 @@ const requireValid = (flag: Flag) =>
     )
   );
 
-export class FlagConfigs extends Context.Service<FlagConfigs>()(
-  "@louver/server/flag/configs/FlagConfigs",
+type ConfigRef = typeof FlagConfigRefSchema.Type;
+
+type CurrentConfig = typeof CurrentConfigSchema.Type;
+
+type WriteRefused = Forbidden | RevisionConflict;
+
+type NotFound = EnvironmentNotFound | FlagNotFound | ProjectNotFound;
+
+/** The configuration of a flag in each environment. Only `save` checks the role of the caller. */
+export class FlagConfigs extends Context.Service<
+  FlagConfigs,
   {
-    make: Effect.gen(function* () {
+    /** Returns the current configuration. A flag that nobody has configured is off and has revision 0. */
+    readonly read: (ref: ConfigRef) => Effect.Effect<
+      CurrentConfig & {
+        readonly flag: Pick<Flag, "clientSide" | "salt" | "variants">;
+      },
+      NotFound | QueryFailed
+    >;
+    /** Returns one page of the saved revisions, newest first. */
+    readonly history: (
+      ref: ConfigRef & { readonly before?: number }
+    ) => Effect.Effect<
+      readonly (typeof FlagRevisionSchema.Type)[],
+      NotFound | QueryFailed
+    >;
+    /** Fails if the current configuration of an environment uses one of the variants. */
+    readonly requireUnused: (
+      flagId: typeof FlagIdSchema.Type,
+      variants: ReadonlySet<string>
+    ) => Effect.Effect<void, QueryFailed | VariantInUse>;
+    readonly save: (
+      input: ConfigRef &
+        Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }
+    ) => Effect.Effect<CurrentConfig, InvalidConfig | NotFound | WriteRefused>;
+  }
+>()("@louver/server/flag/configs/FlagConfigs") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
       const { insert, select, tables } = yield* Database;
       const audit = yield* Audit;
       const { changeServed, writeProject } = yield* ProjectRows;
@@ -50,7 +92,7 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
         environmentId,
         flagId,
         projectId,
-      }: typeof FlagConfigRefSchema.Type) {
+      }: ConfigRef) {
         const [row] = yield* select({
           config: flagRevisions.config,
           environmentId: environments.id,
@@ -101,7 +143,7 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
       });
 
       const history = Effect.fnUntraced(function* (
-        ref: typeof FlagConfigRefSchema.Type & { readonly before?: number }
+        ref: ConfigRef & { readonly before?: number }
       ) {
         yield* read(ref);
 
@@ -129,10 +171,8 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
         config,
         expectedRevision,
         ...ref
-      }: typeof FlagConfigRefSchema.Type & {
-        readonly config: FlagConfig;
-        readonly expectedRevision: number;
-      }) {
+      }: ConfigRef &
+        Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }) {
         const { flag, revision: currentRevision } = yield* read(ref);
 
         if (currentRevision !== expectedRevision) {
@@ -200,17 +240,13 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
           : new VariantInUse({ uses });
       });
 
-      return {
+      return FlagConfigs.of({
         history,
         read,
         requireUnused,
-        save: (input: Parameters<typeof write>[0]) =>
+        save: (input) =>
           writeProject(input.projectId, "editor", () => write(input)),
-      };
-    }),
-  }
-) {
-  static readonly layer = Layer.effect(this, this.make).pipe(
-    Layer.provide(ProjectRows.layer)
-  );
+      });
+    })
+  ).pipe(Layer.provide(ProjectRows.layer));
 }
