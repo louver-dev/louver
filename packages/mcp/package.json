@@ -6,6 +6,7 @@
     "dist"
   ],
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#package.json": "./package.json"
   },
