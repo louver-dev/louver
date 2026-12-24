@@ -9,6 +9,7 @@
     "./project/*": "./src/project/*.ts",
     "./ruleset/*": "./src/ruleset/*.ts",
     "./sdk/*": "./src/sdk/*.ts",
+    "./segment/*": "./src/segment/*.ts",
     "./user/*": "./src/user/*.ts",
     "./audit-event": "./src/audit-event.ts",
     "./id": "./src/id.ts",

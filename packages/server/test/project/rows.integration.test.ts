@@ -3,6 +3,7 @@ import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -18,6 +19,8 @@ import {
   named,
   outcomeOf,
   serving,
+  testers,
+  withMembers,
 } from "../setup/shop.ts";
 import { holdTransactionsOpen, recordSteps, step } from "../setup/trace.ts";
 
@@ -43,6 +46,7 @@ onEachDatabase(Services, (it) => {
       const environments = yield* Environments;
       const flags = yield* Flags;
       const projects = yield* Projects;
+      const segments = yield* Segments;
       const shop = yield* createShop;
       const other = yield* createShop;
       const { flag, inProduction, inStaging, projectId } = shop;
@@ -68,6 +72,20 @@ onEachDatabase(Services, (it) => {
       const save = flags.saveConfig({
         ...inProduction,
         config: serving("on"),
+        expectedRevision: 0,
+      });
+
+      const { id: segmentId } = yield* segments.create({
+        ...testers,
+        projectId,
+      });
+
+      const segment = { projectId, segmentId };
+
+      const saveMembers = segments.saveConfig({
+        ...segment,
+        config: withMembers("ada"),
+        environmentId: inProduction.environmentId,
         expectedRevision: 0,
       });
 
@@ -97,6 +115,12 @@ onEachDatabase(Services, (it) => {
             flags.create({ ...checkout, ...named("search"), projectId })
           ),
           raisedBy(flags.delete(ref)),
+          raisedBy(
+            segments.create({ ...testers, ...named("staff"), projectId })
+          ),
+          raisedBy(segments.update({ ...segment, ...testers, name })),
+          raisedBy(saveMembers),
+          raisedBy(segments.delete(segment)),
         ],
         { concurrency: 1 }
       );
@@ -110,6 +134,10 @@ onEachDatabase(Services, (it) => {
         nothing,
         nothing,
         project,
+        project,
+        project,
+        nothing,
+        production,
         project,
       ]);
     })

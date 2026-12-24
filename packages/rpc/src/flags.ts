@@ -4,6 +4,7 @@ import {
   FlagRevisionSchema,
   RevisionConflict,
 } from "@louver/contracts/flag/config";
+import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import {
   FlagDetailsSchema,
   FlagNotFound,
@@ -17,6 +18,7 @@ import { KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
+import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
@@ -92,5 +94,13 @@ export const flags = RpcGroup.make(
       before: Schema.optionalKey(Schema.Natural),
     },
     success: Schema.Array(FlagRevisionSchema),
+  }),
+  Rpc.make("evaluate", {
+    error: Schema.Union(configMissing),
+    payload: {
+      ...FlagConfigRefSchema.fields,
+      context: EvaluationContextSchema,
+    },
+    success: ServedVariantSchema,
   })
 ).prefix("flags.");

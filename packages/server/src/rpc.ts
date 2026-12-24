@@ -3,20 +3,26 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Flags } from "./flag/flags.ts";
+import { AuditLog } from "./project/audit-log.ts";
 import { Environments } from "./project/environments.ts";
 import { Members } from "./project/members.ts";
 import { Projects } from "./project/projects.ts";
 import { SdkKeys } from "./sdk/keys.ts";
+import { Segments } from "./segment/segments.ts";
 
 export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {
+    const auditLog = yield* AuditLog;
     const environments = yield* Environments;
     const flags = yield* Flags;
     const members = yield* Members;
     const projects = yield* Projects;
     const sdkKeys = yield* SdkKeys;
+    const segments = yield* Segments;
 
     return ManagementRpcs.of({
+      "auditLog.ofInstallation": auditLog.ofInstallation,
+      "auditLog.ofProject": auditLog.ofProject,
       "environments.create": environments.create,
       "environments.delete": environments.delete,
       "environments.list": ({ projectId }) => environments.list(projectId),
@@ -24,6 +30,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "environments.setAdminsOnly": environments.setAdminsOnly,
       "flags.create": flags.create,
       "flags.delete": flags.delete,
+      "flags.evaluate": flags.evaluate,
       "flags.get": flags.get,
       "flags.getConfig": flags.getConfig,
       "flags.history": flags.history,
@@ -40,14 +47,24 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "sdkKeys.create": sdkKeys.create,
       "sdkKeys.delete": sdkKeys.delete,
       "sdkKeys.list": sdkKeys.list,
+      "segments.create": segments.create,
+      "segments.delete": segments.delete,
+      "segments.get": segments.get,
+      "segments.getConfig": segments.getConfig,
+      "segments.history": segments.history,
+      "segments.list": ({ projectId }) => segments.list(projectId),
+      "segments.saveConfig": segments.saveConfig,
+      "segments.update": segments.update,
     });
   })
 ).pipe(
   Layer.provide([
+    AuditLog.layer,
     Environments.layer,
     Flags.layer,
     Members.layer,
     Projects.layer,
     SdkKeys.layer,
+    Segments.layer,
   ])
 );

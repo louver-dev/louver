@@ -6,12 +6,15 @@ import type {
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { Segment } from "@louver/core/ruleset/segment";
+import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { Segments } from "@louver/server/segments";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -19,12 +22,14 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 export const Services = Layer.mergeAll(
+  AuditLog.layer,
   Environments.layer,
   Flags.layer,
   Members.layer,
   Projects.layer,
   Rulesets.layer,
-  SdkKeys.layer
+  SdkKeys.layer,
+  Segments.layer
 );
 
 export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
@@ -94,6 +99,31 @@ export const serving = (variant: string) =>
     rules: [],
     targets: [],
   }) satisfies FlagConfig;
+
+/** Serves the variant "beta" to everybody in the segment. */
+export const servingSegment = (segment: string) =>
+  ({
+    ...serving("on"),
+    rules: [
+      {
+        conditions: [{ segment, negate: false, type: "segment" }],
+        id: "members",
+        serve: { type: "variant", variant: "beta" },
+      },
+    ],
+  }) satisfies FlagConfig;
+
+export const testers = {
+  ...named("testers"),
+  description: DescriptionSchema.make("They try new features"),
+};
+
+export const withMembers = (...keys: readonly string[]) =>
+  ({
+    excluded: [],
+    included: [{ keys, kind: "user" }],
+    rules: [],
+  }) satisfies Segment;
 
 export const createShop = Effect.gen(function* () {
   const environments = yield* Environments;

@@ -4,11 +4,13 @@ import { ProjectRoleSchema } from "@louver/contracts/project/access";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
+import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
@@ -24,6 +26,8 @@ import {
   newId,
   outcomeOf,
   serving,
+  testers,
+  withMembers,
 } from "../setup/shop.ts";
 
 const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
@@ -83,11 +87,13 @@ const outcomesOf = (
   );
 
 const makeOperations = Effect.gen(function* () {
+  const auditLog = yield* AuditLog;
   const environments = yield* Environments;
   const flags = yield* Flags;
   const members = yield* Members;
   const projects = yield* Projects;
   const sdkKeys = yield* SdkKeys;
+  const segments = yield* Segments;
   const shop = yield* createShop;
   const { flag, inProduction, inStaging, projectId } = shop;
   const member = { projectId, userId: yield* newUser };
@@ -102,6 +108,10 @@ const makeOperations = Effect.gen(function* () {
 
   yield* members.set({ ...member, role: "viewer" });
 
+  const { id: segmentId } = yield* segments.create({ ...testers, projectId });
+  const segment = { projectId, segmentId };
+  const testersInProduction = { ...production, segmentId };
+
   const save = (where: typeof inProduction) =>
     flags.saveConfig({
       ...where,
@@ -109,7 +119,22 @@ const makeOperations = Effect.gen(function* () {
       expectedRevision: 0,
     });
 
+  const saveMembers = (environmentId: typeof inProduction.environmentId) =>
+    segments.saveConfig({
+      ...segment,
+      config: withMembers("ada"),
+      environmentId,
+      expectedRevision: 0,
+    });
+
   const operations = {
+    "auditLog.ofInstallation": auditLog.ofInstallation({}),
+    "auditLog.ofProject": auditLog.ofProject({ projectId }),
+    "flags.evaluate": flags.evaluate({ ...inProduction, context: {} }),
+    "segments.get": segments.get(segment),
+    "segments.getConfig": segments.getConfig(testersInProduction),
+    "segments.history": segments.history(testersInProduction),
+    "segments.list": segments.list(projectId),
     "environments.list": environments.list(projectId),
     "flags.get": flags.get(ref),
     "flags.getConfig": flags.getConfig(inProduction),
@@ -137,6 +162,17 @@ const makeOperations = Effect.gen(function* () {
     "projects.rename": projects.rename({ name, projectId }),
     "sdkKeys.create": sdkKeys.create({ ...production, kind: "client", name }),
     "sdkKeys.delete": sdkKeys.delete({ ...production, sdkKeyId: key.id }),
+    "segments.create": segments.create({
+      ...testers,
+      ...named("new"),
+      projectId,
+    }),
+    "segments.delete": segments.delete(segment),
+    "segments.saveConfig in production": saveMembers(
+      inProduction.environmentId
+    ),
+    "segments.saveConfig in staging": saveMembers(inStaging.environmentId),
+    "segments.update": segments.update({ ...segment, ...testers }),
   };
 
   const outcomesFor = (caller: (typeof callers)[number]) =>
@@ -176,6 +212,8 @@ const onlyOwner = Arr.map(callers, (caller) =>
 );
 
 const expected = {
+  "auditLog.ofInstallation": onlyOwner,
+  "auditLog.ofProject": allowedFrom("viewer"),
   "environments.create": allowedFrom("admin"),
   "environments.delete": allowedFrom("admin"),
   "environments.list": allowedFrom("viewer"),
@@ -183,6 +221,7 @@ const expected = {
   "environments.setAdminsOnly": allowedFrom("admin"),
   "flags.create": allowedFrom("editor"),
   "flags.delete": allowedFrom("editor"),
+  "flags.evaluate": allowedFrom("viewer"),
   "flags.get": allowedFrom("viewer"),
   "flags.getConfig": allowedFrom("viewer"),
   "flags.history": allowedFrom("viewer"),
@@ -200,6 +239,15 @@ const expected = {
   "sdkKeys.create": allowedFrom("admin"),
   "sdkKeys.delete": allowedFrom("admin"),
   "sdkKeys.list": allowedFrom("viewer"),
+  "segments.create": allowedFrom("editor"),
+  "segments.delete": allowedFrom("editor"),
+  "segments.get": allowedFrom("viewer"),
+  "segments.getConfig": allowedFrom("viewer"),
+  "segments.history": allowedFrom("viewer"),
+  "segments.list": allowedFrom("viewer"),
+  "segments.saveConfig in production": allowedFrom("editor"),
+  "segments.saveConfig in staging": allowedFrom("editor"),
+  "segments.update": allowedFrom("editor"),
 };
 
 onEachDatabase(Services, (it) => {
@@ -228,6 +276,8 @@ onEachDatabase(Services, (it) => {
           "flags.delete": allowedFrom("admin"),
           "flags.saveConfig in production": allowedFrom("admin"),
           "flags.update of what it serves": allowedFrom("admin"),
+          "segments.delete": allowedFrom("admin"),
+          "segments.saveConfig in production": allowedFrom("admin"),
         });
       }),
     30_000

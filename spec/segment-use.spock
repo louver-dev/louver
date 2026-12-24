@@ -1,0 +1,159 @@
+// Administrators change the rules of a flag and delete a segment at the same time. A
+// write reads both first and stores its change later. Holding the lock of the project in
+// between keeps what it read true.
+type Admin;
+
+const LOCKS: Bool;
+
+type Outcome =
+    | Success
+    | InvalidConfig
+    | KeyTaken
+    | SegmentInUse
+    | SegmentNotFound
+
+struct Project {
+    has_segment: Bool,
+    uses_segment: Bool,
+}
+
+struct State {
+    project: Project,
+    outcome: Outcome,
+    seen: Map<Admin, Option<Project>>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            project: Project { has_segment: false, uses_segment: false },
+            outcome: Success,
+            seen: {admin -> None for admin: Admin},
+        }
+    }
+
+    action read(self, admin: Admin) -> State {
+        require self.seen[admin] == None;
+        require !LOCKS
+        || all other: Admin {
+            self.seen[other] == None
+        };
+        Self {
+            ..self,
+            seen: self.seen.update(admin, Some(self.project)),
+        }
+    }
+
+    action create(self, admin: Admin) -> State {
+        require let Some(seen) = self.seen[admin];
+        if seen.has_segment {
+            self.finish(admin, KeyTaken)
+        } else {
+            Self {
+                ..self.finish(admin, Success),
+                project:
+                    Project {
+                        ..self.project,
+                        has_segment: true,
+                    },
+            }
+        }
+    }
+
+    action delete(self, admin: Admin) -> State {
+        require let Some(seen) = self.seen[admin];
+        if !seen.has_segment {
+            self.finish(admin, SegmentNotFound)
+        } else if seen.uses_segment {
+            self.finish(admin, SegmentInUse)
+        } else {
+            Self {
+                ..self.finish(admin, Success),
+                project:
+                    Project {
+                        ..self.project,
+                        has_segment: false,
+                    },
+            }
+        }
+    }
+
+    action save(self, admin: Admin, uses: Bool) -> State {
+        require let Some(seen) = self.seen[admin];
+        if uses && !seen.has_segment {
+            self.finish(admin, InvalidConfig)
+        } else {
+            Self {
+                ..self.finish(admin, Success),
+                project:
+                    Project {
+                        ..self.project,
+                        uses_segment: uses,
+                    },
+            }
+        }
+    }
+
+    fn finish(self, admin: Admin, outcome: Outcome) -> State {
+        Self {
+            ..self,
+            outcome: outcome,
+            seen: self.seen.update(admin, None),
+        }
+    }
+
+    action next(self) -> State {
+        any admin: Admin {
+            self.read(admin),
+            self.create(admin),
+            self.delete(admin),
+            any uses: Bool { self.save(admin, uses), },
+        }
+    }
+
+    fn uses_a_known_segment(self) -> Bool {
+        self.project.uses_segment ==> self.project.has_segment
+    }
+
+    fn writes_one_at_a_time(self) -> Bool {
+        all admin: Admin,
+        other: Admin {
+            self.seen[admin] != None && self.seen[other] != None ==> admin == other
+        }
+    }
+
+    fn saw_the_current_project(self) -> Bool {
+        all admin: Admin {
+            self.seen[admin] == None || self.seen[admin] == Some(self.project)
+        }
+    }
+}
+
+// Proved for any number of administrators. `locked` also rules out deadlocks.
+model any_number {
+    const LOCKS = true;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [State::uses_a_known_segment];
+    inductive = [
+        State::uses_a_known_segment,
+        State::writes_one_at_a_time,
+        State::saw_the_current_project,
+    ];
+}
+
+model locked {
+    ..any_number;
+    type Admin = {ann, bob};
+    deadlock = true;
+    hidden = [State::read];
+    symmetry = [Admin];
+}
+
+model unlocked {
+    ..locked;
+    const LOCKS = false;
+    inductive = [];
+    expect = invariant(State::uses_a_known_segment);
+}

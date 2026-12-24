@@ -1,5 +1,4 @@
 import { assert, it } from "@effect/vitest";
-import { Database } from "@louver/db/database";
 import { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -11,28 +10,25 @@ it.live(
   "an audited app that also serves flags records each change, in whatever order its layers are",
   () =>
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
       const { deleteKey } = yield* createKey("server");
       const ref = yield* createColor({ clientSide: false });
-      const { environments } = yield* Management;
+      const { auditLog, environments } = yield* Management;
 
       yield* deleteKey;
 
       yield* environments.delete(ref);
 
-      const rows = yield* select()
-        .from(tables.auditEvents)
-        .orderBy(tables.auditEvents.id);
+      const changes = yield* auditLog.ofInstallation({});
 
       assert.deepStrictEqual(
-        Arr.map(rows, ({ event }) => event["_tag"]),
+        Arr.map(changes, ({ event }) => event._tag),
         [
-          "project.created",
-          "environment.created",
-          "sdkKey.created",
-          "flag.created",
-          "sdkKey.deleted",
           "environment.deleted",
+          "sdkKey.deleted",
+          "flag.created",
+          "sdkKey.created",
+          "environment.created",
+          "project.created",
         ]
       );
     }).pipe(Effect.provide(AppWithAudit))

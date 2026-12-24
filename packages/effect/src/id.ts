@@ -5,3 +5,5 @@ export {
   ProjectIdSchema as ProjectId,
   SdkKeyIdSchema as SdkKeyId,
 } from "@louver/contracts/id";
+
+export { SegmentIdSchema as SegmentId } from "@louver/contracts/segment/id";

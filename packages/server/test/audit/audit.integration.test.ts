@@ -8,6 +8,7 @@ import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { Segments } from "@louver/server/segments";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -24,6 +25,8 @@ import {
   named,
   outcomeOf,
   serving,
+  testers,
+  withMembers,
 } from "../setup/shop.ts";
 
 const { name } = named("new");
@@ -38,6 +41,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const members = yield* Members;
       const projects = yield* Projects;
       const sdkKeys = yield* SdkKeys;
+      const segments = yield* Segments;
 
       const { inProduction, inStaging, projectId } = yield* createShop;
       const { environmentId, flagId } = inProduction;
@@ -50,6 +54,13 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         kind: "server",
         name,
       });
+
+      const { id: segmentId } = yield* segments.create({
+        ...testers,
+        projectId,
+      });
+
+      const segment = { projectId, segmentId };
 
       const sdkKey = { ...staging, sdkKeyId: key.id };
 
@@ -72,6 +83,14 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
           outcomeOf(save),
           editFlag(flag, { name }),
           flags.delete(flag),
+          segments.update({ ...segment, ...testers }),
+          segments.saveConfig({
+            ...segment,
+            config: withMembers("ada"),
+            environmentId,
+            expectedRevision: 0,
+          }),
+          segments.delete(segment),
           projects.delete(projectId),
         ],
         { concurrency: 1, discard: true }
@@ -102,6 +121,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
           ["environment.created", null, staging.environmentId, staging],
           ["flag.created", null, null, flag],
           ["sdkKey.created", null, staging.environmentId, sdkKey],
+          ["segment.created", null, null, segment],
           ["project.renamed", "ann", null, project],
           ["environment.renamed", "ann", staging.environmentId, staging],
           [
@@ -117,6 +137,14 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
           ["flagConfig.saved", "ann", environmentId, revision],
           ["flag.updated", "ann", null, flag],
           ["flag.deleted", "ann", null, flag],
+          ["segment.updated", "ann", null, segment],
+          [
+            "segmentConfig.saved",
+            "ann",
+            environmentId,
+            { ...production, ...segment, revision: 1 },
+          ],
+          ["segment.deleted", "ann", null, segment],
           ["project.deleted", "ann", null, project],
         ]
       );
@@ -139,6 +167,7 @@ onEachDatabase(Services, (it) => {
       const { environmentId, flagId } = inProduction;
       const environment = { environmentId, projectId };
       const sdkKeys = yield* SdkKeys;
+      const segments = yield* Segments;
 
       const { key } = yield* sdkKeys.create({
         ...environment,
@@ -147,6 +176,13 @@ onEachDatabase(Services, (it) => {
       });
 
       const flag = { flagId, projectId };
+
+      const { id: segmentId } = yield* segments.create({
+        ...testers,
+        projectId,
+      });
+
+      const segment = { projectId, segmentId };
 
       const everything = Effect.all(
         {
@@ -157,6 +193,8 @@ onEachDatabase(Services, (it) => {
           members: members.list(projectId),
           projects: projects.list,
           sdkKeys: sdkKeys.list(environment),
+          segment: segments.getConfig({ ...environment, segmentId }),
+          segments: segments.list(projectId),
         },
         { concurrency: 1 }
       );
@@ -172,6 +210,7 @@ onEachDatabase(Services, (it) => {
           members: yield* Members,
           projects: yield* Projects,
           sdkKeys: yield* SdkKeys,
+          segments: yield* Segments,
         };
 
         return yield* Effect.all(
@@ -210,6 +249,23 @@ onEachDatabase(Services, (it) => {
                 expectedRevision: 0,
               })
             ),
+            isDefect(
+              broken.segments.create({
+                ...testers,
+                ...named("new"),
+                projectId,
+              })
+            ),
+            isDefect(broken.segments.update({ ...segment, ...testers, name })),
+            isDefect(broken.segments.delete(segment)),
+            isDefect(
+              broken.segments.saveConfig({
+                ...environment,
+                config: withMembers("ada"),
+                expectedRevision: 0,
+                segmentId,
+              })
+            ),
           ],
           { concurrency: 1 }
         );
@@ -223,7 +279,7 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(
         undone,
-        Arr.makeBy(15, () => true)
+        Arr.makeBy(19, () => true)
       );
 
       assert.deepStrictEqual(yield* everything, before);

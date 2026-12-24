@@ -2,10 +2,12 @@ import type { FlagDefinition } from "@louver/core/definition";
 import type { ProjectRoles } from "@louver/server/access";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
+import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { Segments } from "@louver/server/segments";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -47,7 +49,7 @@ export const actAs = ({
     )
   );
 
-/** Changes flags, SDK keys, projects, and environments. Without `actAs`, it allows every call. */
+/** Changes flags, segments, SDK keys, projects, and environments. Without `actAs`, it allows every call. */
 export class Management extends Context.Service<
   Management,
   {
@@ -61,10 +63,14 @@ export class Management extends Context.Service<
     readonly createSdkKey: ReturnType<typeof sdkKeysIn>;
     /** Returns the ids of an environment and its project. If one of them does not exist, the call creates it. */
     readonly environmentByKey: ReturnType<typeof environmentByKeyIn>;
+    /** Reads who changed what. The log is empty without the setting `audit: true`. */
+    readonly auditLog: AuditLog["Service"];
     readonly environments: Environments["Service"];
     readonly flags: Flags["Service"];
     readonly projects: Projects["Service"];
     readonly sdkKeys: SdkKeys["Service"];
+    /** Manages groups of users that the rules of many flags can use. */
+    readonly segments: Segments["Service"];
   }
 >()("@louver/effect/management") {
   /**
@@ -117,10 +123,12 @@ export class Management extends Context.Service<
     Layer.effect(
       this,
       Effect.gen(function* () {
+        const auditLog = yield* AuditLog;
         const environments = yield* Environments;
         const flags = yield* Flags;
         const projects = yield* Projects;
         const sdkKeys = yield* SdkKeys;
+        const segments = yield* Segments;
         const environmentByKey = environmentByKeyIn({ environments, projects });
 
         const environment = environmentByKey(withDefaults(keys)).pipe(
@@ -129,20 +137,24 @@ export class Management extends Context.Service<
 
         return {
           ...switchesIn(flags, environment),
+          auditLog,
           createSdkKey: sdkKeysIn(sdkKeys, environment),
           environmentByKey,
           environments,
           flags,
           projects,
           sdkKeys,
+          segments,
         };
       })
     ).pipe(
       Layer.provide([
+        AuditLog.layer,
         Environments.layer,
         Flags.layer,
         Projects.layer,
         SdkKeys.layer,
+        Segments.layer,
       ])
     );
 }

@@ -1,0 +1,1812 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d9d6334a-daf2-41e6-a9c2-6f9b7ae301c3",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_audit_events"],
+      "writes": [
+        "s|tbl|public.louver_audit_events",
+        "n|tbl|public.louver_audit_events",
+        "e|tbl|public.louver_audit_events",
+        "n|rel|public.louver_audit_events",
+        "n|type|public.louver_audit_events",
+        "n|rel|public.louver_audit_events_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_flag_configs"],
+      "writes": [
+        "s|tbl|public.louver_flag_configs",
+        "n|tbl|public.louver_flag_configs",
+        "e|tbl|public.louver_flag_configs",
+        "n|rel|public.louver_flag_configs",
+        "n|type|public.louver_flag_configs",
+        "n|rel|public.louver_flag_configs_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_flag_revisions"],
+      "writes": [
+        "s|tbl|public.louver_flag_revisions",
+        "n|tbl|public.louver_flag_revisions",
+        "e|tbl|public.louver_flag_revisions",
+        "n|rel|public.louver_flag_revisions",
+        "n|type|public.louver_flag_revisions",
+        "n|rel|public.louver_flag_revisions_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_flags"],
+      "writes": [
+        "s|tbl|public.louver_flags",
+        "n|tbl|public.louver_flags",
+        "e|tbl|public.louver_flags",
+        "n|rel|public.louver_flags",
+        "n|type|public.louver_flags",
+        "n|rel|public.louver_flags_pkey",
+        "n|rel|public.louver_flags_project_id_key_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_environments"],
+      "writes": [
+        "s|tbl|public.louver_environments",
+        "n|tbl|public.louver_environments",
+        "e|tbl|public.louver_environments",
+        "n|rel|public.louver_environments",
+        "n|type|public.louver_environments",
+        "n|rel|public.louver_environments_pkey",
+        "n|rel|public.louver_environments_project_id_key_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_members"],
+      "writes": [
+        "s|tbl|public.louver_members",
+        "n|tbl|public.louver_members",
+        "e|tbl|public.louver_members",
+        "n|rel|public.louver_members",
+        "n|type|public.louver_members",
+        "n|rel|public.louver_members_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_projects"],
+      "writes": [
+        "s|tbl|public.louver_projects",
+        "n|tbl|public.louver_projects",
+        "e|tbl|public.louver_projects",
+        "n|rel|public.louver_projects",
+        "n|type|public.louver_projects",
+        "n|rel|public.louver_projects_pkey",
+        "n|rel|public.louver_projects_key_key"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_sdk_keys"],
+      "writes": [
+        "s|tbl|public.louver_sdk_keys",
+        "n|tbl|public.louver_sdk_keys",
+        "e|tbl|public.louver_sdk_keys",
+        "n|rel|public.louver_sdk_keys",
+        "n|type|public.louver_sdk_keys",
+        "n|rel|public.louver_sdk_keys_pkey",
+        "n|rel|public.louver_sdk_keys_secret_hash_key"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_segment_configs"],
+      "writes": [
+        "s|tbl|public.louver_segment_configs",
+        "n|tbl|public.louver_segment_configs",
+        "e|tbl|public.louver_segment_configs",
+        "n|rel|public.louver_segment_configs",
+        "n|type|public.louver_segment_configs",
+        "n|rel|public.louver_segment_configs_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_segment_revisions"],
+      "writes": [
+        "s|tbl|public.louver_segment_revisions",
+        "n|tbl|public.louver_segment_revisions",
+        "e|tbl|public.louver_segment_revisions",
+        "n|rel|public.louver_segment_revisions",
+        "n|type|public.louver_segment_revisions",
+        "n|rel|public.louver_segment_revisions_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_segments"],
+      "writes": [
+        "s|tbl|public.louver_segments",
+        "n|tbl|public.louver_segments",
+        "e|tbl|public.louver_segments",
+        "n|rel|public.louver_segments",
+        "n|type|public.louver_segments",
+        "n|rel|public.louver_segments_pkey",
+        "n|rel|public.louver_segments_project_id_key_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_audit_events",
+        "louver_audit_events_project_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_audit_events_project_idx",
+        "n|idx|public.louver_audit_events_project_idx",
+        "e|idx|public.louver_audit_events_project_idx",
+        "n|rel|public.louver_audit_events_project_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_audit_events",
+        "n|sch|public",
+        "n|col|public.louver_audit_events.project_id",
+        "n|col|public.louver_audit_events.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_flag_configs",
+        "louver_flag_configs_environment_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_flag_configs_environment_idx",
+        "n|idx|public.louver_flag_configs_environment_idx",
+        "e|idx|public.louver_flag_configs_environment_idx",
+        "n|rel|public.louver_flag_configs_environment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_flag_configs",
+        "n|sch|public",
+        "n|col|public.louver_flag_configs.environment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_flag_revisions",
+        "louver_flag_revisions_environment_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_flag_revisions_environment_idx",
+        "n|idx|public.louver_flag_revisions_environment_idx",
+        "e|idx|public.louver_flag_revisions_environment_idx",
+        "n|rel|public.louver_flag_revisions_environment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_flag_revisions",
+        "n|sch|public",
+        "n|col|public.louver_flag_revisions.environment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_members",
+        "louver_members_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_members_user_idx",
+        "n|idx|public.louver_members_user_idx",
+        "e|idx|public.louver_members_user_idx",
+        "n|rel|public.louver_members_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_members",
+        "n|sch|public",
+        "n|col|public.louver_members.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_sdk_keys",
+        "louver_sdk_keys_environment_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_sdk_keys_environment_idx",
+        "n|idx|public.louver_sdk_keys_environment_idx",
+        "e|idx|public.louver_sdk_keys_environment_idx",
+        "n|rel|public.louver_sdk_keys_environment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_sdk_keys",
+        "n|sch|public",
+        "n|col|public.louver_sdk_keys.environment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_segment_configs",
+        "louver_segment_configs_environment_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_segment_configs_environment_idx",
+        "n|idx|public.louver_segment_configs_environment_idx",
+        "e|idx|public.louver_segment_configs_environment_idx",
+        "n|rel|public.louver_segment_configs_environment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_segment_configs",
+        "n|sch|public",
+        "n|col|public.louver_segment_configs.environment_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_segment_revisions",
+        "louver_segment_revisions_environment_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_segment_revisions_environment_idx",
+        "n|idx|public.louver_segment_revisions_environment_idx",
+        "e|idx|public.louver_segment_revisions_environment_idx",
+        "n|rel|public.louver_segment_revisions_environment_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_segment_revisions",
+        "n|sch|public",
+        "n|col|public.louver_segment_revisions.environment_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_flag_configs"],
+      "writes": [
+        "s|fk|public.louver_flag_configs.louver_flag_configs_revision_fk",
+        "n|fk|public.louver_flag_configs.louver_flag_configs_revision_fk",
+        "e|fk|public.louver_flag_configs.louver_flag_configs_revision_fk",
+        "n|con|public.louver_flag_configs.louver_flag_configs_revision_fk"
+      ],
+      "reads": [
+        "n|tbl|public.louver_flag_configs",
+        "n|sch|public",
+        "n|tbl|public.louver_flag_revisions",
+        "n|sch|public",
+        "n|col|public.louver_flag_configs.flag_id",
+        "n|col|public.louver_flag_configs.environment_id",
+        "n|col|public.louver_flag_configs.revision",
+        "n|col|public.louver_flag_revisions.flag_id",
+        "n|col|public.louver_flag_revisions.environment_id",
+        "n|col|public.louver_flag_revisions.revision",
+        "e|uniqueness|public.louver_flag_revisions.environment_id.flag_id.revision"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_flag_revisions"],
+      "writes": [
+        "s|fk|public.louver_flag_revisions.louver_flag_revisions_flag_id_louver_flags_id_fkey",
+        "n|fk|public.louver_flag_revisions.louver_flag_revisions_flag_id_louver_flags_id_fkey",
+        "e|fk|public.louver_flag_revisions.louver_flag_revisions_flag_id_louver_flags_id_fkey",
+        "n|con|public.louver_flag_revisions.louver_flag_revisions_flag_id_louver_flags_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_flag_revisions",
+        "n|sch|public",
+        "n|tbl|public.louver_flags",
+        "n|sch|public",
+        "n|col|public.louver_flag_revisions.flag_id",
+        "n|col|public.louver_flags.id",
+        "e|uniqueness|public.louver_flags.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_flag_revisions"],
+      "writes": [
+        "s|fk|public.louver_flag_revisions.louver_flag_revisions_PyEaMcztpPc8_fkey",
+        "n|fk|public.louver_flag_revisions.louver_flag_revisions_PyEaMcztpPc8_fkey",
+        "e|fk|public.louver_flag_revisions.louver_flag_revisions_PyEaMcztpPc8_fkey",
+        "n|con|public.louver_flag_revisions.louver_flag_revisions_PyEaMcztpPc8_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_flag_revisions",
+        "n|sch|public",
+        "n|tbl|public.louver_environments",
+        "n|sch|public",
+        "n|col|public.louver_flag_revisions.environment_id",
+        "n|col|public.louver_environments.id",
+        "e|uniqueness|public.louver_environments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_flags"],
+      "writes": [
+        "s|fk|public.louver_flags.louver_flags_project_id_louver_projects_id_fkey",
+        "n|fk|public.louver_flags.louver_flags_project_id_louver_projects_id_fkey",
+        "e|fk|public.louver_flags.louver_flags_project_id_louver_projects_id_fkey",
+        "n|con|public.louver_flags.louver_flags_project_id_louver_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_flags",
+        "n|sch|public",
+        "n|tbl|public.louver_projects",
+        "n|sch|public",
+        "n|col|public.louver_flags.project_id",
+        "n|col|public.louver_projects.id",
+        "e|uniqueness|public.louver_projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_environments"],
+      "writes": [
+        "s|fk|public.louver_environments.louver_environments_project_id_louver_projects_id_fkey",
+        "n|fk|public.louver_environments.louver_environments_project_id_louver_projects_id_fkey",
+        "e|fk|public.louver_environments.louver_environments_project_id_louver_projects_id_fkey",
+        "n|con|public.louver_environments.louver_environments_project_id_louver_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_environments",
+        "n|sch|public",
+        "n|tbl|public.louver_projects",
+        "n|sch|public",
+        "n|col|public.louver_environments.project_id",
+        "n|col|public.louver_projects.id",
+        "e|uniqueness|public.louver_projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_members"],
+      "writes": [
+        "s|fk|public.louver_members.louver_members_project_id_louver_projects_id_fkey",
+        "n|fk|public.louver_members.louver_members_project_id_louver_projects_id_fkey",
+        "e|fk|public.louver_members.louver_members_project_id_louver_projects_id_fkey",
+        "n|con|public.louver_members.louver_members_project_id_louver_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_members",
+        "n|sch|public",
+        "n|tbl|public.louver_projects",
+        "n|sch|public",
+        "n|col|public.louver_members.project_id",
+        "n|col|public.louver_projects.id",
+        "e|uniqueness|public.louver_projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_sdk_keys"],
+      "writes": [
+        "s|fk|public.louver_sdk_keys.louver_sdk_keys_environment_id_louver_environments_id_fkey",
+        "n|fk|public.louver_sdk_keys.louver_sdk_keys_environment_id_louver_environments_id_fkey",
+        "e|fk|public.louver_sdk_keys.louver_sdk_keys_environment_id_louver_environments_id_fkey",
+        "n|con|public.louver_sdk_keys.louver_sdk_keys_environment_id_louver_environments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_sdk_keys",
+        "n|sch|public",
+        "n|tbl|public.louver_environments",
+        "n|sch|public",
+        "n|col|public.louver_sdk_keys.environment_id",
+        "n|col|public.louver_environments.id",
+        "e|uniqueness|public.louver_environments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_segment_configs"],
+      "writes": [
+        "s|fk|public.louver_segment_configs.louver_segment_configs_revision_fk",
+        "n|fk|public.louver_segment_configs.louver_segment_configs_revision_fk",
+        "e|fk|public.louver_segment_configs.louver_segment_configs_revision_fk",
+        "n|con|public.louver_segment_configs.louver_segment_configs_revision_fk"
+      ],
+      "reads": [
+        "n|tbl|public.louver_segment_configs",
+        "n|sch|public",
+        "n|tbl|public.louver_segment_revisions",
+        "n|sch|public",
+        "n|col|public.louver_segment_configs.segment_id",
+        "n|col|public.louver_segment_configs.environment_id",
+        "n|col|public.louver_segment_configs.revision",
+        "n|col|public.louver_segment_revisions.segment_id",
+        "n|col|public.louver_segment_revisions.environment_id",
+        "n|col|public.louver_segment_revisions.revision",
+        "e|uniqueness|public.louver_segment_revisions.environment_id.revision.segment_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_segment_revisions"],
+      "writes": [
+        "s|fk|public.louver_segment_revisions.louver_segment_revisions_segment_id_louver_segments_id_fkey",
+        "n|fk|public.louver_segment_revisions.louver_segment_revisions_segment_id_louver_segments_id_fkey",
+        "e|fk|public.louver_segment_revisions.louver_segment_revisions_segment_id_louver_segments_id_fkey",
+        "n|con|public.louver_segment_revisions.louver_segment_revisions_segment_id_louver_segments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_segment_revisions",
+        "n|sch|public",
+        "n|tbl|public.louver_segments",
+        "n|sch|public",
+        "n|col|public.louver_segment_revisions.segment_id",
+        "n|col|public.louver_segments.id",
+        "e|uniqueness|public.louver_segments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_segment_revisions"],
+      "writes": [
+        "s|fk|public.louver_segment_revisions.louver_segment_revisions_7g4E4B1VBz7v_fkey",
+        "n|fk|public.louver_segment_revisions.louver_segment_revisions_7g4E4B1VBz7v_fkey",
+        "e|fk|public.louver_segment_revisions.louver_segment_revisions_7g4E4B1VBz7v_fkey",
+        "n|con|public.louver_segment_revisions.louver_segment_revisions_7g4E4B1VBz7v_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_segment_revisions",
+        "n|sch|public",
+        "n|tbl|public.louver_environments",
+        "n|sch|public",
+        "n|col|public.louver_segment_revisions.environment_id",
+        "n|col|public.louver_environments.id",
+        "e|uniqueness|public.louver_environments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_segments"],
+      "writes": [
+        "s|fk|public.louver_segments.louver_segments_project_id_louver_projects_id_fkey",
+        "n|fk|public.louver_segments.louver_segments_project_id_louver_projects_id_fkey",
+        "e|fk|public.louver_segments.louver_segments_project_id_louver_projects_id_fkey",
+        "n|con|public.louver_segments.louver_segments_project_id_louver_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_segments",
+        "n|sch|public",
+        "n|tbl|public.louver_projects",
+        "n|sch|public",
+        "n|col|public.louver_segments.project_id",
+        "n|col|public.louver_projects.id",
+        "e|uniqueness|public.louver_projects.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "louver_audit_events",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_flag_configs",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_flag_revisions",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_flags",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_environments",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_members",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_projects",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_sdk_keys",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_segment_configs",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_segment_revisions",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "louver_segments",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "actor_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "project_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "environment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "event",
+      "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_configs",
+      "name": "flag_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_configs",
+      "name": "environment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_configs",
+      "name": "revision",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "flag_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "environment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "revision",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "config",
+      "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "actor_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "project_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "description",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "client_side",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "salt",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "variants",
+      "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "default_variants",
+      "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "revision",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "project_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "admins_only",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "version",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_members",
+      "name": "project_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_members",
+      "name": "user_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_members",
+      "name": "role",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_projects",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_projects",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_projects",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_projects",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "environment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "kind",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "secret_hash",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "last_characters",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_configs",
+      "name": "segment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_configs",
+      "name": "environment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_configs",
+      "name": "revision",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "segment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "environment_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "revision",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "config",
+      "type": "json",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "actor_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "project_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "description",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "louver_audit_events_project_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "project_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_configs",
+      "name": "louver_flag_configs_environment_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "louver_flag_revisions_environment_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_members",
+      "name": "louver_members_user_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "louver_sdk_keys_environment_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_configs",
+      "name": "louver_segment_configs_environment_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "louver_segment_revisions_environment_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "environment_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_configs",
+      "name": "louver_flag_configs_revision_fk",
+      "nameExplicit": true,
+      "columns": ["flag_id", "environment_id", "revision"],
+      "schemaTo": "public",
+      "tableTo": "louver_flag_revisions",
+      "columnsTo": ["flag_id", "environment_id", "revision"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "louver_flag_revisions_flag_id_louver_flags_id_fkey",
+      "nameExplicit": false,
+      "columns": ["flag_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_flags",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "louver_flag_revisions_PyEaMcztpPc8_fkey",
+      "nameExplicit": false,
+      "columns": ["environment_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_environments",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "louver_flags_project_id_louver_projects_id_fkey",
+      "nameExplicit": false,
+      "columns": ["project_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_projects",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "louver_environments_project_id_louver_projects_id_fkey",
+      "nameExplicit": false,
+      "columns": ["project_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_projects",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_members",
+      "name": "louver_members_project_id_louver_projects_id_fkey",
+      "nameExplicit": false,
+      "columns": ["project_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_projects",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "louver_sdk_keys_environment_id_louver_environments_id_fkey",
+      "nameExplicit": false,
+      "columns": ["environment_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_environments",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_configs",
+      "name": "louver_segment_configs_revision_fk",
+      "nameExplicit": true,
+      "columns": ["segment_id", "environment_id", "revision"],
+      "schemaTo": "public",
+      "tableTo": "louver_segment_revisions",
+      "columnsTo": ["segment_id", "environment_id", "revision"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "louver_segment_revisions_segment_id_louver_segments_id_fkey",
+      "nameExplicit": false,
+      "columns": ["segment_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_segments",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "louver_segment_revisions_7g4E4B1VBz7v_fkey",
+      "nameExplicit": false,
+      "columns": ["environment_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_environments",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "louver_segments_project_id_louver_projects_id_fkey",
+      "nameExplicit": false,
+      "columns": ["project_id"],
+      "schemaTo": "public",
+      "tableTo": "louver_projects",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_configs",
+      "name": "louver_flag_configs_pkey",
+      "columns": ["flag_id", "environment_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flag_revisions",
+      "name": "louver_flag_revisions_pkey",
+      "columns": ["flag_id", "environment_id", "revision"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_members",
+      "name": "louver_members_pkey",
+      "columns": ["project_id", "user_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_configs",
+      "name": "louver_segment_configs_pkey",
+      "columns": ["segment_id", "environment_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segment_revisions",
+      "name": "louver_segment_revisions_pkey",
+      "columns": ["segment_id", "environment_id", "revision"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_audit_events",
+      "name": "louver_audit_events_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "louver_flags_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "louver_environments_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_projects",
+      "name": "louver_projects_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "louver_sdk_keys_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "louver_segments_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "louver_flags",
+      "name": "louver_flags_project_id_key_unique",
+      "nameExplicit": false,
+      "columns": ["project_id", "key"],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "louver_environments",
+      "name": "louver_environments_project_id_key_unique",
+      "nameExplicit": false,
+      "columns": ["project_id", "key"],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "louver_segments",
+      "name": "louver_segments_project_id_key_unique",
+      "nameExplicit": false,
+      "columns": ["project_id", "key"],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "louver_projects",
+      "name": "louver_projects_key_key",
+      "nameExplicit": false,
+      "columns": ["key"],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "louver_sdk_keys",
+      "name": "louver_sdk_keys_secret_hash_key",
+      "nameExplicit": false,
+      "columns": ["secret_hash"],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    }
+  ]
+}

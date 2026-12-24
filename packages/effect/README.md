@@ -292,6 +292,87 @@ If someone saved another configuration after `getConfig`, `saveConfig` fails wit
 
 An AI assistant can also do this for you. See [`@louver/mcp`](../mcp/README.md).
 
+## Use one group of users in many flags
+
+A segment is a group of users, such as beta testers. You define it once, and the rules of many flags can use it.
+
+```ts
+// beta-testers.ts
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Management } from "@louver/effect/management";
+import * as Louver from "@louver/effect/sqlite/node";
+import { Description, Key, Name } from "@louver/effect/text";
+import * as Effect from "effect/Effect";
+
+const program = Effect.gen(function* () {
+  const { environmentByKey, segments } = yield* Management;
+
+  const environment = yield* environmentByKey({
+    environment: "production",
+    project: "default",
+  });
+
+  const { id: segmentId } = yield* segments.create({
+    description: Description.make("They try new features first"),
+    key: Key.make("beta-testers"),
+    name: Name.make("Beta testers"),
+    projectId: environment.projectId,
+  });
+
+  yield* segments.saveConfig({
+    ...environment,
+    config: {
+      excluded: [],
+      included: [{ keys: ["ada", "bob"], kind: "user" }],
+      rules: [],
+    },
+    expectedRevision: 0,
+    segmentId,
+  });
+});
+
+NodeRuntime.runMain(
+  program.pipe(Effect.provide(Louver.layer({ file: "louver.db" })))
+);
+```
+
+To use it, add a rule to the `config` of a flag:
+
+```ts
+const betaRule = {
+  conditions: [{ negate: false, segment: "beta-testers", type: "segment" }],
+  id: "beta",
+  serve: { type: "variant", variant: "dark" },
+} as const;
+```
+
+If you change the segment, all flags that use it change too. Each environment has its own members. If a flag still uses a segment, `segments.delete` fails with `SegmentInUse`.
+
+## Find out why a user gets a value
+
+```ts
+const explain = Effect.gen(function* () {
+  const { flags } = yield* Management;
+
+  const { reason, value } = yield* flags.evaluate({
+    ...ref,
+    context: { user: { key: "ada" } },
+  });
+
+  yield* Effect.log(value, reason);
+});
+```
+
+`ref` has the ids `projectId`, `environmentId`, and `flagId`, as in `dark-theme.ts`. `reason.type` is one of these:
+
+| Reason           | Meaning                                                 |
+| ---------------- | ------------------------------------------------------- |
+| `off`            | The flag is off                                         |
+| `target`         | The flag names this user                                |
+| `rule`           | A rule matches. `reason.rule` is its id                 |
+| `fallthrough`    | No target and no rule matches                           |
+| `missingContext` | A percentage needs a key that the context does not have |
+
 ## Limit who can change flags
 
 `Management` allows every call by default. If users of your app can change flags, add `actAs` with the id of the user and their role in each project:
@@ -319,6 +400,24 @@ export const turnOnAs = (
 If the role is too low, the call fails with `Forbidden`. If the user has no role in the project, it fails with `ProjectNotFound`. The history of a flag shows the id of the user.
 
 To decode ids, keys, and names from a request, use the schemas from `@louver/effect/id` and `@louver/effect/text`.
+
+## Find out who changed what
+
+Set `audit: true` in `Louver.layer`. Louver then records each change, and you can read the changes of a project:
+
+```ts
+const lastChanges = Effect.gen(function* () {
+  const { auditLog } = yield* Management;
+
+  return yield* auditLog.ofProject({ projectId });
+});
+```
+
+You get the last 50 changes, the newest first. To get older changes, pass the `id` of the last one as `before`.
+
+Each change has a time, the `actorId` from `actAs`, and an `event`. For example, the event `flagConfig.saved` has the id of the flag and the environment.
+
+`auditLog.ofInstallation({})` returns the changes of all projects. If the user does not have the role `"everything"`, it fails with `Forbidden`.
 
 ## Run it in production
 

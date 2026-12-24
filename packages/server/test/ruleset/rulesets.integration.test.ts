@@ -5,6 +5,7 @@ import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -21,6 +22,8 @@ import {
   newId,
   outcomeOf,
   serving,
+  testers,
+  withMembers,
 } from "../setup/shop.ts";
 
 const { clientSide, variants } = checkout;
@@ -143,6 +146,36 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("holds the segments with their members in the environment", () =>
+    Effect.gen(function* () {
+      const segments = yield* Segments;
+      const { inProduction, inStaging, projectId } = yield* createShop;
+      const { environmentId } = inProduction;
+
+      const { id: segmentId } = yield* segments.create({
+        ...testers,
+        projectId,
+      });
+
+      yield* segments.saveConfig({
+        config: withMembers("ada"),
+        expectedRevision: 0,
+        environmentId,
+        projectId,
+        segmentId,
+      });
+
+      const { segments: inUse } = yield* currentRules(environmentId);
+      const { segments: empty } = yield* currentRules(inStaging.environmentId);
+
+      assert.deepStrictEqual(inUse, { testers: withMembers("ada") });
+
+      assert.deepStrictEqual(empty, {
+        testers: { excluded: [], included: [], rules: [] },
+      });
+    })
+  );
+
   it.effect("the version always belongs to the configs next to it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -185,6 +218,46 @@ onEachDatabase(Services, (it) => {
       yield* Effect.raceFirst(
         Effect.forever(saveAgain),
         Effect.repeat(read, { until: ({ size }) => size === 20 })
+      );
+    })
+  );
+
+  it.effect("the version always belongs to the segments next to it", () =>
+    Effect.gen(function* () {
+      const segments = yield* Segments;
+      const { inProduction, projectId } = yield* createShop;
+      const { environmentId } = inProduction;
+
+      const { id: segmentId } = yield* segments.create({
+        ...testers,
+        projectId,
+      });
+
+      const { version: before } = yield* currentRules(environmentId);
+      const ref = { environmentId, projectId, segmentId };
+
+      const saveAgain = Effect.gen(function* () {
+        const { revision } = yield* segments.getConfig(ref);
+
+        yield* segments.saveConfig({
+          ...ref,
+          config: withMembers(...Arr.makeBy(revision + 1, String)),
+          expectedRevision: revision,
+        });
+      });
+
+      const read = Effect.gen(function* () {
+        const { segments: known, version } = yield* currentRules(environmentId);
+        const saves = known["testers"]?.included[0]?.keys.length ?? 0;
+
+        assert.strictEqual(version, before + saves);
+
+        return saves;
+      });
+
+      yield* Effect.raceFirst(
+        Effect.forever(saveAgain),
+        Effect.repeat(read, { until: (saves) => saves >= 20 })
       );
     })
   );

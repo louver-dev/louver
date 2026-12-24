@@ -21,12 +21,17 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { Actor } from "../audit/actor.ts";
 import { Audit, events } from "../audit/audit.ts";
 import { ProjectRows } from "../project/rows.ts";
-import { isCurrentRevision, unconfigured } from "../ruleset/current-config.ts";
+import {
+  emptySegment,
+  isCurrentRevision,
+  unconfigured,
+} from "../ruleset/current-config.ts";
 import { issuesOf } from "./issues.ts";
 
 const historyPageSize = 20;
@@ -34,8 +39,15 @@ const historyPageSize = 20;
 const decodeRuleset = Schema.decodeEffect(RulesetSchema, { errors: "all" });
 const placeOfFlag = ["flags", "flag"];
 
-const requireValid = (flag: Flag) =>
-  decodeRuleset({ version: 0, flags: { flag }, segments: {} }).pipe(
+const requireValid = (flag: Flag, segmentKeys: readonly string[]) =>
+  decodeRuleset({
+    version: 0,
+    flags: { flag },
+    segments: Record.fromIterableWith(segmentKeys, (key) => [
+      key,
+      emptySegment,
+    ]),
+  }).pipe(
     Effect.mapError(
       (invalid) => new InvalidConfig({ issues: issuesOf(invalid, placeOfFlag) })
     )
@@ -56,7 +68,9 @@ export class FlagConfigs extends Context.Service<
     /** Returns the current configuration. A flag that nobody has configured is off and has revision 0. */
     readonly read: (ref: ConfigRef) => Effect.Effect<
       CurrentConfig & {
-        readonly flag: Pick<Flag, "clientSide" | "salt" | "variants">;
+        readonly flag: Pick<Flag, "clientSide" | "salt" | "variants"> & {
+          readonly key: string;
+        };
       },
       NotFound | QueryFailed
     >;
@@ -85,8 +99,14 @@ export class FlagConfigs extends Context.Service<
       const audit = yield* Audit;
       const { changeServed, writeProject } = yield* ProjectRows;
 
-      const { environments, flagConfigs, flagRevisions, flags, projects } =
-        tables;
+      const {
+        environments,
+        flagConfigs,
+        flagRevisions,
+        flags,
+        projects,
+        segments,
+      } = tables;
 
       const read = Effect.fnUntraced(function* ({
         environmentId,
@@ -181,9 +201,17 @@ export class FlagConfigs extends Context.Service<
 
         const { clientSide, salt, variants } = flag;
 
-        yield* requireValid({ ...config, clientSide, salt, variants });
-
         const { environmentId, flagId, projectId } = ref;
+
+        const known = yield* select({ key: segments.key })
+          .from(segments)
+          .where(eq(segments.projectId, projectId));
+
+        yield* requireValid(
+          { ...config, clientSide, salt, variants },
+          Arr.map(known, ({ key }) => key)
+        );
+
         const revision = currentRevision + 1;
 
         yield* insert(flagRevisions).values({

@@ -1,17 +1,13 @@
 import type { EnvironmentId } from "@louver/contracts/id";
-import { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
-import { Database } from "@louver/db/database";
-import { and, eq } from "drizzle-orm";
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
-import * as Record from "effect/Record";
 import type * as Stream from "effect/Stream";
 
-import { isCurrentRevision, unconfigured } from "./current-config.ts";
+import { rulesetReader } from "./read-ruleset.ts";
 import { watchEnvironments } from "./watch-environments.ts";
 
 export class Rulesets extends Context.Service<
@@ -26,58 +22,7 @@ export class Rulesets extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
-      const { environments, flagConfigs, flagRevisions, flags } = tables;
-
-      const read = Effect.fnUntraced(function* (environmentId: EnvironmentId) {
-        const rows = yield* select({
-          version: environments.version,
-          key: flags.key,
-          defaultVariants: flags.defaultVariants,
-          flag: {
-            clientSide: flags.clientSide,
-            salt: flags.salt,
-            variants: flags.variants,
-          },
-          config: flagRevisions.config,
-        })
-          .from(environments)
-          .leftJoin(flags, eq(flags.projectId, environments.projectId))
-          .leftJoin(
-            flagConfigs,
-            and(
-              eq(flagConfigs.flagId, flags.id),
-              eq(flagConfigs.environmentId, environments.id)
-            )
-          )
-          .leftJoin(flagRevisions, isCurrentRevision(tables))
-          .where(eq(environments.id, environmentId));
-
-        const [first] = rows;
-
-        if (first === undefined) {
-          return yield* new EnvironmentNotFound({ environmentId });
-        }
-
-        const served = Arr.flatMap(
-          rows,
-          ({ config, defaultVariants, flag, key }) =>
-            flag === null || key === null || defaultVariants === null
-              ? []
-              : [
-                  [
-                    key,
-                    { ...flag, ...(config ?? unconfigured(defaultVariants)) },
-                  ] as const,
-                ]
-        );
-
-        return {
-          version: first.version,
-          flags: Record.fromEntries(served),
-          segments: {},
-        };
-      });
+      const read = yield* rulesetReader;
 
       const changes = yield* watchEnvironments({
         isSame: (left: Ruleset, right) => Equal.equals(left, right),

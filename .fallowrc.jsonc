@@ -146,6 +146,9 @@
         "projectId",
         "projects",
         "sdkKeys",
+        "segmentConfigs",
+        "segmentRevisions",
+        "segments",
       ],
     },
     {

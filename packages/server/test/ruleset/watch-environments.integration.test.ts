@@ -25,7 +25,7 @@ onSqlite(Services, (it) => {
       const { inProduction } = yield* createShop;
       const { environmentId } = inProduction;
       const database = { ...(yield* Database) };
-      const reads = vi.spyOn(database, "select");
+      const reads = vi.spyOn(database, "snapshot");
 
       yield* Effect.gen(function* () {
         const { changes } = yield* Rulesets;
@@ -78,7 +78,7 @@ onSqlite(Services, (it) => {
       const flags = yield* Flags;
       const { inProduction, inStaging } = yield* createShop;
       const database = { ...(yield* Database) };
-      const reads = vi.spyOn(database, "select");
+      const reads = vi.spyOn(database, "snapshot");
 
       yield* Effect.gen(function* () {
         const production = yield* versionsOf(inProduction.environmentId);
@@ -110,7 +110,7 @@ onSqlite(Services, (it) => {
     Effect.gen(function* () {
       const { inProduction } = yield* createShop;
       const database = { ...(yield* Database) };
-      const reads = vi.spyOn(database, "select");
+      const reads = vi.spyOn(database, "snapshot");
 
       yield* Effect.gen(function* () {
         const { changes } = yield* Rulesets;

@@ -22,6 +22,11 @@ import type {
   projects,
   sdkKeys,
 } from "./schema/sqlite/projects.ts";
+import type {
+  segmentConfigs,
+  segmentRevisions,
+  segments,
+} from "./schema/sqlite/segments.ts";
 import type { UniqueViolation } from "./unique-violation.ts";
 
 export interface QueryResult extends QueryEffectHKTBase {
@@ -38,6 +43,9 @@ export interface Tables {
   readonly members: typeof members;
   readonly projects: typeof projects;
   readonly sdkKeys: typeof sdkKeys;
+  readonly segmentConfigs: typeof segmentConfigs;
+  readonly segmentRevisions: typeof segmentRevisions;
+  readonly segments: typeof segments;
 }
 
 export type Queries = Pick<

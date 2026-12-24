@@ -16,6 +16,11 @@ import {
   projects,
   sdkKeys,
 } from "./schema/sqlite/projects.ts";
+import {
+  segmentConfigs,
+  segmentRevisions,
+  segments,
+} from "./schema/sqlite/segments.ts";
 import { databaseOf } from "./service.ts";
 
 const tables = {
@@ -27,6 +32,9 @@ const tables = {
   members,
   projects,
   sdkKeys,
+  segmentConfigs,
+  segmentRevisions,
+  segments,
 };
 
 export const sqliteLayer = <R>(

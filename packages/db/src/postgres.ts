@@ -23,6 +23,11 @@ import {
   projects,
   sdkKeys,
 } from "./schema/postgres/projects.ts";
+import {
+  segmentConfigs,
+  segmentRevisions,
+  segments,
+} from "./schema/postgres/segments.ts";
 import { databaseOf } from "./service.ts";
 
 const postgresTables = {
@@ -34,6 +39,9 @@ const postgresTables = {
   members,
   projects,
   sdkKeys,
+  segmentConfigs,
+  segmentRevisions,
+  segments,
 };
 
 const databaseLayer = Layer.effect(

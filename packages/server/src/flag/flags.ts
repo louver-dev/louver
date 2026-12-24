@@ -34,6 +34,8 @@ import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
 import { FlagConfigs } from "./configs.ts";
+import type { EvaluateFlag } from "./evaluator.ts";
+import { flagEvaluator } from "./evaluator.ts";
 import { issuesOf } from "./issues.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
@@ -112,6 +114,8 @@ export class Flags extends Context.Service<
       readonly (typeof FlagRevisionSchema.Type)[],
       ConfigNotFound
     >;
+    /** Returns the variant that an environment serves to a context, and why. */
+    readonly evaluate: EvaluateFlag;
   }
 >()("@louver/server/flag/flags") {
   static readonly layer = Layer.effect(
@@ -125,6 +129,7 @@ export class Flags extends Context.Service<
         yield* ProjectRows;
 
       const configs = yield* FlagConfigs;
+      const evaluate = yield* flagEvaluator;
       const { flags } = db.tables;
 
       const columns = Struct.omit(getColumns(flags), ["salt"]);
@@ -274,6 +279,10 @@ export class Flags extends Context.Service<
               configs.history(input)
             ),
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+
+        evaluate: Effect.fn("Flags.evaluate")((input) =>
+          Effect.andThen(requireVisible(input.projectId), evaluate(input))
         ),
       });
     })

@@ -1,0 +1,225 @@
+import type { RevisionConflict } from "@louver/contracts/flag/config";
+import type { ProjectId } from "@louver/contracts/id";
+import type { InvalidConfig } from "@louver/contracts/invalid-input";
+import { KeyTaken } from "@louver/contracts/key";
+import type { Forbidden } from "@louver/contracts/project/access";
+import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
+import type {
+  CurrentSegmentConfigSchema,
+  SegmentConfigRefSchema,
+  SegmentRevisionSchema,
+} from "@louver/contracts/segment/config";
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import type {
+  ProjectSegmentSchema,
+  SegmentDetailsSchema,
+  SegmentInUse,
+  SegmentRefSchema,
+} from "@louver/contracts/segment/segment";
+import { SegmentNotFound } from "@louver/contracts/segment/segment";
+import { Database } from "@louver/db/database";
+import { and, eq } from "drizzle-orm";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+
+import { Audit, events } from "../audit/audit.ts";
+import { requireVisible } from "../project/access.ts";
+import { ProjectRows } from "../project/rows.ts";
+import { SegmentConfigs } from "./configs.ts";
+import { segmentUseCheck } from "./uses.ts";
+
+type ProjectSegment = typeof ProjectSegmentSchema.Type;
+
+type SegmentRef = typeof SegmentRefSchema.Type;
+
+type SegmentMissing = ProjectNotFound | SegmentNotFound;
+
+type ConfigMissing = EnvironmentNotFound | SegmentMissing;
+
+type SaveRefused = Forbidden | InvalidConfig | RevisionConflict;
+
+/** Manages the segments of a project. A segment is a group of users that the rules of many flags can use. */
+export class Segments extends Context.Service<
+  Segments,
+  {
+    readonly list: (
+      projectId: ProjectId
+    ) => Effect.Effect<readonly ProjectSegment[], ProjectNotFound>;
+    readonly get: (
+      segment: SegmentRef
+    ) => Effect.Effect<ProjectSegment, SegmentMissing>;
+    /** Creates a segment. It is empty in each environment until you call `saveConfig`. */
+    readonly create: (
+      input: typeof SegmentDetailsSchema.Type &
+        Pick<ProjectSegment, "key" | "projectId">
+    ) => Effect.Effect<ProjectSegment, Forbidden | KeyTaken | ProjectNotFound>;
+    readonly update: (
+      input: SegmentRef & typeof SegmentDetailsSchema.Type
+    ) => Effect.Effect<ProjectSegment, Forbidden | SegmentMissing>;
+    /** Deletes a segment. Fails with `SegmentInUse` if a flag still uses it. */
+    readonly delete: (
+      segment: SegmentRef
+    ) => Effect.Effect<void, Forbidden | SegmentInUse | SegmentMissing>;
+    /** Returns who is in the segment in one environment. */
+    readonly getConfig: (
+      ref: typeof SegmentConfigRefSchema.Type
+    ) => Effect.Effect<typeof CurrentSegmentConfigSchema.Type, ConfigMissing>;
+    readonly saveConfig: (
+      input: typeof SegmentConfigRefSchema.Type &
+        Pick<typeof CurrentSegmentConfigSchema.Type, "config"> & {
+          readonly expectedRevision: number;
+        }
+    ) => Effect.Effect<
+      typeof CurrentSegmentConfigSchema.Type,
+      ConfigMissing | SaveRefused
+    >;
+    readonly history: (
+      input: typeof SegmentConfigRefSchema.Type & { readonly before?: number }
+    ) => Effect.Effect<
+      readonly (typeof SegmentRevisionSchema.Type)[],
+      ConfigMissing
+    >;
+  }
+>()("@louver/server/segment/segments") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const audit = yield* Audit;
+      const { uuidV7 } = yield* SecureRandom.SecureRandom;
+
+      const { changeServed, listOfProject, raiseVersions, writeProject } =
+        yield* ProjectRows;
+
+      const configs = yield* SegmentConfigs;
+      const requireUnused = yield* segmentUseCheck;
+      const { segments } = db.tables;
+
+      const isSegment = ({ projectId, segmentId }: SegmentRef) =>
+        and(eq(segments.id, segmentId), eq(segments.projectId, projectId));
+
+      const find = Effect.fnUntraced(function* (ref: SegmentRef) {
+        const [segment] = yield* db
+          .select()
+          .from(segments)
+          .where(isSegment(ref));
+
+        return (
+          segment ?? (yield* new SegmentNotFound({ segmentId: ref.segmentId }))
+        );
+      });
+
+      return Segments.of({
+        list: Effect.fn("Segments.list")((projectId) =>
+          listOfProject(
+            projectId,
+            db
+              .select()
+              .from(segments)
+              .where(eq(segments.projectId, projectId))
+              .orderBy(segments.id)
+          )
+        ),
+
+        get: Effect.fn("Segments.get")(
+          (ref) => Effect.andThen(requireVisible(ref.projectId), find(ref)),
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+
+        create: Effect.fn("Segments.create")(({ projectId, ...input }) =>
+          writeProject(
+            projectId,
+            "editor",
+            Effect.gen(function* () {
+              const uuid = yield* uuidV7();
+
+              const segment = {
+                ...input,
+                createdAt: yield* DateTime.nowAsDate,
+                id: SegmentIdSchema.make(uuid),
+                projectId,
+              };
+
+              yield* db.expectUnique(db.insert(segments).values(segment));
+
+              yield* raiseVersions(projectId);
+
+              yield* audit.record(
+                events["segment.created"].make({
+                  projectId,
+                  segmentId: segment.id,
+                })
+              );
+
+              return segment;
+            })
+          ).pipe(Effect.catchTag("UniqueViolation", () => new KeyTaken()))
+        ),
+
+        update: Effect.fn("Segments.update")(({ description, name, ...ref }) =>
+          writeProject(
+            ref.projectId,
+            "editor",
+            Effect.gen(function* () {
+              const segment = yield* find(ref);
+
+              yield* db
+                .update(segments)
+                .set({ description, name })
+                .where(isSegment(ref));
+
+              yield* audit.record(events["segment.updated"].make(ref));
+
+              return { ...segment, description, name };
+            })
+          )
+        ),
+
+        delete: Effect.fn("Segments.delete")((ref) =>
+          writeProject(
+            ref.projectId,
+            "editor",
+            Effect.gen(function* () {
+              const segment = yield* find(ref);
+
+              yield* requireUnused(segment);
+
+              yield* db.delete(segments).where(isSegment(ref));
+
+              yield* changeServed(ref.projectId);
+
+              yield* audit.record(events["segment.deleted"].make(ref));
+            })
+          )
+        ),
+
+        getConfig: Effect.fn("Segments.getConfig")(
+          (ref) =>
+            Effect.andThen(requireVisible(ref.projectId), configs.read(ref)),
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+
+        saveConfig: Effect.fn("Segments.saveConfig")(configs.save),
+
+        history: Effect.fn("Segments.history")(
+          (input) =>
+            Effect.andThen(
+              requireVisible(input.projectId),
+              configs.history(input)
+            ),
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        ),
+      });
+    })
+  ).pipe(
+    Layer.provide([
+      ProjectRows.layer,
+      SecureRandom.layerWebCrypto,
+      SegmentConfigs.layer,
+    ])
+  );
+}

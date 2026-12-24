@@ -1,0 +1,41 @@
+import * as Schema from "effect/Schema";
+
+import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "../id.ts";
+import { EntityKeySchema } from "../key.ts";
+import { DescriptionSchema, NameSchema } from "../text.ts";
+import { SegmentIdSchema } from "./id.ts";
+
+export const SegmentRefSchema = Schema.Struct({
+  projectId: ProjectIdSchema,
+  segmentId: SegmentIdSchema,
+});
+
+const segmentDetails = {
+  name: NameSchema,
+  description: DescriptionSchema,
+};
+
+export const SegmentDetailsSchema = Schema.Struct(segmentDetails);
+
+export const ProjectSegmentSchema = Schema.Struct({
+  id: SegmentIdSchema,
+  projectId: ProjectIdSchema,
+  key: EntityKeySchema,
+  ...segmentDetails,
+  createdAt: Schema.Date,
+});
+
+export class SegmentNotFound extends Schema.TaggedError<
+  SegmentNotFound,
+  { readonly brand: unique symbol }
+>()("SegmentNotFound", { segmentId: SegmentIdSchema }) {}
+
+/** Flags still use the segment, so nobody can delete it. */
+export class SegmentInUse extends Schema.TaggedError<
+  SegmentInUse,
+  { readonly brand: unique symbol }
+>()("SegmentInUse", {
+  uses: Schema.Array(
+    Schema.Struct({ environmentId: EnvironmentIdSchema, flagId: FlagIdSchema })
+  ),
+}) {}
