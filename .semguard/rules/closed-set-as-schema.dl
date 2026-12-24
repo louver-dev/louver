@@ -1,4 +1,4 @@
-% In Effect code, a closed set of values is a `Schema.Literals`, not an `as const` list searched with `.find((x) => x === value)` or `.some(...)`.
+% In Effect code, a closed set of values is a `Schema.Literals`, not an `as const` list searched with `Arr.findFirst(list, (x) => x === value)`, `Arr.some(...)` or the methods of the array.
 %
 % Effect's AGENTS.md (node_modules/effect, "AVOID predicates or manual parsing") and
 % `Schema.Literals` in its ai-docs. Declare `const ModeSchema = Schema.Literals([...])`, take
@@ -10,13 +10,20 @@
 const_list(Ref) :-
   ts:binding_init(Ref, Init), ts:expr(Init, _, "as", _, _, _),
   ts:operand(Init, 0, List), ts:expr(List, _, array, _, _, _).
-identity_check(C) :-
-  ts:argument(C, 0, Fn), ts:param(Fn, 0, Param), ts:return(Fn, B),
+identity_check(Fn) :-
+  ts:param(Fn, 0, Param), ts:return(Fn, B),
   ts:expr(B, _, binary, "===", _, _), ts:operand(B, _, X), ts:names(X, Param).
 found(File, Line) :-
   ts:expr(C, _, call, Method, File, Line), matchesRegex(Method, "^(find|some)$"),
   zone_code(Code), matchesRegex(File, Code),
   zone_without_effect(Plain), notMatchesRegex(File, Plain),
   ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _), ts:operand(M, 0, List),
-  ts:names(List, Ref), const_list(Ref), identity_check(C).
+  ts:names(List, Ref), const_list(Ref), ts:argument(C, 0, Fn), identity_check(Fn).
+found(File, Line) :-
+  ts:expr(C, _, call, Method, File, Line), matchesRegex(Method, "^(findFirst|findLast|some)$"),
+  zone_code(Code), matchesRegex(File, Code),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain),
+  ts:operand(C, 0, M), ts:operand(M, 0, N), ts:names(N, Module), matchesRegex(Module, "^effect/Array([#]|$)"),
+  ts:argument(C, 0, List), ts:names(List, Ref), const_list(Ref),
+  ts:argument(C, 1, Fn), identity_check(Fn).
 found(File, Line)
