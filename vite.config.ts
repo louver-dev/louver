@@ -110,7 +110,7 @@ export default defineConfig({
       {
         test: {
           globalSetup: "infra/test/setup/build-worker.ts",
-          include: ["{apps/worker,infra}/test/**/*.integration.test.ts"],
+          include: ["{apps,infra}/**/*.integration.test.{ts,tsx}"],
           name: "worker",
         },
       },
