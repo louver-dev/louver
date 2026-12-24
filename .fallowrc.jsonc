@@ -229,7 +229,7 @@
     // The app sets the address that the client calls.
     {
       "files": ["packages/client/src/connection.ts"],
-      "rules": { "security-sinks": "off" },
+      "rules": { "ssrf": "off" },
     },
   ],
 }
