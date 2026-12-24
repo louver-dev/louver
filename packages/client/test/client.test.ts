@@ -79,10 +79,11 @@ describe(createClient, () => {
 
     const { send } = await server.stream(0);
 
-    send({ flags: { color: 1, limit: "1" } });
+    send({ flags: { beta: "true", color: 1, limit: "1" } });
 
     await client.ready;
 
+    expect(client.get(Flag.boolean("beta", { default: false }))).toBe(false);
     expect(client.get(color)).toBe("grey");
     expect(client.get(Flag.number("limit", { default: 5 }))).toBe(5);
   });

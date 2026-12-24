@@ -48,7 +48,7 @@ describe(createClient, () => {
 
     send({ flags });
 
-    send({ flags });
+    await client.ready;
 
     send({ flags: { ...flags, color: "red" } });
 

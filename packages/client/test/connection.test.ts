@@ -101,7 +101,7 @@ describe(createClient, () => {
     expect(client.get(color)).toBe("red");
   });
 
-  it.each(["{}", "[]", '{"flags":null}', '{"flags":[]}'])(
+  it.each(["{}", "[]", "null", '"flags"', '{"flags":null}', '{"flags":[]}'])(
     "keeps its flags when Louver sends %s",
     async (data) => {
       const { client, firstError, server } = await start();

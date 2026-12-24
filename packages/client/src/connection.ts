@@ -144,16 +144,14 @@ export const followFlags = (session: Session) => {
   };
 
   const scheduleRetry = () => {
-    if (!connection.signal.aborted) {
-      retry = setTimeout(
-        () => {
-          void connect();
-        },
-        delay * (1 - jitter * Math.random())
-      );
+    retry = setTimeout(
+      () => {
+        void connect();
+      },
+      delay * (1 - jitter * Math.random())
+    );
 
-      delay = Math.min(delay * growth, longestDelay);
-    }
+    delay = Math.min(delay * growth, longestDelay);
   };
 
   const handle = (error: Error) => {
