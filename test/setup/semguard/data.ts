@@ -22,6 +22,24 @@ export const dataFixtures = {
       "packages/rpc/src/mutable-import.ts:3",
     ],
   },
+  "handlers-call-services": {
+    files: {
+      "packages/server/src/handlers/rpc.ts":
+        'import { eq } from "drizzle-orm";\nexport const Handlers = FlagRpcs.toLayer({ list: (id) => db.select().from(flags).where(eq(flags.id, id)) });\n',
+      "packages/api/src/handlers/routes.ts":
+        'import { Database } from "@louver/db/database";\nimport * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";\nexport const Routes = HttpApiBuilder.group(Api, "flags", (handlers) => handlers.handle("list", () => Database));\n',
+      "packages/server/src/handlers/service.ts":
+        'import { Flags } from "@louver/server/flags";\nexport const Handlers = FlagRpcs.toLayer({ list: (id) => Flags.list(id) });\n',
+      "packages/server/src/handlers/flags.ts":
+        'import { eq } from "drizzle-orm";\nexport const byId = (id) => eq(flags.id, id);\n',
+      "packages/server/test/handlers/fake.ts":
+        'import { eq } from "drizzle-orm";\nexport const Handlers = FlagRpcs.toLayer({ list: () => eq(flags.id, "a") });\n',
+    },
+    findings: [
+      "packages/api/src/handlers/routes.ts:1",
+      "packages/server/src/handlers/rpc.ts:1",
+    ],
+  },
   "query-runs-on-both-databases": {
     files: {
       "packages/server/src/queries/run-by-method.ts":

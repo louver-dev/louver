@@ -23,6 +23,6 @@ Start with `node_modules/effect/AGENTS.md`, the guide for the installed version,
 
 ## RPCs, errors and logs
 
-- **Services hold the logic**: each Domain Module has an Effect service with its queries and rules. Handlers only call it.
+- **Services hold the logic**: each Domain Module has an Effect service with its queries and rules.
 - **Expected failure or defect**: a failure the caller can act on is a tagged error in `packages/contracts`, next to the schemas. Everything else is a defect (`Effect.orDie`).
 - **Ids only**: logs and error messages identify everything by id. Names, e-mail addresses and content stay out.

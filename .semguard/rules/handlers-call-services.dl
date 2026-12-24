@@ -1,0 +1,15 @@
+% A module that handles RPCs, HTTP endpoints or MCP tools has no queries: no import of `drizzle-orm` or `@louver/db/database`.
+%
+% A service checks the role, holds the lock and writes the audit log. A query in a handler
+% skips all three. Move it to a method of the service in `packages/server` or
+% `packages/auth` and call that.
+% semguard-ignore: reason
+handles(File) :- ts:method_call(_, "toLayer", File, _).
+handles(File) :-
+  ts:expr(C, _, call, "group", File, _), ts:operand(C, 0, M), ts:operand(M, 0, N),
+  ts:names(N, Ref), matchesRegex(Ref, "^effect/http-api[#/]HttpApiBuilder$").
+found(File, Line) :-
+  handles(File), ts:import(File, _, Target, _, Line),
+  matchesRegex(Target, "^(drizzle-orm|@louver/db/database|packages/db/src/database[.]ts)([#/]|$)"),
+  zone_tests(Tests), notMatchesRegex(File, Tests).
+found(File, Line)
