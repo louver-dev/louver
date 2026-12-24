@@ -8,6 +8,9 @@ Feature flags for [Effect](https://effect.website) apps. Your code reads a flag 
 
 The code that reads a flag is the same for all three layers. Louver is not on npm yet.
 
+> [!WARNING]
+> This package uses parts of Effect that are marked as unstable and a release candidate of Drizzle. An update can break your app, so use a fixed version of `effect` and of this package.
+
 ## Run Louver in your app
 
 This example uses SQLite on Node. It needs `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.

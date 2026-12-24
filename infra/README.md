@@ -44,6 +44,9 @@ All data is in the volume `louver`. To back it up, stop the container and copy t
 
 ## Cloudflare
 
+> [!WARNING]
+> The deployment uses a beta of [Alchemy](https://alchemy.run). Try an update on another stage before you deploy it to production.
+
 You need a Cloudflare account. From the root of this repository, run:
 
 ```sh
@@ -53,7 +56,7 @@ cd infra
 DOMAIN=flags.example.com vp exec alchemy deploy --stage production
 ```
 
-The domain must belong to your account. If you leave out `DOMAIN`, Louver gets an address on `workers.dev`, and the command prints it. To limit the lifetime of access tokens, also set `MAX_TOKEN_DAYS`, as for Docker. Set both on every deploy, because a deploy without `MAX_TOKEN_DAYS` removes the limit. [Alchemy](https://alchemy.run) asks you to sign in to Cloudflare first. It also creates the secret for the sessions.
+The domain must belong to your account. If you leave out `DOMAIN`, Louver gets an address on `workers.dev`, and the command prints it. To limit the lifetime of access tokens, also set `MAX_TOKEN_DAYS`, as for Docker. Set both on every deploy, because a deploy without `MAX_TOKEN_DAYS` removes the limit. Alchemy asks you to sign in to Cloudflare first. It also creates the secret for the sessions.
 
 ## Create the first user
 

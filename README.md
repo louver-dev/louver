@@ -4,6 +4,9 @@ Feature flags that you run yourself. Turn a feature on for a few users, watch it
 
 Louver is in development. It is not on npm yet, and the dashboard does not exist yet.
 
+> [!WARNING]
+> Louver uses APIs that can still change: the parts of Effect that are marked as unstable, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app or your installation. Use fixed versions, and back up your data before you update.
+
 ## Choose how to run it
 
 - **Inside your app.** Your [Effect](https://effect.website) app keeps the flags in its own database, SQLite or Postgres. You do not run a separate server. Start with the [README of `@louver/effect`](packages/effect/README.md).
