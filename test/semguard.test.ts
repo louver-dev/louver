@@ -92,12 +92,11 @@ layer(Report.layer)("project semguard rules", (it) => {
       const { rules } = yield* Report;
 
       assert.deepStrictEqual(
-        Fn.pipe(
-          rules,
-          Arr.map(({ name }) => name),
-          Arr.sort(Order.String)
+        Arr.sort(
+          Arr.map(rules, ({ name }) => name),
+          Order.String
         ),
-        Fn.pipe(fixtures, Record.keys, Arr.sort(Order.String))
+        Arr.sort(Record.keys(fixtures), Order.String)
       );
     })
   );

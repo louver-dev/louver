@@ -57,7 +57,6 @@ const everywhere = disable({
   "Fights the formatter": [
     "sonarjs/arrow-function-convention",
     "sort-imports",
-    "unicorn/no-nested-ternary",
     "unicorn/number-literal-case",
   ],
   "Forbids syntax that this code uses on purpose": [
@@ -100,7 +99,6 @@ const inEffectCode = disable({
     "unicorn/no-array-callback-reference",
     "unicorn/no-array-for-each",
     "unicorn/no-array-method-this-argument",
-    "unicorn/no-array-sort",
     "unicorn/throw-new-error",
   ],
   "Forbids the modules for RPC, SQL and HTTP": [
