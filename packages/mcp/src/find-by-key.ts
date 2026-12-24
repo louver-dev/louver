@@ -16,8 +16,7 @@ const findKey = <Item extends { readonly key: string }>(
   message: string
 ) =>
   Arr.findFirst(items, (item) => item.key === key).pipe(
-    Effect.fromOption,
-    Effect.mapError(() => new Refused({ message }))
+    Effect.fromOption(() => new Refused({ message }))
   );
 
 /**

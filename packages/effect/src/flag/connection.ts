@@ -40,8 +40,10 @@ const endWhenSilent = HttpClient.transformResponse(
 
 const isSdkSecret = Schema.is(SdkSecretSchema);
 
-const isRefused = ({ _tag }: { readonly _tag: string }) =>
-  _tag === "SdkKeyRejected" || _tag === "ServerKeyRequired";
+const isRefused = Predicate.or(
+  Predicate.isTagged("SdkKeyRejected"),
+  Predicate.isTagged("ServerKeyRequired")
+);
 
 const reconnects = Schedule.min([
   Schedule.exponential("500 millis"),
