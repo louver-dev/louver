@@ -81,11 +81,13 @@ export const followRulesets = ({
     )
   ).pipe(
     Stream.concat(Stream.fail(new ConnectionClosed())),
-    Stream.tapDefect((defect) =>
-      Effect.logError(
-        "The connection to Louver failed with an unexpected error",
-        Cause.die(defect)
-      )
+    Stream.tapCause((cause) =>
+      Cause.hasDies(cause)
+        ? Effect.logError(
+            "The connection to Louver failed with an unexpected error",
+            cause
+          )
+        : Effect.void
     ),
     Stream.catchCauseIf(Predicate.not(Cause.hasFails), () =>
       Stream.fail(new ConnectionClosed())
