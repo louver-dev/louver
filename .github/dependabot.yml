@@ -15,12 +15,3 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
-    groups:
-      minor-and-patch:
-        update-types: [minor, patch]
