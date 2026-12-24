@@ -178,7 +178,7 @@ onSqlite(Layer.merge(Services, App), (it) => {
       ).pipe(
         HttpClientRequest.bearerToken(secret),
         HttpClientRequest.bodyJsonUnsafe({ context: {} }),
-        http.execute
+        HttpClient.withScope(http).execute
       );
 
       assert.deepInclude(headers, {
