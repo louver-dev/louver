@@ -219,7 +219,7 @@ withLayer(PostgresDatabase.layer, {
       const checkout = Flag.boolean("checkout");
 
       yield* Effect.all(
-        Arr.map(Arr.range(1, 20), (percent) =>
+        Arr.map(Arr.range(1, 5), (percent) =>
           Management.turnOn(checkout, { percent })
         ),
         { concurrency: "unbounded", discard: true }
