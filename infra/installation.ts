@@ -1,4 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import { MaxTokenDaysSchema } from "@louver/contracts/user/token-expiry";
 import * as Alchemy from "alchemy";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -8,7 +9,9 @@ import * as Option from "effect/Option";
 export const installation = Effect.gen(function* () {
   const domain = yield* Config.option(Config.String("DOMAIN"));
 
-  const maxTokenDays = yield* Config.option(Config.String("MAX_TOKEN_DAYS"));
+  const maxTokenDays = yield* Config.option(
+    Config.schema(MaxTokenDaysSchema, "MAX_TOKEN_DAYS")
+  );
 
   const { url } = yield* Cloudflare.Worker("Louver", {
     bundle: false,
@@ -22,7 +25,7 @@ export const installation = Effect.gen(function* () {
     env: {
       ...Option.match(maxTokenDays, {
         onNone: () => ({}),
-        onSome: (days) => ({ MAX_TOKEN_DAYS: days }),
+        onSome: (days) => ({ MAX_TOKEN_DAYS: `${days}` }),
       }),
       APP_ENV: "production",
       APP_URL: Cloudflare.Worker.URL,

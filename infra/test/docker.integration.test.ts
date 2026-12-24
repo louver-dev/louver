@@ -141,6 +141,14 @@ withLayer(Image, {
       ],
       setting: "APP_URL",
     },
+    {
+      env: [
+        `APP_URL=${settings.APP_URL}`,
+        `AUTH_SECRET=${settings.AUTH_SECRET}`,
+        "MAX_TOKEN_DAYS=1 year",
+      ],
+      setting: "MAX_TOKEN_DAYS",
+    },
   ])(
     "stops without a valid $setting, and names it",
     ({ env, setting }) =>

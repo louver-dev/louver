@@ -339,6 +339,9 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(redis@6.4.0)
+      '@louver/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
       alchemy:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1))(effect@4.2.2)(ws@8.23.4)
@@ -349,9 +352,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
-      '@louver/contracts':
-        specifier: workspace:*
-        version: link:../packages/contracts
       '@louver/rpc':
         specifier: workspace:*
         version: link:../packages/rpc

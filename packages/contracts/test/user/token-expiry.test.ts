@@ -1,5 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ExpirySchema } from "@louver/contracts/user/token-expiry";
+import {
+  ExpirySchema,
+  MaxTokenDaysSchema,
+} from "@louver/contracts/user/token-expiry";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -9,6 +12,32 @@ import * as Schema from "effect/Schema";
 const expiryOf = Schema.decodeOption(ExpirySchema);
 
 describe("token expiry", () => {
+  it("a limit is a whole number of days from 1 to 9999", () => {
+    const daysOf = Schema.decodeOption(MaxTokenDaysSchema);
+
+    assert.deepStrictEqual(
+      Arr.map(["1", "30", "9999"], (days) => daysOf(days)),
+      Arr.map([1, 30, 9999], (days) => Option.some(days))
+    );
+
+    const refused = [
+      "0",
+      "-1",
+      "10000",
+      "30.5",
+      " 30",
+      "1e2",
+      "0x1E",
+      "1 year",
+      "",
+    ];
+
+    assert.deepStrictEqual(
+      Arr.filter(refused, (days) => Option.isSome(daysOf(days))),
+      []
+    );
+  });
+
   it.effect.prop(
     "an expiry stays the same as JSON",
     { expiry: ExpirySchema },

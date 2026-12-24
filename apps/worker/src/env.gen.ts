@@ -41,10 +41,11 @@ export const config = Config.all({
    */
   "CLIENT_IP_HEADER": Config.option(Config.String("CLIENT_IP_HEADER")),
   /**
-   * The number of days after which every access token of a user expires, from 1 to 3650.
+   * The number of days after which every personal access token expires, from 1 to 9999.
    * It also applies to the tokens that exist already. Without it, a token can work forever.
+   * It does not apply to assistants that sign in with OAuth.
    */
-  "MAX_TOKEN_DAYS": Config.option(Config.schema(Schema.Number.check(Schema.makeFilter(Number.isInteger, { expected: "an integer" })), "MAX_TOKEN_DAYS")),
+  "MAX_TOKEN_DAYS": Config.option(Config.String("MAX_TOKEN_DAYS")),
 })
 
 /** Loads environment values when executed, converting config failures to defects. */

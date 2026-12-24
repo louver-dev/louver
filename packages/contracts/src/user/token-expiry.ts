@@ -22,6 +22,13 @@ export const ExpirySchema = Schema.String.check(isUtcTime).pipe(
   Schema.OptionFromNullOr
 );
 
+/** The setting `MAX_TOKEN_DAYS`: the number of days after which every personal access token expires. */
+export const MaxTokenDaysSchema = Schema.String.check(
+  Schema.isPattern(/^[1-9]\d{0,3}$/u, {
+    expected: "a whole number from 1 to 9999",
+  })
+).pipe(Schema.decodeTo(Schema.FiniteFromString));
+
 /** A new token must expire in the future. */
 export class ExpiryInPast extends Schema.TaggedError<
   ExpiryInPast,
