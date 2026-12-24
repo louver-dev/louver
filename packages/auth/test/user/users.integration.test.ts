@@ -74,10 +74,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         { concurrency: 1 }
       );
 
-      const names = Arr.map(
-        yield* rpc("users.list", undefined),
-        ({ name }) => name
-      );
+      const ids = Arr.map(yield* rpc("users.list", undefined), ({ id }) => id);
 
       assert.deepStrictEqual(outcomes, [
         "Forbidden",
@@ -86,7 +83,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         "Forbidden",
       ]);
 
-      assert.includeMembers(names, [owner.name, user.name]);
+      assert.includeMembers(ids, [owner.id, userId]);
     })
   );
 
