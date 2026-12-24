@@ -47,7 +47,7 @@ const flagOf =
       parse: (value: Json) => (isValue(value) ? value : undefined),
     }) satisfies FlagDefinition<Value>;
 
-const oneOf = <Value extends Scalar>(
+const oneOf = <const Value extends Scalar>(
   key: string,
   {
     values,

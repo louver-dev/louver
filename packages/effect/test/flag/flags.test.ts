@@ -61,7 +61,13 @@ it.effect("a read has the type of the values or the schema of its flag", () =>
       values: ["light", "dark"],
     });
 
+    const columns = yield* get(
+      Flag.oneOf("columns", { default: 1, values: [1, 2] })
+    );
+
     expectTypeOf(yield* get(theme)).toEqualTypeOf<"dark" | "light">();
+
+    expectTypeOf(columns).toEqualTypeOf<1 | 2>();
 
     expectTypeOf(yield* get(banner)).toEqualTypeOf<string | null>();
 
