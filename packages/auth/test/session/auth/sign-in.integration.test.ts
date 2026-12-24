@@ -25,7 +25,7 @@ const secret = Redacted.make(Str.repeat("x", 32));
 const newPassword = Redacted.make("another good password");
 
 const handleDirectly = Effect.fnUntraced(function* (
-  path: string,
+  path: `/${string}`,
   init: RequestInit = {},
   pathOfRequest = path
 ) {

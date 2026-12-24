@@ -7,6 +7,11 @@ import {
   AccessTokenSecretSchema,
 } from "@louver/contracts/user/access-token";
 import {
+  AssistantIdSchema,
+  AssistantNotFound,
+  AssistantSchema,
+} from "@louver/contracts/user/assistant";
+import {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/user/credentials";
@@ -87,5 +92,15 @@ const accessTokens = RpcGroup.make(
   })
 ).prefix("accessTokens.");
 
-/** The calls that manage users and access tokens. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` calls manage the tokens of the signed-in user. */
-export const UserRpcs = users.merge(accessTokens).middleware(Authenticated);
+const assistants = RpcGroup.make(
+  Rpc.make("list", { success: Schema.Array(AssistantSchema) }),
+  Rpc.make("disconnect", {
+    error: AssistantNotFound,
+    payload: { assistantId: AssistantIdSchema },
+  })
+).prefix("assistants.");
+
+/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. */
+export const UserRpcs = users
+  .merge(accessTokens, assistants)
+  .middleware(Authenticated);

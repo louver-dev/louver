@@ -23,6 +23,8 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import type * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { AssistantWebsite } from "./assistant.ts";
+
 export const baseUrl = "http://flags.localhost";
 const clientIpHeader = "X-Test-Ip";
 
@@ -38,7 +40,7 @@ const Services = Layer.mergeAll(
   }),
   Setup.layer(secret),
   Users.layer
-);
+).pipe(Layer.provide(AssistantWebsite));
 
 export const Routes = Layer.merge(
   AuthRoutes,
@@ -94,6 +96,7 @@ export const openBrowser = Effect.fnUntraced(function* (
     );
 
   return {
+    client,
     post,
     rpc,
     get: (path: string) =>

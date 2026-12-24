@@ -1,6 +1,7 @@
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Secrets } from "@louver/server/secrets";
+import * as Arr from "effect/Array";
 import * as ByteSize from "effect/ByteSize";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -14,10 +15,19 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 import { AuthTables } from "../auth-tables.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
+import { resourceMetadataPath } from "./oauth.ts";
+
+type Path = `/${string}`;
+
+const pathnameOf = (path: Path) =>
+  Str.startsWith(path, "/.well-known/")
+    ? path
+    : (`${basePath}${path}` as const);
 
 const makeReadRequest = Effect.fnUntraced(function* ({
   baseUrl,
@@ -31,7 +41,7 @@ const makeReadRequest = Effect.fnUntraced(function* ({
 
   return Effect.fnUntraced(function* (
     request: HttpServerRequest.HttpServerRequest,
-    path: string
+    path: Path
   ) {
     const { headers, method, url } = yield* HttpServerRequest.toWeb(request);
     const { search } = new URL(url);
@@ -51,7 +61,7 @@ const makeReadRequest = Effect.fnUntraced(function* ({
       yield* warnOnce;
     }
 
-    return new Request(new URL(`${basePath}${path}${search}`, baseUrl), {
+    return new Request(new URL(`${pathnameOf(path)}${search}`, baseUrl), {
       ...(method === "POST" && { body: yield* request.arrayBuffer }),
       headers: forwarded,
       method,
@@ -68,6 +78,15 @@ const isFromElsewhere = (
   return (headers["origin"] ?? origin) !== origin;
 };
 
+const serverMetadataPath = `/.well-known/oauth-authorization-server${basePath}`;
+
+const pathsWithoutCookies = [
+  "/oauth2/revoke",
+  "/oauth2/token",
+  resourceMetadataPath,
+  serverMetadataPath,
+];
+
 const maxBodySize = ByteSize.fromInputUnsafe("64 KiB");
 const decodeUser = Schema.decodeUnknownEffect(UserSchema);
 
@@ -78,9 +97,11 @@ export class Auth extends Context.Service<
     readonly authenticate: (
       headers: EffectHeaders.Headers
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
+    /** The address of the document that tells an assistant where to sign in. */
+    readonly resourceMetadataUrl: string;
     /** Runs the Better Auth endpoint at `path`, for example `/sign-in/email`. The path in the URL of the request has no effect. */
     readonly handle: (
-      path: string
+      path: Path
     ) => Effect.Effect<
       HttpServerResponse.HttpServerResponse,
       never,
@@ -96,6 +117,9 @@ export class Auth extends Context.Service<
         const readRequest = yield* makeReadRequest(config);
 
         return {
+          resourceMetadataUrl: new URL(resourceMetadataPath, config.baseUrl)
+            .href,
+
           authenticate: Effect.fn("Auth.authenticate")(function* (headers) {
             if (isFromElsewhere({ headers }, config)) {
               return yield* new Unauthorized();
@@ -117,7 +141,10 @@ export class Auth extends Context.Service<
             function* (path) {
               const request = yield* HttpServerRequest.HttpServerRequest;
 
-              if (isFromElsewhere(request, config)) {
+              if (
+                !Arr.contains(pathsWithoutCookies, path) &&
+                isFromElsewhere(request, config)
+              ) {
                 return HttpServerResponse.empty({
                   status: HttpStatus.fromLiteral("Forbidden"),
                 });
@@ -137,16 +164,24 @@ export class Auth extends Context.Service<
     ).pipe(Layer.provide([AuthTables.layer, Secrets.layer]));
 }
 
-/** The routes for sign-in, sign-out, passwords, and sessions, under `/louver/auth`. */
+/** The routes for sign-in, sign-out, passwords, sessions, and OAuth, under `/louver/auth`. Two documents under `/.well-known` describe OAuth to assistants. */
 export const AuthRoutes = Auth.pipe(
   Effect.map(({ handle }) => {
-    const add = (method: "GET" | "POST", path: string) =>
-      HttpRouter.add(method, `${basePath}${path}`, handle(path));
+    const add = (method: "GET" | "POST", path: Path) =>
+      HttpRouter.add(method, pathnameOf(path), handle(path));
 
     return Layer.mergeAll(
+      add("GET", "/error"),
       add("GET", "/get-session"),
       add("GET", "/list-sessions"),
+      add("GET", "/oauth2/authorize"),
+      add("GET", "/oauth2/public-client"),
+      add("GET", resourceMetadataPath),
+      add("GET", serverMetadataPath),
       add("POST", "/change-password"),
+      add("POST", "/oauth2/consent"),
+      add("POST", "/oauth2/revoke"),
+      add("POST", "/oauth2/token"),
       add("POST", "/reset-password"),
       add("POST", "/revoke-other-sessions"),
       add("POST", "/revoke-session"),

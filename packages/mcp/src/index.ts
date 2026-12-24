@@ -28,11 +28,14 @@ To turn a flag on or off, use turn_flag. To change who gets which variant, read 
 export const layer = <R = never>({
   authenticate,
   path = "/louver/mcp",
+  resourceMetadataUrl,
 }: {
   /** Finds the user who sent a request. Louver calls it for every request. Return `Option.none()` to refuse the request with the status 401. */
   readonly authenticate: Authenticate<R>;
   /** The path of the endpoint. Defaults to `/louver/mcp`. */
   readonly path?: HttpRouter.PathInput;
+  /** The address of the OAuth protected resource metadata (RFC 9728) for this endpoint. Louver sends it with the status 401, so an assistant finds out where its user can sign in. */
+  readonly resourceMetadataUrl?: string;
 }) =>
   Layer.empty.pipe(
     Layer.provide(
@@ -55,5 +58,5 @@ export const layer = <R = never>({
         version: manifest.version,
       }).pipe(Layer.fresh, Layer.orDie)
     ),
-    Layer.provide(requireCaller(authenticate))
+    Layer.provide(requireCaller(authenticate, resourceMetadataUrl))
   );

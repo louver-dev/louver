@@ -8,6 +8,7 @@ import {
 } from "./id.ts";
 import { ProjectRoleSchema } from "./project/access.ts";
 import { AccessTokenIdSchema } from "./user/access-token.ts";
+import { AssistantIdSchema } from "./user/assistant.ts";
 import { UserIdSchema } from "./user/user.ts";
 
 const project = { projectId: ProjectIdSchema };
@@ -15,6 +16,7 @@ const environment = { ...project, environmentId: EnvironmentIdSchema };
 const sdkKey = { ...environment, sdkKeyId: SdkKeyIdSchema };
 const user = { userId: UserIdSchema };
 const accessToken = { ...user, accessTokenId: AccessTokenIdSchema };
+const assistant = { ...user, assistantId: AssistantIdSchema };
 const member = { ...project, ...user };
 const flag = { ...project, flagId: FlagIdSchema };
 
@@ -41,4 +43,6 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "user.removed": user,
   "accessToken.created": accessToken,
   "accessToken.deleted": accessToken,
+  "assistant.connected": assistant,
+  "assistant.disconnected": assistant,
 });

@@ -1,0 +1,41 @@
+import { cimd } from "@better-auth/cimd";
+import { mcp } from "@better-auth/mcp";
+import { Secrets } from "@louver/server/secrets";
+import type { BetterAuthPlugin } from "better-auth";
+import * as Effect from "effect/Effect";
+import * as FiberSet from "effect/FiberSet";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+
+const mcpPath = "/louver/mcp";
+
+/** An access token with this scope lets an assistant act as its user. */
+export const assistantScope = "mcp";
+
+/** The path of the document that names the resource and the place to sign in. */
+export const resourceMetadataPath = `/.well-known/oauth-protected-resource${mcpPath}`;
+
+/** The Better Auth plugins that let an assistant sign in with OAuth. An assistant has no account here. It names an address of its own, and Louver reads its name and its redirect addresses from there with `FetchHttpClient.Fetch`. The caller chooses that address, so the network of the server must refuse connections to private addresses. */
+export const oauthPlugins = Effect.fnUntraced(function* (origin: string) {
+  const { hash } = yield* Secrets;
+  const fetch = yield* FetchHttpClient.Fetch;
+  const runPromise = yield* FiberSet.makeRuntimePromise();
+
+  const plugins: BetterAuthPlugin[] = [
+    mcp({
+      consentPage: "/consent",
+      disableJwtPlugin: true,
+      dpop: { signingAlgorithms: [] },
+      grantTypes: ["authorization_code", "refresh_token"],
+      loginPage: "/sign-in",
+      resource: `${origin}${mcpPath}`,
+      scopes: [assistantScope, "offline_access"],
+      storeTokens: { hash: (token) => runPromise(hash(token)) },
+    }),
+    cimd({
+      fetchClientMetadataResource: fetch.bind(undefined),
+      metadataProfile: "mcp-2026-07-28",
+    }),
+  ];
+
+  return plugins;
+});

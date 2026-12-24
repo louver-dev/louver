@@ -14,7 +14,16 @@ import type {
 import { Database } from "@louver/db/database";
 import { Audit, events } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
-import { and, eq, getColumns } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getColumns,
+  gt,
+  inArray,
+  isNull,
+  like,
+  or,
+} from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -24,6 +33,7 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
+import { assistantScope } from "../session/oauth.ts";
 import { Users } from "./users.ts";
 import { userColumns } from "./writes.ts";
 
@@ -31,7 +41,7 @@ type AccessToken = typeof AccessTokenSchema.Type;
 
 const bearer = /^bearer +(?<secret>\S+)$/iu;
 
-/** Manages personal access tokens. A client without a browser, for example an MCP client, uses one to act as a user. */
+/** Manages personal access tokens, and finds the user of a token. A client without a browser, for example an MCP client, uses a token to act as a user. */
 export class AccessTokens extends Context.Service<
   AccessTokens,
   {
@@ -53,7 +63,7 @@ export class AccessTokens extends Context.Service<
       userId: UserId,
       id: AccessToken["id"]
     ) => Effect.Effect<void, AccessTokenNotFound>;
-    /** Finds the user of the token in the `Authorization: Bearer <secret>` header. */
+    /** Finds the user of the token in the `Authorization: Bearer <secret>` header. The token is a personal access token, or one that an assistant got with OAuth. */
     readonly authenticate: (
       headers: Headers.Headers
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
@@ -65,7 +75,7 @@ export class AccessTokens extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { hold } = yield* Users;
-      const { accessTokens, users } = yield* AuthTables;
+      const { accessTokens, oauthAccessTokens, users } = yield* AuthTables;
       const secrets = yield* Secrets;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
@@ -151,11 +161,31 @@ export class AccessTokens extends Context.Service<
 
             const secretHash = yield* secrets.hash(secret);
 
+            const now = yield* DateTime.nowAsDate;
+
+            const personal = db
+              .select({ userId: accessTokens.userId })
+              .from(accessTokens)
+              .where(eq(accessTokens.secretHash, secretHash));
+
+            const fromSignIn = db
+              .select({ userId: oauthAccessTokens.userId })
+              .from(oauthAccessTokens)
+              .where(
+                and(
+                  eq(oauthAccessTokens.token, secretHash),
+                  gt(oauthAccessTokens.expiresAt, now),
+                  isNull(oauthAccessTokens.revoked),
+                  like(oauthAccessTokens.scopes, `%"${assistantScope}"%`)
+                )
+              );
+
             const [user] = yield* db
               .select(userColumns({ users }))
-              .from(accessTokens)
-              .innerJoin(users, eq(users.id, accessTokens.userId))
-              .where(eq(accessTokens.secretHash, secretHash))
+              .from(users)
+              .where(
+                or(inArray(users.id, personal), inArray(users.id, fromSignIn))
+              )
               .pipe(Effect.orDie);
 
             return user ?? (yield* new Unauthorized());

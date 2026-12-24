@@ -9,9 +9,13 @@
     "./auth": "./src/session/auth.ts",
     "./rpc": "./src/rpc.ts",
     "./setup": "./src/user/setup.ts",
+    "./test-assistant": "./test/setup/assistant.ts",
     "./users": "./src/user/users.ts"
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.31",
+    "@better-auth/mcp": "1.7.31",
+    "@better-auth/oauth-provider": "1.7.31",
     "@louver/contracts": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/rpc": "workspace:*",

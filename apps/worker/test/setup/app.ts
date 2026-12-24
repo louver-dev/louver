@@ -1,3 +1,4 @@
+import { description } from "@louver/auth/test-assistant";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { AppRpcs } from "@louver/rpc/app";
@@ -13,7 +14,7 @@ import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { Miniflare, Response, convertV4MiniflareOptions } from "miniflare";
 import { build } from "vite-plus";
 
 const appUrl = "http://flags.localhost";
@@ -30,7 +31,7 @@ export const owner = {
   name: NameSchema.make("First Owner"),
 };
 
-const password = Redacted.make("correct horse battery");
+export const password = Redacted.make("correct horse battery");
 
 const Bundle = Schema.Struct({
   output: Schema.Tuple([Schema.Struct({ code: Schema.String })]),
@@ -76,6 +77,7 @@ export const startApp = Effect.fnUntraced(function* (
                 Queue.offerUnsafe(setupCodes, Redacted.make(setupCode));
               }
             },
+            outboundService: () => Response.json(description),
             modules: [{ contents: code, path: "worker.js", type: "ESModule" }],
             ...storage,
           })

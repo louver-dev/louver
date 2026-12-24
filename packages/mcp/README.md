@@ -126,6 +126,20 @@ export const authenticate = Effect.fnUntraced(function* (
 
 Pass it to the layer with `LouverMcp.layer({ authenticate })`, and provide `Users` to that layer.
 
+## Let users sign in with OAuth
+
+An assistant can also ask its user to sign in, so the user copies no token. For this, your app needs an OAuth server that follows the [authorization rules of MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+
+Set `resourceMetadataUrl` to the address of your [protected resource metadata](https://datatracker.ietf.org/doc/html/rfc9728). Louver sends it with the status 401, and the assistant finds your sign-in there. In `authenticate`, check the token that your OAuth server gave the assistant.
+
+```ts
+LouverMcp.layer({
+  authenticate,
+  resourceMetadataUrl:
+    "https://shop.example.com/.well-known/oauth-protected-resource/louver/mcp",
+});
+```
+
 ## Tools
 
 The assistant uses the keys of projects, environments, and flags, not their ids.

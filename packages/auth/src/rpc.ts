@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 
 import { Auth } from "./session/auth.ts";
 import { AccessTokens } from "./user/access-tokens.ts";
+import { Assistants } from "./user/assistants.ts";
 import { Setup } from "./user/setup.ts";
 import { Users } from "./user/users.ts";
 
@@ -44,6 +45,7 @@ const setup = SetupRpcs.toLayer(
 const management = UserRpcs.toLayer(
   Effect.gen(function* () {
     const accessTokens = yield* AccessTokens;
+    const assistants = yield* Assistants;
     const users = yield* Users;
 
     return {
@@ -55,6 +57,12 @@ const management = UserRpcs.toLayer(
         ),
       "accessTokens.list": () =>
         Effect.flatMap(CurrentUser, ({ id }) => accessTokens.list(id)),
+      "assistants.disconnect": ({ assistantId }) =>
+        Effect.flatMap(CurrentUser, ({ id }) =>
+          assistants.disconnect(id, assistantId)
+        ),
+      "assistants.list": () =>
+        Effect.flatMap(CurrentUser, ({ id }) => assistants.list(id)),
       "users.create": users.create,
       "users.createPasswordLink": ({ userId }) =>
         users.createPasswordLink(userId),
@@ -69,5 +77,5 @@ const management = UserRpcs.toLayer(
 );
 
 export const UserHandlers = Layer.merge(setup, management).pipe(
-  Layer.provide([AccessTokens.layer, Users.layer])
+  Layer.provide([AccessTokens.layer, Assistants.layer, Users.layer])
 );

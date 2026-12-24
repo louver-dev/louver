@@ -1,0 +1,126 @@
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import type * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+
+const clientId = "https://assistant.test/client.json";
+const redirectUri = "http://127.0.0.1:33418/callback";
+
+/** What an assistant publishes about itself at its client id. */
+export const description = {
+  client_id: clientId,
+  client_name: "The assistant",
+  grant_types: ["authorization_code", "refresh_token"],
+  redirect_uris: [redirectUri],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+};
+
+/** Every address that Louver fetches answers with the description. */
+export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, () =>
+  Promise.resolve(Response.json(description))
+);
+
+const pkce = {
+  challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+  verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+};
+
+const Redirect = Schema.Struct({ url: Schema.String });
+
+const Tokens = Schema.Struct({
+  access_token: Schema.Redacted(Schema.String),
+  refresh_token: Schema.String.pipe(Schema.Redacted, Schema.optionalKey),
+  token_type: Schema.Literal("Bearer"),
+});
+
+/** The parameters with which an assistant sends its user to sign in. */
+export const authorizeParameters = {
+  client_id: clientId,
+  code_challenge: pkce.challenge,
+  code_challenge_method: "S256",
+  redirect_uri: redirectUri,
+  response_type: "code",
+  scope: "mcp offline_access",
+};
+
+/** Asks for tokens in the way of an assistant, which has no browser. */
+export const requestTokens = (
+  assistant: HttpClient.HttpClient,
+  parameters: Readonly<Record<string, string>>
+) =>
+  HttpClientRequest.post("/louver/auth/oauth2/token").pipe(
+    HttpClientRequest.bodyUrlParams({ client_id: clientId, ...parameters }),
+    assistant.execute
+  );
+
+/** The user agrees on the consent page at `address`. Returns the address that brings the user back to the assistant. */
+export const agree = Effect.fnUntraced(function* (
+  browser: HttpClient.HttpClient,
+  address: string,
+  scope: string = authorizeParameters.scope
+) {
+  const [, query = ""] = Str.split(address, "?");
+
+  const { url } = yield* HttpClientRequest.post(
+    "/louver/auth/oauth2/consent"
+  ).pipe(
+    HttpClientRequest.bodyJsonUnsafe({
+      accept: true,
+      oauth_query: query,
+      scope,
+    }),
+    browser.execute,
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect))
+  );
+
+  return url;
+});
+
+/** The assistant exchanges the code in `address` for its tokens. */
+export const receiveTokens = Effect.fnUntraced(function* (
+  assistant: HttpClient.HttpClient,
+  address: string
+) {
+  const answer = yield* requestTokens(assistant, {
+    code: new URL(address).searchParams.get("code") ?? "",
+    code_verifier: pkce.verifier,
+    grant_type: "authorization_code",
+    redirect_uri: redirectUri,
+  });
+
+  return yield* HttpClientResponse.schemaBodyJson(Tokens)(answer);
+});
+
+/** Opens the address where an assistant sends its user, and returns the address of the next page. */
+export const authorize = (browser: HttpClient.HttpClient) =>
+  browser
+    .get("/louver/auth/oauth2/authorize", {
+      acceptJson: true,
+      urlParams: authorizeParameters,
+    })
+    .pipe(
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect)),
+      Effect.map(({ url }) => url)
+    );
+
+/** Connects an assistant to a user who is signed in. The user agrees if the assistant is new to them. */
+export const connect = Effect.fnUntraced(function* (
+  {
+    assistant,
+    browser,
+  }: Readonly<Record<"assistant" | "browser", HttpClient.HttpClient>>,
+  scope?: string
+) {
+  const next = yield* authorize(browser);
+
+  const address = Str.startsWith(next, "/consent?")
+    ? yield* agree(browser, next, scope)
+    : next;
+
+  return yield* receiveTokens(assistant, address);
+});

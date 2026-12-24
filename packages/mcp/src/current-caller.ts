@@ -31,19 +31,29 @@ class CurrentCaller extends Context.Service<CurrentCaller, Caller>()(
   "@louver/mcp/current-caller/CurrentCaller"
 ) {}
 
-const unauthorized = HttpServerResponse.empty({
-  headers: { "www-authenticate": "Bearer" },
-  status: HttpStatus.fromLiteral("Unauthorized"),
-});
+const refuse = (resourceMetadataUrl: string | undefined) =>
+  HttpServerResponse.empty({
+    headers: {
+      "www-authenticate":
+        resourceMetadataUrl === undefined
+          ? "Bearer"
+          : `Bearer resource_metadata="${resourceMetadataUrl}"`,
+    },
+    status: HttpStatus.fromLiteral("Unauthorized"),
+  });
 
 /**
  * Answers a request only if `authenticate` finds its user.
  *
  * @param authenticate - Finds the user who sent the request.
+ * @param resourceMetadataUrl - Tells an assistant where its user can sign in.
  * @returns A layer for the router of the endpoint.
  * @stability unstable
  */
-export const requireCaller = <R>(authenticate: Authenticate<R>) =>
+export const requireCaller = <R>(
+  authenticate: Authenticate<R>,
+  resourceMetadataUrl: string | undefined
+) =>
   HttpRouter.middleware<{ provides: CurrentCaller }>()(
     Effect.gen(function* () {
       const context = yield* Effect.context<R>();
@@ -60,7 +70,7 @@ export const requireCaller = <R>(authenticate: Authenticate<R>) =>
           const caller = yield* callerOf(headers);
 
           return Option.isNone(caller)
-            ? unauthorized
+            ? refuse(resourceMetadataUrl)
             : yield* Effect.provideService(
                 response,
                 CurrentCaller,

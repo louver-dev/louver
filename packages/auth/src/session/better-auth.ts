@@ -1,10 +1,14 @@
+import { AssistantIdSchema } from "@louver/contracts/user/assistant";
 import {
   AuthSecretSchema,
   passwordLength,
 } from "@louver/contracts/user/credentials";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
+import { Actor } from "@louver/server/actor";
+import { Audit, events } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
+import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -17,12 +21,13 @@ import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
 import { betterAuthDatabase } from "./adapter.ts";
+import { oauthPlugins } from "./oauth.ts";
 
 export const basePath = "/louver/auth";
 export const clientIpHeader = "x-louver-client-ip";
 
 export interface AuthConfig {
-  /** The address of the app in the browser, for example `https://flags.example.com`. Louver rejects requests from other origins. */
+  /** The address of the app in the browser, for example `https://flags.example.com`. It starts with `https://`, except on `localhost`. Louver rejects requests from other origins. */
   readonly baseUrl: string;
   /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
@@ -37,6 +42,15 @@ const logLevels = {
   warn: "Warn",
 } as const;
 
+const CodeExchange = Schema.Struct({
+  body: Schema.Struct({
+    code: Schema.String,
+    grant_type: Schema.Literal("authorization_code"),
+  }),
+  path: Schema.Literal("/oauth2/token"),
+});
+
+const isCodeExchange = Schema.is(CodeExchange);
 const checkSecret = Schema.decodeUnknownEffect(AuthSecretSchema);
 
 /** Better Auth with the database and the logs of Louver. */
@@ -47,16 +61,44 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   yield* secret.pipe(checkSecret, Effect.orDie);
 
   const db = yield* Database;
-  const { accessTokens } = yield* AuthTables;
+  const audit = yield* Audit;
+
+  const { accessTokens, oauthConsents, oauthRefreshTokens, oauthAccessTokens } =
+    yield* AuthTables;
+
+  const { origin } = new URL(baseUrl);
   const { hash } = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
   const runPromise = yield* FiberSet.makeRuntimePromise();
 
-  const deleteAccessTokens = (userId: string) =>
-    db
-      .delete(accessTokens)
-      .where(eq(accessTokens.userId, UserIdSchema.make(userId)))
-      .pipe(Effect.asVoid);
+  const signOutClients = (userId: string) =>
+    Effect.forEach(
+      [accessTokens, oauthAccessTokens, oauthRefreshTokens, oauthConsents],
+      (table) =>
+        db.delete(table).where(eq(table.userId, UserIdSchema.make(userId))),
+      { concurrency: 1, discard: true }
+    );
+
+  const recordConnection = Effect.fnUntraced(function* ({
+    body: { code },
+  }: typeof CodeExchange.Type) {
+    const codeHash = yield* hash(code);
+    const assistantId = AssistantIdSchema.make(codeHash);
+
+    const [connected] = yield* db
+      .select({ userId: oauthAccessTokens.userId })
+      .from(oauthAccessTokens)
+      .where(eq(oauthAccessTokens.authorizationCodeId, assistantId))
+      .limit(1);
+
+    if (connected !== undefined) {
+      const userId = UserIdSchema.make(connected.userId);
+
+      yield* audit
+        .record(events["assistant.connected"].make({ assistantId, userId }))
+        .pipe(Effect.provideService(Actor, userId));
+    }
+  });
 
   const auth = betterAuth({
     basePath,
@@ -64,15 +106,22 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       cookiePrefix: "louver",
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
     },
-    baseURL: new URL(baseUrl).origin,
+    baseURL: origin,
     database: yield* betterAuthDatabase,
     emailAndPassword: {
       disableSignUp: true,
       enabled: true,
       maxPasswordLength: passwordLength.maximum,
       minPasswordLength: passwordLength.minimum,
-      onPasswordReset: ({ user }) => runPromise(deleteAccessTokens(user.id)),
+      onPasswordReset: ({ user }) => runPromise(signOutClients(user.id)),
       revokeSessionsOnPasswordReset: true,
+    },
+    hooks: {
+      after: createAuthMiddleware((request) =>
+        isCodeExchange(request)
+          ? runPromise(recordConnection(request))
+          : Promise.resolve()
+      ),
     },
     logger: {
       level: "error",
@@ -88,6 +137,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       },
     },
     onAPIError: { throw: true },
+    plugins: yield* oauthPlugins(origin),
     rateLimit: {
       customRules: { "/get-session": false, "/sign-out": false },
       enabled: true,
