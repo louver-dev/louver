@@ -48,12 +48,20 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { create, list } = yield* AccessTokens;
       const { user } = yield* invite();
-      const expiresAt = Option.some(yield* DateTime.nowAsDate);
+      const now = yield* DateTime.nowAsDate;
 
-      assert.strictEqual(
-        yield* outcomeOf(create(user.id, { name, expiresAt })),
-        "ExpiryInPast"
+      const invalid = yield* DateTime.nowAsDate;
+
+      invalid.setTime(Number.NaN);
+
+      const outcomes = yield* Effect.forEach(
+        [now, invalid],
+        (date) =>
+          outcomeOf(create(user.id, { name, expiresAt: Option.some(date) })),
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(outcomes, ["ExpiryInPast", "ExpiryInPast"]);
 
       assert.deepStrictEqual(yield* list(user.id), []);
     }).pipe(Effect.provide(TestClock.layer()))

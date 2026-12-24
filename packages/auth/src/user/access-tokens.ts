@@ -112,7 +112,12 @@ export class AccessTokens extends Context.Service<
         ) {
           const createdAt = yield* DateTime.nowAsDate;
 
-          if (Option.exists(expiresAt, (date) => date <= createdAt)) {
+          const isUsable = Option.match(expiresAt, {
+            onNone: () => true,
+            onSome: (date) => date > createdAt,
+          });
+
+          if (!isUsable) {
             return yield* new ExpiryInPast();
           }
 
