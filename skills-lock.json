@@ -98,6 +98,13 @@
       "source": "backnotprop/pstack",
       "sourceType": "github"
     },
+    "deslop": {
+      "commit": "200f83121db39557df1aaed3bd11738d6b4f2eff",
+      "computedHash": "8883a7d459c07a0b2ee06972e79baa634009aa3bab969a6650acbefac394ad41",
+      "skillPath": "cursor-team-kit/skills/deslop/SKILL.md",
+      "source": "cursor/plugins",
+      "sourceType": "github"
+    },
     "domain-modeling": {
       "commit": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
       "computedHash": "0309daaa3e5520b6a1d9c8496bb20284c478748148910730294311ee5690e364",
