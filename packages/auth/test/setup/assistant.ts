@@ -20,9 +20,11 @@ export const description = {
   token_endpoint_auth_method: "none",
 };
 
-/** Every address that Louver fetches answers with the description. */
-export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, () =>
-  Promise.resolve(Response.json(description))
+/** Every address that Louver fetches describes an assistant with that address. */
+export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, (input) =>
+  Promise.resolve(
+    Response.json({ ...description, client_id: new Request(input).url })
+  )
 );
 
 const pkce = {
@@ -97,11 +99,14 @@ export const receiveTokens = Effect.fnUntraced(function* (
 });
 
 /** Opens the address where an assistant sends its user, and returns the address of the next page. */
-export const authorize = (browser: HttpClient.HttpClient) =>
+export const authorize = (
+  browser: HttpClient.HttpClient,
+  assistantId: string = clientId
+) =>
   browser
     .get("/louver/auth/oauth2/authorize", {
       acceptJson: true,
-      urlParams: authorizeParameters,
+      urlParams: { ...authorizeParameters, client_id: assistantId },
     })
     .pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect)),

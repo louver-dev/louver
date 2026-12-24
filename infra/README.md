@@ -103,7 +103,7 @@ If the log no longer has the code, do step 3 with any text as the code. Louver a
 
 ## Connect an assistant
 
-An assistant, such as Claude, can create projects and flags. It signs in with an access token and can do what its user can do.
+An assistant, such as Claude, can create projects and flags. It signs in with an access token and can do what its user can do. When a user gets a new password, all their access tokens stop working.
 
 1. Sign in:
 

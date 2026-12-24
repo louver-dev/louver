@@ -18,6 +18,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../auth-tables.ts";
+import { Assistants } from "../user/assistants.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { resourceMetadataPath } from "./oauth.ts";
@@ -81,6 +82,7 @@ const isFromElsewhere = (
 const serverMetadataPath = `/.well-known/oauth-authorization-server${basePath}`;
 
 const pathsWithoutCookies = [
+  "/oauth2/introspect",
   "/oauth2/revoke",
   "/oauth2/token",
   resourceMetadataPath,
@@ -161,7 +163,7 @@ export class Auth extends Context.Service<
           ),
         };
       })
-    ).pipe(Layer.provide([AuthTables.layer, Secrets.layer]));
+    ).pipe(Layer.provide([Assistants.layer, AuthTables.layer, Secrets.layer]));
 }
 
 /** The routes for sign-in, sign-out, passwords, sessions, and OAuth, under `/louver/auth`. Two documents under `/.well-known` describe OAuth to assistants. */
@@ -180,6 +182,7 @@ export const AuthRoutes = Auth.pipe(
       add("GET", serverMetadataPath),
       add("POST", "/change-password"),
       add("POST", "/oauth2/consent"),
+      add("POST", "/oauth2/introspect"),
       add("POST", "/oauth2/revoke"),
       add("POST", "/oauth2/token"),
       add("POST", "/reset-password"),

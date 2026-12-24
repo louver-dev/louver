@@ -33,7 +33,7 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
-import { assistantScope } from "../session/oauth.ts";
+import { assistantScope } from "./assistants.ts";
 import { Users } from "./users.ts";
 import { userColumns } from "./writes.ts";
 
@@ -75,7 +75,10 @@ export class AccessTokens extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { hold } = yield* Users;
-      const { accessTokens, oauthAccessTokens, users } = yield* AuthTables;
+
+      const { accessTokens, assistants, oauthAccessTokens, users } =
+        yield* AuthTables;
+
       const secrets = yield* Secrets;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
@@ -171,6 +174,10 @@ export class AccessTokens extends Context.Service<
             const fromSignIn = db
               .select({ userId: oauthAccessTokens.userId })
               .from(oauthAccessTokens)
+              .innerJoin(
+                assistants,
+                eq(assistants.id, oauthAccessTokens.authorizationCodeId)
+              )
               .where(
                 and(
                   eq(oauthAccessTokens.token, secretHash),

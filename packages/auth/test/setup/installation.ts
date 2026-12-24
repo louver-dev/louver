@@ -103,6 +103,11 @@ export const openBrowser = Effect.fnUntraced(function* (
       client
         .get(`/louver/auth${path}`)
         .pipe(Effect.map(({ status }) => status)),
+    changePassword: (current: Redacted.Redacted = password) =>
+      post("/change-password", {
+        currentPassword: Redacted.value(current),
+        newPassword: Redacted.value(nextPassword),
+      }),
     setPassword: (
       { token }: typeof PasswordLinkSchema.Type,
       newPassword: Redacted.Redacted = password
@@ -117,6 +122,7 @@ export const openBrowser = Effect.fnUntraced(function* (
 });
 
 export const password = Redacted.make("correct horse battery");
+const nextPassword = Redacted.make("another good password");
 
 export const newUser = Effect.sync(() => {
   const id = SecureRandom.uuidV7Unsafe();

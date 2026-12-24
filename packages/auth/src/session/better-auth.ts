@@ -1,12 +1,11 @@
-import { AssistantIdSchema } from "@louver/contracts/user/assistant";
 import {
   AuthSecretSchema,
   passwordLength,
 } from "@louver/contracts/user/credentials";
+import type { UserId } from "@louver/contracts/user/user";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
-import { Actor } from "@louver/server/actor";
-import { Audit, events } from "@louver/server/audit";
+import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
 import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
@@ -20,7 +19,9 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
+import { Assistants } from "../user/assistants.ts";
 import { betterAuthDatabase } from "./adapter.ts";
+import { cleanUp } from "./clean-up.ts";
 import { oauthPlugins } from "./oauth.ts";
 
 export const basePath = "/louver/auth";
@@ -42,15 +43,26 @@ const logLevels = {
   warn: "Warn",
 } as const;
 
-const CodeExchange = Schema.Struct({
+const TokensSent = Schema.Struct({
   body: Schema.Struct({
-    code: Schema.String,
-    grant_type: Schema.Literal("authorization_code"),
+    code: Schema.optionalKey(Schema.String),
+    grant_type: Schema.String,
+  }),
+  context: Schema.Struct({
+    returned: Schema.Struct({ access_token: Schema.String }),
   }),
   path: Schema.Literal("/oauth2/token"),
 });
 
-const isCodeExchange = Schema.is(CodeExchange);
+const PasswordChanged = Schema.Struct({
+  context: Schema.Struct({
+    returned: Schema.Struct({ user: Schema.Struct({ id: UserIdSchema }) }),
+  }),
+  path: Schema.Literal("/change-password"),
+});
+
+const Handled = Schema.Union([PasswordChanged, TokensSent]);
+const isHandled = Schema.is(Handled);
 const checkSecret = Schema.decodeUnknownEffect(AuthSecretSchema);
 
 /** Better Auth with the database and the logs of Louver. */
@@ -61,43 +73,38 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   yield* secret.pipe(checkSecret, Effect.orDie);
 
   const db = yield* Database;
-  const audit = yield* Audit;
-
-  const { accessTokens, oauthConsents, oauthRefreshTokens, oauthAccessTokens } =
-    yield* AuthTables;
-
+  const { accessTokens } = yield* AuthTables;
+  const { connect, disconnectAll } = yield* Assistants;
   const { origin } = new URL(baseUrl);
   const { hash } = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
-  const runPromise = yield* FiberSet.makeRuntimePromise();
 
-  const signOutClients = (userId: string) =>
-    Effect.forEach(
-      [accessTokens, oauthAccessTokens, oauthRefreshTokens, oauthConsents],
-      (table) =>
-        db.delete(table).where(eq(table.userId, UserIdSchema.make(userId))),
-      { concurrency: 1, discard: true }
+  const runPromise = yield* FiberSet.makeRuntimePromise<
+    AuthTables | LouverDatabase
+  >();
+
+  const signOutClients = (userId: UserId) =>
+    db.transaction(
+      Effect.andThen(
+        db.delete(accessTokens).where(eq(accessTokens.userId, userId)),
+        disconnectAll(userId)
+      )
     );
 
-  const recordConnection = Effect.fnUntraced(function* ({
-    body: { code },
-  }: typeof CodeExchange.Type) {
-    const codeHash = yield* hash(code);
-    const assistantId = AssistantIdSchema.make(codeHash);
-
-    const [connected] = yield* db
-      .select({ userId: oauthAccessTokens.userId })
-      .from(oauthAccessTokens)
-      .where(eq(oauthAccessTokens.authorizationCodeId, assistantId))
-      .limit(1);
-
-    if (connected !== undefined) {
-      const userId = UserIdSchema.make(connected.userId);
-
-      yield* audit
-        .record(events["assistant.connected"].make({ assistantId, userId }))
-        .pipe(Effect.provideService(Actor, userId));
+  const afterRequest = Effect.fnUntraced(function* (
+    request: typeof Handled.Type
+  ) {
+    if (request.path === "/change-password") {
+      return yield* signOutClients(request.context.returned.user.id);
     }
+
+    const { code, grant_type: grantType } = request.body;
+
+    if (grantType === "authorization_code" && code !== undefined) {
+      yield* connect(code);
+    }
+
+    return yield* cleanUp;
   });
 
   const auth = betterAuth({
@@ -113,13 +120,14 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       enabled: true,
       maxPasswordLength: passwordLength.maximum,
       minPasswordLength: passwordLength.minimum,
-      onPasswordReset: ({ user }) => runPromise(signOutClients(user.id)),
+      onPasswordReset: ({ user }) =>
+        runPromise(signOutClients(UserIdSchema.make(user.id))),
       revokeSessionsOnPasswordReset: true,
     },
     hooks: {
       after: createAuthMiddleware((request) =>
-        isCodeExchange(request)
-          ? runPromise(recordConnection(request))
+        isHandled(request)
+          ? runPromise(afterRequest(request))
           : Promise.resolve()
       ),
     },
