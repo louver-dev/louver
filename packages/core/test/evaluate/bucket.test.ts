@@ -18,7 +18,8 @@ describe("rollout buckets", () => {
     const onlyThisBucket = {
       kind: "organization",
       split: [
-        { variant: "first", weight: bucket },
+        { variant: "off", weight: 1 },
+        { variant: "first", weight: bucket - 1 },
         { variant: "second", weight: 1 },
         { variant: "rest", weight: 99_999 - bucket },
       ],
