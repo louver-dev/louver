@@ -23,7 +23,6 @@
     "oxlint-plugin-react-doctor": "0.9.23",
     "semguard": "0.11.0",
     "spock-cli": "0.18.0",
-    "tsrs": "catalog:",
     "ultracite": "8.4.0",
     "vite-plus": "catalog:",
     "vitest-spock": "catalog:"
