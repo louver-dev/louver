@@ -33,7 +33,7 @@ const newLimit = {
 };
 
 const createTwice = (adapter: DBTransactionAdapter) =>
-  adapter.create(newLimit).then(() => adapter.create(newLimit));
+  Array.fromAsync([newLimit, newLimit], (limit) => adapter.create(limit));
 
 onEachDatabase(AuthTables.layer, (it) => {
   it.effect.prop(

@@ -28,9 +28,10 @@ export const databaseAudit = Layer.effect(
       yield* insert(tables.auditEvents).values({
         actorId: yield* Actor,
         createdAt: yield* DateTime.nowAsDate,
-        environmentId: "environmentId" in event ? event.environmentId : null,
+        environmentId:
+          "environmentId" in event ? event.environmentId : undefined,
         id: yield* uuidV7(),
-        projectId: "projectId" in event ? event.projectId : null,
+        projectId: "projectId" in event ? event.projectId : undefined,
         event,
       });
     }, Effect.orDie);

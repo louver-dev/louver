@@ -17,6 +17,13 @@ const LateColor = ({ until }: { readonly until: Promise<undefined> }) => {
   return <Color />;
 };
 
+const ada = { user: { key: "ada" } };
+const adaAgain = { user: { key: "ada" } };
+const bob = { user: { key: "bob" } };
+
+const red = [[color, "red"]] as const;
+const blue = [[color, "blue"]] as const;
+
 const serving = (value: string) => ({ flags: { color: value } });
 
 const start = async () => {
@@ -27,13 +34,13 @@ const start = async () => {
   onTestFinished(server.stop);
 
   const showsColor = async (value: string) => {
-    await vi.waitFor(() => {
-      expect(page.querySelector("b")?.textContent).toBe(value);
-    });
+    await expect.poll(() => page.querySelector("b")?.textContent).toBe(value);
   };
 
-  const App = (props: Partial<ComponentProps<typeof FlagsProvider>>) => (
-    <FlagsProvider sdkKey="key" url={server.url} {...props}>
+  const App = ({
+    context,
+  }: Pick<ComponentProps<typeof FlagsProvider>, "context">) => (
+    <FlagsProvider context={context} sdkKey="key" url={server.url}>
       <Color />
     </FlagsProvider>
   );
@@ -73,7 +80,7 @@ describe(FlagsProvider, () => {
 
     const root = createRoot(page);
 
-    root.render(<App context={{ user: { key: "ada" } }} />);
+    root.render(<App context={ada} />);
 
     await showsColor("grey");
 
@@ -83,13 +90,13 @@ describe(FlagsProvider, () => {
 
     await showsColor("red");
 
-    root.render(<App context={{ user: { key: "ada" } }} />);
+    root.render(<App context={adaAgain} />);
 
     ofAda.send(serving("blue"));
 
     await showsColor("blue");
 
-    root.render(<App context={{ user: { key: "bob" } }} />);
+    root.render(<App context={bob} />);
 
     const ofBob = await server.stream(1);
 
@@ -140,9 +147,7 @@ describe(FlagsProvider, () => {
 
     resolve(undefined);
 
-    await vi.waitFor(() => {
-      expect(page.textContent).toBe("blueblue");
-    });
+    await expect.poll(() => page.textContent).toBe("blueblue");
 
     root.unmount();
 
@@ -162,7 +167,7 @@ describe(TestFlagsProvider, () => {
     });
 
     root.render(
-      <TestFlagsProvider values={[[color, "red"]]}>
+      <TestFlagsProvider values={red}>
         <Color />
       </TestFlagsProvider>
     );
@@ -170,7 +175,7 @@ describe(TestFlagsProvider, () => {
     await showsColor("red");
 
     root.render(
-      <TestFlagsProvider values={[[color, "blue"]]}>
+      <TestFlagsProvider values={blue}>
         <Color />
       </TestFlagsProvider>
     );

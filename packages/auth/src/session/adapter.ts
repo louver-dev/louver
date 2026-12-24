@@ -10,9 +10,11 @@ import type {
 import { createAdapterFactory } from "better-auth/adapters";
 import { and, asc, desc, getColumns, inArray, sql } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 
 import { AuthTables } from "../auth-tables.ts";
@@ -151,7 +153,7 @@ const makeAdapter = Effect.gen(function* () {
 
   const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
     rows.pipe(
-      Effect.map(([first]) => first ?? null),
+      Effect.map((found) => Option.getOrNull(Arr.head(found))),
       run
     );
 

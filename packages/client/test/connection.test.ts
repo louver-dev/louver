@@ -49,9 +49,7 @@ describe(createClient, () => {
 
     second.send(serving("blue"));
 
-    await vi.waitFor(() => {
-      expect(client.get(color)).toBe("blue");
-    });
+    await expect.poll(() => client.get(color)).toBe("blue");
 
     expect(attemptsInAMinute).toBeGreaterThan(5);
     expect(attemptsInAMinute).toBeLessThan(12);
@@ -72,9 +70,7 @@ describe(createClient, () => {
 
     await client.ready;
 
-    await vi.waitFor(() => {
-      expect(client.get(color)).toBe("red");
-    });
+    await expect.poll(() => client.get(color)).toBe("red");
 
     cut();
 

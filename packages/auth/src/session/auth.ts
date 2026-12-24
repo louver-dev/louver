@@ -52,7 +52,7 @@ const makeReadRequest = Effect.fnUntraced(function* ({
     }
 
     return new Request(new URL(`${basePath}${path}${search}`, baseUrl), {
-      body: method === "POST" ? yield* request.arrayBuffer : null,
+      ...(method === "POST" && { body: yield* request.arrayBuffer }),
       headers: forwarded,
       method,
     });

@@ -10,7 +10,7 @@ import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
 
-import { unknownKey, connect, answering } from "../setup/remote-app.ts";
+import { answering, connect, unknownKey } from "../setup/remote-app.ts";
 import { Louver, createKey } from "../setup/server.ts";
 import { awaitValue, color, createColor, turnOn } from "../setup/shop.ts";
 

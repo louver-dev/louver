@@ -6,7 +6,7 @@ import type * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 
-import { asRequest, HideDefects } from "./hide-defects.ts";
+import { HideDefects, asRequest } from "./hide-defects.ts";
 import { LogRpc, LogRpcLayer, logInvalidRpc } from "./log-rpc.ts";
 import { AwaitRequestCalls } from "./request-calls.ts";
 

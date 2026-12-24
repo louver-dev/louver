@@ -44,9 +44,7 @@ describe(createClient, () => {
 
     stream.send(serving("blue"));
 
-    await vi.waitFor(() => {
-      expect(client.get(color)).toBe("blue");
-    });
+    await expect.poll(() => client.get(color)).toBe("blue");
 
     expect(before).toBe("grey");
     expect(listener.mock.calls).toStrictEqual([["red"], ["blue"]]);
@@ -71,9 +69,7 @@ describe(createClient, () => {
 
     send(serving("blue"));
 
-    await vi.waitFor(() => {
-      expect(client.get(color)).toBe("blue");
-    });
+    await expect.poll(() => client.get(color)).toBe("blue");
 
     expect(stopped).not.toHaveBeenCalled();
   });
@@ -111,9 +107,7 @@ describe(createClient, () => {
 
     send({ flags: { theme: "blue" } });
 
-    await vi.waitFor(() => {
-      expect(client.get(theme)).toBe("light");
-    });
+    await expect.poll(() => client.get(theme)).toBe("light");
 
     expect(dark).toBe("dark");
   });

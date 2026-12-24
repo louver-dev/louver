@@ -1,5 +1,5 @@
 import { assert, expect } from "@effect/vitest";
-import { NameSchema, DescriptionSchema } from "@louver/contracts/text";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";

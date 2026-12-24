@@ -123,14 +123,14 @@ it.live(
           ),
           (answers) =>
             Arr.map(answers, ({ refused = "" }) =>
-              Str.replaceAll(refused, project, "<project>")
+              Str.replaceAll(refused, project, "{project}")
             )
         );
 
       const hidden = yield* askFor("shop");
 
       const unknown =
-        'There is no project with the key "<project>", or you have no role in it. Call list_projects to see the projects that you can use.';
+        'There is no project with the key "{project}", or you have no role in it. Call list_projects to see the projects that you can use.';
 
       assert.deepStrictEqual(hidden, [unknown, unknown, unknown, unknown]);
 

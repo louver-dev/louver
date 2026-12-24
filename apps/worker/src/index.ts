@@ -2,8 +2,8 @@ import * as HttpRouter from "effect/http/HttpRouter";
 
 import type {
   Bindings,
-  DurableObjects,
   DurableObjectState,
+  DurableObjects,
 } from "./cloudflare.ts";
 import { installation } from "./installation.ts";
 

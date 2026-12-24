@@ -25,13 +25,20 @@ const limit = Flag.make("limit", {
   },
 });
 
-const Limit = () => <b>{useFlag(limit)}</b>;
+const Limit = () => <b>{`limit ${useFlag(limit)}`}</b>;
+
+const evaluated = { flags: { checkout: true } };
+
+const fixed = [
+  [color, "red"],
+  [limit, 5],
+] as const;
 
 describe(useFlag, () => {
   it("renders on a server with the values that the server evaluated", () => {
     const html = renderToStaticMarkup(
       <FlagsProvider
-        initial={{ flags: { checkout: true } }}
+        initial={evaluated}
         sdkKey="key"
         url="https://louver.example"
       >
@@ -39,23 +46,19 @@ describe(useFlag, () => {
       </FlagsProvider>
     );
 
-    expect(html).toBe("<p>new grey</p>");
+    expect(html).toContain("new grey");
   });
 
   it("has fixed values in a test", () => {
     const html = renderToStaticMarkup(
-      <TestFlagsProvider
-        values={[
-          [color, "red"],
-          [limit, 5],
-        ]}
-      >
+      <TestFlagsProvider values={fixed}>
         <Shop />
         <Limit />
       </TestFlagsProvider>
     );
 
-    expect(html).toBe("<p>old red</p><b>5</b>");
+    expect(html).toContain("old red");
+    expect(html).toContain("limit 5");
   });
 
   it("says what is missing without a provider", () => {

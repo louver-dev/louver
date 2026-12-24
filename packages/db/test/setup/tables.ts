@@ -1,12 +1,12 @@
 import type { Column, ColumnBuilderBase, Table } from "drizzle-orm";
 import { getTableName, is } from "drizzle-orm";
 import {
-  getTableConfig as readPostgresTable,
   PgTable,
+  getTableConfig as readPostgresTable,
 } from "drizzle-orm/pg-core";
 import {
-  getTableConfig as readSqliteTable,
   SQLiteTable,
+  getTableConfig as readSqliteTable,
 } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";

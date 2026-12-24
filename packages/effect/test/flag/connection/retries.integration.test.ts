@@ -10,7 +10,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { unknownKey, connect, answering } from "../../setup/remote-app.ts";
+import { answering, connect, unknownKey } from "../../setup/remote-app.ts";
 import { color } from "../../setup/shop.ts";
 
 const connectOnTestClock = Effect.fnUntraced(function* (

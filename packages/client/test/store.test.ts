@@ -52,9 +52,7 @@ describe(createClient, () => {
 
     send({ flags: { ...flags, color: "red" } });
 
-    await vi.waitFor(() => {
-      expect(client.get(color)).toBe("red");
-    });
+    await expect.poll(() => client.get(color)).toBe("red");
 
     expect(listener.mock.calls).toStrictEqual([[{ columns: 2 }]]);
   });

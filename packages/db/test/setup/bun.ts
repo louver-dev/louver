@@ -1,3 +1,4 @@
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as SqliteClient from "@effect/sql-sqlite-bun/SqliteClient";
 import { layer, layerFromFile } from "@louver/db/bun";
 import * as Cause from "effect/Cause";
@@ -44,4 +45,4 @@ const program = Effect.gen(function* () {
   yield* Console.log(yield* encodeFailures(outcomes));
 });
 
-await Effect.runPromise(program);
+NodeRuntime.runMain(program);

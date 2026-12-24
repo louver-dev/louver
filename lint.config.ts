@@ -1,6 +1,5 @@
 import { presets as effectPresets } from "@effect/tsgo/oxlint-presets";
 import * as Arr from "effect/Array";
-import * as Fn from "effect/Function";
 import * as Record from "effect/Record";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
@@ -11,7 +10,8 @@ import typedJavascript from "ultracite/oxlint/typed-javascript";
 import vitest from "ultracite/oxlint/vitest";
 import type { UserConfig } from "vite-plus";
 
-type Rules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
+import type { Rules } from "./lint-presets.config.ts";
+import { enableAll } from "./lint-presets.config.ts";
 
 export const ignorePatterns = [
   ...core.ignorePatterns,
@@ -24,73 +24,21 @@ const magicNumbers = "no-magic-numbers";
 const plugins = selectJsPlugins(["github", "react-doctor", "sonarjs", "tsdoc"]);
 const withoutEffect = ["packages/{core,client,react}/**"];
 
-const enableAll = (presets: readonly { readonly rules?: Rules }[]) =>
-  Fn.pipe(
-    presets,
-    Arr.flatMap(({ rules }) => Record.toEntries(rules ?? {})),
-    Record.fromEntries,
-    Record.map((level) => (level === "off" ? "error" : level))
-  ) satisfies Rules;
-
 const disable = (reasons: Readonly<Record<string, readonly string[]>>) =>
   Record.fromIterableWith(Arr.flatten(Record.values(reasons)), (rule) => [
     rule,
     "off" as const,
   ]);
 
-const everywhere = disable({
-  "Asks for the opposite of another active rule": [
-    "capitalized-comments",
-    "import/exports-last",
-    "import/group-exports",
-    "import/no-named-export",
-    "import/prefer-default-export",
-    "init-declarations",
-    "jsdoc/require-param-type",
-    "jsdoc/require-returns-type",
-    "no-undefined",
-    "sonarjs/file-header",
-    "sort-keys",
-    "typescript/explicit-function-return-type",
-    "typescript/explicit-module-boundary-types",
-  ],
-  "Fights the formatter": [
-    "sonarjs/arrow-function-convention",
-    "sort-imports",
-    "unicorn/number-literal-case",
-  ],
-  "Forbids syntax that this code uses on purpose": [
-    "import/no-namespace",
-    "import/no-relative-parent-imports",
-    "no-ternary",
-    "oxc/no-async-await",
-    "oxc/no-optional-chaining",
-    "oxc/no-rest-spread-properties",
-    "sonarjs/no-wildcard-import",
-  ],
-  "Packages for other people have stricter rules for documentation": [
-    "jsdoc/require-param",
-    "jsdoc/require-returns",
-  ],
-  "Reports correct code": [
-    "sonarjs/no-empty-test-file",
-    "sonarjs/no-implicit-dependencies",
-    "sonarjs/no-reference-error",
-    "typescript/prefer-readonly-parameter-types",
-  ],
-  "Tests mirror the src folder": [
-    "landmines/colocated-tests",
-    "landmines/test-dir-only-cross-functional",
-  ],
-});
-
 const inEffectCode = disable({
+  "Asks for the opposite of another active rule": [
+    "typescript/promise-function-async",
+  ],
   "Asks for the opposite of the Effect documentation": [
     "effecttsgo/missing-pipeable-signature",
     "effecttsgo/new-schema-class",
     "effecttsgo/no-static-layer-on-service",
     "effecttsgo/prefer-barrel-import",
-    "typescript/promise-function-async",
   ],
   "Mistakes Effect functions for methods of arrays and promises": [
     "github/array-foreach",
@@ -105,12 +53,14 @@ const inEffectCode = disable({
     "effecttsgo/api-stability-leak",
     "effecttsgo/unstable-api-usage",
   ],
-  "Forbids a value that SQL and JSON have": ["unicorn/no-null"],
+  "Knows only the test functions of Vitest": ["sonarjs/no-empty-test-file"],
+  "Reports the inferred results of effects": [
+    "typescript/prefer-readonly-parameter-types",
+  ],
 });
 
 const inTests = disable({
   "Asks for the opposite of another active rule": [
-    "vitest/no-importing-vitest-globals",
     "vitest/prefer-to-be-falsy",
     "vitest/prefer-to-be-truthy",
   ],
@@ -118,21 +68,9 @@ const inTests = disable({
     "effecttsgo/strict-effect-provide",
     "effecttsgo/yield-in-call-argument",
   ],
-  "Counts lines and values that make a test clear": [
-    "max-lines-per-function",
-    "max-statements",
-    magicNumbers,
-    "vitest/prefer-expect-assertions",
-    "vitest/require-test-timeout",
-  ],
-  "Knows only the test functions of Vitest": [
-    "sonarjs/no-empty-test-file",
-    "vitest/require-hook",
-  ],
   "Protects code that runs for users": [
-    "github/unescaped-html-literal",
     "import/no-nodejs-modules",
-    "node/no-top-level-await",
+    magicNumbers,
     "unicorn/no-null",
   ],
 });
@@ -216,19 +154,13 @@ export const lint: NonNullable<UserConfig["lint"]> = {
           { namedComponents: "arrow-function" },
         ],
         "react/jsx-filename-extension": ["error", { extensions: [".tsx"] }],
-        "react/react-in-jsx-scope": "off",
       },
     },
     {
       files: ["packages/react/test/**"],
       plugins: react.plugins,
       rules: disable({
-        "A test renders each component once": [
-          "react-perf/jsx-no-new-array-as-prop",
-          "react-perf/jsx-no-new-object-as-prop",
-          "react/jsx-props-no-spreading",
-          "react/no-multi-comp",
-        ],
+        "A test has several small components": ["react/no-multi-comp"],
       }),
     },
     {
@@ -257,6 +189,28 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       rules: {
         ...enableAll(vitest.overrides),
         "vitest/expect-expect": ["error", effectTests],
+        "vitest/prefer-expect-assertions": [
+          "error",
+          {
+            onlyFunctionsWithExpectInCallback: true,
+            onlyFunctionsWithExpectInLoop: true,
+          },
+        ],
+        "vitest/require-hook": [
+          "error",
+          {
+            allowedFunctionCalls: [
+              "NodeRuntime.runMain",
+              "layer",
+              "onEachDatabase",
+              "onPostgres",
+              "onSqlite",
+              "withLayer",
+            ],
+          },
+        ],
+        "max-lines-per-function": ["error", 400],
+        "max-statements": ["error", 25],
         "vitest/no-standalone-expect": ["error", effectTests],
         "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }],
         "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
@@ -272,6 +226,19 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       String.raw`^[a-z0-9-]+(?:\.(?:integration\.test|[a-z0-9-]+))?$`,
     ],
     "id-length": ["error", { checkGeneric: false, exceptions: ["_"] }],
+    "import/no-namespace": [
+      "error",
+      {
+        ignore: [
+          "../src/schema/**",
+          "@alchemy.run/*",
+          "@effect/**",
+          "@louver/**",
+          "alchemy",
+          "effect/**",
+        ],
+      },
+    ],
     "import/max-dependencies": ["error", { max: 25 }],
     "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
     "landmines/no-comments": ["error", { allow: ["SAFETY"] }],
@@ -283,6 +250,11 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "no-underscore-dangle": ["error", { allow: ["_tag"] }],
     "no-useless-assignment": "error",
     "promise/no-return-in-finally": "error",
+    "sonarjs/arrow-function-convention": [
+      "error",
+      { requireBodyBraces: false, requireParameterParentheses: true },
+    ],
+    "sort-imports": ["error", { ignoreDeclarationSort: true }],
     "typescript/consistent-type-assertions": [
       "error",
       { assertionStyle: "never" },
@@ -297,6 +269,22 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       { checkLiteralConstAssertions: true },
     ],
     "typescript/prefer-optional-chain": "error",
+    "typescript/prefer-readonly-parameter-types": [
+      "error",
+      {
+        allow: [
+          "AbortSignal",
+          "AddressInfo",
+          "Error",
+          "IncomingMessage",
+          "ReactNode",
+          "ServerResponse",
+          "Uint8Array",
+        ],
+        ignoreInferredTypes: true,
+        treatMethodsAsReadonly: true,
+      },
+    ],
     "typescript/strict-boolean-expressions": [
       "error",
       { allowNumber: false, allowString: false },
@@ -304,6 +292,8 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "unicorn/max-nested-calls": ["error", { max: 6 }],
     "unicorn/no-useless-iterator-to-array": "error",
     "vite-plus/prefer-vite-plus-imports": "error",
-    ...everywhere,
+    ...disable({
+      "Tests mirror the src folder": ["landmines/colocated-tests"],
+    }),
   },
 };
