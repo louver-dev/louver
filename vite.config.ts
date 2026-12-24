@@ -82,6 +82,8 @@ export default defineConfig({
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       "**/.semguard/**",
+      "**/apps/worker/{src/**,.env.schema}",
+      "**/infra/docker/**",
       "**/semguard.toml",
       "**/spec/**",
     ],
