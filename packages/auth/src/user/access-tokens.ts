@@ -9,13 +9,12 @@ import { Unauthorized } from "@louver/contracts/unauthorized";
 import type { UserId, UserNotFound, UserSchema } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
 import { Audit, events } from "@louver/server/audit";
+import { Secrets } from "@louver/server/secrets";
 import { and, eq, getColumns } from "drizzle-orm";
 import * as Context from "effect/Context";
-import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Base64Url from "effect/encoding/Base64Url";
 import type * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -64,11 +63,8 @@ export class AccessTokens extends Context.Service<
       const audit = yield* Audit;
       const { hold } = yield* Users;
       const { accessTokens, users } = yield* AuthTables;
-      const { digestHex } = yield* Digest.Digest;
-      const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
-
-      const hash = (secret: string) =>
-        digestHex(Digest.sha256, new TextEncoder().encode(secret));
+      const secrets = yield* Secrets;
+      const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
       return AccessTokens.of({
         list: Effect.fn("AccessTokens.list")((userId) =>
@@ -83,13 +79,13 @@ export class AccessTokens extends Context.Service<
         ),
 
         create: Effect.fn("AccessTokens.create")(function* (userId, name) {
-          const random = Base64Url.encode(yield* randomBytes(32));
+          const random = yield* secrets.create;
 
           const secret = AccessTokenSecretSchema.make(
             Redacted.make(`louver_token_${random}`)
           );
 
-          const secretHash = yield* hash(Redacted.value(secret));
+          const secretHash = yield* secrets.hash(Redacted.value(secret));
 
           const token = {
             createdAt: yield* DateTime.nowAsDate,
@@ -155,7 +151,7 @@ export class AccessTokens extends Context.Service<
               .select(userColumns({ users }))
               .from(accessTokens)
               .innerJoin(users, eq(users.id, accessTokens.userId))
-              .where(eq(accessTokens.secretHash, yield* hash(secret)))
+              .where(eq(accessTokens.secretHash, yield* secrets.hash(secret)))
               .pipe(Effect.orDie);
 
             return user ?? (yield* new Unauthorized());
@@ -166,7 +162,7 @@ export class AccessTokens extends Context.Service<
   ).pipe(
     Layer.provide([
       AuthTables.layer,
-      Digest.layerWebCrypto,
+      Secrets.layer,
       Users.layer,
       SecureRandom.layerWebCrypto,
     ])

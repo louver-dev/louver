@@ -15,11 +15,9 @@ import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
 import * as Context from "effect/Context";
-import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Base64Url from "effect/encoding/Base64Url";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
@@ -29,6 +27,7 @@ import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
 import { watchEnvironments } from "../ruleset/watch-environments.ts";
+import { Secrets } from "../secret/secrets.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 
@@ -67,18 +66,14 @@ export class SdkKeys extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const signal = yield* ChangeSignal;
-      const { digestHex } = yield* Digest.Digest;
-      const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
+      const secrets = yield* Secrets;
+      const { uuidV7 } = yield* SecureRandom.SecureRandom;
       const { writeProject } = yield* ProjectRows;
       const { environments, sdkKeys } = db.tables;
 
       const columns = Struct.omit(getColumns(sdkKeys), ["secretHash"]);
 
-      const hash = (secret: SdkSecret) =>
-        digestHex(
-          Digest.sha256,
-          new TextEncoder().encode(Redacted.value(secret))
-        );
+      const hash = (secret: SdkSecret) => secrets.hash(Redacted.value(secret));
 
       const find = Effect.fnUntraced(function* ({
         environmentId,
@@ -157,7 +152,7 @@ export class SdkKeys extends Context.Service<
           name,
           ...environment
         }) {
-          const random = Base64Url.encode(yield* randomBytes(32));
+          const random = yield* secrets.create;
 
           const secret = SdkSecretSchema.make(
             Redacted.make(`louver_${kind}_${random}`)
@@ -227,8 +222,8 @@ export class SdkKeys extends Context.Service<
   ).pipe(
     Layer.provide([
       ProjectRows.layer,
+      Secrets.layer,
       SecureRandom.layerWebCrypto,
-      Digest.layerWebCrypto,
     ])
   );
 }

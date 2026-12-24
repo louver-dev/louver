@@ -9,7 +9,7 @@ import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import type * as Stream from "effect/Stream";
 
-import { unconfigured } from "./unconfigured.ts";
+import { isCurrentRevision, unconfigured } from "./current-config.ts";
 import { watchEnvironments } from "./watch-environments.ts";
 
 export class Rulesets extends Context.Service<
@@ -51,14 +51,7 @@ export class Rulesets extends Context.Service<
               eq(flagConfigs.environmentId, environments.id)
             )
           )
-          .leftJoin(
-            flagRevisions,
-            and(
-              eq(flagRevisions.flagId, flagConfigs.flagId),
-              eq(flagRevisions.environmentId, flagConfigs.environmentId),
-              eq(flagRevisions.revision, flagConfigs.revision)
-            )
-          )
+          .leftJoin(flagRevisions, isCurrentRevision(tables))
           .where(eq(environments.id, environmentId));
 
         const [first] = rows;

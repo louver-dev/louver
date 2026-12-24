@@ -19,7 +19,7 @@ import * as Schema from "effect/Schema";
 import { Actor } from "../audit/actor.ts";
 import { Audit, events } from "../audit/audit.ts";
 import { ProjectRows } from "../project/rows.ts";
-import { unconfigured } from "../ruleset/unconfigured.ts";
+import { isCurrentRevision, unconfigured } from "../ruleset/current-config.ts";
 import { issuesOf } from "./issues.ts";
 
 const historyPageSize = 20;
@@ -44,12 +44,6 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
 
       const { environments, flagConfigs, flagRevisions, flags, projects } =
         tables;
-
-      const isCurrentRevision = and(
-        eq(flagRevisions.flagId, flagConfigs.flagId),
-        eq(flagRevisions.environmentId, flagConfigs.environmentId),
-        eq(flagRevisions.revision, flagConfigs.revision)
-      );
 
       const read = Effect.fnUntraced(function* ({
         environmentId,
@@ -81,7 +75,7 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
               eq(flagConfigs.environmentId, environments.id)
             )
           )
-          .leftJoin(flagRevisions, isCurrentRevision)
+          .leftJoin(flagRevisions, isCurrentRevision(tables))
           .where(eq(projects.id, projectId));
 
         if (row === undefined) {
@@ -181,7 +175,7 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
           environmentId: flagConfigs.environmentId,
         })
           .from(flagConfigs)
-          .innerJoin(flagRevisions, isCurrentRevision)
+          .innerJoin(flagRevisions, isCurrentRevision(tables))
           .where(eq(flagConfigs.flagId, flagId))
           .orderBy(flagConfigs.environmentId);
 

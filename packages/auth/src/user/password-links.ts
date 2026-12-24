@@ -1,13 +1,12 @@
 import type { PasswordLinkSchema } from "@louver/contracts/credentials";
 import type { UserId } from "@louver/contracts/user";
 import { Database } from "@louver/db/database";
+import { Secrets } from "@louver/server/secrets";
 import { eq } from "drizzle-orm";
 import * as Context from "effect/Context";
-import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Base64Url from "effect/encoding/Base64Url";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
@@ -31,11 +30,8 @@ export class PasswordLinks extends Context.Service<
     Effect.gen(function* () {
       const db = yield* Database;
       const { verifications } = yield* AuthTables;
-      const { digestHex } = yield* Digest.Digest;
-      const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
-
-      const hash = (identifier: string) =>
-        digestHex(Digest.sha256, new TextEncoder().encode(identifier));
+      const { create, hash } = yield* Secrets;
+      const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
       const revoke = (userId: UserId) =>
         db
@@ -46,7 +42,7 @@ export class PasswordLinks extends Context.Service<
       const replace = Effect.fn("PasswordLinks.replace")(function* (
         userId: UserId
       ) {
-        const token = Base64Url.encode(yield* randomBytes(32));
+        const token = yield* create;
         const now = yield* DateTime.now;
         const createdAt = DateTime.toDate(now);
         const expiresAt = DateTime.toDate(DateTime.add(now, { days: 3 }));
@@ -69,5 +65,5 @@ export class PasswordLinks extends Context.Service<
 
       return { hash, replace, revoke };
     })
-  ).pipe(Layer.provide([SecureRandom.layerWebCrypto, Digest.layerWebCrypto]));
+  ).pipe(Layer.provide([Secrets.layer, SecureRandom.layerWebCrypto]));
 }
