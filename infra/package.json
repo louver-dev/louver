@@ -8,12 +8,12 @@
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
     "@louver/contracts": "workspace:*",
+    "@louver/rpc": "workspace:*",
     "alchemy": "2.0.0-beta.88",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
-    "@louver/rpc": "workspace:*",
     "testcontainers": "12.2.3",
     "vite-plus": "catalog:"
   }

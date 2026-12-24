@@ -1,4 +1,5 @@
 *
 !apps/worker/.env.schema
 !apps/worker/dist/index.js
+!infra/docker/start.sh
 !infra/docker/workerd.capnp

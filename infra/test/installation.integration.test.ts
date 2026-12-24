@@ -1,14 +1,22 @@
 import { assert, layer as withLayer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as HttpClient from "effect/http/HttpClient";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 
-import { isSetUp, setUp, setupCodeIn } from "./setup/first-user.ts";
+import {
+  answerSetup,
+  connectAssistant,
+  owner,
+  password,
+  setupCodeIn,
+} from "./setup/first-user.ts";
 import { Platform, repository } from "./setup/repository.ts";
 
 const address = /ready at (?<url>http:\S+)/u;
@@ -55,11 +63,19 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
           (line) => address.exec(line)?.groups?.["url"]
         );
 
-        assert.isFalse(yield* isSetUp(url));
+        yield* HttpClient.get(`${url}/health`);
 
-        yield* setUp(url, yield* firstInLines(setupCodeIn));
+        const code = yield* firstInLines(setupCodeIn);
 
-        assert.isTrue(yield* isSetUp(url));
+        const token = yield* answerSetup(url, [
+          owner.name,
+          owner.email,
+          Redacted.value(password),
+          code,
+          "",
+        ]);
+
+        assert.strictEqual(yield* connectAssistant(url, token), "louver");
       }),
     60_000
   );

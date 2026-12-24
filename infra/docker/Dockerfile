@@ -21,7 +21,7 @@ RUN tar --extract --file /workerd.tgz --directory /usr/local/bin --strip-compone
   && tar --extract --file /varlock.tgz --directory /usr/local/bin ./varlock \
   && chmod 755 /usr/local/bin/workerd /usr/local/bin/varlock \
   && sed --in-place '/^# @plugin\|^# @generateEffectConfig/d' /app/.env.schema
-COPY apps/worker/dist/index.js infra/docker/workerd.capnp /app/
+COPY apps/worker/dist/index.js infra/docker/start.sh infra/docker/workerd.capnp /app/
 
 FROM base
 COPY --from=files /usr/local/bin /usr/local/bin
@@ -29,9 +29,9 @@ COPY --from=files /app /app
 RUN useradd --system --create-home louver && install --directory --owner louver /data
 WORKDIR /app
 USER louver
-ENV VARLOCK_TELEMETRY_DISABLED=true
+ENV APP_URL=http://localhost:8080 VARLOCK_TELEMETRY_DISABLED=true
 VOLUME /data
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s \
   CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r _ status _ <&3 && [ \"$status\" = 200 ]"]
-ENTRYPOINT ["varlock", "run", "--", "workerd", "serve", "workerd.capnp"]
+ENTRYPOINT ["bash", "start.sh"]

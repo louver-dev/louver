@@ -1,5 +1,8 @@
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NameSchema } from "@louver/contracts/text";
+import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -8,20 +11,29 @@ import * as Layer from "effect/Layer";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { GenericContainer, Wait } from "testcontainers";
 
-import { isSetUp, setUp, setupCodeIn } from "./setup/first-user.ts";
+import { CommandFailed } from "../fail.ts";
+import { sdkKey } from "../sdk-key.ts";
+import { connectTo } from "../server.ts";
+import {
+  answer,
+  answerSetup,
+  connectAssistant,
+  owner,
+  password,
+  setupCodeIn,
+} from "./setup/first-user.ts";
 import { Platform, outputOf, repository } from "./setup/repository.ts";
 
 const image = "louver:test";
 const port = 8080;
 
-const settings = {
-  APP_URL: "http://flags.localhost",
-  AUTH_SECRET: Str.repeat("a", 32),
-};
+const secret = `AUTH_SECRET=${Str.repeat("a", 32)}`;
 
 const Image = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -52,7 +64,6 @@ const privateHost = "assistant.example.com";
 const start = Effect.acquireRelease(
   Effect.promise(() =>
     new GenericContainer(image)
-      .withEnvironment(settings)
       .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
       .withExposedPorts(port)
       .withWaitStrategy(Wait.forHealthCheck())
@@ -66,7 +77,7 @@ withLayer(Image, {
   timeout: "10 minutes",
 })((it) => {
   it.effect(
-    "keeps its data after a restart",
+    "keeps its secret, its user, and the access tokens after a restart",
     () =>
       Effect.gen(function* () {
         const container = yield* start;
@@ -74,15 +85,99 @@ withLayer(Image, {
         const url = () =>
           `http://${container.getHost()}:${container.getMappedPort(port)}`;
 
-        assert.isFalse(yield* isSetUp(url()));
+        const restart = Effect.promise(() => container.restart());
+
+        yield* restart;
 
         const log = yield* outputOf("docker", ["logs", container.getId()]);
 
-        yield* setUp(url(), setupCodeIn(log) ?? "");
+        const [code = "", codeAfterRestart] = Arr.filterMap(
+          Str.split(log, "\n"),
+          (line) => Result.fromNullishOr(setupCodeIn(line), () => line)
+        );
 
-        yield* Effect.promise(() => container.restart());
+        const token = yield* answerSetup(url(), [
+          owner.name,
+          Str.toUpperCase(owner.email),
+          Redacted.value(password),
+          "wrong code",
+          code,
+          "",
+        ]);
 
-        assert.isTrue(yield* isSetUp(url()));
+        yield* restart;
+
+        const failure = yield* answerSetup(url(), [
+          owner.email,
+          "wrong password",
+          "",
+        ]).pipe(Effect.flip);
+
+        const secondToken = yield* answerSetup(url(), [
+          owner.email,
+          Redacted.value(password),
+          "",
+        ]);
+
+        assert.strictEqual(codeAfterRestart, code);
+
+        assert.strictEqual(yield* connectAssistant(url(), token), "louver");
+
+        assert.strictEqual(
+          yield* connectAssistant(url(), secondToken),
+          "louver"
+        );
+
+        assert.instanceOf(failure, CommandFailed);
+      }),
+    60_000
+  );
+
+  it.effect(
+    "a user creates an SDK key for an environment",
+    () =>
+      Effect.gen(function* () {
+        const container = yield* start;
+        const url = `http://${container.getHost()}:${container.getMappedPort(port)}`;
+        const log = yield* outputOf("docker", ["logs", container.getId()]);
+
+        const { call, signIn } = yield* connectTo(new URL(url));
+        const email = EmailSchema.make(owner.email);
+
+        yield* call("setup.run", {
+          email,
+          password,
+          code: Redacted.make(setupCodeIn(log) ?? ""),
+          name: NameSchema.make(owner.name),
+        });
+
+        yield* signIn({ email, password });
+
+        const credentials = [owner.email, Redacted.value(password)];
+
+        const failure = yield* Effect.flip(
+          answer(sdkKey, { answers: credentials, url })
+        );
+
+        const { id: projectId } = yield* call("projects.create", {
+          key: EntityKeySchema.make("shop"),
+          name: NameSchema.make("Shop"),
+        });
+
+        yield* call("environments.create", {
+          projectId,
+          key: EntityKeySchema.make("production"),
+          name: NameSchema.make("Production"),
+        });
+
+        const output = yield* answer(sdkKey, {
+          answers: [...credentials, "", "", "", "Mail service"],
+          url,
+        });
+
+        assert.instanceOf(failure, CommandFailed);
+
+        assert.match(output, /louver_server_/u);
       }),
     60_000
   );
@@ -133,22 +228,9 @@ withLayer(Image, {
   );
 
   it.effect.each([
-    { env: [`APP_URL=${settings.APP_URL}`], setting: "AUTH_SECRET" },
-    {
-      env: [
-        "APP_URL=http://flags.example.com",
-        `AUTH_SECRET=${settings.AUTH_SECRET}`,
-      ],
-      setting: "APP_URL",
-    },
-    {
-      env: [
-        `APP_URL=${settings.APP_URL}`,
-        `AUTH_SECRET=${settings.AUTH_SECRET}`,
-        "MAX_TOKEN_DAYS=1 year",
-      ],
-      setting: "MAX_TOKEN_DAYS",
-    },
+    { env: ["AUTH_SECRET=short"], setting: "AUTH_SECRET" },
+    { env: [secret, "APP_URL=http://flags.example.com"], setting: "APP_URL" },
+    { env: [secret, "MAX_TOKEN_DAYS=1 year"], setting: "MAX_TOKEN_DAYS" },
   ])(
     "stops without a valid $setting, and names it",
     ({ env, setting }) =>

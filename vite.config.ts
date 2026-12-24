@@ -20,6 +20,13 @@ export default defineConfig({
   },
   run: {
     tasks: {
+      docker: {
+        cache: false,
+        command: [
+          "vp build apps/worker",
+          "docker build --file infra/docker/Dockerfile --tag louver .",
+        ],
+      },
       fallow: {
         cache: false,
         command: [
@@ -60,6 +67,8 @@ export default defineConfig({
           "spock check spec",
         ],
       },
+      "sdk-key": { cache: false, command: "vpx infra/cli.run.ts sdk-key" },
+      setup: { cache: false, command: "vpx infra/cli.run.ts setup" },
       "test:changed": { cache: false, command: "vp test run --changed" },
       "web-guidance": {
         cache: false,
