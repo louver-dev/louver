@@ -14,6 +14,10 @@ type Outcome =
     | InvalidConfig
     | VariantInUse
 
+fn allows_changes() -> Bool {
+    LAST > 0
+}
+
 // The flag has a variant "beta". `serves_beta` says that the current config uses it.
 // `revision` counts the saves of the config, `edits` those of the flag itself.
 struct Flag {
@@ -135,6 +139,19 @@ impl State {
         self.history == self.flag.revision
     }
 
+    fn writes_one_at_a_time(self) -> Bool {
+        all admin: Admin,
+        other: Admin {
+            self.seen[admin] != None && self.seen[other] != None ==> admin == other
+        }
+    }
+
+    fn saw_the_current_flag(self) -> Bool {
+        all admin: Admin {
+            self.seen[admin] == None || self.seen[admin] == Some(self.flag)
+        }
+    }
+
     fn change_raises_version(self, after: State) -> Bool {
         if after.flag.revision == self.flag.revision && after.flag.has_beta == self.flag.has_beta {
             after.version == self.version
@@ -148,17 +165,31 @@ impl State {
     }
 }
 
-model locked {
-    type Admin = {ann, bob};
+// Proved for any number of administrators and changes. `locked` also rules out deadlocks.
+model any_number {
     const LOCKS = true;
-    const LAST = 6;
     init = State::init;
     next = State::next;
+    deadlock = false;
+    assumptions = [allows_changes];
     invariants = [
         State::serves_known_variants,
         State::keeps_every_revision,
     ];
+    inductive = [
+        State::serves_known_variants,
+        State::keeps_every_revision,
+        State::writes_one_at_a_time,
+        State::saw_the_current_flag,
+    ];
     step_properties = [State::change_raises_version];
+}
+
+model locked {
+    ..any_number;
+    type Admin = {ann, bob};
+    const LAST = 6;
+    deadlock = true;
     constraints = [State::is_small];
     hidden = [State::read];
     symmetry = [Admin];
@@ -168,6 +199,7 @@ model unlocked {
     ..locked;
     const LOCKS = false;
     invariants = [State::serves_known_variants];
+    inductive = [];
     step_properties = [];
     expect = invariant(State::serves_known_variants);
 }

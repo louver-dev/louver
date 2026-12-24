@@ -108,13 +108,20 @@ impl State {
     }
 }
 
-model signal {
+// Proved for any number of versions. `signal` also rules out deadlocks.
+model any_number {
     const ANNOUNCES_ON_COMMIT = true;
     const READS_ON_CONNECT = true;
-    const LAST = 4;
     init = State::init;
     next = State::next;
+    deadlock = false;
     invariants = [State::serves_the_last_version];
+}
+
+model signal {
+    ..any_number;
+    const LAST = 4;
+    deadlock = true;
     hidden = [
         State::write,
         State::connect,

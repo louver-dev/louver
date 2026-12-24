@@ -205,8 +205,8 @@ catalogs:
       specifier: 1.11.1
       version: 1.11.1
     vitest-spock:
-      specifier: 0.19.0
-      version: 0.19.0
+      specifier: 0.20.0
+      version: 0.20.0
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
@@ -261,8 +261,8 @@ importers:
         specifier: 0.11.0
         version: 0.11.0
       spock-cli:
-        specifier: 0.19.0
-        version: 0.19.0
+        specifier: 0.20.0
+        version: 0.20.0
       ultracite:
         specifier: 8.4.1
         version: 8.4.1(eslint@9.39.5(supports-color@10.2.2))(oxfmt@0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(typescript@6.0.3)(yaml@2.9.1)))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(typescript@6.0.3)(yaml@2.9.1)))(prettier@3.10.3)
@@ -271,7 +271,7 @@ importers:
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(typescript@6.0.3)(yaml@2.9.1)
       vitest-spock:
         specifier: 'catalog:'
-        version: 0.19.0(vitest@5.1.2)
+        version: 0.20.0(vitest@5.1.2)
 
   apps/worker:
     dependencies:
@@ -634,7 +634,7 @@ importers:
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
       vitest-spock:
         specifier: 'catalog:'
-        version: 0.19.0(vitest@5.1.2)
+        version: 0.20.0(vitest@5.1.2)
 
 packages:
 
@@ -4823,8 +4823,8 @@ packages:
   split-ca@1.0.1:
     resolution: {integrity: sha512-Q5thBSxp5t8WPTTJQS59LrGqOZqOsrhDGDVm8azCqIBjSBd7nd9o2PM+mDulQQkh8h//4U6hFZnc/mul8t5pWQ==}
 
-  spock-cli@0.19.0:
-    resolution: {integrity: sha512-0RY2oTTMpDkZJ9vSo3G2nY7eXIfVC6p01PlKXpABMg1Yj90l7aCR1EqouJlG18Q7nK6z3AqBljkiwXK/SYe7PQ==}
+  spock-cli@0.20.0:
+    resolution: {integrity: sha512-NH7Jo32cNqD2W4/gHMy4ZCEK0YnzOYlMmv7nrjV2kj3rDbdtOOH4PzU6qiiJp7WTsP4FJKDOALZY5ehSFK7JSw==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -5114,8 +5114,8 @@ packages:
       playwright:
         optional: true
 
-  vitest-spock@0.19.0:
-    resolution: {integrity: sha512-ttX4ox2OVNZLkZMvXD4mZSOsMn2H6l9Iufh4EUirSHPGt+d2iV3Iav7ihvzc7E9tv3DrfQIY60eRlIlr3jofiA==}
+  vitest-spock@0.20.0:
+    resolution: {integrity: sha512-llC5K2VSlSI+7ko7+MfWN94q3Km6yFH+wK6FEaSCpYp/tD6kHiq2qWvJcCreenFjN2PMKYiIIMKFwCo08yDx0g==}
     engines: {node: '>=18'}
     peerDependencies:
       vitest: '>=2.0.0'
@@ -8936,7 +8936,7 @@ snapshots:
 
   split-ca@1.0.1: {}
 
-  spock-cli@0.19.0: {}
+  spock-cli@0.20.0: {}
 
   ssh2@1.17.0:
     dependencies:
@@ -9357,7 +9357,7 @@ snapshots:
       - vue-tsc
       - yaml
 
-  vitest-spock@0.19.0(vitest@5.1.2):
+  vitest-spock@0.20.0(vitest@5.1.2):
     optionalDependencies:
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1))(happy-dom@21.0.4)
 

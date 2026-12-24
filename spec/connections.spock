@@ -127,15 +127,32 @@ impl State {
             self.over[it] ==> !self.connected[it]
         }
     }
+
+    fn keeps_nothing(self) -> Bool {
+        all it: Connection {
+            self.over[it] ==> self.grants[it] == Nothing || self.grants[it] == Code
+        }
+    }
 }
 
-model checked {
-    type Connection = {laptop, phone, tablet, desktop};
+// Proved for any number of connections. `checked` also rules out deadlocks.
+model any_number {
     const DELETES_CODES = true;
     const CHECKS_CONNECTION = true;
     init = State::init;
     next = State::next;
+    deadlock = false;
     invariants = [State::ends_for_good];
+    inductive = [
+        State::ends_for_good,
+        State::keeps_nothing,
+    ];
+}
+
+model checked {
+    ..any_number;
+    type Connection = {laptop, phone, tablet, desktop};
+    deadlock = true;
     hidden = [
         State::take_code,
         State::read_token,
@@ -146,6 +163,7 @@ model checked {
 model keeps_codes {
     ..checked;
     const DELETES_CODES = false;
+    inductive = [];
     expect = invariant(State::ends_for_good);
 }
 
