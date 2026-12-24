@@ -10,6 +10,7 @@
     "@effect/sql-sqlite-do": "catalog:",
     "@louver/api": "workspace:*",
     "@louver/auth": "workspace:*",
+    "@louver/contracts": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/effect": "workspace:*",
     "@louver/mcp": "workspace:*",
@@ -21,7 +22,6 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@louver/contracts": "workspace:*",
     "@varlock/effect-plugin": "0.1.0",
     "miniflare": "catalog:",
     "varlock": "1.26.0",

@@ -284,6 +284,9 @@ importers:
       '@louver/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@louver/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@louver/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -312,9 +315,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(vitest@5.1.2)
-      '@louver/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
       '@varlock/effect-plugin':
         specifier: 0.1.0
         version: 0.1.0(effect@4.2.1)(varlock@1.26.0)
