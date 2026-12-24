@@ -24,6 +24,7 @@ export default defineConfig({
         cache: false,
         command: [
           "fallow --fail-on-issues --no-cache --quiet",
+          "fallow health --css --fail-on-issues --no-cache --quiet",
           "fallow security --fail-on-issues --no-cache --quiet",
         ],
       },
