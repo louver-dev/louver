@@ -3,6 +3,7 @@
 % `.forEach` hides `await` and `yield*` from the loop: use `for...of` or `Effect.forEach`. A
 % function passed by name also gets the index and the whole array, so an optional second
 % parameter silently receives a number. This also applies to the functions of `effect/Array`.
+% `this` as a second argument is not allowed either.
 % Functions of other Effect modules are left out. `Boolean`, `String` and `Number` take one
 % argument and are fine by name.
 % semguard-ignore: reason
@@ -20,6 +21,11 @@ wrong(C) :-
   array_call(C, Method),
   matchesRegex(Method, "^(every|filter|find|findIndex|findLast|findLastIndex|flatMap|map|reduce|reduceRight|some)$"),
   ts:argument(C, 0, F), by_name(F).
+% `ids.map(function (id) { … }, self)`.
+wrong(C) :-
+  array_call(C, Method),
+  matchesRegex(Method, "^(every|filter|find|findIndex|findLast|findLastIndex|flatMap|map|some)$"),
+  ts:argument(C, 1, _).
 % `Arr.map(ids, load)` and `Arr.map(load)`.
 array_function(C) :-
   ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _),

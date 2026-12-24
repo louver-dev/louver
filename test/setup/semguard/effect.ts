@@ -37,7 +37,7 @@ export const effectFixtures = {
       "packages/server/src/arrays/loops.ts":
         "ids.forEach((id) => add(id));\nload(ids)?.forEach((id) => add(id));\nfor (const id of ids) {\n  add(id);\n}\n",
       "packages/server/src/arrays/by-name.ts":
-        'import * as own from "./own.ts";\nconst rows = ids.map(load);\nconst known = ids.filter(own.isKnown).map((id) => id);\nconst total = sizes.reduce(add, 0);\n',
+        'import * as own from "./own.ts";\nconst rows = ids.map(load);\nconst known = ids.filter(own.isKnown).map((id) => id);\nconst total = sizes.reduce(add, 0);\nconst bound = ids.map((id) => id, self);\n',
       "packages/server/src/arrays/effect-by-name.ts":
         'import * as Arr from "effect/Array";\nconst sizes = Arr.map(ids, size);\nconst known = Fn.pipe(ids, Arr.filter(own.isKnown));\nconst total = Arr.reduce(sizes, 0, add);\nconst sum = Fn.pipe(sizes, Arr.reduce(0, add));\nconst most = Arr.reduce(sizes, start, (left, right) => add(left, right));\n',
       "packages/server/src/arrays/in-place.ts":
@@ -52,12 +52,27 @@ export const effectFixtures = {
       "packages/server/src/arrays/by-name.ts:2",
       "packages/server/src/arrays/by-name.ts:3",
       "packages/server/src/arrays/by-name.ts:4",
+      "packages/server/src/arrays/by-name.ts:5",
       "packages/server/src/arrays/effect-by-name.ts:2",
       "packages/server/src/arrays/effect-by-name.ts:3",
       "packages/server/src/arrays/effect-by-name.ts:4",
       "packages/server/src/arrays/effect-by-name.ts:5",
       "packages/server/src/arrays/loops.ts:1",
       "packages/server/src/arrays/loops.ts:2",
+    ],
+  },
+  "promises-are-awaited": {
+    files: {
+      "packages/server/src/promises/chains.ts":
+        "load(id).then(show);\nconst saved = save(id).catch(() => id);\nclose().finally(done);\nconst row = await load(id);\n",
+      "packages/server/src/promises/effect.ts":
+        'import * as Effect from "effect/Effect";\nimport * as Stream from "effect/Stream";\nimport * as Fx from "effect";\nconst row = load.pipe(Effect.catch(() => Effect.void));\nconst rows = changes.pipe(Stream.catch(() => Stream.empty));\nconst safe = Fx.Effect.catch(load, () => Fx.Effect.void);\n',
+      "packages/client/src/promises/plain.ts": "void load(id).then(show);\n",
+    },
+    findings: [
+      "packages/server/src/promises/chains.ts:1",
+      "packages/server/src/promises/chains.ts:2",
+      "packages/server/src/promises/chains.ts:3",
     ],
   },
   "closed-set-as-schema": {

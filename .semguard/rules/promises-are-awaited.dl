@@ -1,0 +1,15 @@
+% In Effect code, a promise becomes an effect or gets awaited: no `load().then(show)`, `.catch(…)` or `.finally(…)`. Use `Effect.tryPromise(load)` and `Effect.map`.
+%
+% A chain hides its errors from the effect around it. `Effect.catch`, `Stream.catch` and the
+% other functions of an Effect module are fine.
+% semguard-ignore: reason
+module(N) :- ts:names(N, Ref), matchesRegex(Ref, "^(effect|@effect/[^/#]+)([/#]|$)").
+% `import * as Fx from "effect"` and `Fx.Effect`.
+module(M) :- ts:expr(M, _, member, _, _, _), ts:operand(M, 0, N), ts:names(N, "effect").
+found(File, Line) :-
+  ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _),
+  matchesRegex(Method, "^(then|catch|finally)$"),
+  ts:operand(M, 0, Value), !module(Value),
+  ts:expr(C, _, _, _, File, Line),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain).
+found(File, Line)
