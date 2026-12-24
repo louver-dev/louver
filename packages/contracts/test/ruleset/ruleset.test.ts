@@ -79,25 +79,25 @@ describe(RulesetSchema, () => {
       })
   );
 
-  it.effect.each(["a b", "__proto__", "a".repeat(129)])(
-    "rejects a flag or segment with the key %s instead of dropping it",
+  it.effect.each(["", "-a", "a b", "é", "a\n", "__proto__", "a".repeat(129)])(
+    "rejects a flag or segment with the key %j instead of dropping it",
     (key) =>
       Effect.gen(function* () {
         const { segments, ...ruleset } = rulesetWith({});
 
-        const inFlags = yield* issuesOf({
+        const [ofFlag = ""] = yield* issuesOf({
           ...ruleset,
           flags: Object.fromEntries([[key, checkout]]),
           segments,
         });
 
-        const inSegments = yield* issuesOf({
+        const [ofSegment = ""] = yield* issuesOf({
           ...ruleset,
           segments: Object.fromEntries([[key, segments.staff]]),
         });
 
-        assert.include(inFlags, `at ["flags"]["${key}"]`);
-        assert.include(inSegments, `at ["segments"]["${key}"]`);
+        assert.match(ofFlag, /^Expected a key of 1 to 128 letters/u);
+        assert.match(ofSegment, /^Expected a key of 1 to 128 letters/u);
       })
   );
 });

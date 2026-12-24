@@ -9,22 +9,24 @@ import * as Layer from "effect/Layer";
 import { App, Louver, serve } from "./setup/app.ts";
 import { connect } from "./setup/client.ts";
 
-it.live("a client with an old version of the protocol uses the tools", () =>
-  Effect.gen(function* () {
-    const { call } = yield* connect("owner", { version: "2025-03-26" });
+it.live.each(["2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"])(
+  "a client with the protocol %s uses the tools",
+  (version) =>
+    Effect.gen(function* () {
+      const { call } = yield* connect("owner", { version });
 
-    const answer = yield* call("turn_flag", {
-      environment: "production",
-      flag: "missing",
-      on: true,
-      project: "shop",
-    });
+      const answer = yield* call("turn_flag", {
+        environment: "production",
+        flag: "missing",
+        on: true,
+        project: "shop",
+      });
 
-    assert.deepStrictEqual(answer, {
-      refused:
-        'The project "shop" has no flag with this key. Call list_flags to see its flags.',
-    });
-  }).pipe(Effect.scoped, Effect.provide(App))
+      assert.deepStrictEqual(answer, {
+        refused:
+          'The project "shop" has no flag with this key. Call list_flags to see its flags.',
+      });
+    }).pipe(Effect.scoped, Effect.provide(App))
 );
 
 const ownTools = Toolkit.make(Tool.make("own"));

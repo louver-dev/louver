@@ -12,11 +12,54 @@ import {
   Services,
   checkout,
   createShop,
+  editFlag,
   named,
   serving,
 } from "../setup/shop.ts";
 
+const [on, beta, off] = checkout.variants;
+
+const unconfigured = (isOn: string, isOff: string) => ({
+  config: { ...serving(isOn), offVariant: isOff, on: false },
+  revision: 0,
+});
+
 onEachDatabase(Services, (it) => {
+  it.effect(
+    "a flag without a config is off and serves its default variants",
+    () =>
+      Effect.gen(function* () {
+        const flags = yield* Flags;
+        const { flag, inProduction, projectId } = yield* createShop;
+        const ref = { flagId: flag.id, projectId };
+
+        assert.deepStrictEqual(
+          yield* flags.getConfig(inProduction),
+          unconfigured("on", "off")
+        );
+        assert.deepStrictEqual(yield* flags.history(inProduction), []);
+
+        yield* editFlag(ref, {
+          variants: [{ id: "gamma", value: 3 }, off, on, beta],
+        });
+
+        assert.deepStrictEqual(
+          yield* flags.getConfig(inProduction),
+          unconfigured("on", "off")
+        );
+
+        yield* editFlag(ref, {
+          defaultVariants: { off: "beta", on: "beta" },
+          variants: [beta],
+        });
+
+        assert.deepStrictEqual(
+          yield* flags.getConfig(inProduction),
+          unconfigured("beta", "beta")
+        );
+      })
+  );
+
   it.effect("a config belongs to one flag and one environment", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -47,10 +90,10 @@ onEachDatabase(Services, (it) => {
         history.map(({ config, revision }) => ({ config, revision })),
         [saved]
       );
-      assert.deepStrictEqual(yield* flags.getConfig(inStaging), {
-        config: { ...serving("on"), on: false },
-        revision: 0,
-      });
+      assert.deepStrictEqual(
+        yield* flags.getConfig(inStaging),
+        unconfigured("on", "off")
+      );
     })
   );
 

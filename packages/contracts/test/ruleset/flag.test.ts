@@ -152,6 +152,11 @@ describe(RulesetSchema, () => {
       { fallthrough: rollout(["on", 100_001], ["off", -1]) },
       '["fallthrough"]["split"][1]["weight"]',
     ],
+    [
+      "weights above 100 %",
+      { fallthrough: rollout(["on", 100_000], ["off", 1]) },
+      '["fallthrough"]["split"]',
+    ],
   ])("rejects %s", ([, flag, place]) =>
     Effect.gen(function* () {
       const issues = yield* issuesOf(rulesetWith(flag));
