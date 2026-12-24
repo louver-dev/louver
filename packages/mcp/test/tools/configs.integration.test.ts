@@ -28,7 +28,7 @@ const newColor = {
 };
 
 const changed =
-  "Somebody changed this after you read it, so nothing was saved. Call get_flag, check that your change still fits, and call the tool again.";
+  "Somebody changed this after you read it, so nothing was saved. Read it again, check that your change still fits, and call the tool again.";
 
 const config = {
   fallthrough: { type: "variant", variant: "red" },

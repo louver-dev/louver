@@ -3,6 +3,8 @@ import {
   CurrentConfigSchema,
   FlagRevisionSchema,
 } from "@louver/contracts/flag/config";
+import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
+import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
 import { Management } from "@louver/effect/management";
 import { Key } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
@@ -20,6 +22,7 @@ import {
   versionOfConfig,
   versionOfFlag,
 } from "../versions.ts";
+import { withEnvironmentsIn } from "../with-environments.ts";
 import { Config } from "./config.ts";
 import { FlagDetails, environment, flag, project } from "./fields.ts";
 import { reads, replaces } from "./hints.ts";
@@ -83,6 +86,23 @@ const toolkit = Toolkit.make(
       ),
     }),
     success: Schema.Struct({ revisions: Schema.Array(FlagRevisionSchema) }),
+  }).annotateMerge(reads),
+  Tool.make("explain_flag", {
+    description:
+      'Shows which variant a user gets in one environment, and why. The reason is "off", "target", "rule" with the id of the rule, "fallthrough", or "missingContext" if a rollout needs a kind that the context does not have. If rollout is true, the variant comes from a percentage.',
+    failure: Refused,
+    parameters: Schema.Struct({
+      ...place,
+      context: EvaluationContextSchema.annotate({
+        description:
+          'What the app knows about the user, for example {"user": {"key": "ada", "country": "DE"}}. Each kind needs a key. Pass all attributes that the rules test.',
+      }),
+    }),
+    success: Schema.Struct({
+      reason: ServedVariantSchema.fields.reason,
+      value: Schema.Json,
+      variant: Schema.String,
+    }),
   }).annotateMerge(reads)
 );
 
@@ -91,6 +111,7 @@ const handlers = toolkit.toLayer(
     const management = yield* Management;
     const { environments, flags } = management;
     const { findConfig, findFlag } = findByKeyIn(management);
+    const withEnvironments = withEnvironmentsIn(environments);
 
     const read = Effect.fnUntraced(function* (
       ref: typeof FlagConfigRefSchema.Type
@@ -114,29 +135,12 @@ const handlers = toolkit.toLayer(
     return toolkit.of({
       get_flag: Effect.fnUntraced(function* (keys) {
         const found = yield* findFlag(keys);
-        const { id: flagId, projectId } = found;
 
-        const configs = yield* environments
-          .list(projectId)
-          .pipe(
-            Effect.flatMap(
-              Effect.forEach(
-                ({ id: environmentId, key }) =>
-                  Effect.map(
-                    read({ environmentId, flagId, projectId }),
-                    (current) => ({ ...current, environment: key })
-                  ),
-                { concurrency: "unbounded" }
-              )
-            ),
-            Effect.mapError(refuse(keys.project))
-          );
+        const all = yield* withEnvironments(keys.project, found, (ref) =>
+          read({ ...ref, flagId: found.id })
+        );
 
-        return {
-          ...found,
-          environments: configs,
-          version: versionOfFlag(found),
-        };
+        return { ...all, version: versionOfFlag(found) };
       }),
 
       turn_flag: Effect.fnUntraced(function* ({ on, ...keys }) {
@@ -186,6 +190,14 @@ const handlers = toolkit.toLayer(
           .pipe(Effect.mapError(refuse(keys.project)));
 
         return { revisions };
+      }),
+
+      explain_flag: Effect.fnUntraced(function* ({ context, ...keys }) {
+        const ref = yield* findConfig(keys);
+
+        return yield* flags
+          .evaluate({ ...ref, context })
+          .pipe(Effect.mapError(refuse(keys.project)));
       }),
     });
   })

@@ -120,17 +120,25 @@ LouverMcp.layer({
 | `list_flags`         | Lists the flags of a project               | `viewer` |
 | `get_flag`           | Shows a flag in each environment           | `viewer` |
 | `flag_history`       | Shows who changed a flag, and when         | `viewer` |
+| `explain_flag`       | Shows what a user gets, and why            | `viewer` |
+| `list_segments`      | Lists the segments of a project            | `viewer` |
+| `get_segment`        | Shows who is in a segment                  | `viewer` |
 | `create_flag`        | Creates a flag, which is off everywhere    | `editor` |
 | `update_flag`        | Changes the name, description, or variants | `editor` |
 | `delete_flag`        | Deletes a flag in all environments         | `editor` |
 | `turn_flag`          | Turns a flag on or off in one environment  | `editor` |
 | `save_flag_config`   | Saves targets, rules, and percentages      | `editor` |
+| `create_segment`     | Creates a segment, which is empty          | `editor` |
+| `save_segment`       | Saves who is in a segment                  | `editor` |
+| `delete_segment`     | Deletes a segment that no flag uses        | `editor` |
 | `create_environment` | Creates an environment                     | `admin`  |
 | `create_project`     | Creates a project                          | owner    |
 
-In an environment that only admins can change, `turn_flag` and `save_flag_config` need the role `admin`.
+A segment is a group of users that the rules of many flags can use.
 
-If someone else saved the same part of a flag after the assistant read it, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
+In an environment that only admins can change, `turn_flag`, `save_flag_config`, and `save_segment` need the role `admin`. In a project with such an environment, an `editor` also cannot delete flags and segments, or change what a flag serves.
+
+If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
 
 No tool shows an SDK key, because the secret would appear in the chat. To create one, use `Management.createSdkKey`.
 

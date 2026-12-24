@@ -8,6 +8,7 @@ import type { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import type { SegmentNotFound } from "@louver/contracts/segment/segment";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
@@ -27,34 +28,20 @@ export type ManagementError =
   | InvalidFlag
   | KeyTaken
   | ProjectNotFound
-  | RevisionConflict;
+  | RevisionConflict
+  | SegmentNotFound;
 
-/**
- * Explains that the assistant used the key of a project that it cannot see.
- *
- * @param project - The key of the project that the assistant used.
- * @returns The message for the assistant.
- */
-export const unknownProject = (project: string) =>
-  `There is no project with the key "${project}", or you have no role in it. Call list_projects to see the projects that you can use.`;
-
-/**
- * Explains that the project has no environment with this key.
- *
- * @param project - The key of the project.
- * @returns The message for the assistant.
- */
-export const unknownEnvironment = (project: string) =>
-  `The project "${project}" has no environment with this key. Call list_projects to see its environments.`;
-
-/**
- * Explains that the project has no flag with this key.
- *
- * @param project - The key of the project.
- * @returns The message for the assistant.
- */
-export const unknownFlag = (project: string) =>
-  `The project "${project}" has no flag with this key. Call list_flags to see its flags.`;
+/** Explains that a key belongs to nothing that the assistant can see. Each function takes the key of the project. */
+export const unknownKey = {
+  environment: (project: string) =>
+    `The project "${project}" has no environment with this key. Call list_projects to see its environments.`,
+  flag: (project: string) =>
+    `The project "${project}" has no flag with this key. Call list_flags to see its flags.`,
+  project: (project: string) =>
+    `There is no project with the key "${project}", or you have no role in it. Call list_projects to see the projects that you can use.`,
+  segment: (project: string) =>
+    `The project "${project}" has no segment with this key. Call list_segments to see its segments.`,
+};
 
 const invalid = ({ issues }: InvalidConfig | InvalidFlag) =>
   Arr.join(
@@ -71,8 +58,8 @@ const invalid = ({ issues }: InvalidConfig | InvalidFlag) =>
 
 const explain = (project: string) =>
   Match.type<ManagementError>().pipe(
-    Match.tag("EnvironmentNotFound", () => unknownEnvironment(project)),
-    Match.tag("FlagNotFound", () => unknownFlag(project)),
+    Match.tag("EnvironmentNotFound", () => unknownKey.environment(project)),
+    Match.tag("FlagNotFound", () => unknownKey.flag(project)),
     Match.tag("Forbidden", ({ needs }) =>
       needs === "owner"
         ? "Only an owner can do this. Ask an owner of this Louver installation to do it."
@@ -84,12 +71,13 @@ const explain = (project: string) =>
       () =>
         "This key is already in use, so nothing was created. Choose another key, or use what already has this key."
     ),
-    Match.tag("ProjectNotFound", () => unknownProject(project)),
+    Match.tag("ProjectNotFound", () => unknownKey.project(project)),
     Match.tag(
       "RevisionConflict",
       () =>
-        "Somebody changed this after you read it, so nothing was saved. Call get_flag, check that your change still fits, and call the tool again."
+        "Somebody changed this after you read it, so nothing was saved. Read it again, check that your change still fits, and call the tool again."
     ),
+    Match.tag("SegmentNotFound", () => unknownKey.segment(project)),
     Match.exhaustive
   );
 

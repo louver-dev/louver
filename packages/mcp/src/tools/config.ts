@@ -35,7 +35,7 @@ const test = Schema.Union([
     'How to test the attribute. For example {"operator": "in", "values": ["DE", "AT"]}, {"operator": "endsWith", "values": ["@example.com"]}, {"operator": "greaterThan", "value": 17} or {"operator": "exists"}. With several values, one match is enough. Upper and lower case matter.',
 });
 
-const condition = Schema.Struct({
+const attributeCondition = Schema.Struct({
   kind,
   test,
   attribute: Schema.String.annotate({
@@ -51,6 +51,24 @@ const condition = Schema.Struct({
   description:
     'For example {"type": "attribute", "kind": "user", "attribute": "country", "negate": false, "test": {"operator": "in", "values": ["DE"]}}.',
 });
+
+const conditions = Schema.Array(
+  Schema.Union([
+    attributeCondition,
+    Schema.Struct({
+      negate: Schema.Boolean.annotate({
+        description: "True matches everybody who is not in the segment.",
+      }),
+      segment: Schema.String.annotate({
+        description: "The key of the segment. Call list_segments to find it.",
+      }),
+      type: Schema.Literal("segment"),
+    }).annotate({
+      description:
+        'For example {"type": "segment", "segment": "beta-testers", "negate": false}.',
+    }),
+  ])
+).annotate({ description: "All conditions must hold." });
 
 const serve = Schema.Union([
   Schema.Struct({ type: Schema.Literal("variant"), variant }),
@@ -83,13 +101,11 @@ export const Config = Schema.Struct({
   }),
   rules: Schema.Array(
     Schema.Struct({
-      conditions: Schema.Array(condition).annotate({
-        description: "All conditions must hold.",
-      }),
       id: Schema.String.annotate({
         description:
           'Any text that no other rule of this configuration has, for example "germany".',
       }),
+      conditions,
       serve,
     })
   ).annotate({
@@ -112,3 +128,34 @@ export const Config = Schema.Struct({
   description:
     "The whole configuration. While the flag is on, Louver checks targets first, then rules. Everybody else gets the fallthrough.",
 });
+
+const lists = Schema.Array(
+  Schema.Struct({
+    keys: Schema.Array(Schema.String).annotate({
+      description: "The ids of the users in the app.",
+    }),
+    kind,
+  })
+);
+
+/** The shape of who is in a segment, described for an assistant. */
+export const SegmentConfig = Schema.Struct({
+  excluded: lists.annotate({
+    description:
+      "Single users who are never in the segment, even if a rule matches them.",
+  }),
+  included: lists.annotate({
+    description:
+      'Single users who are in the segment, for example [{"kind": "user", "keys": ["ada", "bob"]}].',
+  }),
+  rules: Schema.Array(
+    Schema.Struct({
+      conditions: Schema.Array(attributeCondition).annotate({
+        description: "All conditions of a rule must hold.",
+      }),
+    })
+  ).annotate({
+    description:
+      "A user who matches one of the rules is in the segment. A rule without conditions matches everybody.",
+  }),
+}).annotate({ description: "Everybody who is in the segment." });

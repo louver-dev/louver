@@ -15,6 +15,7 @@ import { ownerOfToken } from "./token.ts";
 import { configTools } from "./tools/configs.ts";
 import { flagTools } from "./tools/flags.ts";
 import { projectTools } from "./tools/projects.ts";
+import { segmentTools } from "./tools/segments.ts";
 
 export type { Caller } from "./current-caller.ts";
 
@@ -26,7 +27,11 @@ const instructions = `Louver manages feature flags. A project has flags and envi
 
 Tools take keys, not ids or names. Call list_projects first to find the keys of projects and environments, then list_flags or get_flag.
 
-To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. Changes reach running apps within seconds.`;
+To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. To find out why a user gets a variant, call explain_flag.
+
+A segment is a group of users that many flags can use. Create it with create_segment, fill it with save_segment, and use its key in the rules of a flag.
+
+Changes reach running apps within seconds.`;
 
 /**
  * An MCP server that lets an AI assistant manage feature flags, with the rights of its user. Add it to the `HttpRouter` of your app.
@@ -62,7 +67,8 @@ export const layer = <R = never>({
         registrations: Layer.mergeAll(
           projectTools,
           flagTools,
-          configTools
+          configTools,
+          segmentTools
         ).pipe(Layer.provide(asCaller)),
         version: manifest.version,
       }).pipe(Layer.fresh, Layer.orDie)

@@ -4,6 +4,10 @@ import type {
 } from "@louver/contracts/flag/config";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import type { ProjectFlagSchema } from "@louver/contracts/flag/flag";
+import type {
+  CurrentSegmentConfigSchema,
+  SegmentConfigRefSchema,
+} from "@louver/contracts/segment/config";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
 import * as Schema from "effect/Schema";
@@ -31,6 +35,16 @@ export const versionOfConfig = (
   { environmentId, flagId }: typeof FlagConfigRefSchema.Type,
   { config, revision }: typeof CurrentConfigSchema.Type
 ) => Hash.hash({ config, environmentId, flagId, revision });
+
+/**
+ * Identifies who is in a segment.
+ *
+ * @returns A hash of the configuration and its revision.
+ */
+export const versionOfSegment = (
+  { environmentId, segmentId }: typeof SegmentConfigRefSchema.Type,
+  { config, revision }: typeof CurrentSegmentConfigSchema.Type
+) => Hash.hash({ config, environmentId, revision, segmentId });
 
 /**
  * Stops a change if somebody else changed the data after the assistant read it.

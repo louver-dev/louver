@@ -16,6 +16,10 @@ export const flag = Schema.String.annotate({
   description: 'The key of the flag, for example "new-checkout".',
 });
 
+export const segment = Schema.String.annotate({
+  description: 'The key of the segment, for example "beta-testers".',
+});
+
 export const FlagDetails = Schema.Struct({
   ...Struct.pick(ProjectFlagSchema.fields, [
     "key",

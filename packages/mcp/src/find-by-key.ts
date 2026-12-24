@@ -1,14 +1,10 @@
+import type { ProjectId } from "@louver/contracts/id";
 import type { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import {
-  Refused,
-  refuse,
-  unknownEnvironment,
-  unknownFlag,
-  unknownProject,
-} from "./refused.ts";
+import type { ManagementError } from "./refused.ts";
+import { Refused, refuse, unknownKey } from "./refused.ts";
 
 const findKey = <Item extends { readonly key: string }>(
   items: readonly Item[],
@@ -20,7 +16,7 @@ const findKey = <Item extends { readonly key: string }>(
   );
 
 /**
- * Finds the projects, environments and flags that belong to the keys of an assistant.
+ * Finds the projects, environments, flags and segments that belong to the keys of an assistant.
  *
  * @returns One function for each kind.
  */
@@ -28,24 +24,59 @@ export const findByKeyIn = ({
   environments,
   flags,
   projects,
+  segments,
 }: Management["Service"]) => {
   const findProject = Effect.fnUntraced(function* (project: string) {
     const all = yield* projects.list;
 
-    return yield* findKey(all, project, unknownProject(project));
+    return yield* findKey(all, project, unknownKey.project(project));
   });
 
-  const findFlag = Effect.fnUntraced(function* (keys: {
+  const findInProject = Effect.fnUntraced(function* <
+    Item extends { readonly key: string },
+    E extends ManagementError,
+  >(
+    project: string,
+    list: (projectId: ProjectId) => Effect.Effect<readonly Item[], E>,
+    find: { readonly key: string; readonly message: string }
+  ) {
+    const { id } = yield* findProject(project);
+    const all = yield* list(id).pipe(Effect.mapError(refuse(project)));
+
+    return yield* findKey(all, find.key, find.message);
+  });
+
+  const findFlag = (keys: {
     readonly flag: string;
     readonly project: string;
-  }) {
-    const { id: projectId } = yield* findProject(keys.project);
+  }) =>
+    findInProject(keys.project, flags.list, {
+      key: keys.flag,
+      message: unknownKey.flag(keys.project),
+    });
 
-    const all = yield* flags
+  const findSegment = (keys: {
+    readonly project: string;
+    readonly segment: string;
+  }) =>
+    findInProject(keys.project, segments.list, {
+      key: keys.segment,
+      message: unknownKey.segment(keys.project),
+    });
+
+  const findEnvironment = Effect.fnUntraced(function* (
+    projectId: ProjectId,
+    keys: { readonly environment: string; readonly project: string }
+  ) {
+    const all = yield* environments
       .list(projectId)
       .pipe(Effect.mapError(refuse(keys.project)));
 
-    return yield* findKey(all, keys.flag, unknownFlag(keys.project));
+    return yield* findKey(
+      all,
+      keys.environment,
+      unknownKey.environment(keys.project)
+    );
   });
 
   const findConfig = Effect.fnUntraced(function* (keys: {
@@ -54,19 +85,10 @@ export const findByKeyIn = ({
     readonly project: string;
   }) {
     const { id: flagId, projectId } = yield* findFlag(keys);
-
-    const all = yield* environments
-      .list(projectId)
-      .pipe(Effect.mapError(refuse(keys.project)));
-
-    const { id: environmentId } = yield* findKey(
-      all,
-      keys.environment,
-      unknownEnvironment(keys.project)
-    );
+    const { id: environmentId } = yield* findEnvironment(projectId, keys);
 
     return { environmentId, flagId, projectId };
   });
 
-  return { findConfig, findFlag, findProject };
+  return { findConfig, findEnvironment, findFlag, findProject, findSegment };
 };
