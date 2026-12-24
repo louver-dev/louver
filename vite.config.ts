@@ -87,6 +87,7 @@ export default defineConfig({
       "**/semguard.toml",
       "**/spec/**",
     ],
+    maxWorkers: "50%",
     projects: [
       {
         test: {

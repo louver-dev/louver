@@ -45,7 +45,7 @@ jobs:
       - *checkout
       - *setup
       - name: Test
-        run: vp test run --maxWorkers=4
+        run: vp test run --maxWorkers=2
         env:
           # In memory, because the disk is what the SQLite tests wait for.
           TMPDIR: /dev/shm
