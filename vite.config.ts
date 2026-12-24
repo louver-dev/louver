@@ -32,7 +32,7 @@ export default defineConfig({
         cache: false,
         command: "vpx packages/db/migrations.run.ts",
       },
-      ready: {
+      quality: {
         cache: false,
         command: [
           "vp check --continue-on-error",
@@ -42,9 +42,9 @@ export default defineConfig({
           "vp run migrations",
           "vp run settings",
           "vp pack",
-          "vp test run",
         ],
       },
+      ready: { cache: false, command: ["vp run quality", "vp test run"] },
       settings: {
         cache: false,
         command: [
