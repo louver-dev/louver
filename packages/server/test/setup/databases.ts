@@ -4,14 +4,14 @@ import type { ChangeSignal } from "@louver/db/change-signal";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { layerFromFile } from "@louver/db/node";
 import { layerFromUrl } from "@louver/db/postgres";
-import { PostgresServer } from "@louver/db/test-postgres";
+import { PostgresDatabase } from "@louver/db/test-postgres";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-const Postgres = PostgresServer.pipe(
-  Effect.map(({ urlOf }) => layerFromUrl(urlOf("postgres", "postgres"))),
+const Postgres = PostgresDatabase.pipe(
+  Effect.map(({ url }) => layerFromUrl(url)),
   Layer.unwrap,
-  Layer.provideMerge(PostgresServer.layer)
+  Layer.provideMerge(PostgresDatabase.layer)
 );
 
 const onDatabase =

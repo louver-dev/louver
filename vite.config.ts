@@ -85,7 +85,6 @@ export default defineConfig({
       "**/semguard.toml",
       "**/spec/**",
     ],
-    maxWorkers: "30%",
     projects: [
       {
         test: {
@@ -100,6 +99,7 @@ export default defineConfig({
       {
         plugins: [spock({ rootDir: import.meta.dirname })],
         test: {
+          globalSetup: "packages/db/test/setup/start-postgres.ts",
           include: [
             "{apps,packages}/**/*.integration.test.{ts,tsx}",
             "test/**/*.integration.test.ts",

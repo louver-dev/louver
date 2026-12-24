@@ -40,6 +40,10 @@
           "pattern": "infra/test/setup/build-worker.ts",
           "exports": ["setup"],
         },
+        {
+          "pattern": "packages/db/test/setup/start-postgres.ts",
+          "exports": ["setup", "teardown"],
+        },
         // Varlock writes both exports.
         {
           "pattern": "apps/worker/src/env.gen.ts",

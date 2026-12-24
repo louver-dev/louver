@@ -18,17 +18,15 @@ import { migratePostgres } from "../src/migrate.ts";
 import { scenarios } from "./scenarios.ts";
 import { bumpVersion, createFlag, readVersion } from "./scenarios/flag.ts";
 import { startsTogetherAndAgain } from "./scenarios/starts.ts";
-import { PostgresServer } from "./setup/postgres-server.ts";
+import { PostgresDatabase } from "./setup/postgres-database.ts";
 
 const HostClient = Layer.unwrap(
   Effect.gen(function* () {
-    const { execute, urlOf } = yield* PostgresServer;
+    const { execute, name, urlOf } = yield* PostgresDatabase.make;
 
-    yield* execute("postgres", "CREATE DATABASE host");
+    yield* execute(`CREATE ROLE "${name}" LOGIN`);
 
-    yield* execute("host", "CREATE ROLE host LOGIN");
-
-    yield* execute("host", "CREATE SCHEMA app AUTHORIZATION host");
+    yield* execute(`CREATE SCHEMA app AUTHORIZATION "${name}"`);
 
     return PgClient.layer({
       startupParameters: {
@@ -37,15 +35,12 @@ const HostClient = Layer.unwrap(
       },
       transformQueryNames: Str.camelToSnake,
       transformResultNames: Str.snakeToCamel,
-      url: urlOf("host", "host"),
+      url: urlOf(name),
     });
   })
 );
 
-const EmbeddedDatabase = layer.pipe(
-  Layer.provideMerge(HostClient),
-  Layer.provideMerge(PostgresServer.layer)
-);
+const EmbeddedDatabase = layer.pipe(Layer.provideMerge(HostClient));
 
 withLayer(EmbeddedDatabase, {
   excludeTestServices: true,
@@ -136,28 +131,20 @@ withLayer(EmbeddedDatabase, {
 
   it.effect("starts together and again on its data", () =>
     Effect.gen(function* () {
-      const { execute, urlOf } = yield* PostgresServer;
-
-      yield* execute("postgres", "CREATE DATABASE fresh");
+      const { execute, name, url } = yield* PostgresDatabase.make;
 
       yield* execute(
-        "postgres",
-        "ALTER DATABASE fresh SET default_transaction_isolation = 'repeatable read'"
+        `ALTER DATABASE "${name}" SET default_transaction_isolation = 'repeatable read'`
       );
 
-      yield* layerFromUrl(urlOf("postgres", "fresh")).pipe(
-        startsTogetherAndAgain
-      );
+      yield* layerFromUrl(url).pipe(startsTogetherAndAgain);
     })
   );
 
   it.effect("a change reaches the listeners of every process", () =>
     Effect.gen(function* () {
-      const { execute, urlOf } = yield* PostgresServer;
-
-      yield* execute("postgres", "CREATE DATABASE shared");
-
-      const start = layerFromUrl(urlOf("postgres", "shared"));
+      const { url } = yield* PostgresDatabase.make;
+      const start = layerFromUrl(url);
 
       const flag = yield* Effect.provide(createFlag, start, { local: true });
       const versions = yield* Queue.unbounded<number | undefined>();
@@ -189,11 +176,7 @@ withLayer(EmbeddedDatabase, {
 
   it.effect("a change right after a reconnect is heard", () =>
     Effect.gen(function* () {
-      const { execute, urlOf } = yield* PostgresServer;
-
-      yield* execute("postgres", "CREATE DATABASE slow");
-
-      const url = urlOf("postgres", "slow");
+      const { execute, url } = yield* PostgresDatabase.make;
 
       const SlowToConnect = PgClient.layer({
         onAcquire: Effect.sleep("500 millis"),
@@ -224,8 +207,7 @@ withLayer(EmbeddedDatabase, {
         );
 
         yield* execute(
-          "slow",
-          "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'slow' AND query LIKE 'LISTEN%'"
+          "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE 'LISTEN%'"
         );
 
         yield* Queue.clear(signals);
@@ -241,14 +223,8 @@ withLayer(EmbeddedDatabase, {
 
   it.effect("a client with a single connection still works", () =>
     Effect.gen(function* () {
-      const { execute, urlOf } = yield* PostgresServer;
-
-      yield* execute("postgres", "CREATE DATABASE single");
-
-      const SingleConnection = PgClient.layer({
-        maxConnections: 1,
-        url: urlOf("postgres", "single"),
-      });
+      const { url } = yield* PostgresDatabase.make;
+      const SingleConnection = PgClient.layer({ maxConnections: 1, url });
 
       const flag = yield* createFlag.pipe(
         Effect.provide(layer.pipe(Layer.provide(SingleConnection)), {

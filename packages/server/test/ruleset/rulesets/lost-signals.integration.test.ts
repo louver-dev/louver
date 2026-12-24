@@ -1,7 +1,7 @@
 import { assert, expect } from "@effect/vitest";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
-import { PostgresServer } from "@louver/db/test-postgres";
+import { PostgresDatabase } from "@louver/db/test-postgres";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { sql } from "drizzle-orm";
@@ -44,7 +44,7 @@ onPostgres(Services, (it) => {
 
       const disconnect = select({ pid: sql`pg_terminate_backend(pid)` })
         .from(sql`pg_stat_activity`)
-        .where(sql`query LIKE 'LISTEN%'`)
+        .where(sql`datname = current_database() AND query LIKE 'LISTEN%'`)
         .pipe(Effect.repeat({ until: ({ length }) => length > 0 }));
 
       yield* save(0);
@@ -77,20 +77,14 @@ onPostgres(Services, (it) => {
 
   it.effect("a reader outlives a failing database", () =>
     Effect.gen(function* () {
-      const { execute } = yield* PostgresServer;
+      const { execute } = yield* PostgresDatabase;
       const { inProduction } = yield* createShop;
 
-      yield* execute(
-        "postgres",
-        "ALTER TABLE louver_environments RENAME TO away"
-      );
+      yield* execute("ALTER TABLE louver_environments RENAME TO away");
 
       const versions = yield* versionsOf(inProduction.environmentId);
 
-      yield* execute(
-        "postgres",
-        "ALTER TABLE away RENAME TO louver_environments"
-      );
+      yield* execute("ALTER TABLE away RENAME TO louver_environments");
 
       assert.strictEqual(
         yield* Effect.timeout(Queue.take(versions), "10 seconds"),

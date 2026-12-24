@@ -1,6 +1,6 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
-import { PostgresServer } from "@louver/db/test-postgres";
+import { PostgresDatabase } from "@louver/db/test-postgres";
 import { Flag, FlagContext, Flags } from "@louver/effect";
 import { Management } from "@louver/effect/management";
 import * as Postgres from "@louver/effect/postgres";
@@ -188,21 +188,19 @@ it.live("a page only gets the values made for clients", () =>
   }).pipe(Effect.provide(App))
 );
 
-withLayer(PostgresServer.layer, {
+withLayer(PostgresDatabase.layer, {
   excludeTestServices: true,
   timeout: "2 minutes",
 })((onServer) => {
   onServer.effect("processes that start at once share one environment", () =>
     Effect.gen(function* () {
-      const { urlOf } = yield* PostgresServer;
+      const { url } = yield* PostgresDatabase;
 
       const start = Effect.flatMap(Management, ({ environmentByKey }) =>
         environmentByKey(shop)
       ).pipe(
         Effect.provide(
-          Management.layer.pipe(
-            Layer.provide(Postgres.layerFromUrl(urlOf("postgres", "postgres")))
-          ),
+          Management.layer.pipe(Layer.provide(Postgres.layerFromUrl(url))),
           { local: true }
         )
       );
