@@ -1,4 +1,7 @@
+import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 import { UuidSchema } from "../internal/uuid.ts";
 import { NameSchema } from "../text.ts";
@@ -7,8 +10,24 @@ export const AccessTokenIdSchema = UuidSchema.pipe(
   Schema.brand("AccessTokenId")
 );
 
-/** Without a time, the token never expires. */
-export const ExpirySchema = Schema.OptionFromNullOr(Schema.Date);
+const isUtcTime = Schema.makeFilter<string>((text) => {
+  const [day] = Str.split(text, "T");
+  const time = DateTime.make(text);
+
+  return (
+    (Str.endsWith(text, "Z") &&
+      Option.exists(time, (utc) =>
+        Str.startsWith(DateTime.formatIso(utc), `${day}T`)
+      )) ||
+    "a time in UTC, such as 2027-03-24T15:00:00Z"
+  );
+});
+
+/** Without a time, the token never expires. As JSON, it is `null` or a time in UTC, such as `2027-03-24T15:00:00Z`. */
+export const ExpirySchema = Schema.String.check(isUtcTime).pipe(
+  Schema.decodeTo(Schema.DateFromString),
+  Schema.OptionFromNullOr
+);
 
 export const AccessTokenSchema = Schema.Struct({
   id: AccessTokenIdSchema,
