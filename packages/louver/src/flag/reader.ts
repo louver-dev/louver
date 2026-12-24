@@ -56,7 +56,7 @@ const read = Effect.fnUntraced(function* <Value>(
 /** Evaluates flags with the newest rules of a stream. Until the first rules arrive, each flag has its default value. */
 export const flagsFrom = Effect.fnUntraced(function* <R>(
   rulesets: Stream.Stream<Ruleset, never, R>,
-  { waitAtMost = "5 seconds" }: WaitOptions = {}
+  { waitAtMost = "5 seconds" }: WaitOptions
 ) {
   const latest = yield* SubscriptionRef.make(
     loadedFrom({ flags: {}, segments: {}, version: 0 })

@@ -25,7 +25,6 @@ import {
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 
 import { Authenticated } from "./authenticated.ts";
 
@@ -52,8 +51,8 @@ const users = RpcGroup.make(
     success: Schema.Struct({ link: PasswordLinkSchema, user: UserSchema }),
   }),
   Rpc.make("rename", {
-    error: Schema.Union([UserNotFound]),
-    payload: Struct.pick(newUser, ["name"]),
+    error: UserNotFound,
+    payload: { name: NameSchema },
     success: UserSchema,
   }),
   Rpc.make("createPasswordLink", {
@@ -75,15 +74,15 @@ const users = RpcGroup.make(
 const accessTokens = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
   Rpc.make("create", {
-    error: Schema.Union([UserNotFound]),
-    payload: Struct.pick(newUser, ["name"]),
+    error: UserNotFound,
+    payload: { name: NameSchema },
     success: Schema.Struct({
       secret: AccessTokenSecretSchema,
       token: AccessTokenSchema,
     }),
   }),
   Rpc.make("delete", {
-    error: Schema.Union([AccessTokenNotFound]),
+    error: AccessTokenNotFound,
     payload: { accessTokenId: AccessTokenIdSchema },
   })
 ).prefix("accessTokens.");

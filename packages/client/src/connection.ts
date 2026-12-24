@@ -2,7 +2,6 @@ import type { EvaluationContext } from "@louver/core/context";
 import type { ServedFlags } from "@louver/core/evaluation";
 
 import { eventReader } from "./event-stream.ts";
-import { parseServedFlags } from "./served-flags.ts";
 
 const longestSilence = 45_000;
 const firstDelay = 500;
@@ -36,6 +35,22 @@ export interface Session extends ConnectionOptions {
   readonly onFlags: (served: ServedFlags) => void;
   readonly onRefused: () => void;
 }
+
+const isObject = (value: unknown): value is object =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isServedFlags = (value: unknown): value is ServedFlags =>
+  isObject(value) && "flags" in value && isObject(value.flags);
+
+const parseServedFlags = (text: string) => {
+  const parsed: unknown = JSON.parse(text);
+
+  if (!isServedFlags(parsed)) {
+    throw new Error("Louver sent a response that does not contain flags");
+  }
+
+  return parsed;
+};
 
 const receive = async (
   { context, onFlags, sdkKey, url }: Session,

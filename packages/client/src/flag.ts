@@ -2,7 +2,19 @@ import type { FlagDefinition } from "@louver/core/definition";
 import { simpleFlags } from "@louver/core/definition";
 import type { Json } from "@louver/core/flag";
 
-import type { StandardSchema } from "./standard-schema.ts";
+/** The value if it is valid, or the reasons why it is not. */
+export type StandardResult<Value> =
+  | { readonly issues?: undefined; readonly value: Value }
+  | { readonly issues: readonly object[] };
+
+/** The validation part of the [Standard Schema](https://standardschema.dev) interface. */
+export interface StandardSchema<Value> {
+  readonly "~standard": {
+    readonly validate: (
+      value: Json
+    ) => Promise<StandardResult<Value>> | StandardResult<Value>;
+  };
+}
 
 /** Defines a flag. The app gets `default` until Louver loads the flag. `make` accepts a [Standard Schema](https://standardschema.dev), for example from Zod, Valibot, or ArkType. The schema must validate synchronously. */
 export const Flag = {
