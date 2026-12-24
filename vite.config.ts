@@ -101,7 +101,7 @@ export default defineConfig({
         test: {
           globalSetup: "packages/db/test/setup/start-postgres.ts",
           include: [
-            "{apps,packages}/**/*.integration.test.{ts,tsx}",
+            "packages/**/*.integration.test.{ts,tsx}",
             "test/**/*.integration.test.ts",
           ],
           name: "integration",
@@ -110,8 +110,8 @@ export default defineConfig({
       {
         test: {
           globalSetup: "infra/test/setup/build-worker.ts",
-          include: ["infra/test/**/*.integration.test.ts"],
-          name: "infra",
+          include: ["{apps/worker,infra}/test/**/*.integration.test.ts"],
+          name: "worker",
         },
       },
     ],

@@ -12,11 +12,11 @@ import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
-import * as Schema from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { Miniflare, Response, convertV4MiniflareOptions } from "miniflare";
-import { build } from "vite-plus";
 
+const worker = `${import.meta.dirname}/../../dist/index.js`;
 const appUrl = "http://flags.localhost";
 
 export const settings = {
@@ -33,27 +33,11 @@ export const owner = {
 
 export const password = Redacted.make("correct horse battery");
 
-const Bundle = Schema.Struct({
-  output: Schema.Tuple([Schema.Struct({ code: Schema.String })]),
-});
-
-const bundle = Effect.promise(() =>
-  build({
-    build: { write: false },
-    logLevel: "silent",
-    root: `${import.meta.dirname}/../..`,
-  })
-).pipe(
-  Effect.flatMap(Schema.decodeUnknownEffect(Bundle)),
-  Effect.map(({ output: [{ code }] }) => code)
-);
-
 /** Starts the built Worker in workerd. `setupCodes` has the setup codes from its log, and `logs` all other lines. An app with the same `resourcePersistencePath` finds the data of the app before it. */
 export const startApp = Effect.fnUntraced(function* (
   bindings: Readonly<Record<string, string>> = settings,
   storage: { readonly resourcePersistencePath?: string } = {}
 ) {
-  const code = yield* bundle;
   const logs = yield* Queue.unbounded<string>();
   const setupCodes = yield* Queue.unbounded<Redacted.Redacted>();
 
@@ -78,7 +62,7 @@ export const startApp = Effect.fnUntraced(function* (
               }
             },
             outboundService: () => Response.json(description),
-            modules: [{ contents: code, path: "worker.js", type: "ESModule" }],
+            modules: [{ path: worker, type: "ESModule" }],
             ...storage,
           })
         )
