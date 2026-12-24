@@ -1,4 +1,4 @@
-% A module that handles RPCs, HTTP endpoints or MCP tools has no queries: no import of `drizzle-orm` or `@louver/db/database`.
+% A module with the handlers of an RpcGroup, an HttpApi or an MCP toolkit has no queries: no import of `drizzle-orm` or `@louver/db/database`.
 %
 % A service checks the role, holds the lock and writes the audit log. A query in a handler
 % skips all three. Move it to a method of the service in `packages/server` or
