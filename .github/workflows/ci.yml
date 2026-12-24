@@ -35,6 +35,24 @@ jobs:
       - name: Check formatting, types, lint, architecture, models, migrations, and packages
         run: vp run quality
 
+  change:
+    name: Review the change
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The merge commit and its parents. The first parent is the target branch.
+      - name: Check out the change
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - *setup
+      - name: Look for removed tests, suppressed rules, and copied code
+        run: vp exec fallow audit --base HEAD^1 --no-cache --quiet
+
   test:
     name: Test
     runs-on: ubuntu-26.04
