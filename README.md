@@ -1,42 +1,37 @@
 # Louver
 
-Feature flags that you run yourself. Turn a feature on for a few users, watch it, then turn it on for everyone, without a new release.
+Feature flags that you run yourself. Turn a feature on for a few users, then for everyone, without a new release.
 
-Louver is in development. It is not on npm yet, and the dashboard does not exist yet.
+```ts
+const newCheckout = Flag.boolean("new-checkout");
+
+// Turn it on for 10 percent of the users
+yield * Management.turnOn(newCheckout, { percent: 10 });
+
+// Read it
+const isNew = yield * Flags.get(newCheckout);
+```
 
 > [!WARNING]
-> Louver uses APIs that can still change: the parts of Effect that are marked as unstable, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app or your installation. Use fixed versions, and back up your data before you update.
+> Louver is in development. It is not on npm, and it has no dashboard yet. It uses unstable parts of Effect, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app, so use fixed versions and back up your data.
 
-## Choose how to run it
+## Start here
 
-- **Inside your app.** Your [Effect](https://effect.website) app keeps the flags in its own database, SQLite or Postgres. You do not run a separate server. Start with the [README of `@louver/effect`](packages/effect/README.md).
-- **As its own server.** One installation holds the flags of all your apps, with users and roles. It runs in Docker or on Cloudflare. Start with the [README of `infra`](infra/README.md).
-
-## Read flags
-
-| Your code | Package |
+| You want to | Read |
 | --- | --- |
-| Effect | [`@louver/effect`](packages/effect/README.md) |
-| React | [`@louver/react`](packages/react/README.md) |
-| Any other TypeScript, in browsers and on servers | [`@louver/client`](packages/client/README.md) |
+| Add flags to an [Effect](https://effect.website) app, without another server | [`@louver/effect`](packages/effect/README.md) |
+| Run one Louver server for all your apps, with Docker or on Cloudflare | [Louver server](infra/README.md) |
+| Read flags in React | [`@louver/react`](packages/react/README.md) |
+| Read flags in other TypeScript code | [`@louver/client`](packages/client/README.md) |
+| Let an AI assistant manage the flags of your Effect app | [`@louver/mcp`](packages/mcp/README.md) |
 
-All packages get a change within seconds. If Louver is not reachable, they keep the last values that they received.
+Apps get a change within seconds and do not need a restart. If Louver is not available, they keep the last values.
 
-An AI assistant can also manage flags. [`@louver/mcp`](packages/mcp/README.md) adds the endpoint for it to your app. An installation already has it.
+## Terms
 
-## Projects, environments, and roles
-
-A project is usually one app. It has environments, such as `production` and `staging`. A flag belongs to a project and has its own configuration in each environment.
-
-An installation holds many projects. Each user has one role per project:
-
-| Role     | Can                                             |
-| -------- | ----------------------------------------------- |
-| `viewer` | See the project                                 |
-| `editor` | Also change flags                               |
-| `admin`  | Also manage environments, SDK keys, and members |
-
-An owner can do everything in all projects. The first user of an installation is an owner.
+- A project is usually one app. It has flags and environments.
+- An environment is, for example, `production` or `staging`. Each environment turns a flag on or off on its own.
+- An SDK key lets an app read the flags of one environment. A `client` key is for browsers and public. A `server` key is secret.
 
 ## Work on Louver
 
@@ -44,8 +39,6 @@ You need [Vite+](https://viteplus.dev) and Docker.
 
 ```sh
 vp install
-vp run test:changed
-vp run ready
+vp run test:changed # tests for the files that you changed
+vp run ready        # all checks and tests
 ```
-
-`test:changed` runs the tests of the files that you changed. `ready` runs all checks.

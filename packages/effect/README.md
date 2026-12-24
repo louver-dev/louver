@@ -1,144 +1,275 @@
 # @louver/effect
 
-Feature flags for [Effect](https://effect.website) apps. Your code reads a flag from the `Flags` service. The layer that you provide sets the source of the flags:
-
-- `@louver/effect/embedded` reads them from the database of your app. You do not run a separate server.
-- `Flags.layerRemote` loads them from another app that runs Louver.
-- `Flags.layerTest` returns fixed values in tests.
-
-The code that reads a flag is the same for all three layers. Louver is not on npm yet.
+Feature flags for [Effect](https://effect.website) apps. Louver runs inside your app and keeps the flags in your database: SQLite or Postgres. You do not need a separate server.
 
 > [!WARNING]
-> This package uses parts of Effect that are marked as unstable and a release candidate of Drizzle. An update can break your app, so use a fixed version of `effect` and of this package.
+> This package uses unstable parts of Effect and a release candidate of Drizzle. An update can break your app, so use fixed versions. Louver is not on npm yet.
 
-## Run Louver in your app
+## Quick start
 
-This example uses SQLite on Node. It needs `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.
+This example needs `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.
 
-1. Define the flags. Your app gets the default value until Louver loads the flag.
+```ts
+// main.ts
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Flag, Flags } from "@louver/effect";
+import * as Louver from "@louver/effect/sqlite/node";
+import * as Effect from "effect/Effect";
 
-   ```ts
-   // src/flags.ts
-   import { Flag } from "@louver/effect";
+const newCheckout = Flag.boolean("new-checkout");
 
-   export const newCheckout = Flag.boolean("new-checkout", { default: false });
-   ```
+const program = Effect.gen(function* () {
+  const isNew = yield* Flags.get(newCheckout);
 
-2. Create the layers. On the first start, Louver creates the tables, the project, and the environment.
+  yield* Effect.log(isNew ? "new checkout" : "old checkout");
+}).pipe(Flags.withContext({ user: { key: "ada" } }));
 
-   ```ts
-   // src/louver.ts
+NodeRuntime.runMain(
+  program.pipe(Effect.provide(Louver.layer({ file: "louver.db" })))
+);
+```
 
-   import * as Embedded from "@louver/effect/embedded";
-   import { Management } from "@louver/effect/management";
-   import * as Sqlite from "@louver/effect/sqlite/node";
-   import * as Layer from "effect/Layer";
+The first start creates the file and the tables. A flag is `false` until you turn it on.
 
-   export const shop = { environment: "production", project: "shop" };
+## Turn a flag on
 
-   export const LouverLive = Embedded.layer(shop).pipe(
-     Layer.provideMerge(Management.layer),
-     Layer.provideMerge(Sqlite.layerFromFile("louver.db"))
-   );
-   ```
+```ts
+// turn-on.ts
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Flag } from "@louver/effect";
+import { Management } from "@louver/effect/management";
+import * as Louver from "@louver/effect/sqlite/node";
+import * as Effect from "effect/Effect";
 
-3. Read a flag. Louver evaluates it for the user in `FlagContext`. Provide `FlagContext` once per request.
+const newCheckout = Flag.boolean("new-checkout");
 
-   ```ts
-   // src/server.ts
-   import { createServer } from "node:http";
+NodeRuntime.runMain(
+  Management.turnOn(newCheckout, { percent: 10, users: ["ada"] }).pipe(
+    Effect.provide(Louver.layer({ file: "louver.db" }))
+  )
+);
+```
 
-   import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-   import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-   import { FlagContext, Flags } from "@louver/effect";
-   import * as Embedded from "@louver/effect/embedded";
-   import * as Effect from "effect/Effect";
-   import * as HttpRouter from "effect/http/HttpRouter";
-   import * as HttpServerRequest from "effect/http/HttpServerRequest";
-   import * as HttpServerResponse from "effect/http/HttpServerResponse";
-   import * as Layer from "effect/Layer";
+Now 10 percent of the users get `true`, and `ada` always gets `true`. If the flag does not exist, `turnOn` creates it.
 
-   import { newCheckout } from "./flags.ts";
-   import { LouverLive } from "./louver.ts";
+| Call | Who gets `true` |
+| --- | --- |
+| `Management.turnOn(flag)` | Everyone |
+| `Management.turnOn(flag, { percent: 10 })` | 10 percent of the users |
+| `Management.turnOn(flag, { percent: 0, users: ["ada"] })` | Only `ada` |
+| `Management.turnOff(flag)` | Nobody |
 
-   const checkout = HttpRouter.add(
-     "GET",
-     "/checkout",
-     Effect.gen(function* () {
-       const { headers } = yield* HttpServerRequest.HttpServerRequest;
-       const flags = yield* Flags;
+Each `turnOn` replaces the percentage and the users of the call before it. If you raise the percentage, users who have the flag keep it.
 
-       const isNew = yield* flags.get(newCheckout).pipe(
-         Effect.provideService(FlagContext, {
-           user: { key: headers["x-user"] ?? "guest" },
-         })
-       );
+Running apps get a change without a restart. To react to it, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
 
-       return HttpServerResponse.text(isNew ? "new checkout" : "old checkout");
-     })
-   );
+## Use it in a web server
 
-   const Server = HttpRouter.serve(Layer.merge(checkout, Embedded.routes)).pipe(
-     Layer.provide(LouverLive),
-     Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
-   );
+Set the user once per request with `Flags.withContext`. Provide the Louver layer once for the whole server.
 
-   NodeRuntime.runMain(Layer.launch(Server));
-   ```
+```ts
+// server.ts
+import { createServer } from "node:http";
 
-Add `Embedded.routes` if browsers or other services read flags from this app. Each browser tab keeps one connection to these routes open. Over HTTP/1.1, a browser opens at most six connections to one address, so serve the routes over HTTP/2.
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Flag, Flags } from "@louver/effect";
+import * as Louver from "@louver/effect/sqlite/node";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Layer from "effect/Layer";
 
-To react to changes, use `flags.changes(flag)`. This stream emits the current value and then each new value.
+const newCheckout = Flag.boolean("new-checkout");
 
-## Flags with other values
+const checkout = HttpRouter.add(
+  "GET",
+  "/checkout",
+  Effect.gen(function* () {
+    const { headers } = yield* HttpServerRequest.HttpServerRequest;
 
-The type of a flag comes from its definition, so you do not write it yourself:
+    const isNew = yield* Flags.get(newCheckout).pipe(
+      Flags.withContext({ user: { key: headers["x-user"] ?? "guest" } })
+    );
+
+    return HttpServerResponse.text(isNew ? "new checkout" : "old checkout");
+  })
+);
+
+const Server = HttpRouter.serve(Layer.merge(checkout, Louver.routes)).pipe(
+  Layer.provide(Louver.layer({ file: "louver.db" })),
+  Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
+);
+
+NodeRuntime.runMain(Layer.launch(Server));
+```
+
+`Louver.routes` sends flags to browsers and to other services. If only this app reads flags, leave it out.
+
+## Read flags in a browser
+
+1. Allow browsers to read the flag: `Management.turnOn(newCheckout, { clientSide: true })`.
+2. Create a key with `Management.createSdkKey("client")`. This key is public.
+3. Pass the key to [`@louver/react`](../react/README.md) or [`@louver/client`](../client/README.md).
+
+Browsers get only the values of these flags for one user. They never get the percentages or the names of other users.
+
+## Read flags in another service
+
+Create a key in the app that serves `Louver.routes`, and save it:
+
+```ts
+// create-key.ts
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Management } from "@louver/effect/management";
+import * as Louver from "@louver/effect/sqlite/node";
+import * as Console from "effect/Console";
+import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
+
+NodeRuntime.runMain(
+  Management.createSdkKey("server", "Mail service").pipe(
+    Effect.flatMap((key) => Console.log(Redacted.value(key))),
+    Effect.provide(Louver.layer({ file: "louver.db" }))
+  )
+);
+```
+
+In the other service, use `Flags.layerRemote` in place of `Louver.layer`:
+
+```ts
+// mail-service.ts
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import { Flag, Flags } from "@louver/effect";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+
+const newCheckout = Flag.boolean("new-checkout");
+
+const program = Flags.changes(newCheckout).pipe(
+  Stream.runForEach((isOn) => Effect.log(`new checkout: ${isOn}`)),
+  Flags.withContext({ user: { key: "ada" } })
+);
+
+NodeRuntime.runMain(
+  program.pipe(
+    Effect.provide(
+      Flags.layerRemote({
+        sdkKey: Config.Redacted("LOUVER_KEY"),
+        url: "http://localhost:3000",
+      })
+    )
+  )
+);
+```
+
+The service loads the rules once and evaluates flags itself, so `Flags.get` does not send a request. If the connection is lost, the flags keep their last values.
+
+## Test your code
+
+`Flags.layerTest` returns fixed values. All other flags have their default value.
+
+```ts
+// checkout.test.ts
+import { assert, it } from "@effect/vitest";
+import { Flag, Flags } from "@louver/effect";
+import * as Effect from "effect/Effect";
+
+const newCheckout = Flag.boolean("new-checkout");
+
+it.effect("shows the new checkout", () =>
+  Effect.gen(function* () {
+    assert.isTrue(yield* Flags.get(newCheckout));
+  }).pipe(Effect.provide(Flags.layerTest([[newCheckout, true]])))
+);
+```
+
+## Choose a database
+
+| Import | Database | Also install | Setting |
+| --- | --- | --- | --- |
+| `@louver/effect/sqlite/node` | SQLite in Node | `@effect/sql-sqlite-node` | `file` |
+| `@louver/effect/sqlite/bun` | SQLite in Bun | `@effect/sql-sqlite-bun` | `file` |
+| `@louver/effect/sqlite/durable-object` | Cloudflare Durable Object | `@effect/sql-sqlite-do` | `storage` |
+| `@louver/effect/postgres` | Postgres | `@effect/sql-pg` | `url` |
+
+For Postgres, pass the address as a `Config`:
+
+```ts
+import * as Louver from "@louver/effect/postgres";
+import * as Config from "effect/Config";
+
+const LouverLayer = Louver.layer({ url: Config.Redacted("DATABASE_URL") });
+```
+
+If your app already has an Effect SQL client, use `Louver.layerFromClient()`. All tables of Louver start with `louver_`.
+
+If more than one process serves your app, use Postgres. Each process then gets a change immediately. With SQLite, another process can need up to 30 seconds.
+
+`Louver.layer` also takes these settings:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `project` | `"default"` | Separates the flags of apps that share a database |
+| `environment` | `"production"` | Separates environments, such as `staging` |
+| `audit` | `false` | Records each change in the table `louver_audit_events` |
+| `waitAtMost` | `"5 seconds"` | The time that a start waits for the flags |
+
+## Use flags with other values
 
 ```ts
 import { Flag } from "@louver/effect";
 import * as Schema from "effect/Schema";
 
-export const greeting = Flag.string("greeting", { default: "Hello" });
-export const pageSize = Flag.number("page-size", { default: 20 });
+const greeting = Flag.string("greeting", { default: "Hello" });
+const pageSize = Flag.number("page-size", { default: 20 });
 
 // "light" | "dark"
-export const theme = Flag.oneOf("theme", {
+const theme = Flag.oneOf("theme", {
   default: "light",
   values: ["light", "dark"],
 });
 
-// { readonly text: string } | null
-export const banner = Flag.make("banner", {
-  default: null,
-  schema: Schema.NullOr(Schema.Struct({ text: Schema.String })),
+// { readonly text: string }
+const banner = Flag.make("banner", {
+  default: { text: "" },
+  schema: Schema.Struct({ text: Schema.String }),
 });
 ```
 
-If a value is not in the list or does not match the schema, the flag has its default value. The schema must decode synchronously.
+If a stored value does not match, the flag has its default value. The schema must decode synchronously.
 
-## Create and change flags
-
-Use `Management` to change projects, environments, flags, and SDK keys. By default, it allows every call. Make sure that only authorized users can reach the code that calls it.
-
-This script creates a flag and turns it on for 10 percent of the users. The user `ada` always gets the value `true`.
+`turnOn` works only for boolean flags. For other flags, use the `flags` service of `Management`. A flag has variants, which are its possible values:
 
 ```ts
-// scripts/start-rollout.ts
+// dark-theme.ts
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Management } from "@louver/effect/management";
+import * as Louver from "@louver/effect/sqlite/node";
+import { Description, Key, Name } from "@louver/effect/text";
 import * as Effect from "effect/Effect";
 
-import { newCheckout } from "../src/flags.ts";
-import { LouverLive, shop } from "../src/louver.ts";
+const program = Effect.gen(function* () {
+  const { environmentByKey, flags } = yield* Management;
 
-const startRollout = Effect.gen(function* () {
-  const { createBooleanFlag, environmentByKey, flags } = yield* Management;
-  const environment = yield* environmentByKey(shop);
+  const environment = yield* environmentByKey({
+    environment: "production",
+    project: "default",
+  });
 
-  const { id: flagId } = yield* createBooleanFlag({
+  const { id: flagId } = yield* flags.create({
     clientSide: true,
-    key: newCheckout.key,
+    defaultVariants: { off: "light", on: "dark" },
+    description: Description.make("The colors of the website"),
+    key: Key.make("theme"),
+    name: Name.make("Theme"),
     projectId: environment.projectId,
+    variants: [
+      { id: "light", value: "light" },
+      { id: "dark", value: "dark" },
+    ],
   });
 
   const ref = { ...environment, flagId };
@@ -146,179 +277,51 @@ const startRollout = Effect.gen(function* () {
 
   yield* flags.saveConfig({
     ...ref,
-    config: {
-      ...config,
-      fallthrough: {
-        kind: "user",
-        split: [
-          { variant: "on", weight: 10_000 },
-          { variant: "off", weight: 90_000 },
-        ],
-        type: "rollout",
-      },
-      on: true,
-      targets: [{ keys: ["ada"], kind: "user", variant: "on" }],
-    },
+    config: { ...config, on: true },
     expectedRevision: revision,
   });
 });
 
-NodeRuntime.runMain(startRollout.pipe(Effect.provide(LouverLive)));
+NodeRuntime.runMain(
+  program.pipe(Effect.provide(Louver.layer({ file: "louver.db" })))
+);
 ```
 
-The weights must add up to 100,000. If another user saved the configuration after you read it, `saveConfig` fails with `RevisionConflict` and saves nothing.
+If someone changed the flag after `getConfig`, `saveConfig` fails with `RevisionConflict` and saves nothing.
 
-Running apps get a change without a restart. On Postgres, all processes get it immediately. On SQLite, a change from another process can take up to 30 seconds.
+An AI assistant can also do this for you. See [`@louver/mcp`](../mcp/README.md).
 
-### Limit access by role
+## Limit who can change flags
 
-If your app has its own roles, run each call with `actAs`. It needs the id of the user and the role of the user in each project:
-
-- `viewer` reads.
-- `editor` also changes flags.
-- `admin` can do everything in the project.
-
-If a call needs a higher role, it fails with `Forbidden`. If the user has no role in a project, the call fails with `ProjectNotFound`.
+`Management` allows every call by default. If users of your app can change flags, add `actAs` with the id of the user and their role in each project:
 
 ```ts
-// src/delete-flag.ts
+// turn-on-as.ts
+import type { FlagDefinition } from "@louver/effect";
+import type { ProjectId } from "@louver/effect/id";
+import { Management, actAs } from "@louver/effect/management";
 
-import { FlagId, ProjectId } from "@louver/effect/id";
-import { actAs, Management } from "@louver/effect/management";
-import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
-
-const decodeRef = Schema.decodeUnknownEffect(
-  Schema.Struct({ flagId: FlagId, projectId: ProjectId })
-);
-
-/** Deletes a flag for a user who is an editor of its project. */
-export const deleteFlag = Effect.fnUntraced(function* (
-  body: unknown,
-  userId: string
-) {
-  const { flags } = yield* Management;
-  const ref = yield* decodeRef(body);
-
-  yield* flags.delete(ref).pipe(
-    actAs({
-      id: userId,
-      roles: Effect.succeed(new Map([[ref.projectId, "editor" as const]])),
-    })
+export const turnOnAs = (
+  flag: FlagDefinition<boolean>,
+  userId: string,
+  projectId: typeof ProjectId.Type
+) =>
+  Management.turnOn(flag).pipe(
+    actAs({ id: userId, roles: new Map([[projectId, "editor"]]) })
   );
-});
 ```
 
-Use the schemas from `@louver/effect/id` and `@louver/effect/text` to decode ids, keys, names, and descriptions from a request.
+- A `viewer` reads.
+- An `editor` also changes flags.
+- An `admin` can do everything in the project.
 
-### Record changes
+If the role is too low, the call fails with `Forbidden`. If the user has no role in the project, it fails with `ProjectNotFound`. The history of a flag shows the id of the user.
 
-To keep an audit log, provide `auditLayer` from `@louver/effect/management` to `Management.layer`. It records the id from `actAs` with each change. If your app has no roles, provide `Actor` with the id of the user instead.
+To decode ids, keys, and names from a request, use the schemas from `@louver/effect/id` and `@louver/effect/text`.
 
-## Read flags from another service
+## Run it in production
 
-A service can load its flags from an app that serves `Embedded.routes`. The service needs an SDK key for the environment.
-
-```ts
-// scripts/create-key.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Management } from "@louver/effect/management";
-import { Name } from "@louver/effect/text";
-import * as Console from "effect/Console";
-import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
-
-import { LouverLive, shop } from "../src/louver.ts";
-
-const createKey = Effect.gen(function* () {
-  const { environmentByKey, sdkKeys } = yield* Management;
-
-  const { secret } = yield* sdkKeys.create({
-    ...(yield* environmentByKey(shop)),
-    kind: "server",
-    name: Name.make("Mail service"),
-  });
-
-  yield* Console.log(Redacted.value(secret));
-});
-
-NodeRuntime.runMain(createKey.pipe(Effect.provide(LouverLive)));
-```
-
-Save the key when you create it. The database stores only a hash, so you cannot read the key again.
-
-In the other service, provide `Flags.layerRemote`:
-
-```ts
-// src/other-service.ts
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { FlagContext, Flags } from "@louver/effect";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Stream from "effect/Stream";
-
-import { newCheckout } from "./flags.ts";
-
-const LouverRemote = Layer.unwrap(
-  Effect.map(Config.Redacted("LOUVER_KEY"), (sdkKey) =>
-    Flags.layerRemote({ sdkKey, url: "http://localhost:3000" })
-  )
-);
-
-const program = Effect.gen(function* () {
-  const flags = yield* Flags;
-
-  yield* flags
-    .changes(newCheckout)
-    .pipe(Stream.runForEach((isOn) => Effect.log(`new checkout: ${isOn}`)));
-}).pipe(Effect.provideService(FlagContext, { user: { key: "ada" } }));
-
-NodeRuntime.runMain(program.pipe(Effect.provide(LouverRemote)));
-```
-
-The service evaluates flags in its own process, so a read does not send a request. If the connection is lost, the flags keep their last values.
-
-For browsers, create a key with the kind `client`. This key is public. It returns values, not rules, and only for flags with `clientSide: true`. In the browser, read the flags with [`@louver/client`](../client/README.md) or [`@louver/react`](../react/README.md).
-
-## Set flags in tests
-
-Provide `Flags.layerTest` with a value for each flag. All other flags have their default value.
-
-```ts
-// test/checkout.test.ts
-import { assert, it } from "@effect/vitest";
-import { Flags } from "@louver/effect";
-import * as Effect from "effect/Effect";
-
-import { newCheckout } from "../src/flags.ts";
-
-it.effect("shows the new checkout", () =>
-  Effect.gen(function* () {
-    const flags = yield* Flags;
-
-    assert.isTrue(yield* flags.get(newCheckout));
-  }).pipe(Effect.provide(Flags.layerTest([[newCheckout, true]])))
-);
-```
-
-## Databases
-
-| Import | Runs on | Also install |
-| --- | --- | --- |
-| `@louver/effect/sqlite/node` | SQLite in Node | `@effect/sql-sqlite-node` |
-| `@louver/effect/sqlite/bun` | SQLite in Bun | `@effect/sql-sqlite-bun` |
-| `@louver/effect/sqlite/durable-object` | Cloudflare Durable Object | `@effect/sql-sqlite-do` |
-| `@louver/effect/postgres` | Postgres | `@effect/sql-pg` |
-
-`layerFromFile` and `layerFromUrl` open a connection for Louver. If your app already has an Effect SQL client, provide it to `layer` instead. The names of all Louver tables start with `louver_`.
-
-On SQLite, Louver turns on `PRAGMA foreign_keys` for its connection. If your app deletes rows that other rows still reference, use `layerFromFile` to give Louver its own connection.
-
-If more than one process serves flags, use Postgres. Processes that share a SQLite file can differ for up to 30 seconds after a change.
-
-## Restore a backup
-
-On Postgres, restore the backup in one transaction, for example with `pg_restore --single-transaction`. Without a transaction, a connected service can find a database without SDK keys. It then stops its updates until you restart it. Running apps load the restored flags within 30 seconds.
-
-On SQLite, stop the app before you replace the file.
+- Each browser tab keeps one connection to `Louver.routes` open. Over HTTP/1.1, a browser allows six connections to one address. Serve the routes over HTTP/2.
+- On SQLite, stop the app before you restore a backup.
+- On Postgres, restore a backup in one transaction, for example with `pg_restore --single-transaction`. Without it, connected services can stop their updates until you restart them.
+- Louver turns on `PRAGMA foreign_keys` for its SQLite connection. If your app deletes rows that other rows still use, do not share your client with Louver.

@@ -1,24 +1,23 @@
 # @louver/react
 
-Reads [Louver](../effect/README.md) flags in React 19.
+Reads [Louver](../../README.md) flags in React 19. Louver is not on npm yet.
 
-You need two things:
+## Quick start
 
-- The address of an app that serves `Embedded.routes`. See [Run Louver in your app](../effect/README.md#run-louver-in-your-app).
-- An SDK key with the kind `client`. This key is public. It returns only the values of flags with `clientSide: true`.
+You need the address of an app that serves [`Louver.routes`](../effect/README.md#read-flags-in-a-browser) and an SDK key of the kind `client`. This key is public.
 
 ```tsx
-// src/app.tsx
+// app.tsx
 import { Flag, FlagsProvider, useFlag } from "@louver/react";
 
-const newCheckout = Flag.boolean("new-checkout", { default: false });
+const newCheckout = Flag.boolean("new-checkout");
 
 const Checkout = () =>
   useFlag(newCheckout) ? <p>New checkout</p> : <p>Old checkout</p>;
 
-export const App = ({ userKey }: { readonly userKey: string }) => (
+export const App = () => (
   <FlagsProvider
-    context={{ user: { key: userKey } }}
+    context={{ user: { key: "ada" } }}
     sdkKey="louver_client_…"
     url="http://localhost:3000"
   >
@@ -27,37 +26,32 @@ export const App = ({ userKey }: { readonly userKey: string }) => (
 );
 ```
 
-When a flag changes, each component that reads it with `useFlag` renders again. When `context` changes, for example after a login, the provider loads the flags of the new user.
+When a flag changes, the component renders again. When `context` changes, for example after a login, the provider loads the flags of the new user.
 
-Each `FlagsProvider` keeps one connection open. Over HTTP/1.1, a browser opens at most six connections to one address, for all tabs together. If a user opens a seventh tab, that tab waits, and so do the other requests of your app to that address. To prevent this, serve the routes over HTTP/2 or from a separate address.
+If you always get `false`, make sure that browsers can read the flag. For this, turn it on with `clientSide: true`.
 
-If the connection is lost or Louver rejects the SDK key, the browser console shows a warning. To handle these errors in your code, pass `onError`.
+`Flag` also has `string`, `number`, `oneOf`, and `make`. See [Use flags with other values](../client/README.md#use-flags-with-other-values).
+
+## Test your components
+
+`TestFlagsProvider` returns fixed values and opens no connection. It also works in Storybook.
+
+```tsx
+<TestFlagsProvider values={[[newCheckout, true]]}>
+  <Checkout />
+</TestFlagsProvider>
+```
+
+Pass the same flag object that your component reads. All other flags have their default value.
 
 ## Render on a server
 
-By default, the server and the first render in the browser use the default values. To render the correct values immediately:
+Without more setup, the server and the first render in the browser use the default values. To render the correct values immediately:
 
-1. Evaluate the flags on the server with `flags.forClient` from `@louver/effect`.
-2. Pass the result to `FlagsProvider` as `initial` on the server and in the browser. Both must get the same result, because different values break hydration.
+1. On the server, get the values with `Flags.forClient` from [`@louver/effect`](../effect/README.md).
+2. Pass them to `FlagsProvider` as `initial`, on the server and in the browser. Both must get the same values, because different values break hydration.
 
-## Set flags in tests and stories
+## Good to know
 
-`TestFlagsProvider` returns fixed values and does not open a connection.
-
-```tsx
-// src/app.stories.tsx
-import { Flag, TestFlagsProvider, useFlag } from "@louver/react";
-
-const newCheckout = Flag.boolean("new-checkout", { default: false });
-
-const Checkout = () =>
-  useFlag(newCheckout) ? <p>New checkout</p> : <p>Old checkout</p>;
-
-export const story = (
-  <TestFlagsProvider values={[[newCheckout, true]]}>
-    <Checkout />
-  </TestFlagsProvider>
-);
-```
-
-Pass the same flag objects that your components read. All other flags have their default value.
+- If the connection is lost, the flags keep their last values, and the console shows a warning. To handle the error yourself, pass `onError`.
+- Each `FlagsProvider` keeps one connection open. Over HTTP/1.1, a browser allows six connections to one address, so the seventh tab waits. Serve the routes over HTTP/2.

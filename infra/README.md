@@ -1,53 +1,82 @@
-# Run your own Louver server
+# Louver server
 
-One installation holds the flags of all your apps. It includes its database, so you need no other service.
+One server for the flags of all your apps, with users and roles. It brings its own database. Run it with Docker or on Cloudflare.
 
-## Docker
+There is no dashboard yet. You manage flags with an AI assistant, such as Claude.
 
-There is no published image yet. Build it from the root of this repository:
+## Start it with Docker
+
+There is no published image yet, so build it from this repository. You need [Vite+](https://viteplus.dev) and Docker.
 
 ```sh
 vp install
-vp build apps/worker
-docker build --file infra/docker/Dockerfile --tag louver .
+vp run docker
+docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data louver
 ```
 
-Create the file `louver.env` with your settings:
+Then create your user and connect your assistant:
 
 ```sh
-echo "APP_URL=http://localhost:8080" > louver.env
-echo "AUTH_SECRET=$(openssl rand -base64 32)" >> louver.env
+vp run setup
 ```
 
-Then start Louver:
+The command asks for a setup code. This code proves that the server is yours. Find it in the log:
 
 ```sh
-docker run --detach --name louver \
-  --publish 127.0.0.1:8080:8080 \
-  --volume louver:/data \
-  --env-file louver.env \
+docker logs louver 2>&1 | grep "setup code"
+```
+
+At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project for my shop and a flag new-checkout."
+
+To create another access token later, run `vp run setup` again and sign in. If your server has another address than `http://localhost:8080`, add the address to the command.
+
+## Read the flags in your app
+
+1. Create an SDK key, and select the project and the environment of your app:
+
+   ```sh
+   vp run sdk-key
+   ```
+
+2. Pass the key and the address of the server to an SDK:
+
+   | Your app | Kind of key | SDK |
+   | --- | --- | --- |
+   | An Effect service | `server` | [`Flags.layerRemote`](../packages/effect/README.md#read-flags-in-another-service) |
+   | React | `client` | [`@louver/react`](../packages/react/README.md) |
+   | Other TypeScript code | `client` | [`@louver/client`](../packages/client/README.md) |
+
+## Put it on the internet
+
+Set the address that people use. It must start with `https://`, so put a proxy with a certificate in front of the container.
+
+```sh
+docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data \
+  --env APP_URL=https://flags.example.com \
+  --env CLIENT_IP_HEADER=x-real-ip \
   louver
+vp run setup https://flags.example.com
 ```
 
-To update Louver, build a new image, remove the container with `docker rm --force louver`, and run the last command again.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `APP_URL` | `http://localhost:8080` | The address of the server in the browser |
+| `CLIENT_IP_HEADER` | None | The header in which your proxy sends the address of the client. Without it, all users share one limit for sign-ins |
+| `MAX_TOKEN_DAYS` | None | The number of days after which every access token expires, from 1 to 9999. It also applies to existing tokens, but not to OAuth |
+| `AUTH_SECRET` | Created on the first start | Signs the sessions. It has at least 32 characters. A new secret signs out all users |
 
-| Setting | Value |
-| --- | --- |
-| `APP_URL` | The address of Louver in the browser. Use `https://` for every address except `localhost`. |
-| `AUTH_SECRET` | Signs the sessions and creates the setup code. It has at least 32 characters. Keep it secret, and keep it the same, because a new one signs out all users. |
-| `CLIENT_IP_HEADER` | The header in which your proxy sends the address of the client, for example `x-real-ip`. Without it, all users share one limit for sign-ins. |
-| `MAX_TOKEN_DAYS` | The number of days after which every personal access token expires, from 1 to 9999. It also applies to the tokens that exist already. Without it, a token can work forever. It does not apply to assistants that sign in with OAuth. |
+If a setting is not valid, the container stops, and its log names the setting.
 
-If a setting is missing or not valid, the container stops, and its log names the setting.
+## Update and back up
 
-All data is in the volume `louver`. To back it up, stop the container and copy the volume. Run only one container for each volume.
+All data is in the volume `louver`. To back it up, stop the container and copy the volume. Never run two containers with the same volume.
 
-## Cloudflare
+To update Louver, build the new image, and run `docker rm --force louver`. Then start the container again with the same `docker run` command. The volume keeps your data.
+
+## Run it on Cloudflare
 
 > [!WARNING]
-> The deployment uses a beta of [Alchemy](https://alchemy.run). Try an update on another stage before you deploy it to production.
-
-You need a Cloudflare account. From the root of this repository, run:
+> The deployment uses a beta of [Alchemy](https://alchemy.run). Try an update with another `--stage` before you use it in production.
 
 ```sh
 vp install
@@ -56,83 +85,26 @@ cd infra
 DOMAIN=flags.example.com vp exec alchemy deploy --stage production
 ```
 
-The domain must belong to your account. If you leave out `DOMAIN`, Louver gets an address on `workers.dev`, and the command prints it. To limit the lifetime of access tokens, also set `MAX_TOKEN_DAYS`, as for Docker. Set both on every deploy, because a deploy without `MAX_TOKEN_DAYS` removes the limit. Alchemy asks you to sign in to Cloudflare first. It also creates the secret for the sessions.
+Alchemy asks you to sign in to Cloudflare. The domain must belong to your account. Without `DOMAIN`, the server gets an address on `workers.dev`, and the command prints it.
 
-## Create the first user
+Then run `vp run setup https://flags.example.com`. When it asks for the setup code, open a second terminal and run this in the folder `infra`:
 
-The first user is an owner. To create it, you need the setup code. Louver logs this code on each start until the first user exists, so only a person who can read the log can become the owner.
+```sh
+vp exec alchemy logs --stage production | grep "setup code"
+```
 
-1. Set `APP_URL` to the address of your server, and check that the server answers:
+You can also set `MAX_TOKEN_DAYS`. Set it and `DOMAIN` on every deploy, because a deploy without them removes them.
 
-   ```sh
-   APP_URL=http://localhost:8080
-   curl --fail "$APP_URL/health" && echo "Louver is ready"
-   ```
+If your assistant uses an MCP version before `2026-07-28`, it loses its connection on Cloudflare after a short time without calls. Then connect it again.
 
-2. Find the setup code in the log.
+## Users and roles
 
-   With Docker:
+The first user is an owner. An owner can do everything in all projects. Other users have a role in each project:
 
-   ```sh
-   docker logs louver 2>&1 | grep "setup code"
-   ```
+| Role     | Can                                             |
+| -------- | ----------------------------------------------- |
+| `viewer` | See flags                                       |
+| `editor` | Also change flags                               |
+| `admin`  | Also manage environments, SDK keys, and members |
 
-   On Cloudflare, in the folder `infra`:
-
-   ```sh
-   vp exec alchemy logs --stage production | grep "setup code"
-   ```
-
-3. Create the user. The dashboard does not exist yet, so send a request with `curl` and [`jq`](https://jqlang.org). Run this line, paste the setup code, and press Enter. The terminal does not show it:
-
-   ```sh
-   read -rs CODE
-   ```
-
-   Do the same with a password of 15 to 128 characters:
-
-   ```sh
-   read -rs PASSWORD
-   ```
-
-   Then send the request:
-
-   ```sh
-   jq --null-input --compact-output --arg code "$CODE" --arg password "$PASSWORD" \
-     '{_tag: "Request", id: "1", headers: [], tag: "setup.run", payload: {email: "ada@example.com", name: "Ada", $code, $password}}' |
-     curl "$APP_URL/louver/rpc" --header "Content-Type: application/ndjson" --data-binary @-
-   ```
-
-If the log no longer has the code, do step 3 with any text as the code. Louver answers `WrongSetupCode` and logs the correct code again, at most once a minute.
-
-## Connect an assistant
-
-An assistant, such as Claude, can create projects and flags. It signs in with an access token and can do what its user can do. When a user gets a new password, all their access tokens stop working.
-
-1. Sign in:
-
-   ```sh
-   jq --null-input --arg password "$PASSWORD" '{email: "ada@example.com", $password}' |
-     curl "$APP_URL/louver/auth/sign-in/email" --cookie-jar cookies.txt \
-       --header "Content-Type: application/json" --header "Origin: $APP_URL" --data-binary @-
-   ```
-
-2. Create a token. This one expires after 90 days. For a token that never expires, set `expiresAt` to `null`. If your server has the setting `MAX_TOKEN_DAYS`, it refuses `null` and every time after that number of days. The answer is `ExpiryTooLate` with the latest possible time. Louver shows the `secret` only once.
-
-   ```sh
-   jq --null-input --compact-output \
-     '{_tag: "Request", id: "1", headers: [], tag: "accessTokens.create", payload: {name: "Claude", expiresAt: (now + 90 * 86400 | todate)}}' |
-     curl "$APP_URL/louver/rpc" --cookie cookies.txt \
-       --header "Content-Type: application/ndjson" --header "Origin: $APP_URL" --data-binary @-
-   ```
-
-3. Add the server. For Claude Code:
-
-   ```sh
-   claude mcp add --transport http louver "$APP_URL/louver/mcp" \
-     --header "Authorization: Bearer louver_token_…"
-   ```
-
-On Cloudflare, an assistant that uses an MCP version before `2026-07-28` loses its session after a short time without calls. Then it must connect again. Docker keeps the session until the container stops.
-
-The [README of `@louver/mcp`](../packages/mcp/README.md#tools) lists what the assistant can do.
+An assistant has the rights of its user. When a user gets a new password, all their access tokens stop working. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.

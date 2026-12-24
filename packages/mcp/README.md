@@ -1,100 +1,71 @@
 # @louver/mcp
 
-Lets an AI assistant, such as Claude, manage the feature flags of your app. The assistant can create flags, turn them on, start a rollout, and look up who changed a flag. It connects over [MCP](https://modelcontextprotocol.io), the protocol that connects assistants to other software.
+Lets an AI assistant, such as Claude, manage the feature flags of your app. You can ask it, for example: "Turn on new-checkout for 10 percent of the users."
 
-`@louver/mcp` adds one endpoint to an [Effect](https://effect.website) app that runs [`@louver/effect`](../effect/README.md). It works in Node, Bun, and Cloudflare Durable Objects. It is not on npm yet.
+The package adds one [MCP](https://modelcontextprotocol.io) endpoint to an app that runs [`@louver/effect`](../effect/README.md). MCP is the protocol that connects assistants to other software.
 
-## Add the endpoint
+> [!WARNING]
+> This package uses unstable parts of Effect. An update can break your app, so use fixed versions. Louver is not on npm yet.
 
-1. Set up Louver in your app, as the [README of `@louver/effect`](../effect/README.md) shows. The endpoint needs `Management` from `@louver/effect/management`.
+If you run the [Louver server](../../infra/README.md), you do not need this package. The server already has the endpoint.
 
-2. Write `authenticate`. Louver calls it for every request with the headers of the request. Return the user and their roles. If you return `Option.none()`, the request gets the status 401.
+## Quick start
 
-3. Add `LouverMcp.layer` to the `HttpRouter` of your app.
+1. Create a secret token with at least 32 characters:
 
-4. Serve the app over HTTPS. The assistant sends a secret token with each request.
+   ```sh
+   export LOUVER_MCP_TOKEN=$(openssl rand -hex 32)
+   ```
 
-This example runs on Node with SQLite. It needs `@louver/mcp`, `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`. It accepts one token from the environment variable `LOUVER_MCP_TOKEN` and lets its owner do everything.
+2. Add the endpoint to your app. This example needs `@louver/mcp`, `@louver/effect`, `effect`, `@effect/platform-node`, and `@effect/sql-sqlite-node`.
 
-```ts
-// src/server.ts
-import { createServer } from "node:http";
+   ```ts
+   // server.ts
+   import { createServer } from "node:http";
 
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as Embedded from "@louver/effect/embedded";
-import { Management } from "@louver/effect/management";
-import * as Sqlite from "@louver/effect/sqlite/node";
-import * as LouverMcp from "@louver/mcp";
-import * as Config from "effect/Config";
-import * as Effect from "effect/Effect";
-import * as HttpRouter from "effect/http/HttpRouter";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Redacted from "effect/Redacted";
+   import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+   import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+   import * as Louver from "@louver/effect/sqlite/node";
+   import * as LouverMcp from "@louver/mcp";
+   import * as Config from "effect/Config";
+   import * as HttpRouter from "effect/http/HttpRouter";
+   import * as Layer from "effect/Layer";
 
-const LouverLive = Embedded.layer({
-  environment: "production",
-  project: "shop",
-}).pipe(
-  Layer.provideMerge(Management.layer),
-  Layer.provideMerge(Sqlite.layerFromFile("louver.db"))
-);
+   const Mcp = LouverMcp.layerToken({
+     token: Config.Redacted("LOUVER_MCP_TOKEN"),
+   });
 
-const Mcp = Layer.unwrap(
-  Effect.map(Config.Redacted("LOUVER_MCP_TOKEN"), (token) =>
-    LouverMcp.layer({
-      authenticate: ({ authorization }) =>
-        Effect.succeed(
-          authorization === `Bearer ${Redacted.value(token)}`
-            ? Option.some({
-                id: "ada",
-                roles: Effect.succeed("everything" as const),
-              })
-            : Option.none()
-        ),
-    })
-  )
-);
+   const Server = HttpRouter.serve(Mcp).pipe(
+     Layer.provide(Louver.layer({ file: "louver.db" })),
+     Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
+   );
 
-const Server = HttpRouter.serve(Mcp).pipe(
-  Layer.provide(LouverLive),
-  Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
-);
+   NodeRuntime.runMain(Layer.launch(Server));
+   ```
 
-NodeRuntime.runMain(Layer.launch(Server));
-```
+3. Start the app, and connect your assistant. For Claude Code:
 
-The endpoint is `/louver/mcp`. To change it, set `path`.
+   ```sh
+   claude mcp add --transport http louver http://localhost:3000/louver/mcp \
+     --header "Authorization: Bearer $LOUVER_MCP_TOKEN"
+   ```
 
-## Connect an assistant
-
-Give the assistant the address and the token. For Claude Code:
-
-```sh
-claude mcp add --transport http louver https://shop.example.com/louver/mcp \
-  --header "Authorization: Bearer $LOUVER_MCP_TOKEN"
-```
-
-Then ask it, for example, "Turn on new-checkout for 10 percent of the users in production".
+Everyone who has the token can change all flags. In production, serve the endpoint over HTTPS.
 
 ## Give each user their own rights
 
-The `id` that `authenticate` returns appears in the history of a flag and in the audit log. `roles` decides what the assistant can do for this user:
-
-- `"everything"` is for an owner. Only an owner can create projects.
-- A `Map` has the role of the user for the id of each project: `viewer`, `editor`, or `admin`.
-
-A viewer reads, an editor also changes flags, and an admin also creates environments. The assistant does not learn that a project exists if the user has no role in it. Louver runs `roles` again for each check, so a user who loses a role loses it at once.
+To use the users of your app, replace `layerToken` with `layer`. Louver calls `authenticate` for each request. Return the user, or return `Option.none()` to refuse the request.
 
 ```ts
-// src/authenticate.ts
-
+// authenticate.ts
 import type { ProjectId } from "@louver/effect/id";
+import * as LouverMcp from "@louver/mcp";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
 import * as Option from "effect/Option";
+
+type Role = "admin" | "editor" | "viewer";
 
 /** The users of your app. */
 export class Users extends Context.Service<
@@ -105,32 +76,31 @@ export class Users extends Context.Service<
     ) => Effect.Effect<Option.Option<{ readonly id: string }>>;
     readonly rolesOf: (
       id: string
-    ) => Effect.Effect<
-      ReadonlyMap<typeof ProjectId.Type, "admin" | "editor" | "viewer">
-    >;
+    ) => Effect.Effect<ReadonlyMap<typeof ProjectId.Type, Role>>;
   }
 >()("shop/users") {}
 
-export const authenticate = Effect.fnUntraced(function* (
-  headers: Headers.Headers
-) {
+const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
   const users = yield* Users;
   const token = (headers["authorization"] ?? "").replace("Bearer ", "");
+  const user = yield* users.findByToken(token);
 
-  return Option.map(yield* users.findByToken(token), ({ id }) => ({
-    id,
-    roles: users.rolesOf(id),
-  }));
+  return Option.map(user, ({ id }) => ({ id, roles: users.rolesOf(id) }));
 });
+
+export const Mcp = LouverMcp.layer({ authenticate });
 ```
 
-Pass it to the layer with `LouverMcp.layer({ authenticate })`, and provide `Users` to that layer.
+- `id` appears in the history of a flag.
+- `roles` has the role of the user for the id of each project. For an owner, who can do everything, use `"everything"`.
+
+If you pass `roles` as an effect, Louver runs it for each check. A user who loses a role then loses it immediately.
 
 ## Let users sign in with OAuth
 
-An assistant can also ask its user to sign in, so the user copies no token. For this, your app needs an OAuth server that follows the [authorization rules of MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+With OAuth, users sign in in the browser and copy no token. Your app needs an OAuth server that follows the [authorization rules of MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Set `resourceMetadataUrl` to the address of your [protected resource metadata](https://datatracker.ietf.org/doc/html/rfc9728). Louver sends it with the status 401, and the assistant finds your sign-in there. In `authenticate`, check the token that your OAuth server gave the assistant.
+Set `resourceMetadataUrl` to the address of your [protected resource metadata](https://datatracker.ietf.org/doc/html/rfc9728). The assistant uses it to find your sign-in page. In `authenticate`, make sure that the token comes from your OAuth server.
 
 ```ts
 LouverMcp.layer({
@@ -142,28 +112,26 @@ LouverMcp.layer({
 
 ## Tools
 
-The assistant uses the keys of projects, environments, and flags, not their ids.
+| Tool                 | What it does                               | Role     |
+| -------------------- | ------------------------------------------ | -------- |
+| `list_projects`      | Lists projects and their environments      | `viewer` |
+| `list_flags`         | Lists the flags of a project               | `viewer` |
+| `get_flag`           | Shows a flag in each environment           | `viewer` |
+| `flag_history`       | Shows who changed a flag, and when         | `viewer` |
+| `create_flag`        | Creates a flag, which is off everywhere    | `editor` |
+| `update_flag`        | Changes the name, description, or variants | `editor` |
+| `delete_flag`        | Deletes a flag in all environments         | `editor` |
+| `turn_flag`          | Turns a flag on or off in one environment  | `editor` |
+| `save_flag_config`   | Saves targets, rules, and percentages      | `editor` |
+| `create_environment` | Creates an environment                     | `admin`  |
+| `create_project`     | Creates a project                          | owner    |
 
-| Tool | What it does | Needs |
-| --- | --- | --- |
-| `list_projects` | Lists the projects of the user and their environments | `viewer` |
-| `create_project` | Creates a project | owner |
-| `create_environment` | Creates an environment | `admin` |
-| `list_flags` | Lists the flags of a project | `viewer` |
-| `get_flag` | Shows a flag and its configuration in each environment | `viewer` |
-| `create_flag` | Creates a flag, which is off in all environments | `editor` |
-| `update_flag` | Changes the name, description, or variants of a flag | `editor` |
-| `delete_flag` | Deletes a flag in all environments | `editor` |
-| `turn_flag` | Turns a flag on or off in one environment | `editor` |
-| `save_flag_config` | Saves targets, rules, and rollouts for one environment | `editor` |
-| `flag_history` | Shows who changed a flag in one environment, and when | `viewer` |
+In an environment that only admins can change, `turn_flag` and `save_flag_config` need the role `admin`.
 
-In an environment that only admins can change, a change of what it serves needs `admin`.
+If someone changed a flag after the assistant read it, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
 
-If somebody else changed a flag after the assistant read it, or replaced it with a new flag with the same key, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
+No tool shows an SDK key, because the secret would appear in the chat. To create one, use `Management.createSdkKey`.
 
-Each tool call writes a log entry with the name of the tool and `success` or `refused`.
+The endpoint is `/louver/mcp`. To change it, set `path`.
 
-MCP versions before `2026-07-28` use sessions, which the server keeps in memory. After a restart, the assistant must connect again. A Cloudflare Durable Object also loses them after a short time without requests.
-
-No tool creates or shows an SDK key, because its secret would appear in the chat. Create SDK keys with `Management`.
+If your assistant uses an MCP version before `2026-07-28`, it must connect again after a restart of the app.
