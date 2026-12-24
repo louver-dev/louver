@@ -98,8 +98,8 @@ onEachDatabase(Services, (it) => {
 
   it.effect("an assistant that nobody connected goes after a day", () =>
     Effect.gen(function* () {
-      const { select, update } = yield* Database;
-      const { oauthClients } = yield* AuthTables;
+      const { delete: deleteFrom, select, update } = yield* Database;
+      const { oauthClients, oauthConsents } = yield* AuthTables;
       const { client: browser } = yield* join();
       const { token, user } = yield* connectUser();
 
@@ -107,6 +107,8 @@ onEachDatabase(Services, (it) => {
       const recent = "https://recent.test/client.json";
 
       yield* authorize(browser, old);
+
+      yield* deleteFrom(oauthConsents).where(eq(oauthConsents.userId, user.id));
 
       yield* update(oauthClients).set({ updatedAt: yield* hoursAgo(25) });
 

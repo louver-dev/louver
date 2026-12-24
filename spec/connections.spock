@@ -1,0 +1,156 @@
+// A user agrees that an assistant may act for them. The assistant exchanges a code for
+// tokens, and refreshes the tokens later. When the user ends the access, nothing that the
+// assistant still has, or gets from a request that is still running, works again.
+type Connection;
+
+const DELETES_CODES: Bool;
+const CHECKS_CONNECTION: Bool;
+
+type Grant =
+    | Nothing
+    | Code
+    | Exchanging
+    | Tokens
+
+type Outcome =
+    | Success
+    | Unauthorized
+
+struct State {
+    agreed: Bool,
+    grants: Map<Connection, Grant>,
+    // The tokens of the assistant work.
+    connected: Map<Connection, Bool>,
+    outcome: Outcome,
+    // A refresh has read the old token and has not stored the new one yet.
+    refreshing: Map<Connection, Bool>,
+    // The user ended the access after they agreed to this connection.
+    over: Map<Connection, Bool>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            agreed: false,
+            grants: {it -> Nothing for it: Connection},
+            connected: {it -> false for it: Connection},
+            outcome: Success,
+            refreshing: {it -> false for it: Connection},
+            over: {it -> false for it: Connection},
+        }
+    }
+
+    // An exchange takes less time than a user needs to agree again.
+    action agree(self, connection: Connection) -> State {
+        require !self.over[connection] && self.grants[connection] == Nothing;
+        require all it: Connection {
+            self.grants[it] != Exchanging
+        };
+        Self {
+            ..self,
+            agreed: true,
+            grants: self.grants.update(connection, Code),
+            outcome: Success,
+        }
+    }
+
+    action take_code(self, connection: Connection) -> State {
+        require self.grants[connection] == Code && (!DELETES_CODES || !self.over[connection]);
+        Self {
+            ..self,
+            grants: self.grants.update(connection, Exchanging),
+        }
+    }
+
+    action exchange(self, connection: Connection) -> State {
+        require self.grants[connection] != Code || self.over[connection];
+        if self.grants[connection] == Exchanging && self.agreed {
+            Self {
+                ..self,
+                grants: self.grants.update(connection, Tokens),
+                connected: self.connected.update(connection, true),
+                outcome: Success,
+            }
+        } else {
+            Self {
+                ..self,
+                outcome: Unauthorized,
+            }
+        }
+    }
+
+    action read_token(self, connection: Connection) -> State {
+        require self.connected[connection] && !self.refreshing[connection];
+        Self {
+            ..self,
+            refreshing: self.refreshing.update(connection, true),
+        }
+    }
+
+    action refresh(self, connection: Connection) -> State {
+        let works = self.connected[connection]
+        || (!CHECKS_CONNECTION && self.refreshing[connection]);
+        Self {
+            ..self,
+            connected: self.connected.update(connection, works),
+            refreshing: self.refreshing.update(connection, false),
+            outcome: if works { Success } else { Unauthorized },
+        }
+    }
+
+    action end(self) -> State {
+        Self {
+            ..self,
+            agreed: false,
+            grants: {it -> if self.grants[it] == Code { Code } else { Nothing } for it: Connection},
+            connected: {it -> false for it: Connection},
+            outcome: Success,
+            over: {it -> self.over[it] || self.grants[it] != Nothing for it: Connection},
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.end(),
+            any connection: Connection {
+                self.agree(connection),
+                self.take_code(connection),
+                self.exchange(connection),
+                self.read_token(connection),
+                self.refresh(connection),
+            },
+        }
+    }
+
+    fn ends_for_good(self) -> Bool {
+        all it: Connection {
+            self.over[it] ==> !self.connected[it]
+        }
+    }
+}
+
+model checked {
+    type Connection = {laptop, phone, tablet, desktop};
+    const DELETES_CODES = true;
+    const CHECKS_CONNECTION = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::ends_for_good];
+    hidden = [
+        State::take_code,
+        State::read_token,
+    ];
+    symmetry = [Connection];
+}
+
+model keeps_codes {
+    ..checked;
+    const DELETES_CODES = false;
+    expect = invariant(State::ends_for_good);
+}
+
+model trusts_tokens {
+    ..checked;
+    const CHECKS_CONNECTION = false;
+    expect = invariant(State::ends_for_good);
+}

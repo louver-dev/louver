@@ -1,4 +1,4 @@
-import { assert } from "@effect/vitest";
+import { assert, vi } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
 import { onEachDatabase } from "@louver/server/test-databases";
@@ -14,7 +14,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
-import { authorize } from "../setup/assistant.ts";
+import { authorize, websiteOutage } from "../setup/assistant.ts";
 import {
   Services,
   authenticateWith,
@@ -32,6 +32,13 @@ const Metadata = Schema.Struct({
   revocation_endpoint: Schema.String,
   token_endpoint: Schema.String,
 });
+
+const twoHoursLater = Effect.acquireRelease(
+  Effect.sync(() =>
+    vi.useFakeTimers({ toFake: ["Date"] }).advanceTimersByTime(7_200_000)
+  ),
+  () => Effect.sync(() => vi.useRealTimers())
+);
 
 onEachDatabase(Services, (it) => {
   it.effect("an assistant acts as the user who agreed", () =>
@@ -78,6 +85,18 @@ onEachDatabase(Services, (it) => {
       });
 
       assert.strictEqual(status, ok);
+    })
+  );
+
+  it.effect("an assistant can refresh while its website is down", () =>
+    Effect.gen(function* () {
+      const { refresh } = yield* connectUser();
+
+      yield* websiteOutage;
+
+      yield* twoHoursLater;
+
+      assert.strictEqual((yield* refresh).status, ok);
     })
   );
 
@@ -147,7 +166,9 @@ onEachDatabase(Services, (it) => {
 
   it.effect("every address in the metadata has an answer", () =>
     Effect.gen(function* () {
-      const { client } = yield* openBrowser();
+      const { client } = yield* openBrowser({
+        origin: "https://assistant.test",
+      });
 
       const metadata = yield* client
         .get("/.well-known/oauth-authorization-server/louver/auth")
@@ -162,6 +183,8 @@ onEachDatabase(Services, (it) => {
           ),
         { concurrency: "unbounded" }
       );
+
+      assert.notInclude(statuses, forbidden);
 
       assert.notInclude(statuses, HttpStatus.fromLiteral("NotFound"));
     })

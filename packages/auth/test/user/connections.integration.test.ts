@@ -21,6 +21,7 @@ import {
   authenticateWith,
   connectUser,
   outcomeWith,
+  refreshWith,
 } from "../setup/connected-user.ts";
 import { join, openBrowser } from "../setup/installation.ts";
 
@@ -60,9 +61,15 @@ onEachDatabase(Services, (it) => {
 
       yield* deleteFrom(oauthConsents).where(eq(oauthConsents.userId, user.id));
 
-      const { access_token: token } = yield* receiveTokens(assistant, address);
+      const tokens = yield* receiveTokens(assistant, address);
+      const { status } = yield* refreshWith(assistant, tokens);
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      assert.strictEqual(
+        yield* outcomeWith(tokens.access_token),
+        "Unauthorized"
+      );
+
+      assert.strictEqual(status, badRequest);
 
       assert.deepStrictEqual(yield* rpc("assistants.list", undefined), []);
     })

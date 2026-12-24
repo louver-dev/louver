@@ -3,6 +3,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -20,11 +21,28 @@ export const description = {
   token_endpoint_auth_method: "none",
 };
 
+const website = { isDown: false };
+
 /** Every address that Louver fetches describes an assistant with that address. */
 export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, (input) =>
   Promise.resolve(
-    Response.json({ ...description, client_id: new Request(input).url })
+    website.isDown
+      ? new Response(undefined, {
+          status: HttpStatus.fromLiteral("ServiceUnavailable"),
+        })
+      : Response.json({ ...description, client_id: new Request(input).url })
   )
+);
+
+/** The website of the assistant answers no request until the test ends. */
+export const websiteOutage = Effect.acquireRelease(
+  Effect.sync(() => {
+    website.isDown = true;
+  }),
+  () =>
+    Effect.sync(() => {
+      website.isDown = false;
+    })
 );
 
 const pkce = {
@@ -117,19 +135,26 @@ export const authorize = (
       Effect.map(({ url }) => url)
     );
 
-/** Connects an assistant to a user who is signed in. The user agrees if the assistant is new to them. */
-export const connect = Effect.fnUntraced(function* (
+/** A user who is signed in agrees if the assistant is new to them. Returns the address that brings them back to the assistant. */
+export const allow = Effect.fnUntraced(function* (
+  browser: HttpClient.HttpClient,
+  scope?: string
+) {
+  const next = yield* authorize(browser);
+
+  return Str.startsWith(next, "/consent?")
+    ? yield* agree(browser, next, scope)
+    : next;
+});
+
+/** Connects an assistant to a user who is signed in. */
+export const connect = (
   {
     assistant,
     browser,
   }: Readonly<Record<"assistant" | "browser", HttpClient.HttpClient>>,
   scope?: string
-) {
-  const next = yield* authorize(browser);
-
-  const address = Str.startsWith(next, "/consent?")
-    ? yield* agree(browser, next, scope)
-    : next;
-
-  return yield* receiveTokens(assistant, address);
-});
+) =>
+  Effect.flatMap(allow(browser, scope), (address) =>
+    receiveTokens(assistant, address)
+  );
