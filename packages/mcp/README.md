@@ -2,11 +2,11 @@
 
 Lets an AI assistant, such as Claude, manage the feature flags of your app. The assistant can create flags, turn them on, start a rollout, and look up who changed a flag. It connects over [MCP](https://modelcontextprotocol.io), the protocol that connects assistants to other software.
 
-`@louver/mcp` adds one endpoint to an [Effect](https://effect.website) app that runs [`@louver/effect`](../louver/README.md). It works in Node, Bun, and Cloudflare Durable Objects. It is not on npm yet.
+`@louver/mcp` adds one endpoint to an [Effect](https://effect.website) app that runs [`@louver/effect`](../effect/README.md). It works in Node, Bun, and Cloudflare Durable Objects. It is not on npm yet.
 
 ## Add the endpoint
 
-1. Set up Louver in your app, as the [README of `@louver/effect`](../louver/README.md) shows. The endpoint needs `Management` from `@louver/effect/management`.
+1. Set up Louver in your app, as the [README of `@louver/effect`](../effect/README.md) shows. The endpoint needs `Management` from `@louver/effect/management`.
 
 2. Write `authenticate`. Louver calls it for every request with the headers of the request. Return the user and their roles. If you return `Option.none()`, the request gets the status 401.
 

@@ -1,10 +1,10 @@
 # @louver/client
 
-Reads [Louver](../louver/README.md) flags in browsers and in other runtimes that have `fetch`. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
+Reads [Louver](../effect/README.md) flags in browsers and in other runtimes that have `fetch`. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
 
 You need two things:
 
-- The address of an app that serves `Embedded.routes`. See [Run Louver in your app](../louver/README.md#run-louver-in-your-app).
+- The address of an app that serves `Embedded.routes`. See [Run Louver in your app](../effect/README.md#run-louver-in-your-app).
 - An SDK key with the kind `client`. This key is public. It returns only the values of flags with `clientSide: true`.
 
 ```ts
