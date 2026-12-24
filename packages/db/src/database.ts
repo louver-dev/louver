@@ -84,7 +84,7 @@ export class Database extends Context.Service<
       body: Effect.Effect<A, E, R>,
       options?: { readonly timeLimit?: Duration.Input }
     ) => Effect.Effect<A, TransactionError<E>, R>;
-    /** Runs queries that all see the same state of the database, even if somebody changes it in between. Do not write in it, and do not run it in a transaction. A failed query is a defect. */
+    /** Runs queries that all see the same state of the database, even if somebody changes it in between. Do not write in it, and do not run it in a `transaction`, because it then sees what others commit in between. A failed query is a defect. */
     readonly snapshot: <A, E, R>(
       queries: Effect.Effect<A, E, R>
     ) => Effect.Effect<A, TransactionError<E>, R>;

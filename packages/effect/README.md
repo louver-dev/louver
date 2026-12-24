@@ -365,13 +365,15 @@ const explain = Effect.gen(function* () {
 
 `ref` has the ids `projectId`, `environmentId`, and `flagId`, as in `dark-theme.ts`. `reason.type` is one of these:
 
-| Reason           | Meaning                                                 |
-| ---------------- | ------------------------------------------------------- |
-| `off`            | The flag is off                                         |
-| `target`         | The flag names this user                                |
-| `rule`           | A rule matches. `reason.rule` is its id                 |
-| `fallthrough`    | No target and no rule matches                           |
-| `missingContext` | A percentage needs a key that the context does not have |
+| Reason | Meaning |
+| --- | --- |
+| `off` | The flag is off |
+| `target` | The flag names this user |
+| `rule` | A rule matches. `reason.rule` is its id |
+| `fallthrough` | No target and no rule decides |
+| `missingContext` | The percentage for everyone else needs a key that the context does not have |
+
+If the percentage of a rule needs a key that the context does not have, Louver skips the rule.
 
 ## Limit who can change flags
 
@@ -394,7 +396,7 @@ export const turnOnAs = (
 ```
 
 - A `viewer` reads.
-- An `editor` also changes flags.
+- An `editor` also changes flags and segments.
 - An `admin` can do everything in the project.
 
 If the role is too low, the call fails with `Forbidden`. If the user has no role in the project, it fails with `ProjectNotFound`. The history of a flag shows the id of the user.

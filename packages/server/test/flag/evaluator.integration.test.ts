@@ -1,10 +1,13 @@
 import { assert } from "@effect/vitest";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import { Database } from "@louver/db/database";
 import { Flags } from "@louver/server/flags";
 import { Segments } from "@louver/server/segments";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase, onSqlite } from "../setup/databases.ts";
 import {
   Services,
   checkout,
@@ -117,6 +120,50 @@ onEachDatabase(Services, (it) => {
         ),
         ["FlagNotFound", "EnvironmentNotFound"]
       );
+    })
+  );
+});
+
+onSqlite(Services, (it) => {
+  it.effect("a new flag with the same key never answers for the old one", () =>
+    Effect.gen(function* () {
+      const { transaction } = yield* Database;
+      const flags = yield* Flags;
+      const { flag, inProduction, projectId } = yield* createShop;
+      const isHeld = yield* Deferred.make();
+      const isReleased = yield* Deferred.make();
+
+      const holder = yield* transaction(
+        Effect.andThen(
+          Deferred.succeed(isHeld, undefined),
+          Deferred.await(isReleased)
+        )
+      ).pipe(Effect.forkChild);
+
+      yield* Deferred.await(isHeld);
+
+      const evaluation = yield* flags
+        .evaluate({ ...inProduction, context: {} })
+        .pipe(Effect.forkChild({ startImmediately: true }));
+
+      const replacement = yield* transaction(
+        Effect.andThen(
+          flags.delete({ flagId: flag.id, projectId }),
+          flags.create({
+            ...checkout,
+            projectId,
+            variants: [on, { id: "off", value: "new" }],
+          })
+        )
+      ).pipe(Effect.forkChild({ startImmediately: true }));
+
+      yield* Deferred.succeed(isReleased, undefined);
+
+      yield* Fiber.joinAll([holder, replacement]);
+
+      const { value } = yield* Fiber.join(evaluation);
+
+      assert.strictEqual(value, off.value);
     })
   );
 });

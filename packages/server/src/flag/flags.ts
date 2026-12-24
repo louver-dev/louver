@@ -114,7 +114,7 @@ export class Flags extends Context.Service<
       readonly (typeof FlagRevisionSchema.Type)[],
       ConfigNotFound
     >;
-    /** Returns the variant that an environment serves to a context, and why. */
+    /** Returns the variant that an environment serves to a context, and why. Do not call it in a transaction of your app, because a change at the same time can then mix old and new rules. */
     readonly evaluate: EvaluateFlag;
   }
 >()("@louver/server/flag/flags") {

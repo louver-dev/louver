@@ -189,7 +189,7 @@ it.live("a refused change of a segment names what stands in the way", () =>
 
     assert.deepStrictEqual(used, {
       refused:
-        'These flags still use the segment, so nothing was deleted: "new-checkout". Remove it from their rules with save_flag_config first, then call this tool again.',
+        'Flags still use the segment, so nothing was deleted: "new-checkout" in the environment "production". Remove it from their rules with save_flag_config first, then call this tool again.',
     });
 
     assert.deepStrictEqual(deleted, { result: { deleted: true } });

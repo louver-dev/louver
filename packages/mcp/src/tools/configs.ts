@@ -89,7 +89,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(reads),
   Tool.make("explain_flag", {
     description:
-      'Shows which variant a user gets in one environment, and why. The reason is "off", "target", "rule" with the id of the rule, "fallthrough", or "missingContext" if a rollout needs a kind that the context does not have. If rollout is true, the variant comes from a percentage.',
+      'Shows which variant a user gets in one environment, and why. The reason is "off", "target", "rule" with the id of the rule, "fallthrough" if no target and no rule decided, or "missingContext" if the rollout of the fallthrough needs a kind that the context does not have. A rule with such a rollout is skipped. If rollout is true, the variant comes from a percentage.',
     failure: Refused,
     parameters: Schema.Struct({
       ...place,

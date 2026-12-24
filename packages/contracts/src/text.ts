@@ -14,7 +14,7 @@ export const NameSchema = Schema.NonEmptyString.check(isStorable).pipe(
 
 export type Name = typeof NameSchema.Type;
 
-/** A text about a flag. It can be empty. */
+/** A text about a flag or a segment. It can be empty. */
 export const DescriptionSchema = Schema.String.check(isStorable).pipe(
   Schema.brand("Description")
 );

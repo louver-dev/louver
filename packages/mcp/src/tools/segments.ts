@@ -1,3 +1,4 @@
+import type { ProjectId } from "@louver/contracts/id";
 import { CurrentSegmentConfigSchema } from "@louver/contracts/segment/config";
 import type { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import type { SegmentInUse } from "@louver/contracts/segment/segment";
@@ -113,18 +114,26 @@ const handlers = toolkit.toLayer(
     });
 
     const refuseUsed = Effect.fnUntraced(function* (
-      { id }: { readonly id: Parameters<typeof flags.list>[0] },
+      ref: { readonly project: string; readonly projectId: ProjectId },
       { uses }: SegmentInUse
     ) {
-      const all = yield* flags.list(id);
-      const used = new Set(Arr.map(uses, ({ flagId }) => flagId));
+      const [ofEnvironments, ofFlags] = yield* Effect.all(
+        [environments.list(ref.projectId), flags.list(ref.projectId)],
+        { concurrency: "unbounded" }
+      ).pipe(Effect.mapError(refuse(ref.project)));
 
-      const keys = Arr.flatMap(all, (flag) =>
-        used.has(flag.id) ? [`"${flag.key}"`] : []
+      const keys = new Map<string, string>(
+        Arr.map([...ofEnvironments, ...ofFlags], ({ id, key }) => [id, key])
+      );
+
+      const places = Arr.map(
+        uses,
+        ({ environmentId, flagId }) =>
+          `"${keys.get(flagId) ?? flagId}" in the environment "${keys.get(environmentId) ?? environmentId}"`
       );
 
       return yield* new Refused({
-        message: `These flags still use the segment, so nothing was deleted: ${Arr.join(keys, ", ")}. Remove it from their rules with save_flag_config first, then call this tool again.`,
+        message: `Flags still use the segment, so nothing was deleted: ${Arr.join(places, ", ")}. Remove it from their rules with save_flag_config first, then call this tool again.`,
       });
     });
 
@@ -189,12 +198,7 @@ const handlers = toolkit.toLayer(
             Effect.catchTag(
               "SegmentInUse",
               (error) =>
-                refuseUsed({ id: projectId }, error).pipe(
-                  Effect.catchTag(
-                    "ProjectNotFound",
-                    Fn.flow(refuse(keys.project), Effect.fail)
-                  )
-                ),
+                refuseUsed({ project: keys.project, projectId }, error),
               Fn.flow(refuse(keys.project), Effect.fail)
             )
           );

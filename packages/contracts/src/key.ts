@@ -10,7 +10,7 @@ export const KeySchema = Schema.String.check(
 export const recordByKey = <Value extends Schema.Constraint>(value: Value) =>
   Schema.Record(Schema.String, value).check(Schema.isPropertyNames(KeySchema));
 
-/** The key of a project, an environment, or a flag: 1 to 128 letters, digits, dots, underscores, or hyphens. It starts with a letter or digit, and nobody can change it later. */
+/** The key of a project, an environment, a flag, or a segment: 1 to 128 letters, digits, dots, underscores, or hyphens. It starts with a letter or digit, and nobody can change it later. */
 export const EntityKeySchema = KeySchema.pipe(Schema.brand("EntityKey"));
 
 export type EntityKey = typeof EntityKeySchema.Type;
