@@ -107,6 +107,7 @@ export default defineConfig({
             "packages/**/*.integration.test.{ts,tsx}",
             "test/**/*.integration.test.ts",
           ],
+          isolate: false,
           name: "integration",
         },
       },
