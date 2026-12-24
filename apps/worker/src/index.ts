@@ -1,10 +1,6 @@
 import * as HttpRouter from "effect/http/HttpRouter";
 
-import type {
-  Bindings,
-  DurableObjectState,
-  DurableObjects,
-} from "./cloudflare.ts";
+import type { Bindings } from "./env.ts";
 import { installation } from "./installation.ts";
 
 const startApp = ({ storage }: DurableObjectState, bindings: Bindings) =>
@@ -29,9 +25,8 @@ export class Louver {
   }
 }
 
-const worker = {
-  fetch: (request: Request, { LOUVER }: { readonly LOUVER: DurableObjects }) =>
-    LOUVER.getByName("louver").fetch(request),
+const worker: ExportedHandler<{ readonly LOUVER: DurableObjectNamespace }> = {
+  fetch: (request, { LOUVER }) => LOUVER.getByName("louver").fetch(request),
 };
 
 export default worker;

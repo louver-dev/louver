@@ -10,7 +10,6 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import type { Bindings } from "./cloudflare.ts";
 import { config } from "./env.gen.ts";
 
 const localOrigin =
@@ -42,6 +41,11 @@ const settings = checked.pipe(
     )
   )
 );
+
+/** What the platform passes to the Worker. The value of a setting that is not set is `null`. */
+export type Bindings = Readonly<
+  Record<string, DurableObjectNamespace | string | null>
+>;
 
 /** The settings of the app. `.env.schema` describes them. */
 export class Env extends Context.Service<

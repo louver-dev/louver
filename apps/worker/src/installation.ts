@@ -19,8 +19,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
-import type { Bindings, DurableObjectState } from "./cloudflare.ts";
 import { Env } from "./env.ts";
+import type { Bindings } from "./env.ts";
 import { Health } from "./http/health.ts";
 import { McpRoutes } from "./http/mcp.ts";
 import { RpcRoutes } from "./rpc/routes.ts";
@@ -73,7 +73,7 @@ const BodyLimit = Layer.succeed(
 
 /** All routes of an installation. They store their data in one Durable Object. */
 export const installation = (
-  storage: DurableObjectState["storage"],
+  storage: DurableObjectStorage,
   bindings: Bindings
 ) =>
   Layer.mergeAll(

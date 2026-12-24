@@ -183,6 +183,9 @@ settings:
 
 catalogs:
   default:
+    '@cloudflare/workers-types':
+      specifier: 5.20261217.1
+      version: 5.20261217.1
     '@effect/platform-node':
       specifier: 4.2.2
       version: 4.2.2
@@ -309,6 +312,9 @@ importers:
         specifier: 2.41.0
         version: 2.41.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1))(effect@4.2.2)(react@19.3.1)
     devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 'catalog:'
+        version: 5.20261217.1
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(redis@6.4.0)
@@ -334,7 +340,7 @@ importers:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@cloudflare/workers-types@5.20261217.1)(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@effect/sql-pg@4.2.2(effect@4.2.2))(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.4.0))(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(typescript@6.0.3)(yaml@2.9.1))(effect@4.2.2)(ws@8.23.4))(effect@4.2.2)(typescript@6.0.3)
       '@cloudflare/workers-types':
-        specifier: 5.20261217.1
+        specifier: 'catalog:'
         version: 5.20261217.1
       '@effect/platform-node':
         specifier: 'catalog:'

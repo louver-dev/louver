@@ -20,6 +20,7 @@
     "evlog": "2.41.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@varlock/effect-plugin": "0.1.0",
