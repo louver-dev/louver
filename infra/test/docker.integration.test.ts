@@ -1,5 +1,6 @@
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -131,18 +132,27 @@ withLayer(Image, {
     60_000
   );
 
-  it.effect(
-    "says which setting is missing, and stops",
-    () =>
+  it.effect.each([
+    { env: [`APP_URL=${settings.APP_URL}`], setting: "AUTH_SECRET" },
+    {
+      env: [
+        "APP_URL=http://flags.example.com",
+        `AUTH_SECRET=${settings.AUTH_SECRET}`,
+      ],
+      setting: "APP_URL",
+    },
+  ])(
+    "stops without a valid $setting, and names it",
+    ({ env, setting }) =>
       Effect.gen(function* () {
         const output = yield* outputOf("docker", [
           "run",
           "--rm",
-          `--env=APP_URL=${settings.APP_URL}`,
+          ...Arr.map(env, (value) => `--env=${value}`),
           image,
         ]);
 
-        assert.include(output, "AUTH_SECRET");
+        assert.include(output, setting);
       }),
     60_000
   );
