@@ -22,6 +22,11 @@ export const ignorePatterns = [
 
 const withoutEffect = ["packages/{core,client,react}/**"];
 
+const otherPackages = {
+  message: "Import other packages by name: @louver/<package>/<export>.",
+  regex: String.raw`^(?:\.\./)+(?:[a-z]+/)?[a-z]+/(?:src|test|dist)/`,
+};
+
 const effectTests = {
   additionalTestBlockFunctions: ["it.effect", "it.live", "it.effect.prop"],
 };
@@ -85,6 +90,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
           "error",
           {
             patterns: [
+              otherPackages,
               {
                 message:
                   "Effect has it: use Schema, Array, Record, Struct and the other modules of effect.",
@@ -124,6 +130,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
           "error",
           {
             patterns: [
+              otherPackages,
               {
                 message:
                   "Browser apps install this package without Effect. Keep Effect in the packages that need it.",
