@@ -38,12 +38,12 @@ export const fixedValue = <Value>(
 };
 
 const flagOf =
-  <Value>(isValue: (value: unknown) => value is Value) =>
+  <Value extends Json>(isValue: (value: Json) => value is Value) =>
   (key: string, options: { readonly default: Value }) =>
     ({
       ...options,
       key,
-      parse: (value) => (isValue(value) ? value : undefined),
+      parse: (value: Json) => (isValue(value) ? value : undefined),
     }) satisfies FlagDefinition<Value>;
 
 /** Flags with a boolean, string, or number value. */
