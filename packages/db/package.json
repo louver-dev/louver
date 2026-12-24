@@ -34,5 +34,12 @@
     "drizzle-kit": "1.0.0-rc.6",
     "miniflare": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "bun",
+      "version": "1.5.0",
+      "onFail": "download"
+    }
   }
 }

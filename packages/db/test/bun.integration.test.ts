@@ -31,7 +31,7 @@ withLayer(NodeServices.layer, { excludeTestServices: true })("Bun", (it) => {
       const run = spawner
         .string(
           ChildProcess.make(
-            "bun",
+            path.join(import.meta.dirname, "../node_modules/.bin/bun"),
             [
               path.join(import.meta.dirname, "setup/bun.ts"),
               path.join(directory, "louver.sqlite"),

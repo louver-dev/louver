@@ -37,7 +37,7 @@ An owner can do everything in all projects. The first user of an installation is
 
 ## Work on Louver
 
-You need [Vite+](https://viteplus.dev), Bun, and Docker.
+You need [Vite+](https://viteplus.dev) and Docker.
 
 ```sh
 vp install
