@@ -10,7 +10,10 @@ export const installation = Effect.gen(function* () {
 
   const { url } = yield* Cloudflare.Worker("Louver", {
     bundle: false,
-    compatibility: { date: "2026-11-17", flags: [] },
+    compatibility: {
+      date: "2026-11-17",
+      flags: ["global_fetch_strictly_public"],
+    },
     domain: Option.getOrNull(domain),
     main: `${import.meta.dirname}/../apps/worker/dist/index.js`,
     workersDev: Option.isNone(domain),

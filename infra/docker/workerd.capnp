@@ -4,6 +4,7 @@ const config :Workerd.Config = (
   services = [
     (name = "louver", worker = .louver),
     (name = "data", disk = (path = "/data", writable = true)),
+    (name = "internet", network = .internet),
   ],
   sockets = [(name = "http", address = "*:8080", http = (), service = "louver")],
 );
@@ -29,4 +30,28 @@ const louver :Workerd.Worker = (
     ),
   ],
   durableObjectStorage = (localDisk = "data"),
+);
+
+# An assistant that signs in names an address, and Louver fetches its description from there.
+# "public" does not refuse all addresses of RFC 6890, so the list has the rest.
+const internet :Workerd.Network = (
+  allow = ["public"],
+  deny = [
+    "0.0.0.0/8",
+    "192.0.0.0/24",
+    "192.0.2.0/24",
+    "192.88.99.0/24",
+    "198.18.0.0/15",
+    "198.51.100.0/24",
+    "203.0.113.0/24",
+    "::/3",
+    "4000::/2",
+    "8000::/1",
+    "2001::/32",
+    "2001:2::/48",
+    "2001:db8::/32",
+    "2002::/16",
+    "3fff::/20",
+  ],
+  tlsOptions = (trustBrowserCas = true),
 );

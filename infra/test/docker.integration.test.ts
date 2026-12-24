@@ -1,8 +1,13 @@
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Queue from "effect/Queue";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { GenericContainer, Wait } from "testcontainers";
 
@@ -39,10 +44,15 @@ const Image = Layer.effectDiscard(
   })
 ).pipe(Layer.provideMerge(Platform));
 
+const host = "0.0.0.0";
+const Address = Schema.Struct({ port: Schema.Finite });
+const privateHost = "assistant.example.com";
+
 const start = Effect.acquireRelease(
   Effect.promise(() =>
     new GenericContainer(image)
       .withEnvironment(settings)
+      .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
       .withExposedPorts(port)
       .withWaitStrategy(Wait.forHealthCheck())
       .start()
@@ -72,6 +82,51 @@ withLayer(Image, {
         yield* Effect.promise(() => container.restart());
 
         assert.isTrue(yield* isSetUp(url()));
+      }),
+    60_000
+  );
+
+  it.effect(
+    "an assistant cannot make the server connect to a private address",
+    () =>
+      Effect.gen(function* () {
+        const container = yield* start;
+        const server = yield* NodeSocketServer.make({ host, port: 0 });
+        const connections = yield* Queue.unbounded<string>();
+
+        yield* server
+          .run(() => Queue.offer(connections, "connected"))
+          .pipe(Effect.forkScoped);
+
+        const { port: privatePort } = yield* Schema.decodeUnknownEffect(
+          Address
+        )(server.address);
+
+        const { status } = yield* HttpClient.get(
+          `http://${container.getHost()}:${container.getMappedPort(port)}/louver/auth/oauth2/authorize`,
+          {
+            acceptJson: true,
+            urlParams: {
+              client_id: `https://${privateHost}:${privatePort}/client.json`,
+              redirect_uri: "http://127.0.0.1/callback",
+              response_type: "code",
+            },
+          }
+        );
+
+        yield* Effect.promise(() =>
+          container.exec([
+            "bash",
+            "-c",
+            `exec 3<>/dev/tcp/${privateHost}/${privatePort}`,
+          ])
+        );
+
+        assert.strictEqual(status, HttpStatus.fromLiteral("BadRequest"));
+
+        assert.deepStrictEqual(yield* Queue.takeAll(connections), [
+          "connected",
+        ]);
       }),
     60_000
   );
