@@ -6,7 +6,9 @@ import type { ProjectId } from "@louver/contracts/id";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -125,15 +127,16 @@ const handlers = toolkit.toLayer(
       environments.list(ref.projectId).pipe(
         Effect.mapError(refuse(ref.project)),
         Effect.flatMap((all) => {
-          const keys = new Map(all.map(({ id, key }) => [id, key]));
+          const keys = new Map(Arr.map(all, ({ id, key }) => [id, key]));
 
-          const places = uses.map(
+          const places = Arr.map(
+            uses,
             ({ environmentId, variant }) =>
               `"${variant}" in the environment "${keys.get(environmentId) ?? environmentId}"`
           );
 
           return new Refused({
-            message: `Environments still use variants that you want to remove, so nothing was saved: ${places.join(", ")}. Change their configurations with save_flag_config first, then call this tool again.`,
+            message: `Environments still use variants that you want to remove, so nothing was saved: ${Arr.join(places, ", ")}. Change their configurations with save_flag_config first, then call this tool again.`,
           });
         })
       );
@@ -146,7 +149,7 @@ const handlers = toolkit.toLayer(
           .list(projectId)
           .pipe(Effect.mapError(refuse(keys.project)));
 
-        return { flags: all.map((found) => withVersion(found)) };
+        return { flags: Arr.map(all, (found) => withVersion(found)) };
       }),
 
       create_flag: Effect.fnUntraced(function* ({
@@ -199,7 +202,7 @@ const handlers = toolkit.toLayer(
               "VariantInUse",
               (error) =>
                 refuseUsed({ project: input.project, projectId }, error),
-              (error) => Effect.fail(refuse(input.project)(error))
+              Fn.flow(refuse(input.project), Effect.fail)
             )
           );
       }),

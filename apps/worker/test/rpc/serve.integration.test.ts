@@ -43,7 +43,9 @@ it.layer(App)((test) => {
       const answer = yield* answerTo('{"times":1}');
 
       assert.include(answer, "Internal server error");
+
       assert.include(answer, '"requestId":"1"');
+
       assert.notInclude(answer, secret);
     })
   );

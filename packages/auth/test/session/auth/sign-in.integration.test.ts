@@ -3,12 +3,14 @@ import { Auth } from "@louver/auth/auth";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
 import * as Arbitrary from "effect/Arbitrary";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 
 import { Owner, baseUrl, openBrowser } from "../../setup/installation.ts";
 import { Log } from "../../setup/log.ts";
@@ -19,7 +21,7 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const tooLarge = HttpStatus.fromLiteral("PayloadTooLarge");
 const tooManyRequests = HttpStatus.fromLiteral("TooManyRequests");
 
-const secret = Redacted.make("x".repeat(32));
+const secret = Redacted.make(Str.repeat("x", 32));
 const newPassword = Redacted.make("another good password");
 
 const handleDirectly = Effect.fnUntraced(function* (
@@ -63,6 +65,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         unauthorized,
         tooManyRequests,
       ]);
+
       assert.strictEqual(yield* other.signIn(user.email), ok);
     })
   );
@@ -101,6 +104,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       );
 
       assert.strictEqual(statuses.at(-1), tooManyRequests);
+
       assert.strictEqual(withoutProxy.at(-1)?.status, tooManyRequests);
     })
   );
@@ -108,9 +112,11 @@ onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("a proxy that sends no address is worth one warning", () =>
     Effect.gen(function* () {
       const lines = yield* Log;
+
       yield* Effect.replicateEffect(handleDirectly("/get-session"), 2);
 
       assert.strictEqual(lines.length, 1);
+
       assert.include(lines[0], "CLIENT_IP_HEADER");
     }).pipe(
       Effect.provide(Layer.merge(Log.layer, Auth.layer({ baseUrl, secret })))
@@ -131,7 +137,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       );
 
       assert.deepStrictEqual(
-        emails.filter((_, index) => statuses[index] !== unauthorized),
+        Arr.filter(emails, (_, index) => statuses[index] !== unauthorized),
         []
       );
     })
@@ -141,7 +147,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
     Effect.gen(function* () {
       const { user } = yield* Owner;
       const { signIn } = yield* openBrowser();
-      const huge = Redacted.make("x".repeat(100_000));
+      const huge = Redacted.make(Str.repeat("x", 100_000));
 
       assert.strictEqual(yield* signIn(user.email, huge), tooLarge);
     })

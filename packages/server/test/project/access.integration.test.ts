@@ -9,7 +9,10 @@ import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Record from "effect/Record";
 
 import { onEachDatabase } from "../setup/databases.ts";
 import {
@@ -64,11 +67,17 @@ const outcomesOf = (
   access: (typeof Access)["Service"]
 ) =>
   Effect.all(
-    Object.fromEntries(
-      Object.entries(operations).map(([title, operation]) => [
-        title,
-        undoing(operation).pipe(Effect.provideService(Access, access)),
-      ])
+    Fn.pipe(
+      operations,
+      Record.toEntries,
+      Arr.map(
+        ([title, operation]) =>
+          [
+            title,
+            undoing(operation).pipe(Effect.provideService(Access, access)),
+          ] as const
+      ),
+      Record.fromEntries
     ),
     { concurrency: 1 }
   );
@@ -138,11 +147,14 @@ const makeOperations = Effect.gen(function* () {
   return {
     all: Effect.forEach(callers, outcomesFor, { concurrency: 1 }).pipe(
       Effect.map((outcomes) =>
-        Object.fromEntries(
-          Object.keys(operations).map((title) => [
-            title,
-            outcomes.map((outcome) => outcome[title]),
-          ])
+        Fn.pipe(
+          operations,
+          Record.keys,
+          Arr.map(
+            (title) =>
+              [title, Arr.map(outcomes, (outcome) => outcome[title])] as const
+          ),
+          Record.fromEntries
         )
       )
     ),
@@ -151,7 +163,7 @@ const makeOperations = Effect.gen(function* () {
 });
 
 const allowedFrom = (caller: (typeof callers)[number]) =>
-  callers.map((_, rank) => {
+  Arr.map(callers, (_, rank) => {
     if (rank >= callers.indexOf(caller)) {
       return "Success";
     }
@@ -159,7 +171,7 @@ const allowedFrom = (caller: (typeof callers)[number]) =>
     return rank === 0 ? "ProjectNotFound" : "Forbidden";
   });
 
-const onlyOwner = callers.map((caller) =>
+const onlyOwner = Arr.map(callers, (caller) =>
   caller === "owner" ? "Success" : "Forbidden"
 );
 
@@ -225,6 +237,7 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const projects = yield* Projects;
       const { projectId } = yield* createShop;
+
       yield* createShop;
 
       const listAs = Effect.fnUntraced(function* (
@@ -234,10 +247,11 @@ onEachDatabase(Services, (it) => {
           Effect.provideService(Access, yield* actAs(caller, projectId))
         );
 
-        return list.map(({ id }) => id);
+        return Arr.map(list, ({ id }) => id);
       });
 
       assert.deepStrictEqual(yield* listAs("stranger"), []);
+
       assert.deepStrictEqual(yield* listAs("viewer"), [projectId]);
     })
   );
@@ -250,7 +264,9 @@ onEachDatabase(Services, (it) => {
       const userId = yield* newUser;
 
       yield* members.set({ role: "viewer", projectId, userId });
+
       yield* members.set({ role: "editor", projectId, userId });
+
       yield* members.set({ projectId: otherId, role: "admin", userId });
 
       const before = yield* members.list(projectId);
@@ -258,8 +274,11 @@ onEachDatabase(Services, (it) => {
       yield* members.removeUser(userId);
 
       assert.deepStrictEqual(before, [{ role: "editor", projectId, userId }]);
+
       assert.deepStrictEqual(yield* members.list(projectId), []);
+
       assert.deepStrictEqual(yield* members.list(otherId), []);
+
       assert.strictEqual(
         yield* outcomeOf(members.remove({ projectId, userId })),
         "MemberNotFound"

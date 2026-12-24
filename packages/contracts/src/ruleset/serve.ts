@@ -1,4 +1,6 @@
 import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
+import * as Num from "effect/Number";
 import * as Schema from "effect/Schema";
 
 import { modelSchema } from "../internal/model-schema.ts";
@@ -10,10 +12,10 @@ const totalWeight = 100_000;
 const isCompleteSplit = Schema.makeFilter<
   Extract<Serve, { readonly type: "rollout" }>["split"]
 >((split) => {
-  const total = split.reduce((sum, { weight }) => sum + weight, 0);
+  const total = Num.sumAll(Arr.map(split, ({ weight }) => weight));
 
   const repeats = findRepeats(
-    split.map(({ variant }, index) => ({
+    Arr.map(split, ({ variant }, index) => ({
       id: variant,
       issue: `variant "${variant}" is already in this rollout`,
       path: [index, "variant"],

@@ -1,8 +1,9 @@
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 export const isStorable = Schema.makeFilter<string>(
   (text) =>
-    (text.isWellFormed() && !text.includes("\0")) ||
+    (text.isWellFormed() && !Str.includes(text, "\0")) ||
     "NUL characters and broken Unicode are not allowed"
 );
 

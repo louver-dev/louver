@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 
+import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Order from "effect/Order";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
@@ -20,9 +22,11 @@ export const changeScenarios = {
       const save = transaction(
         Effect.gen(function* () {
           const revision = yield* saveConfig(flag, 1);
+
           yield* afterCommit(
             Ref.update(signals, (sent) => [...sent, revision])
           );
+
           yield* Effect.sleep("50 millis");
         })
       ).pipe(
@@ -34,8 +38,10 @@ export const changeScenarios = {
         concurrency: "unbounded",
       });
 
-      assert.deepEqual(outcomes.toSorted(), ["conflict", "saved"]);
+      assert.deepEqual(Arr.sort(outcomes, Order.String), ["conflict", "saved"]);
+
       assert.deepEqual(yield* Ref.get(signals), [2]);
+
       assert.equal(yield* readVersion(flag), 2);
     }
   ),
@@ -58,12 +64,14 @@ export const changeScenarios = {
       );
 
       yield* Deferred.await(isListening);
+
       yield* transaction(
         announce([flag.environment]).pipe(
           Effect.andThen(bumpVersion(flag, 2)),
           Effect.andThen(Effect.sleep("50 millis"))
         )
       );
+
       yield* Fiber.join(listener);
     }
   ),

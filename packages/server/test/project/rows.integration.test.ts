@@ -3,6 +3,7 @@ import { NameSchema, DescriptionSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
@@ -33,7 +34,7 @@ const versionsOf = Effect.fnUntraced(function* (
     { concurrency: 1 }
   );
 
-  return lists.flat().map(({ version }) => version);
+  return Arr.map(lists.flat(), ({ version }) => version);
 });
 
 onEachDatabase(Services, (it) => {
@@ -53,10 +54,15 @@ onEachDatabase(Services, (it) => {
         write: Effect.Effect<A, E, R>
       ) {
         const before = yield* versionsOf(shop, other);
+
         yield* write;
+
         const after = yield* versionsOf(shop, other);
 
-        return after.map((version, index) => version - (before[index] ?? 0));
+        return Arr.map(
+          after,
+          (version, index) => version - (before[index] ?? 0)
+        );
       });
 
       const save = flags.saveConfig({
@@ -127,7 +133,7 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
 
         return {
           flag: {
-            has_beta: variants.some(({ id }) => id === "beta"),
+            has_beta: Arr.some(variants, ({ id }) => id === "beta"),
             serves_beta: Equal.equals(config, serving("beta")),
             edits,
             revision,
@@ -167,14 +173,23 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
         );
 
       yield* together(edit("ann", 1, false));
+
       yield* together(save("ann", 0, true));
+
       yield* together(save("ann", 1, true));
+
       yield* together(edit("ann", 2, true), edit("bob", 2, false));
+
       yield* together(edit("ann", 3, true));
+
       yield* together(save("ann", 0, true), save("bob", 0, false));
+
       yield* together(save("ann", 1, true));
+
       yield* together(edit("bob", 4, false));
+
       yield* together(save("ann", 2, false));
+
       yield* together(save("ann", 3, true), edit("bob", 4, false));
 
       yield* Effect.promise(() =>

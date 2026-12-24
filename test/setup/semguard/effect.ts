@@ -1,3 +1,5 @@
+import * as Arr from "effect/Array";
+
 const safetyCases = {
   "src/safety/cast-without-comment.ts":
     'import * as Fn from "effect/Function";\nconst row = Fn.cast<unknown, string>(value);\n',
@@ -83,7 +85,8 @@ export const effectFixtures = {
       "packages/server/test/running.test.ts":
         'import { it } from "@effect/vitest";\nit.effect("a", body);\nit.effect.each([1])("b", body);\nit.effect.prop("c", [Id], body, { timeout: 100 });\nit.live("d", () => list.skip(1));\nit.effect.prop("e", { skip: Schema.Int }, body);\n',
     },
-    findings: [2, 3, 4, 5, 6, 7, 8, 9, 11, 13].map(
+    findings: Arr.map(
+      [2, 3, 4, 5, 6, 7, 8, 9, 11, 13],
       (line) => `packages/server/test/held-back.test.ts:${line}`
     ),
   },

@@ -1,18 +1,20 @@
 import type { Flag, FlagConfig } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 import { modelSchema } from "../internal/model-schema.ts";
 import { findRepeats } from "../internal/repeats.ts";
 import { KeySchema } from "../key.ts";
 import { ConditionSchema } from "./condition.ts";
+import { ScalarSchema } from "./context.ts";
 import { KeyListSchema } from "./segment.ts";
 import { ServeSchema } from "./serve.ts";
 
 const hasUniqueRules = Schema.makeFilter<Pick<FlagConfig, "rules">>(
   ({ rules }) =>
     findRepeats(
-      rules.map(({ id }, index) => ({
+      Arr.map(rules, ({ id }, index) => ({
         id,
         issue: `rule "${id}" already exists`,
         path: ["rules", index, "id"],
@@ -23,8 +25,8 @@ const hasUniqueRules = Schema.makeFilter<Pick<FlagConfig, "rules">>(
 const hasUniqueTargets = Schema.makeFilter<Pick<FlagConfig, "targets">>(
   ({ targets }) =>
     findRepeats(
-      targets.flatMap(({ keys, kind }, target) =>
-        keys.map((key, index) => ({
+      Arr.flatMap(targets, ({ keys, kind }, target) =>
+        Arr.map(keys, (key, index) => ({
           id: `${kind}:${key}`,
           issue: `this ${kind} already has a target`,
           path: ["targets", target, "keys", index],
@@ -37,7 +39,7 @@ const VariantSchema = Schema.Struct({ id: KeySchema, value: Schema.Json });
 
 const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
   findRepeats(
-    variants.map(({ id }, index) => ({
+    Arr.map(variants, ({ id }, index) => ({
       id,
       issue: `variant "${id}" already exists`,
       path: [index, "id"],
@@ -47,32 +49,38 @@ const hasUniqueIds = Schema.makeFilter<Flag["variants"]>((variants) =>
 
 const maxLevels = 32;
 
-const isPrimitive = Schema.is(
-  Schema.Union([Schema.Null, Schema.Boolean, Schema.Finite, Schema.String])
+const PrimitiveSchema = Schema.NullOr(ScalarSchema);
+
+const isShallow = Schema.is(
+  Arr.reduce<number, Schema.Schema<Schema.Json>>(
+    Arr.range(1, maxLevels),
+    PrimitiveSchema,
+    (inner) =>
+      Schema.Union([
+        PrimitiveSchema,
+        Schema.Array(inner),
+        Schema.Record(Schema.String, inner),
+      ])
+  )
 );
 
-const hasAtMost = (levels: number, value: Schema.Json): boolean =>
-  isPrimitive(value) ||
-  (levels > 0 &&
-    Object.values<Schema.Json>(value).every((inner) =>
-      hasAtMost(levels - 1, inner)
-    ));
-
 const hasShallowValues = Schema.makeFilter<Flag["variants"]>((variants) =>
-  variants.flatMap(({ value }, index) =>
-    hasAtMost(maxLevels, value)
+  Arr.flatMap(variants, ({ value }, index) =>
+    isShallow(value)
       ? []
-      : {
-          issue: `the value has more than ${maxLevels} levels of objects and arrays`,
-          path: [index, "value"],
-        }
+      : [
+          {
+            issue: `the value has more than ${maxLevels} levels of objects and arrays`,
+            path: [index, "value"],
+          },
+        ]
   )
 );
 
 const variantsServed = (serve: Serve, path: readonly PropertyKey[]) =>
   serve.type === "variant"
     ? [{ path: [...path, "variant"], variant: serve.variant }]
-    : serve.split.map(({ variant }, index) => ({
+    : Arr.map(serve.split, ({ variant }, index) => ({
         path: [...path, "split", index, "variant"],
         variant,
       }));
@@ -84,23 +92,23 @@ export const VariantsSchema = Schema.NonEmptyArray(VariantSchema).check(
 
 export const findVariantUses = (config: FlagConfig) => [
   { path: ["offVariant"], variant: config.offVariant },
-  ...config.targets.map(({ variant }, index) => ({
+  ...Arr.map(config.targets, ({ variant }, index) => ({
     path: ["targets", index, "variant"],
     variant,
   })),
-  ...config.rules.flatMap(({ serve }, index) =>
+  ...Arr.flatMap(config.rules, ({ serve }, index) =>
     variantsServed(serve, ["rules", index, "serve"])
   ),
   ...variantsServed(config.fallthrough, ["fallthrough"]),
 ];
 
 const servesKnownVariants = Schema.makeFilter<Flag>((flag) => {
-  const known = new Set(flag.variants.map(({ id }) => id));
+  const known = new Set(Arr.map(flag.variants, ({ id }) => id));
 
-  return findVariantUses(flag).flatMap(({ path, variant }) =>
+  return Arr.flatMap(findVariantUses(flag), ({ path, variant }) =>
     known.has(variant)
       ? []
-      : { issue: `variant "${variant}" does not exist`, path }
+      : [{ issue: `variant "${variant}" does not exist`, path }]
   );
 });
 

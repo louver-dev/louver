@@ -28,6 +28,7 @@ describe(createClient, () => {
     const { send } = await server.stream(0);
 
     send({ flags: { layout: { columns: 2 } } });
+
     await client.ready;
 
     expect(client.get(layout)).toStrictEqual({ columns: 2 });
@@ -36,14 +37,21 @@ describe(createClient, () => {
 
   it("keeps the reference of an object that did not change", async () => {
     const { client, server } = await start();
+
     const listener = vi.fn<(value: { readonly columns: number }) => void>();
+
     const { send } = await server.stream(0);
+
     const flags = { layout: { columns: 2 } };
 
     client.subscribe(layout, listener);
+
     send({ flags });
+
     send({ flags });
+
     send({ flags: { ...flags, color: "red" } });
+
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("red");
     });
@@ -57,21 +65,26 @@ describe(createClient, () => {
     });
 
     const listener = vi.fn<(value: string) => void>();
+
     const ofAda = await server.stream(0);
 
     client.subscribe(color, listener);
+
     ofAda.send(serving("of ada"));
 
     const switched = client.identify({ user: { key: "bob" } });
+
     const ofBob = await server.stream(1);
 
     ofBob.send(serving("of bob"));
+
     await switched;
 
     expect(server.contexts).toStrictEqual([
       '{"context":{"user":{"key":"ada"}}}',
       '{"context":{"user":{"key":"bob"}}}',
     ]);
+
     expect(listener.mock.calls).toStrictEqual([["of bob"]]);
   });
 
@@ -79,7 +92,9 @@ describe(createClient, () => {
     const { client, server } = await start({ initial: serving("of ada") });
 
     await server.stream(0);
+
     server.answerWith(400);
+
     await client.identify({ user: { key: "bob" } });
 
     expect(client.get(color)).toBe("grey");
@@ -87,14 +102,17 @@ describe(createClient, () => {
 
   it("shows nobody else's flags after 5 seconds, even if the user changes twice", async () => {
     const { client } = await start({ initial: serving("of ada") });
+
     const switched = client.identify({ user: { key: "bob" } });
 
     await vi.advanceTimersByTimeAsync(4000);
+
     void client.identify({ user: { key: "carol" } });
 
     const meanwhile = client.get(color);
 
     await vi.advanceTimersByTimeAsync(1000);
+
     await switched;
 
     expect(meanwhile).toBe("of ada");
@@ -112,7 +130,9 @@ describe(createClient, () => {
     const switched = client.identify({ user: { key: "bob" } });
 
     void client.identify(ada);
+
     await vi.advanceTimersByTimeAsync(5000);
+
     await switched;
 
     expect(client.get(color)).toBe("of ada");
@@ -122,11 +142,13 @@ describe(createClient, () => {
     const { client, server } = await start();
 
     await server.stream(0);
+
     void client.identify({ user: { key: "bob" } });
 
     const { send } = await server.stream(1);
 
     send(serving("of bob"));
+
     await client.ready;
 
     expect(client.get(color)).toBe("of bob");
@@ -134,11 +156,15 @@ describe(createClient, () => {
 
   it("is ready after 5 seconds, even if the user changes in between", async () => {
     const { client } = await start();
+
     const startedAt = Date.now();
 
     await vi.advanceTimersByTimeAsync(4000);
+
     void client.identify({ user: { key: "bob" } });
+
     await vi.advanceTimersByTimeAsync(1000);
+
     await client.ready;
 
     expect(Date.now() - startedAt).toBe(5000);
@@ -148,8 +174,11 @@ describe(createClient, () => {
     const { client, server } = await start();
 
     await server.stream(0);
+
     client.close();
+
     await client.identify({ user: { key: "bob" } });
+
     await passSeconds(5);
 
     expect(server.contexts).toHaveLength(1);

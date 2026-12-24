@@ -11,6 +11,7 @@ it.live("an owner sets up a project, and an admin adds environments", () =>
     const blog = { key: "blog", name: "Our blog" };
 
     yield* owner.call("create_project", blog);
+
     yield* admin.call("create_environment", {
       key: "staging",
       project: "blog",
@@ -22,6 +23,7 @@ it.live("an owner sets up a project, and an admin adds environments", () =>
       refused:
         "Only an owner can do this. Ask an owner of this Louver installation to do it.",
     });
+
     assert.deepStrictEqual(yield* owner.call("list_projects"), {
       result: {
         projects: [

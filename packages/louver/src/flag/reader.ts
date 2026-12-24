@@ -25,7 +25,8 @@ const read = Effect.fnUntraced(function* <Value>(
   { flagsWithWarning, ruleset }: ReturnType<typeof loadedFrom>,
   flag: FlagDefinition<Value>
 ) {
-  const evaluation = evaluate(ruleset, flag.key, yield* FlagContext);
+  const context = yield* FlagContext;
+  const evaluation = evaluate(ruleset, flag.key, context);
 
   if (evaluation.type === "notServed") {
     yield* Effect.logDebug(
@@ -43,6 +44,7 @@ const read = Effect.fnUntraced(function* <Value>(
 
   if (!flagsWithWarning.has(flag.key)) {
     flagsWithWarning.add(flag.key);
+
     yield* Effect.logWarning(
       "The value of this flag does not match its definition. The app uses the default value"
     ).pipe(
@@ -93,11 +95,14 @@ export const flagsFrom = Effect.fnUntraced(function* <R>(
     forClient: Effect.gen(function* () {
       const { ruleset } = yield* SubscriptionRef.get(latest);
 
-      return evaluateClientSide(ruleset, yield* FlagContext);
+      const context = yield* FlagContext;
+
+      return evaluateClientSide(ruleset, context);
     }),
     get: <Value>(flag: FlagDefinition<Value>) =>
-      Effect.flatMap(SubscriptionRef.get(latest), (loaded) =>
-        read(loaded, flag)
+      latest.pipe(
+        SubscriptionRef.get,
+        Effect.flatMap((loaded) => read(loaded, flag))
       ),
   };
 });

@@ -9,7 +9,7 @@ import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { eq } from "drizzle-orm";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -91,7 +91,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const project = { projectId };
 
       assert.deepStrictEqual(
-        rows.map(({ actorId, environmentId: column, event }) => {
+        Arr.map(rows, ({ actorId, environmentId: column, event }) => {
           const { _tag, ...ids } = event;
 
           return [_tag, actorId, column, ids];
@@ -223,8 +223,9 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(
         undone,
-        EffectArray.makeBy(15, () => true)
+        Arr.makeBy(15, () => true)
       );
+
       assert.deepStrictEqual(yield* everything, before);
     })
   );

@@ -1,7 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 
 import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
@@ -19,7 +21,7 @@ const findStrayTests = Effect.fnUntraced(function* (root: string) {
     const hasSrc = yield* fs.exists(src);
     const module = path.join(hasSrc ? src : path.join(root, workspace), name);
 
-    const modules = [module, path.dirname(module)].flatMap((file) => [
+    const modules = Arr.flatMap([module, path.dirname(module)], (file) => [
       `${file}.ts`,
       `${file}.tsx`,
     ]);
@@ -44,7 +46,7 @@ const findStrayTests = Effect.fnUntraced(function* (root: string) {
     { concurrency: 8 }
   );
 
-  return { strays: strays.toSorted(), tests };
+  return { strays: Arr.sort(strays, Order.String), tests };
 });
 
 layer(NodeServices.layer)("tests", (it) => {
@@ -53,6 +55,7 @@ layer(NodeServices.layer)("tests", (it) => {
       const { strays, tests } = yield* findStrayTests(yield* repositoryRoot);
 
       assert.isNotEmpty(tests);
+
       assert.deepStrictEqual(strays, []);
     })
   );

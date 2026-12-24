@@ -1,3 +1,6 @@
+import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
+
 export const findRepeats = (
   places: readonly {
     readonly id: string;
@@ -6,12 +9,16 @@ export const findRepeats = (
   }[]
 ) => {
   const firstPlaces = new Map(
-    places.toReversed().map((place) => [place.id, place])
+    Fn.pipe(
+      places,
+      Arr.reverse,
+      Arr.map((place) => [place.id, place] as const)
+    )
   );
 
-  return places.flatMap((place) =>
+  return Arr.flatMap(places, (place) =>
     firstPlaces.get(place.id) === place
       ? []
-      : { issue: place.issue, path: place.path }
+      : [{ issue: place.issue, path: place.path }]
   );
 };

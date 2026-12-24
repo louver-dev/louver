@@ -4,8 +4,10 @@ import { EmailSchema, UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
+import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
+import * as Str from "effect/String";
 
 import { Owner, invite, join, newUser } from "../setup/installation.ts";
 import { InstallationWithOwner } from "../setup/node.ts";
@@ -27,6 +29,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { id: projectId } = project;
 
       assert.deepStrictEqual(yield* rpc("projects.list", undefined), []);
+
       assert.strictEqual(
         yield* outcomeOf(rpc("projects.create", input)),
         "Forbidden"
@@ -39,6 +42,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       });
 
       assert.deepStrictEqual(yield* rpc("projects.list", undefined), [project]);
+
       assert.strictEqual(
         yield* outcomeOf(rpc("projects.delete", { projectId })),
         "Forbidden"
@@ -70,7 +74,8 @@ onEachDatabase(InstallationWithOwner, (it) => {
         { concurrency: 1 }
       );
 
-      const names = (yield* rpc("users.list", undefined)).map(
+      const names = Arr.map(
+        yield* rpc("users.list", undefined),
         ({ name }) => name
       );
 
@@ -80,6 +85,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         "Forbidden",
         "Forbidden",
       ]);
+
       assert.includeMembers(names, [owner.name, user.name]);
     })
   );
@@ -92,16 +98,20 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { id: userId } = user;
 
       yield* rpc("users.createPasswordLink", { userId });
+
       yield* rpc("users.setOwner", { owner: true, userId });
+
       yield* rpc("users.remove", { userId });
+
       yield* rpc("users.rename", { name: (yield* newUser).name });
 
       const rows = yield* select().from(tables.auditEvents);
 
-      const events = rows.flatMap(
+      const events = Arr.flatMap(
+        rows,
         ({ actorId, event: { _tag, ...ids }, projectId }) =>
           "userId" in ids &&
-          [owner.id, userId].some((id) => id === ids["userId"])
+          Arr.some([owner.id, userId], (id) => id === ids["userId"])
             ? [[_tag, ids["userId"], actorId, projectId]]
             : []
       );
@@ -125,6 +135,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const renamed = yield* rpc("users.rename", { name });
 
       assert.deepStrictEqual(renamed, { ...user, name });
+
       assert.deepStrictEqual(yield* rpc("users.current", undefined), renamed);
     })
   );
@@ -133,6 +144,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
     Effect.gen(function* () {
       const { rpc } = yield* Owner;
       const { signIn, setPassword, link, user } = yield* invite();
+
       yield* setPassword(link);
 
       const again = yield* outcomeOf(
@@ -144,7 +156,8 @@ onEachDatabase(InstallationWithOwner, (it) => {
       );
 
       assert.strictEqual(again, "EmailTaken");
-      assert.strictEqual(yield* signIn(user.email.toUpperCase()), 200);
+
+      assert.strictEqual(yield* signIn(Str.toUpperCase(user.email)), 200);
     })
   );
 

@@ -27,30 +27,28 @@ const DateSchema = Schema.Date.check(
   })
 );
 
-const LimitWhereSchema = Schema.mutable(
-  Schema.Array(
-    Schema.Union([
-      Schema.Struct({
-        connector,
-        field: Schema.Literals(["count", "lastRequest"]),
-        operator: Schema.Union([equality, order]),
-        value: NumberSchema,
-      }),
-      Schema.Struct({
-        connector,
-        field: Schema.Literal("count"),
-        operator: Schema.Literal("in"),
-        value: Schema.mutable(Schema.Array(NumberSchema)).check(few),
-      }),
-      Schema.Struct({
-        connector,
-        field: Schema.Literal("key"),
-        operator: equality,
-        value: NameSchema,
-      }),
-    ])
-  )
-).check(few);
+const LimitWhereSchema = Schema.Union([
+  Schema.Struct({
+    connector,
+    field: Schema.Literals(["count", "lastRequest"]),
+    operator: Schema.Union([equality, order]),
+    value: NumberSchema,
+  }),
+  Schema.Struct({
+    connector,
+    field: Schema.Literal("count"),
+    operator: Schema.Literal("in"),
+    value: NumberSchema.pipe(Schema.Array, Schema.mutable).check(few),
+  }),
+  Schema.Struct({
+    connector,
+    field: Schema.Literal("key"),
+    operator: equality,
+    value: NameSchema,
+  }),
+])
+  .pipe(Schema.Array, Schema.mutable)
+  .check(few);
 
 const StepSchema = Schema.Struct({
   count: NumberSchema,
@@ -89,30 +87,28 @@ export const UsersCaseSchema = Schema.Struct({
       owner: Schema.Boolean,
     })
   ),
-  where: Schema.mutable(
-    Schema.Array(
-      Schema.Union([
-        Schema.Struct({
-          connector,
-          field: Schema.Literal("createdAt"),
-          operator: order,
-          value: DateSchema,
-        }),
-        Schema.Struct({
-          connector,
-          field: Schema.Literal("image"),
-          operator: equality,
-          value: Schema.NullOr(Schema.Literals(["cat", "dog"])),
-        }),
-        Schema.Struct({
-          connector,
-          field: Schema.Literal("owner"),
-          operator: equality,
-          value: Schema.Boolean,
-        }),
-      ])
-    )
-  ).check(few),
+  where: Schema.Union([
+    Schema.Struct({
+      connector,
+      field: Schema.Literal("createdAt"),
+      operator: order,
+      value: DateSchema,
+    }),
+    Schema.Struct({
+      connector,
+      field: Schema.Literal("image"),
+      operator: equality,
+      value: Schema.NullOr(Schema.Literals(["cat", "dog"])),
+    }),
+    Schema.Struct({
+      connector,
+      field: Schema.Literal("owner"),
+      operator: equality,
+      value: Schema.Boolean,
+    }),
+  ])
+    .pipe(Schema.Array, Schema.mutable)
+    .check(few),
 });
 
 const fill = Effect.fnUntraced(function* (

@@ -10,8 +10,9 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as Record from "effect/Record";
 import * as Stream from "effect/Stream";
-import * as EffectString from "effect/String";
+import * as Str from "effect/String";
 
 import { migratePostgres } from "../src/migrate.ts";
 import { scenarios } from "./scenarios.ts";
@@ -24,7 +25,9 @@ const HostClient = Layer.unwrap(
     const { execute, urlOf } = yield* PostgresServer;
 
     yield* execute("postgres", "CREATE DATABASE host");
+
     yield* execute("host", "CREATE ROLE host LOGIN");
+
     yield* execute("host", "CREATE SCHEMA app AUTHORIZATION host");
 
     return PgClient.layer({
@@ -32,8 +35,8 @@ const HostClient = Layer.unwrap(
         default_transaction_isolation: "repeatable read",
         search_path: "app",
       },
-      transformQueryNames: EffectString.camelToSnake,
-      transformResultNames: EffectString.snakeToCamel,
+      transformQueryNames: Str.camelToSnake,
+      transformResultNames: Str.snakeToCamel,
       url: urlOf("host", "host"),
     });
   })
@@ -48,7 +51,7 @@ withLayer(EmbeddedDatabase, {
   excludeTestServices: true,
   timeout: "2 minutes",
 })("Postgres", (it) => {
-  it.effect.each(Object.entries(scenarios))("%s", ([, scenario]) => scenario);
+  it.effect.each(Record.toEntries(scenarios))("%s", ([, scenario]) => scenario);
 
   it.effect("creates only its own tables in the schema of the host", () =>
     Effect.gen(function* () {
@@ -122,9 +125,11 @@ withLayer(EmbeddedDatabase, {
       }).pipe(Effect.exit);
 
       yield* Deferred.succeed(release, undefined);
+
       yield* Fiber.join(holder);
 
       assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
+
       assert.strictEqual(yield* readVersion(flag), 2);
     })
   );
@@ -132,20 +137,26 @@ withLayer(EmbeddedDatabase, {
   it.effect("starts together and again on its data", () =>
     Effect.gen(function* () {
       const { execute, urlOf } = yield* PostgresServer;
+
       yield* execute("postgres", "CREATE DATABASE fresh");
+
       yield* execute(
         "postgres",
         "ALTER DATABASE fresh SET default_transaction_isolation = 'repeatable read'"
       );
 
-      yield* startsTogetherAndAgain(layerFromUrl(urlOf("postgres", "fresh")));
+      yield* layerFromUrl(urlOf("postgres", "fresh")).pipe(
+        startsTogetherAndAgain
+      );
     })
   );
 
   it.effect("a change reaches the listeners of every process", () =>
     Effect.gen(function* () {
       const { execute, urlOf } = yield* PostgresServer;
+
       yield* execute("postgres", "CREATE DATABASE shared");
+
       const start = layerFromUrl(urlOf("postgres", "shared"));
 
       const flag = yield* Effect.provide(createFlag, start, { local: true });
@@ -179,7 +190,9 @@ withLayer(EmbeddedDatabase, {
   it.effect("a change right after a reconnect is heard", () =>
     Effect.gen(function* () {
       const { execute, urlOf } = yield* PostgresServer;
+
       yield* execute("postgres", "CREATE DATABASE slow");
+
       const url = urlOf("postgres", "slow");
 
       const SlowToConnect = PgClient.layer({
@@ -203,17 +216,22 @@ withLayer(EmbeddedDatabase, {
         );
 
         yield* Queue.take(signals);
+
         yield* announce([environment]).pipe(
           Effect.andThen(Effect.sleep("100 millis")),
           Effect.andThen(Queue.size(signals)),
           Effect.repeat({ until: (size) => size > 0 })
         );
+
         yield* execute(
           "slow",
           "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'slow' AND query LIKE 'LISTEN%'"
         );
+
         yield* Queue.clear(signals);
+
         yield* Queue.take(signals);
+
         yield* announce([environment]);
 
         yield* Queue.take(signals).pipe(Effect.timeout("10 seconds"));
@@ -224,6 +242,7 @@ withLayer(EmbeddedDatabase, {
   it.effect("a client with a single connection still works", () =>
     Effect.gen(function* () {
       const { execute, urlOf } = yield* PostgresServer;
+
       yield* execute("postgres", "CREATE DATABASE single");
 
       const SingleConnection = PgClient.layer({
@@ -258,6 +277,7 @@ withLayer(EmbeddedDatabase, {
         `.values;
 
       assert.include(error.message, "2_bad");
+
       assert.deepStrictEqual(left, []);
     })
   );

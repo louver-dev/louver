@@ -28,8 +28,8 @@ describe(EvaluationContextSchema, () => {
     ["an empty attribute name", { user: { "": 1, key: "u1" } }, '["user"][""]'],
     [
       "a nested attribute",
-      { user: { a: { b: 1 }, key: "u1" } },
-      '["user"]["a"]',
+      { user: { plan: { seats: 1 }, key: "u1" } },
+      '["user"]["plan"]',
     ],
     ["an invalid kind", { "a b": { key: "u1" } }, '["a b"]'],
   ])("rejects %s", ([, context, place]) =>

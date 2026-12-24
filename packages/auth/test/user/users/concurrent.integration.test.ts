@@ -11,6 +11,7 @@ import {
   recordSteps,
   step,
 } from "@louver/server/test-trace";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
@@ -87,7 +88,9 @@ onEachDatabase(SlowInstallation, (it) => {
       );
 
       assert.strictEqual(removed, "Success");
+
       assert.deepStrictEqual(yield* rpc("members.list", { projectId }), []);
+
       assert.strictEqual(yield* addToProject, "UserNotFound");
     })
   );
@@ -97,16 +100,17 @@ onEachDatabase(Users.layer.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
   it.effect("changes of owners at the same time follow the model", () =>
     Effect.gen(function* () {
       const users = yield* Users;
+
       yield* users.setUp({ ...accountOf("ann"), password });
 
       const userByName = Effect.map(
         users.list,
-        (list) => new Map(list.map((user) => [user.name, user]))
+        (list) => new Map(Arr.map(list, (user) => [user.name, user]))
       );
 
       const observe = Effect.map(userByName, (found) => ({
         roles: Record.fromEntries(
-          names.map((name) => [name, roleOf(found.get(name))])
+          Arr.map(names, (name) => [name, roleOf(found.get(name))])
         ),
       }));
 
@@ -146,10 +150,15 @@ onEachDatabase(Users.layer.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
         );
 
       yield* together(demote("ann"));
+
       yield* together(create("bob", true));
+
       yield* together(demote("ann"), demote("bob"));
+
       yield* together(promote("ann"), promote("bob"));
+
       yield* together(create("cleo", true));
+
       yield* together(remove("ann"), demote("bob"), remove("cleo"));
 
       yield* Effect.promise(() =>

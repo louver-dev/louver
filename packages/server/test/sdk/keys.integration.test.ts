@@ -4,8 +4,12 @@ import { Environments } from "@louver/server/environments";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { Secrets } from "@louver/server/secrets";
 import { eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 
 import { onEachDatabase } from "../setup/databases.ts";
 import { Services, createShop, named, outcomeOf } from "../setup/shop.ts";
@@ -30,6 +34,7 @@ onEachDatabase(Services, (it) => {
       const other = yield* create({ ...staging, kind: "server", name });
 
       assert.deepStrictEqual(yield* list(production), [server.key, client.key]);
+
       assert.deepStrictEqual(
         yield* Effect.forEach(
           [server, client, other],
@@ -58,6 +63,7 @@ onEachDatabase(Services, (it) => {
       yield* remove({ ...production, sdkKeyId: server.key.id });
 
       assert.deepStrictEqual(yield* list(production), [client.key]);
+
       assert.deepStrictEqual(
         yield* Effect.forEach(
           [server, client],
@@ -91,15 +97,16 @@ onEachDatabase(Services, (it) => {
           .where(eq(tables.sdkKeys.id, key.id));
 
         const plain = Redacted.value(secret);
-        const [, random = ""] = plain.split(`louver_${kind}_`);
+        const [, random = ""] = Str.split(plain, `louver_${kind}_`);
 
         assert.isNotEmpty(random);
-        assert.strictEqual(key.lastCharacters, random.slice(-4));
+
+        assert.strictEqual(key.lastCharacters, Str.slice(random, -4));
+
         assert.deepInclude(stored, { ...key, secretHash: yield* hash(plain) });
+
         assert.notInclude(
-          Object.values(stored ?? {})
-            .map(String)
-            .join(","),
+          Fn.pipe(stored ?? {}, Record.values, Arr.map(String), Arr.join(",")),
           random
         );
       }).pipe(Effect.provide(Secrets.layer))
@@ -117,6 +124,7 @@ onEachDatabase(Services, (it) => {
       };
 
       const { secret } = yield* create({ ...production, kind: "server", name });
+
       yield* environments.delete(production);
 
       assert.strictEqual(

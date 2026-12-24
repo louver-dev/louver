@@ -19,6 +19,7 @@ const murmur3 = (text: string) => {
   const bytes = encoder.encode(text);
   const tail = bytes.length - (bytes.length % 4);
   const padded = new Uint8Array(tail + 4);
+
   padded.set(bytes);
 
   const blocks = new DataView(padded.buffer);
@@ -26,6 +27,7 @@ const murmur3 = (text: string) => {
 
   for (let offset = 0; offset < tail; offset += 4) {
     const mixed = hash ^ scramble(blocks.getInt32(offset, true));
+
     hash = Math.imul(rotateLeft(mixed, 13), 5) + 0xe6_54_6b_64;
   }
 

@@ -92,21 +92,25 @@ export const createStore = ({
     const key = JSON.stringify(context);
 
     currentContext = key;
+
     shownContext ??= key;
 
     const finish = () => {
       clearTimeout(timer);
+
       loaded.resolve(undefined);
     };
 
     const finishAfter = async (next: Promise<undefined>) => {
       await next;
+
       finish();
     };
 
     const finishWithoutAnswer = () => {
       if (shownContext !== currentContext) {
         shownContext = currentContext;
+
         replace({});
       }
 
@@ -121,7 +125,9 @@ export const createStore = ({
       onError,
       onFlags: ({ flags }) => {
         shownContext = key;
+
         replace(flags);
+
         finish();
       },
       onRefused: finishWithoutAnswer,
@@ -146,6 +152,7 @@ export const createStore = ({
       const loaded = start(context);
 
       stopPrevious?.(loaded.promise);
+
       await loaded.promise;
     },
 
@@ -202,6 +209,7 @@ export const createStore = ({
 
             if (value !== previous) {
               previous = value;
+
               listener(value);
             }
           };

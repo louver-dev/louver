@@ -2,6 +2,7 @@ import type { Flag } from "@louver/core/ruleset/flag";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arbitrary from "effect/Arbitrary";
+import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
@@ -89,11 +90,12 @@ const RulesetDraftSchema = Schema.Struct({
 const withoutRepeats = (targets: typeof RulesetDraftSchema.Type.targets) => {
   const seen = new Set<string>();
 
-  return targets.map(({ keys, ...target }) => ({
+  return Arr.map(targets, ({ keys, ...target }) => ({
     ...target,
-    keys: keys.filter((key) => {
+    keys: Arr.filter(keys, (key) => {
       const id = `${target.kind}:${key}`;
       const isNew = !seen.has(id);
+
       seen.add(id);
 
       return isNew;
@@ -111,13 +113,13 @@ const toFlag = (draft: typeof RulesetDraftSchema.Type) => {
     }
 
     const ends = [
-      ...serve.cuts.slice(0, ids.length - 1).toSorted(Order.Number),
+      ...Arr.sort(serve.cuts.slice(0, ids.length - 1), Order.Number),
       100_000,
     ];
 
     return {
       kind: serve.kind,
-      split: ends.map((end, index) => ({
+      split: Arr.map(ends, (end, index) => ({
         variant: idAt(index),
         weight: end - (ends[index - 1] ?? 0),
       })),
@@ -130,18 +132,21 @@ const toFlag = (draft: typeof RulesetDraftSchema.Type) => {
     fallthrough: toServe(draft.fallthrough),
     offVariant: idAt(draft.off),
     on: draft.on,
-    rules: draft.rules.map(({ conditions, serve }, index) => ({
+    rules: Arr.map(draft.rules, ({ conditions, serve }, index) => ({
       conditions,
       id: `rule ${index}`,
       serve: toServe(serve),
     })),
     salt: draft.salt,
-    targets: withoutRepeats(draft.targets).map(({ keys, kind, pick }) => ({
+    targets: Arr.map(withoutRepeats(draft.targets), ({ keys, kind, pick }) => ({
       keys,
       kind,
       variant: idAt(pick),
     })),
-    variants: draft.values.map((value, index) => ({ id: idAt(index), value })),
+    variants: Arr.map(draft.values, (value, index) => ({
+      id: idAt(index),
+      value,
+    })),
   } satisfies Flag;
 };
 

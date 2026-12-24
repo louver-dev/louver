@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -43,11 +44,15 @@ it.live(
       const atTheStart = yield* flags.get(color);
 
       yield* turnOn(ref);
+
       yield* awaitValue(flags.changes(color), "blue");
+
       yield* deleteKey;
+
       yield* Effect.sleep("300 millis");
 
       assert.strictEqual(atTheStart, "red");
+
       assert.strictEqual(yield* flags.get(color), "blue");
     }).pipe(Effect.scoped, Effect.provide(Louver))
 );
@@ -63,12 +68,15 @@ it.live("a remote app gets what it missed while it had no connection", () =>
     );
 
     yield* cut;
+
     yield* turnOn(ref);
+
     yield* Effect.sleep("300 millis");
 
     const whileCut = yield* flags.get(color);
 
     yield* repair;
+
     yield* awaitValue(flags.changes(color), "blue");
 
     assert.strictEqual(whileCut, "red");
@@ -107,8 +115,9 @@ it.live("no log shows a key that was pasted with a line break", () =>
       Effect.provideService(References.MinimumLogLevel, "All")
     );
 
-    assert.include(lines.join("\n"), "rejected this SDK key");
-    assert.notInclude(lines.join("\n"), "louver_server_");
+    assert.include(Arr.join(lines, "\n"), "rejected this SDK key");
+
+    assert.notInclude(Arr.join(lines, "\n"), "louver_server_");
   }).pipe(Effect.scoped, Effect.provide(Louver))
 );
 

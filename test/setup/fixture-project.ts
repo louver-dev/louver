@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Record from "effect/Record";
 
 export const repositoryRoot = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -16,7 +17,7 @@ export const writeProject = Effect.fnUntraced(function* (
   const project = yield* fs.makeTempDirectoryScoped();
 
   yield* Effect.forEach(
-    Object.entries(files),
+    Record.toEntries(files),
     ([file, content]) => {
       const target = path.join(project, file);
 

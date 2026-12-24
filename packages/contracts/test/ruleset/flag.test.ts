@@ -4,6 +4,7 @@ import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { AttributeCondition } from "@louver/core/ruleset/condition";
 import type { Flag } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -203,7 +204,7 @@ describe(RulesetSchema, () => {
 
       assert.includeMembers(
         issues,
-        places.map((place) => `at ["flags"]["checkout"]${place}`)
+        Arr.map(places, (place) => `at ["flags"]["checkout"]${place}`)
       );
     })
   );
@@ -222,6 +223,7 @@ describe(FlagConfigSchema, () => {
       );
 
       assert.include(message, 'rule "all" already exists');
+
       assert.include(message, "this user already has a target");
     })
   );

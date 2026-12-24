@@ -12,6 +12,7 @@ describe("SQLite tables", () => {
     const tables = describeSqliteTables(sqlite);
 
     assert.lengthOf(tables, 6);
+
     assert.deepStrictEqual(describePostgresTables(postgres), tables);
   });
 });

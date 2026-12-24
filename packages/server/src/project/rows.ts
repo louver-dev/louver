@@ -5,6 +5,7 @@ import { ProjectNotFound } from "@louver/contracts/project/project";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -81,7 +82,9 @@ export class ProjectRows extends Context.Service<ProjectRows>()(
             adminsOnly: environments.adminsOnly,
             id: environments.id,
           })
-          .pipe(Effect.tap((changed) => announce(changed.map(({ id }) => id))));
+          .pipe(
+            Effect.tap((changed) => announce(Arr.map(changed, ({ id }) => id)))
+          );
 
       const changeServed = Effect.fnUntraced(function* (
         projectId: ProjectId,
@@ -89,7 +92,7 @@ export class ProjectRows extends Context.Service<ProjectRows>()(
       ) {
         const changed = yield* raiseVersions(projectId, environmentId);
 
-        return yield* changed.some(({ adminsOnly }) => adminsOnly)
+        return yield* Arr.some(changed, ({ adminsOnly }) => adminsOnly)
           ? requireRole(projectId, "admin")
           : Effect.void;
       });

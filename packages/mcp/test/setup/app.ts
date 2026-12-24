@@ -1,10 +1,12 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as LouverMcp from "@louver/mcp";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
 import * as Stream from "effect/Stream";
 import type { FlagDefinition } from "louver";
 import { FlagContext, Flags } from "louver";
@@ -19,7 +21,7 @@ const usersOf = Effect.gen(function* () {
   const all = yield* projects.list;
 
   const inEachProject = (role: "admin" | "editor" | "viewer") =>
-    new Map(all.map(({ id }) => [id, role] as const));
+    new Map(Arr.map(all, ({ id }) => [id, role] as const));
 
   return {
     admin: inEachProject("admin"),
@@ -33,16 +35,12 @@ const usersOf = Effect.gen(function* () {
 export type User = keyof Effect.Success<typeof usersOf>;
 
 const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
-  const users = Object.entries(yield* usersOf);
+  const users = Record.toEntries(yield* usersOf);
 
-  const user = users.find(
+  return Arr.findFirst(
+    users,
     ([id]) => headers["authorization"] === `Bearer ${id}`
-  );
-
-  return Option.map(Option.fromUndefinedOr(user), ([id, roles]) => ({
-    id,
-    roles: Effect.succeed(roles),
-  }));
+  ).pipe(Option.map(([id, roles]) => ({ id, roles: Effect.succeed(roles) })));
 });
 
 export const Louver = LouverMcp.layer({ authenticate });

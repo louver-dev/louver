@@ -21,7 +21,6 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
@@ -83,28 +82,27 @@ export class AccessTokens extends Context.Service<
         ),
 
         create: Effect.fn("AccessTokens.create")(function* (userId, name) {
-          const random = yield* secrets.create;
+          const { lastCharacters, secret, secretHash } =
+            yield* secrets.create("louver_token_");
 
-          const secret = AccessTokenSecretSchema.make(
-            Redacted.make(`louver_token_${random}`)
-          );
-
-          const secretHash = yield* secrets.hash(Redacted.value(secret));
+          const uuid = yield* uuidV7();
 
           const token = {
             createdAt: yield* DateTime.nowAsDate,
-            id: AccessTokenIdSchema.make(yield* uuidV7()),
-            lastCharacters: random.slice(-4),
+            id: AccessTokenIdSchema.make(uuid),
+            lastCharacters,
             name,
           };
 
           yield* db.transaction(
             Effect.gen(function* () {
               yield* hold(userId);
+
               yield* db
                 .insert(accessTokens)
                 .values({ ...token, secretHash, userId })
                 .pipe(Effect.orDie);
+
               yield* audit.record(
                 events["accessToken.created"].make({
                   accessTokenId: token.id,
@@ -114,7 +112,7 @@ export class AccessTokens extends Context.Service<
             })
           );
 
-          return { secret, token };
+          return { secret: AccessTokenSecretSchema.make(secret), token };
         }),
 
         delete: Effect.fn("AccessTokens.delete")((userId, accessTokenId) =>
@@ -151,11 +149,13 @@ export class AccessTokens extends Context.Service<
               return yield* new Unauthorized();
             }
 
+            const secretHash = yield* secrets.hash(secret);
+
             const [user] = yield* db
               .select(userColumns({ users }))
               .from(accessTokens)
               .innerJoin(users, eq(users.id, accessTokens.userId))
-              .where(eq(accessTokens.secretHash, yield* secrets.hash(secret)))
+              .where(eq(accessTokens.secretHash, secretHash))
               .pipe(Effect.orDie);
 
             return user ?? (yield* new Unauthorized());

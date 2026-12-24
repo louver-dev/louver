@@ -40,9 +40,11 @@ it.live("an update changes only the fields that it names", () =>
     };
 
     assert.deepStrictEqual(created, { result: flag });
+
     assert.deepStrictEqual(updated, {
       result: { ...flag, clientSide: true, version: newVersion },
     });
+
     assert.deepStrictEqual(yield* call("list_flags", { project: "shop" }), {
       result: { flags: [{ ...flag, clientSide: true, version: newVersion }] },
     });
@@ -54,6 +56,7 @@ it.live("a refused change of a flag names what stands in the way", () =>
     const { call, versionsOf } = yield* connect("editor");
 
     yield* call("create_flag", newCheckout);
+
     yield* call("turn_flag", { ...ref, ...production, on: true });
 
     const { flag: expectedVersion } = yield* versionsOf(ref);
@@ -71,6 +74,7 @@ it.live("a refused change of a flag names what stands in the way", () =>
       refused:
         "This key is already in use, so nothing was created. Choose another key, or use what already has this key.",
     });
+
     assert.deepStrictEqual(used, {
       refused:
         'Environments still use variants that you want to remove, so nothing was saved: "on" in the environment "production". Change their configurations with save_flag_config first, then call this tool again.',

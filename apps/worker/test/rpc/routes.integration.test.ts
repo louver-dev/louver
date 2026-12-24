@@ -1,9 +1,12 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Queue from "effect/Queue";
+import * as Str from "effect/String";
 
 import { openBrowser, startApp } from "../setup/app.ts";
 
@@ -22,7 +25,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     Effect.gen(function* () {
       const { href } = yield* startApp();
       const { post } = yield* openBrowser(href);
-      const { status } = yield* post("/louver/rpc", "a".repeat(1_100_000));
+      const { status } = yield* post("/louver/rpc", Str.repeat("a", 1_100_000));
 
       assert.strictEqual(status, HttpStatus.fromLiteral("PayloadTooLarge"));
     })
@@ -36,22 +39,27 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       const send = (calls: number) =>
         HttpClientRequest.post("/louver/rpc").pipe(
           HttpClientRequest.bodyText(
-            Array.from(
-              { length: calls },
-              (_, id) =>
-                `{"_tag":"Request","headers":[],"id":"${id}","payload":null,"tag":"setup.isDone"}\n`
-            ).join("")
+            Arr.join(
+              Array.from(
+                { length: calls },
+                (_, id) =>
+                  `{"_tag":"Request","headers":[],"id":"${id}","payload":null,"tag":"setup.isDone"}\n`
+              ),
+              ""
+            )
           ),
           client.execute
         );
 
       const { text } = yield* send(100);
-      const answers = (yield* text).trim().split("\n");
+      const answers = Fn.pipe(yield* text, Str.trim, Str.split("\n"));
       const log = yield* Queue.take(logs);
       const { status } = yield* send(101);
 
       assert.lengthOf(answers, 100);
-      assert.lengthOf(log.match(/setup\.isDone/gu) ?? [], 100);
+
+      assert.lengthOf(Str.split(log, "setup.isDone"), 101);
+
       assert.strictEqual(status, HttpStatus.fromLiteral("PayloadTooLarge"));
     })
   );
@@ -93,6 +101,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       const log = yield* Queue.take(logs);
 
       assert.include(log, '"failure":"UnknownTag"');
+
       assert.notInclude(log, "nope");
     })
   );

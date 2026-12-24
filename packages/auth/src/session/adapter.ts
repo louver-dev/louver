@@ -13,7 +13,7 @@ import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Fn from "effect/Function";
-import * as Rec from "effect/Record";
+import * as Record from "effect/Record";
 
 import { AuthTables } from "../auth-tables.ts";
 import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
@@ -127,7 +127,7 @@ const makeQueries = Effect.gen(function* () {
       const row = yield* rowFor(table, set);
 
       const counters = yield* Effect.all(
-        Rec.map(increment, (delta, field) =>
+        Record.map(increment, (delta, field) =>
           Effect.map(
             findNamed(columns, field),
             (column) => sql`coalesce(${column}, 0) + ${delta}`
@@ -150,10 +150,16 @@ const makeAdapter = Effect.gen(function* () {
   const run = yield* FiberSet.makeRuntimePromise();
 
   const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
-    run(Effect.map(rows, ([first]) => first ?? null));
+    rows.pipe(
+      Effect.map(([first]) => first ?? null),
+      run
+    );
 
   const runLength = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
-    run(Effect.map(rows, ({ length }) => length));
+    rows.pipe(
+      Effect.map(({ length }) => length),
+      run
+    );
 
   const rowTypedByCaller = {
     consumeOne: (query: Query<"consumeOne">) =>
@@ -172,11 +178,9 @@ const makeAdapter = Effect.gen(function* () {
     ...Fn.cast<typeof rowTypedByCaller, RowTypedByCaller>(rowTypedByCaller),
     count: (query) => run(queries.count(query)),
     create: (query) =>
-      run(
-        Effect.map(queries.create(query), ([row]) => ({
-          ...query.data,
-          ...row,
-        }))
+      queries.create(query).pipe(
+        Effect.map(([row]) => ({ ...query.data, ...row })),
+        run
       ),
     delete: ({ model, where }) =>
       run(

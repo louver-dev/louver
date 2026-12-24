@@ -92,7 +92,9 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const second = yield* takeFrom(rulesets);
 
       assert.isFalse(first.flags["checkout"]?.on);
+
       assert.isTrue(second.flags["checkout"]?.on);
+
       assert.isAbove(second.version, first.version);
     })
   );
@@ -115,12 +117,15 @@ onSqlite(Layer.merge(Services, App), (it) => {
         config: serving("beta"),
         expectedRevision: 0,
       });
+
       yield* editFlag({ flagId: flag.id, projectId }, { clientSide: true });
 
       const shown = yield* takeFrom(values);
 
       assert.deepStrictEqual(hidden.flags, {});
+
       assert.deepStrictEqual(shown.flags, { checkout: { color: "red" } });
+
       assert.strictEqual(
         yield* outcomeOf(client.rulesets()),
         "ServerKeyRequired"
@@ -156,7 +161,9 @@ onSqlite(Layer.merge(Services, App), (it) => {
       yield* keys.delete({ ...ref, sdkKeyId: key.id });
 
       assert.isTrue(Option.isNone(early));
+
       assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
+
       assert.strictEqual(yield* outcomeOf(second.rulesets()), "SdkKeyRejected");
     })
   );
@@ -199,15 +206,19 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const ofHost = yield* http.get("/of-host");
 
       assert.strictEqual(preflight.status, HttpStatus.fromLiteral("NoContent"));
+
       assert.deepInclude(preflight.headers, {
         "access-control-allow-headers": "authorization,content-type",
         "access-control-allow-origin": "*",
       });
+
       assert.strictEqual(
         rejected.status,
         HttpStatus.fromLiteral("Unauthorized")
       );
+
       assert.strictEqual(rejected.headers["access-control-allow-origin"], "*");
+
       assert.notProperty(ofHost.headers, "access-control-allow-origin");
     })
   );

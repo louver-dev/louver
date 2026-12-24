@@ -20,6 +20,7 @@ import type { EnvironmentNotFound } from "@louver/contracts/project/environment"
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -36,7 +37,7 @@ import { FlagConfigs } from "./configs.ts";
 import { issuesOf } from "./issues.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
-  new Set(variants.map(({ id }) => id));
+  new Set(Arr.map(variants, ({ id }) => id));
 
 const servesTheSame = (
   left: typeof FlagDetailsSchema.Type,
@@ -160,10 +161,12 @@ export class Flags extends Context.Service<
         create: Effect.fn("Flags.create")(({ key, projectId, ...details }) =>
           writeProject(projectId, "editor", () =>
             Effect.gen(function* () {
+              const uuid = yield* uuidV7();
+
               const flag = {
                 ...(yield* decodeDetails(details)),
                 createdAt: yield* DateTime.nowAsDate,
-                id: FlagIdSchema.make(yield* uuidV7()),
+                id: FlagIdSchema.make(uuid),
                 revision: 1,
                 key,
                 projectId,
@@ -172,7 +175,9 @@ export class Flags extends Context.Service<
               yield* db.expectUnique(
                 db.insert(flags).values({ ...flag, salt: yield* uuidV4() })
               );
+
               yield* raiseVersions(projectId);
+
               yield* audit.record(
                 events["flag.created"].make({
                   flagId: flag.id,
@@ -208,6 +213,7 @@ export class Flags extends Context.Service<
                 );
 
                 yield* configs.requireUnused(flagId, removed);
+
                 yield* db
                   .update(flags)
                   .set(changes)
@@ -230,8 +236,11 @@ export class Flags extends Context.Service<
           writeProject(projectId, "editor", () =>
             Effect.gen(function* () {
               yield* find({ flagId, projectId });
+
               yield* db.delete(flags).where(eq(flags.id, flagId));
+
               yield* changeServed(projectId);
+
               yield* audit.record(
                 events["flag.deleted"].make({ flagId, projectId })
               );

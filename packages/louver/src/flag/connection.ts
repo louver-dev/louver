@@ -9,10 +9,12 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 
 class ConnectionClosed extends Schema.TaggedError<
   ConnectionClosed,
@@ -62,7 +64,7 @@ export const followRulesets = ({
   readonly sdkKey: Redacted.Redacted;
   readonly url: string;
 }) => {
-  const secret = Redacted.make(Redacted.value(sdkKey).trim());
+  const secret = sdkKey.pipe(Redacted.value, Str.trim, Redacted.make);
 
   return Stream.unwrap(
     HttpApiClient.make(SdkApi, {
@@ -79,20 +81,14 @@ export const followRulesets = ({
     )
   ).pipe(
     Stream.concat(Stream.fail(new ConnectionClosed())),
-    Stream.catchCause((cause) =>
-      Cause.hasFails(cause)
-        ? Stream.failCause(cause)
-        : Stream.unwrap(
-            Effect.as(
-              Cause.hasDies(cause)
-                ? Effect.logError(
-                    "The connection to Louver failed with an unexpected error",
-                    cause
-                  )
-                : Effect.void,
-              Stream.fail(new ConnectionClosed())
-            )
-          )
+    Stream.tapDefect((defect) =>
+      Effect.logError(
+        "The connection to Louver failed with an unexpected error",
+        Cause.die(defect)
+      )
+    ),
+    Stream.catchCauseIf(Predicate.not(Cause.hasFails), () =>
+      Stream.fail(new ConnectionClosed())
     ),
     Stream.tapError((failure) =>
       (isRefused(failure)

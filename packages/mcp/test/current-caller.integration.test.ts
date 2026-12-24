@@ -1,8 +1,12 @@
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Record from "effect/Record";
+import * as Str from "effect/String";
 
 import { App, production } from "./setup/app.ts";
 import { connect, post } from "./setup/client.ts";
@@ -22,11 +26,16 @@ it.live("a request without a login gets nothing, whatever it asks for", () =>
     const client = yield* HttpClient.HttpClient;
 
     const requests = [
-      ...(["DELETE", "GET", "OPTIONS", "PATCH", "PUT"] as const).map((method) =>
-        HttpClientRequest.make(method)("/louver/mcp")
+      ...Arr.map(
+        ["DELETE", "GET", "OPTIONS", "PATCH", "PUT"] as const,
+        (method) => HttpClientRequest.make(method)("/louver/mcp")
       ),
-      ...Object.entries(messages).map(([method, params]) =>
-        post("/louver/mcp", { id: 1, jsonrpc: "2.0", method, params })
+      ...Fn.pipe(
+        messages,
+        Record.toEntries,
+        Arr.map(([method, params]) =>
+          post("/louver/mcp", { id: 1, jsonrpc: "2.0", method, params })
+        )
       ),
     ];
 
@@ -52,7 +61,7 @@ it.live("a request without a login gets nothing, whatever it asks for", () =>
 
     assert.deepStrictEqual(
       answers,
-      requests.map(() => refused)
+      Arr.map(requests, () => refused)
     );
   }).pipe(Effect.provide(App))
 );
@@ -83,7 +92,9 @@ it.live("a viewer reads a flag but cannot change it", () =>
     };
 
     assert.property(before, "result");
+
     assert.deepStrictEqual(answers, [needsEditor, needsEditor, needsEditor]);
+
     assert.deepStrictEqual(yield* owner.call("get_flag", flag), before);
   }).pipe(Effect.scoped, Effect.provide(App))
 );
@@ -111,8 +122,8 @@ it.live(
             { concurrency: 1 }
           ),
           (answers) =>
-            answers.map(({ refused }) =>
-              refused?.replaceAll(project, "<project>")
+            Arr.map(answers, ({ refused = "" }) =>
+              Str.replaceAll(refused, project, "<project>")
             )
         );
 
@@ -122,7 +133,9 @@ it.live(
         'There is no project with the key "<project>", or you have no role in it. Call list_projects to see the projects that you can use.';
 
       assert.deepStrictEqual(hidden, [unknown, unknown, unknown, unknown]);
+
       assert.deepStrictEqual(yield* askFor("missing"), hidden);
+
       assert.deepStrictEqual(yield* call("list_projects"), {
         result: { projects: [] },
       });

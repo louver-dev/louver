@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 
 import { Users } from "./users.ts";
 
@@ -75,7 +76,9 @@ export class Setup extends Context.Service<
             }
 
             const isCorrect = Mac.timingSafeEqual(
-              encoder.encode(Redacted.value(code).trim()),
+              code.pipe(Redacted.value, Str.trim, (text) =>
+                encoder.encode(text)
+              ),
               encoder.encode(expected)
             );
 

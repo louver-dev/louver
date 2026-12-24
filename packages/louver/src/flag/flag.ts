@@ -19,7 +19,8 @@ export const Flag = {
 
     return {
       default: options.default,
-      parse: (value) => Option.getOrUndefined(Option.flatten(decode(value))),
+      parse: (value) =>
+        decode(value).pipe(Option.flatten, Option.getOrUndefined),
       key,
     } satisfies FlagDefinition<Value>;
   },

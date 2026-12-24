@@ -1,17 +1,21 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Arr from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Record from "effect/Record";
 import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
-const schemas = ["packages/db", "packages/auth"].flatMap((root) => [
+const schemas = Arr.flatMap(["packages/db", "packages/auth"], (root) => [
   { dialect: "sqlite", folder: "sqlite", root },
   { dialect: "postgresql", folder: "postgres", root },
 ]);
@@ -50,7 +54,7 @@ const renderRecord = Effect.fnUntraced(function* (place: SchemaPlace) {
   const files = yield* fs.glob(`${migrationsFolder(place)}/*/migration.sql`);
 
   const entries = yield* Effect.forEach(
-    files.toSorted(),
+    Arr.sort(files, Order.String),
     (file) =>
       Effect.map(
         fs.readFileString(file),
@@ -59,7 +63,7 @@ const renderRecord = Effect.fnUntraced(function* (place: SchemaPlace) {
     { concurrency: "unbounded" }
   );
 
-  const record = yield* encodeRecord(Object.fromEntries(entries));
+  const record = yield* encodeRecord(Record.fromEntries(entries));
 
   return `export const migrations = ${record};\n`;
 });
@@ -90,8 +94,12 @@ const write = Effect.fnUntraced(function* (place: SchemaPlace) {
   const fs = yield* FileSystem.FileSystem;
 
   yield* run(drizzleKit, generateArgs(place));
+
   yield* run("node_modules/.bin/vp", ["fmt", migrationsFolder(place)]);
-  yield* fs.writeFileString(recordFile(place), yield* renderRecord(place));
+
+  const record = yield* renderRecord(place);
+
+  yield* fs.writeFileString(recordFile(place), record);
 });
 
 const findProblems = Effect.fnUntraced(function* (place: SchemaPlace) {
@@ -109,7 +117,7 @@ const findProblems = Effect.fnUntraced(function* (place: SchemaPlace) {
   const record = yield* fs.readFileString(recordFile(place));
 
   return [
-    ...(output.includes('"status":"no_changes"')
+    ...(Str.includes(output, '"status":"no_changes"')
       ? []
       : [`${migrationsFolder(place)} does not match its schema: ${output}`]),
     ...(record === (yield* renderRecord(place))

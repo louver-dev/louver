@@ -41,6 +41,7 @@ describe("rollout buckets", () => {
       reason: { rollout: true, type: "fallthrough" },
       variant: "second",
     });
+
     expect(byRule).toMatchObject({
       reason: { rollout: true, rule: "rollout", type: "rule" },
       variant: "second",

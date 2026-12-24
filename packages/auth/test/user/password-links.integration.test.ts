@@ -4,6 +4,7 @@ import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import { eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
@@ -44,11 +45,14 @@ onEachDatabase(Services, (it) => {
           .select({ identifier: verifications.identifier })
           .from(verifications)
           .where(eq(verifications.value, userId))
-          .pipe(Effect.map((rows) => rows.map(({ identifier }) => identifier)));
+          .pipe(
+            Effect.map((rows) => Arr.map(rows, ({ identifier }) => identifier))
+          );
 
         const [stored = token, ...others] = yield* identifiers;
 
         assert.notInclude(stored, token);
+
         assert.deepStrictEqual(others, []);
 
         yield* askOwner("users.remove", { userId });
@@ -70,7 +74,9 @@ onEachDatabase(Services, (it) => {
           yield* db
             .delete(verifications)
             .where(eq(verifications.value, userId));
+
           yield* Effect.sleep("100 millis");
+
           yield* db.insert(accounts).values({
             accountId: userId,
             id: userId,
@@ -93,6 +99,7 @@ onEachDatabase(Services, (it) => {
       );
 
       assert.strictEqual(removed[1], "Success");
+
       assert.strictEqual(
         yield* db.$count(accounts, eq(accounts.userId, userId)),
         0
@@ -172,14 +179,23 @@ onEachDatabase(Services, (it) => {
         );
 
       yield* together(signIn("laptop", 1, false));
+
       yield* together(setPassword("laptop", 1), setPassword("phone", 1));
+
       yield* together(signIn("laptop", 1, true), signIn("phone", 1, true));
+
       yield* together(replace);
+
       yield* together(replace);
+
       yield* together(setPassword("phone", 2));
+
       yield* together(setPassword("laptop", 3), setPassword("phone", 3));
+
       yield* together(replace, replace);
+
       yield* together(signIn("phone", 1, false));
+
       yield* together(signIn("phone", 3, true));
 
       yield* Effect.promise(() =>

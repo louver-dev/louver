@@ -47,11 +47,12 @@ it.live("an app keeps its own MCP server apart from the one of Louver", () =>
     const louver = yield* connect("owner");
 
     assert.deepStrictEqual(yield* own.toolNames, ["own"]);
+
     assert.notInclude(yield* louver.toolNames, "own");
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      serve(Layer.merge(Louver, Layer.provide(Layer.empty, ownServer)))
+      Louver.pipe(Layer.merge(Layer.provide(Layer.empty, ownServer)), serve)
     )
   )
 );

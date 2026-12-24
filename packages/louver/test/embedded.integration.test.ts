@@ -1,6 +1,7 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { PostgresServer } from "@louver/db/test-postgres";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
@@ -8,6 +9,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import { Flag, FlagContext, Flags } from "louver";
 import { Management } from "louver/management";
@@ -29,7 +31,9 @@ it.live("a change in the database reaches the app without a restart", () =>
     const ref = yield* createColor({ clientSide: false });
 
     yield* awaitValue(flags.changes(color), "red");
+
     yield* turnOn(ref);
+
     yield* awaitValue(flags.changes(color), "blue");
 
     const ofAda = yield* flags
@@ -37,7 +41,9 @@ it.live("a change in the database reaches the app without a restart", () =>
       .pipe(Effect.provideService(FlagContext, { user: { key: "ada" } }));
 
     assert.strictEqual(before, "grey");
+
     assert.strictEqual(yield* flags.get(color), "blue");
+
     assert.strictEqual(ofAda, "red");
   }).pipe(Effect.provide(App))
 );
@@ -46,7 +52,7 @@ const upperCase = Flag.make("color", {
   default: "GREY",
   schema: Schema.String.pipe(
     Schema.decode({
-      decode: SchemaGetter.transform((value: string) => value.toUpperCase()),
+      decode: SchemaGetter.transform((value: string) => Str.toUpperCase(value)),
       encode: SchemaGetter.passthrough(),
     })
   ),
@@ -77,13 +83,18 @@ it.live("an app has the default for a value that it cannot read", () => {
     const flags = yield* Flags;
 
     yield* createColor({ clientSide: false });
+
     yield* awaitValue(flags.changes(color), "red");
 
     assert.strictEqual(yield* flags.get(upperCase), "RED");
+
     assert.strictEqual(yield* flags.get(broken), "GREY");
+
     assert.isTrue(yield* flags.get(Flag.boolean("color", { default: true })));
 
-    const warnings = lines.filter((line) => line.includes("does not match"));
+    const warnings = Arr.filter(lines, (line) =>
+      Str.includes(line, "does not match")
+    );
 
     assert.strictEqual(warnings.length, 1);
   }).pipe(Effect.provide(Layer.merge(App, Lines)));
@@ -107,10 +118,15 @@ it.live("a stream skips a change that leaves the value as it was", () =>
     const other = Flag.boolean("other", { default: true });
 
     yield* createBooleanFlag({ key: other.key, projectId: ref.projectId });
+
     yield* awaitValue(flags.changes(other), false);
+
     yield* turnOn(ref);
+
     yield* awaitValue(
-      Stream.fromEffectRepeat(Ref.get(seen)).pipe(
+      seen.pipe(
+        Ref.get,
+        Stream.fromEffectRepeat,
         Stream.map((values) => values.at(-1))
       ),
       "blue"
@@ -129,14 +145,19 @@ it.effect("an app follows its environment again after a gap in a restore", () =>
     const rows = yield* select().from(tables.environments);
 
     yield* awaitValue(flags.changes(color), "red");
+
     yield* environments.delete(ref);
+
     yield* TestClock.adjust("10 seconds");
 
     const inTheGap = yield* flags.get(color);
 
     yield* insert(tables.environments).values(rows);
+
     yield* turnOn(ref);
+
     yield* TestClock.adjust("5 seconds");
+
     yield* TestClock.withLive(awaitValue(flags.changes(color), "blue"));
 
     assert.strictEqual(inTheGap, "red");
@@ -150,7 +171,9 @@ it.live("a page only gets the values made for clients", () =>
     const ref = yield* createColor({ clientSide: true });
 
     yield* createBooleanFlag({ key: "server-only", projectId: ref.projectId });
+
     yield* turnOn(ref);
+
     yield* awaitValue(flags.changes(color), "blue");
 
     const shown = yield* flags.forClient;
@@ -160,6 +183,7 @@ it.live("a page only gets the values made for clients", () =>
     );
 
     assert.deepStrictEqual(shown.flags, { color: "blue" });
+
     assert.deepStrictEqual(ofAda.flags, { color: "red" });
   }).pipe(Effect.provide(App))
 );
@@ -187,7 +211,7 @@ withLayer(PostgresServer.layer, {
         concurrency: "unbounded",
       });
 
-      const ids = new Set(found.map(({ environmentId }) => environmentId));
+      const ids = new Set(Arr.map(found, ({ environmentId }) => environmentId));
 
       assert.strictEqual(ids.size, 1);
     })

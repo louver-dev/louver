@@ -27,8 +27,8 @@ export const valueScenarios = {
         {
           id: "json",
           value: {
-            z: [null, true, 0.1, 1e21, -7],
-            a: { text: 'ü 🚩 "quoted" \\ \u0000 \uD800', empty: {} },
+            second: [null, true, 0.1, 1e21, -7],
+            first: { text: 'ü 🚩 "quoted" \\ \u0000 \uD800', empty: {} },
           },
         },
         { id: "null", value: null },
@@ -46,7 +46,9 @@ export const valueScenarios = {
       .where(eq(tables.flags.id, flag));
 
     assert.ok(read);
+
     assert.deepEqual(read, written);
+
     assert.equal(yield* toJson(read.variants), yield* toJson(written.variants));
   }),
 
@@ -65,6 +67,7 @@ export const valueScenarios = {
       .pipe(Effect.exit);
 
     assert.ok(Exit.isFailure(exit));
+
     assert.ok(Cause.hasDies(exit.cause));
   }),
 
@@ -93,6 +96,7 @@ export const valueScenarios = {
         const exit = yield* transaction(write).pipe(Effect.exit);
 
         assert.ok(Exit.isFailure(exit));
+
         assert.ok(Cause.hasDies(exit.cause));
       }),
       { concurrency: 1, discard: true }

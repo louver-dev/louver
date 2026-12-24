@@ -14,7 +14,7 @@ import { StoreContext } from "./store-context.ts";
 export const useFlag = <Value>(flag: FlagDefinition<Value>) => {
   const store = useContext(StoreContext);
 
-  if (store === null) {
+  if (store === undefined) {
     throw new Error("useFlag needs a <FlagsProvider> around the component");
   }
 

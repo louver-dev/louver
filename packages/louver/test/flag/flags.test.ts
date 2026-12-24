@@ -22,7 +22,9 @@ it.effect("a test sets some flags, the others keep their default", () =>
     const { get } = yield* Flags;
 
     assert.isTrue(yield* get(checkout));
+
     assert.isNull(yield* get(banner));
+
     assert.strictEqual(yield* get(limit), 1);
   }).pipe(
     Effect.provide(
@@ -62,6 +64,7 @@ it.live("the changes of a fixed value have it and stay open", () =>
       yield* Stream.runHead(changes(limit)),
       Option.some(5)
     );
+
     assert.isTrue(Option.isNone(ended));
   }).pipe(Effect.provide(Flags.layerTest([[limit, 5]])))
 );

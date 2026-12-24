@@ -8,6 +8,7 @@ import type { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 
@@ -56,12 +57,17 @@ export const unknownFlag = (project: string) =>
   `The project "${project}" has no flag with this key. Call list_flags to see its flags.`;
 
 const invalid = ({ issues }: InvalidConfig | InvalidFlag) =>
-  [
-    "The input is not valid, so nothing was saved. Correct these fields and call the tool again:",
-    ...issues.map(({ message, path }) =>
-      path.length === 0 ? `- ${message}` : `- ${path.join(".")}: ${message}`
-    ),
-  ].join("\n");
+  Arr.join(
+    [
+      "The input is not valid, so nothing was saved. Correct these fields and call the tool again:",
+      ...Arr.map(issues, ({ message, path }) =>
+        path.length === 0
+          ? `- ${message}`
+          : `- ${Arr.join(Arr.map(path, String), ".")}: ${message}`
+      ),
+    ],
+    "\n"
+  );
 
 const explain = (project: string) =>
   Match.type<ManagementError>().pipe(

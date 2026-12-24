@@ -21,15 +21,22 @@ const banner = Flag.make<string | null>("banner", {
 describe(createClient, () => {
   it("has the default, then what Louver serves, then each different value", async () => {
     const { client, server } = await start();
+
     const listener = vi.fn<(value: string) => void>();
     const before = client.get(color);
+
     const stream = await server.stream(0);
 
     client.subscribe(color, listener);
+
     stream.send(serving("red"));
+
     await client.ready;
+
     stream.send(serving("red"));
+
     stream.send(serving("blue"));
+
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("blue");
     });
@@ -40,7 +47,9 @@ describe(createClient, () => {
 
   it("tells a listener nothing after it stopped, even about flags that just arrived", async () => {
     const { client, server } = await start();
+
     const { send } = await server.stream(0);
+
     const stopped = vi.fn<(value: string) => void>();
 
     client.subscribe(color, () => {
@@ -50,8 +59,11 @@ describe(createClient, () => {
     const stop = client.subscribe(color, stopped);
 
     send(serving("red"));
+
     await client.ready;
+
     send(serving("blue"));
+
     await vi.waitFor(() => {
       expect(client.get(color)).toBe("blue");
     });
@@ -61,9 +73,11 @@ describe(createClient, () => {
 
   it("has the default for a value of another type", async () => {
     const { client, server } = await start();
+
     const { send } = await server.stream(0);
 
     send({ flags: { color: 1, limit: "1" } });
+
     await client.ready;
 
     expect(client.get(color)).toBe("grey");
@@ -72,6 +86,7 @@ describe(createClient, () => {
 
   it("has the default for a value that the schema does not accept", async () => {
     const { client, server } = await start();
+
     const { send } = await server.stream(0);
 
     const read = (
@@ -87,6 +102,7 @@ describe(createClient, () => {
       );
 
     send({ flags: { columns: 2 } });
+
     await client.ready;
 
     const withIssues = read(() => ({ issues: [{}], value: 2 }));
@@ -106,9 +122,11 @@ describe(createClient, () => {
 
   it("has null when Louver serves it and the schema allows it", async () => {
     const { client, server } = await start();
+
     const { send } = await server.stream(0);
 
     send({ flags: { banner: null } });
+
     await client.ready;
 
     expect(client.get(banner)).toBeNull();
@@ -138,6 +156,7 @@ describe(createClient, () => {
     const { ended } = await server.stream(0);
 
     client.close();
+
     await ended();
 
     expect(vi.getTimerCount()).toBe(0);

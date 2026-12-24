@@ -3,7 +3,9 @@ import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { Test } from "@louver/core/ruleset/condition";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Effect from "effect/Effect";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 import { validRuleset } from "../setup/arbitraries.ts";
 import {
@@ -49,7 +51,7 @@ const everything = {
         { keys: ["ü 1"], kind: "organization", variant: "on" },
       ],
     },
-    ["a".repeat(128)]: checkout,
+    [Str.repeat("a", 128)]: checkout,
   },
   segments: {
     staff: {
@@ -79,24 +81,33 @@ describe(RulesetSchema, () => {
       })
   );
 
-  it.effect.each(["", "-a", "a b", "é", "a\n", "__proto__", "a".repeat(129)])(
+  it.effect.each([
+    "",
+    "-a",
+    "a b",
+    "é",
+    "a\n",
+    "__proto__",
+    Str.repeat("a", 129),
+  ])(
     "rejects a flag or segment with the key %j instead of dropping it",
     (key) =>
       Effect.gen(function* () {
         const { segments, ...ruleset } = rulesetWith({});
 
-        const [ofFlag = ""] = yield* issuesOf({
+        const [ofFlag] = yield* issuesOf({
           ...ruleset,
-          flags: Object.fromEntries([[key, checkout]]),
+          flags: Record.fromEntries([[key, checkout]]),
           segments,
         });
 
-        const [ofSegment = ""] = yield* issuesOf({
+        const [ofSegment] = yield* issuesOf({
           ...ruleset,
-          segments: Object.fromEntries([[key, segments.staff]]),
+          segments: Record.fromEntries([[key, segments.staff]]),
         });
 
         assert.match(ofFlag, /^Expected a key of 1 to 128 letters/u);
+
         assert.match(ofSegment, /^Expected a key of 1 to 128 letters/u);
       })
   );

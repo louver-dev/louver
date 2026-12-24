@@ -1,9 +1,11 @@
 import type { FixedValues, FlagDefinition } from "@louver/core/definition";
 import { fixedValue } from "@louver/core/definition";
 import type { ServedFlags } from "@louver/core/evaluation";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -55,9 +57,9 @@ export class Flags extends Context.Service<
       changes: (flag) =>
         Stream.concat(Stream.succeed(fixedValue(values, flag)), Stream.never),
       forClient: Effect.succeed({
-        flags: Object.fromEntries(
-          values.flatMap(([{ key }, value]) =>
-            isJson(value) ? [[key, value]] : []
+        flags: Record.fromEntries(
+          Arr.flatMap(values, ([{ key }, value]) =>
+            isJson(value) ? [[key, value] as const] : []
           )
         ),
       }),

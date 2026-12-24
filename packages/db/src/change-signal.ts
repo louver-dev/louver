@@ -27,8 +27,9 @@ export const signalsInProcess = Effect.gen(function* () {
 
   return {
     changes: (environmentId: EnvironmentId) =>
-      Stream.unwrap(
-        Effect.map(PubSub.subscribe(signals), (subscription) =>
+      signals.pipe(
+        PubSub.subscribe,
+        Effect.map((subscription) =>
           Stream.fromSubscription(subscription).pipe(
             Stream.filter(
               (signal) =>
@@ -37,7 +38,8 @@ export const signalsInProcess = Effect.gen(function* () {
             Stream.prepend([everyEnvironment]),
             Stream.as(undefined)
           )
-        )
+        ),
+        Stream.unwrap
       ),
     publish: (environmentIds: readonly string[]) =>
       PubSub.publishAll(signals, environmentIds),

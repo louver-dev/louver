@@ -1,4 +1,6 @@
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Schema from "effect/Schema";
@@ -117,7 +119,13 @@ export const connect = Effect.fnUntraced(function* (
     );
 
     return outcome.isError === true
-      ? { refused: outcome.content.map(({ text }) => text).join("\n") }
+      ? {
+          refused: Fn.pipe(
+            outcome.content,
+            Arr.map(({ text }) => text),
+            Arr.join("\n")
+          ),
+        }
       : { result: outcome.structuredContent };
   });
 
@@ -133,7 +141,7 @@ export const connect = Effect.fnUntraced(function* (
       ),
     toolNames: request("tools/list", {}).pipe(
       Effect.flatMap(decodeTools),
-      Effect.map(({ tools }) => tools.map(({ name }) => name))
+      Effect.map(({ tools }) => Arr.map(tools, ({ name }) => name))
     ),
   };
 });

@@ -27,6 +27,7 @@ const failedStartNextToGoodOne = Effect.gen(function* () {
   const rebuilt = { ...first, "2_rebuild": rebuildParents };
 
   yield* start(first);
+
   yield* Effect.all(
     [
       Effect.flip(start({ ...rebuilt, "3_broken": "DROP TABLE missing" })),

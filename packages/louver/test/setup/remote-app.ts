@@ -5,9 +5,10 @@ import * as HttpServer from "effect/http/HttpServer";
 import type * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 import { Flags } from "louver";
 
-export const unknownKey = Redacted.make(`louver_server_${"a".repeat(43)}`);
+export const unknownKey = Redacted.make(`louver_server_${Str.repeat("a", 43)}`);
 
 export const connect = Effect.fnUntraced(function* (sdkKey: Redacted.Redacted) {
   const url = yield* HttpServer.addressFormattedWith(Effect.succeed);

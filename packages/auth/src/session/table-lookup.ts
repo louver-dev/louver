@@ -20,7 +20,7 @@ import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
-import * as Rec from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 class UnsupportedQuery extends Schema.TaggedError<
@@ -33,7 +33,7 @@ export const findNamed = <A>(
   name: string
 ) =>
   Effect.fromOption(
-    Rec.get(items, name),
+    Record.get(items, name),
     () => new UnsupportedQuery({ asked: name })
   );
 
@@ -82,7 +82,7 @@ export const filterBy = Effect.fnUntraced(function* (
 ) {
   const joinedBy = (connector: CleanedWhere["connector"]) =>
     Effect.forEach(
-      where.filter((clause) => clause.connector === connector),
+      Arr.filter(where, (clause) => clause.connector === connector),
       (clause) => conditionOf(table, clause),
       { concurrency: 1 }
     );
@@ -109,7 +109,7 @@ export const rowFor = Effect.fnUntraced(function* (
   data: Parameters<CustomAdapter["updateMany"]>[0]["update"]
 ) {
   yield* Effect.forEach(
-    Object.keys(data),
+    Record.keys(data),
     (field) => findNamed(getColumns(table), field),
     { concurrency: 1, discard: true }
   );

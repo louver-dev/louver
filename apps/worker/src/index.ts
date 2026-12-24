@@ -29,7 +29,9 @@ export class Louver {
   }
 }
 
-export default {
+const worker = {
   fetch: (request: Request, { LOUVER }: { readonly LOUVER: DurableObjects }) =>
     LOUVER.getByName("louver").fetch(request),
 };
+
+export default worker;

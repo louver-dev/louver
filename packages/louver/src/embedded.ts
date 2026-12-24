@@ -12,8 +12,9 @@ import { flagsFrom } from "./flag/reader.ts";
 import type { EnvironmentKeys } from "./project/environment-by-key.ts";
 import { environmentByKeyIn } from "./project/environment-by-key.ts";
 
-const withoutAudit = Layer.fresh(
-  Layer.merge(Environments.layer, Projects.layer)
+const withoutAudit = Environments.layer.pipe(
+  Layer.merge(Projects.layer),
+  Layer.fresh
 );
 
 /**

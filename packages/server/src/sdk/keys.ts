@@ -14,6 +14,7 @@ import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk/secret";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -73,8 +74,6 @@ export class SdkKeys extends Context.Service<
 
       const columns = Struct.omit(getColumns(sdkKeys), ["secretHash"]);
 
-      const hash = (secret: SdkSecret) => secrets.hash(Redacted.value(secret));
-
       const find = Effect.fnUntraced(function* ({
         environmentId,
         projectId,
@@ -93,7 +92,7 @@ export class SdkKeys extends Context.Service<
 
         return rows.length === 0
           ? yield* new EnvironmentNotFound({ environmentId })
-          : rows.flatMap(({ key }) => key ?? []);
+          : Arr.flatMapNullishOr(rows, ({ key }) => key);
       });
 
       const deleteKey = Effect.fnUntraced(function* ({
@@ -133,7 +132,7 @@ export class SdkKeys extends Context.Service<
               .select({ id: sdkKeys.id })
               .from(sdkKeys)
               .where(eq(sdkKeys.environmentId, environmentId)),
-            (rows) => new Set(rows.map(({ id }) => id))
+            (rows) => new Set(Arr.map(rows, ({ id }) => id))
           ),
       });
 
@@ -152,28 +151,27 @@ export class SdkKeys extends Context.Service<
           name,
           ...environment
         }) {
-          const random = yield* secrets.create;
-
-          const secret = SdkSecretSchema.make(
-            Redacted.make(`louver_${kind}_${random}`)
+          const { lastCharacters, secret, secretHash } = yield* secrets.create(
+            `louver_${kind}_`
           );
-
-          const secretHash = yield* hash(secret);
 
           return yield* writeProject(environment.projectId, "admin", () =>
             Effect.gen(function* () {
               yield* find(environment);
 
+              const uuid = yield* uuidV7();
+
               const key = {
                 createdAt: yield* DateTime.nowAsDate,
                 environmentId: environment.environmentId,
-                id: SdkKeyIdSchema.make(yield* uuidV7()),
-                lastCharacters: random.slice(-4),
+                id: SdkKeyIdSchema.make(uuid),
                 kind,
+                lastCharacters,
                 name,
               };
 
               yield* db.insert(sdkKeys).values({ ...key, secretHash });
+
               yield* audit.record(
                 events["sdkKey.created"].make({
                   ...environment,
@@ -181,7 +179,7 @@ export class SdkKeys extends Context.Service<
                 })
               );
 
-              return { key, secret };
+              return { key, secret: SdkSecretSchema.make(secret) };
             })
           );
         }),
@@ -197,6 +195,8 @@ export class SdkKeys extends Context.Service<
         ),
 
         authenticate: Effect.fn("SdkKeys.authenticate")(function* (secret) {
+          const secretHash = yield* secrets.hash(Redacted.value(secret));
+
           const [key] = yield* db
             .select({
               environmentId: sdkKeys.environmentId,
@@ -204,7 +204,7 @@ export class SdkKeys extends Context.Service<
               kind: sdkKeys.kind,
             })
             .from(sdkKeys)
-            .where(eq(sdkKeys.secretHash, yield* hash(secret)))
+            .where(eq(sdkKeys.secretHash, secretHash))
             .pipe(Effect.orDie);
 
           return key ?? (yield* new SdkKeyRejected());

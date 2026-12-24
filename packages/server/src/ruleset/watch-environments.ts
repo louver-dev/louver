@@ -69,5 +69,5 @@ export const watchEnvironments = Effect.fnUntraced(function* <
   });
 
   return (environmentId: EnvironmentId) =>
-    Stream.unwrap(RcMap.get(watched, environmentId));
+    watched.pipe(RcMap.get(environmentId), Stream.unwrap);
 });

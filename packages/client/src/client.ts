@@ -39,6 +39,7 @@ export const createClient = ({ context = {}, ...options }: ClientOptions) => {
   const client: Client = {
     close: () => {
       isClosed = true;
+
       disconnect();
     },
     get: (flag) => observe(flag).get(),

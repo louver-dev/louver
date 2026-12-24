@@ -2,6 +2,7 @@ import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -62,10 +63,12 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       const entries = yield* Queue.takeAll(logs);
 
       assert.include(yield* text, '"key":"shop"');
+
       assert.include(
-        entries.join("\n"),
+        Arr.join(entries, "\n"),
         "The assistant called list_projects: success"
       );
+
       assert.strictEqual(status, HttpStatus.fromLiteral("Unauthorized"));
     })
   );

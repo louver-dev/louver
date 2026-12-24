@@ -1,8 +1,12 @@
+import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Record from "effect/Record";
 import * as Semaphore from "effect/Semaphore";
 import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Str from "effect/String";
 
 export type Migrations = Readonly<Record<string, string>>;
 
@@ -12,12 +16,13 @@ const apply = Effect.fnUntraced(function* (
   migration: string
 ) {
   yield* Effect.forEach(
-    migration.split("--> statement-breakpoint"),
+    Str.split(migration, "--> statement-breakpoint"),
     (statement) => sql.unsafe(statement),
     { concurrency: 1, discard: true }
   );
 
-  const appliedAt = DateTime.formatIso(yield* DateTime.now);
+  const appliedAt = yield* Effect.map(DateTime.now, DateTime.formatIso);
+
   yield* sql`INSERT INTO louver_migrations (name, applied_at) VALUES (${name}, ${appliedAt})`;
 });
 
@@ -30,7 +35,11 @@ const findPending = Effect.fnUntraced(function* (
   const applied = yield* sql`SELECT name FROM louver_migrations`.values;
   const names = new Set(applied.flat());
 
-  return Object.entries(migrations).filter(([name]) => !names.has(name));
+  return Fn.pipe(
+    migrations,
+    Record.toEntries,
+    Arr.filter(([name]) => !names.has(name))
+  );
 });
 
 const applyAll = (
@@ -82,7 +91,7 @@ const rejectOrphans = Effect.fnUntraced(function* (sql: SqlClient.SqlClient) {
   `.values;
 
   const tablesWithOrphans = yield* Effect.filter(
-    children.flat().map(String),
+    Arr.map(children.flat(), String),
     (table) =>
       Effect.map(
         sql`SELECT 1 FROM pragma_foreign_key_check(${table}) WHERE parent GLOB 'louver_*' LIMIT 1`
@@ -96,12 +105,12 @@ const rejectOrphans = Effect.fnUntraced(function* (sql: SqlClient.SqlClient) {
     ? Effect.void
     : new Migrator.MigrationError({
         kind: "BadState",
-        message: `Migrations left rows without a parent in ${tablesWithOrphans.join(", ")}`,
+        message: `Migrations left rows without a parent in ${Arr.join(tablesWithOrphans, ", ")}`,
       });
 });
 
 const rebuildsTable = (migration: string) =>
-  migration.includes("PRAGMA foreign_keys=OFF");
+  Str.includes(migration, "PRAGMA foreign_keys=OFF");
 
 const migrateConnection = Effect.fnUntraced(function* (
   sql: SqlClient.SqlClient,
@@ -109,7 +118,7 @@ const migrateConnection = Effect.fnUntraced(function* (
 ) {
   const hasRebuild = yield* findPending(sql, migrations).pipe(
     Effect.flatMap((pending) =>
-      pending.some(([, migration]) => rebuildsTable(migration))
+      Arr.some(pending, ([, migration]) => rebuildsTable(migration))
         ? Effect.succeed(true)
         : Effect.as(applyAll(sql, pending), false)
     ),
@@ -137,6 +146,7 @@ const locks = new WeakMap<WeakKey, Semaphore.Semaphore>();
 
 const lockOf = (connection: WeakKey) => {
   const lock = locks.get(connection) ?? Semaphore.makeUnsafe(1);
+
   locks.set(connection, lock);
 
   return lock;

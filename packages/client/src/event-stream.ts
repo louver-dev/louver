@@ -11,13 +11,17 @@ export const eventReader = (onEvent: (data: string) => void) => {
   return new WritableStream<string>({
     write: (chunk) => {
       const lines = `${rest}${chunk}`.split(/\r?\n/u);
+
       rest = lines.pop() ?? "";
 
       for (const line of lines) {
         if (line.startsWith("data:")) {
           data.push(line.slice("data:".length));
-        } else if (line === "" && data.length > 0) {
+        }
+
+        if (line === "" && data.length > 0) {
           onEvent(data.join("\n"));
+
           data = [];
         }
       }

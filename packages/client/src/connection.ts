@@ -3,9 +3,13 @@ import type { EvaluationContext } from "@louver/core/ruleset/context";
 
 import { eventReader } from "./event-stream.ts";
 
+const badRequest = 400;
+const unauthorized = 401;
 const longestSilence = 45_000;
 const firstDelay = 500;
 const longestDelay = 30_000;
+const growth = 2;
+const jitter = 0.5;
 
 /** Louver rejected the SDK key or the context. The client does not connect again. */
 export class RefusedError extends Error {
@@ -14,10 +18,13 @@ export class RefusedError extends Error {
 
 const refusals = new Map([
   [
-    400,
+    badRequest,
     'Louver rejected the context. Each kind needs a key, for example { user: { key: "u1" } }',
   ],
-  [401, "Louver does not know this SDK key. Make sure that nobody deleted it"],
+  [
+    unauthorized,
+    "Louver does not know this SDK key. Make sure that nobody deleted it",
+  ],
 ]);
 
 /** The app that serves the flags, and the key for it. */
@@ -71,7 +78,9 @@ const receive = async (
   >({
     transform: (chunk, controller) => {
       clearTimeout(timer);
+
       timer = waitForSignOfLife();
+
       controller.enqueue(chunk);
     },
   });
@@ -130,6 +139,7 @@ export const followFlags = (session: Session) => {
 
   const onFlags = (served: ServedFlags) => {
     delay = firstDelay;
+
     session.onFlags(served);
   };
 
@@ -139,9 +149,10 @@ export const followFlags = (session: Session) => {
         () => {
           void connect();
         },
-        delay * (0.5 + Math.random() / 2)
+        delay * (1 - jitter * Math.random())
       );
-      delay = Math.min(delay * 2, longestDelay);
+
+      delay = Math.min(delay * growth, longestDelay);
     }
   };
 
@@ -175,6 +186,7 @@ export const followFlags = (session: Session) => {
 
   return () => {
     clearTimeout(retry);
+
     connection.abort();
   };
 };

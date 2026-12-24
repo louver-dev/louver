@@ -3,7 +3,7 @@ import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -37,6 +37,7 @@ onEachDatabase(Services, (it) => {
           yield* flags.getConfig(inProduction),
           unconfigured("on", "off")
         );
+
         assert.deepStrictEqual(yield* flags.history(inProduction), []);
 
         yield* editFlag(ref, {
@@ -80,16 +81,20 @@ onEachDatabase(Services, (it) => {
         });
 
       const saved = yield* save(inProduction.flagId, "beta");
+
       yield* save(search.id, "on");
 
       const history = yield* flags.history(inProduction);
 
       assert.deepStrictEqual(saved, { config: serving("beta"), revision: 1 });
+
       assert.deepStrictEqual(yield* flags.getConfig(inProduction), saved);
+
       assert.deepStrictEqual(
-        history.map(({ config, revision }) => ({ config, revision })),
+        Arr.map(history, ({ config, revision }) => ({ config, revision })),
         [saved]
       );
+
       assert.deepStrictEqual(
         yield* flags.getConfig(inStaging),
         unconfigured("on", "off")
@@ -110,10 +115,13 @@ onEachDatabase(Services, (it) => {
         });
 
       const startedAt = yield* DateTime.nowAsDate;
+
       yield* save(inStaging, 0);
+
       yield* save(inProduction, 0);
+
       yield* Effect.forEach(
-        EffectArray.range(1, 21),
+        Arr.range(1, 21),
         (expected) => save(inProduction, expected),
         { concurrency: 1 }
       ).pipe(Effect.provideService(Actor, "ann"));
@@ -122,15 +130,21 @@ onEachDatabase(Services, (it) => {
       const second = yield* flags.history({ ...inProduction, before: 3 });
 
       assert.deepStrictEqual(
-        [...first, ...second].map(({ revision }) => revision),
-        EffectArray.range(1, 22).toReversed()
+        Arr.map([...first, ...second], ({ revision }) => revision),
+        Arr.reverse(Arr.range(1, 22))
       );
+
       assert.lengthOf(first, 20);
+
       assert.isTrue(
-        [...first, ...second].every(({ createdAt }) => createdAt >= startedAt)
+        Arr.every(
+          [...first, ...second],
+          ({ createdAt }) => createdAt >= startedAt
+        )
       );
+
       assert.deepStrictEqual(
-        second.map(({ actorId, config }) => ({ actorId, config })),
+        Arr.map(second, ({ actorId, config }) => ({ actorId, config })),
         [
           { actorId: "ann", config: serving("on") },
           { actorId: null, config: serving("beta") },
@@ -174,6 +188,7 @@ onEachDatabase(Services, (it) => {
           ],
         })
       );
+
       assert.strictEqual((yield* flags.getConfig(inProduction)).revision, 0);
     })
   );

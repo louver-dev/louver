@@ -112,6 +112,7 @@ export class Users extends Context.Service<
             updatedAt: createdAt,
           })
         );
+
         yield* audit.record(events["user.created"].make({ userId: user.id }));
 
         return { ...user, createdAt };
@@ -127,7 +128,7 @@ export class Users extends Context.Service<
             }
 
             const hash = yield* Effect.promise(() =>
-              hashPassword(Redacted.value(password))
+              password.pipe(Redacted.value, hashPassword)
             );
 
             return yield* db.transaction(
@@ -201,7 +202,9 @@ export class Users extends Context.Service<
         create: Effect.fn("Users.create")((user) =>
           write(
             Effect.gen(function* () {
-              const id = UserIdSchema.make(yield* uuidV7());
+              const uuid = yield* uuidV7();
+
+              const id = UserIdSchema.make(uuid);
               const created = yield* insertUser({ ...user, id });
 
               return { link: yield* links.replace(id), user: created };
@@ -252,6 +255,7 @@ export class Users extends Context.Service<
           write(
             Effect.gen(function* () {
               yield* requireOtherOwner(userId);
+
               yield* links.revoke(userId);
 
               const removed = yield* db

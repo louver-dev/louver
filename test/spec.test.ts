@@ -1,8 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Str from "effect/String";
 
 import { repositoryRoot } from "./setup/fixture-project.ts";
 
@@ -26,12 +28,16 @@ layer(NodeServices.layer)("Spock models", (it) => {
         { concurrency: 8 }
       );
 
-      const untested = models.filter(
+      const untested = Arr.filter(
+        models,
         (model) =>
-          !sources.some((source) => source.includes(`toConformTo("${model}"`))
+          !Arr.some(sources, (source) =>
+            Str.includes(source, `toConformTo("${model}"`)
+          )
       );
 
       assert.isNotEmpty(models);
+
       assert.deepStrictEqual(untested, []);
     })
   );

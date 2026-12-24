@@ -81,7 +81,9 @@ const changeSignalLayer = Layer.effect(
 
     const forwardUntilDisconnected = Effect.gen(function* () {
       const notifications = yield* client.listen(channel);
+
       yield* publishGap;
+
       yield* Stream.fromQueue(notifications).pipe(
         Stream.runForEach(({ payload }) => publish([payload]))
       );
@@ -89,11 +91,8 @@ const changeSignalLayer = Layer.effect(
 
     const { max } = yield* client.poolStats;
 
-    yield* max < 2
-      ? Effect.logWarning(
-          "Changes can take up to 30 seconds. To get them immediately, use a pool with at least two connections"
-        )
-      : forwardUntilDisconnected.pipe(
+    yield* max > 1
+      ? forwardUntilDisconnected.pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning(
               "Lost the connection that listens for changes. Trying again in 1 second",
@@ -102,6 +101,9 @@ const changeSignalLayer = Layer.effect(
           ),
           Effect.repeat(Schedule.spaced("1 second")),
           Effect.forkScoped
+        )
+      : Effect.logWarning(
+          "Changes can take up to 30 seconds. To get them immediately, use a pool with at least two connections"
         );
 
     return {

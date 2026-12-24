@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import { Database } from "@louver/db/database";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import { Management } from "louver/management";
 
@@ -16,6 +17,7 @@ it.live(
       const { environments } = yield* Management;
 
       yield* deleteKey;
+
       yield* environments.delete(ref);
 
       const rows = yield* select()
@@ -23,7 +25,7 @@ it.live(
         .orderBy(tables.auditEvents.id);
 
       assert.deepStrictEqual(
-        rows.map(({ event }) => event["_tag"]),
+        Arr.map(rows, ({ event }) => event["_tag"]),
         [
           "sdkKey.created",
           "flag.created",

@@ -48,9 +48,13 @@ onPostgres(Services, (it) => {
         .pipe(Effect.repeat({ until: ({ length }) => length > 0 }));
 
       yield* save(0);
+
       const second = yield* read;
+
       yield* disconnect;
+
       yield* save(1);
+
       const third = yield* read;
 
       const trace = createTrace({ served: 0, version: 0 })
@@ -80,7 +84,9 @@ onPostgres(Services, (it) => {
         "postgres",
         "ALTER TABLE louver_environments RENAME TO away"
       );
+
       const versions = yield* versionsOf(inProduction.environmentId);
+
       yield* execute(
         "postgres",
         "ALTER TABLE away RENAME TO louver_environments"
@@ -116,8 +122,11 @@ onSqlite(Services, (it) => {
           yield* update(tables.flagRevisions).set({
             config: sql`'{"on":"a newer format"}'`,
           });
+
           yield* TestClock.adjust("2 minutes");
+
           yield* update(tables.flagRevisions).set({ config: serving("on") });
+
           yield* TestClock.adjust("1 second");
 
           assert.strictEqual(yield* Queue.take(versions), first);
@@ -139,11 +148,13 @@ onSqlite(Services, (it) => {
         const first = yield* Queue.take(versions);
 
         yield* TestClock.adjust("30 seconds");
+
         yield* flags.saveConfig({
           ...inProduction,
           config: serving("beta"),
           expectedRevision: 0,
         });
+
         yield* TestClock.adjust("30 seconds");
 
         assert.strictEqual(yield* Queue.take(versions), first + 1);
@@ -167,6 +178,7 @@ onSqlite(Services, (it) => {
           const first = yield* Queue.take(versions);
 
           yield* update(tables.flags).set({ salt: "of the backup" });
+
           yield* TestClock.adjust("30 seconds");
 
           assert.strictEqual(yield* Queue.take(versions), first);

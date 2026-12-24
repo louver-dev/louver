@@ -73,12 +73,15 @@ onEachDatabase(AuthTables.layer, (it) => {
       );
 
       yield* Effect.promise(() => adapter.consumeOne(countOf(7)));
+
       assert.strictEqual(yield* count(7), 2);
 
       yield* Effect.promise(() =>
         adapter.incrementOne({ ...countOf(7), increment: { lastRequest: 1 } })
       );
+
       assert.strictEqual(yield* count(7), 1);
+
       assert.strictEqual(yield* count(8), 1);
     }).pipe(Effect.scoped)
   );
@@ -99,6 +102,7 @@ onEachDatabase(AuthTables.layer, (it) => {
       );
 
       assert.isTrue(failed);
+
       assert.strictEqual(left, 0);
     }).pipe(Effect.scoped)
   );

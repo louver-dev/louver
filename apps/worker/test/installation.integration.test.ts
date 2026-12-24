@@ -6,6 +6,7 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Database } from "@louver/db/database";
 import { layerFromFile } from "@louver/db/node";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
@@ -16,6 +17,7 @@ import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 
 import {
   openBrowser,
@@ -28,10 +30,9 @@ import {
 const LogEntry = Schema.fromJsonString(
   Schema.Struct({
     path: Schema.String,
-    rpcs: Schema.optionalKey(
-      Schema.Array(
-        Schema.Struct({ name: Schema.String, outcome: Schema.String })
-      )
+    rpcs: Schema.Struct({ name: Schema.String, outcome: Schema.String }).pipe(
+      Schema.Array,
+      Schema.optionalKey
     ),
     status: Schema.Finite,
   })
@@ -55,9 +56,10 @@ const auditEvents = Effect.fnUntraced(function* (folder: string) {
   const objects = `${folder}/do/-Louver`;
   const names = yield* files.readDirectory(objects);
 
-  const filename = names.find(
-    (name) => name.endsWith(".sqlite") && name !== "metadata.sqlite"
-  );
+  const filename = yield* Arr.findFirst(
+    names,
+    (name) => Str.endsWith(name, ".sqlite") && name !== "metadata.sqlite"
+  ).pipe(Effect.fromOption);
 
   const read = Effect.flatMap(Database, ({ select, tables }) =>
     select({ event: tables.auditEvents.event }).from(tables.auditEvents)
@@ -68,7 +70,7 @@ const auditEvents = Effect.fnUntraced(function* (folder: string) {
     layerFromFile(`${objects}/${filename}`)
   );
 
-  return events.map(({ event }) => event["_tag"]);
+  return Arr.map(events, ({ event }) => event["_tag"]);
 });
 
 it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
@@ -77,8 +79,11 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
       Effect.gen(function* () {
         const app = yield* startApp();
         const { client, rpc } = yield* setUpOwner(app);
+
         yield* client.get("/health");
+
         yield* rpc("projects.create", named("shop"));
+
         const lines = yield* Queue.takeN(app.logs, 3);
 
         const entries = yield* Schema.decodeEffect(Schema.Array(LogEntry))(
@@ -103,7 +108,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         ]);
 
         for (const content of [owner.email, owner.name, "shop"]) {
-          assert.notInclude(lines.join("\n"), content);
+          assert.notInclude(Arr.join(lines, "\n"), content);
         }
       })
     );
@@ -124,7 +129,9 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         const [atStart, again] = yield* Queue.takeN(setupCodes, 2);
 
         assert.strictEqual(_tag, "WrongSetupCode");
+
         assert.deepStrictEqual(again, atStart);
+
         assert.include(yield* Queue.take(logs), "WrongSetupCode");
       })
     );
@@ -188,6 +195,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         const after = yield* Queue.take(rulesets);
 
         assert.isFalse(before.flags["checkout"]?.on);
+
         assert.isTrue(after.flags["checkout"]?.on);
       })
     );
@@ -209,6 +217,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         const { rpc } = yield* openBrowser(href);
 
         assert.isTrue(yield* rpc("setup.isDone", undefined));
+
         assert.deepStrictEqual(
           yield* auditEvents(storage.resourcePersistencePath),
           ["user.created"]
@@ -227,6 +236,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         });
 
         const { post } = yield* openBrowser(href);
+
         yield* post("/louver/auth/sign-in/email", {});
 
         const entry = yield* Schema.decodeEffect(
@@ -241,6 +251,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         )(yield* Queue.take(logs));
 
         assert.strictEqual(entry.level, "warn");
+
         assert.include(entry.requestLogs[0].message, "no client address");
       })
     );
@@ -266,6 +277,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
             status,
             HttpStatus.fromLiteral("InternalServerError")
           );
+
           assert.include(log, setting);
         })
     );

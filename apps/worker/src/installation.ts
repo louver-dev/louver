@@ -23,8 +23,8 @@ import { Health } from "./http/health.ts";
 import { McpRoutes } from "./http/mcp.ts";
 import { RpcRoutes } from "./rpc/routes.ts";
 
-const AuthLayer = Layer.unwrap(
-  Effect.map(Env, ({ APP_URL, AUTH_SECRET, CLIENT_IP_HEADER }) =>
+const AuthLayer = Env.pipe(
+  Effect.map(({ APP_URL, AUTH_SECRET, CLIENT_IP_HEADER }) =>
     Layer.merge(
       Auth.layer({
         baseUrl: APP_URL,
@@ -36,11 +36,12 @@ const AuthLayer = Layer.unwrap(
       }),
       Setup.layer(AUTH_SECRET)
     )
-  )
+  ),
+  Layer.unwrap
 );
 
-const Logging = Layer.unwrap(
-  Effect.map(Env, ({ APP_ENV }) =>
+const Logging = Env.pipe(
+  Effect.map(({ APP_ENV }) =>
     Layer.merge(
       initLoggerLayer({
         env: { environment: APP_ENV, service: "louver" },
@@ -48,7 +49,8 @@ const Logging = Layer.unwrap(
       }),
       loggerLayer()
     )
-  )
+  ),
+  Layer.unwrap
 );
 
 const NotFound = HttpRouter.add(

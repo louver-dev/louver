@@ -38,6 +38,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       ).flat();
 
       assert.deepStrictEqual(open, ["setup.isDone", "setup.run"]);
+
       assert.strictEqual(
         yield* outcomeOf(rpc("projects.list", undefined)),
         "Unauthorized"
@@ -51,6 +52,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const tooShort = Redacted.make("too short");
 
       assert.strictEqual(yield* setPassword(link, tooShort), badRequest);
+
       assert.strictEqual(yield* setPassword(link), ok);
     })
   );
@@ -63,13 +65,16 @@ onEachDatabase(InstallationWithOwner, (it) => {
         const { rpc, setPassword, signIn, user } = yield* join();
         const { id: userId } = user;
         const link = yield* askOwner("users.createPasswordLink", { userId });
+
         yield* askOwner("users.remove", { userId });
 
         assert.strictEqual(
           yield* outcomeOf(rpc("users.current", undefined)),
           "Unauthorized"
         );
+
         assert.strictEqual(yield* setPassword(link), badRequest);
+
         assert.strictEqual(yield* signIn(user.email), unauthorized);
       })
   );
@@ -79,6 +84,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { post, rpc } = yield* join();
 
       assert.strictEqual(yield* post("/sign-out", {}), ok);
+
       assert.strictEqual(
         yield* outcomeOf(rpc("users.current", undefined)),
         "Unauthorized"
@@ -91,6 +97,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { user } = yield* Owner;
       const origin = "https://evil.test";
       const { rpc, signIn } = yield* openBrowser();
+
       yield* signIn(user.email);
 
       assert.strictEqual(
@@ -99,7 +106,9 @@ onEachDatabase(InstallationWithOwner, (it) => {
         ),
         "Unauthorized"
       );
+
       const evil = yield* openBrowser({ origin });
+
       assert.strictEqual(yield* evil.signIn(user.email), forbidden);
     })
   );
@@ -111,7 +120,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { get, user } = yield* join();
 
       const weekStart = yield* Effect.map(DateTime.now, (now) =>
-        DateTime.toDate(DateTime.subtract(now, { days: 6 }))
+        now.pipe(DateTime.subtract({ days: 6 }), DateTime.toDate)
       );
 
       yield* update(sessions)
@@ -133,6 +142,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       });
 
       assert.strictEqual(yield* signUp, notFound);
+
       assert.strictEqual(yield* post("/update-user", { name: "" }), notFound);
     })
   );

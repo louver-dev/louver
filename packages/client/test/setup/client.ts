@@ -31,7 +31,9 @@ export const start = async (
 
   onTestFinished(async () => {
     client.close();
+
     vi.useRealTimers();
+
     await server.stop();
   });
 
@@ -41,7 +43,9 @@ export const start = async (
 export const passSeconds = async (seconds: number) => {
   if (seconds > 0) {
     await vi.advanceTimersByTimeAsync(1000);
+
     await pause(5);
+
     await passSeconds(seconds - 1);
   }
 };

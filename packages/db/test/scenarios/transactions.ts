@@ -5,7 +5,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
-import * as EffectNumber from "effect/Number";
+import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 
 import { Database } from "../../src/database.ts";
@@ -17,23 +17,29 @@ const keepsNothing = Effect.fnUntraced(function* <E>(
   const { afterCommit, transaction } = yield* Database;
   const flag = yield* createFlag;
   const signals = yield* Ref.make(0);
-  const signal = afterCommit(Ref.update(signals, EffectNumber.increment));
+  const signal = afterCommit(Ref.update(signals, Num.increment));
 
   const exit = yield* transaction(
     Effect.gen(function* () {
       yield* bumpVersion(flag, 2);
+
       yield* signal;
+
       yield* transaction(Effect.andThen(bumpVersion(flag, 3), signal));
+
       yield* end;
     }),
     { timeLimit: "200 millis" }
   ).pipe(Effect.exit);
 
   assert.ok(Exit.isFailure(exit));
+
   assert.equal(yield* readVersion(flag), 1);
+
   assert.equal(yield* Ref.get(signals), 0);
 
   yield* transaction(bumpVersion(flag, 4));
+
   assert.equal(yield* readVersion(flag), 4);
 
   return exit.cause;
@@ -49,7 +55,7 @@ export const transactionScenarios = {
   "the time limit rolls back nested and outer writes": Effect.gen(function* () {
     const cause = yield* keepsNothing(Effect.never);
 
-    assert.ok(Cause.isTimeoutError(Cause.squash(cause)));
+    cause.pipe(Cause.squash, Cause.isTimeoutError, assert.ok);
   }),
 
   "an interruption from outside rolls back": Effect.gen(function* () {
@@ -65,6 +71,7 @@ export const transactionScenarios = {
     ).pipe(Effect.forkChild);
 
     yield* Deferred.await(written);
+
     yield* Fiber.interrupt(fiber);
 
     assert.equal(yield* readVersion(flag), 1);
@@ -82,18 +89,22 @@ export const transactionScenarios = {
       yield* transaction(
         Effect.gen(function* () {
           yield* bumpVersion(flag, 2);
+
           yield* signal("outer");
+
           yield* transaction(
             bumpVersion(flag, 3).pipe(
               Effect.andThen(signal("nested")),
               Effect.andThen(Effect.fail("failed"))
             )
           ).pipe(Effect.ignore);
+
           assert.deepEqual(yield* Ref.get(signals), []);
         })
       );
 
       assert.equal(yield* readVersion(flag), 2);
+
       assert.deepEqual(yield* Ref.get(signals), ["outer"]);
     }
   ),

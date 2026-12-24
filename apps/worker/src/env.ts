@@ -1,3 +1,4 @@
+import { AuthSecretSchema } from "@louver/contracts/user/credentials";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
@@ -18,7 +19,7 @@ const HttpUrl = Schema.URLFromString.check(
 const checked = Config.schema(
   Schema.Struct({
     APP_URL: HttpUrl,
-    AUTH_SECRET: Schema.Redacted(Schema.String.check(Schema.isMinLength(32))),
+    AUTH_SECRET: AuthSecretSchema,
   })
 );
 

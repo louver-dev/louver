@@ -110,10 +110,12 @@ export class Environments extends Context.Service<
         create: Effect.fn("Environments.create")(({ key, name, projectId }) =>
           writeProject(projectId, "admin", () =>
             Effect.gen(function* () {
+              const uuid = yield* uuidV7();
+
               const environment = {
                 adminsOnly: false,
                 createdAt: yield* DateTime.nowAsDate,
-                id: EnvironmentIdSchema.make(yield* uuidV7()),
+                id: EnvironmentIdSchema.make(uuid),
                 version: 1,
                 key,
                 name,
@@ -123,6 +125,7 @@ export class Environments extends Context.Service<
               yield* db.expectUnique(
                 db.insert(environments).values(environment)
               );
+
               yield* audit.record(
                 events["environment.created"].make({
                   environmentId: environment.id,

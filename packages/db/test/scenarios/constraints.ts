@@ -6,6 +6,7 @@ import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Str from "effect/String";
 
 import { Database } from "../../src/database.ts";
 import type { UniqueViolation } from "../../src/unique-violation.ts";
@@ -54,6 +55,7 @@ export const constraintScenarios = {
       );
 
       assert.ok(isKeyTaken);
+
       assert.equal(yield* readVersion(flag), 2);
     }),
 
@@ -92,8 +94,10 @@ export const constraintScenarios = {
       ).pipe(Effect.exit);
 
       assert.ok(Exit.isFailure(exit));
+
       assert.ok(Cause.hasDies(exit.cause));
-      assert.ok(!Cause.pretty(exit.cause).includes(id));
+
+      assert.ok(!exit.cause.pipe(Cause.pretty, Str.includes(id)));
     }
   ),
 
@@ -109,6 +113,7 @@ export const constraintScenarios = {
         id: yield* newId,
         projectId: project,
       });
+
       yield* db.delete(projects).where(eq(projects.id, project));
 
       const [configs] = yield* db
@@ -117,6 +122,7 @@ export const constraintScenarios = {
         .where(eq(flagConfigs.flagId, flag));
 
       assert.equal(configs?.left, 0);
+
       assert.equal(
         yield* db.$count(auditEvents, eq(auditEvents.projectId, project)),
         1

@@ -3,7 +3,7 @@ import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -26,6 +26,7 @@ onSqlite(Services, (it) => {
       const { environmentId } = inProduction;
       const database = { ...(yield* Database) };
       const reads = vi.spyOn(database, "select");
+
       yield* Effect.gen(function* () {
         const { changes } = yield* Rulesets;
         const ruleset = changes(environmentId);
@@ -40,13 +41,13 @@ onSqlite(Services, (it) => {
           Stream.runDrain
         );
 
-        const readers = yield* Effect.replicateEffect(
-          Effect.forkScoped(readToTheEnd),
-          20
+        const readers = yield* readToTheEnd.pipe(
+          Effect.forkScoped,
+          Effect.replicateEffect(20)
         );
 
         yield* Effect.forEach(
-          EffectArray.range(0, 9),
+          Arr.range(0, 9),
           (expectedRevision) =>
             flags.saveConfig({
               ...inProduction,
@@ -55,7 +56,9 @@ onSqlite(Services, (it) => {
             }),
           { concurrency: 1 }
         );
+
         yield* Fiber.joinAll(readers).pipe(Effect.timeout("10 seconds"));
+
         yield* readToTheEnd.pipe(Effect.timeout("10 seconds"));
       }).pipe(
         Effect.provide(
@@ -80,7 +83,9 @@ onSqlite(Services, (it) => {
       yield* Effect.gen(function* () {
         const production = yield* versionsOf(inProduction.environmentId);
         const staging = yield* versionsOf(inStaging.environmentId);
+
         yield* Queue.take(production);
+
         yield* Queue.take(staging);
 
         yield* flags.saveConfig({
@@ -88,6 +93,7 @@ onSqlite(Services, (it) => {
           config: serving("beta"),
           expectedRevision: 0,
         });
+
         yield* Queue.take(staging);
       }).pipe(
         Effect.provide(
@@ -108,7 +114,9 @@ onSqlite(Services, (it) => {
 
       yield* Effect.gen(function* () {
         const { changes } = yield* Rulesets;
+
         yield* Stream.runHead(changes(inProduction.environmentId));
+
         yield* TestClock.adjust("5 minutes");
       }).pipe(
         Effect.provide(
@@ -131,7 +139,9 @@ onSqlite(Services, (it) => {
       const slowToClose = Layer.succeed(ChangeSignal, {
         announce: () => Effect.void,
         changes: () =>
-          Stream.fromEffect(Ref.update(watches, Num.increment)).pipe(
+          watches.pipe(
+            Ref.update(Num.increment),
+            Stream.fromEffect,
             Stream.concat(Stream.never),
             Stream.ensuring(
               Effect.andThen(
@@ -153,10 +163,14 @@ onSqlite(Services, (it) => {
         );
 
         yield* Deferred.await(closing);
+
         yield* Queue.take(yield* versionsOf(inProduction.environmentId));
+
         yield* Deferred.succeed(closed, undefined);
+
         yield* Fiber.join(leaving);
-        yield* Stream.runDrain(Stream.take(rulesets, 1));
+
+        yield* rulesets.pipe(Stream.take(1), Stream.runDrain);
       }).pipe(
         Effect.provide(Rulesets.layer.pipe(Layer.provide(slowToClose)), {
           local: true,

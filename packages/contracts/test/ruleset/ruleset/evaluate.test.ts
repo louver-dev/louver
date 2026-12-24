@@ -2,6 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { evaluate } from "@louver/core/evaluate";
 import type { Evaluation } from "@louver/core/evaluation";
 import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -35,7 +36,7 @@ const variantAt = (first: number, salt: string, key: string) => {
     on: true,
     rules: [],
     targets: [],
-    variants: ["first", "rest"].map((id) => ({ id, value: id })),
+    variants: Arr.map(["first", "rest"], (id) => ({ id, value: id })),
   };
 
   const evaluation = evaluate(
@@ -56,11 +57,8 @@ describe("evaluate with valid rulesets", () => {
         const evaluation = evaluate(ruleset, "checkout", context);
         const served = servedBy(evaluation);
 
-        const variant = ruleset.flags.checkout.variants.find(
-          ({ id }) => "id" in served && id === served.id
-        );
+        assert.deepInclude(ruleset.flags.checkout.variants, served);
 
-        assert.deepStrictEqual(served, variant);
         assert.deepStrictEqual(
           evaluate(ruleset, "checkout", context),
           evaluation

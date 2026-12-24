@@ -3,7 +3,9 @@ import type { EnvironmentRefSchema } from "@louver/contracts/project/environment
 import { NameSchema } from "@louver/contracts/text";
 import type { Environments } from "@louver/server/environments";
 import type { Projects } from "@louver/server/projects";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
 /** The keys of a project and of one of its environments. */
 export interface EnvironmentKeys {
@@ -15,6 +17,17 @@ const named = (key: string) => ({
   key: EntityKeySchema.make(key),
   name: NameSchema.make(key),
 });
+
+const findOrCreate = <Item extends { readonly key: string }, E, R>(
+  list: Effect.Effect<readonly Item[], E, R>,
+  key: string,
+  create: Effect.Effect<Item, E, R>
+) =>
+  Effect.flatMap(list, (items) =>
+    Arr.findFirst(items, (item) => item.key === key).pipe(
+      Option.match({ onNone: () => create, onSome: Effect.succeed })
+    )
+  );
 
 /**
  * Finds an environment by its keys. If the project or the environment does not exist, it creates it.
@@ -33,14 +46,17 @@ export const environmentByKeyIn = ({
       const project = named(keys.project);
       const environment = named(keys.environment);
 
-      const { id: projectId } =
-        (yield* projects.list).find(({ key }) => key === project.key) ??
-        (yield* projects.create(project));
+      const { id: projectId } = yield* findOrCreate(
+        projects.list,
+        project.key,
+        projects.create(project)
+      );
 
-      const { id: environmentId } =
-        (yield* environments.list(projectId)).find(
-          ({ key }) => key === environment.key
-        ) ?? (yield* environments.create({ ...environment, projectId }));
+      const { id: environmentId } = yield* findOrCreate(
+        environments.list(projectId),
+        environment.key,
+        environments.create({ ...environment, projectId })
+      );
 
       return {
         environmentId,

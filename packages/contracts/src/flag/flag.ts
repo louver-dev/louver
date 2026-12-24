@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "../id.ts";
@@ -27,13 +28,15 @@ const hasKnownDefaults = Schema.makeFilter<{
   readonly defaultVariants: typeof DefaultVariantsSchema.Type;
   readonly variants: typeof VariantsSchema.Type;
 }>(({ defaultVariants, variants }) =>
-  (["on", "off"] as const).flatMap((state) =>
-    variants.some(({ id }) => id === defaultVariants[state])
+  Arr.flatMap(["on", "off"] as const, (state) =>
+    Arr.some(variants, ({ id }) => id === defaultVariants[state])
       ? []
-      : {
-          issue: `variant "${defaultVariants[state]}" does not exist`,
-          path: ["defaultVariants", state],
-        }
+      : [
+          {
+            issue: `variant "${defaultVariants[state]}" does not exist`,
+            path: ["defaultVariants", state],
+          },
+        ]
   )
 );
 

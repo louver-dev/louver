@@ -1,14 +1,8 @@
-import { passwordLength } from "@louver/contracts/user/credentials";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
-import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
-import { Database } from "@louver/db/database";
-import { betterAuth } from "better-auth/minimal";
-import { eq } from "drizzle-orm";
+import { UserSchema } from "@louver/contracts/user/user";
 import * as ByteSize from "effect/ByteSize";
-import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as FiberSet from "effect/FiberSet";
 import * as EffectHeaders from "effect/http/Headers";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -18,107 +12,12 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
-import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
 import { PasswordLinks } from "../user/password-links.ts";
-import { betterAuthDatabase } from "./adapter.ts";
-
-const basePath = "/louver/auth";
-const clientIpHeader = "x-louver-client-ip";
-
-export interface AuthConfig {
-  /** The address of the app in the browser, for example `https://flags.example.com`. Louver rejects requests from other origins. */
-  readonly baseUrl: string;
-  /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
-  readonly clientIpHeader?: string;
-  /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users. */
-  readonly secret: Redacted.Redacted;
-}
-
-const logLevels = {
-  debug: "Debug",
-  error: "Error",
-  info: "Info",
-  warn: "Warn",
-} as const;
-
-const checkSecret = Schema.decodeUnknownEffect(
-  Schema.Redacted(Schema.String.check(Schema.isMinLength(32)))
-);
-
-const makeBetterAuth = Effect.fnUntraced(function* ({
-  baseUrl,
-  secret,
-}: AuthConfig) {
-  yield* Effect.orDie(checkSecret(secret));
-
-  const db = yield* Database;
-  const { accessTokens } = yield* AuthTables;
-  const { hash } = yield* PasswordLinks;
-  const run = yield* FiberSet.makeRuntime();
-  const runPromise = yield* FiberSet.makeRuntimePromise();
-
-  const deleteAccessTokens = (userId: string) =>
-    db
-      .delete(accessTokens)
-      .where(eq(accessTokens.userId, UserIdSchema.make(userId)))
-      .pipe(Effect.asVoid);
-
-  const auth = betterAuth({
-    basePath,
-    advanced: {
-      cookiePrefix: "louver",
-      ipAddress: { ipAddressHeaders: [clientIpHeader] },
-    },
-    baseURL: new URL(baseUrl).origin,
-    database: yield* betterAuthDatabase,
-    emailAndPassword: {
-      disableSignUp: true,
-      enabled: true,
-      maxPasswordLength: passwordLength.maximum,
-      minPasswordLength: passwordLength.minimum,
-      onPasswordReset: ({ user }) => runPromise(deleteAccessTokens(user.id)),
-      revokeSessionsOnPasswordReset: true,
-    },
-    logger: {
-      level: "error",
-      log: (level, message, ...details) => {
-        run(
-          Effect.logWithLevel(logLevels[level])(
-            message,
-            ...details.flatMap((detail) =>
-              Predicate.isError(detail) ? [Cause.die(detail)] : []
-            )
-          )
-        );
-      },
-    },
-    onAPIError: { throw: true },
-    rateLimit: {
-      customRules: { "/get-session": false, "/sign-out": false },
-      enabled: true,
-      storage: "database",
-    },
-    secret: Redacted.value(secret),
-    session: { freshAge: 0 },
-    telemetry: { enabled: false },
-    user: {
-      additionalFields: {
-        owner: { defaultValue: false, input: false, type: "boolean" },
-      },
-    },
-    verification: {
-      storeIdentifier: { hash: (identifier) => runPromise(hash(identifier)) },
-    },
-  });
-
-  yield* Effect.promise(() => auth.$context);
-
-  return auth;
-});
+import type { AuthConfig } from "./better-auth.ts";
+import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 
 const makeReadRequest = Effect.fnUntraced(function* ({
   baseUrl,
@@ -143,6 +42,7 @@ const makeReadRequest = Effect.fnUntraced(function* ({
         : EffectHeaders.get(request.headers, headerOfProxy);
 
     const forwarded = new Headers(headers);
+
     forwarded.delete(clientIpHeader);
 
     if (Option.isSome(clientIp)) {
@@ -168,6 +68,7 @@ const isFromElsewhere = (
   return (headers["origin"] ?? origin) !== origin;
 };
 
+const maxBodySize = ByteSize.fromInputUnsafe("64 KiB");
 const decodeUser = Schema.decodeUnknownEffect(UserSchema);
 
 /** Signs users in and finds the user of a request. */
@@ -191,7 +92,7 @@ export class Auth extends Context.Service<
     Layer.effect(
       this,
       Effect.gen(function* () {
-        const auth = yield* makeBetterAuth(config);
+        const auth = yield* betterAuthFor(config);
         const readRequest = yield* makeReadRequest(config);
 
         return {
@@ -224,14 +125,11 @@ export class Auth extends Context.Service<
 
               const read = yield* readRequest(request, path);
 
-              return HttpServerResponse.fromWeb(
-                yield* Effect.promise(() => auth.handler(read))
-              );
+              const response = yield* Effect.promise(() => auth.handler(read));
+
+              return HttpServerResponse.fromWeb(response);
             },
-            Effect.provideService(
-              HttpIncomingMessage.MaxBodySize,
-              ByteSize.kibibytes(64)
-            ),
+            Effect.provideService(HttpIncomingMessage.MaxBodySize, maxBodySize),
             Effect.catch(HttpServerRespondable.toResponse)
           ),
         };
@@ -240,8 +138,8 @@ export class Auth extends Context.Service<
 }
 
 /** The routes for sign-in, sign-out, passwords, and sessions, under `/louver/auth`. */
-export const AuthRoutes = Layer.unwrap(
-  Effect.map(Auth, ({ handle }) => {
+export const AuthRoutes = Auth.pipe(
+  Effect.map(({ handle }) => {
     const add = (method: "GET" | "POST", path: string) =>
       HttpRouter.add(method, `${basePath}${path}`, handle(path));
 
@@ -255,5 +153,6 @@ export const AuthRoutes = Layer.unwrap(
       add("POST", "/sign-in/email"),
       add("POST", "/sign-out")
     );
-  })
+  }),
+  Layer.unwrap
 );

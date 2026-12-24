@@ -1,4 +1,7 @@
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { modelSchema } from "../internal/model-schema.ts";
@@ -7,24 +10,30 @@ import { FlagSchema } from "./flag.ts";
 import { SegmentSchema } from "./segment.ts";
 
 const usesKnownSegments = Schema.makeFilter<Ruleset>(({ flags, segments }) =>
-  Object.entries(flags).flatMap(([key, { rules }]) =>
-    rules.flatMap(({ conditions }, rule) =>
-      conditions.flatMap((condition, index) =>
-        condition.type === "segment" &&
-        !Object.hasOwn(segments, condition.segment)
-          ? {
-              issue: `segment "${condition.segment}" does not exist`,
-              path: [
-                "flags",
-                key,
-                "rules",
-                rule,
-                "conditions",
-                index,
-                "segment",
-              ],
-            }
-          : []
+  Fn.pipe(
+    flags,
+    Record.toEntries,
+    Arr.flatMap(([key, { rules }]) =>
+      Arr.flatMap(rules, ({ conditions }, rule) =>
+        Arr.flatMap(conditions, (condition, index) =>
+          condition.type === "segment" &&
+          !Record.has(segments, condition.segment)
+            ? [
+                {
+                  issue: `segment "${condition.segment}" does not exist`,
+                  path: [
+                    "flags",
+                    key,
+                    "rules",
+                    rule,
+                    "conditions",
+                    index,
+                    "segment",
+                  ],
+                },
+              ]
+            : []
+        )
       )
     )
   )

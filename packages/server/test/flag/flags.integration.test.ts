@@ -5,7 +5,7 @@ import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Flags } from "@louver/server/flags";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "../setup/databases.ts";
@@ -40,6 +40,7 @@ onEachDatabase(Services, (it) => {
         yield* outcomeOf(flags.create({ ...checkout, projectId })),
         "KeyTaken"
       );
+
       assert.deepStrictEqual(yield* flags.list(projectId), [flag, search]);
 
       const changes = {
@@ -52,6 +53,7 @@ onEachDatabase(Services, (it) => {
       const changed = yield* editFlag(ref, changes);
 
       assert.deepStrictEqual(changed, { ...flag, ...changes, revision: 2 });
+
       assert.deepStrictEqual(yield* flags.get(ref), changed);
 
       yield* flags.delete(ref);
@@ -93,12 +95,14 @@ onEachDatabase(Services, (it) => {
           ],
           { concurrency: 1 }
         ),
-        EffectArray.makeBy(6, () => "FlagNotFound")
+        Arr.makeBy(6, () => "FlagNotFound")
       );
+
       assert.deepStrictEqual(
         yield* Effect.all(useConfig(otherEnvironment), { concurrency: 1 }),
-        EffectArray.makeBy(3, () => "EnvironmentNotFound")
+        Arr.makeBy(3, () => "EnvironmentNotFound")
       );
+
       assert.deepStrictEqual(
         yield* flags.get({ flagId: other.flag.id, projectId: other.projectId }),
         other.flag
@@ -177,6 +181,7 @@ onEachDatabase(Services, (it) => {
         new InvalidFlag({ issues }),
         new InvalidFlag({ issues }),
       ]);
+
       assert.deepStrictEqual(yield* flags.list(projectId), [flag]);
     })
   );
@@ -198,6 +203,7 @@ onEachDatabase(Services, (it) => {
       ) => flags.saveConfig({ ...ref, config, expectedRevision });
 
       yield* save(inProduction, 0, serving("on"));
+
       yield* save(inStaging, 0, { ...serving("on"), offVariant: "beta" });
 
       const uses = yield* removeBeta.pipe(
@@ -207,12 +213,14 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(uses, [
         { environmentId: inStaging.environmentId, variant: "beta" },
       ]);
+
       assert.deepStrictEqual(
         yield* flags.get({ flagId: flag.id, projectId }),
         flag
       );
 
       yield* save(inStaging, 1, serving("on"));
+
       const { variants } = yield* removeBeta;
 
       assert.deepStrictEqual(variants, [on, off]);

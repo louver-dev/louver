@@ -12,6 +12,7 @@ import * as Ref from "effect/Ref";
 import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { build } from "vite-plus";
 
@@ -20,7 +21,7 @@ const appUrl = "http://flags.test";
 export const settings = {
   APP_ENV: "production",
   APP_URL: appUrl,
-  AUTH_SECRET: "a".repeat(32),
+  AUTH_SECRET: Str.repeat("a", 32),
   CLIENT_IP_HEADER: "x-real-ip",
 };
 
@@ -133,9 +134,13 @@ export const setUpOwner = Effect.fnUntraced(function* ({
   setupCodes,
 }: Effect.Success<ReturnType<typeof startApp>>) {
   const browser = yield* openBrowser(href);
+
   yield* browser.client.get("/health");
+
   const code = yield* Queue.take(setupCodes);
+
   yield* browser.rpc("setup.run", { ...owner, code, password });
+
   yield* browser.post("/louver/auth/sign-in/email", {
     email: owner.email,
     password: Redacted.value(password),

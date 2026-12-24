@@ -8,6 +8,7 @@ import type {
 } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -51,21 +52,24 @@ export class Projects extends Context.Service<
 
           return roles === "everything"
             ? all
-            : all.filter(({ id }) => roles.has(id));
+            : Arr.filter(all, ({ id }) => roles.has(id));
         }).pipe(Effect.orDie, Effect.withSpan("Projects.list")),
 
         create: Effect.fn("Projects.create")(
           function* ({ key, name }) {
             yield* requireOwner;
 
+            const uuid = yield* uuidV7();
+
             const project = {
               createdAt: yield* DateTime.nowAsDate,
-              id: ProjectIdSchema.make(yield* uuidV7()),
+              id: ProjectIdSchema.make(uuid),
               key,
               name,
             };
 
             yield* db.expectUnique(db.insert(projects).values(project));
+
             yield* audit.record(
               events["project.created"].make({
                 projectId: project.id,
@@ -85,6 +89,7 @@ export class Projects extends Context.Service<
                 .update(projects)
                 .set({ name })
                 .where(eq(projects.id, projectId));
+
               yield* audit.record(
                 events["project.renamed"].make({ projectId })
               );
@@ -98,7 +103,9 @@ export class Projects extends Context.Service<
           writeProject(projectId, "admin", () =>
             Effect.gen(function* () {
               yield* raiseVersions(projectId);
+
               yield* db.delete(projects).where(eq(projects.id, projectId));
+
               yield* audit.record(
                 events["project.deleted"].make({ projectId })
               );

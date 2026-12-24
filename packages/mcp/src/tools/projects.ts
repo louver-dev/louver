@@ -23,21 +23,22 @@ const newName = Schema.optionalKey(Name).annotateKey({
   description: "The name that people see. Defaults to the key.",
 });
 
+const EnvironmentSchema = Schema.Struct({
+  ...Named.fields,
+  adminsOnly: Schema.Boolean,
+});
+
+const ProjectSchema = Schema.Struct({
+  ...Named.fields,
+  environments: Schema.Array(EnvironmentSchema),
+});
+
 const toolkit = Toolkit.make(
   Tool.make("list_projects", {
     description:
       "Lists the projects that you can use, with the environments of each project. Call it first to find the keys that the other tools need. If adminsOnly is true, only admins of the project can change what the environment serves.",
     failure: Refused,
-    success: Schema.Struct({
-      projects: Schema.Array(
-        Schema.Struct({
-          ...Named.fields,
-          environments: Schema.Array(
-            Schema.Struct({ ...Named.fields, adminsOnly: Schema.Boolean })
-          ),
-        })
-      ),
-    }),
+    success: Schema.Struct({ projects: Schema.Array(ProjectSchema) }),
   }).annotateMerge(reads),
   Tool.make("create_project", {
     description:
@@ -63,8 +64,10 @@ const handlers = toolkit.toLayer(
 
     return toolkit.of({
       list_projects: Effect.fnUntraced(function* () {
+        const all = yield* projects.list;
+
         const found = yield* Effect.forEach(
-          yield* projects.list,
+          all,
           ({ id, key, name }) =>
             environments.list(id).pipe(
               Effect.map((list) => [{ environments: list, key, name }]),

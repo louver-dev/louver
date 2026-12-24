@@ -3,6 +3,7 @@ import * as Cause from "effect/Cause";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
+import * as Str from "effect/String";
 
 export class UniqueViolation extends Schema.TaggedError<
   UniqueViolation,
@@ -21,6 +22,6 @@ export const isUniqueViolation = ({ cause }: EffectDrizzleQueryError) => {
   return (
     Predicate.isTagged(reason, "UniqueViolation") ||
     (Predicate.isError(reason.cause) &&
-      reason.cause.message.includes("UNIQUE constraint failed"))
+      Str.includes(reason.cause.message, "UNIQUE constraint failed"))
   );
 };

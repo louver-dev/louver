@@ -21,6 +21,7 @@ const serving = (value: string) => ({ flags: { color: value } });
 
 const start = async () => {
   const server = await startServer();
+
   const page = document.createElement("main");
 
   onTestFinished(server.stop);
@@ -43,11 +44,13 @@ const start = async () => {
 describe(FlagsProvider, () => {
   it("follows the flags in strict mode, where React mounts everything twice", async () => {
     const { App, page, server, showsColor } = await start();
+
     const root = createRoot(page);
 
     onTestFinished(() => {
       root.unmount();
     });
+
     root.render(
       <StrictMode>
         <App />
@@ -55,9 +58,11 @@ describe(FlagsProvider, () => {
     );
 
     const mountedAndRemoved = await server.stream(0);
+
     const mountedAgain = await server.stream(1);
 
     mountedAndRemoved.send(serving("red"));
+
     mountedAgain.send(serving("red"));
 
     await expect(showsColor("red")).resolves.toBeUndefined();
@@ -65,25 +70,35 @@ describe(FlagsProvider, () => {
 
   it("follows the flags of its user, and loads them again only for another user", async () => {
     const { App, page, server, showsColor } = await start();
+
     const root = createRoot(page);
 
     root.render(<App context={{ user: { key: "ada" } }} />);
+
     await showsColor("grey");
 
     const ofAda = await server.stream(0);
 
     ofAda.send(serving("red"));
+
     await showsColor("red");
+
     root.render(<App context={{ user: { key: "ada" } }} />);
+
     ofAda.send(serving("blue"));
+
     await showsColor("blue");
+
     root.render(<App context={{ user: { key: "bob" } }} />);
 
     const ofBob = await server.stream(1);
 
     ofBob.send(serving("green"));
+
     await showsColor("green");
+
     root.unmount();
+
     await ofBob.ended();
 
     expect(server.contexts).toStrictEqual([
@@ -94,6 +109,7 @@ describe(FlagsProvider, () => {
 
   it("hydrates a late part of the page with the values that came with it", async () => {
     const { page, server, showsColor } = await start();
+
     const { promise: loaded, resolve } = Promise.withResolvers<undefined>();
     const onRecoverableError = vi.fn<() => void>();
 
@@ -117,14 +133,17 @@ describe(FlagsProvider, () => {
     const { send } = await server.stream(0);
 
     send(serving("blue"));
+
     await showsColor("blue");
 
     const whileLoading = page.textContent;
 
     resolve(undefined);
+
     await vi.waitFor(() => {
       expect(page.textContent).toBe("blueblue");
     });
+
     root.unmount();
 
     expect(whileLoading).toBe("bluered");
@@ -135,17 +154,21 @@ describe(FlagsProvider, () => {
 describe(TestFlagsProvider, () => {
   it("shows new values, as a story with controls needs", async () => {
     const { page, showsColor } = await start();
+
     const root = createRoot(page);
 
     onTestFinished(() => {
       root.unmount();
     });
+
     root.render(
       <TestFlagsProvider values={[[color, "red"]]}>
         <Color />
       </TestFlagsProvider>
     );
+
     await showsColor("red");
+
     root.render(
       <TestFlagsProvider values={[[color, "blue"]]}>
         <Color />

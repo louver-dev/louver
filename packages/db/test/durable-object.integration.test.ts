@@ -1,13 +1,15 @@
 import { assert, layer as withLayer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Record from "effect/Record";
 
 import { scenarios } from "./scenarios.ts";
 import { sqliteMigrations } from "./setup/sqlite-migrations.ts";
 import { Workerd } from "./setup/workerd.ts";
 
 const tests = [
-  ...Object.keys(scenarios),
-  ...Object.keys(sqliteMigrations),
+  ...Record.keys(scenarios),
+  ...Record.keys(sqliteMigrations),
   "a failed start next to a good one loses no rows",
   "starts together and again on its data",
 ];
@@ -29,11 +31,11 @@ withLayer(Workerd.layer(entry), { excludeTestServices: true })(
       Effect.gen(function* () {
         const run = yield* Workerd;
 
-        const failures = yield* Effect.forEach(Object.keys(scenarios), run, {
+        const failures = yield* Effect.forEach(Record.keys(scenarios), run, {
           concurrency: "unbounded",
         });
 
-        assert.strictEqual(failures.join(""), "");
+        assert.strictEqual(Arr.join(failures, ""), "");
       })
     );
   }

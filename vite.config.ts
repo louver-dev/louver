@@ -30,7 +30,7 @@ export default defineConfig({
       },
       migrations: {
         cache: false,
-        command: "vpx packages/db/scripts/migrations.ts",
+        command: "vpx packages/db/migrations.run.ts",
       },
       ready: {
         cache: false,

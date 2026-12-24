@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -31,7 +32,7 @@ export const HideDefects = Layer.effect(
       if (
         Predicate.isTagged(response, "Exit") &&
         Predicate.isTagged(response.exit, "Failure") &&
-        response.exit.cause.some(Predicate.isTagged("Die"))
+        Arr.some(response.exit.cause, Predicate.isTagged("Die"))
       ) {
         return RpcMessage.ResponseExitDieEncoded({
           encodedDefect,

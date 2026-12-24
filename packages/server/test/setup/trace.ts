@@ -1,7 +1,9 @@
 import { Audit } from "@louver/server/audit";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
+import * as Record from "effect/Record";
 import type * as Schema from "effect/Schema";
 import { createTrace } from "vitest-spock";
 
@@ -42,9 +44,10 @@ export const recordSteps = Effect.fnUntraced(function* <
     const done = yield* Effect.all(steps, { concurrency: "unbounded" });
     const state = yield* observe;
 
-    for (const [index, { action, args, outcome }] of done
-      .toSorted(successFirst)
-      .entries()) {
+    for (const [index, { action, args, outcome }] of Arr.sort(
+      done,
+      successFirst
+    ).entries()) {
       const isLast = index === done.length - 1;
 
       trace.step(action, args, isLast ? { ...state, outcome } : { outcome });
@@ -53,7 +56,7 @@ export const recordSteps = Effect.fnUntraced(function* <
 
   const strictly = {
     maxStutters: 0,
-    requireFields: [...Object.keys(start), "outcome"],
+    requireFields: [...Record.keys(start), "outcome"],
   };
 
   return { strictly, together, trace };

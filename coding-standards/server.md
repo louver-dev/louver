@@ -18,7 +18,7 @@ paths:
 
 Start with `node_modules/effect/AGENTS.md`, the guide for the installed version, and open the examples it links for your change.
 
-- **Effect first**: reach for Effect's own API before a package. Arrays, strings and objects keep their plain JavaScript methods.
+- **Effect first**: reach for Effect's own API before a package.
 - **Promises stop at the boundary**: wrap a Promise-based library once, where it enters our code. `Effect.promise` only for Promises that cannot fail.
 
 ## RPCs, errors and logs

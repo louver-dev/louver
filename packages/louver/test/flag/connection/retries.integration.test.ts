@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -16,7 +17,11 @@ const connectOnTestClock = Effect.fnUntraced(function* (
   answer: HttpServerResponse.HttpServerResponse
 ) {
   const requests = yield* Queue.unbounded<string>();
-  const Server = answering(Effect.as(Queue.offer(requests, "request"), answer));
+
+  const Server = Queue.offer(requests, "request").pipe(
+    Effect.as(answer),
+    answering
+  );
 
   const start = yield* connect(unknownKey).pipe(
     Effect.provide(yield* Layer.build(Server)),
@@ -38,14 +43,18 @@ const pausesBetweenRequests = Effect.fnUntraced(function* (
     Effect.andThen(TestClock.withLive(Effect.sleep("5 millis"))),
     Effect.andThen(Queue.clear(requests)),
     Effect.zipWith(Clock.currentTimeMillis, (received, now) =>
-      received.map(() => now / 1000)
+      Arr.map(received, () => now / 1000)
     ),
     Effect.replicateEffect(seconds)
   );
 
-  return requestsAt
-    .flat()
-    .map((second, index, all) => second - (all[index - 1] ?? 0));
+  const times = Arr.flatten(requestsAt);
+
+  return Arr.zipWith(
+    times,
+    Arr.prepend(times, 0),
+    (second, previous) => second - previous
+  );
 }, Effect.scoped);
 
 const silent = HttpServerResponse.stream(Stream.never, {
@@ -65,6 +74,7 @@ it.effect("an app waits 5 seconds for a server that never answers", () =>
     const flags = yield* Fiber.join(start);
 
     assert.isTrue(isWaiting);
+
     assert.strictEqual(yield* flags.get(color), "grey");
   }).pipe(Effect.scoped)
 );
@@ -79,8 +89,10 @@ it.effect("the pauses between two attempts grow up to 30 seconds", () =>
     );
 
     assert.isAtMost(pauses[0] ?? Number.NaN, 2);
+
     assert.isAtLeast(pauses.at(-1) ?? Number.NaN, 19);
-    assert.isTrue(pauses.every((pause) => pause <= 31));
+
+    assert.isTrue(Arr.every(pauses, (pause) => pause <= 31));
   })
 );
 

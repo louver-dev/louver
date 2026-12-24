@@ -47,6 +47,7 @@ export const createFlag = Effect.gen(function* () {
     name: NameSchema.make("Shop"),
     createdAt,
   });
+
   yield* insert(tables.environments).values({
     id: environment,
     ...production,
@@ -54,6 +55,7 @@ export const createFlag = Effect.gen(function* () {
     version: 1,
     createdAt,
   });
+
   yield* insert(tables.flags).values({
     clientSide: true,
     description: DescriptionSchema.make(""),
@@ -70,6 +72,7 @@ export const createFlag = Effect.gen(function* () {
     ],
     createdAt,
   });
+
   yield* insert(tables.flagRevisions).values({
     environmentId: environment,
     flagId: flag,
@@ -77,6 +80,7 @@ export const createFlag = Effect.gen(function* () {
     config,
     createdAt,
   });
+
   yield* insert(tables.flagConfigs).values({
     environmentId: environment,
     flagId: flag,
@@ -140,6 +144,7 @@ export const saveConfig = Effect.fnUntraced(function* (
     createdAt,
     revision,
   });
+
   yield* update(flagConfigs).set({ revision }).where(isCurrent);
 
   return revision;

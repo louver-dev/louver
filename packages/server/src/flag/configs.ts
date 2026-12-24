@@ -10,6 +10,7 @@ import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { Flag, FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
 import { and, desc, eq, lt } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -139,6 +140,7 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
         }
 
         const { clientSide, salt, variants } = flag;
+
         yield* requireValid({ ...config, clientSide, salt, variants });
 
         const { environmentId, flagId, projectId } = ref;
@@ -152,13 +154,16 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
           flagId,
           revision,
         });
+
         yield* insert(flagConfigs)
           .values({ environmentId, flagId, revision })
           .onConflictDoUpdate({
             set: { revision },
             target: [flagConfigs.flagId, flagConfigs.environmentId],
           });
+
         yield* changeServed(projectId, environmentId);
+
         yield* audit.record(
           events["flagConfig.saved"].make({ ...ref, revision })
         );
@@ -179,9 +184,9 @@ export class FlagConfigs extends Context.Service<FlagConfigs>()(
           .where(eq(flagConfigs.flagId, flagId))
           .orderBy(flagConfigs.environmentId);
 
-        const uses = configs.flatMap(({ config, environmentId }) => {
+        const uses = Arr.flatMap(configs, ({ config, environmentId }) => {
           const used = new Set(
-            findVariantUses(config).map(({ variant }) => variant)
+            Arr.map(findVariantUses(config), ({ variant }) => variant)
           );
 
           return Array.from(used.intersection(variants), (variant) => ({

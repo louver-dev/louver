@@ -42,25 +42,26 @@ export class PasswordLinks extends Context.Service<
       const replace = Effect.fn("PasswordLinks.replace")(function* (
         userId: UserId
       ) {
-        const token = yield* create;
+        const { secret: token } = yield* create("");
         const now = yield* DateTime.now;
         const createdAt = DateTime.toDate(now);
-        const expiresAt = DateTime.toDate(DateTime.add(now, { days: 3 }));
+        const expiresAt = now.pipe(DateTime.add({ days: 3 }), DateTime.toDate);
 
         yield* revoke(userId);
+
         yield* db
           .insert(verifications)
           .values({
             createdAt,
             expiresAt,
             id: yield* uuidV7(),
-            identifier: yield* hash(`reset-password:${token}`),
+            identifier: yield* hash(`reset-password:${Redacted.value(token)}`),
             updatedAt: createdAt,
             value: userId,
           })
           .pipe(Effect.orDie);
 
-        return { expiresAt, token: Redacted.make(token) };
+        return { expiresAt, token };
       });
 
       return { hash, replace, revoke };

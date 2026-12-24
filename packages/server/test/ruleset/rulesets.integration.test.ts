@@ -4,7 +4,7 @@ import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
@@ -35,6 +35,7 @@ onEachDatabase(Services, (it) => {
         const flags = yield* Flags;
         const rulesets = yield* Rulesets;
         const { inProduction, inStaging, projectId } = yield* createShop;
+
         yield* createShop;
 
         const { id: searchId } = yield* flags.create({
@@ -49,16 +50,19 @@ onEachDatabase(Services, (it) => {
           expectedRevision: 0,
           flagId: searchId,
         });
+
         yield* flags.saveConfig({
           ...inStaging,
           config: serving("off"),
           expectedRevision: 0,
         });
+
         yield* flags.saveConfig({
           ...inProduction,
           config: serving("on"),
           expectedRevision: 0,
         });
+
         yield* flags.saveConfig({
           ...inProduction,
           config: serving("beta"),
@@ -87,6 +91,7 @@ onEachDatabase(Services, (it) => {
           segments: {},
           version: 5,
         });
+
         assert.notStrictEqual(configured?.salt, search?.salt);
 
         const staging = yield* rulesets.get(inStaging.environmentId);
@@ -119,6 +124,7 @@ onEachDatabase(Services, (it) => {
         segments: {},
         version: 1,
       });
+
       assert.strictEqual(
         yield* outcomeOf(rulesets.get(missing)),
         "EnvironmentNotFound"
@@ -143,7 +149,7 @@ onEachDatabase(Services, (it) => {
             ...serving("on"),
             targets: [
               {
-                keys: EffectArray.makeBy(revision + 1, String),
+                keys: Arr.makeBy(revision + 1, String),
                 kind: "user",
                 variant: "beta",
               },

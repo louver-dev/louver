@@ -8,6 +8,9 @@ import {
   getTableConfig as readSqliteTable,
   SQLiteTable,
 } from "drizzle-orm/sqlite-core";
+import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
+import * as Record from "effect/Record";
 
 interface TableConfig {
   readonly name: string;
@@ -34,16 +37,16 @@ interface TableConfig {
 }
 
 const namesOf = (columns: readonly object[]) =>
-  columns.map((column) => ("name" in column ? column.name : "expression"));
+  Arr.map(columns, (column) => ("name" in column ? column.name : "expression"));
 
 const describeTable = (table: TableConfig) => ({
-  columns: table.columns.map(({ isUnique, name, notNull, primary }) => ({
+  columns: Arr.map(table.columns, ({ isUnique, name, notNull, primary }) => ({
     isUnique,
     name,
     notNull,
     primary,
   })),
-  foreignKeys: table.foreignKeys.map(({ onDelete, reference }) => {
+  foreignKeys: Arr.map(table.foreignKeys, ({ onDelete, reference }) => {
     const { columns, foreignColumns, foreignTable } = reference();
 
     return {
@@ -53,14 +56,14 @@ const describeTable = (table: TableConfig) => ({
       onDelete,
     };
   }),
-  indexes: table.indexes.map(({ config }) => ({
+  indexes: Arr.map(table.indexes, ({ config }) => ({
     columns: namesOf(config.columns),
     name: config.name,
     unique: config.unique ?? false,
   })),
   name: table.name,
-  primaryKeys: table.primaryKeys.map(({ columns }) => namesOf(columns)),
-  uniqueConstraints: table.uniqueConstraints.map(({ columns }) =>
+  primaryKeys: Arr.map(table.primaryKeys, ({ columns }) => namesOf(columns)),
+  uniqueConstraints: Arr.map(table.uniqueConstraints, ({ columns }) =>
     namesOf(columns)
   ),
 });
@@ -70,9 +73,12 @@ const describeTables = <Entry, SchemaTable extends Entry>(
   isTable: (entry: Entry) => entry is SchemaTable,
   read: (table: SchemaTable) => TableConfig
 ) =>
-  Object.values(schema)
-    .filter((entry) => isTable(entry))
-    .map((table) => describeTable(read(table)));
+  Fn.pipe(
+    schema,
+    Record.values,
+    Arr.filter((entry) => isTable(entry)),
+    Arr.map((table) => describeTable(read(table)))
+  );
 
 /** Describes the columns, keys, and indexes of all tables in a Postgres schema. */
 export const describePostgresTables = (

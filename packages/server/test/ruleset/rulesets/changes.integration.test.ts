@@ -4,7 +4,7 @@ import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -52,6 +52,7 @@ onEachDatabase(Services, (it) => {
       );
 
       assert.strictEqual(outcome, "EnvironmentNotFound");
+
       assert.deepStrictEqual(yield* Ref.get(seen), [2, 3, 4]);
     })
   );
@@ -107,10 +108,13 @@ onEachDatabase(Services, (it) => {
 
       yield* changes(environmentId).pipe(
         Stream.runForEach(() =>
-          Effect.andThen(Deferred.succeed(isStuck, undefined), Effect.never)
+          Deferred.succeed(isStuck, undefined).pipe(
+            Effect.andThen(Effect.never)
+          )
         ),
         Effect.forkScoped
       );
+
       yield* Deferred.await(isStuck);
 
       const deletion = yield* changes(environmentId).pipe(
@@ -120,6 +124,7 @@ onEachDatabase(Services, (it) => {
       );
 
       yield* environments.delete({ environmentId, projectId });
+
       yield* Fiber.join(deletion).pipe(Effect.timeout("10 seconds"));
 
       assert.strictEqual(
@@ -151,10 +156,11 @@ onEachDatabase(Services, (it) => {
 
       const first = yield* Queue.take(seen);
       const versions = yield* versionsOf(environmentId);
+
       yield* Queue.take(versions);
 
       yield* Effect.forEach(
-        EffectArray.range(0, 4),
+        Arr.range(0, 4),
         (expectedRevision) =>
           flags
             .saveConfig({
@@ -168,6 +174,7 @@ onEachDatabase(Services, (it) => {
             ),
         { concurrency: 1 }
       );
+
       yield* Deferred.succeed(isFast, undefined);
 
       assert.strictEqual(yield* Queue.take(seen), first + 5);

@@ -41,6 +41,7 @@ onEachDatabase(Services, (it) => {
         }),
         live
       );
+
       assert.deepStrictEqual(yield* environments.list(projectId), [
         staging,
         live,
@@ -77,6 +78,7 @@ onEachDatabase(Services, (it) => {
         ),
         ["EnvironmentNotFound", "EnvironmentNotFound"]
       );
+
       assert.deepStrictEqual(yield* environments.list(ownerId), [production]);
     })
   );

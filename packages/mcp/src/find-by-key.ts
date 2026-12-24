@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import type { Management } from "louver/management";
 
@@ -8,6 +9,16 @@ import {
   unknownFlag,
   unknownProject,
 } from "./refused.ts";
+
+const findKey = <Item extends { readonly key: string }>(
+  items: readonly Item[],
+  key: string,
+  message: string
+) =>
+  Arr.findFirst(items, (item) => item.key === key).pipe(
+    Effect.fromOption,
+    Effect.mapError(() => new Refused({ message }))
+  );
 
 /**
  * Finds the projects, environments and flags that belong to the keys of an assistant.
@@ -22,10 +33,7 @@ export const findByKeyIn = ({
   const findProject = Effect.fnUntraced(function* (project: string) {
     const all = yield* projects.list;
 
-    return (
-      all.find(({ key }) => key === project) ??
-      (yield* new Refused({ message: unknownProject(project) }))
-    );
+    return yield* findKey(all, project, unknownProject(project));
   });
 
   const findFlag = Effect.fnUntraced(function* (keys: {
@@ -38,10 +46,7 @@ export const findByKeyIn = ({
       .list(projectId)
       .pipe(Effect.mapError(refuse(keys.project)));
 
-    return (
-      all.find(({ key }) => key === keys.flag) ??
-      (yield* new Refused({ message: unknownFlag(keys.project) }))
-    );
+    return yield* findKey(all, keys.flag, unknownFlag(keys.project));
   });
 
   const findConfig = Effect.fnUntraced(function* (keys: {
@@ -55,9 +60,11 @@ export const findByKeyIn = ({
       .list(projectId)
       .pipe(Effect.mapError(refuse(keys.project)));
 
-    const { id: environmentId } =
-      all.find(({ key }) => key === keys.environment) ??
-      (yield* new Refused({ message: unknownEnvironment(keys.project) }));
+    const { id: environmentId } = yield* findKey(
+      all,
+      keys.environment,
+      unknownEnvironment(keys.project)
+    );
 
     return { environmentId, flagId, projectId };
   });

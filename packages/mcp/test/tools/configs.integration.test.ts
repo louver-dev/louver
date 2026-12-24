@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import type { FlagDefinition } from "louver";
@@ -42,6 +43,7 @@ it.live("a flag that is turned on or off changes in the app", () =>
     const { call, versionsOf } = yield* connect("editor");
 
     yield* call("create_flag", newColor);
+
     yield* awaitServed(color, "bob", "red");
 
     const on = yield* call("turn_flag", { ...place, on: true });
@@ -57,7 +59,9 @@ it.live("a flag that is turned on or off changes in the app", () =>
     const { config: whileOff } = yield* versionsOf(ref);
 
     assert.deepStrictEqual(on, { result: { on: true, version: whileOn } });
+
     assert.deepStrictEqual(again, on);
+
     assert.deepStrictEqual(off, { result: { on: false, version: whileOff } });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
@@ -79,12 +83,15 @@ it.live("a saved configuration reaches the app and the history", () =>
     const { config: version } = yield* versionsOf(ref);
 
     yield* awaitServed(color, "ada", "blue");
+
     yield* awaitServed(color, "bob", "red");
 
     assert.deepStrictEqual(saved, { result: { version } });
+
     assert.deepNestedInclude(yield* call("get_flag", ref), {
       "result.environments": [{ environment: "production", config, version }],
     });
+
     assert.deepNestedInclude(yield* call("flag_history", place), {
       "result.revisions[0].actorId": "editor",
       "result.revisions[0].config": config,
@@ -101,10 +108,13 @@ it.live("a change of a replaced flag or environment is refused", () =>
       call("save_flag_config", { ...place, config, expectedVersion });
 
     yield* call("create_flag", newColor);
+
     const old = yield* versionsOf(ref);
 
     yield* call("delete_flag", ref);
+
     yield* call("create_flag", newColor);
+
     const current = yield* versionsOf(ref);
 
     const inNewFlag = yield* saveConfig(old.config);
@@ -116,11 +126,15 @@ it.live("a change of a replaced flag or environment is refused", () =>
     });
 
     yield* environments.delete(yield* environmentByKey(production));
+
     yield* environmentByKey(production);
+
     const inNewEnvironment = yield* saveConfig(current.config);
 
     assert.deepStrictEqual(inNewFlag, { refused: changed });
+
     assert.deepStrictEqual(ofNewFlag, { refused: changed });
+
     assert.deepStrictEqual(inNewEnvironment, { refused: changed });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
@@ -185,12 +199,17 @@ it.live("a stale or invalid configuration changes nothing and says why", () =>
     assert.deepStrictEqual(stale, {
       refused: changed,
     });
+
     assert.deepStrictEqual(invalid, {
-      refused: [
-        "The input is not valid, so nothing was saved. Correct these fields and call the tool again:",
-        "- fallthrough.split: weights add up to 10, not 100000",
-      ].join("\n"),
+      refused: Arr.join(
+        [
+          "The input is not valid, so nothing was saved. Correct these fields and call the tool again:",
+          "- fallthrough.split: weights add up to 10, not 100000",
+        ],
+        "\n"
+      ),
     });
+
     assert.deepStrictEqual(yield* call("get_flag", ref), before);
   }).pipe(Effect.scoped, Effect.provide(App))
 );

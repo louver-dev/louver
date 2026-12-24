@@ -3,10 +3,12 @@ import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 import type * as Stream from "effect/Stream";
 
 import { isCurrentRevision, unconfigured } from "./current-config.ts";
@@ -60,20 +62,22 @@ export class Rulesets extends Context.Service<
           return yield* new EnvironmentNotFound({ environmentId });
         }
 
-        const served = rows.flatMap(({ config, defaultVariants, flag, key }) =>
-          flag === null || key === null || defaultVariants === null
-            ? []
-            : [
-                [
-                  key,
-                  { ...flag, ...(config ?? unconfigured(defaultVariants)) },
-                ] as const,
-              ]
+        const served = Arr.flatMap(
+          rows,
+          ({ config, defaultVariants, flag, key }) =>
+            flag === null || key === null || defaultVariants === null
+              ? []
+              : [
+                  [
+                    key,
+                    { ...flag, ...(config ?? unconfigured(defaultVariants)) },
+                  ] as const,
+                ]
         );
 
         return {
           version: first.version,
-          flags: Object.fromEntries(served),
+          flags: Record.fromEntries(served),
           segments: {},
         };
       });

@@ -22,6 +22,7 @@ const ContextEntrySchema = modelSchema<ContextEntry>()(
   ]).check(Schema.isPropertyNames(Schema.NonEmptyString))
 );
 
-export const EvaluationContextSchema = modelSchema<EvaluationContext>()(
-  recordByKey(ContextEntrySchema)
+export const EvaluationContextSchema = ContextEntrySchema.pipe(
+  recordByKey,
+  modelSchema<EvaluationContext>()
 );

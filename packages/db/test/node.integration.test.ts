@@ -3,7 +3,7 @@ import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import { assert, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { layer, layerFromFile } from "@louver/db/node";
-import * as EffectArray from "effect/Array";
+import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -11,8 +11,9 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Record from "effect/Record";
 import * as SqlClient from "effect/sql/SqlClient";
-import * as EffectString from "effect/String";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 import { migrateSqlite } from "../src/migrate.ts";
@@ -27,14 +28,15 @@ const temporaryFile = Effect.gen(function* () {
   return path.join(yield* fs.makeTempDirectoryScoped(), "louver.sqlite");
 });
 
-const HostClient = Layer.unwrap(
-  Effect.map(temporaryFile, (filename) =>
+const HostClient = temporaryFile.pipe(
+  Effect.map((filename) =>
     SqliteClient.layer({
-      transformQueryNames: EffectString.camelToSnake,
-      transformResultNames: EffectString.snakeToCamel,
+      transformQueryNames: Str.camelToSnake,
+      transformResultNames: Str.snakeToCamel,
       filename,
     })
-  )
+  ),
+  Layer.unwrap
 );
 
 const EmbeddedDatabase = layer.pipe(
@@ -43,9 +45,9 @@ const EmbeddedDatabase = layer.pipe(
 );
 
 withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
-  it.effect.each(Object.entries(scenarios))("%s", ([, scenario]) => scenario);
+  it.effect.each(Record.toEntries(scenarios))("%s", ([, scenario]) => scenario);
 
-  it.effect.each(Object.entries(sqliteMigrations))("%s", ([, scenario]) =>
+  it.effect.each(Record.toEntries(sqliteMigrations))("%s", ([, scenario]) =>
     Effect.provide(scenario, SqliteClient.layer({ filename: ":memory:" }), {
       local: true,
     })
@@ -54,15 +56,18 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
   it.effect("transactions of the host keep their foreign keys meanwhile", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const users = EffectArray.range(1, 30);
+      const users = Arr.range(1, 30);
 
       yield* sql`CREATE TABLE users (id integer PRIMARY KEY)`;
+
       yield* sql`CREATE TABLE posts (user_id integer REFERENCES users(id) ON DELETE CASCADE)`;
+
       yield* Effect.forEach(
         users,
         (id) => sql`INSERT INTO users VALUES (${id})`,
         { concurrency: 1 }
       );
+
       yield* sql`INSERT INTO posts SELECT id FROM users`;
 
       const deleteUsers = Effect.forEach(
@@ -99,7 +104,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
     Effect.gen(function* () {
       const filename = yield* temporaryFile;
 
-      const migrations = Object.fromEntries(
+      const migrations = Record.fromEntries(
         Array.from({ length: 200 }, (_, index) => [
           `${index}_table`,
           `CREATE TABLE louver_${index} (id text)`,
@@ -124,11 +129,15 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
         const { transaction } = yield* Database;
         const isRunning = yield* Deferred.make();
 
-        const fiber = yield* transaction(
-          Effect.andThen(Deferred.succeed(isRunning, undefined), Effect.never)
-        ).pipe(Effect.exit, Effect.forkChild);
+        const fiber = yield* Deferred.succeed(isRunning, undefined).pipe(
+          Effect.andThen(Effect.never),
+          transaction,
+          Effect.exit,
+          Effect.forkChild
+        );
 
         yield* Deferred.await(isRunning);
+
         yield* TestClock.adjust("10 seconds");
 
         const exit = yield* Fiber.join(fiber);
@@ -151,7 +160,9 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
       }).pipe(Effect.forkChild);
 
       yield* Deferred.await(isRunning);
+
       yield* TestClock.adjust("12 seconds");
+
       yield* Fiber.join(fiber);
     }).pipe(Effect.provide(TestClock.layer()))
   );

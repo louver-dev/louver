@@ -18,10 +18,12 @@ onEachDatabase(Services, (it) => {
         yield* outcomeOf(projects.create(named(second.key))),
         "KeyTaken"
       );
+
       assert.deepStrictEqual(
         yield* projects.rename({ name: renamed.name, projectId: first.id }),
         renamed
       );
+
       assert.deepStrictEqual((yield* projects.list).slice(-2), [
         renamed,
         second,

@@ -56,8 +56,11 @@ it.live("a browser follows the flags of its user", () =>
     const refused = yield* Queue.take(errors);
 
     assert.strictEqual(atOnce, "red");
+
     assert.strictEqual(ofBob, "blue");
+
     assert.strictEqual(ofAda, "red");
+
     assert.deepStrictEqual([lost, refused], ["Error", "RefusedError"]);
   }).pipe(Effect.scoped, Effect.provide(Louver))
 );

@@ -8,11 +8,11 @@ import { PostgresServer } from "@louver/db/test-postgres";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-const Postgres = Layer.unwrap(
-  Effect.map(PostgresServer, ({ urlOf }) =>
-    layerFromUrl(urlOf("postgres", "postgres"))
-  )
-).pipe(Layer.provideMerge(PostgresServer.layer));
+const Postgres = PostgresServer.pipe(
+  Effect.map(({ urlOf }) => layerFromUrl(urlOf("postgres", "postgres"))),
+  Layer.unwrap,
+  Layer.provideMerge(PostgresServer.layer)
+);
 
 const onDatabase =
   <P, Failure>(name: string, database: Layer.Layer<P, Failure>) =>
@@ -35,5 +35,6 @@ export const onEachDatabase = <R, E>(
   tests: (it: Vitest.MethodsNonLive<ChangeSignal | LouverDatabase | R>) => void
 ) => {
   onSqlite(services, tests);
+
   onPostgres(services, tests);
 };

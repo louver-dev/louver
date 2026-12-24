@@ -16,14 +16,18 @@ import { CurrentSdkKey } from "./current-key.ts";
 
 const auth = Layer.effect(
   SdkKeyAuth,
-  Effect.map(SdkKeys, ({ authenticate }) => ({
-    bearer: (response, { credential }) =>
-      Effect.provideServiceEffect(
-        response,
-        CurrentSdkKey,
-        authenticate(credential)
-      ),
-  }))
+  Effect.gen(function* () {
+    const { authenticate } = yield* SdkKeys;
+
+    return SdkKeyAuth.of({
+      bearer: (response, { credential }) =>
+        Effect.provideServiceEffect(
+          response,
+          CurrentSdkKey,
+          authenticate(credential)
+        ),
+    });
+  })
 );
 
 const handlers = HttpApiBuilder.group(

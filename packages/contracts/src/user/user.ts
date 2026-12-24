@@ -10,12 +10,14 @@ export const UserIdSchema = Schema.NonEmptyString.check(isStorable).pipe(
 /** The id of a user. If your app has its own users, use the ids from your app. */
 export type UserId = typeof UserIdSchema.Type;
 
+const maxEmailLength = 254;
+
 /** An email address. Decoding trims it and changes it to lower case. */
 export const EmailSchema = Schema.String.pipe(
   Schema.decode(SchemaTransformation.trim()),
   Schema.decode(SchemaTransformation.toLowerCase()),
   Schema.check(
-    Schema.isMaxLength(254),
+    Schema.isMaxLength(maxEmailLength),
     Schema.isPattern(
       /^(?:[a-z0-9_'+-]+\.)*[a-z0-9_'+-]*[a-z0-9_+-]@(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/u,
       { expected: "an email address" }

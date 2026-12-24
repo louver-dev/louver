@@ -21,6 +21,7 @@ import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import type * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 export const baseUrl = "http://flags.test";
 const clientIpHeader = "X-Test-Ip";
@@ -52,7 +53,7 @@ export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
   client.pipe(Layer.provideMerge(Services));
 
 const newAddress = Effect.sync(
-  () => `2001:db8:${SecureRandom.uuidV7Unsafe().slice(-4)}::1`
+  () => `2001:db8:${Str.slice(SecureRandom.uuidV7Unsafe(), -4)}::1`
 );
 
 export const openBrowser = Effect.fnUntraced(function* (
@@ -72,16 +73,15 @@ export const openBrowser = Effect.fnUntraced(function* (
     HttpClient.withCookiesRef(cookies)
   );
 
+  const rpcHttpClient = client.pipe(
+    HttpClient.mapRequestInput(HttpClientRequest.setUrl("/rpc")),
+    Layer.succeed(HttpClient.HttpClient)
+  );
+
   const rpc = yield* RpcClient.make(Rpcs, { flatten: true }).pipe(
     Effect.provide(
       RpcClient.layerProtocolHttp({ url: "" }).pipe(
-        Layer.provide([
-          RpcSerialization.layerNdjson,
-          Layer.succeed(
-            HttpClient.HttpClient,
-            HttpClient.mapRequestInput(client, HttpClientRequest.setUrl("/rpc"))
-          ),
-        ])
+        Layer.provide([RpcSerialization.layerNdjson, rpcHttpClient])
       )
     )
   );
@@ -132,6 +132,7 @@ export class Owner extends Context.Service<Owner>()(
       const account = { ...(yield* newUser), password };
       const user = yield* users.setUp(account);
       const browser = yield* openBrowser();
+
       yield* browser.signIn(user.email);
 
       return { ...browser, user };
@@ -160,7 +161,9 @@ export const join = Effect.fnUntraced(function* (
   role?: Parameters<typeof invite>[0]
 ) {
   const invited = yield* invite(role);
+
   yield* invited.setPassword(invited.link);
+
   yield* invited.signIn(invited.user.email);
 
   return invited;

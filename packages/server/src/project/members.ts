@@ -9,6 +9,7 @@ import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { UserId, UserNotFound } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -74,6 +75,7 @@ export class Members extends Context.Service<
               const holdUser = yield* HoldUser;
 
               yield* holdUser(userId);
+
               yield* db
                 .insert(members)
                 .values(member)
@@ -81,6 +83,7 @@ export class Members extends Context.Service<
                   set: { role },
                   target: [members.projectId, members.userId],
                 });
+
               yield* audit.record(events["member.set"].make(member));
 
               return member;
@@ -127,7 +130,9 @@ export class Members extends Context.Service<
             .pipe(
               Effect.map(
                 (rows) =>
-                  new Map(rows.map(({ projectId, role }) => [projectId, role]))
+                  new Map(
+                    Arr.map(rows, ({ projectId, role }) => [projectId, role])
+                  )
               ),
               Effect.orDie
             ),

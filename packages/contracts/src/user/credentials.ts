@@ -9,6 +9,13 @@ export const PasswordSchema = Schema.Redacted(
   )
 );
 
+const minSecretLength = 32;
+
+/** Signs the sessions of an installation. */
+export const AuthSecretSchema = Schema.Redacted(
+  Schema.String.check(Schema.isMinLength(minSecretLength))
+);
+
 /** Lets one user set a password. It works once. */
 export const PasswordLinkSchema = Schema.Struct({
   expiresAt: Schema.Date,

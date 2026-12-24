@@ -25,6 +25,7 @@ export const startServer = async () => {
         "access-control-allow-headers",
         "authorization,content-type"
       );
+
       response.end();
 
       return;
@@ -32,16 +33,19 @@ export const startServer = async () => {
 
     if (request.url !== "/louver/sdk/flags") {
       response.writeHead(404);
+
       response.end();
 
       return;
     }
 
     contexts.push(await text(request));
+
     response.writeHead(status);
 
     if (status === 200) {
       response.flushHeaders();
+
       streams.push(response);
     } else {
       response.end();
@@ -96,7 +100,9 @@ export const startServer = async () => {
     },
     stop: async () => {
       server.closeAllConnections();
+
       server.close();
+
       await once(server, "close");
     },
     url: `http://127.0.0.1:${address.port}`,

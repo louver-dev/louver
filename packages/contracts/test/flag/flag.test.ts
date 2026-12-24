@@ -40,6 +40,7 @@ const messageFor = (levels: number) =>
 it.effect("a value has at most 32 levels", () =>
   Effect.gen(function* () {
     assert.strictEqual(yield* messageFor(32), "valid");
+
     assert.strictEqual(
       yield* messageFor(33),
       'the value has more than 32 levels of objects and arrays\n  at [0]["value"]'

@@ -1,14 +1,17 @@
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FiberSet from "effect/FiberSet";
+import * as Fn from "effect/Function";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 class RequestCalls extends Context.Service<RequestCalls, FiberSet.FiberSet>()(
   "@louver/worker/rpc/request-calls/RequestCalls"
@@ -35,15 +38,15 @@ export const AwaitRequestCalls = HttpRouter.middleware((handler) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const body = yield* request.text;
-    const lines = body.trim().split("\n");
+    const lines = Fn.pipe(body, Str.trim, Str.split("\n"));
 
     if (lines.length > maxCalls) {
       return tooManyCalls;
     }
 
     if (
-      !body.slice(body.trimEnd().length).includes("\n") ||
-      lines.some((line) => Option.isNone(decodeMessage(line)))
+      !Fn.pipe(body, Str.slice(Str.trimEnd(body).length), Str.includes("\n")) ||
+      Arr.some(lines, (line) => Option.isNone(decodeMessage(line)))
     ) {
       return notMessages;
     }
@@ -67,10 +70,14 @@ export const trackInRequest = <A, E, R>(call: Effect.Effect<A, E, R>) =>
     Option.match({
       onNone: () => call,
       onSome: (calls) =>
-        Effect.flatMap(
-          FiberSet.run(calls, { startImmediately: true })(call),
-          (fiber) =>
-            Effect.onInterrupt(Fiber.join(fiber), () => Fiber.interrupt(fiber))
+        call.pipe(
+          FiberSet.run(calls, { startImmediately: true }),
+          Effect.flatMap((fiber) =>
+            fiber.pipe(
+              Fiber.join,
+              Effect.onInterrupt(() => Fiber.interrupt(fiber))
+            )
+          )
         ),
     })
   );

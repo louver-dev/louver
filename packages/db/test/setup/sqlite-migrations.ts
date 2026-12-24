@@ -70,11 +70,13 @@ const undoes = Effect.fnUntraced(function* (
   message: string
 ) {
   const sql = yield* SqlClient.SqlClient;
+
   yield* migrateSqlite(sql, first);
 
   const error = yield* Effect.flip(migrateSqlite(sql, { ...first, ...later }));
 
   assert.equal(error.message, message);
+
   assert.deepEqual(yield* readState, afterFirst);
 });
 
@@ -83,6 +85,7 @@ const cases = {
     const sql = yield* SqlClient.SqlClient;
 
     yield* migrateSqlite(sql, first);
+
     yield* migrateSqlite(sql, { ...first, "2_rebuild": rebuildParents });
 
     assert.deepEqual(yield* readState, afterRebuild);
@@ -104,6 +107,7 @@ const cases = {
   "a rebuild inside a transaction of the host stops before it loses rows":
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
+
       yield* migrateSqlite(sql, first);
 
       const error = yield* migrateSqlite(sql, {
@@ -112,6 +116,7 @@ const cases = {
       }).pipe(sql.withTransaction, Effect.flip);
 
       assert.equal(error.message, "SQLite ignored PRAGMA foreign_keys=0");
+
       assert.deepEqual(yield* readState, afterFirst);
     }),
 
@@ -120,10 +125,15 @@ const cases = {
       const sql = yield* SqlClient.SqlClient;
 
       yield* sql`PRAGMA foreign_keys=0`;
+
       yield* sql`CREATE TABLE users (id text PRIMARY KEY)`;
+
       yield* sql`CREATE TABLE posts (user_id text REFERENCES users(id))`;
+
       yield* sql`INSERT INTO posts VALUES ('missing')`;
+
       yield* sql`CREATE TABLE likes (post_id text REFERENCES posts(user_id))`;
+
       yield* migrateSqlite(sql, first);
 
       assert.deepEqual(yield* readState, afterFirst);
@@ -134,6 +144,7 @@ const cases = {
     const sql = yield* SqlClient.SqlClient;
 
     yield* migrateSqlite(sql, first);
+
     yield* migrateSqlite(sql, {
       "0_late": "CREATE TABLE louver_late (id text)",
       ...first,

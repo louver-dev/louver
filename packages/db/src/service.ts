@@ -26,21 +26,24 @@ export const databaseOf = ({
     body,
     { timeLimit } = {}
   ) =>
-    Effect.flatMap(Effect.serviceOption(client.transactionService), (outer) => {
-      const defaultLimit = Option.isSome(outer)
-        ? Duration.infinity
-        : Duration.seconds(10);
+    client.transactionService.pipe(
+      Effect.serviceOption,
+      Effect.flatMap((outer) => {
+        const defaultLimit = Option.isSome(outer)
+          ? Duration.infinity
+          : "10 seconds";
 
-      return body.pipe(
-        Effect.timeoutOrElse({
-          duration: timeLimit ?? defaultLimit,
-          orElse: () =>
-            Effect.die(new Cause.TimeoutError("Transaction timed out")),
-        }),
-        client.withTransaction,
-        Effect.catchIf(SqlError.isSqlError, Effect.die, Effect.fail)
-      );
-    });
+        return body.pipe(
+          Effect.timeoutOrElse({
+            duration: timeLimit ?? defaultLimit,
+            orElse: () =>
+              Effect.die(new Cause.TimeoutError("Transaction timed out")),
+          }),
+          client.withTransaction,
+          Effect.catchIf(SqlError.isSqlError, Effect.die, Effect.fail)
+        );
+      })
+    );
 
   return Database.of({
     addTables,

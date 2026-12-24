@@ -1,8 +1,11 @@
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { Flag } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 export const decodeRuleset = Schema.decodeUnknownEffect(RulesetSchema, {
   errors: "all",
@@ -14,7 +17,7 @@ export const on = { type: "variant", variant: "on" } satisfies Serve;
 export const rollout = (...split: readonly (readonly [string, number])[]) =>
   ({
     kind: "user",
-    split: split.map(([variant, weight]) => ({ variant, weight })),
+    split: Arr.map(split, ([variant, weight]) => ({ variant, weight })),
     type: "rollout",
   }) satisfies Serve;
 
@@ -41,5 +44,11 @@ export const rulesetWith = (flag: Partial<Flag>) => ({
 export const issuesOf = (ruleset: typeof RulesetSchema.Encoded) =>
   decodeRuleset(ruleset).pipe(
     Effect.flip,
-    Effect.map(({ message }) => message.split("\n").map((line) => line.trim()))
+    Effect.map(({ message }) =>
+      Fn.pipe(
+        message,
+        Str.split("\n"),
+        Arr.map((line) => Str.trim(line))
+      )
+    )
   );

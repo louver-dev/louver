@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -25,7 +26,8 @@ export class Log extends Context.Service<Log, readonly string[]>()(
 
 /** The setup codes in the log, oldest first. */
 export const setupCodes = Effect.map(Log, (lines) =>
-  lines.flatMap(
-    (line) => /setup code (?<code>[\da-f]{32})/u.exec(line)?.[1] ?? []
+  Arr.flatMapNullishOr(
+    lines,
+    (line) => /setup code (?<code>[\da-f]{32})/u.exec(line)?.[1]
   )
 );

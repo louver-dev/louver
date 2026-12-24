@@ -5,15 +5,18 @@ import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 import { newUser, openBrowser, password } from "../setup/installation.ts";
 import { Log, setupCodes } from "../setup/log.ts";
 import { Installation, InstallationWithOwner } from "../setup/node.ts";
 
-const codeAfterStart = (secret: string) =>
+const secretOf = (letter: string) => Redacted.make(Str.repeat(letter, 32));
+
+const codeAfterStart = (secret: Redacted.Redacted) =>
   Effect.gen(function* () {
-    yield* Layer.build(Layer.fresh(Setup.layer(Redacted.make(secret))));
+    yield* secret.pipe(Setup.layer, Layer.fresh, Layer.build);
 
     return yield* setupCodes;
   }).pipe(Effect.provide(Layer.fresh(Log.layer)));
@@ -38,13 +41,15 @@ onEachDatabase(NewInstallation, (it) => {
         );
 
       const guesses = yield* Effect.forEach(
-        ["", "0".repeat(32), code.slice(1), `${code}0`],
+        ["", Str.repeat("0", 32), Str.slice(code, 1), `${code}0`],
         setUpWith,
         { concurrency: 1 }
       );
 
       assert.deepStrictEqual(new Set(guesses), new Set(["WrongSetupCode"]));
+
       assert.deepStrictEqual(yield* setupCodes, [code, code]);
+
       assert.isFalse(yield* rpc("setup.isDone", undefined));
 
       const outcomes = yield* Effect.replicateEffect(
@@ -56,7 +61,9 @@ onEachDatabase(NewInstallation, (it) => {
       );
 
       assert.sameMembers(outcomes, ["AlreadySetUp", "Success"]);
+
       assert.isTrue(yield* rpc("setup.isDone", undefined));
+
       assert.strictEqual(yield* setUpWith(code), "AlreadySetUp");
     })
   );
@@ -65,12 +72,14 @@ onEachDatabase(NewInstallation, (it) => {
 onSqlite(Installation, (it) => {
   it.effect("the code stays the same until the secret changes", () =>
     Effect.gen(function* () {
-      const [first] = yield* codeAfterStart("a".repeat(32));
-      const [again] = yield* codeAfterStart("a".repeat(32));
-      const [other] = yield* codeAfterStart("b".repeat(32));
+      const [first] = yield* codeAfterStart(secretOf("a"));
+      const [again] = yield* codeAfterStart(secretOf("a"));
+      const [other] = yield* codeAfterStart(secretOf("b"));
 
       assert.isDefined(first);
+
       assert.strictEqual(again, first);
+
       assert.notStrictEqual(other, first);
     })
   );
@@ -83,15 +92,19 @@ onSqlite(Installation, (it) => {
       const codesInLog = Effect.map(setupCodes, ({ length }) => length);
 
       yield* Effect.replicateEffect(wrong, 3);
+
       const atFirst = yield* codesInLog;
+
       yield* TestClock.adjust("1 minute");
+
       yield* Effect.replicateEffect(wrong, 3);
 
       assert.strictEqual(atFirst, 2);
+
       assert.strictEqual(yield* codesInLog, 3);
     }).pipe(
       Effect.provide(
-        Layer.fresh(Setup.layer(Redacted.make("a".repeat(32)))).pipe(
+        Layer.fresh(Setup.layer(Redacted.make(Str.repeat("a", 32)))).pipe(
           Layer.provideMerge(Layer.fresh(Log.layer)),
           Layer.provideMerge(TestClock.layer())
         )
@@ -103,7 +116,7 @@ onSqlite(Installation, (it) => {
 onSqlite(InstallationWithOwner, (it) => {
   it.effect("with an owner, the log has no code", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* codeAfterStart("a".repeat(32)), []);
+      assert.deepStrictEqual(yield* codeAfterStart(secretOf("a")), []);
     })
   );
 });

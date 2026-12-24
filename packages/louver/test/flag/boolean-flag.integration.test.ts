@@ -45,11 +45,13 @@ it.live("a boolean flag is off, and true once it is turned on", () =>
       expectedRevision: revision,
       flagId,
     });
+
     yield* awaitValue(flags.changes(checkout), true);
 
     const { flags: ofClient } = yield* flags.forClient;
 
     assert.strictEqual(name, checkout.key);
+
     assert.deepStrictEqual(ofClient, { checkout: true });
   }).pipe(Effect.provide(App))
 );

@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Str from "effect/String";
 import { GenericContainer, Wait } from "testcontainers";
 
 import { isSetUp, setUp, setupCodeIn } from "./setup/first-user.ts";
@@ -13,7 +14,7 @@ const port = 8080;
 
 const settings = {
   APP_URL: "http://flags.test",
-  AUTH_SECRET: "a".repeat(32),
+  AUTH_SECRET: Str.repeat("a", 32),
 };
 
 const Image = Layer.effectDiscard(
@@ -67,6 +68,7 @@ withLayer(Image, {
         const log = yield* outputOf("docker", ["logs", container.getId()]);
 
         yield* setUp(url(), setupCodeIn(log) ?? "");
+
         yield* Effect.promise(() => container.restart());
 
         assert.isTrue(yield* isSetUp(url()));

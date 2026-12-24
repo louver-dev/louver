@@ -1,4 +1,5 @@
 import type { InvalidFlag } from "@louver/contracts/invalid-input";
+import * as Arr from "effect/Array";
 import * as Predicate from "effect/Predicate";
 import type * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
@@ -11,7 +12,9 @@ export const issuesOf = (
   { issue }: Schema.SchemaError,
   placeOfInput: readonly string[] = []
 ) =>
-  listIssues(issue).issues.map(({ message, path = [] }) => ({
+  Arr.map(listIssues(issue).issues, ({ message, path = [] }) => ({
     message,
-    path: path.slice(placeOfInput.length).filter((part) => isPathPart(part)),
+    path: Arr.filter(path.slice(placeOfInput.length), (part) =>
+      isPathPart(part)
+    ),
   })) satisfies InvalidFlag["issues"];

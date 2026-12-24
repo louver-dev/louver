@@ -7,10 +7,14 @@ import { Secrets } from "@louver/server/secrets";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
+import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
 import { Owner, invite, join } from "../setup/installation.ts";
@@ -39,7 +43,9 @@ onEachDatabase(Services, (it) => {
       const other = yield* rpc("accessTokens.create", { name });
 
       assert.deepStrictEqual(yield* authenticateWith(secret), user);
-      assert.isTrue(Redacted.value(secret).endsWith(token.lastCharacters));
+
+      assert.isTrue(Str.endsWith(Redacted.value(secret), token.lastCharacters));
+
       assert.deepStrictEqual(yield* rpc("accessTokens.list", undefined), [
         token,
         other.token,
@@ -48,10 +54,12 @@ onEachDatabase(Services, (it) => {
       yield* rpc("accessTokens.delete", { accessTokenId: token.id });
 
       assert.strictEqual(
-        yield* outcomeOf(authenticateWith(secret)),
+        yield* authenticateWith(secret).pipe(outcomeOf),
         "Unauthorized"
       );
+
       assert.deepStrictEqual(yield* authenticateWith(other.secret), user);
+
       assert.deepStrictEqual(yield* rpc("accessTokens.list", undefined), [
         other.token,
       ]);
@@ -68,12 +76,14 @@ onEachDatabase(Services, (it) => {
         yield* askOwner("accessTokens.list", undefined),
         []
       );
+
       assert.strictEqual(
         yield* outcomeOf(
           askOwner("accessTokens.delete", { accessTokenId: token.id })
         ),
         "AccessTokenNotFound"
       );
+
       assert.deepStrictEqual(yield* authenticateWith(secret), user);
     })
   );
@@ -87,17 +97,22 @@ onEachDatabase(Services, (it) => {
       const { user } = yield* invite();
       const { secret, token } = yield* create(user.id, name);
       const plain = Redacted.value(secret);
-      const random = plain.slice("louver_token_".length);
+      const random = Str.slice(plain, "louver_token_".length);
 
       const rows = yield* select()
         .from(accessTokens)
         .where(eq(accessTokens.id, token.id));
 
-      const stored = rows.flatMap((row) => Object.values(row)).map(String);
+      const stored = Fn.pipe(
+        rows,
+        Arr.flatMap((row) => Record.values(row)),
+        Arr.map(String)
+      );
 
       assert.include(stored, yield* hash(plain));
+
       assert.deepStrictEqual(
-        stored.filter((value) => value.includes(random)),
+        Arr.filter(stored, (value) => Str.includes(value, random)),
         []
       );
     }).pipe(Effect.provide(Secrets.layer))
@@ -116,13 +131,15 @@ onEachDatabase(Services, (it) => {
       yield* askOwner("users.remove", { userId });
 
       assert.strictEqual(
-        yield* outcomeOf(authenticateWith(secret)),
+        yield* authenticateWith(secret).pipe(outcomeOf),
         "Unauthorized"
       );
+
       assert.strictEqual(
         yield* $count(accessTokens, eq(accessTokens.userId, userId)),
         0
       );
+
       assert.strictEqual(
         yield* outcomeOf(create(userId, name)),
         "UserNotFound"
@@ -147,9 +164,10 @@ onEachDatabase(Services, (it) => {
       yield* setPassword(link);
 
       assert.strictEqual(
-        yield* outcomeOf(authenticateWith(secret)),
+        yield* authenticateWith(secret).pipe(outcomeOf),
         "Unauthorized"
       );
+
       assert.deepStrictEqual(yield* authenticateWith(kept.secret), other.user);
     })
   );
@@ -169,7 +187,7 @@ onEachDatabase(Services, (it) => {
           `Basic ${secret}`,
           `Bearer${secret}`,
           `Bearer ${secret} ${secret}`,
-          `Bearer ${secret.slice(0, -1)}`,
+          `Bearer ${Str.slice(secret, 0, -1)}`,
         ],
         (header) => outcomeOf(authenticate(header)),
         { concurrency: 1 }
@@ -180,6 +198,7 @@ onEachDatabase(Services, (it) => {
       );
 
       assert.deepStrictEqual(outcomes.slice(0, 2), ["Success", "Success"]);
+
       assert.deepStrictEqual(
         new Set([...outcomes.slice(2), withoutHeader]),
         new Set(["Unauthorized"])
@@ -194,6 +213,7 @@ onEachDatabase(Services, (it) => {
       const { id: userId } = user;
       const { token } = yield* rpc("accessTokens.create", { name });
       const accessTokenId = token.id;
+
       yield* rpc("accessTokens.delete", { accessTokenId });
 
       const events = yield* select({ event: tables.auditEvents.event })
@@ -202,7 +222,7 @@ onEachDatabase(Services, (it) => {
         .orderBy(tables.auditEvents.id);
 
       assert.deepStrictEqual(
-        events.map(({ event: { _tag, ...ids } }) => [_tag, ids]),
+        Arr.map(events, ({ event: { _tag, ...ids } }) => [_tag, ids]),
         [
           ["accessToken.created", { accessTokenId, userId }],
           ["accessToken.deleted", { accessTokenId, userId }],
@@ -236,6 +256,7 @@ onEachDatabase(Services, (it) => {
       );
 
       assert.deepStrictEqual(undone, [true, true]);
+
       assert.deepStrictEqual(yield* list(userId), [token]);
     })
   );
