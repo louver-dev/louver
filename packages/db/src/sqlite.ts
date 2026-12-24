@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 
+import { beginWith } from "./begin.ts";
 import { layerInProcess } from "./change-signal.ts";
 import type { Queries } from "./database.ts";
 import { Database } from "./database.ts";
@@ -51,7 +52,12 @@ export const sqliteLayer = <R>(
                 migrateSqlite(db.$client, sqlite.migrations, sharedConnection),
                 sqlite.tables
               ),
-            client: db.$client,
+            client: {
+              afterCommit: db.$client.afterCommit,
+              transactionService: db.$client.transactionService,
+              withSnapshot: beginWith(db.$client, "BEGIN"),
+              withTransaction: db.$client.withTransaction,
+            },
             db,
             tables,
           })

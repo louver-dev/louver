@@ -24,12 +24,13 @@ export const databaseOf = ({
   readonly client: Pick<
     SqlClient.SqlClient,
     "afterCommit" | "transactionService" | "withTransaction"
-  >;
+  > & { readonly withSnapshot: SqlClient.SqlClient["withTransaction"] };
   readonly db: Queries;
   readonly tables: Tables;
 }) => {
   const run = <A, E, R>(
     body: Effect.Effect<A, E, R>,
+    begin: SqlClient.SqlClient["withTransaction"],
     timeLimit?: Duration.Input
   ) =>
     client.transactionService.pipe(
@@ -45,11 +46,21 @@ export const databaseOf = ({
             orElse: () =>
               Effect.die(new Cause.TimeoutError("Transaction timed out")),
           }),
-          client.withTransaction,
+          begin,
           Effect.catchIf(SqlError.isSqlError, Effect.die, Effect.fail)
         );
       })
     );
+
+  const runQueries =
+    (begin: SqlClient.SqlClient["withTransaction"]) =>
+    <A, E, R>(
+      body: Effect.Effect<A, E | EffectDrizzleQueryError, R>,
+      options?: { readonly timeLimit?: Duration.Input }
+    ) =>
+      run(body, begin, options?.timeLimit).pipe(
+        Effect.catchIf(isQueryError, Effect.die, Effect.fail)
+      );
 
   return Database.of({
     addTables,
@@ -58,7 +69,7 @@ export const databaseOf = ({
     afterCommit: client.afterCommit,
     delete: db.delete.bind(db),
     expectUnique: (write) =>
-      run(write).pipe(
+      run(write, client.withTransaction).pipe(
         Effect.catchIf(
           isUniqueViolation,
           () => Effect.fail(new UniqueViolation()),
@@ -67,13 +78,8 @@ export const databaseOf = ({
       ),
     insert: db.insert.bind(db),
     select: db.select.bind(db),
-    transaction: <A, E, R>(
-      body: Effect.Effect<A, E | EffectDrizzleQueryError, R>,
-      options?: { readonly timeLimit?: Duration.Input }
-    ) =>
-      run(body, options?.timeLimit).pipe(
-        Effect.catchIf(isQueryError, Effect.die, Effect.fail)
-      ),
+    snapshot: runQueries(client.withSnapshot),
+    transaction: runQueries(client.withTransaction),
     update: db.update.bind(db),
   });
 };

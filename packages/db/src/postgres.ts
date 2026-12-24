@@ -8,6 +8,7 @@ import type * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
+import { beginWith } from "./begin.ts";
 import { ChangeSignal, signalsInProcess } from "./change-signal.ts";
 import type { AddedTables, Queries, Tables } from "./database.ts";
 import { Database } from "./database.ts";
@@ -65,6 +66,10 @@ const databaseLayer = Layer.effect(
       client: {
         afterCommit: $client.afterCommit,
         transactionService: $client.transactionService,
+        withSnapshot: beginWith(
+          $client,
+          "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"
+        ),
         withTransaction: inReadCommitted($client),
       },
     });

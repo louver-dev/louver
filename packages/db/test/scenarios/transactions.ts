@@ -77,6 +77,35 @@ export const transactionScenarios = {
     assert.equal(yield* readVersion(flag), 1);
   }),
 
+  "all queries of a snapshot see the same state": Effect.gen(function* () {
+    const { snapshot } = yield* Database;
+    const flag = yield* createFlag;
+    const hasRead = yield* Deferred.make();
+
+    const write = yield* Deferred.await(hasRead).pipe(
+      Effect.andThen(bumpVersion(flag, 2)),
+      Effect.forkChild
+    );
+
+    const versions = yield* snapshot(
+      Effect.all(
+        [
+          Effect.tap(readVersion(flag), () =>
+            Deferred.succeed(hasRead, undefined)
+          ),
+          Effect.andThen(Effect.sleep("50 millis"), readVersion(flag)),
+        ],
+        { concurrency: 1 }
+      )
+    );
+
+    yield* Fiber.join(write);
+
+    assert.deepEqual(versions, [1, 1]);
+
+    assert.equal(yield* readVersion(flag), 2);
+  }),
+
   "a caught nested failure undoes only the nested part": Effect.gen(
     function* () {
       const { afterCommit, transaction } = yield* Database;

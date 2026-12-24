@@ -5,8 +5,10 @@ import * as Fn from "effect/Function";
 import * as Record from "effect/Record";
 import * as Semaphore from "effect/Semaphore";
 import * as Migrator from "effect/sql/Migrator";
-import * as SqlClient from "effect/sql/SqlClient";
+import type * as SqlClient from "effect/sql/SqlClient";
 import * as Str from "effect/String";
+
+import { beginWith } from "./begin.ts";
 
 export type Migrations = Readonly<Record<string, string>>;
 
@@ -158,19 +160,8 @@ export const migrateSqlite = (
   connection: WeakKey = thisProcess
 ) => lockOf(connection).withPermit(migrateConnection(sql, migrations));
 
-export const inReadCommitted =
-  (sql: SqlClient.SqlClient) =>
-  <A, E, R>(body: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(SqlClient.BeginTransaction, (beginOfHost) =>
-      body.pipe(
-        Effect.provideService(SqlClient.BeginTransaction, beginOfHost),
-        sql.withTransaction,
-        Effect.provideService(
-          SqlClient.BeginTransaction,
-          "BEGIN ISOLATION LEVEL READ COMMITTED"
-        )
-      )
-    );
+export const inReadCommitted = (sql: SqlClient.SqlClient) =>
+  beginWith(sql, "BEGIN ISOLATION LEVEL READ COMMITTED");
 
 export const migratePostgres = (
   sql: SqlClient.SqlClient,
