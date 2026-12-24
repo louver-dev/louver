@@ -7,6 +7,7 @@
   "exports": {
     "./access-tokens": "./src/user/access-tokens.ts",
     "./auth": "./src/session/auth.ts",
+    "./max-token-lifetime": "./src/user/max-token-lifetime.ts",
     "./rpc": "./src/rpc.ts",
     "./setup": "./src/user/setup.ts",
     "./test-assistant": "./test/setup/assistant.ts",

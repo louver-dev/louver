@@ -18,6 +18,7 @@ const louver :Workerd.Worker = (
     (name = "APP_URL", fromEnvironment = "APP_URL"),
     (name = "AUTH_SECRET", fromEnvironment = "AUTH_SECRET"),
     (name = "CLIENT_IP_HEADER", fromEnvironment = "CLIENT_IP_HEADER"),
+    (name = "MAX_TOKEN_DAYS", fromEnvironment = "MAX_TOKEN_DAYS"),
   ],
   durableObjectNamespaces = [
     (

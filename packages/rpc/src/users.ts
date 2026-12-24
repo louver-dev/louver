@@ -5,8 +5,6 @@ import {
   AccessTokenNotFound,
   AccessTokenSchema,
   AccessTokenSecretSchema,
-  ExpiryInPast,
-  ExpirySchema,
 } from "@louver/contracts/user/access-token";
 import {
   AssistantIdSchema,
@@ -23,6 +21,11 @@ import {
   SetupCodeSchema,
   WrongSetupCode,
 } from "@louver/contracts/user/setup";
+import {
+  ExpiryInPast,
+  ExpirySchema,
+  ExpiryTooLate,
+} from "@louver/contracts/user/token-expiry";
 import {
   EmailSchema,
   EmailTaken,
@@ -81,7 +84,7 @@ const users = RpcGroup.make(
 const accessTokens = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
   Rpc.make("create", {
-    error: Schema.Union([ExpiryInPast, UserNotFound]),
+    error: Schema.Union([ExpiryInPast, ExpiryTooLate, UserNotFound]),
     payload: { expiresAt: ExpirySchema, name: NameSchema },
     success: Schema.Struct({
       secret: AccessTokenSecretSchema,

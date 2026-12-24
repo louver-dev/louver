@@ -27,6 +27,9 @@ const checked = Config.schema(
   Schema.Struct({
     APP_URL: AppUrl,
     AUTH_SECRET: AuthSecretSchema,
+    MAX_TOKEN_DAYS: Schema.optionalKey(
+      Schema.Int.check(Schema.isBetween({ maximum: 3650, minimum: 1 }))
+    ),
   })
 );
 

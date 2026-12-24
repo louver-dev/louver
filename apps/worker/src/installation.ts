@@ -1,12 +1,14 @@
 import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 import { sdkApiLayer } from "@louver/api/sdk/routes";
 import { Auth, AuthRoutes } from "@louver/auth/auth";
+import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
 import { Setup } from "@louver/auth/setup";
 import { Users } from "@louver/auth/users";
 import { layer as databaseLayer } from "@louver/db/durable-object";
 import { databaseAudit } from "@louver/server/audit";
 import { Members } from "@louver/server/members";
 import * as ByteSize from "effect/ByteSize";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -38,6 +40,11 @@ const AuthLayer = Env.pipe(
     )
   ),
   Layer.unwrap
+);
+
+const TokenLifetime = Env.pipe(
+  Effect.map(({ MAX_TOKEN_DAYS }) => Option.map(MAX_TOKEN_DAYS, Duration.days)),
+  Layer.effect(MaxTokenLifetime)
 );
 
 const Logging = Env.pipe(
@@ -78,7 +85,7 @@ export const installation = (
     sdkApiLayer
   ).pipe(
     Layer.provide([AuthLayer, Members.layer, Users.layer]),
-    Layer.provide(databaseAudit),
+    Layer.provide([TokenLifetime, databaseAudit]),
     Layer.provide(databaseLayer),
     Layer.provide(SqliteClient.layer({ storage })),
     Layer.provide(routerLayer()),

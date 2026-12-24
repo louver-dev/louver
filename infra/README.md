@@ -36,6 +36,7 @@ To update Louver, build a new image, remove the container with `docker rm --forc
 | `APP_URL` | The address of Louver in the browser. Use `https://` for every address except `localhost`. |
 | `AUTH_SECRET` | Signs the sessions and creates the setup code. It has at least 32 characters. Keep it secret, and keep it the same, because a new one signs out all users. |
 | `CLIENT_IP_HEADER` | The header in which your proxy sends the address of the client, for example `x-real-ip`. Without it, all users share one limit for sign-ins. |
+| `MAX_TOKEN_DAYS` | The number of days after which every access token expires, from 1 to 3650. It also applies to the tokens that exist already. Without it, a token can work forever. |
 
 If a setting is missing or not valid, the container stops, and its log names the setting.
 
@@ -52,7 +53,7 @@ cd infra
 DOMAIN=flags.example.com vp exec alchemy deploy --stage production
 ```
 
-The domain must belong to your account. If you leave out `DOMAIN`, Louver gets an address on `workers.dev`, and the command prints it. [Alchemy](https://alchemy.run) asks you to sign in to Cloudflare first. It also creates the secret for the sessions.
+The domain must belong to your account. If you leave out `DOMAIN`, Louver gets an address on `workers.dev`, and the command prints it. To limit the lifetime of access tokens, also set `MAX_TOKEN_DAYS`, as for Docker. [Alchemy](https://alchemy.run) asks you to sign in to Cloudflare first. It also creates the secret for the sessions.
 
 ## Create the first user
 
@@ -113,7 +114,7 @@ An assistant, such as Claude, can create projects and flags. It signs in with an
        --header "Content-Type: application/json" --header "Origin: $APP_URL" --data-binary @-
    ```
 
-2. Create a token. This one expires after 90 days. For a token that never expires, set `expiresAt` to `null`. Louver shows the `secret` only once.
+2. Create a token. This one expires after 90 days. For a token that never expires, set `expiresAt` to `null`. If your server has the setting `MAX_TOKEN_DAYS`, it refuses a later time with `ExpiryTooLate`. Louver shows the `secret` only once.
 
    ```sh
    jq --null-input --compact-output \

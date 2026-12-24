@@ -261,6 +261,8 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
       { setting: "APP_URL", value: "localhost:8080" },
       { setting: "APP_URL", value: "http://flags.example.com" },
       { setting: "AUTH_SECRET", value: "too short" },
+      { setting: "MAX_TOKEN_DAYS", value: "0" },
+      { setting: "MAX_TOKEN_DAYS", value: "never" },
     ])(
       "names the setting $setting if it is '$value', and serves no request",
       ({ setting, value }) =>

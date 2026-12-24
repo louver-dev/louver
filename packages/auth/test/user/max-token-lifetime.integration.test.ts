@@ -1,0 +1,104 @@
+import { assert } from "@effect/vitest";
+import { AccessTokens } from "@louver/auth/access-tokens";
+import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
+import { NameSchema } from "@louver/contracts/text";
+import { ExpiryTooLate } from "@louver/contracts/user/token-expiry";
+import { onEachDatabase } from "@louver/server/test-databases";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Struct from "effect/Struct";
+import * as TestClock from "effect/testing/TestClock";
+
+import {
+  Services,
+  authenticateWith,
+  outcomeWith,
+} from "../setup/connected-user.ts";
+import { invite } from "../setup/installation.ts";
+
+const name = NameSchema.make("laptop");
+
+const afterDays = Effect.fnUntraced(function* (days: number) {
+  const now = yield* DateTime.now;
+
+  return now.pipe(DateTime.add({ days }), DateTime.toDate);
+});
+
+const withLimitOf = (lifetime: Duration.Input) =>
+  Effect.provide(
+    AccessTokens.layer.pipe(
+      Layer.provide(
+        Layer.succeed(MaxTokenLifetime, Duration.fromInput(lifetime))
+      )
+    ),
+    { local: true }
+  );
+
+onEachDatabase(Services, (it) => {
+  it.effect("a new token must expire within the limit", () =>
+    Effect.gen(function* () {
+      const { create, list } = yield* AccessTokens;
+      const { user } = yield* invite();
+      const latest = yield* afterDays(30);
+      const later = yield* afterDays(31);
+
+      const createWith = (expiresAt: Option.Option<Date>) =>
+        create(user.id, { expiresAt, name });
+
+      const refusalOf = (expiresAt: Option.Option<Date>) =>
+        createWith(expiresAt).pipe(Effect.flip);
+
+      const refused = yield* Effect.forEach(
+        [Option.none(), Option.some(later)],
+        refusalOf,
+        { concurrency: 1 }
+      );
+
+      const error = new ExpiryTooLate({ latest });
+
+      assert.deepStrictEqual(refused, [error, error]);
+
+      const { token } = yield* createWith(Option.some(latest));
+
+      assert.deepStrictEqual(yield* list(user.id), [token]);
+    }).pipe(withLimitOf("30 days"), Effect.provide(TestClock.layer()))
+  );
+
+  it.effect("the limit also stops tokens that are older than the limit", () =>
+    Effect.gen(function* () {
+      const { create } = yield* AccessTokens;
+      const { user } = yield* invite();
+      const soon = Option.some(yield* afterDays(1));
+      const latest = Option.some(yield* afterDays(30));
+
+      const forever = yield* create(user.id, {
+        name,
+        expiresAt: Option.none(),
+      });
+
+      const short = yield* create(user.id, { name, expiresAt: soon });
+
+      yield* Effect.gen(function* () {
+        const { list } = yield* AccessTokens;
+
+        assert.deepStrictEqual(yield* list(user.id), [
+          Struct.assign(forever.token, { expiresAt: latest }),
+          short.token,
+        ]);
+
+        yield* TestClock.adjust("29 days");
+
+        assert.deepStrictEqual(yield* authenticateWith(forever.secret), user);
+
+        yield* TestClock.adjust("1 day");
+
+        assert.strictEqual(yield* outcomeWith(forever.secret), "Unauthorized");
+      }).pipe(withLimitOf("30 days"));
+
+      assert.deepStrictEqual(yield* authenticateWith(forever.secret), user);
+    }).pipe(Effect.provide(TestClock.layer()))
+  );
+});

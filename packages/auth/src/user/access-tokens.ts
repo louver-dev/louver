@@ -3,8 +3,11 @@ import {
   AccessTokenIdSchema,
   AccessTokenNotFound,
   AccessTokenSecretSchema,
-  ExpiryInPast,
 } from "@louver/contracts/user/access-token";
+import type {
+  ExpiryInPast,
+  ExpiryTooLate,
+} from "@louver/contracts/user/token-expiry";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import type {
   UserId,
@@ -37,6 +40,7 @@ import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
 import { assistantScope } from "./assistants.ts";
+import { tokenLifetime } from "./max-token-lifetime.ts";
 import { Users } from "./users.ts";
 import { userColumns } from "./writes.ts";
 
@@ -50,7 +54,7 @@ export class AccessTokens extends Context.Service<
   {
     /** The tokens of the user, oldest first. It includes expired tokens. */
     readonly list: (userId: UserId) => Effect.Effect<readonly AccessToken[]>;
-    /** Creates a token and returns its secret. The database stores only a hash, so nobody can read the secret again. A time that is not in the future fails with `ExpiryInPast`. */
+    /** Creates a token and returns its secret. The database stores only a hash, so nobody can read the secret again. A time that is not in the future fails with `ExpiryInPast`. If the installation limits the lifetime of tokens, a later time or no time fails with `ExpiryTooLate`. */
     readonly create: (
       userId: UserId,
       token: Pick<AccessToken, "expiresAt" | "name">
@@ -59,7 +63,7 @@ export class AccessTokens extends Context.Service<
         readonly secret: typeof AccessTokenSecretSchema.Type;
         readonly token: AccessToken;
       },
-      ExpiryInPast | UserNotFound
+      ExpiryInPast | ExpiryTooLate | UserNotFound
     >;
     /** Deletes a token of the user. The token of another user fails with `AccessTokenNotFound`. */
     readonly delete: (
@@ -80,6 +84,7 @@ export class AccessTokens extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { hold } = yield* Users;
+      const { checkExpiry, expiryOf, cutoff } = yield* tokenLifetime;
 
       const { accessTokens, assistants, oauthAccessTokens, users } =
         yield* AuthTables;
@@ -98,8 +103,13 @@ export class AccessTokens extends Context.Service<
             .orderBy(accessTokens.id)
             .pipe(
               Effect.map(
-                Arr.map(
-                  Struct.evolve({ expiresAt: Option.fromNullOr<Date | null> })
+                Arr.map((token) =>
+                  Struct.assign(token, {
+                    expiresAt: expiryOf(
+                      token.createdAt,
+                      Option.fromNullOr(token.expiresAt)
+                    ),
+                  })
                 )
               ),
               Effect.orDie
@@ -112,14 +122,7 @@ export class AccessTokens extends Context.Service<
         ) {
           const createdAt = yield* DateTime.nowAsDate;
 
-          const isUsable = Option.match(expiresAt, {
-            onNone: () => true,
-            onSome: (date) => date > createdAt,
-          });
-
-          if (!isUsable) {
-            return yield* new ExpiryInPast();
-          }
+          yield* checkExpiry(createdAt, expiresAt);
 
           const { lastCharacters, secret, secretHash } =
             yield* secrets.create("louver_token_");
@@ -232,6 +235,10 @@ export class AccessTokens extends Context.Service<
                   or(
                     isNull(accessTokens.expiresAt),
                     gt(accessTokens.expiresAt, now)
+                  ),
+                  cutoff(now).pipe(
+                    Option.map((time) => gt(accessTokens.createdAt, time)),
+                    Option.getOrUndefined
                   )
                 )
               );

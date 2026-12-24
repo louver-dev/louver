@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { ExpirySchema } from "@louver/contracts/user/access-token";
+import { ExpirySchema } from "@louver/contracts/user/token-expiry";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 
 const expiryOf = Schema.decodeOption(ExpirySchema);
 
-describe("access token", () => {
+describe("token expiry", () => {
   it.effect.prop(
     "an expiry stays the same as JSON",
     { expiry: ExpirySchema },
