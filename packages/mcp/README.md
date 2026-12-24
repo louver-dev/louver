@@ -88,8 +88,9 @@ The `id` that `authenticate` returns appears in the history of a flag and in the
 A viewer reads, an editor also changes flags, and an admin also creates environments. The assistant does not learn that a project exists if the user has no role in it. Louver runs `roles` again for each check, so a user who loses a role loses it at once.
 
 ```ts
-import type { ProjectId } from "@louver/effect/id";
 // src/authenticate.ts
+
+import type { ProjectId } from "@louver/effect/id";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
