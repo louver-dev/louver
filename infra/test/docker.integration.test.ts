@@ -13,7 +13,7 @@ const image = "louver:test";
 const port = 8080;
 
 const settings = {
-  APP_URL: "http://flags.test",
+  APP_URL: "http://flags.localhost",
   AUTH_SECRET: Str.repeat("a", 32),
 };
 

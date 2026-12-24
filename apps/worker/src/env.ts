@@ -10,15 +10,22 @@ import * as Schema from "effect/Schema";
 import type { Bindings } from "./cloudflare.ts";
 import { config } from "./env.gen.ts";
 
-const HttpUrl = Schema.URLFromString.check(
-  Schema.makeFilter(({ protocol }) => /^https?:$/u.test(protocol), {
-    expected: "an address that starts with http:// or https://",
-  })
+const localOrigin =
+  /^http:\/\/(?:(?:[^/]+\.)?localhost|127(?:\.\d+){3}|\[::1\])(?::\d+)?$/u;
+
+const AppUrl = Schema.URLFromString.check(
+  Schema.makeFilter(
+    ({ origin, protocol }) => protocol === "https:" || localOrigin.test(origin),
+    {
+      expected:
+        "an address that starts with https://, or with http:// on localhost",
+    }
+  )
 );
 
 const checked = Config.schema(
   Schema.Struct({
-    APP_URL: HttpUrl,
+    APP_URL: AppUrl,
     AUTH_SECRET: AuthSecretSchema,
   })
 );

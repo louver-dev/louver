@@ -16,7 +16,7 @@ import * as Str from "effect/String";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { build } from "vite-plus";
 
-const appUrl = "http://flags.test";
+const appUrl = "http://flags.localhost";
 
 export const settings = {
   APP_ENV: "production",

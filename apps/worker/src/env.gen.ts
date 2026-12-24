@@ -25,6 +25,7 @@ export const config = Config.all({
   "APP_ENV": Config.Literals(["development", "production"], "APP_ENV"),
   /**
    * The address of Louver in the browser, for example `https://flags.example.com`.
+   * It starts with `https://`, except on `localhost`.
    * Louver rejects requests from pages with a different address.
    */
   "APP_URL": Config.String("APP_URL"),

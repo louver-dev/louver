@@ -23,7 +23,7 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import type * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-export const baseUrl = "http://flags.test";
+export const baseUrl = "http://flags.localhost";
 const clientIpHeader = "X-Test-Ip";
 
 export const Rpcs = SetupRpcs.merge(UserRpcs, ManagementRpcs);
