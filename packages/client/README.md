@@ -40,7 +40,18 @@ If the connection is lost or Louver rejects the SDK key, the browser console sho
 
 ## Flags with other values
 
-`Flag.string` and `Flag.number` work like `Flag.boolean`. For other types, pass a [Standard Schema](https://standardschema.dev) to `Flag.make`, for example from Zod or Valibot. The schema must validate synchronously. If a value does not match the schema, the flag has its default value.
+`Flag.string` and `Flag.number` work like `Flag.boolean`. If a flag has a fixed list of values, use `Flag.oneOf`. TypeScript then knows each value:
+
+```ts
+const theme = Flag.oneOf("theme", {
+  default: "light",
+  values: ["light", "dark"],
+});
+
+const current = client.get(theme); // "light" | "dark"
+```
+
+For other types, pass a [Standard Schema](https://standardschema.dev) to `Flag.make`, for example from Zod or Valibot. The schema must validate synchronously. If a value is not in the list or does not match the schema, the flag has its default value.
 
 ## Render without flicker
 

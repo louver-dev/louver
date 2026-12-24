@@ -24,10 +24,11 @@ This example uses SQLite on Node. It needs `@louver/effect`, `effect`, `@effect/
 2. Create the layers. On the first start, Louver creates the tables, the project, and the environment.
 
    ```ts
+   // src/louver.ts
+
    import * as Embedded from "@louver/effect/embedded";
    import { Management } from "@louver/effect/management";
    import * as Sqlite from "@louver/effect/sqlite/node";
-   // src/louver.ts
    import * as Layer from "effect/Layer";
 
    export const shop = { environment: "production", project: "shop" };
@@ -85,6 +86,32 @@ This example uses SQLite on Node. It needs `@louver/effect`, `effect`, `@effect/
 Add `Embedded.routes` if browsers or other services read flags from this app. Each browser tab keeps one connection to these routes open. Over HTTP/1.1, a browser opens at most six connections to one address, so serve the routes over HTTP/2.
 
 To react to changes, use `flags.changes(flag)`. This stream emits the current value and then each new value.
+
+## Flags with other values
+
+The type of a flag comes from its definition, so you do not write it yourself:
+
+```ts
+import { Flag } from "@louver/effect";
+import * as Schema from "effect/Schema";
+
+export const greeting = Flag.string("greeting", { default: "Hello" });
+export const pageSize = Flag.number("page-size", { default: 20 });
+
+// "light" | "dark"
+export const theme = Flag.oneOf("theme", {
+  default: "light",
+  values: ["light", "dark"],
+});
+
+// { readonly text: string } | null
+export const banner = Flag.make("banner", {
+  default: null,
+  schema: Schema.NullOr(Schema.Struct({ text: Schema.String })),
+});
+```
+
+If a value is not in the list or does not match the schema, the flag has its default value. The schema must decode synchronously.
 
 ## Create and change flags
 
@@ -151,9 +178,10 @@ If your app has its own roles, run each call with `actAs`. It needs the id of th
 If a call needs a higher role, it fails with `Forbidden`. If the user has no role in a project, the call fails with `ProjectNotFound`.
 
 ```ts
+// src/delete-flag.ts
+
 import { FlagId, ProjectId } from "@louver/effect/id";
 import { actAs, Management } from "@louver/effect/management";
-// src/delete-flag.ts
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

@@ -1,3 +1,4 @@
+import type { Scalar } from "./ruleset/context.ts";
 import type { Json } from "./ruleset/flag.ts";
 import { isBoolean, isNumber, isText } from "./scalar.ts";
 
@@ -46,9 +47,23 @@ const flagOf =
       parse: (value: Json) => (isValue(value) ? value : undefined),
     }) satisfies FlagDefinition<Value>;
 
-/** Flags with a boolean, string, or number value. */
+const oneOf = <Value extends Scalar>(
+  key: string,
+  {
+    values,
+    ...options
+  }: { readonly default: NoInfer<Value>; readonly values: readonly Value[] }
+) =>
+  ({
+    ...options,
+    key,
+    parse: (value: Json) => values.find((allowed) => allowed === value),
+  }) satisfies FlagDefinition<Value>;
+
+/** Flags that need no schema. `oneOf` accepts only the values in its list. */
 export const simpleFlags = {
   boolean: flagOf(isBoolean),
   number: flagOf(isNumber),
   string: flagOf(isText),
+  oneOf,
 };

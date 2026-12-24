@@ -1,4 +1,4 @@
-import { assert, it } from "@effect/vitest";
+import { assert, expectTypeOf, it } from "@effect/vitest";
 import { Flag, Flags } from "@louver/effect";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -50,6 +50,23 @@ it.effect("a test sees the values that a page would get", () =>
       ])
     )
   )
+);
+
+it.effect("a read has the type of the values or the schema of its flag", () =>
+  Effect.gen(function* () {
+    const { get } = yield* Flags;
+
+    const theme = Flag.oneOf("theme", {
+      default: "light",
+      values: ["light", "dark"],
+    });
+
+    expectTypeOf(yield* get(theme)).toEqualTypeOf<"dark" | "light">();
+
+    expectTypeOf(yield* get(banner)).toEqualTypeOf<string | null>();
+
+    expectTypeOf(yield* get(limit)).toEqualTypeOf<number>();
+  }).pipe(Effect.provide(Flags.layerTest([])))
 );
 
 it.live("the changes of a fixed value have it and stay open", () =>

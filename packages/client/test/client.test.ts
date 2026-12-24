@@ -1,5 +1,12 @@
 import { Flag, createClient } from "@louver/client";
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import {
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
 import { color, serving, start } from "./setup/client.ts";
 
@@ -82,6 +89,33 @@ describe(createClient, () => {
 
     expect(client.get(color)).toBe("grey");
     expect(client.get(Flag.number("limit", { default: 5 }))).toBe(5);
+  });
+
+  it("has only the values in the list of the flag", async () => {
+    const { client, server } = await start();
+
+    const { send } = await server.stream(0);
+
+    const theme = Flag.oneOf("theme", {
+      default: "light",
+      values: ["light", "dark"],
+    });
+
+    send({ flags: { theme: "dark" } });
+
+    await client.ready;
+
+    const dark = client.get(theme);
+
+    expectTypeOf(dark).toEqualTypeOf<"dark" | "light">();
+
+    send({ flags: { theme: "blue" } });
+
+    await vi.waitFor(() => {
+      expect(client.get(theme)).toBe("light");
+    });
+
+    expect(dark).toBe("dark");
   });
 
   it("has the default for a value that the schema does not accept", async () => {
