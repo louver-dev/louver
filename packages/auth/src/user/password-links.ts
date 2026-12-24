@@ -16,8 +16,6 @@ import { AuthTables } from "../auth-tables.ts";
 export class PasswordLinks extends Context.Service<
   PasswordLinks,
   {
-    /** Hashes a token. The database stores only the hash. */
-    readonly hash: (identifier: string) => Effect.Effect<string>;
     /** Creates a link that is valid for 3 days. All earlier links of the user stop working. */
     readonly replace: (
       userId: UserId
@@ -64,7 +62,7 @@ export class PasswordLinks extends Context.Service<
         return { expiresAt, token };
       });
 
-      return { hash, replace, revoke };
+      return { replace, revoke };
     })
   ).pipe(Layer.provide([Secrets.layer, SecureRandom.layerWebCrypto]));
 }

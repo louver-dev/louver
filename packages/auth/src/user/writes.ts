@@ -104,5 +104,5 @@ export class UserWrites extends Context.Service<
 
       return UserWrites.of({ change, isSetUp, requireOtherOwner, write });
     })
-  ).pipe(Layer.provide(AuthTables.layer));
+  );
 }

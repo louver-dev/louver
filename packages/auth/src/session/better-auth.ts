@@ -4,6 +4,7 @@ import {
 } from "@louver/contracts/user/credentials";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
+import { Secrets } from "@louver/server/secrets";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -15,7 +16,6 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
-import { PasswordLinks } from "../user/password-links.ts";
 import { betterAuthDatabase } from "./adapter.ts";
 
 export const basePath = "/louver/auth";
@@ -48,7 +48,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
 
   const db = yield* Database;
   const { accessTokens } = yield* AuthTables;
-  const { hash } = yield* PasswordLinks;
+  const { hash } = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
   const runPromise = yield* FiberSet.makeRuntimePromise();
 

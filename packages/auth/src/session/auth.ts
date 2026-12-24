@@ -1,5 +1,6 @@
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserSchema } from "@louver/contracts/user/user";
+import { Secrets } from "@louver/server/secrets";
 import * as ByteSize from "effect/ByteSize";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -15,7 +16,6 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
-import { PasswordLinks } from "../user/password-links.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 
@@ -134,7 +134,7 @@ export class Auth extends Context.Service<
           ),
         };
       })
-    ).pipe(Layer.provide(PasswordLinks.layer), Layer.provide(AuthTables.layer));
+    ).pipe(Layer.provide([AuthTables.layer, Secrets.layer]));
 }
 
 /** The routes for sign-in, sign-out, passwords, and sessions, under `/louver/auth`. */
