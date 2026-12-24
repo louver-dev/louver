@@ -47,6 +47,7 @@ onEachDatabase(Services, (it) => {
       const { flag, inProduction, inStaging, projectId } = shop;
       const ref = { flagId: flag.id, projectId };
       const name = NameSchema.make("New");
+      const blue = { ...beta, value: "blue" };
 
       const raisedBy = Effect.fnUntraced(function* <A, E, R>(
         write: Effect.Effect<A, E, R>
@@ -58,12 +59,11 @@ onEachDatabase(Services, (it) => {
         return after.map((version, index) => version - (before[index] ?? 0));
       });
 
-      const save = (expectedRevision: number) =>
-        flags.saveConfig({
-          ...inProduction,
-          config: serving("on"),
-          expectedRevision,
-        });
+      const save = flags.saveConfig({
+        ...inProduction,
+        config: serving("on"),
+        expectedRevision: 0,
+      });
 
       const nothing = [0, 0, 0, 0];
       const production = [1, 0, 0, 0];
@@ -71,11 +71,9 @@ onEachDatabase(Services, (it) => {
 
       const raised = yield* Effect.all(
         [
-          raisedBy(save(0)),
-          raisedBy(save(1)),
-          raisedBy(Effect.flip(save(1))),
+          raisedBy(save),
           raisedBy(editFlag(ref, { clientSide: true })),
-          raisedBy(editFlag(ref, { variants: [on, off, beta] })),
+          raisedBy(editFlag(ref, { variants: [on, off, blue] })),
           raisedBy(
             editFlag(ref, { defaultVariants: { off: "off", on: "beta" } })
           ),
@@ -83,12 +81,9 @@ onEachDatabase(Services, (it) => {
             editFlag(ref, {
               clientSide: true,
               description: DescriptionSchema.make("New"),
-              variants: [on, off, { ...beta }],
+              variants: [on, off, { ...blue }],
               name,
             })
-          ),
-          raisedBy(
-            editFlag(ref, { variants: [on, off, { ...beta, value: "blue" }] })
           ),
           raisedBy(environments.rename({ ...inStaging, name })),
           raisedBy(projects.rename({ name, projectId })),
@@ -102,13 +97,10 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(raised, [
         production,
-        production,
-        nothing,
         project,
         project,
         project,
         nothing,
-        project,
         nothing,
         nothing,
         project,

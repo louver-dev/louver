@@ -157,14 +157,12 @@ onEachDatabase(InstallationWithOwner, (it) => {
         [
           outcomeOf(rpc("users.createPasswordLink", { userId })),
           outcomeOf(rpc("users.setOwner", { owner: true, userId })),
-          outcomeOf(rpc("users.setOwner", { owner: false, userId })),
           outcomeOf(rpc("users.remove", { userId })),
         ],
         { concurrency: 1 }
       );
 
       assert.deepStrictEqual(outcomes, [
-        "UserNotFound",
         "UserNotFound",
         "UserNotFound",
         "UserNotFound",

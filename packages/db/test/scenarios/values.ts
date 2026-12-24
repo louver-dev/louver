@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 
-import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { eq, sql } from "drizzle-orm";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -10,9 +9,7 @@ import * as Schema from "effect/Schema";
 
 import type { Tables } from "../../src/database.ts";
 import { Database } from "../../src/database.ts";
-import { config, createFlag, newId, production } from "./flag.ts";
-
-const epoch = DateTime.toDateUtc(DateTime.makeUnsafe(0));
+import { config, createFlag } from "./flag.ts";
 
 const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -104,23 +101,5 @@ export const valueScenarios = {
     const [read] = yield* select().from(tables.flagRevisions).where(ofFlag);
 
     assert.deepEqual(read?.config, config);
-  }),
-
-  "the error of a query does not repeat its values": Effect.gen(function* () {
-    const { insert, tables } = yield* Database;
-    const id = EnvironmentIdSchema.make(yield* newId);
-
-    const exit = yield* insert(tables.environments)
-      .values({
-        createdAt: epoch,
-        ...production,
-        projectId: ProjectIdSchema.make(id),
-        version: 1,
-        id,
-      })
-      .pipe(Effect.exit);
-
-    assert.ok(Exit.isFailure(exit));
-    assert.ok(!Cause.pretty(exit.cause).includes(id));
   }),
 };

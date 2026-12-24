@@ -76,7 +76,7 @@ export const constraintScenarios = {
     assert.ok(isRevisionTaken);
   }),
 
-  "a missing parent is a defect, not a unique violation": Effect.gen(
+  "a missing parent is a defect that does not repeat the values": Effect.gen(
     function* () {
       const { expectUnique, insert, tables } = yield* Database;
       const id = EnvironmentIdSchema.make(yield* newId);
@@ -93,6 +93,7 @@ export const constraintScenarios = {
 
       assert.ok(Exit.isFailure(exit));
       assert.ok(Cause.hasDies(exit.cause));
+      assert.ok(!Cause.pretty(exit.cause).includes(id));
     }
   ),
 

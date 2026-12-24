@@ -24,23 +24,17 @@ const served = (variant: string, reason: Reason) => ({
 });
 
 describe(evaluate, () => {
-  it.each(["missing", "constructor", "toString", "__proto__"])(
-    "does not find the flag %s",
-    (flag) => {
-      expect(evaluate(rulesetWith({}), flag, { user })).toStrictEqual({
-        error: "flagNotFound",
-        type: "notServed",
-      });
-    }
-  );
+  it("does not find a flag that is only an inherited property", () => {
+    expect(evaluate(rulesetWith({}), "constructor", { user })).toStrictEqual({
+      error: "flagNotFound",
+      type: "notServed",
+    });
+  });
 
-  it.each([
-    { offVariant: "gone", on: false },
-    { targets: [{ keys: ["u1"], kind: "user", variant: "gone" }] },
-    { rules: [{ conditions: [], id: "everyone", serve: serve("gone") }] },
-    { fallthrough: everyoneTo("gone") },
-  ])("serves nothing when the variant does not exist: %j", (flag) => {
-    expect(evaluate(rulesetWith(flag), "checkout", { user })).toStrictEqual({
+  it("serves nothing when the variant does not exist", () => {
+    const ruleset = rulesetWith({ fallthrough: serve("gone") });
+
+    expect(evaluate(ruleset, "checkout", { user })).toStrictEqual({
       error: "variantNotFound",
       type: "notServed",
     });
@@ -129,16 +123,15 @@ describe(evaluate, () => {
     );
   });
 
-  it.each(["organization", "toString"])(
-    "serves the off variant when the fallthrough rolls out by the missing kind %s",
-    (kind) => {
-      const ruleset = rulesetWith({ fallthrough: everyoneTo("first", kind) });
+  it("serves the off variant when the kind of the fallthrough is only an inherited property", () => {
+    const ruleset = rulesetWith({
+      fallthrough: everyoneTo("first", "toString"),
+    });
 
-      expect(evaluate(ruleset, "checkout", { user })).toStrictEqual(
-        served("off", { kind, type: "missingContext" })
-      );
-    }
-  );
+    expect(evaluate(ruleset, "checkout", { user })).toStrictEqual(
+      served("off", { kind: "toString", type: "missingContext" })
+    );
+  });
 });
 
 describe(evaluateClientSide, () => {

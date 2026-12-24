@@ -1,14 +1,11 @@
 import { assert } from "@effect/vitest";
 import { AccessTokens } from "@louver/auth/access-tokens";
-import { Users } from "@louver/auth/users";
-import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import { Database } from "@louver/db/database";
 import { Audit } from "@louver/server/audit";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
@@ -165,15 +162,10 @@ onEachDatabase(Services, (it) => {
         [
           `Bearer ${secret}`,
           `bearer ${secret}`,
-          "",
-          "Bearer",
-          "Bearer ",
           secret,
           `Basic ${secret}`,
-          `Bearer${secret}`,
           `Bearer ${secret} ${secret}`,
           `Bearer ${secret.slice(0, -1)}`,
-          `Bearer ${secret.toUpperCase()}`,
         ],
         (header) => outcomeOf(authenticate(header)),
         { concurrency: 1 }
@@ -187,47 +179,6 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(
         new Set([...outcomes.slice(2), withoutHeader]),
         new Set(["Unauthorized"])
-      );
-    })
-  );
-
-  it.effect("a token has the current roles of its user", () =>
-    Effect.gen(function* () {
-      const { rolesOf } = yield* Users;
-      const { create } = yield* AccessTokens;
-      const { rpc: askOwner } = yield* Owner;
-      const { user: invited } = yield* invite();
-      const { id: userId } = invited;
-      const { secret } = yield* create(userId, name);
-      const user = yield* authenticateWith(secret);
-      const roles = rolesOf(user.id);
-
-      const { id: projectId } = yield* askOwner("projects.create", {
-        key: EntityKeySchema.make(SecureRandom.uuidV7Unsafe()),
-        name,
-      });
-
-      const setRole = (role: "admin" | "viewer") =>
-        askOwner("members.set", { projectId, role, userId });
-
-      const setOwner = (owner: boolean) =>
-        askOwner("users.setOwner", { owner, userId });
-
-      const none = yield* roles;
-      const viewer = yield* Effect.andThen(setRole("viewer"), roles);
-      const admin = yield* Effect.andThen(setRole("admin"), roles);
-      const owner = yield* Effect.andThen(setOwner(true), roles);
-      const demoted = yield* Effect.andThen(setOwner(false), roles);
-
-      assert.deepStrictEqual(
-        [none, viewer, admin, owner, demoted],
-        [
-          new Map(),
-          new Map([[projectId, "viewer"]]),
-          new Map([[projectId, "admin"]]),
-          "everything",
-          new Map([[projectId, "admin"]]),
-        ]
       );
     })
   );

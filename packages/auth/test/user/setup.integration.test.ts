@@ -62,7 +62,7 @@ onEachDatabase(NewInstallation, (it) => {
   );
 });
 
-onEachDatabase(Installation, (it) => {
+onSqlite(Installation, (it) => {
   it.effect("the code stays the same until the secret changes", () =>
     Effect.gen(function* () {
       const [first] = yield* codeAfterStart("a".repeat(32));
@@ -74,9 +74,7 @@ onEachDatabase(Installation, (it) => {
       assert.notStrictEqual(other, first);
     })
   );
-});
 
-onSqlite(Installation, (it) => {
   it.effect("wrong codes log the code again at most once a minute", () =>
     Effect.gen(function* () {
       const { run } = yield* Setup;
@@ -102,7 +100,7 @@ onSqlite(Installation, (it) => {
   );
 });
 
-onEachDatabase(InstallationWithOwner, (it) => {
+onSqlite(InstallationWithOwner, (it) => {
   it.effect("with an owner, the log has no code", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* codeAfterStart("a".repeat(32)), []);

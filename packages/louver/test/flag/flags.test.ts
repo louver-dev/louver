@@ -12,49 +12,27 @@ const banner = Flag.make("banner", {
   schema: Schema.NullOr(Schema.String),
 });
 
-const readBoth = Effect.gen(function* () {
-  const flags = yield* Flags;
-
-  return [yield* flags.get(checkout), yield* flags.get(banner)];
+const limit = Flag.make("limit", {
+  default: 1,
+  schema: Schema.FiniteFromString,
 });
 
 it.effect("a test sets some flags, the others keep their default", () =>
   Effect.gen(function* () {
-    assert.deepStrictEqual(yield* readBoth, [true, "Welcome"]);
+    const { get } = yield* Flags;
+
+    assert.isTrue(yield* get(checkout));
+    assert.isNull(yield* get(banner));
+    assert.strictEqual(yield* get(limit), 1);
   }).pipe(
     Effect.provide(
       Flags.layerTest([
         [checkout, false],
         [checkout, true],
+        [banner, null],
       ])
     )
   )
-);
-
-it.effect("null is a value like any other", () =>
-  Effect.gen(function* () {
-    assert.deepStrictEqual(yield* readBoth, [false, null]);
-  }).pipe(Effect.provide(Flags.layerTest([[banner, null]])))
-);
-
-it.effect(
-  "a fixed value is what the app reads, whatever the schema does",
-  () => {
-    const limit = Flag.make("limit", {
-      default: 1,
-      schema: Schema.FiniteFromString,
-    });
-
-    return Effect.gen(function* () {
-      const { changes, get } = yield* Flags;
-
-      assert.strictEqual(yield* get(limit), 5);
-      assert.deepStrictEqual(
-        yield* Stream.runHead(changes(limit)),
-        Option.some(5)
-      );
-    }).pipe(Effect.provide(Flags.layerTest([[limit, 5]])));
-  }
 );
 
 it.effect("a test sees the values that a page would get", () =>
@@ -72,16 +50,20 @@ it.effect("a test sees the values that a page would get", () =>
   )
 );
 
-it.live("the changes of a fixed value stay open, as in the app", () =>
+it.live("the changes of a fixed value have it and stay open", () =>
   Effect.gen(function* () {
     const { changes } = yield* Flags;
 
-    const ended = yield* Stream.runDrain(changes(checkout)).pipe(
+    const ended = yield* Stream.runDrain(changes(limit)).pipe(
       Effect.timeoutOption("20 millis")
     );
 
+    assert.deepStrictEqual(
+      yield* Stream.runHead(changes(limit)),
+      Option.some(5)
+    );
     assert.isTrue(Option.isNone(ended));
-  }).pipe(Effect.provide(Flags.layerTest([[checkout, true]])))
+  }).pipe(Effect.provide(Flags.layerTest([[limit, 5]])))
 );
 
 it.effect("a fixed value has the type of its flag", () =>

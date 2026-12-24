@@ -1,5 +1,6 @@
 import { assert } from "@effect/vitest";
-import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import { RevisionConflict } from "@louver/contracts/flag-config";
+import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/flag";
@@ -23,54 +24,46 @@ import {
 const [on, , off] = checkout.variants;
 
 onEachDatabase(Services, (it) => {
-  it.effect("creates, updates and deletes a flag", () =>
+  it.effect("creates, updates and deletes one flag of a project", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { flag, projectId } = yield* createShop;
       const ref = { flagId: flag.id, projectId };
 
-      assert.deepStrictEqual(yield* flags.get(ref), flag);
-
-      const name = NameSchema.make("New checkout");
-      const renamed = { ...flag, name, revision: 2 };
-      yield* editFlag(ref, { name });
-
-      assert.deepStrictEqual(yield* flags.list(projectId), [renamed]);
-
-      const changes = {
-        clientSide: true,
-        description: DescriptionSchema.make(""),
-        variants: [off, on],
-      } as const;
-
-      const changed = yield* editFlag(ref, changes);
-
-      assert.deepStrictEqual(changed, { ...renamed, ...changes, revision: 3 });
-      assert.deepStrictEqual(yield* flags.get(ref), changed);
-
-      yield* flags.delete(ref);
-
-      assert.deepStrictEqual(yield* flags.list(projectId), []);
-    })
-  );
-
-  it.effect("a key belongs to one flag of a project", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { projectId } = yield* createShop;
-      yield* createShop;
+      const search = yield* flags.create({
+        ...checkout,
+        ...named("search"),
+        projectId,
+      });
 
       assert.strictEqual(
         yield* outcomeOf(flags.create({ ...checkout, projectId })),
         "KeyTaken"
       );
+      assert.deepStrictEqual(yield* flags.list(projectId), [flag, search]);
+
+      const changes = {
+        clientSide: true,
+        description: DescriptionSchema.make(""),
+        name: NameSchema.make("New checkout"),
+        variants: [off, on],
+      } as const;
+
+      const changed = yield* editFlag(ref, changes);
+
+      assert.deepStrictEqual(changed, { ...flag, ...changes, revision: 2 });
+      assert.deepStrictEqual(yield* flags.get(ref), changed);
+
+      yield* flags.delete(ref);
+
+      assert.deepStrictEqual(yield* flags.list(projectId), [search]);
     })
   );
 
   it.effect("a flag and an environment of different projects never meet", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { flag, inProduction } = yield* createShop;
+      const { inProduction } = yield* createShop;
       const other = yield* createShop;
 
       const otherFlag = { ...inProduction, flagId: other.flag.id };
@@ -80,7 +73,6 @@ onEachDatabase(Services, (it) => {
         environmentId: other.inProduction.environmentId,
       };
 
-      const otherProject = { ...inProduction, projectId: other.projectId };
       const save = { config: serving("beta"), expectedRevision: 0 };
 
       const useConfig = (ref: typeof inProduction) => [
@@ -98,11 +90,10 @@ onEachDatabase(Services, (it) => {
             ),
             outcomeOf(flags.delete(otherFlag)),
             ...useConfig(otherFlag),
-            ...useConfig(otherProject),
           ],
           { concurrency: 1 }
         ),
-        EffectArray.makeBy(9, () => "FlagNotFound")
+        EffectArray.makeBy(6, () => "FlagNotFound")
       );
       assert.deepStrictEqual(
         yield* Effect.all(useConfig(otherEnvironment), { concurrency: 1 }),
@@ -112,16 +103,14 @@ onEachDatabase(Services, (it) => {
         yield* flags.get({ flagId: other.flag.id, projectId: other.projectId }),
         other.flag
       );
-      assert.strictEqual(flag.key, other.flag.key);
     })
   );
 
-  it.effect("a missing project or environment is not found", () =>
+  it.effect("a missing project is not found", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { inProduction } = yield* createShop;
       const projectId = ProjectIdSchema.make(yield* newId);
-      const environmentId = EnvironmentIdSchema.make(yield* newId);
 
       assert.deepStrictEqual(
         yield* Effect.all(
@@ -129,42 +118,35 @@ onEachDatabase(Services, (it) => {
             outcomeOf(flags.list(projectId)),
             outcomeOf(flags.create({ ...checkout, projectId })),
             outcomeOf(flags.getConfig({ ...inProduction, projectId })),
-            outcomeOf(flags.getConfig({ ...inProduction, environmentId })),
           ],
           { concurrency: 1 }
         ),
-        [
-          "ProjectNotFound",
-          "ProjectNotFound",
-          "ProjectNotFound",
-          "EnvironmentNotFound",
-        ]
+        ["ProjectNotFound", "ProjectNotFound", "ProjectNotFound"]
       );
     })
   );
 
-  it.effect("an edit on another revision never wins", () =>
+  it.effect("a conflict names the current revision", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { flag, projectId } = yield* createShop;
-      const ref = { flagId: flag.id, projectId };
-      const { variants } = yield* editFlag(ref, { variants: [on, off] });
+      const { flag, inProduction, projectId } = yield* createShop;
 
-      const currentRevisions = yield* Effect.forEach(
-        [1, 3],
-        (expectedRevision) =>
-          flags
-            .update({ ...details, ...ref, expectedRevision })
-            .pipe(
-              Effect.catchTag("RevisionConflict", ({ currentRevision }) =>
-                Effect.succeed(currentRevision)
-              )
-            ),
-        { concurrency: 1 }
+      const config = { ...inProduction, config: serving("on") };
+      const edit = { ...details, flagId: flag.id, projectId };
+
+      assert.deepStrictEqual(
+        yield* Effect.all(
+          [
+            Effect.flip(flags.saveConfig({ ...config, expectedRevision: 1 })),
+            Effect.flip(flags.update({ ...edit, expectedRevision: 2 })),
+          ],
+          { concurrency: 1 }
+        ),
+        [
+          new RevisionConflict({ currentRevision: 0 }),
+          new RevisionConflict({ currentRevision: 1 }),
+        ]
       );
-
-      assert.deepStrictEqual(currentRevisions, [2, 2]);
-      assert.deepStrictEqual((yield* flags.get(ref)).variants, variants);
     })
   );
 

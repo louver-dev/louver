@@ -8,24 +8,17 @@ import { Management, auditLayer } from "louver/management";
 import * as Sqlite from "louver/sqlite/node";
 import { Name } from "louver/text";
 
-import { shop } from "./shop.ts";
-
-const InMemory = Sqlite.layerFromFile(":memory:");
+import { App, shop } from "./shop.ts";
 
 export const Louver = HttpRouter.serve(Embedded.routes, {
   disableListenLog: true,
   disableLogger: true,
-}).pipe(
-  Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provideMerge(Embedded.layer(shop)),
-  Layer.provideMerge(Management.layer),
-  Layer.provideMerge(InMemory)
-);
+}).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(App));
 
 export const LouverWithAudit = Management.layer.pipe(
   Layer.provide(auditLayer),
   Layer.provideMerge(Layer.merge(Embedded.layer(shop), Embedded.routes)),
-  Layer.provideMerge(InMemory),
+  Layer.provideMerge(Sqlite.layerFromFile(":memory:")),
   Layer.provide([HttpRouter.layer, HttpServer.layerServices])
 );
 

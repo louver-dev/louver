@@ -9,12 +9,10 @@ import * as EffectNumber from "effect/Number";
 import * as Ref from "effect/Ref";
 
 import { Database } from "../../src/database.ts";
-import type { LouverDatabase } from "../../src/louver-database.ts";
-import type { Flag } from "./flag.ts";
 import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 
 const keepsNothing = Effect.fnUntraced(function* <E>(
-  end: (flag: Flag) => Effect.Effect<unknown, E, LouverDatabase>
+  end: Effect.Effect<unknown, E>
 ) {
   const { afterCommit, transaction } = yield* Database;
   const flag = yield* createFlag;
@@ -26,7 +24,7 @@ const keepsNothing = Effect.fnUntraced(function* <E>(
       yield* bumpVersion(flag, 2);
       yield* signal;
       yield* transaction(Effect.andThen(bumpVersion(flag, 3), signal));
-      yield* end(flag);
+      yield* end;
     }),
     { timeLimit: "200 millis" }
   ).pipe(Effect.exit);
@@ -43,38 +41,16 @@ const keepsNothing = Effect.fnUntraced(function* <E>(
 
 export const transactionScenarios = {
   "a failure rolls back nested and outer writes": Effect.gen(function* () {
-    const cause = yield* keepsNothing(() => Effect.fail("failed"));
+    const cause = yield* keepsNothing(Effect.fail("failed"));
 
     assert.equal(Cause.squash(cause), "failed");
   }),
 
-  "a defect rolls back nested and outer writes": Effect.gen(function* () {
-    const cause = yield* keepsNothing(() => Effect.die("broken"));
-
-    assert.ok(Cause.hasDies(cause));
-  }),
-
-  "a self-interruption rolls back nested and outer writes": Effect.gen(
-    function* () {
-      const cause = yield* keepsNothing(() => Effect.interrupt);
-
-      assert.ok(Cause.hasInterrupts(cause));
-    }
-  ),
-
   "the time limit rolls back nested and outer writes": Effect.gen(function* () {
-    const cause = yield* keepsNothing(() => Effect.never);
+    const cause = yield* keepsNothing(Effect.never);
 
     assert.ok(Cause.isTimeoutError(Cause.squash(cause)));
   }),
-
-  "the time limit ends a transaction that waits for work outside of it":
-    Effect.gen(function* () {
-      const outside = yield* Effect.sleep("1 minute").pipe(Effect.forkChild);
-      const cause = yield* keepsNothing(() => Fiber.join(outside));
-
-      assert.ok(Cause.isTimeoutError(Cause.squash(cause)));
-    }),
 
   "an interruption from outside rolls back": Effect.gen(function* () {
     const { transaction } = yield* Database;

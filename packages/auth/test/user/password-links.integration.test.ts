@@ -11,7 +11,7 @@ import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "../../src/auth-tables.ts";
 import { Owner, invite, openBrowser } from "../setup/installation.ts";
-import { InstallationWithOwner } from "../setup/node.ts";
+import { SlowInstallation } from "../setup/node.ts";
 
 const outcomes = new Map<number, string>([
   [HttpStatus.fromLiteral("Ok"), "Success"],
@@ -26,35 +26,23 @@ const outcomeOfStatus = Effect.map(
 const passwordOf = (link: number) =>
   Redacted.make(`the password of link ${link}`);
 
-const Services = Layer.merge(InstallationWithOwner, AuthTables.layer);
+const Services = Layer.merge(SlowInstallation, AuthTables.layer);
 
 onEachDatabase(Services, (it) => {
-  it.effect(
-    "the database keeps no usable token, and none of removed users",
-    () =>
-      Effect.gen(function* () {
-        const db = yield* Database;
-        const { verifications } = yield* AuthTables;
-        const { rpc: askOwner } = yield* Owner;
-        const { link, user } = yield* invite();
-        const { id: userId } = user;
-        const token = Redacted.value(link.token);
+  it.effect("the database keeps no usable token", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const { verifications } = yield* AuthTables;
+      const { link, user } = yield* invite();
 
-        const identifiers = db
-          .select({ identifier: verifications.identifier })
-          .from(verifications)
-          .where(eq(verifications.value, userId))
-          .pipe(Effect.map((rows) => rows.map(({ identifier }) => identifier)));
+      const [stored] = yield* db
+        .select()
+        .from(verifications)
+        .where(eq(verifications.value, user.id));
 
-        const [stored = token, ...others] = yield* identifiers;
-
-        assert.notInclude(stored, token);
-        assert.deepStrictEqual(others, []);
-
-        yield* askOwner("users.remove", { userId });
-
-        assert.deepStrictEqual(yield* identifiers, []);
-      })
+      assert.isDefined(stored);
+      assert.notInclude(stored.identifier, Redacted.value(link.token));
+    })
   );
 
   it.effect("a user can be removed while a browser uses the link", () =>

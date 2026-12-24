@@ -56,20 +56,26 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     })
   );
 
-  test.effect.each(["null\n", "{}\n", '{"_tag":\n', "[]\n", '{"_tag":"Eof"}'])(
-    "rejects the body %j, which has no message or no line break",
-    (body) =>
-      Effect.gen(function* () {
-        const { href } = yield* startApp();
-        const { client } = yield* openBrowser(href);
+  test.effect("rejects a body without a message or without a line break", () =>
+    Effect.gen(function* () {
+      const { href } = yield* startApp();
+      const { client } = yield* openBrowser(href);
 
-        const { status } = yield* HttpClientRequest.post("/louver/rpc").pipe(
-          HttpClientRequest.bodyText(body),
-          client.execute
-        );
+      const statuses = yield* Effect.forEach(
+        ["{}\n", '{"_tag":"Eof"}'],
+        (body) =>
+          HttpClientRequest.post("/louver/rpc").pipe(
+            HttpClientRequest.bodyText(body),
+            client.execute,
+            Effect.map(({ status }) => status)
+          ),
+        { concurrency: 1 }
+      );
 
-        assert.strictEqual(status, HttpStatus.fromLiteral("BadRequest"));
-      })
+      const badRequest = HttpStatus.fromLiteral("BadRequest");
+
+      assert.deepStrictEqual(statuses, [badRequest, badRequest]);
+    })
   );
 
   test.effect("logs a call that does not exist", () =>

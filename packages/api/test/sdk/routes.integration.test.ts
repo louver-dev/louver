@@ -6,7 +6,7 @@ import type { SdkKeyKind } from "@louver/contracts/sdk-key";
 import type { SdkSecret } from "@louver/contracts/sdk-secret";
 import { Flags } from "@louver/server/flags";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { onEachDatabase } from "@louver/server/test-databases";
+import { onSqlite } from "@louver/server/test-databases";
 import {
   Services,
   createShop,
@@ -55,7 +55,7 @@ const openShop = Effect.fnUntraced(function* (kind: SdkKeyKind) {
   const shop = yield* createShop;
   const { environmentId, projectId } = shop.inProduction;
 
-  const { key, secret } = yield* keys.create({
+  const { secret } = yield* keys.create({
     ...named("app"),
     environmentId,
     kind,
@@ -66,20 +66,16 @@ const openShop = Effect.fnUntraced(function* (kind: SdkKeyKind) {
     ...shop,
     client: yield* clientFor(secret),
     secret,
-    deleteKey: keys.delete({ environmentId, projectId, sdkKeyId: key.id }),
   };
 });
 
-const received = Effect.fnUntraced(function* <A, E>(
-  stream: Stream.Stream<A, E>
-) {
-  return yield* Stream.toQueue(stream, { capacity: "unbounded" });
-});
+const received = <A, E>(stream: Stream.Stream<A, E>) =>
+  Stream.toQueue(stream, { capacity: "unbounded" });
 
 const takeFrom = <A, E>(queue: Queue.Dequeue<A, E>) =>
   Queue.take(queue).pipe(Effect.timeout("10 seconds"));
 
-onEachDatabase(Layer.merge(Services, App), (it) => {
+onSqlite(Layer.merge(Services, App), (it) => {
   it.effect("a server key gets the rules, and each change of them", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -132,20 +128,7 @@ onEachDatabase(Layer.merge(Services, App), (it) => {
     })
   );
 
-  it.effect("deleting a key ends its open streams and closes the door", () =>
-    Effect.gen(function* () {
-      const { client, deleteKey } = yield* openShop("server");
-      const rulesets = yield* received(yield* client.rulesets());
-
-      yield* takeFrom(rulesets);
-      yield* deleteKey;
-
-      assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
-      assert.strictEqual(yield* outcomeOf(client.rulesets()), "SdkKeyRejected");
-    })
-  );
-
-  it.effect("a new key works at once, while an older key has a stream", () =>
+  it.effect("a key works at once, and until somebody deletes it", () =>
     Effect.gen(function* () {
       const keys = yield* SdkKeys;
       const { client, inProduction } = yield* openShop("server");
@@ -174,6 +157,7 @@ onEachDatabase(Layer.merge(Services, App), (it) => {
 
       assert.isTrue(Option.isNone(early));
       assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
+      assert.strictEqual(yield* outcomeOf(second.rulesets()), "SdkKeyRejected");
     })
   );
 

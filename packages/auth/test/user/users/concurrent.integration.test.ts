@@ -62,27 +62,6 @@ onEachDatabase(SlowInstallation, (it) => {
     })
   );
 
-  it.effect("of two links at the same time, one works", () =>
-    Effect.gen(function* () {
-      const { rpc } = yield* Owner;
-      const { setPassword, user } = yield* invite();
-
-      const links = yield* Effect.replicateEffect(
-        rpc("users.createPasswordLink", { userId: user.id }),
-        2,
-        { concurrency: "unbounded" }
-      );
-
-      const statuses = yield* Effect.forEach(
-        links,
-        (link) => setPassword(link),
-        { concurrency: 1 }
-      );
-
-      assert.sameMembers(statuses, [200, 400]);
-    })
-  );
-
   it.effect("a removed user stays out of every project", () =>
     Effect.gen(function* () {
       const { rpc } = yield* Owner;

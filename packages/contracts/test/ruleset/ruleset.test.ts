@@ -1,62 +1,103 @@
 import { assert, describe, it } from "@effect/vitest";
 import { RulesetSchema } from "@louver/contracts/ruleset";
+import type { Test } from "@louver/core/condition";
+import type { Ruleset } from "@louver/core/ruleset";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { validRuleset } from "../setup/arbitraries.ts";
 import {
-  decodeRuleset,
   checkout,
-  rulesetWith,
+  decodeRuleset,
   issuesOf,
+  on,
+  rollout,
+  rulesetWith,
 } from "../setup/ruleset.ts";
 
-const encodeRuleset = Schema.encodeEffect(RulesetSchema);
+const conditionWith = (test: Test) =>
+  ({
+    test,
+    attribute: "Plan name",
+    kind: "user",
+    negate: false,
+    type: "attribute",
+  }) as const;
+
+const everything = {
+  flags: {
+    "0": { ...checkout, clientSide: false, on: false },
+    "New.checkout_flow-2": {
+      ...checkout,
+      fallthrough: rollout(["on", 0], ["off", 100_000]),
+      rules: [
+        {
+          conditions: [
+            conditionWith({ operator: "exists" }),
+            conditionWith({ operator: "in", values: ["", 1, true] }),
+            conditionWith({ operator: "contains", values: ["pro"] }),
+            conditionWith({ operator: "lessThan", value: -1.5 }),
+            { negate: true, segment: "staff", type: "segment" },
+          ],
+          id: "first rule",
+          serve: on,
+        },
+        { conditions: [], id: "second rule", serve: on },
+      ],
+      targets: [
+        { keys: ["ü 1", "u2"], kind: "user", variant: "off" },
+        { keys: ["ü 1"], kind: "organization", variant: "on" },
+      ],
+    },
+    ["a".repeat(128)]: checkout,
+  },
+  segments: {
+    staff: {
+      excluded: [{ keys: ["u1"], kind: "user" }],
+      included: [{ keys: ["u1"], kind: "organization" }],
+      rules: [{ conditions: [conditionWith({ operator: "exists" })] }],
+    },
+  },
+  version: 1,
+} satisfies Ruleset;
 
 describe(RulesetSchema, () => {
+  it.effect("accepts every kind of target, rule, condition and segment", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* decodeRuleset(everything), everything);
+    })
+  );
+
   it.effect.prop(
     "gives the same ruleset after encoding and decoding",
     { ruleset: validRuleset },
     ({ ruleset }) =>
       Effect.gen(function* () {
-        const encoded = yield* encodeRuleset(ruleset);
+        const encoded = yield* Schema.encodeEffect(RulesetSchema)(ruleset);
 
         assert.deepStrictEqual(yield* decodeRuleset(encoded), ruleset);
       })
   );
 
-  it.effect("rejects a segment key with a space", () =>
-    Effect.gen(function* () {
-      const segments = {
-        "a b": { excluded: [], included: [], rules: [] },
-      };
-
-      assert.include(
-        yield* issuesOf({ ...rulesetWith({}), segments }),
-        'at ["segments"]["a b"]'
-      );
-    })
-  );
-
-  it.effect.each(["0", "New.checkout_flow-2", "a".repeat(128)])(
-    "accepts the flag key %s",
+  it.effect.each(["a b", "__proto__", "a".repeat(129)])(
+    "rejects a flag or segment with the key %s instead of dropping it",
     (key) =>
       Effect.gen(function* () {
-        const ruleset = { ...rulesetWith({}), flags: { [key]: checkout } };
+        const { segments, ...ruleset } = rulesetWith({});
 
-        assert.deepStrictEqual(yield* decodeRuleset(ruleset), ruleset);
-      })
-  );
+        const inFlags = yield* issuesOf({
+          ...ruleset,
+          flags: Object.fromEntries([[key, checkout]]),
+          segments,
+        });
 
-  it.effect.each(["", "-a", "a b", "é", "a\n", "__proto__", "a".repeat(129)])(
-    "rejects the flag key %j instead of dropping the flag",
-    (key) =>
-      Effect.gen(function* () {
-        const flags = Object.fromEntries([[key, checkout]]);
+        const inSegments = yield* issuesOf({
+          ...ruleset,
+          segments: Object.fromEntries([[key, segments.staff]]),
+        });
 
-        const [issue] = yield* issuesOf({ ...rulesetWith({}), flags });
-
-        assert.match(issue ?? "", /^Expected a key of 1 to 128 letters/u);
+        assert.include(inFlags, `at ["flags"]["${key}"]`);
+        assert.include(inSegments, `at ["segments"]["${key}"]`);
       })
   );
 });

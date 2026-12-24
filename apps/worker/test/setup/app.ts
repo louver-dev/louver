@@ -11,10 +11,9 @@ import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
-import type * as Schema from "effect/Schema";
+import * as Schema from "effect/Schema";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-
-import { bundle } from "./bundle.ts";
+import { build } from "vite-plus";
 
 const appUrl = "http://flags.test";
 
@@ -31,6 +30,21 @@ export const owner = {
 };
 
 const password = Redacted.make("correct horse battery");
+
+const Bundle = Schema.Struct({
+  output: Schema.Tuple([Schema.Struct({ code: Schema.String })]),
+});
+
+const bundle = Effect.promise(() =>
+  build({
+    build: { write: false },
+    logLevel: "silent",
+    root: `${import.meta.dirname}/../..`,
+  })
+).pipe(
+  Effect.flatMap(Schema.decodeUnknownEffect(Bundle)),
+  Effect.map(({ output: [{ code }] }) => code)
+);
 
 /** Starts the built Worker in workerd. `setupCodes` has the setup codes from its log, and `logs` all other lines. An app with the same `resourcePersistencePath` finds the data of the app before it. */
 export const startApp = Effect.fnUntraced(function* (

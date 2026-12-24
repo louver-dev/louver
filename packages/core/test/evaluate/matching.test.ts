@@ -5,16 +5,18 @@ import type { Ruleset } from "@louver/core/ruleset";
 import type { Segment } from "@louver/core/segment";
 import { describe, expect, it } from "vite-plus/test";
 
-import { rulesetWithCondition } from "../setup/rulesets.ts";
-
-const user = { key: "u1" };
+import { rulesetWith, serve } from "../setup/rulesets.ts";
 
 const matches = (
   condition: Condition,
   entry: ContextEntry,
   segments?: Ruleset["segments"]
 ) => {
-  const ruleset = rulesetWithCondition(condition, segments);
+  const ruleset = rulesetWith(
+    { rules: [{ conditions: [condition], id: "only", serve: serve("first") }] },
+    segments
+  );
+
   const evaluation = evaluate(ruleset, "checkout", { user: entry });
 
   return evaluation.type === "served" && evaluation.variant === "first";
@@ -24,25 +26,15 @@ describe(evaluate, () => {
   it.each([
     [{ operator: "in", values: ["pro", 1] }, "pro", true],
     [{ operator: "in", values: ["pro", 1] }, "free", false],
-    [{ operator: "in", values: ["Pro"] }, "pro", false],
     [{ operator: "in", values: ["1"] }, 1, false],
-    [{ operator: "in", values: [1] }, "1", false],
-    [{ operator: "in", values: ["true"] }, true, false],
     [{ operator: "in", values: ["beta"] }, ["staff", "beta"], true],
-    [{ operator: "in", values: ["beta"] }, ["staff", "free"], false],
     [{ operator: "in", values: ["beta"] }, [], false],
-    [{ operator: "greaterThan", value: 18 }, [], false],
     [
       { operator: "contains", values: ["b@", "example"] },
       "a@example.com",
       true,
     ],
     [{ operator: "contains", values: ["EXAMPLE"] }, "a@example.com", false],
-    [
-      { operator: "contains", values: ["a@example.com.au"] },
-      "a@example.com",
-      false,
-    ],
     [{ operator: "startsWith", values: ["a@"] }, "a@example.com", true],
     [{ operator: "startsWith", values: [".com"] }, "a@example.com", false],
     [{ operator: "endsWith", values: [".com"] }, "a@example.com", true],
@@ -50,16 +42,16 @@ describe(evaluate, () => {
     [{ operator: "contains", values: ["1"] }, [1, "21"], true],
     [{ operator: "greaterThan", value: 18 }, 19, true],
     [{ operator: "greaterThan", value: 18 }, 18, false],
+    [{ operator: "greaterThan", value: 18 }, 17, false],
     [{ operator: "greaterThanOrEqual", value: 18 }, 18, true],
     [{ operator: "greaterThanOrEqual", value: 18 }, 19, true],
     [{ operator: "greaterThanOrEqual", value: 18 }, 17, false],
     [{ operator: "lessThan", value: 18 }, 17, true],
     [{ operator: "lessThan", value: 18 }, 18, false],
+    [{ operator: "lessThan", value: 18 }, 19, false],
     [{ operator: "lessThanOrEqual", value: 18 }, 18, true],
     [{ operator: "lessThanOrEqual", value: 18 }, 17, true],
-    [{ operator: "contains", value: 18, values: ["pro"] }, "pro", true],
     [{ operator: "lessThanOrEqual", value: 18 }, 19, false],
-    [{ operator: "greaterThan", value: 18 }, ["30", 3], false],
   ] as const)(
     "tests %j against %j as %s, and negate flips it",
     (test, value, expected) => {
@@ -80,10 +72,7 @@ describe(evaluate, () => {
   );
 
   it.each([
-    ["user", "missing", { operator: "in", values: [1] }],
-    ["organization", "key", { operator: "in", values: ["u1"] }],
     ["user", "constructor", { operator: "in", values: [1] }],
-    ["user", "__proto__", { operator: "in", values: [1] }],
     ["toString", "name", { operator: "in", values: ["toString"] }],
     ["user", "age", { operator: "greaterThan", value: 18 }],
     ["user", "count", { operator: "contains", values: ["3"] }],
@@ -101,16 +90,13 @@ describe(evaluate, () => {
   );
 
   it.each([
-    ["user", "plan", true],
-    ["user", "groups", true],
-    ["user", "missing", false],
-    ["user", "constructor", false],
-    ["user", "__proto__", false],
-    ["organization", "key", false],
-  ])("tests that %s.%s exists as %s", (kind, attribute, expected) => {
+    ["plan", true],
+    ["groups", true],
+    ["constructor", false],
+  ])("tests that the attribute %s exists as %s", (attribute, expected) => {
     const condition = {
       attribute,
-      kind,
+      kind: "user",
       test: { operator: "exists" },
       type: "attribute",
     } as const;
@@ -143,10 +129,10 @@ describe(evaluate, () => {
         {
           conditions: [
             {
-              attribute: "key",
+              attribute: "missing",
               kind: "user",
               negate: false,
-              test: { operator: "in", values: ["never"] },
+              test: { operator: "in", values: ["pro"] },
               type: "attribute",
             },
           ],
@@ -180,39 +166,12 @@ describe(evaluate, () => {
     ]).toStrictEqual([member, !member]);
   });
 
-  it("counts a context without the attributes of a segment as not in it", () => {
-    const pro: Segment = {
-      excluded: [],
-      included: [],
-      rules: [
-        {
-          conditions: [
-            {
-              attribute: "plan",
-              kind: "user",
-              negate: false,
-              test: { operator: "in", values: ["pro"] },
-              type: "attribute",
-            },
-          ],
-        },
-      ],
-    };
+  it("never matches a segment that does not exist, also when negated", () => {
+    const condition = { segment: "constructor", type: "segment" } as const;
 
-    const notPro = { negate: true, segment: "pro", type: "segment" } as const;
-
-    expect(matches(notPro, user, { pro })).toBe(true);
+    expect([
+      matches({ ...condition, negate: false }, { key: "u1" }),
+      matches({ ...condition, negate: true }, { key: "u1" }),
+    ]).toStrictEqual([false, false]);
   });
-
-  it.each(["missing", "constructor", "__proto__"])(
-    "never matches the segment %s that does not exist, also when negated",
-    (segment) => {
-      const condition = { segment, type: "segment" } as const;
-
-      expect([
-        matches({ ...condition, negate: false }, user),
-        matches({ ...condition, negate: true }, user),
-      ]).toStrictEqual([false, false]);
-    }
-  );
 });

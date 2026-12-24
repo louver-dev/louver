@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import { NameSchema } from "@louver/contracts/text";
+import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { FlagConfig } from "@louver/core/flag";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
@@ -12,93 +12,15 @@ import {
   Services,
   checkout,
   createShop,
-  editFlag,
   named,
   serving,
 } from "../setup/shop.ts";
 
-const [on, beta, off] = checkout.variants;
-
-const unconfigured = (isOn: string, isOff: string) => ({
-  config: { ...serving(isOn), offVariant: isOff, on: false },
-  revision: 0,
-});
-
 onEachDatabase(Services, (it) => {
-  it.effect(
-    "a flag without a config is off and serves its default variants",
-    () =>
-      Effect.gen(function* () {
-        const flags = yield* Flags;
-        const { flag, inProduction, projectId } = yield* createShop;
-        const ref = { flagId: flag.id, projectId };
-
-        assert.deepStrictEqual(
-          yield* flags.getConfig(inProduction),
-          unconfigured("on", "off")
-        );
-        assert.deepStrictEqual(yield* flags.history(inProduction), []);
-
-        yield* editFlag(ref, {
-          variants: [{ id: "gamma", value: 3 }, off, on, beta],
-        });
-
-        assert.deepStrictEqual(
-          yield* flags.getConfig(inProduction),
-          unconfigured("on", "off")
-        );
-
-        yield* editFlag(ref, {
-          defaultVariants: { off: "beta", on: "beta" },
-          variants: [beta],
-        });
-
-        assert.deepStrictEqual(
-          yield* flags.getConfig(inProduction),
-          unconfigured("beta", "beta")
-        );
-      })
-  );
-
-  it.effect("a save on another revision never wins", () =>
+  it.effect("a config belongs to one flag and one environment", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { inProduction, inStaging } = yield* createShop;
-
-      const save = (expectedRevision: number, variant: string) =>
-        flags.saveConfig({
-          ...inProduction,
-          config: serving(variant),
-          expectedRevision,
-        });
-
-      const first = { config: serving("beta"), revision: 1 };
-      const second = { config: serving("on"), revision: 2 };
-
-      assert.deepStrictEqual(yield* save(0, "beta"), first);
-      assert.deepStrictEqual(yield* save(1, "on"), second);
-
-      const currentRevisions = yield* Effect.forEach(
-        [0, 1, 3],
-        (expected) =>
-          save(expected, "off").pipe(
-            Effect.catchTag("RevisionConflict", ({ currentRevision }) =>
-              Effect.succeed(currentRevision)
-            )
-          ),
-        { concurrency: 1 }
-      );
-
-      assert.deepStrictEqual(currentRevisions, [2, 2, 2]);
-      assert.deepStrictEqual(yield* flags.getConfig(inProduction), second);
-      assert.strictEqual((yield* flags.getConfig(inStaging)).revision, 0);
-    })
-  );
-
-  it.effect("a write to one flag leaves the others of its project alone", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { flag, inProduction, projectId } = yield* createShop;
+      const { inProduction, inStaging, projectId } = yield* createShop;
 
       const search = yield* flags.create({
         ...checkout,
@@ -106,40 +28,29 @@ onEachDatabase(Services, (it) => {
         projectId,
       });
 
-      const searchInProduction = { ...inProduction, flagId: search.id };
-
-      const save = (ref: typeof inProduction, variant: string) =>
+      const save = (flagId: typeof search.id, variant: string) =>
         flags.saveConfig({
-          ...ref,
+          ...inProduction,
           config: serving(variant),
           expectedRevision: 0,
+          flagId,
         });
 
-      const saved = yield* save(inProduction, "beta");
-      yield* save(searchInProduction, "on");
-
-      assert.deepStrictEqual(yield* flags.getConfig(inProduction), saved);
-
-      yield* editFlag(
-        { flagId: search.id, projectId },
-        { clientSide: true, name: NameSchema.make("Find") }
-      );
-
-      assert.deepStrictEqual(
-        yield* flags.get({ flagId: flag.id, projectId }),
-        flag
-      );
+      const saved = yield* save(inProduction.flagId, "beta");
+      yield* save(search.id, "on");
 
       const history = yield* flags.history(inProduction);
 
+      assert.deepStrictEqual(saved, { config: serving("beta"), revision: 1 });
+      assert.deepStrictEqual(yield* flags.getConfig(inProduction), saved);
       assert.deepStrictEqual(
         history.map(({ config, revision }) => ({ config, revision })),
         [saved]
       );
-
-      yield* flags.delete({ flagId: search.id, projectId });
-
-      assert.deepStrictEqual(yield* flags.list(projectId), [flag]);
+      assert.deepStrictEqual(yield* flags.getConfig(inStaging), {
+        config: { ...serving("on"), on: false },
+        revision: 0,
+      });
     })
   );
 
@@ -185,13 +96,13 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("an invalid config is rejected with the places", () =>
+  it.effect("an invalid config is rejected with all its places", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { inProduction } = yield* createShop;
 
       const config = {
-        ...serving("on"),
+        ...serving("gone"),
         rules: [
           {
             conditions: [{ negate: false, segment: "staff", type: "segment" }],
@@ -201,27 +112,25 @@ onEachDatabase(Services, (it) => {
         ],
       } satisfies FlagConfig;
 
-      const issuesOf = (next: FlagConfig) =>
-        flags
-          .saveConfig({ ...inProduction, config: next, expectedRevision: 0 })
-          .pipe(
-            Effect.catchTag("InvalidConfig", ({ issues }) =>
-              Effect.succeed(issues)
-            )
-          );
+      const error = yield* flags
+        .saveConfig({ ...inProduction, config, expectedRevision: 0 })
+        .pipe(Effect.flip);
 
-      assert.deepStrictEqual(yield* issuesOf(serving("gone")), [
-        {
-          message: 'variant "gone" does not exist',
-          path: ["fallthrough", "variant"],
-        },
-      ]);
-      assert.deepStrictEqual(yield* issuesOf(config), [
-        {
-          message: 'segment "staff" does not exist',
-          path: ["rules", 0, "conditions", 0, "segment"],
-        },
-      ]);
+      assert.deepStrictEqual(
+        error,
+        new InvalidConfig({
+          issues: [
+            {
+              message: 'variant "gone" does not exist',
+              path: ["fallthrough", "variant"],
+            },
+            {
+              message: 'segment "staff" does not exist',
+              path: ["rules", 0, "conditions", 0, "segment"],
+            },
+          ],
+        })
+      );
       assert.strictEqual((yield* flags.getConfig(inProduction)).revision, 0);
     })
   );

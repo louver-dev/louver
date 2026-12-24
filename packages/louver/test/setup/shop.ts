@@ -1,11 +1,19 @@
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Flag } from "louver";
+import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";
+import * as Sqlite from "louver/sqlite/node";
 import { Description, Key, Name } from "louver/text";
 
 export const shop = { environment: "production", project: "shop" };
+
+export const App = Embedded.layer(shop).pipe(
+  Layer.provideMerge(Management.layer),
+  Layer.provideMerge(Sqlite.layerFromFile(":memory:"))
+);
 
 export const color = Flag.make("color", {
   default: "grey",

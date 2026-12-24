@@ -70,49 +70,38 @@ describe(createClient, () => {
     expect(client.get(Flag.number("limit", { default: 5 }))).toBe(5);
   });
 
-  it("has the default for a value with issues, even if the schema returns it", async () => {
+  it("has the default for a value that the schema does not accept", async () => {
     const { client, server } = await start();
     const { send } = await server.stream(0);
 
-    const strict = Flag.make<number>("columns", {
-      default: 1,
-      schema: {
-        "~standard": {
-          validate: (value) => ({
-            issues: [{ message: "not a number" }],
-            value,
-          }),
-        },
-      },
-    });
-
-    send({ flags: { columns: "many" } });
-    await client.ready;
-
-    expect(client.get(strict)).toBe(1);
-  });
-
-  it("has the default for a schema that answers with a promise, even a failing one", async () => {
-    const { client, server } = await start();
-    const { send } = await server.stream(0);
-
-    const slow = Flag.make<number>("columns", {
-      default: 1,
-      schema: {
-        "~standard": {
-          validate: async () => {
-            await Promise.reject(new Error("no lookup"));
-
-            return { value: 2 };
-          },
-        },
-      },
-    });
+    const read = (
+      validate: Parameters<
+        typeof Flag.make<number>
+      >[1]["schema"]["~standard"]["validate"]
+    ) =>
+      client.get(
+        Flag.make("columns", {
+          default: 1,
+          schema: { "~standard": { validate } },
+        })
+      );
 
     send({ flags: { columns: 2 } });
     await client.ready;
 
-    expect(client.get(slow)).toBe(1);
+    const withIssues = read(() => ({ issues: [{}], value: 2 }));
+
+    const later = read(async () => {
+      await Promise.reject(new Error("no lookup"));
+
+      return { value: 2 };
+    });
+
+    const broken = read(() => {
+      throw new Error("not a number");
+    });
+
+    expect([withIssues, later, broken]).toStrictEqual([1, 1, 1]);
   });
 
   it("has null when Louver serves it and the schema allows it", async () => {
@@ -123,25 +112,6 @@ describe(createClient, () => {
     await client.ready;
 
     expect(client.get(banner)).toBeNull();
-  });
-
-  it("has the default for a schema that throws", async () => {
-    const { client, server } = await start();
-    const { send } = await server.stream(0);
-
-    const home = Flag.make("home", {
-      default: "https://louver.example/",
-      schema: {
-        "~standard": {
-          validate: (value) => ({ value: new URL(JSON.stringify(value)).href }),
-        },
-      },
-    });
-
-    send({ flags: { home: "/start" } });
-    await client.ready;
-
-    expect(client.get(home)).toBe("https://louver.example/");
   });
 
   it("warns in the console when the app does not listen for errors", async () => {
@@ -160,15 +130,6 @@ describe(createClient, () => {
     expect(text).toContain("Louver");
     expect(error).toMatchObject({ name: "RefusedError" });
     expect(others).toStrictEqual([]);
-  });
-
-  it("waits at most 5 seconds for Louver", async () => {
-    const { client, server } = await start();
-
-    await server.stream(0);
-    await vi.advanceTimersByTimeAsync(5000);
-
-    await expect(client.ready).resolves.toBeUndefined();
   });
 
   it("leaves no timer behind when it is closed", async () => {

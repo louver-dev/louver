@@ -8,10 +8,10 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 
 import { Owner, baseUrl, openBrowser } from "../../setup/installation.ts";
+import { Log } from "../../setup/log.ts";
 import { InstallationWithOwner } from "../../setup/node.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
@@ -105,24 +105,17 @@ onEachDatabase(InstallationWithOwner, (it) => {
     })
   );
 
-  it.effect("a proxy that sends no address is worth one warning", () => {
-    const lines: string[] = [];
-
-    const Lines = Logger.layer([
-      Logger.map(Logger.formatJson, (line) => {
-        lines.push(line);
-      }),
-    ]);
-
-    return Effect.gen(function* () {
+  it.effect("a proxy that sends no address is worth one warning", () =>
+    Effect.gen(function* () {
+      const lines = yield* Log;
       yield* Effect.replicateEffect(handleDirectly("/get-session"), 2);
 
       assert.strictEqual(lines.length, 1);
       assert.include(lines[0], "CLIENT_IP_HEADER");
     }).pipe(
-      Effect.provide(Layer.merge(Lines, Auth.layer({ baseUrl, secret })))
-    );
-  });
+      Effect.provide(Layer.merge(Log.layer, Auth.layer({ baseUrl, secret })))
+    )
+  );
 
   it.effect("every address that a user can have is one to sign in with", () =>
     Effect.gen(function* () {

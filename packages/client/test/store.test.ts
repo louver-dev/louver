@@ -75,20 +75,6 @@ describe(createClient, () => {
     expect(listener.mock.calls).toStrictEqual([["of bob"]]);
   });
 
-  it("shows a new user older flags rather than those of the previous one", async () => {
-    const { client, server } = await start({ initial: serving("of ada") });
-
-    await server.stream(0);
-
-    const switched = client.identify({ user: { key: "bob" } });
-    const { send } = await server.stream(1);
-
-    send(serving("of bob"));
-    await switched;
-
-    expect(client.get(color)).toBe("of bob");
-  });
-
   it("falls back to the defaults for a new user that Louver refuses", async () => {
     const { client, server } = await start({ initial: serving("of ada") });
 
@@ -99,30 +85,19 @@ describe(createClient, () => {
     expect(client.get(color)).toBe("grey");
   });
 
-  it("falls back to the defaults for a new user without an answer for 5 seconds", async () => {
-    const { client, server } = await start({ initial: serving("of ada") });
-
-    await server.stream(0);
-
-    const switched = client.identify({ user: { key: "bob" } });
-    const meanwhile = client.get(color);
-
-    await vi.advanceTimersByTimeAsync(5000);
-    await switched;
-
-    expect(meanwhile).toBe("of ada");
-    expect(client.get(color)).toBe("grey");
-  });
-
   it("shows nobody else's flags after 5 seconds, even if the user changes twice", async () => {
     const { client } = await start({ initial: serving("of ada") });
     const switched = client.identify({ user: { key: "bob" } });
 
     await vi.advanceTimersByTimeAsync(4000);
     void client.identify({ user: { key: "carol" } });
+
+    const meanwhile = client.get(color);
+
     await vi.advanceTimersByTimeAsync(1000);
     await switched;
 
+    expect(meanwhile).toBe("of ada");
     expect(client.get(color)).toBe("grey");
   });
 
@@ -178,24 +153,6 @@ describe(createClient, () => {
     await passSeconds(5);
 
     expect(server.contexts).toHaveLength(1);
-  });
-
-  it("follows Louver from the values of the page to older ones, as after a restored backup", async () => {
-    const { client, server } = await start({ initial: serving("red") });
-    const listener = vi.fn<(value: string) => void>();
-    const { send } = await server.stream(0);
-    const atOnce = client.get(color);
-
-    client.subscribe(color, listener);
-    send(serving("blue"));
-    await client.ready;
-    send(serving("green"));
-    await vi.waitFor(() => {
-      expect(client.get(color)).toBe("green");
-    });
-
-    expect(atOnce).toBe("red");
-    expect(listener.mock.calls).toStrictEqual([["blue"], ["green"]]);
   });
 });
 

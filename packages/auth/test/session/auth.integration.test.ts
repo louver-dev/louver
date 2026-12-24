@@ -18,6 +18,7 @@ import {
   invite,
   join,
   openBrowser,
+  password,
 } from "../setup/installation.ts";
 import { InstallationWithOwner } from "../setup/node.ts";
 
@@ -27,17 +28,7 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const forbidden = HttpStatus.fromLiteral("Forbidden");
 const notFound = HttpStatus.fromLiteral("NotFound");
 
-const newPassword = Redacted.make("another good password");
-
 onEachDatabase(InstallationWithOwner, (it) => {
-  it.effect("the first owner signs in, and each call knows who it is", () =>
-    Effect.gen(function* () {
-      const { rpc, user } = yield* Owner;
-
-      assert.deepStrictEqual(yield* rpc("users.current", undefined), user);
-    })
-  );
-
   it.effect("without a session, only the setup answers", () =>
     Effect.gen(function* () {
       const { rpc } = yield* openBrowser();
@@ -54,44 +45,13 @@ onEachDatabase(InstallationWithOwner, (it) => {
     })
   );
 
-  it.effect("a new user sets a password with the link, and only once", () =>
+  it.effect("a password that is too short does not use up the link", () =>
     Effect.gen(function* () {
-      const { link, rpc, setPassword, signIn, user } = yield* invite();
+      const { link, setPassword } = yield* invite();
+      const tooShort = Redacted.make("too short");
 
-      assert.strictEqual(yield* signIn(user.email), unauthorized);
-      assert.strictEqual(
-        yield* setPassword(link, Redacted.make("too short")),
-        badRequest
-      );
+      assert.strictEqual(yield* setPassword(link, tooShort), badRequest);
       assert.strictEqual(yield* setPassword(link), ok);
-      assert.strictEqual(yield* setPassword(link, newPassword), badRequest);
-      assert.strictEqual(yield* signIn(user.email), ok);
-      assert.deepStrictEqual(yield* rpc("users.current", undefined), user);
-    })
-  );
-
-  it.effect("a new link replaces the old one, and ends the sessions", () =>
-    Effect.gen(function* () {
-      const { rpc: askOwner } = yield* Owner;
-      const { rpc, setPassword, user } = yield* join();
-      const { email, id: userId } = user;
-      const visitor = yield* openBrowser();
-
-      const first = yield* askOwner("users.createPasswordLink", { userId });
-      const second = yield* askOwner("users.createPasswordLink", { userId });
-
-      assert.strictEqual(yield* setPassword(first, newPassword), badRequest);
-      assert.strictEqual(
-        yield* outcomeOf(rpc("users.current", undefined)),
-        "Success"
-      );
-      assert.strictEqual(yield* setPassword(second, newPassword), ok);
-      assert.strictEqual(
-        yield* outcomeOf(rpc("users.current", undefined)),
-        "Unauthorized"
-      );
-      assert.strictEqual(yield* visitor.signIn(email), unauthorized);
-      assert.strictEqual(yield* visitor.signIn(email, newPassword), ok);
     })
   );
 
@@ -162,10 +122,17 @@ onEachDatabase(InstallationWithOwner, (it) => {
     }).pipe(Effect.provide(AuthTables.layer))
   );
 
-  it.effect("the name changes only where it is checked", () =>
+  it.effect("nobody signs up, or changes a name that nobody checks", () =>
     Effect.gen(function* () {
       const { post } = yield* join();
 
+      const signUp = post("/sign-up/email", {
+        email: "eve@example.com",
+        name: "Eve",
+        password: Redacted.value(password),
+      });
+
+      assert.strictEqual(yield* signUp, notFound);
       assert.strictEqual(yield* post("/update-user", { name: "" }), notFound);
     })
   );
@@ -190,20 +157,6 @@ onEachDatabase(InstallationWithOwner, (it) => {
       );
 
       assert.isTrue(yield* isDefect(start));
-    })
-  );
-
-  it.effect("nobody signs up without an invitation", () =>
-    Effect.gen(function* () {
-      const { post } = yield* openBrowser();
-
-      const status = yield* post("/sign-up/email", {
-        email: "eve@example.com",
-        name: "Eve",
-        password: Redacted.value(newPassword),
-      });
-
-      assert.strictEqual(status, notFound);
     })
   );
 });

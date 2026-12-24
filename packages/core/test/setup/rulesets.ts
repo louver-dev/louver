@@ -1,4 +1,3 @@
-import type { Condition } from "@louver/core/condition";
 import type { Flag } from "@louver/core/flag";
 import type { Ruleset } from "@louver/core/ruleset";
 import type { Serve } from "@louver/core/serve";
@@ -31,12 +30,3 @@ export const rulesetWith = (
     flags: { checkout: flagWith(flag) },
     version: 1,
   }) satisfies Ruleset;
-
-export const rulesetWithCondition = (
-  condition: Condition,
-  segments?: Ruleset["segments"]
-) =>
-  rulesetWith(
-    { rules: [{ conditions: [condition], id: "only", serve: serve("first") }] },
-    segments
-  );

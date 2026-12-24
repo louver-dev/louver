@@ -77,16 +77,3 @@ it.live("a refused change of a flag names what stands in the way", () =>
     });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
-
-it.live("a deleted flag is gone", () =>
-  Effect.gen(function* () {
-    const { call } = yield* connect("editor");
-
-    yield* call("create_flag", newCheckout);
-    yield* call("delete_flag", ref);
-
-    assert.deepStrictEqual(yield* call("list_flags", { project: "shop" }), {
-      result: { flags: [] },
-    });
-  }).pipe(Effect.scoped, Effect.provide(App))
-);

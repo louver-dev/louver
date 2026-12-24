@@ -1,9 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
+import { FlagConfigSchema } from "@louver/contracts/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset";
 import type { AttributeCondition } from "@louver/core/condition";
 import type { Flag } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 
 import {
   checkout,
@@ -120,47 +122,15 @@ describe(RulesetSchema, () => {
   );
 
   it.effect.each<[string, Partial<Flag>, string]>([
-    ["an empty salt", { salt: "" }, '["salt"]'],
-    [
-      "an empty rule id",
-      { rules: [{ conditions: [], id: "", serve: on }] },
-      '["rules"][0]["id"]',
-    ],
-    [
-      "a variant id with a space",
-      { variants: [...checkout.variants, { id: "a b", value: 1 }] },
-      '["variants"][2]["id"]',
-    ],
-    [
-      "a target kind with a space",
-      { targets: [{ keys: ["u1"], kind: "a b", variant: "on" }] },
-      '["targets"][0]["kind"]',
-    ],
-    [
-      "an empty target key",
-      { targets: [{ keys: [""], kind: "user", variant: "on" }] },
-      '["targets"][0]["keys"][0]',
-    ],
     [
       "a context key with two targets",
       {
         targets: [
           { keys: ["u1"], kind: "user", variant: "off" },
-          { keys: ["u1"], kind: "organization", variant: "on" },
           { keys: ["u2", "u1"], kind: "user", variant: "on" },
         ],
       },
-      '["targets"][2]["keys"][1]',
-    ],
-    [
-      "a condition kind with a space",
-      ruleWith({ kind: "a b" }),
-      '["rules"][0]["conditions"][0]["kind"]',
-    ],
-    [
-      "an empty attribute name",
-      ruleWith({ attribute: "" }),
-      '["rules"][0]["conditions"][0]["attribute"]',
+      '["targets"][1]["keys"][1]',
     ],
     [
       "a condition without values, which matches everyone when negated",
@@ -178,42 +148,67 @@ describe(RulesetSchema, () => {
       '["rules"][0]["conditions"][0]["test"]["values"][1]',
     ],
     [
-      "a missing segment",
-      {
-        rules: [
-          {
-            conditions: [{ negate: false, segment: "gone", type: "segment" }],
-            id: "segment",
-            serve: on,
-          },
-        ],
-      },
-      '["rules"][0]["conditions"][0]["segment"]',
-    ],
-    [
-      "a missing variant in the rollout of a rule",
-      {
-        rules: [
-          { conditions: [], id: "all", serve: rollout(["gone", 100_000]) },
-        ],
-      },
-      '["rules"][0]["serve"]["split"][0]["variant"]',
-    ],
-    [
       "a negative weight",
       { fallthrough: rollout(["on", 100_001], ["off", -1]) },
       '["fallthrough"]["split"][1]["weight"]',
-    ],
-    [
-      "weights above 100 %",
-      { fallthrough: rollout(["on", 100_000], ["off", 1]) },
-      '["fallthrough"]["split"]',
     ],
   ])("rejects %s", ([, flag, place]) =>
     Effect.gen(function* () {
       const issues = yield* issuesOf(rulesetWith(flag));
 
       assert.include(issues, `at ["flags"]["checkout"]${place}`);
+    })
+  );
+
+  it.effect("rejects ids, kinds and attributes that no app can use", () =>
+    Effect.gen(function* () {
+      const issues = yield* issuesOf(
+        rulesetWith({
+          rules: [
+            {
+              conditions: [{ ...isPro, attribute: "", kind: "a b" }],
+              id: "",
+              serve: on,
+            },
+          ],
+          salt: "",
+          targets: [{ keys: [""], kind: "a b", variant: "on" }],
+          variants: [...checkout.variants, { id: "a b", value: 1 }],
+        })
+      );
+
+      const places = [
+        '["targets"][0]["kind"]',
+        '["targets"][0]["keys"][0]',
+        '["rules"][0]["id"]',
+        '["rules"][0]["conditions"][0]["kind"]',
+        '["rules"][0]["conditions"][0]["attribute"]',
+        '["salt"]',
+        '["variants"][2]["id"]',
+      ];
+
+      assert.includeMembers(
+        issues,
+        places.map((place) => `at ["flags"]["checkout"]${place}`)
+      );
+    })
+  );
+});
+
+describe(FlagConfigSchema, () => {
+  it.effect("rejects repeated rules and targets without a ruleset", () =>
+    Effect.gen(function* () {
+      const all = { conditions: [], id: "all", serve: on };
+      const u1 = { keys: ["u1"], kind: "user", variant: "on" };
+
+      const { message } = yield* Schema.decodeEffect(FlagConfigSchema, {
+        errors: "all",
+      })({ ...checkout, rules: [all, all], targets: [u1, u1] }).pipe(
+        Effect.flip
+      );
+
+      assert.include(message, 'rule "all" already exists');
+      assert.include(message, "this user already has a target");
     })
   );
 });

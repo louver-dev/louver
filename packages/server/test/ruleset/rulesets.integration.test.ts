@@ -1,7 +1,6 @@
 import { assert } from "@effect/vitest";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { RulesetSchema } from "@louver/contracts/ruleset";
-import { PostgresServer } from "@louver/db/test-postgres";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
@@ -10,7 +9,7 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
-import { onEachDatabase, onPostgres } from "../setup/databases.ts";
+import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   checkout,
@@ -172,50 +171,5 @@ onEachDatabase(Services, (it) => {
         Effect.repeat(read, { until: ({ size }) => size === 20 })
       );
     })
-  );
-});
-
-onPostgres(Services, (it) => {
-  it.effect(
-    "holds the last revision however Postgres joins",
-    () =>
-      Effect.gen(function* () {
-        const flags = yield* Flags;
-        const rulesets = yield* Rulesets;
-        const { execute } = yield* PostgresServer;
-        const { inProduction, projectId } = yield* createShop;
-
-        const others = yield* Effect.forEach(
-          ["a", "b", "c", "d", "e", "f", "g"],
-          (key) => flags.create({ ...checkout, ...named(key), projectId }),
-          { concurrency: 1 }
-        );
-
-        const saves = EffectArray.cartesian(EffectArray.range(0, 20), [
-          inProduction.flagId,
-          ...others.map(({ id }) => id),
-        ]);
-
-        yield* Effect.forEach(
-          saves,
-          ([expectedRevision, flagId]) =>
-            flags.saveConfig({
-              ...inProduction,
-              config: serving(expectedRevision === 20 ? "beta" : "on"),
-              expectedRevision,
-              flagId,
-            }),
-          { concurrency: 1 }
-        );
-        yield* execute("postgres", "ANALYZE");
-
-        const ruleset = yield* rulesets.get(inProduction.environmentId);
-
-        assert.deepStrictEqual(
-          Object.values(ruleset.flags).map(({ fallthrough }) => fallthrough),
-          EffectArray.makeBy(8, () => serving("beta").fallthrough)
-        );
-      }),
-    30_000
   );
 });

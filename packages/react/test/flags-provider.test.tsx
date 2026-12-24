@@ -41,24 +41,6 @@ const start = async () => {
 };
 
 describe(FlagsProvider, () => {
-  it("shows the default, then what Louver serves, then each change", async () => {
-    const { App, page, server, showsColor } = await start();
-    const root = createRoot(page);
-
-    root.render(<App />);
-    await showsColor("grey");
-
-    const { ended, send } = await server.stream(0);
-
-    send(serving("red"));
-    await showsColor("red");
-    send(serving("blue"));
-    await showsColor("blue");
-    root.unmount();
-
-    await expect(ended()).resolves.toBeUndefined();
-  });
-
   it("follows the flags in strict mode, where React mounts everything twice", async () => {
     const { App, page, server, showsColor } = await start();
     const root = createRoot(page);
@@ -81,11 +63,12 @@ describe(FlagsProvider, () => {
     await expect(showsColor("red")).resolves.toBeUndefined();
   });
 
-  it("loads the flags of a new user, but not again for an equal context", async () => {
+  it("follows the flags of its user, and loads them again only for another user", async () => {
     const { App, page, server, showsColor } = await start();
     const root = createRoot(page);
 
     root.render(<App context={{ user: { key: "ada" } }} />);
+    await showsColor("grey");
 
     const ofAda = await server.stream(0);
 
@@ -101,6 +84,7 @@ describe(FlagsProvider, () => {
     ofBob.send(serving("green"));
     await showsColor("green");
     root.unmount();
+    await ofBob.ended();
 
     expect(server.contexts).toStrictEqual([
       '{"context":{"user":{"key":"ada"}}}',

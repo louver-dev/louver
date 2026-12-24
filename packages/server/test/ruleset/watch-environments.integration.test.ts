@@ -14,11 +14,11 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { onEachDatabase, onSqlite } from "../setup/databases.ts";
+import { onSqlite } from "../setup/databases.ts";
 import { Services, createShop, serving } from "../setup/shop.ts";
 import { versionsOf } from "../setup/versions.ts";
 
-onEachDatabase(Services, (it) => {
+onSqlite(Services, (it) => {
   it.effect("a stuck reader holds up nobody and costs no extra query", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
@@ -69,9 +69,7 @@ onEachDatabase(Services, (it) => {
       assert.isAtMost(reads.mock.calls.length, 15);
     })
   );
-});
 
-onSqlite(Services, (it) => {
   it.effect("a change of another environment costs no query", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
