@@ -13,7 +13,7 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity";
 import * as Schema from "effect/Schema";
 
-import type { CurrentSdkKey } from "~/sdk/current-key.ts";
+import type { CurrentSdkKey } from "./current-key.ts";
 
 export class SdkKeyAuth extends HttpApiMiddleware.Service<
   SdkKeyAuth,

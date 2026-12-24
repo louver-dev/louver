@@ -8,9 +8,10 @@ import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
 import { Flags } from "louver";
-import { unknownKey, connect, answering } from "~test/remote-app.ts";
-import { Louver, createKey } from "~test/server.ts";
-import { awaitValue, color, createColor, turnOn } from "~test/shop.ts";
+
+import { unknownKey, connect, answering } from "../setup/remote-app.ts";
+import { Louver, createKey } from "../setup/server.ts";
+import { awaitValue, color, createColor, turnOn } from "../setup/shop.ts";
 
 const makeCable = Effect.gen(function* () {
   const fetch = yield* FetchHttpClient.Fetch;

@@ -1,11 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "paths": {
-      "~/*": ["./src/*"],
-      "~test/*": ["./test/setup/*"]
-    }
-  },
   "include": ["src", "test", "package.json"],
-  "references": [{ "path": "../contracts" }, { "path": "../louver" }]
+  "references": [
+    {
+      "path": "../contracts"
+    },
+    {
+      "path": "../louver"
+    }
+  ]
 }

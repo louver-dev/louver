@@ -6,6 +6,9 @@ import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+
+import { Database } from "../../src/database.ts";
+import type { UniqueViolation } from "../../src/unique-violation.ts";
 import {
   bumpVersion,
   config,
@@ -13,10 +16,7 @@ import {
   newId,
   production,
   readVersion,
-} from "~test/flag.ts";
-
-import { Database } from "~/database.ts";
-import type { UniqueViolation } from "~/unique-violation.ts";
+} from "./flag.ts";
 
 const epoch = DateTime.toDateUtc(DateTime.makeUnsafe(0));
 

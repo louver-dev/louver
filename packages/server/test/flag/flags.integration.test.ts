@@ -6,7 +6,8 @@ import type { FlagConfig } from "@louver/core/flag";
 import { Flags } from "@louver/server/flags";
 import * as EffectArray from "effect/Array";
 import * as Effect from "effect/Effect";
-import { onEachDatabase } from "~test/databases.ts";
+
+import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   checkout,
@@ -17,7 +18,7 @@ import {
   newId,
   outcomeOf,
   serving,
-} from "~test/shop.ts";
+} from "../setup/shop.ts";
 
 const [on, , off] = checkout.variants;
 

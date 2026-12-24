@@ -10,8 +10,9 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
-import { Owner, baseUrl, openBrowser } from "~test/installation.ts";
-import { InstallationWithOwner } from "~test/node.ts";
+
+import { Owner, baseUrl, openBrowser } from "../../setup/installation.ts";
+import { InstallationWithOwner } from "../../setup/node.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

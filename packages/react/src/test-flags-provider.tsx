@@ -6,8 +6,8 @@ import { fixedValue } from "@louver/core/definition";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
-import type { FlagReader } from "~/store-context.ts";
-import { StoreContext } from "~/store-context.ts";
+import type { FlagReader } from "./store-context.ts";
+import { StoreContext } from "./store-context.ts";
 
 const withoutLouver = createStore({ sdkKey: "", url: "" });
 

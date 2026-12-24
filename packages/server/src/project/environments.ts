@@ -16,9 +16,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Audit, events } from "~/audit/audit.ts";
-import { makeListOfProject } from "~/project/reads.ts";
-import { makeProjectWrites } from "~/project/writes.ts";
+import { Audit, events } from "../audit/audit.ts";
+import { ProjectRows } from "./rows.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | Forbidden | ProjectNotFound;
 
@@ -57,8 +56,7 @@ export class Environments extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
-      const { raiseVersions, writeProject } = yield* makeProjectWrites;
-      const listOfProject = yield* makeListOfProject;
+      const { listOfProject, raiseVersions, writeProject } = yield* ProjectRows;
       const { environments } = db.tables;
 
       const isEnvironment = ({
@@ -176,5 +174,5 @@ export class Environments extends Context.Service<
         ),
       });
     })
-  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
+  ).pipe(Layer.provide([ProjectRows.layer, SecureRandom.layerWebCrypto]));
 }

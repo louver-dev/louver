@@ -8,8 +8,8 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { makeCreateBooleanFlag } from "~/flag/boolean-flag.ts";
-import { makeEnvironmentByKey } from "~/project/environment-by-key.ts";
+import { createBooleanFlagIn } from "./flag/boolean-flag.ts";
+import { environmentByKeyIn } from "./project/environment-by-key.ts";
 
 /** The id of the user who makes a change. It appears in the audit log and in the history of a flag. */
 export { Actor } from "@louver/server/actor";
@@ -38,9 +38,9 @@ export class Management extends Context.Service<
   Management,
   {
     /** Creates a flag with the values `true` and `false`. The flag is off in all environments. If the key or the name is not valid, the call fails with a `SchemaError`. */
-    readonly createBooleanFlag: Effect.Success<typeof makeCreateBooleanFlag>;
+    readonly createBooleanFlag: ReturnType<typeof createBooleanFlagIn>;
     /** Returns the ids of an environment and its project. If one of them does not exist, the call creates it. */
-    readonly environmentByKey: Effect.Success<typeof makeEnvironmentByKey>;
+    readonly environmentByKey: ReturnType<typeof environmentByKeyIn>;
     readonly environments: Environments["Service"];
     readonly flags: Flags["Service"];
     readonly projects: Projects["Service"];
@@ -49,17 +49,21 @@ export class Management extends Context.Service<
 >()("louver/management") {
   static readonly layer = Layer.effect(
     this,
-    Effect.all(
-      {
-        createBooleanFlag: makeCreateBooleanFlag,
-        environmentByKey: makeEnvironmentByKey,
-        environments: Environments,
-        flags: Flags,
-        projects: Projects,
-        sdkKeys: SdkKeys,
-      },
-      { concurrency: 1 }
-    )
+    Effect.gen(function* () {
+      const environments = yield* Environments;
+      const flags = yield* Flags;
+      const projects = yield* Projects;
+      const sdkKeys = yield* SdkKeys;
+
+      return {
+        createBooleanFlag: createBooleanFlagIn(flags),
+        environmentByKey: environmentByKeyIn({ environments, projects }),
+        environments,
+        flags,
+        projects,
+        sdkKeys,
+      };
+    })
   ).pipe(
     Layer.provide([
       Environments.layer,

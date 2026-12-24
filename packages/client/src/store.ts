@@ -3,8 +3,8 @@ import type { FlagDefinition } from "@louver/core/definition";
 import type { ServedFlags } from "@louver/core/evaluation";
 import type { Json } from "@louver/core/flag";
 
-import type { ConnectionOptions } from "~/connection.ts";
-import { followFlags } from "~/connection.ts";
+import type { ConnectionOptions } from "./connection.ts";
+import { followFlags } from "./connection.ts";
 
 const longestWait = 5000;
 

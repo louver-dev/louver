@@ -1,8 +1,8 @@
 import * as Schema from "effect/Schema";
 
-import { ProjectIdSchema } from "~/id.ts";
-import { EntityKeySchema } from "~/key.ts";
-import { NameSchema } from "~/text.ts";
+import { ProjectIdSchema } from "../id.ts";
+import { EntityKeySchema } from "../key.ts";
+import { NameSchema } from "../text.ts";
 
 export const ProjectSchema = Schema.Struct({
   id: ProjectIdSchema,

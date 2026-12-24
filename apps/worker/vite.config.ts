@@ -1,7 +1,6 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  resolve: { tsconfigPaths: true },
   build: {
     rolldownOptions: { external: /^node:/u },
     ssr: "src/index.ts",

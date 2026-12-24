@@ -2,7 +2,7 @@ import * as SqliteClient from "@effect/sql-sqlite-bun/SqliteClient";
 import { makeWithDefaults } from "drizzle-orm/effect-sqlite-bun/driver";
 import * as Layer from "effect/Layer";
 
-import { sqliteLayer } from "~/sqlite.ts";
+import { sqliteLayer } from "./sqlite.ts";
 
 export const layer = sqliteLayer(makeWithDefaults({ paramsInErrors: false }));
 

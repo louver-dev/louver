@@ -8,9 +8,9 @@ import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { followRulesets } from "~/flag/connection.ts";
-import type { WaitOptions } from "~/flag/reader.ts";
-import { makeReader } from "~/flag/reader.ts";
+import { followRulesets } from "./connection.ts";
+import type { WaitOptions } from "./reader.ts";
+import { flagsFrom } from "./reader.ts";
 
 const isJson = Schema.is(Schema.Json);
 
@@ -40,7 +40,7 @@ export class Flags extends Context.Service<
       /** The address of the app that serves `Embedded.routes`, for example `https://louver.example.com`. */
       readonly url: string;
     }
-  ) => Layer.effect(this, makeReader(followRulesets(options), options));
+  ) => Layer.effect(this, flagsFrom(followRulesets(options), options));
 
   /**
    * Returns fixed values in tests. Pass the same flag objects that your code reads. All other flags have their default value. `forClient` omits values that are not JSON.

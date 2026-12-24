@@ -7,22 +7,22 @@ import type * as Effect from "effect/Effect";
 import type * as Migrator from "effect/sql/Migrator";
 import type * as SqlError from "effect/sql/SqlError";
 
-import type { LouverDatabase } from "~/louver-database.ts";
-import type { Migrations } from "~/migrate.ts";
-import type { SameRows } from "~/same-rows.ts";
-import type { auditEvents } from "~/schema/sqlite/audit.ts";
+import type { LouverDatabase } from "./louver-database.ts";
+import type { Migrations } from "./migrate.ts";
+import type { SameRows } from "./same-rows.ts";
+import type { auditEvents } from "./schema/sqlite/audit.ts";
 import type {
   flagConfigs,
   flagRevisions,
   flags,
-} from "~/schema/sqlite/flags.ts";
+} from "./schema/sqlite/flags.ts";
 import type {
   environments,
   members,
   projects,
   sdkKeys,
-} from "~/schema/sqlite/projects.ts";
-import type { UniqueViolation } from "~/unique-violation.ts";
+} from "./schema/sqlite/projects.ts";
+import type { UniqueViolation } from "./unique-violation.ts";
 
 export interface QueryResult extends QueryEffectHKTBase {
   readonly error: EffectDrizzleQueryError;

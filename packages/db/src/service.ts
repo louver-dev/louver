@@ -5,11 +5,11 @@ import * as Option from "effect/Option";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
 
-import type { Queries, Tables } from "~/database.ts";
-import { Database } from "~/database.ts";
-import { UniqueViolation, isUniqueViolation } from "~/unique-violation.ts";
+import type { Queries, Tables } from "./database.ts";
+import { Database } from "./database.ts";
+import { UniqueViolation, isUniqueViolation } from "./unique-violation.ts";
 
-export const makeDatabase = ({
+export const databaseOf = ({
   addTables,
   client,
   db,

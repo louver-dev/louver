@@ -1,4 +1,4 @@
-import { migrations } from "~/migrations/postgres.gen.ts";
+import { migrations } from "./migrations/postgres.gen.ts";
 import {
   accessTokens,
   accounts,
@@ -6,7 +6,7 @@ import {
   sessions,
   users,
   verifications,
-} from "~/schema/postgres/tables.ts";
+} from "./schema/postgres/tables.ts";
 
 export const postgres = {
   migrations,

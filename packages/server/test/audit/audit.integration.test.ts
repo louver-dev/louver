@@ -12,7 +12,8 @@ import { eq } from "drizzle-orm";
 import * as EffectArray from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { onEachDatabase } from "~test/databases.ts";
+
+import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   checkout,
@@ -23,7 +24,7 @@ import {
   named,
   outcomeOf,
   serving,
-} from "~test/shop.ts";
+} from "../setup/shop.ts";
 
 const { name } = named("new");
 const userId = UserIdSchema.make("bob");

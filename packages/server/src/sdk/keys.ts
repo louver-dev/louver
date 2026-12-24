@@ -25,10 +25,10 @@ import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import * as Struct from "effect/Struct";
 
-import { Audit, events } from "~/audit/audit.ts";
-import { requireVisible } from "~/project/access.ts";
-import { makeProjectWrites } from "~/project/writes.ts";
-import { watchEnvironments } from "~/ruleset/watch-environments.ts";
+import { Audit, events } from "../audit/audit.ts";
+import { requireVisible } from "../project/access.ts";
+import { ProjectRows } from "../project/rows.ts";
+import { watchEnvironments } from "../ruleset/watch-environments.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 
@@ -69,7 +69,7 @@ export class SdkKeys extends Context.Service<
       const signal = yield* ChangeSignal;
       const { digestHex } = yield* Digest.Digest;
       const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
-      const { writeProject } = yield* makeProjectWrites;
+      const { writeProject } = yield* ProjectRows;
       const { environments, sdkKeys } = db.tables;
 
       const columns = Struct.omit(getColumns(sdkKeys), ["secretHash"]);
@@ -224,5 +224,11 @@ export class SdkKeys extends Context.Service<
           ),
       });
     })
-  ).pipe(Layer.provide([SecureRandom.layerWebCrypto, Digest.layerWebCrypto]));
+  ).pipe(
+    Layer.provide([
+      ProjectRows.layer,
+      SecureRandom.layerWebCrypto,
+      Digest.layerWebCrypto,
+    ])
+  );
 }

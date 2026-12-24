@@ -27,7 +27,7 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { Authenticated } from "~/authenticated.ts";
+import { Authenticated } from "./authenticated.ts";
 
 const { id: userId, owner } = UserSchema.fields;
 

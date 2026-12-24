@@ -5,10 +5,10 @@ import {
   FlagIdSchema,
   ProjectIdSchema,
   SdkKeyIdSchema,
-} from "~/id.ts";
-import { ProjectRoleSchema } from "~/project/access.ts";
-import { AccessTokenIdSchema } from "~/user/access-token.ts";
-import { UserIdSchema } from "~/user/user.ts";
+} from "./id.ts";
+import { ProjectRoleSchema } from "./project/access.ts";
+import { AccessTokenIdSchema } from "./user/access-token.ts";
+import { UserIdSchema } from "./user/user.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };

@@ -9,8 +9,8 @@ import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import type * as Stream from "effect/Stream";
 
-import { unconfigured } from "~/ruleset/unconfigured.ts";
-import { watchEnvironments } from "~/ruleset/watch-environments.ts";
+import { unconfigured } from "./unconfigured.ts";
+import { watchEnvironments } from "./watch-environments.ts";
 
 export class Rulesets extends Context.Service<
   Rulesets,

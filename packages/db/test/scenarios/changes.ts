@@ -5,15 +5,10 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import {
-  bumpVersion,
-  createFlag,
-  readVersion,
-  saveConfig,
-} from "~test/flag.ts";
 
-import { ChangeSignal } from "~/change-signal.ts";
-import { Database } from "~/database.ts";
+import { ChangeSignal } from "../../src/change-signal.ts";
+import { Database } from "../../src/database.ts";
+import { bumpVersion, createFlag, readVersion, saveConfig } from "./flag.ts";
 
 export const changeScenarios = {
   "one of two concurrent changes wins and signals once": Effect.gen(

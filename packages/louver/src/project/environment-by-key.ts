@@ -1,8 +1,8 @@
 import type { EnvironmentRefSchema } from "@louver/contracts/environment";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
-import { Environments } from "@louver/server/environments";
-import { Projects } from "@louver/server/projects";
+import type { Environments } from "@louver/server/environments";
+import type { Projects } from "@louver/server/projects";
 import * as Effect from "effect/Effect";
 
 /** The keys of a project and of one of its environments. */
@@ -16,12 +16,19 @@ const named = (key: string) => ({
   name: NameSchema.make(key),
 });
 
-/** Makes a function that finds an environment by its keys. If the project or the environment does not exist, the function creates it. */
-export const makeEnvironmentByKey = Effect.gen(function* () {
-  const environments = yield* Environments;
-  const projects = yield* Projects;
-
-  return Effect.fn("environmentByKey")(
+/**
+ * Finds an environment by its keys. If the project or the environment does not exist, it creates it.
+ *
+ * @returns A function that takes the keys.
+ */
+export const environmentByKeyIn = ({
+  environments,
+  projects,
+}: {
+  readonly environments: Environments["Service"];
+  readonly projects: Projects["Service"];
+}) =>
+  Effect.fn("environmentByKey")(
     function* (keys: EnvironmentKeys) {
       const project = named(keys.project);
       const environment = named(keys.environment);
@@ -43,4 +50,3 @@ export const makeEnvironmentByKey = Effect.gen(function* () {
     Effect.retry({ times: 5 }),
     Effect.orDie
   );
-});

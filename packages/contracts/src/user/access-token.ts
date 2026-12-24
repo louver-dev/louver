@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 
-import { NameSchema } from "~/text.ts";
-import { UuidSchema } from "~/uuid.ts";
+import { NameSchema } from "../text.ts";
+import { UuidSchema } from "../uuid.ts";
 
 export const AccessTokenIdSchema = UuidSchema.pipe(
   Schema.brand("AccessTokenId")

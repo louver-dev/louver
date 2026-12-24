@@ -2,7 +2,7 @@ import type { FlagDefinition } from "@louver/core/definition";
 import { simpleFlags } from "@louver/core/definition";
 import type { Json } from "@louver/core/flag";
 
-import type { StandardSchema } from "~/standard-schema.ts";
+import type { StandardSchema } from "./standard-schema.ts";
 
 /** Defines a flag. The app gets `default` until Louver loads the flag. `make` accepts a [Standard Schema](https://standardschema.dev), for example from Zod, Valibot, or ArkType. The schema must validate synchronously. */
 export const Flag = {

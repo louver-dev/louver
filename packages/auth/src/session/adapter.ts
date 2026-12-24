@@ -15,8 +15,8 @@ import * as FiberSet from "effect/FiberSet";
 import * as Fn from "effect/Function";
 import * as Rec from "effect/Record";
 
-import { AuthTables } from "~/auth-tables.ts";
-import { filterBy, findNamed, rowFor } from "~/session/adapter/table-lookup.ts";
+import { AuthTables } from "../auth-tables.ts";
+import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
 
 type Query<
   Method extends Exclude<keyof CustomAdapter, "createSchema" | "options">,
@@ -210,7 +210,7 @@ const runJoined = <A>(
   );
 
 /** The database adapter for Better Auth. It uses the connection and the transactions of Louver, and works with SQLite and Postgres. */
-export const makeBetterAuthDatabase = Effect.gen(function* () {
+export const betterAuthDatabase = Effect.gen(function* () {
   const { transaction } = yield* Database;
   const adapter = yield* makeAdapter;
 

@@ -1,8 +1,8 @@
 import type { ContextEntry, EvaluationContext } from "@louver/core/context";
 import * as Schema from "effect/Schema";
 
-import { recordByKey } from "~/key.ts";
-import { modelSchema } from "~/ruleset/model-schema.ts";
+import { recordByKey } from "../key.ts";
+import { modelSchema } from "./model-schema.ts";
 
 export const ScalarSchema = Schema.Union([
   Schema.Boolean,

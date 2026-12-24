@@ -5,7 +5,7 @@ import { createStore } from "@louver/client/store";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
-import { StoreContext } from "~/store-context.ts";
+import { StoreContext } from "./store-context.ts";
 
 const nobody = {};
 

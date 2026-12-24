@@ -11,9 +11,10 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
-import { onPostgres, onSqlite } from "~test/databases.ts";
-import { Services, createShop, serving } from "~test/shop.ts";
-import { versionsOf } from "~test/versions.ts";
+
+import { onPostgres, onSqlite } from "../../setup/databases.ts";
+import { Services, createShop, serving } from "../../setup/shop.ts";
+import { versionsOf } from "../../setup/versions.ts";
 
 const silentSignal = Layer.succeed(ChangeSignal, {
   announce: () => Effect.void,

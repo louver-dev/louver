@@ -2,9 +2,15 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "lib": ["es2024", "dom", "dom.iterable"],
-    "paths": { "~/*": ["./src/*"] }
+    "lib": ["es2024", "dom", "dom.iterable"]
   },
   "include": ["src", "test"],
-  "references": [{ "path": "../client" }, { "path": "../core" }]
+  "references": [
+    {
+      "path": "../client"
+    },
+    {
+      "path": "../core"
+    }
+  ]
 }

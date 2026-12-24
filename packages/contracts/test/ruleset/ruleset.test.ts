@@ -2,13 +2,14 @@ import { assert, describe, it } from "@effect/vitest";
 import { RulesetSchema } from "@louver/contracts/ruleset";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { validRuleset } from "~test/arbitraries.ts";
+
+import { validRuleset } from "../setup/arbitraries.ts";
 import {
   decodeRuleset,
   checkout,
   rulesetWith,
   issuesOf,
-} from "~test/ruleset.ts";
+} from "../setup/ruleset.ts";
 
 const encodeRuleset = Schema.encodeEffect(RulesetSchema);
 

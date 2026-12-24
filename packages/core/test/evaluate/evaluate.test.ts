@@ -4,7 +4,8 @@ import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { Reason } from "@louver/core/evaluation";
 import type { Serve } from "@louver/core/serve";
 import { describe, expect, it } from "vite-plus/test";
-import { flagWith, rulesetWith, serve } from "~test/rulesets.ts";
+
+import { flagWith, rulesetWith, serve } from "../setup/rulesets.ts";
 
 const user = { key: "u1" };
 

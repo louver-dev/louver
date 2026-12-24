@@ -12,17 +12,17 @@ import * as Schema from "effect/Schema";
 import { Management } from "louver/management";
 import { Key } from "louver/text";
 
-import { makeFindByKey } from "~/find-by-key.ts";
-import { Refused, refuse } from "~/refused.ts";
-import { Config } from "~/tools/config.ts";
-import { FlagDetails, environment, flag, project } from "~/tools/fields.ts";
-import { reads, replaces } from "~/tools/hints.ts";
+import { findByKeyIn } from "../find-by-key.ts";
+import { Refused, refuse } from "../refused.ts";
 import {
   Version,
   requireVersion,
   versionOfConfig,
   versionOfFlag,
-} from "~/versions.ts";
+} from "../versions.ts";
+import { Config } from "./config.ts";
+import { FlagDetails, environment, flag, project } from "./fields.ts";
+import { reads, replaces } from "./hints.ts";
 
 const place = { environment, flag, project };
 
@@ -88,8 +88,9 @@ const toolkit = Toolkit.make(
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const { environments, flags } = yield* Management;
-    const { findConfig, findFlag } = yield* makeFindByKey;
+    const management = yield* Management;
+    const { environments, flags } = management;
+    const { findConfig, findFlag } = findByKeyIn(management);
 
     const read = Effect.fnUntraced(function* (
       ref: typeof FlagConfigRefSchema.Type

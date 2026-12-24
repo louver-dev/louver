@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect";
-import { Management } from "louver/management";
+import type { Management } from "louver/management";
 
 import {
   Refused,
@@ -7,12 +7,18 @@ import {
   unknownEnvironment,
   unknownFlag,
   unknownProject,
-} from "~/refused.ts";
+} from "./refused.ts";
 
-/** Finds the projects, environments and flags that belong to the keys of an assistant. */
-export const makeFindByKey = Effect.gen(function* () {
-  const { environments, flags, projects } = yield* Management;
-
+/**
+ * Finds the projects, environments and flags that belong to the keys of an assistant.
+ *
+ * @returns One function for each kind.
+ */
+export const findByKeyIn = ({
+  environments,
+  flags,
+  projects,
+}: Management["Service"]) => {
   const findProject = Effect.fnUntraced(function* (project: string) {
     const all = yield* projects.list;
 
@@ -57,4 +63,4 @@ export const makeFindByKey = Effect.gen(function* () {
   });
 
   return { findConfig, findFlag, findProject };
-});
+};

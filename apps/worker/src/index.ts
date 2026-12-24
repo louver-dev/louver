@@ -4,8 +4,8 @@ import type {
   Bindings,
   DurableObjects,
   DurableObjectState,
-} from "~/cloudflare.ts";
-import { installation } from "~/installation.ts";
+} from "./cloudflare.ts";
+import { installation } from "./installation.ts";
 
 const startApp = ({ storage }: DurableObjectState, bindings: Bindings) =>
   HttpRouter.toWebHandler(installation(storage, bindings), {

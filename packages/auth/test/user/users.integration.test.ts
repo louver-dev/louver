@@ -6,8 +6,9 @@ import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
-import { Owner, invite, join, newUser } from "~test/installation.ts";
-import { InstallationWithOwner } from "~test/node.ts";
+
+import { Owner, invite, join, newUser } from "../setup/installation.ts";
+import { InstallationWithOwner } from "../setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { eventReader } from "~/event-stream.ts";
+import { eventReader } from "../src/event-stream.ts";
 
 describe(eventReader, () => {
   it.each(["\n", "\r\n"])(

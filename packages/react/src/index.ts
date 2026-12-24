@@ -1,8 +1,8 @@
-export { FlagsProvider } from "~/flags-provider.tsx";
+export { FlagsProvider } from "./flags-provider.tsx";
 
-export { TestFlagsProvider } from "~/test-flags-provider.tsx";
+export { TestFlagsProvider } from "./test-flags-provider.tsx";
 
-export { useFlag } from "~/use-flag.ts";
+export { useFlag } from "./use-flag.ts";
 
 export { Flag } from "@louver/client";
 

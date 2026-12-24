@@ -1,9 +1,9 @@
 import type { Segment } from "@louver/core/segment";
 import * as Schema from "effect/Schema";
 
-import { KeySchema } from "~/key.ts";
-import { AttributeConditionSchema } from "~/ruleset/condition.ts";
-import { modelSchema } from "~/ruleset/model-schema.ts";
+import { KeySchema } from "../key.ts";
+import { AttributeConditionSchema } from "./condition.ts";
+import { modelSchema } from "./model-schema.ts";
 
 export const KeyListSchema = Schema.Struct({
   kind: KeySchema,

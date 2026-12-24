@@ -5,8 +5,9 @@ import * as HttpServer from "effect/http/HttpServer";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import { Flags } from "louver";
-import { Louver, createKey } from "~test/server.ts";
-import { awaitValue, color, createColor, turnOn } from "~test/shop.ts";
+
+import { Louver, createKey } from "../setup/server.ts";
+import { awaitValue, color, createColor, turnOn } from "../setup/shop.ts";
 
 it.live("a browser follows the flags of its user", () =>
   Effect.gen(function* () {

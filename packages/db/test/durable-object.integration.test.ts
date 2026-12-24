@@ -1,7 +1,7 @@
 import { assert, layer as withLayer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { scenarios } from "./setup/scenarios.ts";
+import { scenarios } from "./scenarios.ts";
 import { sqliteMigrations } from "./setup/sqlite-migrations.ts";
 import { Workerd } from "./setup/workerd.ts";
 

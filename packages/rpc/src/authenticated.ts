@@ -1,7 +1,7 @@
 import { Unauthorized } from "@louver/contracts/unauthorized";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
 
-import type { CurrentUser } from "~/current-user.ts";
+import type { CurrentUser } from "./current-user.ts";
 
 /** Requires a signed-in user. Create its layer with `authenticatedBy` from `@louver/server/rpc`. */
 export class Authenticated extends RpcMiddleware.Service<

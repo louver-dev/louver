@@ -1,20 +1,30 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "paths": {
-      "~/*": ["./src/*"],
-      "~test/*": ["./test/setup/*"]
-    }
-  },
   "include": ["src", "test", "vite.config.ts"],
   "references": [
-    { "path": "../../packages/api" },
-    { "path": "../../packages/auth" },
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/db" },
-    { "path": "../../packages/louver" },
-    { "path": "../../packages/mcp" },
-    { "path": "../../packages/rpc" },
-    { "path": "../../packages/server" }
+    {
+      "path": "../../packages/api"
+    },
+    {
+      "path": "../../packages/auth"
+    },
+    {
+      "path": "../../packages/contracts"
+    },
+    {
+      "path": "../../packages/db"
+    },
+    {
+      "path": "../../packages/louver"
+    },
+    {
+      "path": "../../packages/mcp"
+    },
+    {
+      "path": "../../packages/rpc"
+    },
+    {
+      "path": "../../packages/server"
+    }
   ]
 }

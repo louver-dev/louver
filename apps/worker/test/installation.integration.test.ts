@@ -16,13 +16,14 @@ import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+
 import {
   openBrowser,
   owner,
   setUpOwner,
   settings,
   startApp,
-} from "~test/app.ts";
+} from "./setup/app.ts";
 
 const LogEntry = Schema.fromJsonString(
   Schema.Struct({

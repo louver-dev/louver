@@ -2,7 +2,7 @@ import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { snakeCase, text } from "drizzle-orm/pg-core";
 import * as Schema from "effect/Schema";
 
-import { createdAt, id, json } from "~/schema/postgres/columns.ts";
+import { createdAt, id, json } from "./columns.ts";
 
 export const auditEvents = snakeCase.table("louver_audit_events", {
   id: id<string>(),

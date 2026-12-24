@@ -4,7 +4,8 @@ import { evaluate } from "@louver/core/evaluate";
 import type { Ruleset } from "@louver/core/ruleset";
 import type { Segment } from "@louver/core/segment";
 import { describe, expect, it } from "vite-plus/test";
-import { rulesetWithCondition } from "~test/rulesets.ts";
+
+import { rulesetWithCondition } from "../setup/rulesets.ts";
 
 const user = { key: "u1" };
 

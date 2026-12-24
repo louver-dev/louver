@@ -13,10 +13,10 @@ import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
-import { Owner, invite, join } from "~test/installation.ts";
-import { InstallationWithOwner } from "~test/node.ts";
 
-import { AuthTables } from "~/auth-tables.ts";
+import { AuthTables } from "../../src/auth-tables.ts";
+import { Owner, invite, join } from "../setup/installation.ts";
+import { InstallationWithOwner } from "../setup/node.ts";
 
 const name = NameSchema.make("laptop");
 

@@ -6,7 +6,8 @@ import { Flags } from "@louver/server/flags";
 import * as EffectArray from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { onEachDatabase } from "~test/databases.ts";
+
+import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   checkout,
@@ -14,7 +15,7 @@ import {
   editFlag,
   named,
   serving,
-} from "~test/shop.ts";
+} from "../setup/shop.ts";
 
 const [on, beta, off] = checkout.variants;
 

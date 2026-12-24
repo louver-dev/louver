@@ -185,7 +185,6 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "import/no-commonjs": "error",
     "import/no-default-export": "error",
     "import/no-dynamic-require": "error",
-    "import/no-relative-parent-imports": "error",
     "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
     "jsdoc/no-bad-blocks": "error",
     "landmines/colocated-tests": "off",

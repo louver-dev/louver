@@ -7,11 +7,11 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as EffectNumber from "effect/Number";
 import * as Ref from "effect/Ref";
-import type { Flag } from "~test/flag.ts";
-import { bumpVersion, createFlag, readVersion } from "~test/flag.ts";
 
-import { Database } from "~/database.ts";
-import type { LouverDatabase } from "~/louver-database.ts";
+import { Database } from "../../src/database.ts";
+import type { LouverDatabase } from "../../src/louver-database.ts";
+import type { Flag } from "./flag.ts";
+import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 
 const keepsNothing = Effect.fnUntraced(function* <E>(
   end: (flag: Flag) => Effect.Effect<unknown, E, LouverDatabase>

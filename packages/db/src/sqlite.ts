@@ -2,20 +2,20 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 
-import { layerInProcess } from "~/change-signal.ts";
-import type { Queries } from "~/database.ts";
-import { Database } from "~/database.ts";
-import { migrateSqlite } from "~/migrate.ts";
-import { migrations } from "~/migrations/sqlite.gen.ts";
-import { auditEvents } from "~/schema/sqlite/audit.ts";
-import { flagConfigs, flagRevisions, flags } from "~/schema/sqlite/flags.ts";
+import { layerInProcess } from "./change-signal.ts";
+import type { Queries } from "./database.ts";
+import { Database } from "./database.ts";
+import { migrateSqlite } from "./migrate.ts";
+import { migrations } from "./migrations/sqlite.gen.ts";
+import { auditEvents } from "./schema/sqlite/audit.ts";
+import { flagConfigs, flagRevisions, flags } from "./schema/sqlite/flags.ts";
 import {
   environments,
   members,
   projects,
   sdkKeys,
-} from "~/schema/sqlite/projects.ts";
-import { makeDatabase } from "~/service.ts";
+} from "./schema/sqlite/projects.ts";
+import { databaseOf } from "./service.ts";
 
 const tables = {
   auditEvents,
@@ -45,7 +45,7 @@ export const sqliteLayer = <R>(
           migrateSqlite($client, migrations, sharedConnection)
         ),
         Effect.map((db) =>
-          makeDatabase({
+          databaseOf({
             addTables: ({ sqlite }) =>
               Effect.as(
                 migrateSqlite(db.$client, sqlite.migrations, sharedConnection),

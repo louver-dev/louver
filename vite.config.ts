@@ -1,26 +1,8 @@
 import ultraciteFormat from "ultracite/oxfmt";
 import { configDefaults, defineConfig } from "vite-plus";
-import type { Rolldown } from "vite-plus";
 import { spock } from "vitest-spock/node";
 
 import { ignored, lint } from "./lint/config.ts";
-
-const packageRoot = /^.*\/packages\/[^/]+\//u;
-
-const tildeOfImporter: Rolldown.Plugin = {
-  name: "tilde-of-importer",
-  resolveId: {
-    filter: { id: /^~\//u },
-    handler(id, importer) {
-      const [root] = packageRoot.exec(importer ?? "") ?? [];
-
-      return root === undefined
-        ? null
-        : this.resolve(`${root}src/${id.slice(2)}`, importer);
-    },
-    order: "pre",
-  },
-};
 
 export default defineConfig({
   lint,
@@ -32,15 +14,10 @@ export default defineConfig({
       "src/sqlite/*.ts",
     ],
     fixedExtension: false,
-    inputOptions: (options) => ({
-      ...options,
-      plugins: [tildeOfImporter, options.plugins],
-    }),
     platform: "neutral",
     sourcemap: true,
     workspace: ["packages/{client,louver,mcp,react}"],
   },
-  resolve: { tsconfigPaths: true },
   run: {
     tasks: {
       check: {

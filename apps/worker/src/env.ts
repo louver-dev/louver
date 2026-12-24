@@ -6,8 +6,8 @@ import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import type { Bindings } from "~/cloudflare.ts";
-import { config } from "~/env.gen.ts";
+import type { Bindings } from "./cloudflare.ts";
+import { config } from "./env.gen.ts";
 
 const HttpUrl = Schema.URLFromString.check(
   Schema.makeFilter(({ protocol }) => /^https?:$/u.test(protocol), {

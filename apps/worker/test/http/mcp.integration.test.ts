@@ -8,7 +8,8 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
-import { setUpOwner, startApp } from "~test/app.ts";
+
+import { setUpOwner, startApp } from "../setup/app.ts";
 
 const listProjects = (href: string, token: Redacted.Redacted) =>
   HttpClientRequest.post(`${href}louver/mcp`).pipe(

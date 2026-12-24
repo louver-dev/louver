@@ -1,9 +1,9 @@
 import * as Schema from "effect/Schema";
 
-import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "~/id.ts";
-import { EntityKeySchema, KeySchema } from "~/key.ts";
-import { VariantsSchema } from "~/ruleset/flag.ts";
-import { DescriptionSchema, NameSchema } from "~/text.ts";
+import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "../id.ts";
+import { EntityKeySchema, KeySchema } from "../key.ts";
+import { VariantsSchema } from "../ruleset/flag.ts";
+import { DescriptionSchema, NameSchema } from "../text.ts";
 
 export const FlagRefSchema = Schema.Struct({
   flagId: FlagIdSchema,

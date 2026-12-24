@@ -5,7 +5,7 @@ import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 
-import { Database } from "~/database.ts";
+import { Database } from "./database.ts";
 
 /** Reports changes of environments. On Postgres, the signal reaches all processes that use the database. On SQLite, it reaches only the listeners in the same layer. */
 export class ChangeSignal extends Context.Service<
@@ -22,7 +22,7 @@ export class ChangeSignal extends Context.Service<
 
 const everyEnvironment = "every environment";
 
-export const makeSignals = Effect.gen(function* () {
+export const signalsInProcess = Effect.gen(function* () {
   const signals = yield* PubSub.unbounded<string>();
 
   return {
@@ -49,7 +49,7 @@ export const layerInProcess = Layer.effect(
   ChangeSignal,
   Effect.gen(function* () {
     const { afterCommit } = yield* Database;
-    const { changes, publish } = yield* makeSignals;
+    const { changes, publish } = yield* signalsInProcess;
 
     return {
       announce: (environmentIds) => afterCommit(publish(environmentIds)),

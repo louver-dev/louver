@@ -13,11 +13,11 @@ import * as Struct from "effect/Struct";
 import { Management } from "louver/management";
 import { Description, Key, Name } from "louver/text";
 
-import { makeFindByKey } from "~/find-by-key.ts";
-import { Refused, refuse } from "~/refused.ts";
-import { FlagDetails, flag, project } from "~/tools/fields.ts";
-import { creates, reads, replaces } from "~/tools/hints.ts";
-import { Version, requireVersion, versionOfFlag } from "~/versions.ts";
+import { findByKeyIn } from "../find-by-key.ts";
+import { Refused, refuse } from "../refused.ts";
+import { Version, requireVersion, versionOfFlag } from "../versions.ts";
+import { FlagDetails, flag, project } from "./fields.ts";
+import { creates, reads, replaces } from "./hints.ts";
 
 const details = {
   clientSide: Schema.Boolean.annotate({
@@ -114,8 +114,9 @@ const withVersion = (found: typeof ProjectFlagSchema.Type) => ({
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const { environments, flags } = yield* Management;
-    const { findFlag, findProject } = yield* makeFindByKey;
+    const management = yield* Management;
+    const { environments, flags } = management;
+    const { findFlag, findProject } = findByKeyIn(management);
 
     const refuseUsed = (
       ref: { readonly project: string; readonly projectId: ProjectId },

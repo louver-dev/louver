@@ -3,14 +3,15 @@ import { ProjectIdSchema } from "@louver/contracts/id";
 import { NameSchema } from "@louver/contracts/text";
 import { Environments } from "@louver/server/environments";
 import * as Effect from "effect/Effect";
-import { onEachDatabase } from "~test/databases.ts";
+
+import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   createProject,
   named,
   newId,
   outcomeOf,
-} from "~test/shop.ts";
+} from "../setup/shop.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("creates, renames and deletes an environment", () =>

@@ -14,8 +14,15 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
-import { Owner, invite, join, newUser, password } from "~test/installation.ts";
-import { SlowInstallation } from "~test/node.ts";
+
+import {
+  Owner,
+  invite,
+  join,
+  newUser,
+  password,
+} from "../../setup/installation.ts";
+import { SlowInstallation } from "../../setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
 

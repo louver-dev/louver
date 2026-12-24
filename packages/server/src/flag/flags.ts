@@ -32,12 +32,11 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { Audit, events } from "~/audit/audit.ts";
-import { makeFlagConfigs } from "~/flag/configs.ts";
-import { issuesOf } from "~/flag/issues.ts";
-import { requireVisible } from "~/project/access.ts";
-import { makeListOfProject } from "~/project/reads.ts";
-import { makeProjectWrites } from "~/project/writes.ts";
+import { Audit, events } from "../audit/audit.ts";
+import { requireVisible } from "../project/access.ts";
+import { ProjectRows } from "../project/rows.ts";
+import { FlagConfigs } from "./configs.ts";
+import { issuesOf } from "./issues.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
   new Set(variants.map(({ id }) => id));
@@ -124,12 +123,10 @@ export class Flags extends Context.Service<
       const audit = yield* Audit;
       const { uuidV4, uuidV7 } = yield* SecureRandom.SecureRandom;
 
-      const { changeServed, raiseVersions, writeProject } =
-        yield* makeProjectWrites;
+      const { changeServed, listOfProject, raiseVersions, writeProject } =
+        yield* ProjectRows;
 
-      const listOfProject = yield* makeListOfProject;
-
-      const configs = yield* makeFlagConfigs;
+      const configs = yield* FlagConfigs;
       const { flags } = db.tables;
 
       const columns = Struct.omit(getColumns(flags), ["salt"]);
@@ -268,5 +265,11 @@ export class Flags extends Context.Service<
         ),
       });
     })
-  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
+  ).pipe(
+    Layer.provide([
+      FlagConfigs.layer,
+      ProjectRows.layer,
+      SecureRandom.layerWebCrypto,
+    ])
+  );
 }

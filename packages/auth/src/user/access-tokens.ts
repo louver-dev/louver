@@ -21,9 +21,9 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Struct from "effect/Struct";
 
-import { AuthTables } from "~/auth-tables.ts";
-import { Users } from "~/user/users.ts";
-import { makeUserWrites } from "~/user/writes.ts";
+import { AuthTables } from "../auth-tables.ts";
+import { Users } from "./users.ts";
+import { userColumns } from "./writes.ts";
 
 type AccessToken = typeof AccessTokenSchema.Type;
 
@@ -64,7 +64,6 @@ export class AccessTokens extends Context.Service<
       const audit = yield* Audit;
       const { hold } = yield* Users;
       const { accessTokens, users } = yield* AuthTables;
-      const { columns: userColumns } = yield* makeUserWrites;
       const { digestHex } = yield* Digest.Digest;
       const { randomBytes, uuidV7 } = yield* SecureRandom.SecureRandom;
 
@@ -153,7 +152,7 @@ export class AccessTokens extends Context.Service<
             }
 
             const [user] = yield* db
-              .select(userColumns)
+              .select(userColumns({ users }))
               .from(accessTokens)
               .innerJoin(users, eq(users.id, accessTokens.userId))
               .where(eq(accessTokens.secretHash, yield* hash(secret)))

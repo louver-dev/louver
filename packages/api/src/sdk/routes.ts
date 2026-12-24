@@ -11,8 +11,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { SdkApi, SdkKeyAuth } from "~/sdk/contract.ts";
-import { CurrentSdkKey } from "~/sdk/current-key.ts";
+import { SdkApi, SdkKeyAuth } from "./contract.ts";
+import { CurrentSdkKey } from "./current-key.ts";
 
 const auth = Layer.effect(
   SdkKeyAuth,

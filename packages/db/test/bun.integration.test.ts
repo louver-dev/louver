@@ -8,7 +8,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { scenarios } from "./setup/scenarios.ts";
+import { scenarios } from "./scenarios.ts";
 import { sqliteMigrations } from "./setup/sqlite-migrations.ts";
 
 const decodeOutcomes = Schema.decodeEffect(

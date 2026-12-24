@@ -8,7 +8,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { Users } from "~/user/users.ts";
+import { Users } from "./users.ts";
 
 type SetUp = (typeof Users)["Service"]["setUp"];
 

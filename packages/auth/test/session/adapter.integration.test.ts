@@ -5,21 +5,20 @@ import type { DBAdapter, DBTransactionAdapter } from "better-auth/adapters";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import * as Effect from "effect/Effect";
 
-import { AuthTables } from "~/auth-tables.ts";
-import { makeBetterAuthDatabase } from "~/session/adapter/adapter.ts";
-
+import { AuthTables } from "../../src/auth-tables.ts";
+import { betterAuthDatabase } from "../../src/session/adapter.ts";
 import {
   LimitsCaseSchema,
   UsersCaseSchema,
   changeLimits,
   findUsers,
   options,
-} from "./setup/steps.ts";
+} from "../setup/adapter-steps.ts";
 
 const agreeOn = Effect.fnUntraced(function* <A>(
   run: (adapter: DBAdapter) => Effect.Effect<A>
 ) {
-  const database = yield* makeBetterAuthDatabase;
+  const database = yield* betterAuthDatabase;
   const reference = memoryAdapter({ rateLimit: [], user: [] });
 
   assert.deepStrictEqual(
@@ -53,7 +52,7 @@ onEachDatabase(AuthTables.layer, (it) => {
 
   it.effect("changes one row, even if more match", () =>
     Effect.gen(function* () {
-      const adapter = (yield* makeBetterAuthDatabase)(options);
+      const adapter = (yield* betterAuthDatabase)(options);
       const model = "rateLimit";
 
       const countOf = (lastRequest: number) => ({
@@ -86,7 +85,7 @@ onEachDatabase(AuthTables.layer, (it) => {
 
   it.effect("a transaction that fails leaves nothing", () =>
     Effect.gen(function* () {
-      const adapter = (yield* makeBetterAuthDatabase)(options);
+      const adapter = (yield* betterAuthDatabase)(options);
 
       const failed = yield* isDefect(
         Effect.promise(() => adapter.transaction(createTwice))

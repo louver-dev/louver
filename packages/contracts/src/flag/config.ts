@@ -1,8 +1,8 @@
 import * as Schema from "effect/Schema";
 
-import { FlagRefSchema } from "~/flag/flag.ts";
-import { EnvironmentIdSchema } from "~/id.ts";
-import { FlagConfigSchema } from "~/ruleset/flag.ts";
+import { EnvironmentIdSchema } from "../id.ts";
+import { FlagConfigSchema } from "../ruleset/flag.ts";
+import { FlagRefSchema } from "./flag.ts";
 
 export const FlagConfigRefSchema = Schema.Struct({
   ...FlagRefSchema.fields,

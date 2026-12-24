@@ -11,9 +11,9 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Audit, events } from "~/audit/audit.ts";
-import { currentRoles, requireOwner } from "~/project/access.ts";
-import { makeProjectWrites } from "~/project/writes.ts";
+import { Audit, events } from "../audit/audit.ts";
+import { currentRoles, requireOwner } from "./access.ts";
+import { ProjectRows } from "./rows.ts";
 
 export class Projects extends Context.Service<
   Projects,
@@ -38,7 +38,7 @@ export class Projects extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
-      const { raiseVersions, writeProject } = yield* makeProjectWrites;
+      const { raiseVersions, writeProject } = yield* ProjectRows;
       const { projects } = db.tables;
 
       return Projects.of({
@@ -104,5 +104,5 @@ export class Projects extends Context.Service<
         ),
       });
     })
-  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
+  ).pipe(Layer.provide([ProjectRows.layer, SecureRandom.layerWebCrypto]));
 }

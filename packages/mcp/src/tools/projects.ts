@@ -7,10 +7,10 @@ import * as Schema from "effect/Schema";
 import { Management } from "louver/management";
 import { Key, Name } from "louver/text";
 
-import { makeFindByKey } from "~/find-by-key.ts";
-import { Refused, refuse } from "~/refused.ts";
-import { project } from "~/tools/fields.ts";
-import { creates, reads } from "~/tools/hints.ts";
+import { findByKeyIn } from "../find-by-key.ts";
+import { Refused, refuse } from "../refused.ts";
+import { project } from "./fields.ts";
+import { creates, reads } from "./hints.ts";
 
 const Named = Schema.Struct({ key: Key, name: Name });
 
@@ -57,8 +57,9 @@ const toolkit = Toolkit.make(
 
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
-    const { environments, projects } = yield* Management;
-    const { findProject } = yield* makeFindByKey;
+    const management = yield* Management;
+    const { environments, projects } = management;
+    const { findProject } = findByKeyIn(management);
 
     return toolkit.of({
       list_projects: Effect.fnUntraced(function* () {

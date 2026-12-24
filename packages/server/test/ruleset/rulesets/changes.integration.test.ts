@@ -11,9 +11,10 @@ import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import { onEachDatabase } from "~test/databases.ts";
-import { Services, createShop, outcomeOf, serving } from "~test/shop.ts";
-import { versionsOf } from "~test/versions.ts";
+
+import { onEachDatabase } from "../../setup/databases.ts";
+import { Services, createShop, outcomeOf, serving } from "../../setup/shop.ts";
+import { versionsOf } from "../../setup/versions.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("follows an environment until it is deleted", () =>

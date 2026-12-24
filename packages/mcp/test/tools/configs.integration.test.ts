@@ -3,8 +3,9 @@ import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import type { FlagDefinition } from "louver";
 import { Management } from "louver/management";
-import { App, awaitServed, production } from "~test/app.ts";
-import { connect } from "~test/client.ts";
+
+import { App, awaitServed, production } from "../setup/app.ts";
+import { connect } from "../setup/client.ts";
 
 const color = {
   default: "none",

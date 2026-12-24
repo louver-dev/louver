@@ -4,7 +4,8 @@ import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Queue from "effect/Queue";
-import { openBrowser, startApp } from "~test/app.ts";
+
+import { openBrowser, startApp } from "../setup/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("rejects a page of another site", () =>

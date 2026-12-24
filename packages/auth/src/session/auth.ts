@@ -22,9 +22,9 @@ import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import { AuthTables } from "~/auth-tables.ts";
-import { makeBetterAuthDatabase } from "~/session/adapter/adapter.ts";
-import { PasswordLinks } from "~/user/password-links.ts";
+import { AuthTables } from "../auth-tables.ts";
+import { PasswordLinks } from "../user/password-links.ts";
+import { betterAuthDatabase } from "./adapter.ts";
 
 const basePath = "/louver/auth";
 const clientIpHeader = "x-louver-client-ip";
@@ -74,7 +74,7 @@ const makeBetterAuth = Effect.fnUntraced(function* ({
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
     },
     baseURL: new URL(baseUrl).origin,
-    database: yield* makeBetterAuthDatabase,
+    database: yield* betterAuthDatabase,
     emailAndPassword: {
       disableSignUp: true,
       enabled: true,

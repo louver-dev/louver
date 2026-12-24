@@ -9,7 +9,7 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 
-import { serve } from "~/rpc/serve.ts";
+import { serve } from "../../src/rpc/serve.ts";
 
 const secret = "the password is 1234";
 

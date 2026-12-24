@@ -1,7 +1,7 @@
 import type { ProjectId } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
-import { Flags } from "@louver/server/flags";
+import type { Flags } from "@louver/server/flags";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -24,11 +24,14 @@ const decodeTexts = Schema.decodeEffect(
   })
 );
 
-/** Makes a function that creates a flag with the values `true` and `false`. */
-export const makeCreateBooleanFlag = Effect.gen(function* () {
-  const flags = yield* Flags;
-
-  return Effect.fn("createBooleanFlag")(function* ({
+/**
+ * Creates flags with the values `true` and `false`.
+ *
+ * @param flags - The service that stores the flags.
+ * @returns A function that creates one flag.
+ */
+export const createBooleanFlagIn = (flags: Flags["Service"]) =>
+  Effect.fn("createBooleanFlag")(function* ({
     clientSide = false,
     description = "",
     key,
@@ -48,4 +51,3 @@ export const makeCreateBooleanFlag = Effect.gen(function* () {
       })
       .pipe(Effect.catchTag("InvalidFlag", Effect.die));
   });
-});

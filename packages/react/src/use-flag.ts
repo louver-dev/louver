@@ -3,7 +3,7 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import { useContext, useMemo, useSyncExternalStore } from "react";
 
-import { StoreContext } from "~/store-context.ts";
+import { StoreContext } from "./store-context.ts";
 
 /**
  * Reads a flag in a component. The component renders again when the value changes.

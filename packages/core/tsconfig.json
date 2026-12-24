@@ -1,8 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["es2022", "dom"],
-    "paths": { "~/*": ["./src/*"], "~test/*": ["./test/setup/*"] }
+    "lib": ["es2022", "dom"]
   },
   "include": ["src", "test"]
 }

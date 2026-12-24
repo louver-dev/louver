@@ -6,11 +6,11 @@ import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
-import { Flags } from "~/flag/flags.ts";
-import type { WaitOptions } from "~/flag/reader.ts";
-import { makeReader } from "~/flag/reader.ts";
-import type { EnvironmentKeys } from "~/project/environment-by-key.ts";
-import { makeEnvironmentByKey } from "~/project/environment-by-key.ts";
+import { Flags } from "./flag/flags.ts";
+import type { WaitOptions } from "./flag/reader.ts";
+import { flagsFrom } from "./flag/reader.ts";
+import type { EnvironmentKeys } from "./project/environment-by-key.ts";
+import { environmentByKeyIn } from "./project/environment-by-key.ts";
 
 const withoutAudit = Layer.fresh(
   Layer.merge(Environments.layer, Projects.layer)
@@ -26,11 +26,15 @@ export const layer = (options: EnvironmentKeys & WaitOptions) =>
   Layer.effect(
     Flags,
     Effect.gen(function* () {
-      const environmentByKey = yield* makeEnvironmentByKey;
+      const environmentByKey = environmentByKeyIn({
+        environments: yield* Environments,
+        projects: yield* Projects,
+      });
+
       const { environmentId } = yield* environmentByKey(options);
       const rulesets = yield* Rulesets;
 
-      return yield* makeReader(
+      return yield* flagsFrom(
         rulesets.changes(environmentId).pipe(
           Stream.tapError(() =>
             Effect.logWarning(

@@ -2,7 +2,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { FlagConfigSchema } from "@louver/contracts/flag";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { on, checkout } from "~test/ruleset.ts";
+
+import { on, checkout } from "../setup/ruleset.ts";
 
 describe(FlagConfigSchema, () => {
   it.effect("rejects repeated rules and targets on its own", () =>

@@ -22,9 +22,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "~/auth-tables.ts";
-import { PasswordLinks } from "~/user/password-links.ts";
-import { makeUserWrites } from "~/user/writes.ts";
+import { AuthTables } from "../auth-tables.ts";
+import { PasswordLinks } from "./password-links.ts";
+import { UserWrites } from "./writes.ts";
 
 type User = typeof UserSchema.Type;
 
@@ -89,7 +89,7 @@ export class Users extends Context.Service<
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
       const { change, columns, isSetUp, requireOtherOwner, write } =
-        yield* makeUserWrites;
+        yield* UserWrites;
 
       const insertUser = Effect.fnUntraced(function* (
         user: Omit<User, "createdAt">
@@ -266,7 +266,7 @@ export class Users extends Context.Service<
       });
     })
   ).pipe(
-    Layer.provide([Members.layer, PasswordLinks.layer]),
+    Layer.provide([Members.layer, PasswordLinks.layer, UserWrites.layer]),
     Layer.provide([AuthTables.layer, SecureRandom.layerWebCrypto])
   );
 }

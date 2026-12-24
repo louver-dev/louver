@@ -6,9 +6,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as TestClock from "effect/testing/TestClock";
-import { newUser, openBrowser, password } from "~test/installation.ts";
-import { Log, setupCodes } from "~test/log.ts";
-import { Installation, InstallationWithOwner } from "~test/node.ts";
+
+import { newUser, openBrowser, password } from "../setup/installation.ts";
+import { Log, setupCodes } from "../setup/log.ts";
+import { Installation, InstallationWithOwner } from "../setup/node.ts";
 
 const codeAfterStart = (secret: string) =>
   Effect.gen(function* () {

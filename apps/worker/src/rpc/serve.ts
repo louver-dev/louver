@@ -6,9 +6,9 @@ import type * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 
-import { asRequest, HideDefects } from "~/rpc/hide-defects.ts";
-import { LogRpc, LogRpcLayer, logInvalidRpc } from "~/rpc/log-rpc.ts";
-import { AwaitRequestCalls } from "~/rpc/request-calls.ts";
+import { asRequest, HideDefects } from "./hide-defects.ts";
+import { LogRpc, LogRpcLayer, logInvalidRpc } from "./log-rpc.ts";
+import { AwaitRequestCalls } from "./request-calls.ts";
 
 /** Serves the calls of the group at `path`. The log entry of a request contains its calls. The client never sees the details of a defect. */
 export const serve = <Rpcs extends Rpc.Any>(

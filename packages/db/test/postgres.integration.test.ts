@@ -13,12 +13,11 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as EffectString from "effect/String";
 
-import { migratePostgres } from "~/migrate.ts";
-
-import { bumpVersion, createFlag, readVersion } from "./setup/flag.ts";
+import { migratePostgres } from "../src/migrate.ts";
+import { scenarios } from "./scenarios.ts";
+import { bumpVersion, createFlag, readVersion } from "./scenarios/flag.ts";
+import { startsTogetherAndAgain } from "./scenarios/starts.ts";
 import { PostgresServer } from "./setup/postgres-server.ts";
-import { scenarios } from "./setup/scenarios.ts";
-import { startsTogetherAndAgain } from "./setup/starts.ts";
 
 const HostClient = Layer.unwrap(
   Effect.gen(function* () {

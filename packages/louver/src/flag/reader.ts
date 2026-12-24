@@ -8,7 +8,7 @@ import * as Equal from "effect/Equal";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { FlagContext } from "~/flag/context.ts";
+import { FlagContext } from "./context.ts";
 
 /** How long an app waits for its flags. */
 export interface WaitOptions {
@@ -54,7 +54,7 @@ const read = Effect.fnUntraced(function* <Value>(
 });
 
 /** Evaluates flags with the newest rules of a stream. Until the first rules arrive, each flag has its default value. */
-export const makeReader = Effect.fnUntraced(function* <R>(
+export const flagsFrom = Effect.fnUntraced(function* <R>(
   rulesets: Stream.Stream<Ruleset, never, R>,
   { waitAtMost = "5 seconds" }: WaitOptions = {}
 ) {

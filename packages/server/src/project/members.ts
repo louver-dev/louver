@@ -10,10 +10,10 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Audit, events } from "~/audit/audit.ts";
-import type { ProjectRoles } from "~/project/access.ts";
-import { requireVisible } from "~/project/access.ts";
-import { makeProjectWrites } from "~/project/writes.ts";
+import { Audit, events } from "../audit/audit.ts";
+import type { ProjectRoles } from "./access.ts";
+import { requireVisible } from "./access.ts";
+import { ProjectRows } from "./rows.ts";
 
 /** Makes sure that a user exists and stays until the transaction ends. By default, Louver accepts every id, because apps can have their own users. */
 export const HoldUser = Context.Reference<
@@ -49,7 +49,7 @@ export class Members extends Context.Service<
     Effect.gen(function* () {
       const db = yield* Database;
       const audit = yield* Audit;
-      const { writeProject } = yield* makeProjectWrites;
+      const { writeProject } = yield* ProjectRows;
       const { members } = db.tables;
 
       return Members.of({
@@ -130,5 +130,5 @@ export class Members extends Context.Service<
             ),
       });
     })
-  );
+  ).pipe(Layer.provide(ProjectRows.layer));
 }

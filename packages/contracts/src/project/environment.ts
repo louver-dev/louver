@@ -1,8 +1,8 @@
 import * as Schema from "effect/Schema";
 
-import { EnvironmentIdSchema, ProjectIdSchema } from "~/id.ts";
-import { EntityKeySchema } from "~/key.ts";
-import { NameSchema } from "~/text.ts";
+import { EnvironmentIdSchema, ProjectIdSchema } from "../id.ts";
+import { EntityKeySchema } from "../key.ts";
+import { NameSchema } from "../text.ts";
 
 export const EnvironmentRefSchema = Schema.Struct({
   environmentId: EnvironmentIdSchema,

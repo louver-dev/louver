@@ -4,7 +4,7 @@ import { customType, integer, text } from "drizzle-orm/sqlite-core";
 import * as Fn from "effect/Function";
 import type * as Schema from "effect/Schema";
 
-import { checkJson } from "~/schema/json.ts";
+import { checkJson } from "../json.ts";
 
 export const json = <Value>(schema: Schema.ConstraintCodec<Value, Value>) =>
   customType<{ data: Value; driverData: unknown }>({

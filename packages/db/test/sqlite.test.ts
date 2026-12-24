@@ -1,12 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import * as postgresAudit from "~/schema/postgres/audit.ts";
-import * as postgresFlags from "~/schema/postgres/flags.ts";
-import * as postgresProjects from "~/schema/postgres/projects.ts";
-import * as sqliteAudit from "~/schema/sqlite/audit.ts";
-import * as sqliteFlags from "~/schema/sqlite/flags.ts";
-import * as sqliteProjects from "~/schema/sqlite/projects.ts";
-
+import * as postgresAudit from "../src/schema/postgres/audit.ts";
+import * as postgresFlags from "../src/schema/postgres/flags.ts";
+import * as postgresProjects from "../src/schema/postgres/projects.ts";
+import * as sqliteAudit from "../src/schema/sqlite/audit.ts";
+import * as sqliteFlags from "../src/schema/sqlite/flags.ts";
+import * as sqliteProjects from "../src/schema/sqlite/projects.ts";
 import {
   describePostgresTables,
   describeSqliteTables,

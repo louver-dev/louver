@@ -16,7 +16,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 
-import { createdAt, id, key, name } from "~/schema/postgres/columns.ts";
+import { createdAt, id, key, name } from "./columns.ts";
 
 export const projects = snakeCase.table("louver_projects", {
   id: id<ProjectId>(),

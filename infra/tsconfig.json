@@ -1,11 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": {
-    "paths": { "~/installation.ts": ["./installation.ts"] }
-  },
   "include": ["*.ts", "test"],
   "references": [
-    { "path": "../packages/contracts" },
-    { "path": "../packages/rpc" }
+    {
+      "path": "../packages/contracts"
+    },
+    {
+      "path": "../packages/rpc"
+    }
   ]
 }

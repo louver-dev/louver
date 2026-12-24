@@ -7,10 +7,10 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
-import { config, createFlag, newId, production } from "~test/flag.ts";
 
-import type { Tables } from "~/database.ts";
-import { Database } from "~/database.ts";
+import type { Tables } from "../../src/database.ts";
+import { Database } from "../../src/database.ts";
+import { config, createFlag, newId, production } from "./flag.ts";
 
 const epoch = DateTime.toDateUtc(DateTime.makeUnsafe(0));
 

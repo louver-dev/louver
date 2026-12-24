@@ -9,7 +9,8 @@ import * as EffectArray from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
-import { onEachDatabase, onPostgres } from "~test/databases.ts";
+
+import { onEachDatabase, onPostgres } from "../setup/databases.ts";
 import {
   Services,
   checkout,
@@ -19,7 +20,7 @@ import {
   newId,
   outcomeOf,
   serving,
-} from "~test/shop.ts";
+} from "../setup/shop.ts";
 
 const { clientSide, variants } = checkout;
 

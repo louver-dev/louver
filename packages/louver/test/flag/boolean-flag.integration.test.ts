@@ -5,7 +5,8 @@ import { Flag, Flags } from "louver";
 import * as Embedded from "louver/embedded";
 import { Management } from "louver/management";
 import * as Sqlite from "louver/sqlite/node";
-import { awaitValue, shop } from "~test/shop.ts";
+
+import { awaitValue, shop } from "../setup/shop.ts";
 
 const App = Embedded.layer(shop).pipe(
   Layer.provideMerge(Management.layer),

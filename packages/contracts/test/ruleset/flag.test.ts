@@ -4,7 +4,14 @@ import type { AttributeCondition } from "@louver/core/condition";
 import type { Flag } from "@louver/core/flag";
 import type { Serve } from "@louver/core/serve";
 import * as Effect from "effect/Effect";
-import { checkout, issuesOf, on, rollout, rulesetWith } from "~test/ruleset.ts";
+
+import {
+  checkout,
+  issuesOf,
+  on,
+  rollout,
+  rulesetWith,
+} from "../setup/ruleset.ts";
 
 const gone = { type: "variant", variant: "gone" } satisfies Serve;
 

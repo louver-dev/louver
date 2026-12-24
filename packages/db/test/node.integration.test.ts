@@ -15,11 +15,10 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as EffectString from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
-import { migrateSqlite } from "~/migrate.ts";
-
-import { scenarios } from "./setup/scenarios.ts";
+import { migrateSqlite } from "../src/migrate.ts";
+import { scenarios } from "./scenarios.ts";
+import { startsTogetherAndAgain } from "./scenarios/starts.ts";
 import { first, sqliteMigrations } from "./setup/sqlite-migrations.ts";
-import { startsTogetherAndAgain } from "./setup/starts.ts";
 
 const temporaryFile = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
