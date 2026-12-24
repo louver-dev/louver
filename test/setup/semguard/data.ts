@@ -1,4 +1,21 @@
 export const dataFixtures = {
+  "rules-off-with-reason": {
+    files: {
+      "lint-presets.config.ts":
+        'export const disable = (rule: string) => ({ [rule]: "off" });\n',
+      "lint.config.ts":
+        'export const rules = {\n  "no-eval": "off",\n  "no-alert": ["off", { max: 1 }],\n  "no-empty": "allow",\n  "no-var": "error",\n  ...disable({ "Tools read them": ["no-console"] }),\n};\n',
+      "packages/core/src/switch.ts": 'export const state = "off";\n',
+      "packages/core/vite.config.ts":
+        'export default { lint: { rules: { "no-eval": "off" } } };\n',
+    },
+    findings: [
+      "lint.config.ts:2",
+      "lint.config.ts:3",
+      "lint.config.ts:4",
+      "packages/core/vite.config.ts:1",
+    ],
+  },
   "contracts-stay-readonly": {
     files: {
       "packages/contracts/src/mutable.ts":

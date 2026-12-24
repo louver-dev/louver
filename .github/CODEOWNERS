@@ -1,1 +1,8 @@
 /.github/ @ueberBrot
+
+# The files that decide what the checks report.
+/.fallowrc.jsonc @ueberBrot
+/.semguard/ @ueberBrot
+/lint*.config.ts @ueberBrot
+/semguard.toml @ueberBrot
+/vite.config.ts @ueberBrot

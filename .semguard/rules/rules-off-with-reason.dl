@@ -1,0 +1,9 @@
+% A config file turns a lint rule off with `disable({ "The reason": ["the-rule"] })` from `lint-presets.config.ts`, never with `"the-rule": "off"`.
+%
+% Before you turn a rule off, change the code or set an option of the rule.
+% semguard-ignore: never
+found(File, Line) :-
+  ts:expr(_, _, string, Level, File, Line), matchesRegex(Level, "^(off|allow)$"),
+  matchesRegex(File, "(^|/)[^/]+[.]config[.]ts$"),
+  notMatchesRegex(File, "^lint-presets[.]config[.]ts$").
+found(File, Line)

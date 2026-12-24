@@ -1,5 +1,4 @@
 import { presets as effectPresets } from "@effect/tsgo/oxlint-presets";
-import * as Arr from "effect/Array";
 import * as Record from "effect/Record";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
@@ -11,7 +10,12 @@ import vitest from "ultracite/oxlint/vitest";
 import type { UserConfig } from "vite-plus";
 
 import type { Rules } from "./lint-presets.config.ts";
-import { enableAll } from "./lint-presets.config.ts";
+import {
+  disable,
+  enableAll,
+  inEffectCode,
+  inTests,
+} from "./lint-presets.config.ts";
 
 export const ignorePatterns = [
   ...core.ignorePatterns,
@@ -23,57 +27,6 @@ const magicNumbers = "no-magic-numbers";
 
 const plugins = selectJsPlugins(["github", "react-doctor", "sonarjs", "tsdoc"]);
 const withoutEffect = ["packages/{core,client,react}/**"];
-
-const disable = (reasons: Readonly<Record<string, readonly string[]>>) =>
-  Record.fromIterableWith(Arr.flatten(Record.values(reasons)), (rule) => [
-    rule,
-    "off" as const,
-  ]);
-
-const inEffectCode = disable({
-  "Asks for the opposite of another active rule": [
-    "typescript/promise-function-async",
-  ],
-  "Asks for the opposite of the Effect documentation": [
-    "effecttsgo/missing-pipeable-signature",
-    "effecttsgo/new-schema-class",
-    "effecttsgo/no-static-layer-on-service",
-    "effecttsgo/prefer-barrel-import",
-  ],
-  "Mistakes Effect functions for methods of arrays and promises": [
-    "github/array-foreach",
-    "github/no-then",
-    "promise/prefer-await-to-then",
-    "unicorn/no-array-callback-reference",
-    "unicorn/no-array-for-each",
-    "unicorn/no-array-method-this-argument",
-    "unicorn/throw-new-error",
-  ],
-  "Forbids the modules for RPC, SQL and HTTP": [
-    "effecttsgo/api-stability-leak",
-    "effecttsgo/unstable-api-usage",
-  ],
-  "Knows only the test functions of Vitest": ["sonarjs/no-empty-test-file"],
-  "Reports the inferred results of effects": [
-    "typescript/prefer-readonly-parameter-types",
-  ],
-});
-
-const inTests = disable({
-  "Asks for the opposite of another active rule": [
-    "vitest/prefer-to-be-falsy",
-    "vitest/prefer-to-be-truthy",
-  ],
-  "Asks for the opposite of the Effect documentation": [
-    "effecttsgo/strict-effect-provide",
-    "effecttsgo/yield-in-call-argument",
-  ],
-  "Protects code that runs for users": [
-    "import/no-nodejs-modules",
-    magicNumbers,
-    "unicorn/no-null",
-  ],
-});
 
 const restrictedImports = (message: string, regex: string) =>
   ({

@@ -65,3 +65,62 @@ export const enableAll: (
       level === "off" && !Arr.contains(staysOff, rule) ? "error" : level
     )
   );
+
+/**
+ * Turns rules off.
+ *
+ * @param reasons - The rules, grouped by the reason why they are off.
+ * @returns The rules with the level `off`.
+ */
+export const disable = (reasons: Readonly<Record<string, readonly string[]>>) =>
+  Record.fromIterableWith(Arr.flatten(Record.values(reasons)), (rule) => [
+    rule,
+    "off" as const,
+  ]);
+
+/** The rules that are off in code with Effect. */
+export const inEffectCode = disable({
+  "Asks for the opposite of another active rule": [
+    "typescript/promise-function-async",
+  ],
+  "Asks for the opposite of the Effect documentation": [
+    "effecttsgo/missing-pipeable-signature",
+    "effecttsgo/new-schema-class",
+    "effecttsgo/no-static-layer-on-service",
+    "effecttsgo/prefer-barrel-import",
+  ],
+  "Mistakes Effect functions for methods of arrays and promises": [
+    "github/array-foreach",
+    "github/no-then",
+    "promise/prefer-await-to-then",
+    "unicorn/no-array-callback-reference",
+    "unicorn/no-array-for-each",
+    "unicorn/no-array-method-this-argument",
+    "unicorn/throw-new-error",
+  ],
+  "Forbids the modules for RPC, SQL and HTTP": [
+    "effecttsgo/api-stability-leak",
+    "effecttsgo/unstable-api-usage",
+  ],
+  "Knows only the test functions of Vitest": ["sonarjs/no-empty-test-file"],
+  "Reports the inferred results of effects": [
+    "typescript/prefer-readonly-parameter-types",
+  ],
+});
+
+/** The rules that are off in tests. */
+export const inTests = disable({
+  "Asks for the opposite of another active rule": [
+    "vitest/prefer-to-be-falsy",
+    "vitest/prefer-to-be-truthy",
+  ],
+  "Asks for the opposite of the Effect documentation": [
+    "effecttsgo/strict-effect-provide",
+    "effecttsgo/yield-in-call-argument",
+  ],
+  "Protects code that runs for users": [
+    "import/no-nodejs-modules",
+    "no-magic-numbers",
+    "unicorn/no-null",
+  ],
+});
