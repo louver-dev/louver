@@ -54,6 +54,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   env: core.env,
   extends: [core, typedJavascript, vitest, plugins, antiSlop, landmines],
   jsPlugins: [
+    { name: "durability", specifier: "@durability/lint" },
     { name: "github", specifier: "eslint-plugin-github" },
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
     { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
@@ -173,6 +174,14 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   ],
   rules: {
     ...enableAll([core, plugins, antiSlop, landmines]),
+    "durability/abort-after-sync": "error",
+    "durability/no-alarm-changes-in-alarm-handler": "error",
+    "durability/no-alarm-changes-in-constructor": "error",
+    "durability/no-deferred-storage-writes": "error",
+    "durability/no-delete-all-in-transaction": "error",
+    "durability/no-wait-until-in-durable-object": "error",
+    "durability/one-durable-object-per-worker": "error",
+    "durability/transaction-sync-callback": "error",
     "func-names": ["error", "always", { generators: "never" }],
     "github/filenames-match-regex": [
       "error",

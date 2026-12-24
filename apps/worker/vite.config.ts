@@ -2,7 +2,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   build: {
-    rolldownOptions: { external: /^node:/u },
+    rolldownOptions: { external: /^(?:cloudflare|node):/u },
     ssr: "src/index.ts",
   },
   ssr: {

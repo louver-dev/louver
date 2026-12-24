@@ -7,6 +7,7 @@
     "prepare": "vp config --no-agent && effect-tsgo patch --no-typescript --tsrs --oxlint"
   },
   "devDependencies": {
+    "@durability/lint": "0.9.0",
     "@effect/platform-node": "catalog:",
     "@effect/tsgo": "0.79.0",
     "@effect/vitest": "catalog:",

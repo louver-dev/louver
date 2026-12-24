@@ -21,6 +21,7 @@
       ],
       "entryPointRole": "support",
       "toolingDependencies": [
+        "@durability/lint",
         "@interfere/landmines",
         "@tanstack/intent",
         "eslint-plugin-github",

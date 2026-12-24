@@ -1,4 +1,6 @@
+import { DurableObject } from "cloudflare:workers";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as Option from "effect/Option";
 
 import type { Bindings } from "./env.ts";
 import { installation } from "./installation.ts";
@@ -9,19 +11,23 @@ const startApp = ({ storage }: DurableObjectState, bindings: Bindings) =>
   });
 
 /** The Durable Object that holds the data of an installation and answers all requests. */
-export class Louver {
-  #app: ReturnType<typeof startApp> | undefined;
+export class Louver extends DurableObject<Bindings> {
+  #app = Option.none<ReturnType<typeof startApp>>();
 
   constructor(state: DurableObjectState, bindings: Bindings) {
-    void state.blockConcurrencyWhile(() => {
-      this.#app = startApp(state, bindings);
+    super(state, bindings);
 
-      return this.#app.ready();
+    void state.blockConcurrencyWhile(() => {
+      const app = startApp(state, bindings);
+
+      this.#app = Option.some(app);
+
+      return app.ready();
     });
   }
 
-  fetch(request: Request) {
-    return this.#app?.handler(request);
+  override fetch(request: Request) {
+    return Option.getOrThrow(this.#app).handler(request);
   }
 }
 
