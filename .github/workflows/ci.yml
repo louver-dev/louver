@@ -46,6 +46,9 @@ jobs:
       - *setup
       - name: Test
         run: vp test run --maxWorkers=4
+        env:
+          # In memory, because the disk is what the SQLite tests wait for.
+          TMPDIR: /dev/shm
 
   docker-arm64:
     name: Test the Docker image on arm64
