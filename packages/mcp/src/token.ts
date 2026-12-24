@@ -1,0 +1,55 @@
+import * as Digest from "effect/crypto/Digest";
+import * as Mac from "effect/crypto/Mac";
+import * as Effect from "effect/Effect";
+import type * as Headers from "effect/http/Headers";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+
+import type { Caller } from "./current-caller.ts";
+
+const shortestToken = 32;
+
+/** The token is too short, so it is easy to guess. */
+export class TokenTooShort extends Schema.TaggedError<
+  TokenTooShort,
+  { readonly brand: unique symbol }
+>()("TokenTooShort", { minimum: Schema.Finite }) {
+  /** @returns The text that appears in the log. */
+  override get message() {
+    return `The token must have at least ${this.minimum} characters`;
+  }
+}
+
+/**
+ * Gives all rights to each request that has the token.
+ *
+ * @param token - The secret token.
+ * @param id - The name that appears in the history of a flag.
+ * @returns A function that checks the headers of a request.
+ * @stability unstable
+ */
+export const ownerOfToken = Effect.fnUntraced(function* (
+  token: Redacted.Redacted,
+  id: string
+) {
+  const { digest } = yield* Digest.Digest;
+  const secret = token.pipe(Redacted.value, Str.trim);
+
+  if (secret.length < shortestToken) {
+    return yield* new TokenTooShort({ minimum: shortestToken });
+  }
+
+  const hash = (text: string) =>
+    Effect.orDie(digest(Digest.sha256, new TextEncoder().encode(text)));
+
+  const expected = yield* hash(`Bearer ${secret}`);
+
+  return ({ authorization = "" }: Headers.Headers) =>
+    Effect.map(hash(authorization), (received) =>
+      Mac.timingSafeEqual(received, expected)
+        ? Option.some<Caller>({ id, roles: "everything" })
+        : Option.none()
+    );
+});

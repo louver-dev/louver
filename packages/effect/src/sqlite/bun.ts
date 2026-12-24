@@ -1,9 +1,26 @@
+import { layer as database, layerFromFile } from "@louver/db/bun";
+
+import { clientLayer, fileLayer } from "../app.ts";
+
 /**
- * Stores the flags in SQLite and creates the tables of Louver. `layerFromFile` opens the file with `bun:sqlite`, or creates it. `layer` uses the `SqlClient` that you provide.
+ * Runs Louver in your app and stores the flags in a SQLite file. If the file does not exist, Louver creates it.
  *
+ * @returns A layer that provides `Flags` and `Management`.
  * @stability unstable
  */
-export { layer, layerFromFile } from "@louver/db/bun";
+export const layer = fileLayer(layerFromFile);
+
+/**
+ * Runs Louver in your app and stores the flags with the SQLite client that your app already has.
+ *
+ * @param options - The settings of Louver in your app.
+ * @returns A layer that provides `Flags` and `Management`.
+ * @stability unstable
+ */
+export const layerFromClient = clientLayer(database);
+
+/** @stability unstable */
+export { routes } from "../routes.ts";
 
 export type { ChangeSignal } from "@louver/db/change-signal";
 

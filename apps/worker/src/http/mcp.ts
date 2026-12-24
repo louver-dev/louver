@@ -22,4 +22,4 @@ export const McpRoutes = Layer.unwrap(
         ),
     });
   })
-).pipe(Layer.provide([AccessTokens.layer, Management.layer]));
+).pipe(Layer.provide([AccessTokens.layer, Management.layer()]));

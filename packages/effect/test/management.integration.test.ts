@@ -4,7 +4,7 @@ import { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { LouverWithAudit, createKey } from "./setup/server.ts";
+import { AppWithAudit, createKey } from "./setup/server.ts";
 import { createColor } from "./setup/shop.ts";
 
 it.live(
@@ -33,5 +33,5 @@ it.live(
           "environment.deleted",
         ]
       );
-    }).pipe(Effect.provide(LouverWithAudit))
+    }).pipe(Effect.provide(AppWithAudit))
 );

@@ -9,7 +9,6 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./embedded": "./src/embedded.ts",
     "./id": "./src/id.ts",
     "./management": "./src/management.ts",
     "./postgres": "./src/postgres.ts",
@@ -23,10 +22,6 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
-      },
-      "./embedded": {
-        "types": "./dist/embedded.d.ts",
-        "default": "./dist/embedded.js"
       },
       "./id": {
         "types": "./dist/id.d.ts",

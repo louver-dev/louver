@@ -6,8 +6,13 @@ import * as HttpServer from "effect/http/HttpServer";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 
-import { Louver, createKey } from "../setup/server.ts";
-import { awaitValue, color, createColor, turnOn } from "../setup/shop.ts";
+import { Server, createKey } from "../setup/server.ts";
+import {
+  awaitValue,
+  color,
+  createColor,
+  turnOnExceptForAda,
+} from "../setup/shop.ts";
 
 it.live("a browser follows the flags of its user", () =>
   Effect.gen(function* () {
@@ -42,7 +47,7 @@ it.live("a browser follows the flags of its user", () =>
 
     const atOnce = client.get(color);
 
-    yield* turnOn(ref);
+    yield* turnOnExceptForAda(ref);
 
     const ofBob = yield* Effect.promise(() => changed.promise);
 
@@ -62,5 +67,5 @@ it.live("a browser follows the flags of its user", () =>
     assert.strictEqual(ofAda, "red");
 
     assert.deepStrictEqual([lost, refused], ["Error", "RefusedError"]);
-  }).pipe(Effect.scoped, Effect.provide(Louver))
+  }).pipe(Effect.scoped, Effect.provide(Server))
 );

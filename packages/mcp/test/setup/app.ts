@@ -1,9 +1,8 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import type { FlagDefinition } from "@louver/effect";
-import { FlagContext, Flags } from "@louver/effect";
-import * as Embedded from "@louver/effect/embedded";
+import { Flags } from "@louver/effect";
 import { Management } from "@louver/effect/management";
-import * as Sqlite from "@louver/effect/sqlite/node";
+import * as Louver from "@louver/effect/sqlite/node";
 import * as LouverMcp from "@louver/mcp";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -40,10 +39,10 @@ const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
   return Arr.findFirst(
     users,
     ([id]) => headers["authorization"] === `Bearer ${id}`
-  ).pipe(Option.map(([id, roles]) => ({ id, roles: Effect.succeed(roles) })));
+  ).pipe(Option.map(([id, roles]) => ({ id, roles })));
 });
 
-export const Louver = LouverMcp.layer({ authenticate });
+export const Mcp = LouverMcp.layer({ authenticate });
 
 export const serve = <E, R>(routes: Layer.Layer<never, E, R>) =>
   HttpRouter.serve(routes, {
@@ -51,12 +50,10 @@ export const serve = <E, R>(routes: Layer.Layer<never, E, R>) =>
     disableLogger: true,
   }).pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(Embedded.layer(production)),
-    Layer.provideMerge(Management.layer),
-    Layer.provideMerge(Sqlite.layerFromFile(":memory:"))
+    Layer.provideMerge(Louver.layer({ ...production, file: ":memory:" }))
   );
 
-export const App = serve(Louver);
+export const App = serve(Mcp);
 
 /** Waits until the app serves the value to the user. */
 export const awaitServed = Effect.fnUntraced(function* <Value>(
@@ -70,6 +67,6 @@ export const awaitServed = Effect.fnUntraced(function* <Value>(
     Stream.filter((value) => value === expected),
     Stream.runHead,
     Effect.timeout("10 seconds"),
-    Effect.provideService(FlagContext, { user: { key } })
+    Flags.withContext({ user: { key } })
   );
 });

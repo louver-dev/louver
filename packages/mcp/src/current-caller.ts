@@ -1,5 +1,4 @@
-import type { ProjectId } from "@louver/contracts/id";
-import type { ProjectRole } from "@louver/contracts/project/access";
+import type { Roles } from "@louver/effect/management";
 import { actAs } from "@louver/effect/management";
 import * as McpServer from "effect/ai/McpServer";
 import * as Context from "effect/Context";
@@ -16,10 +15,8 @@ import * as Schema from "effect/Schema";
 export interface Caller {
   /** The id of the user. It appears in the audit log and in the history of a flag. */
   readonly id: string;
-  /** The role of the user in each project, or `"everything"` for an owner. Louver runs it again for each check, so it must return the current roles. */
-  readonly roles: Effect.Effect<
-    "everything" | ReadonlyMap<ProjectId, ProjectRole>
-  >;
+  /** The role of the user in each project, or `"everything"` for an owner. If you pass an effect, Louver runs it for each check, so it sees new roles at once. */
+  readonly roles: Effect.Effect<Roles> | Roles;
 }
 
 /** @stability unstable */

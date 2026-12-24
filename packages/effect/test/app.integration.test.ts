@@ -1,10 +1,11 @@
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { PostgresDatabase } from "@louver/db/test-postgres";
-import { Flag, FlagContext, Flags } from "@louver/effect";
+import { Flag, Flags } from "@louver/effect";
 import { Management } from "@louver/effect/management";
-import * as Postgres from "@louver/effect/postgres";
+import * as Louver from "@louver/effect/postgres";
 import * as Arr from "effect/Array";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
@@ -21,7 +22,7 @@ import {
   color,
   createColor,
   shop,
-  turnOn,
+  turnOnExceptForAda,
 } from "./setup/shop.ts";
 
 it.live("a change in the database reaches the app without a restart", () =>
@@ -32,13 +33,13 @@ it.live("a change in the database reaches the app without a restart", () =>
 
     yield* awaitValue(flags.changes(color), "red");
 
-    yield* turnOn(ref);
+    yield* turnOnExceptForAda(ref);
 
     yield* awaitValue(flags.changes(color), "blue");
 
     const ofAda = yield* flags
       .get(color)
-      .pipe(Effect.provideService(FlagContext, { user: { key: "ada" } }));
+      .pipe(Flags.withContext({ user: { key: "ada" } }));
 
     assert.strictEqual(before, "grey");
 
@@ -103,7 +104,6 @@ it.live("an app has the default for a value that it cannot read", () => {
 it.live("a stream skips a change that leaves the value as it was", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;
-    const { createBooleanFlag } = yield* Management;
     const seen = yield* Ref.make<readonly string[]>([]);
     const ref = yield* createColor({ clientSide: false });
 
@@ -117,11 +117,11 @@ it.live("a stream skips a change that leaves the value as it was", () =>
 
     const other = Flag.boolean("other", { default: true });
 
-    yield* createBooleanFlag({ key: other.key, projectId: ref.projectId });
+    yield* Management.turnOff(other);
 
     yield* awaitValue(flags.changes(other), false);
 
-    yield* turnOn(ref);
+    yield* turnOnExceptForAda(ref);
 
     yield* awaitValue(
       seen.pipe(
@@ -154,7 +154,7 @@ it.effect("an app follows its environment again after a gap in a restore", () =>
 
     yield* insert(tables.environments).values(rows);
 
-    yield* turnOn(ref);
+    yield* turnOnExceptForAda(ref);
 
     yield* TestClock.adjust("5 seconds");
 
@@ -167,19 +167,18 @@ it.effect("an app follows its environment again after a gap in a restore", () =>
 it.live("a page only gets the values made for clients", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;
-    const { createBooleanFlag } = yield* Management;
     const ref = yield* createColor({ clientSide: true });
 
-    yield* createBooleanFlag({ key: "server-only", projectId: ref.projectId });
+    yield* Management.turnOn(Flag.boolean("server-only"));
 
-    yield* turnOn(ref);
+    yield* turnOnExceptForAda(ref);
 
     yield* awaitValue(flags.changes(color), "blue");
 
     const shown = yield* flags.forClient;
 
     const ofAda = yield* flags.forClient.pipe(
-      Effect.provideService(FlagContext, { user: { key: "ada" } })
+      Flags.withContext({ user: { key: "ada" } })
     );
 
     assert.deepStrictEqual(shown.flags, { color: "blue" });
@@ -199,10 +198,9 @@ withLayer(PostgresDatabase.layer, {
       const start = Effect.flatMap(Management, ({ environmentByKey }) =>
         environmentByKey(shop)
       ).pipe(
-        Effect.provide(
-          Management.layer.pipe(Layer.provide(Postgres.layerFromUrl(url))),
-          { local: true }
-        )
+        Effect.provide(Louver.layer({ ...shop, url: Config.succeed(url) }), {
+          local: true,
+        })
       );
 
       const found = yield* Effect.all([start, start, start, start], {

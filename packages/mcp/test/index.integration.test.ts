@@ -6,7 +6,7 @@ import * as Toolkit from "effect/ai/Toolkit";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { App, Louver, serve } from "./setup/app.ts";
+import { App, Mcp, serve } from "./setup/app.ts";
 import { connect } from "./setup/client.ts";
 
 it.live.each(["2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"])(
@@ -52,7 +52,7 @@ it.live("an app keeps its own MCP server apart from the one of Louver", () =>
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      Louver.pipe(Layer.merge(Layer.provide(Layer.empty, ownServer)), serve)
+      Mcp.pipe(Layer.merge(Layer.provide(Layer.empty, ownServer)), serve)
     )
   )
 );

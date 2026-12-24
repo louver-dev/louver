@@ -1,17 +1,26 @@
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpServer from "effect/ai/McpServer";
+import type * as Config from "effect/Config";
+import * as Digest from "effect/crypto/Digest";
+import * as Effect from "effect/Effect";
 import type * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
+import type * as Redacted from "effect/Redacted";
 
 import manifest from "#package.json" with { type: "json" };
 
 import type { Authenticate } from "./current-caller.ts";
 import { asCaller, requireCaller } from "./current-caller.ts";
+import { ownerOfToken } from "./token.ts";
 import { configTools } from "./tools/configs.ts";
 import { flagTools } from "./tools/flags.ts";
 import { projectTools } from "./tools/projects.ts";
 
 export type { Caller } from "./current-caller.ts";
+
+export type { TokenTooShort } from "./token.ts";
+
+const defaultPath = "/louver/mcp";
 
 const instructions = `Louver manages feature flags. A project has flags and environments, such as "production" and "staging". A flag has the same variants in all environments, but each environment has its own configuration: on or off, targets, rules and a fallthrough.
 
@@ -20,14 +29,14 @@ Tools take keys, not ids or names. Call list_projects first to find the keys of 
 To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. Changes reach running apps within seconds.`;
 
 /**
- * An MCP server that lets an AI assistant manage feature flags. Add it to the `HttpRouter` of your app.
+ * An MCP server that lets an AI assistant manage feature flags, with the rights of its user. Add it to the `HttpRouter` of your app.
  *
  * @returns A layer that adds the endpoint to the router.
  * @stability unstable
  */
 export const layer = <R = never>({
   authenticate,
-  path = "/louver/mcp",
+  path = defaultPath,
   resourceMetadataUrl,
 }: {
   /** Finds the user who sent a request. Louver calls it for every request. Return `Option.none()` to refuse the request with the status 401. */
@@ -59,4 +68,29 @@ export const layer = <R = never>({
       }).pipe(Layer.fresh, Layer.orDie)
     ),
     Layer.provide(requireCaller(authenticate, resourceMetadataUrl))
+  );
+
+/**
+ * An MCP server for one token. Whoever has the token can do everything.
+ *
+ * @returns A layer that adds the endpoint to the router.
+ * @stability unstable
+ */
+export const layerToken = ({
+  token,
+  path = defaultPath,
+  user = "assistant",
+}: {
+  /** The secret token, for example `Config.Redacted("LOUVER_MCP_TOKEN")`. */
+  readonly token: Config.Config<Redacted.Redacted>;
+  /** The path of the endpoint. Defaults to `/louver/mcp`. */
+  readonly path?: HttpRouter.PathInput;
+  /** The name that appears in the history of a flag. Defaults to `assistant`. */
+  readonly user?: string;
+}) =>
+  token.pipe(
+    Effect.flatMap((secret) => ownerOfToken(secret, user)),
+    Effect.map((authenticate) => layer({ authenticate, path })),
+    Layer.unwrap,
+    Layer.provide(Digest.layerWebCrypto)
   );

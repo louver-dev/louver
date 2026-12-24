@@ -1,19 +1,14 @@
 import { Flag } from "@louver/effect";
-import * as Embedded from "@louver/effect/embedded";
 import { Management } from "@louver/effect/management";
-import * as Sqlite from "@louver/effect/sqlite/node";
+import * as Louver from "@louver/effect/sqlite/node";
 import { Description, Key, Name } from "@louver/effect/text";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 export const shop = { environment: "production", project: "shop" };
 
-export const App = Embedded.layer(shop).pipe(
-  Layer.provideMerge(Management.layer),
-  Layer.provideMerge(Sqlite.layerFromFile(":memory:"))
-);
+export const App = Louver.layer({ ...shop, file: ":memory:" });
 
 export const color = Flag.make("color", {
   default: "grey",
@@ -44,7 +39,7 @@ export const createColor = Effect.fnUntraced(function* ({
   return { ...ref, flagId };
 });
 
-export const turnOn = Effect.fnUntraced(function* (
+export const turnOnExceptForAda = Effect.fnUntraced(function* (
   ref: Effect.Success<ReturnType<typeof createColor>>
 ) {
   const { flags } = yield* Management;
@@ -62,7 +57,10 @@ export const turnOn = Effect.fnUntraced(function* (
 });
 
 /** Waits until the stream emits the value. */
-export const awaitValue = <A>(stream: Stream.Stream<A>, expected: A) =>
+export const awaitValue = <A, R>(
+  stream: Stream.Stream<A, never, R>,
+  expected: A
+) =>
   stream.pipe(
     Stream.filter((value) => value === expected),
     Stream.runHead,

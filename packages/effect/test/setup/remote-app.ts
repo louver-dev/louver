@@ -1,5 +1,6 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { Flags } from "@louver/effect";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
@@ -15,7 +16,9 @@ export const connect = Effect.fnUntraced(function* (sdkKey: Redacted.Redacted) {
 
   return yield* Flags.pipe(
     Effect.provideContext(
-      yield* Layer.build(Flags.layerRemote({ sdkKey, url }))
+      yield* Layer.build(
+        Flags.layerRemote({ sdkKey: Config.succeed(sdkKey), url })
+      )
     )
   );
 });

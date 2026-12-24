@@ -1,3 +1,5 @@
+import type { FlagDefinition } from "@louver/core/definition";
+import type { ProjectRoles } from "@louver/server/access";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
 import { Environments } from "@louver/server/environments";
@@ -8,37 +10,53 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { createBooleanFlagIn } from "./flag/boolean-flag.ts";
-import { environmentByKeyIn } from "./project/environment-by-key.ts";
+import type { TurnOnOptions } from "./flag/switch.ts";
+import { switchesIn } from "./flag/switch.ts";
+import type { EnvironmentKeys } from "./project/environment-by-key.ts";
+import {
+  environmentByKeyIn,
+  withDefaults,
+} from "./project/environment-by-key.ts";
+import { sdkKeysIn } from "./sdk/create-key.ts";
 
-/** The id of the user who makes a change. It appears in the audit log and in the history of a flag. */
-export { Actor } from "@louver/server/actor";
+export type { NotBoolean, TurnOnOptions } from "./flag/switch.ts";
 
-/** The role of the user in each project. `Management` checks it on each call. By default, `Management` allows every call. */
-export { Access } from "@louver/server/access";
+/** The role of a user in each project, by the id of the project. `"everything"` is for an owner. */
+export type Roles = "everything" | ProjectRoles;
+
+const everything = { roles: Effect.succeed("everything" as const) };
 
 /**
- * Runs an effect with the id and the roles of a user. It provides `Actor` and `Access`.
+ * Runs an effect as a user of your app. `Management` checks the roles of this user and records the id with each change.
  *
  * @returns A function that you add to the `pipe` of the effect.
  */
 export const actAs = ({
   id,
   roles,
-}: (typeof Access)["Service"] & { readonly id: string }) =>
+}: {
+  readonly id: string;
+  /** The role in each project by its id, or `"everything"`. If a role can change while the effect runs, pass an effect. */
+  readonly roles: Effect.Effect<Roles> | Roles;
+}) =>
   Effect.provideContext(
-    Context.make(Actor, id).pipe(Context.add(Access, { roles }))
+    Context.make(Actor, id).pipe(
+      Context.add(Access, {
+        roles: Effect.isEffect(roles) ? roles : Effect.succeed(roles),
+      })
+    )
   );
 
-/** Records each change in the database. Provide it to `Management.layer`. */
-export { databaseAudit as auditLayer } from "@louver/server/audit";
-
-/** Changes projects, environments, flags, and SDK keys. By default, it allows every call. To check roles, provide `Access`. */
+/** Changes flags, SDK keys, projects, and environments. Without `actAs`, it allows every call. */
 export class Management extends Context.Service<
   Management,
   {
-    /** Creates a flag with the values `true` and `false`. The flag is off in all environments. If the key or the name is not valid, the call fails with a `SchemaError`. */
-    readonly createBooleanFlag: ReturnType<typeof createBooleanFlagIn>;
+    /** Turns a flag on for everyone, or for a part of the users. It replaces the targets and rules of the flag. If the flag does not exist, it creates the flag. */
+    readonly turnOn: ReturnType<typeof switchesIn>["turnOn"];
+    /** Turns a flag off, so everyone gets `false`. If the flag does not exist, it creates the flag. */
+    readonly turnOff: ReturnType<typeof switchesIn>["turnOff"];
+    /** Creates a key for another service (`server`) or for browsers (`client`). Save the secret, because nobody can read it again. */
+    readonly createSdkKey: ReturnType<typeof sdkKeysIn>;
     /** Returns the ids of an environment and its project. If one of them does not exist, the call creates it. */
     readonly environmentByKey: ReturnType<typeof environmentByKeyIn>;
     readonly environments: Environments["Service"];
@@ -47,29 +65,73 @@ export class Management extends Context.Service<
     readonly sdkKeys: SdkKeys["Service"];
   }
 >()("@louver/effect/management") {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const environments = yield* Environments;
-      const flags = yield* Flags;
-      const projects = yield* Projects;
-      const sdkKeys = yield* SdkKeys;
+  /**
+   * Turns a flag on for everyone, or for a part of the users. If the flag does not exist, it creates the flag.
+   *
+   * @param flag - A flag from `Flag.boolean`.
+   * @param options - Who gets `true`.
+   * @returns An effect that finishes when Louver stored the change.
+   */
+  static readonly turnOn = (
+    flag: FlagDefinition<boolean>,
+    options?: TurnOnOptions
+  ) => Effect.flatMap(this, ({ turnOn }) => turnOn(flag, options));
 
-      return {
-        createBooleanFlag: createBooleanFlagIn(flags),
-        environmentByKey: environmentByKeyIn({ environments, projects }),
-        environments,
-        flags,
-        projects,
-        sdkKeys,
-      };
-    })
-  ).pipe(
-    Layer.provide([
-      Environments.layer,
-      Flags.layer,
-      Projects.layer,
-      SdkKeys.layer,
-    ])
-  );
+  /**
+   * Turns a flag off, so everyone gets `false`. If the flag does not exist, it creates the flag.
+   *
+   * @param flag - A flag from `Flag.boolean`.
+   * @returns An effect that finishes when Louver stored the change.
+   */
+  static readonly turnOff = (flag: FlagDefinition<boolean>) =>
+    Effect.flatMap(this, ({ turnOff }) => turnOff(flag));
+
+  /**
+   * Creates a key for another service (`server`) or for browsers (`client`).
+   *
+   * @param kind - Who uses the key.
+   * @param name - A name that helps you to find the key again. Defaults to the kind.
+   * @returns The secret. Save it, because nobody can read it again.
+   */
+  static readonly createSdkKey = (kind: "client" | "server", name?: string) =>
+    Effect.flatMap(this, ({ createSdkKey }) => createSdkKey(kind, name));
+
+  /**
+   * Stores the changes in the database of your app.
+   *
+   * @param keys - The project and the environment that `turnOn`, `turnOff`, and `createSdkKey` change.
+   * @returns A layer that provides `Management`.
+   */
+  static readonly layer = (keys: Partial<EnvironmentKeys> = {}) =>
+    Layer.effect(
+      this,
+      Effect.gen(function* () {
+        const environments = yield* Environments;
+        const flags = yield* Flags;
+        const projects = yield* Projects;
+        const sdkKeys = yield* SdkKeys;
+        const environmentByKey = environmentByKeyIn({ environments, projects });
+
+        const environment = environmentByKey(withDefaults(keys)).pipe(
+          Effect.provideService(Access, everything)
+        );
+
+        return {
+          ...switchesIn(flags, environment),
+          createSdkKey: sdkKeysIn(sdkKeys, environment),
+          environmentByKey,
+          environments,
+          flags,
+          projects,
+          sdkKeys,
+        };
+      })
+    ).pipe(
+      Layer.provide([
+        Environments.layer,
+        Flags.layer,
+        Projects.layer,
+        SdkKeys.layer,
+      ])
+    );
 }

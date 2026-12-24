@@ -1,7 +1,6 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as Embedded from "@louver/effect/embedded";
-import { Management, auditLayer } from "@louver/effect/management";
-import * as Sqlite from "@louver/effect/sqlite/node";
+import { Management } from "@louver/effect/management";
+import * as Louver from "@louver/effect/sqlite/node";
 import { Name } from "@louver/effect/text";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -10,15 +9,13 @@ import * as Layer from "effect/Layer";
 
 import { App, shop } from "./shop.ts";
 
-export const Louver = HttpRouter.serve(Embedded.routes, {
+export const Server = HttpRouter.serve(Louver.routes, {
   disableListenLog: true,
   disableLogger: true,
 }).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(App));
 
-export const LouverWithAudit = Management.layer.pipe(
-  Layer.provide(auditLayer),
-  Layer.provideMerge(Layer.merge(Embedded.layer(shop), Embedded.routes)),
-  Layer.provideMerge(Sqlite.layerFromFile(":memory:")),
+export const AppWithAudit = Louver.routes.pipe(
+  Layer.provideMerge(Louver.layer({ ...shop, audit: true, file: ":memory:" })),
   Layer.provide([HttpRouter.layer, HttpServer.layerServices])
 );
 

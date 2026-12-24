@@ -9,9 +9,22 @@ import * as Option from "effect/Option";
 
 /** The keys of a project and of one of its environments. */
 export interface EnvironmentKeys {
+  /** For example `staging`. Defaults to `production`. */
   readonly environment: string;
+  /** Usually the name of your app. Defaults to `default`. */
   readonly project: string;
 }
+
+/**
+ * Fills in the keys that an app does not set.
+ *
+ * @param keys - The keys that the app sets.
+ * @returns Both keys.
+ */
+export const withDefaults = ({
+  environment = "production",
+  project = "default",
+}: Partial<EnvironmentKeys>) => ({ environment, project });
 
 const named = (key: string) => ({
   key: EntityKeySchema.make(key),

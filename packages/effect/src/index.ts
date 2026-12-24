@@ -1,5 +1,3 @@
-export { FlagContext } from "./flag/context.ts";
-
 export { Flag } from "./flag/flag.ts";
 
 export { Flags } from "./flag/flags.ts";

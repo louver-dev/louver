@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import { Flags } from "@louver/effect";
 import * as Arr from "effect/Array";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -11,8 +12,13 @@ import * as References from "effect/References";
 import * as Scope from "effect/Scope";
 
 import { answering, connect, unknownKey } from "../setup/remote-app.ts";
-import { Louver, createKey } from "../setup/server.ts";
-import { awaitValue, color, createColor, turnOn } from "../setup/shop.ts";
+import { Server, createKey } from "../setup/server.ts";
+import {
+  awaitValue,
+  color,
+  createColor,
+  turnOnExceptForAda,
+} from "../setup/shop.ts";
 
 const makeCable = Effect.gen(function* () {
   const fetch = yield* FetchHttpClient.Fetch;
@@ -43,7 +49,7 @@ it.live(
       const flags = yield* connect(sdkKey);
       const atTheStart = yield* flags.get(color);
 
-      yield* turnOn(ref);
+      yield* turnOnExceptForAda(ref);
 
       yield* awaitValue(flags.changes(color), "blue");
 
@@ -54,7 +60,7 @@ it.live(
       assert.strictEqual(atTheStart, "red");
 
       assert.strictEqual(yield* flags.get(color), "blue");
-    }).pipe(Effect.scoped, Effect.provide(Louver))
+    }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
 it.live("a remote app gets what it missed while it had no connection", () =>
@@ -69,7 +75,7 @@ it.live("a remote app gets what it missed while it had no connection", () =>
 
     yield* cut;
 
-    yield* turnOn(ref);
+    yield* turnOnExceptForAda(ref);
 
     yield* Effect.sleep("300 millis");
 
@@ -80,7 +86,7 @@ it.live("a remote app gets what it missed while it had no connection", () =>
     yield* awaitValue(flags.changes(color), "blue");
 
     assert.strictEqual(whileCut, "red");
-  }).pipe(Effect.scoped, Effect.provide(Louver))
+  }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
 it.live.each([
@@ -94,7 +100,7 @@ it.live.each([
     const flags = yield* connect(yield* key).pipe(Effect.timeout("2 seconds"));
 
     assert.strictEqual(yield* flags.get(color), "grey");
-  }).pipe(Effect.scoped, Effect.provide(Louver))
+  }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
 it.live("no log shows a key that was pasted with a line break", () =>
@@ -118,7 +124,7 @@ it.live("no log shows a key that was pasted with a line break", () =>
     assert.include(Arr.join(lines, "\n"), "rejected this SDK key");
 
     assert.notInclude(Arr.join(lines, "\n"), "louver_server_");
-  }).pipe(Effect.scoped, Effect.provide(Louver))
+  }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
 it.live("a key may end with the line break of its file", () =>
@@ -130,7 +136,7 @@ it.live("a key may end with the line break of its file", () =>
     const flags = yield* connect(Redacted.make(`${Redacted.value(sdkKey)}\n`));
 
     assert.strictEqual(yield* flags.get(color), "red");
-  }).pipe(Effect.scoped, Effect.provide(Louver))
+  }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
 it.live("an app starts with its defaults while Louver is down", () =>
@@ -141,7 +147,7 @@ it.live("an app starts with its defaults while Louver is down", () =>
   }).pipe(
     Effect.provide(
       Flags.layerRemote({
-        sdkKey: unknownKey,
+        sdkKey: Config.succeed(unknownKey),
         url: "http://127.0.0.1:9",
         waitAtMost: "100 millis",
       })
