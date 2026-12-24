@@ -148,6 +148,15 @@ describe(RulesetSchema, () => {
       '["rules"][0]["conditions"][0]["test"]["values"][1]',
     ],
     [
+      "a missing variant in the rollout of a rule",
+      {
+        rules: [
+          { conditions: [], id: "all", serve: rollout(["gone", 100_000]) },
+        ],
+      },
+      '["rules"][0]["serve"]["split"][0]["variant"]',
+    ],
+    [
       "a negative weight",
       { fallthrough: rollout(["on", 100_001], ["off", -1]) },
       '["fallthrough"]["split"][1]["weight"]',

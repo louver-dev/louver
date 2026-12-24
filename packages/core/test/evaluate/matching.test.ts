@@ -26,7 +26,10 @@ describe(evaluate, () => {
   it.each([
     [{ operator: "in", values: ["pro", 1] }, "pro", true],
     [{ operator: "in", values: ["pro", 1] }, "free", false],
+    [{ operator: "in", values: ["Pro"] }, "pro", false],
     [{ operator: "in", values: ["1"] }, 1, false],
+    [{ operator: "in", values: [1] }, "1", false],
+    [{ operator: "in", values: ["true"] }, true, false],
     [{ operator: "in", values: ["beta"] }, ["staff", "beta"], true],
     [{ operator: "in", values: ["beta"] }, [], false],
     [
@@ -35,6 +38,11 @@ describe(evaluate, () => {
       true,
     ],
     [{ operator: "contains", values: ["EXAMPLE"] }, "a@example.com", false],
+    [
+      { operator: "contains", values: ["a@example.com.au"] },
+      "a@example.com",
+      false,
+    ],
     [{ operator: "startsWith", values: ["a@"] }, "a@example.com", true],
     [{ operator: "startsWith", values: [".com"] }, "a@example.com", false],
     [{ operator: "endsWith", values: [".com"] }, "a@example.com", true],

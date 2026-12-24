@@ -24,7 +24,13 @@ describe(EvaluationContextSchema, () => {
 
   it.effect.each<[string, unknown, string]>([
     ["an empty key", { user: { key: "" } }, '["user"]["key"]'],
+    ["no key", { user: { plan: "pro" } }, '["user"]["key"]'],
     ["an empty attribute name", { user: { "": 1, key: "u1" } }, '["user"][""]'],
+    [
+      "a nested attribute",
+      { user: { a: { b: 1 }, key: "u1" } },
+      '["user"]["a"]',
+    ],
     ["an invalid kind", { "a b": { key: "u1" } }, '["a b"]'],
   ])("rejects %s", ([, context, place]) =>
     Effect.gen(function* () {

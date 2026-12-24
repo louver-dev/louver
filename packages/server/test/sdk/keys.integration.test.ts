@@ -1,5 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
+import { Environments } from "@louver/server/environments";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { Secrets } from "@louver/server/secrets";
 import { eq } from "drizzle-orm";
@@ -68,38 +69,61 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("a secret is only in the answer of its creation", () =>
+  it.effect.each(["server", "client"] as const)(
+    "the secret of a %s key is only in the answer of its creation",
+    (kind) =>
+      Effect.gen(function* () {
+        const { create } = yield* SdkKeys;
+        const { hash } = yield* Secrets;
+        const { select, tables } = yield* Database;
+        const { inProduction, projectId } = yield* createShop;
+        const { environmentId } = inProduction;
+
+        const { key, secret } = yield* create({
+          kind,
+          environmentId,
+          name,
+          projectId,
+        });
+
+        const [stored] = yield* select()
+          .from(tables.sdkKeys)
+          .where(eq(tables.sdkKeys.id, key.id));
+
+        const plain = Redacted.value(secret);
+        const [, random = ""] = plain.split(`louver_${kind}_`);
+
+        assert.isNotEmpty(random);
+        assert.strictEqual(key.lastCharacters, random.slice(-4));
+        assert.deepInclude(stored, { ...key, secretHash: yield* hash(plain) });
+        assert.notInclude(
+          Object.values(stored ?? {})
+            .map(String)
+            .join(","),
+          random
+        );
+      }).pipe(Effect.provide(Secrets.layer))
+  );
+
+  it.effect("a deleted environment takes its keys along", () =>
     Effect.gen(function* () {
-      const { create } = yield* SdkKeys;
-      const { hash } = yield* Secrets;
-      const { select, tables } = yield* Database;
+      const environments = yield* Environments;
+      const { authenticate, create } = yield* SdkKeys;
       const { inProduction, projectId } = yield* createShop;
-      const { environmentId } = inProduction;
 
-      const { key, secret } = yield* create({
-        kind: "client",
-        environmentId,
-        name,
+      const production = {
+        environmentId: inProduction.environmentId,
         projectId,
-      });
+      };
 
-      const [stored] = yield* select()
-        .from(tables.sdkKeys)
-        .where(eq(tables.sdkKeys.id, key.id));
+      const { secret } = yield* create({ ...production, kind: "server", name });
+      yield* environments.delete(production);
 
-      const plain = Redacted.value(secret);
-      const [, random = ""] = plain.split("louver_client_");
-
-      assert.isNotEmpty(random);
-      assert.strictEqual(key.lastCharacters, random.slice(-4));
-      assert.deepInclude(stored, { ...key, secretHash: yield* hash(plain) });
-      assert.notInclude(
-        Object.values(stored ?? {})
-          .map(String)
-          .join(","),
-        random
+      assert.strictEqual(
+        yield* outcomeOf(authenticate(secret)),
+        "SdkKeyRejected"
       );
-    }).pipe(Effect.provide(Secrets.layer))
+    })
   );
 
   it.effect("keys of different environments and projects never mix", () =>

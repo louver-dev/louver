@@ -7,8 +7,8 @@ describe("id", () => {
     const id = "019b4a5e-7c1d-7abc-8def-0123456789ab";
 
     assert.deepStrictEqual(
-      [id, id.toUpperCase()].map(Schema.is(ProjectIdSchema)),
-      [true, false]
+      [id, id.toUpperCase(), "not an id"].map(Schema.is(ProjectIdSchema)),
+      [true, false, false]
     );
   });
 });
