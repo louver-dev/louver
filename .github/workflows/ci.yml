@@ -54,7 +54,7 @@ jobs:
         run: vp exec fallow audit --base HEAD^1 --no-cache --quiet
 
   test:
-    name: Test
+    name: Test the packages
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -63,14 +63,22 @@ jobs:
       - *checkout
       - *setup
       - name: Test
-        run: vp test run --maxWorkers=2
+        run: vp test run --project='!worker' --maxWorkers=2
         env:
           # In memory, because the disk is what the SQLite tests wait for.
           TMPDIR: /dev/shm
 
-  docker-arm64:
-    name: Test the Docker image on arm64
-    runs-on: ubuntu-26.04-arm
+  server:
+    name: Test the server on ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -78,4 +86,6 @@ jobs:
       - *checkout
       - *setup
       - name: Test
-        run: vp test run infra/test/docker.integration.test.ts
+        run: vp test run --project=worker --maxWorkers=2
+        env:
+          TMPDIR: /dev/shm
