@@ -1,56 +1,12 @@
-import type { Unauthorized } from "@louver/contracts/user/unauthorized";
-import type { UserId, UserSchema } from "@louver/contracts/user/user";
-import { Authenticated } from "@louver/rpc/authenticated";
-import { CurrentUser } from "@louver/rpc/current-user";
 import { ManagementRpcs } from "@louver/rpc/management";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import type * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 
-import { Actor } from "./audit/actor.ts";
 import { Flags } from "./flag/flags.ts";
-import type { ProjectRoles } from "./project/access.ts";
-import { Access } from "./project/access.ts";
 import { Environments } from "./project/environments.ts";
-import { HoldUser, Members } from "./project/members.ts";
+import { Members } from "./project/members.ts";
 import { Projects } from "./project/projects.ts";
 import { SdkKeys } from "./sdk/keys.ts";
-
-/** Finds the users that sign in to Louver. */
-export interface KnownUsers {
-  readonly authenticate: (
-    headers: Headers.Headers
-  ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
-  readonly hold: (typeof HoldUser)["Service"];
-  /** Returns `everything` for an owner. Louver runs it again for each check, so it must return the current roles. */
-  readonly rolesOf: (
-    userId: UserId
-  ) => Effect.Effect<"everything" | ProjectRoles>;
-}
-
-/** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
-export const authenticatedBy = <E, R>(
-  knownUsers: Effect.Effect<KnownUsers, E, R>
-) =>
-  Layer.effect(
-    Authenticated,
-    Effect.gen(function* () {
-      const { authenticate, hold, rolesOf } = yield* knownUsers;
-
-      return (handler, { headers }) =>
-        Effect.flatMap(authenticate(headers), (user) =>
-          Effect.provideContext(
-            handler,
-            Context.make(CurrentUser, user).pipe(
-              Context.add(Actor, user.id),
-              Context.add(Access, { roles: rolesOf(user.id) }),
-              Context.add(HoldUser, hold)
-            )
-          )
-        );
-    })
-  );
 
 export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {

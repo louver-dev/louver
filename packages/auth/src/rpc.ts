@@ -1,6 +1,10 @@
+import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
-import { authenticatedBy } from "@louver/server/rpc";
+import { Access } from "@louver/server/access";
+import { Actor } from "@louver/server/actor";
+import { HoldUser } from "@louver/server/members";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -9,12 +13,24 @@ import { AccessTokens } from "./user/access-tokens.ts";
 import { Setup } from "./user/setup.ts";
 import { Users } from "./user/users.ts";
 
-export const AuthenticatedLayer = authenticatedBy(
+/** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
+export const AuthenticatedLayer = Layer.effect(
+  Authenticated,
   Effect.gen(function* () {
     const { authenticate } = yield* Auth;
     const { hold, rolesOf } = yield* Users;
 
-    return { authenticate, hold, rolesOf };
+    return (handler, { headers }) =>
+      Effect.flatMap(authenticate(headers), (user) =>
+        Effect.provideContext(
+          handler,
+          Context.make(CurrentUser, user).pipe(
+            Context.add(Actor, user.id),
+            Context.add(Access, { roles: rolesOf(user.id) }),
+            Context.add(HoldUser, hold)
+          )
+        )
+      );
   })
 ).pipe(Layer.provide(Users.layer));
 
