@@ -9,6 +9,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
@@ -165,6 +166,7 @@ onEachDatabase(Services, (it) => {
       const { changePassword, refresh, rpc, token } = yield* connectUser();
 
       const { secret } = yield* rpc("accessTokens.create", {
+        expiresAt: Option.none(),
         name: NameSchema.make("A script"),
       });
 

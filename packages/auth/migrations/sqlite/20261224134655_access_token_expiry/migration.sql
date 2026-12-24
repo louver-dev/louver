@@ -1,0 +1,1 @@
+ALTER TABLE `louver_access_tokens` ADD `expires_at` integer;

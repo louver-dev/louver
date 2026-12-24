@@ -113,13 +113,13 @@ An assistant, such as Claude, can create projects and flags. It signs in with an
        --header "Content-Type: application/json" --header "Origin: $APP_URL" --data-binary @-
    ```
 
-2. Create a token. Louver shows its `secret` only once.
+2. Create a token. This one expires after 90 days. For a token that never expires, set `expiresAt` to `null`. Louver shows the `secret` only once.
 
    ```sh
-   curl "$APP_URL/louver/rpc" --cookie cookies.txt \
-     --header "Content-Type: application/ndjson" --header "Origin: $APP_URL" --data '
-   {"_tag":"Request","id":"1","headers":[],"tag":"accessTokens.create","payload":{"name":"Claude"}}
-   '
+   jq --null-input --compact-output \
+     '{_tag: "Request", id: "1", headers: [], tag: "accessTokens.create", payload: {name: "Claude", expiresAt: (now + 90 * 86400 | todate)}}' |
+     curl "$APP_URL/louver/rpc" --cookie cookies.txt \
+       --header "Content-Type: application/ndjson" --header "Origin: $APP_URL" --data-binary @-
    ```
 
 3. Add the server. For Claude Code:

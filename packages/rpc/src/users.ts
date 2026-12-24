@@ -5,6 +5,8 @@ import {
   AccessTokenNotFound,
   AccessTokenSchema,
   AccessTokenSecretSchema,
+  ExpiryInPast,
+  ExpirySchema,
 } from "@louver/contracts/user/access-token";
 import {
   AssistantIdSchema,
@@ -79,8 +81,8 @@ const users = RpcGroup.make(
 const accessTokens = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
   Rpc.make("create", {
-    error: UserNotFound,
-    payload: { name: NameSchema },
+    error: Schema.Union([ExpiryInPast, UserNotFound]),
+    payload: { expiresAt: ExpirySchema, name: NameSchema },
     success: Schema.Struct({
       secret: AccessTokenSecretSchema,
       token: AccessTokenSchema,
@@ -100,7 +102,7 @@ const assistants = RpcGroup.make(
   })
 ).prefix("assistants.");
 
-/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. */
+/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. */
 export const UserRpcs = users
   .merge(accessTokens, assistants)
   .middleware(Authenticated);

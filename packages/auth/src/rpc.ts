@@ -49,8 +49,8 @@ const management = UserRpcs.toLayer(
     const users = yield* Users;
 
     return {
-      "accessTokens.create": ({ name }) =>
-        Effect.flatMap(CurrentUser, ({ id }) => accessTokens.create(id, name)),
+      "accessTokens.create": (token) =>
+        Effect.flatMap(CurrentUser, ({ id }) => accessTokens.create(id, token)),
       "accessTokens.delete": ({ accessTokenId }) =>
         Effect.flatMap(CurrentUser, ({ id }) =>
           accessTokens.delete(id, accessTokenId)

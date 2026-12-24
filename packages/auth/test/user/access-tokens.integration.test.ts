@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
@@ -20,7 +21,7 @@ import { AuthTables } from "../../src/auth-tables.ts";
 import { Owner, invite, join } from "../setup/installation.ts";
 import { InstallationWithOwner } from "../setup/node.ts";
 
-const name = NameSchema.make("laptop");
+const newToken = { expiresAt: Option.none(), name: NameSchema.make("laptop") };
 
 const authenticate = Effect.fnUntraced(function* (authorization: string) {
   const tokens = yield* AccessTokens;
@@ -39,8 +40,8 @@ onEachDatabase(Services, (it) => {
   it.effect("a token acts as its user until the user deletes it", () =>
     Effect.gen(function* () {
       const { rpc, user } = yield* join();
-      const { secret, token } = yield* rpc("accessTokens.create", { name });
-      const other = yield* rpc("accessTokens.create", { name });
+      const { secret, token } = yield* rpc("accessTokens.create", newToken);
+      const other = yield* rpc("accessTokens.create", newToken);
 
       assert.deepStrictEqual(yield* authenticateWith(secret), user);
 
@@ -70,7 +71,7 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
       const { rpc, user } = yield* join();
-      const { secret, token } = yield* rpc("accessTokens.create", { name });
+      const { secret, token } = yield* rpc("accessTokens.create", newToken);
 
       assert.deepStrictEqual(
         yield* askOwner("accessTokens.list", undefined),
@@ -95,7 +96,7 @@ onEachDatabase(Services, (it) => {
       const { create } = yield* AccessTokens;
       const { hash } = yield* Secrets;
       const { user } = yield* invite();
-      const { secret, token } = yield* create(user.id, name);
+      const { secret, token } = yield* create(user.id, newToken);
       const plain = Redacted.value(secret);
       const random = Str.slice(plain, "louver_token_".length);
 
@@ -126,7 +127,7 @@ onEachDatabase(Services, (it) => {
       const { rpc: askOwner } = yield* Owner;
       const { user } = yield* invite();
       const { id: userId } = user;
-      const { secret } = yield* create(userId, name);
+      const { secret } = yield* create(userId, newToken);
 
       yield* askOwner("users.remove", { userId });
 
@@ -141,7 +142,7 @@ onEachDatabase(Services, (it) => {
       );
 
       assert.strictEqual(
-        yield* outcomeOf(create(userId, name)),
+        yield* outcomeOf(create(userId, newToken)),
         "UserNotFound"
       );
     })
@@ -152,8 +153,8 @@ onEachDatabase(Services, (it) => {
       const { rpc: askOwner } = yield* Owner;
       const { rpc, setPassword, user } = yield* join();
       const other = yield* join();
-      const { secret } = yield* rpc("accessTokens.create", { name });
-      const kept = yield* other.rpc("accessTokens.create", { name });
+      const { secret } = yield* rpc("accessTokens.create", newToken);
+      const kept = yield* other.rpc("accessTokens.create", newToken);
 
       const link = yield* askOwner("users.createPasswordLink", {
         userId: user.id,
@@ -176,7 +177,7 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const tokens = yield* AccessTokens;
       const { user } = yield* invite();
-      const created = yield* tokens.create(user.id, name);
+      const created = yield* tokens.create(user.id, newToken);
       const secret = Redacted.value(created.secret);
 
       const outcomes = yield* Effect.forEach(
@@ -211,7 +212,7 @@ onEachDatabase(Services, (it) => {
       const { select, tables } = yield* Database;
       const { rpc, user } = yield* join();
       const { id: userId } = user;
-      const { token } = yield* rpc("accessTokens.create", { name });
+      const { token } = yield* rpc("accessTokens.create", newToken);
       const accessTokenId = token.id;
 
       yield* rpc("accessTokens.delete", { accessTokenId });
@@ -235,13 +236,13 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { create, list } = yield* AccessTokens;
       const { id: userId } = (yield* invite()).user;
-      const { token } = yield* create(userId, name);
+      const { token } = yield* create(userId, newToken);
 
       const undone = yield* Effect.gen(function* () {
         const broken = yield* AccessTokens;
 
         return [
-          yield* isDefect(broken.create(userId, name)),
+          yield* isDefect(broken.create(userId, newToken)),
           yield* isDefect(broken.delete(userId, token.id)),
         ];
       }).pipe(

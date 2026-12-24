@@ -68,6 +68,7 @@ export const accessTokens = snakeCase.table(
     secretHash: text().notNull().unique(),
     lastCharacters: text().notNull(),
     createdAt: date().notNull(),
+    expiresAt: date(),
   },
   (table) => [index("louver_access_tokens_user_idx").on(table.userId)]
 );

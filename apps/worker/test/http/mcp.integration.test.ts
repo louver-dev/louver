@@ -13,6 +13,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -169,6 +170,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       });
 
       const { secret } = yield* rpc("accessTokens.create", {
+        expiresAt: Option.none(),
         name: NameSchema.make("The assistant"),
       });
 

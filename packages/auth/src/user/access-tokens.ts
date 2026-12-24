@@ -1,9 +1,9 @@
-import type { Name } from "@louver/contracts/text";
 import type { AccessTokenSchema } from "@louver/contracts/user/access-token";
 import {
   AccessTokenIdSchema,
   AccessTokenNotFound,
   AccessTokenSecretSchema,
+  ExpiryInPast,
 } from "@louver/contracts/user/access-token";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import type {
@@ -25,12 +25,14 @@ import {
   like,
   or,
 } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
@@ -46,18 +48,18 @@ const bearer = /^bearer +(?<secret>\S+)$/iu;
 export class AccessTokens extends Context.Service<
   AccessTokens,
   {
-    /** The tokens of the user, oldest first. */
+    /** The tokens of the user, oldest first. It includes expired tokens. */
     readonly list: (userId: UserId) => Effect.Effect<readonly AccessToken[]>;
-    /** Creates a token and returns its secret. The database stores only a hash, so nobody can read the secret again. */
+    /** Creates a token and returns its secret. The database stores only a hash, so nobody can read the secret again. A time that is not in the future fails with `ExpiryInPast`. */
     readonly create: (
       userId: UserId,
-      name: Name
+      token: Pick<AccessToken, "expiresAt" | "name">
     ) => Effect.Effect<
       {
         readonly secret: typeof AccessTokenSecretSchema.Type;
         readonly token: AccessToken;
       },
-      UserNotFound
+      ExpiryInPast | UserNotFound
     >;
     /** Deletes a token of the user. The token of another user fails with `AccessTokenNotFound`. */
     readonly delete: (
@@ -94,20 +96,37 @@ export class AccessTokens extends Context.Service<
             .from(accessTokens)
             .where(eq(accessTokens.userId, userId))
             .orderBy(accessTokens.id)
-            .pipe(Effect.orDie)
+            .pipe(
+              Effect.map(
+                Arr.map(
+                  Struct.evolve({ expiresAt: Option.fromNullOr<Date | null> })
+                )
+              ),
+              Effect.orDie
+            )
         ),
 
-        create: Effect.fn("AccessTokens.create")(function* (userId, name) {
+        create: Effect.fn("AccessTokens.create")(function* (
+          userId,
+          { expiresAt, name }
+        ) {
+          const createdAt = yield* DateTime.nowAsDate;
+
+          if (Option.exists(expiresAt, (date) => date <= createdAt)) {
+            return yield* new ExpiryInPast();
+          }
+
           const { lastCharacters, secret, secretHash } =
             yield* secrets.create("louver_token_");
 
           const uuid = yield* uuidV7();
 
           const token = {
-            createdAt: yield* DateTime.nowAsDate,
-            id: AccessTokenIdSchema.make(uuid),
+            createdAt,
+            expiresAt,
             lastCharacters,
             name,
+            id: AccessTokenIdSchema.make(uuid),
           };
 
           yield* db.transaction(
@@ -116,7 +135,12 @@ export class AccessTokens extends Context.Service<
 
               yield* db
                 .insert(accessTokens)
-                .values({ ...token, secretHash, userId })
+                .values({
+                  ...token,
+                  expiresAt: Option.getOrNull(expiresAt),
+                  secretHash,
+                  userId,
+                })
                 .pipe(Effect.orDie);
 
               yield* audit.record(
@@ -197,7 +221,15 @@ export class AccessTokens extends Context.Service<
             const personal = db
               .select({ userId: accessTokens.userId })
               .from(accessTokens)
-              .where(eq(accessTokens.secretHash, secretHash));
+              .where(
+                and(
+                  eq(accessTokens.secretHash, secretHash),
+                  or(
+                    isNull(accessTokens.expiresAt),
+                    gt(accessTokens.expiresAt, now)
+                  )
+                )
+              );
 
             const fromSignIn = db
               .select({ userId: oauthAccessTokens.userId })
