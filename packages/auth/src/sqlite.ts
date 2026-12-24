@@ -1,5 +1,16 @@
 import { migrations } from "./migrations/sqlite.gen.ts";
 import {
+  oauthClientAssertions,
+  oauthClientResources,
+  oauthClients,
+  oauthResources,
+} from "./schema/sqlite/oauth-clients.ts";
+import {
+  oauthAccessTokens,
+  oauthConsents,
+  oauthRefreshTokens,
+} from "./schema/sqlite/oauth-tokens.ts";
+import {
   accessTokens,
   accounts,
   rateLimits,
@@ -13,6 +24,13 @@ export const sqlite = {
   tables: {
     accessTokens,
     accounts,
+    oauthAccessTokens,
+    oauthClientAssertions,
+    oauthClientResources,
+    oauthClients,
+    oauthConsents,
+    oauthRefreshTokens,
+    oauthResources,
     rateLimits,
     sessions,
     users,

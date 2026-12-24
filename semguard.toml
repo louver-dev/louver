@@ -2,6 +2,7 @@
 # Generated files and what the agents install.
 exclude = [
   "**/*.gen.*",
+  "packages/*/migrations/*/*/snapshot.json",
   "pnpm-lock.yaml",
   "skills-lock.json",
   ".agents/**",

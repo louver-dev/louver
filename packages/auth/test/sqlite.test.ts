@@ -4,15 +4,15 @@ import {
   describeSqliteTables,
 } from "@louver/db/test-tables";
 
-import * as postgres from "../src/schema/postgres/tables.ts";
-import * as sqlite from "../src/schema/sqlite/tables.ts";
+import { postgres } from "../src/postgres.ts";
+import { sqlite } from "../src/sqlite.ts";
 
 describe("SQLite tables", () => {
   it("have the same keys and indexes as those of Postgres", () => {
-    const tables = describeSqliteTables(sqlite);
+    const tables = describeSqliteTables(sqlite.tables);
 
-    assert.lengthOf(tables, 6);
+    assert.lengthOf(tables, 13);
 
-    assert.deepStrictEqual(describePostgresTables(postgres), tables);
+    assert.deepStrictEqual(describePostgresTables(postgres.tables), tables);
   });
 });
