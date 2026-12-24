@@ -16,3 +16,7 @@ coverage
 .DS_Store
 
 .claude/worktrees
+
+# 120 MB. Install it with `vpx skills add Leonxlnx/taste-skill -p -s design-taste-frontend`.
+.agents/skills/design-taste-frontend
+.claude/skills/design-taste-frontend

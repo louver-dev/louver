@@ -42,15 +42,15 @@ Slow the animations down in DevTools' Animations panel to see the jump, then rep
 
 ### 3. Fix the cause
 
-| What you see                                   | Cause                                                        | Fix                                                                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| It jumps to fully open, then closes            | `@keyframes` always start from their first frame             | A CSS transition between two states, with `@starting-style` or a `data-mounted` attribute for the entry |
-| It restarts from zero on every click           | A changing `key`, or `initial` values that are applied again | Keep the element mounted and change its state                                                           |
-| Clicks do nothing until it's done              | An `isAnimating` guard or a disabled trigger                 | Delete the guard                                                                                        |
-| The new content waits for the old to leave     | `AnimatePresence mode="wait"`                                | `mode="popLayout"` or `"sync"`, so both move at once                                                    |
-| The page stays blocked after closing           | The overlay catches clicks while it fades out                | `pointer-events: none` as soon as it starts closing                                                     |
-| It disappears, or stays, after quick toggles   | An old timeout or `animationend` still fires                 | Cancel it on every change, and check the current state before unmounting                                |
-| A drawer stops dead when you let go or grab it | A fixed duration that starts from zero speed                 | A spring that starts from the current position and velocity                                             |
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| It jumps to fully open, then closes | `@keyframes` always start from their first frame | A CSS transition between two states, with `@starting-style` or a `data-mounted` attribute for the entry |
+| It restarts from zero on every click | A changing `key`, or `initial` values that are applied again | Keep the element mounted and change its state |
+| Clicks do nothing until it's done | An `isAnimating` guard or a disabled trigger | Delete the guard |
+| The new content waits for the old to leave | `AnimatePresence mode="wait"` | `mode="popLayout"` or `"sync"`, so both move at once |
+| The page stays blocked after closing | The overlay catches clicks while it fades out | `pointer-events: none` as soon as it starts closing |
+| It disappears, or stays, after quick toggles | An old timeout or `animationend` still fires | Cancel it on every change, and check the current state before unmounting |
+| A drawer stops dead when you let go or grab it | A fixed duration that starts from zero speed | A spring that starts from the current position and velocity |
 
 Keyframes are fine for what can't be reversed: spinners, marquees, a one-time entrance.
 
@@ -62,9 +62,13 @@ Repeat step 2 for every fix, at full speed and slowed down, with `prefers-reduce
 
 ## Required Output Format
 
-| Where           | Interrupted by                    | What happened                     | Fix                                               |
-| --------------- | --------------------------------- | --------------------------------- | ------------------------------------------------- |
-| Account menu    | Closing at 30%                    | Jumped to fully open, then closed | Keyframes → transition (`menu.css:14`)            |
-| Settings dialog | Clicking the page while it closed | Click was lost for 200ms          | `pointer-events: none` on close (`dialog.tsx:31`) |
+| Where | Interrupted by | What happened | Fix |
+| --- | --- | --- | --- |
+| Account menu | Closing at 30% | Jumped to fully open, then closed | Keyframes → transition (`menu.css:14`) |
+| Settings dialog | Clicking the page while it closed | Click was lost for 200ms | `pointer-events: none` on close (`dialog.tsx:31`) |
 
 Then list what you tried that didn't break, and anything that needs a real finger on a real phone. Link the videos if you recorded them, and say so if you only read the code.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/interrupt-ui

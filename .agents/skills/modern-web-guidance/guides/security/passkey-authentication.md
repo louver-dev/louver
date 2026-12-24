@@ -57,7 +57,7 @@ Give every input a visible `<label>` associated through `for` and `id`. `aria-de
     type="text"
     id="username"
     name="username"
-    aria-describedby="signin-passkey"
+    aria-describedby="signin-passkey" 
     autocomplete="username webauthn"
     autofocus
     data-testid="username-field"
@@ -100,7 +100,8 @@ async function initializeConditionalAutofill() {
   const capabilities = await PublicKeyCredential.getClientCapabilities();
   if (capabilities.conditionalGet === true) {
     const loginOptionsJSON = await optionsFetch();
-    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(loginOptionsJSON);
+    const publicKey =
+      PublicKeyCredential.parseRequestOptionsFromJSON(loginOptionsJSON);
 
     try {
       // Initiate Conditional UI form autofill suggestions
@@ -138,7 +139,8 @@ async function triggerButtonAuthentication() {
   autofillAbortController = new AbortController(); // Reset controller for next triggers
 
   const loginOptionsJSON = await optionsFetch();
-  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(loginOptionsJSON);
+  const publicKey =
+    PublicKeyCredential.parseRequestOptionsFromJSON(loginOptionsJSON);
 
   let credential;
   try {
@@ -191,7 +193,7 @@ Load `webauthn-polyfills` so `PublicKeyCredential.getClientCapabilities()` is av
 
 ```js
 // With a bundler (`npm install webauthn-polyfills`):
-import "webauthn-polyfills";
+import 'webauthn-polyfills';
 ```
 
 Without a bundler, serve the package from your own origin, or import it from a CDN such as `https://esm.sh/webauthn-polyfills@0.1.7` (pin the exact version). For third-party URLs, add Subresource Integrity: the `integrity` attribute on the `<script>` tag, or an import map's `integrity` field for `import` statements.
@@ -215,7 +217,7 @@ Load `webauthn-polyfills` so `PublicKeyCredential.parseRequestOptionsFromJSON()`
 
 ```js
 // With a bundler (`npm install webauthn-polyfills`):
-import "webauthn-polyfills";
+import 'webauthn-polyfills';
 ```
 
 Without a bundler, serve the package from your own origin, or import it from a CDN such as `https://esm.sh/webauthn-polyfills@0.1.7` (pin the exact version). For third-party URLs, add Subresource Integrity: the `integrity` attribute on the `<script>` tag, or an import map's `integrity` field for `import` statements.
