@@ -1,5 +1,7 @@
 export { Flag } from "./flag/flag.ts";
 
+export { FlagContext } from "./flag/context.ts";
+
 export { Flags } from "./flag/flags.ts";
 
 export type { FlagDefinition } from "@louver/core/definition";

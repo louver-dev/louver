@@ -19,6 +19,7 @@ const withToken = (secret: string) =>
 
 it.live.each([
   { authorization: `Bearer ${token}`, status: "OK" },
+  { authorization: `bearer ${token}`, status: "OK" },
   { authorization: `Bearer ${token}x`, status: "Unauthorized" },
   { authorization: token, status: "Unauthorized" },
   { authorization: "", status: "Unauthorized" },

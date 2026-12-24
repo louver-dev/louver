@@ -56,10 +56,11 @@ Now 10 percent of the users get `true`, and `ada` always gets `true`. If the fla
 | --- | --- |
 | `Management.turnOn(flag)` | Everyone |
 | `Management.turnOn(flag, { percent: 10 })` | 10 percent of the users |
-| `Management.turnOn(flag, { percent: 0, users: ["ada"] })` | Only `ada` |
+| `Management.turnOn(flag, { users: ["ada"] })` | Only `ada` |
+| `Management.turnOn(flag, { percent: 10, users: ["ada"] })` | `ada` and 10 percent of the users |
 | `Management.turnOff(flag)` | Nobody |
 
-Each `turnOn` replaces the percentage and the users of the call before it. If you raise the percentage, users who have the flag keep it.
+If you raise the percentage, the users in it keep `true`. Each call replaces the last one, so pass `users` again if you still need them.
 
 Running apps get a change without a restart. To react to it, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
 
@@ -109,8 +110,8 @@ NodeRuntime.runMain(Layer.launch(Server));
 
 ## Read flags in a browser
 
-1. Allow browsers to read the flag: `Management.turnOn(newCheckout, { clientSide: true })`.
-2. Create a key with `Management.createSdkKey("client")`. This key is public.
+1. Allow browsers to read the flag: `Management.allowBrowsers(newCheckout)`.
+2. Create a key: `Management.createSdkKey("client")`. The example in the [next section](#read-flags-in-another-service) prints a key. A `client` key is public.
 3. Pass the key to [`@louver/react`](../react/README.md) or [`@louver/client`](../client/README.md).
 
 Browsers get only the values of these flags for one user. They never get the percentages or the names of other users.
@@ -287,7 +288,7 @@ NodeRuntime.runMain(
 );
 ```
 
-If someone changed the flag after `getConfig`, `saveConfig` fails with `RevisionConflict` and saves nothing.
+If someone saved another configuration after `getConfig`, `saveConfig` fails with `RevisionConflict` and saves nothing.
 
 An AI assistant can also do this for you. See [`@louver/mcp`](../mcp/README.md).
 

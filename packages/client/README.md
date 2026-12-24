@@ -1,6 +1,6 @@
 # @louver/client
 
-Reads [Louver](../../README.md) flags in browsers and in every other runtime that has `fetch`. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
+Reads [Louver](../../README.md) flags in browsers and in Node. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
 
 Louver is not on npm yet.
 
@@ -28,7 +28,7 @@ client.subscribe(newCheckout, (isOn) => {
 });
 ```
 
-If you always get `false`, make sure that browsers can read the flag. For this, turn it on with `clientSide: true`.
+If you always get `false`, make sure that browsers can read the flag. For this, call `Management.allowBrowsers` once, or ask your assistant to allow it.
 
 | Call | What it does |
 | --- | --- |

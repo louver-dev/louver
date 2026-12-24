@@ -9,6 +9,8 @@ import { App, awaitValue, color, createColor, shop } from "../setup/shop.ts";
 
 const checkout = Flag.boolean("checkout", { default: true });
 
+const writers = 20;
+
 const keys = Arr.makeBy(400, (index) => `user-${index}`);
 
 const usersWithCheckout = Effect.filter(
@@ -78,6 +80,30 @@ it.live("a part of the users gets a flag, and keeps it when more do", () =>
   }).pipe(Effect.provide(App))
 );
 
+it.live("only the users in the list get a flag without a percentage", () =>
+  Effect.gen(function* () {
+    yield* Management.turnOn(checkout, { users: ["user-1"] });
+
+    yield* awaitValue(Flags.changes(checkout), false);
+
+    assert.deepStrictEqual(yield* usersWithCheckout, ["user-1"]);
+  }).pipe(Effect.provide(App))
+);
+
+it.live("a flag that is new in Louver keeps its default value", () =>
+  Effect.gen(function* () {
+    yield* Management.allowBrowsers(checkout);
+
+    yield* Flags.forClient.pipe(
+      Effect.delay("20 millis"),
+      Effect.repeat({ until: ({ flags }) => flags[checkout.key] === true }),
+      Effect.timeout("10 seconds")
+    );
+
+    assert.isTrue(yield* Flags.get(checkout));
+  }).pipe(Effect.provide(App))
+);
+
 it.effect("the same call twice leaves the same configuration", () =>
   Effect.gen(function* () {
     const options = { percent: 12.5, users: ["ada"] };
@@ -104,9 +130,9 @@ it.live("browsers get a flag only after an app allows it", () =>
 
     const { flags: before } = yield* Flags.forClient;
 
-    yield* Management.turnOn(checkout, { clientSide: true });
+    yield* Management.allowBrowsers(checkout);
 
-    yield* Management.turnOn(checkout);
+    yield* Management.allowBrowsers(checkout);
 
     yield* Flags.forClient.pipe(
       Effect.delay("20 millis"),
@@ -121,7 +147,7 @@ it.live("browsers get a flag only after an app allows it", () =>
 it.live("calls at the same time all succeed", () =>
   Effect.gen(function* () {
     yield* Effect.all(
-      Arr.map([10, 20, 30, 40], (percent) =>
+      Arr.map(Arr.range(1, writers), (percent) =>
         Management.turnOn(checkout, { percent })
       ),
       { concurrency: "unbounded" }
@@ -129,7 +155,7 @@ it.live("calls at the same time all succeed", () =>
 
     const { revision } = yield* configOf(checkout.key);
 
-    assert.strictEqual(revision, 4);
+    assert.strictEqual(revision, writers);
   }).pipe(Effect.provide(App))
 );
 

@@ -65,7 +65,7 @@ const booleanFlag = flagOf(isBoolean);
 /** Flags that need no schema. A boolean flag has the default value `false`. `oneOf` accepts only the values in its list. */
 export const simpleFlags = {
   boolean: (key: string, options: { readonly default?: boolean } = {}) =>
-    booleanFlag(key, { default: false, ...options }),
+    booleanFlag(key, { default: options.default ?? false }),
   number: flagOf(isNumber),
   string: flagOf(isText),
   oneOf,

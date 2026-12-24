@@ -55,6 +55,8 @@ export class Management extends Context.Service<
     readonly turnOn: ReturnType<typeof switchesIn>["turnOn"];
     /** Turns a flag off, so everyone gets `false`. If the flag does not exist, it creates the flag. */
     readonly turnOff: ReturnType<typeof switchesIn>["turnOff"];
+    /** Lets browsers read the value of a flag for their user, in all environments of the project. If the flag does not exist, it creates the flag. */
+    readonly allowBrowsers: ReturnType<typeof switchesIn>["allowBrowsers"];
     /** Creates a key for another service (`server`) or for browsers (`client`). Save the secret, because nobody can read it again. */
     readonly createSdkKey: ReturnType<typeof sdkKeysIn>;
     /** Returns the ids of an environment and its project. If one of them does not exist, the call creates it. */
@@ -87,6 +89,15 @@ export class Management extends Context.Service<
     Effect.flatMap(this, ({ turnOff }) => turnOff(flag));
 
   /**
+   * Lets browsers read the value of a flag for their user, in all environments of the project. If the flag does not exist, it creates the flag.
+   *
+   * @param flag - A flag from `Flag.boolean`.
+   * @returns An effect that finishes when Louver stored the change.
+   */
+  static readonly allowBrowsers = (flag: FlagDefinition<boolean>) =>
+    Effect.flatMap(this, ({ allowBrowsers }) => allowBrowsers(flag));
+
+  /**
    * Creates a key for another service (`server`) or for browsers (`client`).
    *
    * @param kind - Who uses the key.
@@ -99,7 +110,7 @@ export class Management extends Context.Service<
   /**
    * Stores the changes in the database of your app.
    *
-   * @param keys - The project and the environment that `turnOn`, `turnOff`, and `createSdkKey` change.
+   * @param keys - The project and the environment that the short calls, such as `turnOn`, change.
    * @returns A layer that provides `Management`.
    */
   static readonly layer = (keys: Partial<EnvironmentKeys> = {}) =>

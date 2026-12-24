@@ -13,14 +13,12 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
-/** Who gets the value `true`. Without options, everyone gets it. */
+/** Who gets the value `true`. Without options, everyone gets it. With only `users`, nobody else gets it. */
 export interface TurnOnOptions {
-  /** The part of the users who get `true`, from 0 to 100. A user keeps the same value when you raise it. Defaults to 100. */
+  /** The part of the users who get `true`, from 0 to 100. If you raise it, the users in this part keep `true`. Defaults to 100, or to 0 if you set `users`. */
   readonly percent?: number;
   /** The keys of users who always get `true`. */
   readonly users?: readonly string[];
-  /** Set it to `true` if browsers read the flag. If you leave it out, a new flag stays on the server and an existing flag does not change. */
-  readonly clientSide?: boolean;
 }
 
 /** The flag has no variant with this value, so it is not a boolean flag in Louver. */
@@ -90,7 +88,7 @@ const variantServing = (
  *
  * @param flags - The service that stores the flags.
  * @param environment - Finds the environment to change.
- * @returns One function for each direction.
+ * @returns One function for each change.
  */
 export const switchesIn = (
   flags: Flags["Service"],
@@ -98,7 +96,8 @@ export const switchesIn = (
 ) => {
   const findOrCreate = Effect.fnUntraced(function* (
     projectId: ProjectId,
-    key: EntityKey
+    key: EntityKey,
+    isOnByDefault: boolean
   ) {
     const all = yield* flags.list(projectId);
 
@@ -109,7 +108,7 @@ export const switchesIn = (
             key,
             projectId,
             clientSide: false,
-            defaultVariants: { off: "off", on: "on" },
+            defaultVariants: { off: isOnByDefault ? "on" : "off", on: "on" },
             description: DescriptionSchema.make(""),
             name: NameSchema.make(key),
             variants: [
@@ -124,45 +123,27 @@ export const switchesIn = (
 
   const save = Effect.fnUntraced(
     function* (
-      { key }: FlagDefinition<boolean>,
-      {
-        clientSide,
-        change,
-      }: {
-        readonly change: (
-          config: FlagConfig,
-          variants: { readonly off: string; readonly on: string }
-        ) => FlagConfig;
-        readonly clientSide?: boolean | undefined;
-      }
+      { default: isOnByDefault, key }: FlagDefinition<boolean>,
+      change: (
+        config: FlagConfig,
+        variants: { readonly off: string; readonly on: string }
+      ) => FlagConfig
     ) {
       const { environmentId, projectId } = yield* environment;
       const flagKey = yield* decodeKey(key);
-      const flag = yield* findOrCreate(projectId, flagKey);
-      const { id: flagId, revision: flagRevision } = flag;
-
-      if (clientSide !== undefined && clientSide !== flag.clientSide) {
-        yield* flags.update({
-          ...flag,
-          clientSide,
-          flagId,
-          expectedRevision: flagRevision,
-        });
-      }
-
-      const ref = { environmentId, flagId, projectId };
+      const flag = yield* findOrCreate(projectId, flagKey, isOnByDefault);
+      const off = yield* variantServing(false, flag);
+      const on = yield* variantServing(true, flag);
+      const ref = { environmentId, projectId, flagId: flag.id };
       const { config, revision } = yield* flags.getConfig(ref);
 
       yield* flags.saveConfig({
         ...ref,
-        config: change(config, {
-          off: yield* variantServing(false, flag),
-          on: yield* variantServing(true, flag),
-        }),
+        config: change(config, { off, on }),
         expectedRevision: revision,
       });
     },
-    Effect.retry({ times: 5, while: isOverwritten }),
+    Effect.retry({ while: isOverwritten }),
     Effect.catchTag(
       [
         "EnvironmentNotFound",
@@ -171,41 +152,67 @@ export const switchesIn = (
         "InvalidFlag",
         "KeyTaken",
         "RevisionConflict",
-        "VariantInUse",
       ],
       Effect.die
     )
   );
 
   return {
+    allowBrowsers: Effect.fn("allowBrowsers")(
+      function* ({ default: isOnByDefault, key }: FlagDefinition<boolean>) {
+        const { projectId } = yield* environment;
+        const flagKey = yield* decodeKey(key);
+        const flag = yield* findOrCreate(projectId, flagKey, isOnByDefault);
+        const { id: flagId, revision: expectedRevision } = flag;
+
+        if (flag.clientSide) {
+          return;
+        }
+
+        yield* flags.update({
+          ...flag,
+          expectedRevision,
+          flagId,
+          clientSide: true,
+        });
+      },
+      Effect.retry({ while: isOverwritten }),
+      Effect.catchTag(
+        [
+          "FlagNotFound",
+          "InvalidFlag",
+          "KeyTaken",
+          "RevisionConflict",
+          "VariantInUse",
+        ],
+        Effect.die
+      )
+    ),
     turnOff: Effect.fn("turnOff")((flag: FlagDefinition<boolean>) =>
-      save(flag, {
-        change: (config, { off }) => ({
-          ...config,
-          offVariant: off,
-          on: false,
-        }),
-      })
+      save(flag, (config, { off }) => ({
+        ...config,
+        offVariant: off,
+        on: false,
+      }))
     ),
     turnOn: Effect.fn("turnOn")(function* (
       flag: FlagDefinition<boolean>,
-      { clientSide, percent = everyone, users = [] }: TurnOnOptions = {}
+      { percent, users = [] }: TurnOnOptions = {}
     ) {
-      yield* decodeOptions({ percent, users });
+      const part = percent ?? (users.length === 0 ? everyone : 0);
 
-      yield* save(flag, {
-        clientSide,
-        change: (_, { off, on }) => ({
-          fallthrough: share(percent, on, off),
-          offVariant: off,
-          on: true,
-          rules: [],
-          targets:
-            users.length === 0
-              ? []
-              : [{ keys: Arr.dedupe(users), kind: "user", variant: on }],
-        }),
-      });
+      yield* decodeOptions({ percent: part, users });
+
+      yield* save(flag, (_, { off, on }) => ({
+        fallthrough: share(part, on, off),
+        offVariant: off,
+        on: true,
+        rules: [],
+        targets:
+          users.length === 0
+            ? []
+            : [{ keys: Arr.dedupe(users), kind: "user", variant: on }],
+      }));
     }),
   };
 };

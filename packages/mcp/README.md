@@ -128,7 +128,7 @@ LouverMcp.layer({
 
 In an environment that only admins can change, `turn_flag` and `save_flag_config` need the role `admin`.
 
-If someone changed a flag after the assistant read it, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
+If someone else saved the same part of a flag after the assistant read it, `update_flag` and `save_flag_config` save nothing. The assistant then reads the flag again.
 
 No tool shows an SDK key, because the secret would appear in the chat. To create one, use `Management.createSdkKey`.
 

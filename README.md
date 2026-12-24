@@ -5,11 +5,15 @@ Feature flags that you run yourself. Turn a feature on for a few users, then for
 ```ts
 const newCheckout = Flag.boolean("new-checkout");
 
-// Turn it on for 10 percent of the users
-yield * Management.turnOn(newCheckout, { percent: 10 });
+const program = Effect.gen(function* () {
+  // Turn it on for 10 percent of the users
+  yield* Management.turnOn(newCheckout, { percent: 10 });
 
-// Read it
-const isNew = yield * Flags.get(newCheckout);
+  // Read it for one user
+  const isNew = yield* Flags.get(newCheckout).pipe(
+    Flags.withContext({ user: { key: "ada" } })
+  );
+});
 ```
 
 > [!WARNING]

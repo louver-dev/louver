@@ -212,4 +212,22 @@ withLayer(PostgresDatabase.layer, {
       assert.strictEqual(ids.size, 1);
     })
   );
+
+  onServer.effect("calls at the same time all change the flag", () =>
+    Effect.gen(function* () {
+      const { url } = yield* PostgresDatabase;
+      const checkout = Flag.boolean("checkout");
+
+      yield* Effect.all(
+        Arr.map(Arr.range(1, 20), (percent) =>
+          Management.turnOn(checkout, { percent })
+        ),
+        { concurrency: "unbounded", discard: true }
+      ).pipe(
+        Effect.andThen(Management.turnOn(checkout)),
+        Effect.andThen(awaitValue(Flags.changes(checkout), true)),
+        Effect.provide(Louver.layer({ ...shop, url: Config.succeed(url) }))
+      );
+    })
+  );
 });

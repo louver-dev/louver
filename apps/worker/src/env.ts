@@ -1,3 +1,4 @@
+import { ServerAddressSchema } from "@louver/contracts/server-address";
 import { AuthSecretSchema } from "@louver/contracts/user/credentials";
 import { MaxTokenDaysSchema } from "@louver/contracts/user/token-expiry";
 import * as Config from "effect/Config";
@@ -12,22 +13,9 @@ import * as Struct from "effect/Struct";
 
 import { config } from "./env.gen.ts";
 
-const localOrigin =
-  /^http:\/\/(?:(?:[^/]+\.)?localhost|127(?:\.\d+){3}|\[::1\])(?::\d+)?$/u;
-
-const AppUrl = Schema.URLFromString.check(
-  Schema.makeFilter(
-    ({ origin, protocol }) => protocol === "https:" || localOrigin.test(origin),
-    {
-      expected:
-        "an address that starts with https://, or with http:// on localhost",
-    }
-  )
-);
-
 const checked = Config.schema(
   Schema.Struct({
-    APP_URL: AppUrl,
+    APP_URL: ServerAddressSchema,
     AUTH_SECRET: AuthSecretSchema,
     MAX_TOKEN_DAYS: Schema.optionalKey(MaxTokenDaysSchema),
   })

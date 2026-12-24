@@ -1,3 +1,4 @@
+import { ServerAddressSchema } from "@louver/contracts/server-address";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Argument from "effect/cli/Argument";
 import * as Prompt from "effect/cli/Prompt";
@@ -11,16 +12,24 @@ import { connectTo } from "./server.ts";
 
 export const address = Argument.String("address").pipe(
   Argument.withDescription("The address of your Louver server"),
-  Argument.withSchema(Schema.URLFromString),
+  Argument.withSchema(ServerAddressSchema),
   Argument.withDefault(new URL("http://localhost:8080"))
 );
 
+/** Connects to the server at `url`. The server must have the same address in its settings, because assistants connect to that one. */
 export const connect = (url: URL) =>
   connectTo(url).pipe(
     Effect.catch(() =>
       failWith(
         `No Louver server answers at ${url.origin}. Make sure that it runs, and that the address is correct.`
       )
+    ),
+    Effect.tap(({ mcpUrl }) =>
+      mcpUrl.origin === url.origin
+        ? Effect.void
+        : failWith(
+            `This server has the address ${mcpUrl.origin} in its settings. Use that address, or start the server with APP_URL=${url.origin}.`
+          )
     )
   );
 

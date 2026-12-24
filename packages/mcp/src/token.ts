@@ -11,6 +11,8 @@ import type { Caller } from "./current-caller.ts";
 
 const shortestToken = 32;
 
+const bearer = /^bearer +(?<secret>\S+)$/iu;
+
 /** The token is too short, so it is easy to guess. */
 export class TokenTooShort extends Schema.TaggedError<
   TokenTooShort,
@@ -44,12 +46,14 @@ export const ownerOfToken = Effect.fnUntraced(function* (
   const hash = (text: string) =>
     Effect.orDie(digest(Digest.sha256, new TextEncoder().encode(text)));
 
-  const expected = yield* hash(`Bearer ${secret}`);
+  const expected = yield* hash(secret);
 
   return ({ authorization = "" }: Headers.Headers) =>
-    Effect.map(hash(authorization), (received) =>
-      Mac.timingSafeEqual(received, expected)
-        ? Option.some<Caller>({ id, roles: "everything" })
-        : Option.none()
+    Effect.map(
+      hash(bearer.exec(authorization)?.groups?.["secret"] ?? ""),
+      (received) =>
+        Mac.timingSafeEqual(received, expected)
+          ? Option.some<Caller>({ id, roles: "everything" })
+          : Option.none()
     );
 });

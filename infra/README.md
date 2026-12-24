@@ -26,9 +26,9 @@ The command asks for a setup code. This code proves that the server is yours. Fi
 docker logs louver 2>&1 | grep "setup code"
 ```
 
-At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project for my shop and a flag new-checkout."
+At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project shop with the environment production and a flag new-checkout."
 
-To create another access token later, run `vp run setup` again and sign in. If your server has another address than `http://localhost:8080`, add the address to the command.
+To create another access token later, run `vp run setup` again and sign in. If port 8080 is in use, publish another one. Then set `APP_URL` as in [Put it on the internet](#put-it-on-the-internet), and pass the same address to `vp run setup`.
 
 ## Read the flags in your app
 
@@ -83,6 +83,7 @@ vp install
 vp build apps/worker
 cd infra
 DOMAIN=flags.example.com vp exec alchemy deploy --stage production
+cd ..
 ```
 
 Alchemy asks you to sign in to Cloudflare. The domain must belong to your account. Without `DOMAIN`, the server gets an address on `workers.dev`, and the command prints it.

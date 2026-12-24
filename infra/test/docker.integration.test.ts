@@ -15,7 +15,7 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import { GenericContainer, Wait } from "testcontainers";
+import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
 import { CommandFailed } from "../fail.ts";
 import { sdkKey } from "../sdk-key.ts";
@@ -61,16 +61,27 @@ const host = "0.0.0.0";
 const Address = Schema.Struct({ port: Schema.Finite });
 const privateHost = "assistant.example.com";
 
-const start = Effect.acquireRelease(
-  Effect.promise(() =>
-    new GenericContainer(image)
-      .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
-      .withExposedPorts(port)
-      .withWaitStrategy(Wait.forHealthCheck())
-      .start()
-  ),
-  (container) => Effect.promise(() => container.stop())
-);
+const start = Effect.gen(function* () {
+  const hostPort = yield* Effect.promise(() =>
+    new RandomPortGenerator().generatePort()
+  );
+
+  const url = `http://localhost:${hostPort}`;
+
+  const container = yield* Effect.acquireRelease(
+    Effect.promise(() =>
+      new GenericContainer(image)
+        .withEnvironment({ APP_URL: url })
+        .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
+        .withExposedPorts({ container: port, host: hostPort })
+        .withWaitStrategy(Wait.forHealthCheck())
+        .start()
+    ),
+    (running) => Effect.promise(() => running.stop())
+  );
+
+  return { container, url };
+});
 
 withLayer(Image, {
   excludeTestServices: true,
@@ -80,10 +91,7 @@ withLayer(Image, {
     "keeps its secret, its user, and the access tokens after a restart",
     () =>
       Effect.gen(function* () {
-        const container = yield* start;
-
-        const url = () =>
-          `http://${container.getHost()}:${container.getMappedPort(port)}`;
+        const { container, url } = yield* start;
 
         const restart = Effect.promise(() => container.restart());
 
@@ -96,7 +104,7 @@ withLayer(Image, {
           (line) => Result.fromNullishOr(setupCodeIn(line), () => line)
         );
 
-        const token = yield* answerSetup(url(), [
+        const token = yield* answerSetup(url, [
           owner.name,
           Str.toUpperCase(owner.email),
           Redacted.value(password),
@@ -107,13 +115,13 @@ withLayer(Image, {
 
         yield* restart;
 
-        const failure = yield* answerSetup(url(), [
+        const failure = yield* answerSetup(url, [
           owner.email,
           "wrong password",
           "",
         ]).pipe(Effect.flip);
 
-        const secondToken = yield* answerSetup(url(), [
+        const secondToken = yield* answerSetup(url, [
           owner.email,
           Redacted.value(password),
           "",
@@ -121,12 +129,9 @@ withLayer(Image, {
 
         assert.strictEqual(codeAfterRestart, code);
 
-        assert.strictEqual(yield* connectAssistant(url(), token), "louver");
+        assert.strictEqual(yield* connectAssistant(url, token), "louver");
 
-        assert.strictEqual(
-          yield* connectAssistant(url(), secondToken),
-          "louver"
-        );
+        assert.strictEqual(yield* connectAssistant(url, secondToken), "louver");
 
         assert.instanceOf(failure, CommandFailed);
       }),
@@ -137,8 +142,7 @@ withLayer(Image, {
     "a user creates an SDK key for an environment",
     () =>
       Effect.gen(function* () {
-        const container = yield* start;
-        const url = `http://${container.getHost()}:${container.getMappedPort(port)}`;
+        const { container, url } = yield* start;
         const log = yield* outputOf("docker", ["logs", container.getId()]);
 
         const { call, signIn } = yield* connectTo(new URL(url));
@@ -186,7 +190,7 @@ withLayer(Image, {
     "an assistant cannot make the server connect to a private address",
     () =>
       Effect.gen(function* () {
-        const container = yield* start;
+        const { container, url } = yield* start;
         const server = yield* NodeSocketServer.make({ host, port: 0 });
         const connections = yield* Queue.unbounded<string>();
 
@@ -199,7 +203,7 @@ withLayer(Image, {
         )(server.address);
 
         const { status } = yield* HttpClient.get(
-          `http://${container.getHost()}:${container.getMappedPort(port)}/louver/auth/oauth2/authorize`,
+          `${url}/louver/auth/oauth2/authorize`,
           {
             acceptJson: true,
             urlParams: {
