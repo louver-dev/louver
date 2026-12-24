@@ -39,7 +39,7 @@ export const effectFixtures = {
       "packages/server/src/arrays/by-name.ts":
         'import * as own from "./own.ts";\nconst rows = ids.map(load);\nconst known = ids.filter(own.isKnown).map((id) => id);\nconst total = sizes.reduce(add, 0);\n',
       "packages/server/src/arrays/effect-by-name.ts":
-        'import * as Arr from "effect/Array";\nconst sizes = Arr.map(ids, size);\nconst known = Fn.pipe(ids, Arr.filter(own.isKnown));\n',
+        'import * as Arr from "effect/Array";\nconst sizes = Arr.map(ids, size);\nconst known = Fn.pipe(ids, Arr.filter(own.isKnown));\nconst total = Arr.reduce(sizes, 0, add);\nconst sum = Fn.pipe(sizes, Arr.reduce(0, add));\nconst most = Arr.reduce(sizes, start, (left, right) => add(left, right));\n',
       "packages/server/src/arrays/in-place.ts":
         "const rows = ids.map((id) => load(id));\nconst set = ids.filter(Boolean);\nconst texts = ids.map(String);\n",
       "packages/server/src/arrays/effect.ts":
@@ -54,6 +54,8 @@ export const effectFixtures = {
       "packages/server/src/arrays/by-name.ts:4",
       "packages/server/src/arrays/effect-by-name.ts:2",
       "packages/server/src/arrays/effect-by-name.ts:3",
+      "packages/server/src/arrays/effect-by-name.ts:4",
+      "packages/server/src/arrays/effect-by-name.ts:5",
       "packages/server/src/arrays/loops.ts:1",
       "packages/server/src/arrays/loops.ts:2",
     ],
@@ -65,7 +67,7 @@ export const effectFixtures = {
       "packages/server/src/closed-set/some.ts":
         'const themes = ["neutral", "blue"] as const;\nexport const isTheme = (saved: string) => themes.some((theme) => saved === theme);\n',
       "packages/server/src/closed-set/effect.ts":
-        'import * as Arr from "effect/Array";\nconst modes = ["light", "dark"] as const;\nexport const isMode = (saved: string) => Arr.some(modes, (mode) => mode === saved);\nexport const readMode = (saved: string) => Arr.findFirst(modes, (mode) => mode === saved);\nexport const known = (ids: readonly string[], id: string) => Arr.some(ids, (known) => known === id);\n',
+        'import * as Arr from "effect/Array";\nconst modes = ["light", "dark"] as const;\nexport const isMode = (saved: string) => Arr.some(modes, (mode) => mode === saved);\nexport const readMode = (saved: string) => Arr.findFirst(modes, (mode) => mode === saved);\nexport const known = (ids: readonly string[], id: string) => Arr.some(ids, (known) => known === id);\nexport const piped = (saved: string) => Fn.pipe(modes, Arr.findFirst((mode) => mode === saved));\n',
       "packages/server/src/closed-set/by-id.ts":
         "export const actorOf = (users: readonly User[], id: string) =>\n  users.find((user) => user.id === id);\n",
       "packages/server/src/closed-set/destructured.ts":
@@ -82,6 +84,7 @@ export const effectFixtures = {
     findings: [
       "packages/server/src/closed-set/effect.ts:3",
       "packages/server/src/closed-set/effect.ts:4",
+      "packages/server/src/closed-set/effect.ts:6",
       "packages/server/src/closed-set/find.ts:2",
       "packages/server/src/closed-set/some.ts:2",
     ],

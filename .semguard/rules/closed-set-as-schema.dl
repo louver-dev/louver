@@ -19,6 +19,15 @@ found(File, Line) :-
   zone_without_effect(Plain), notMatchesRegex(File, Plain),
   ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _), ts:operand(M, 0, List),
   ts:names(List, Ref), const_list(Ref), ts:argument(C, 0, Fn), identity_check(Fn).
+% `Fn.pipe(list, Arr.some((x) => x === value))`.
+found(File, Line) :-
+  ts:expr(C, _, call, Method, File, Line), matchesRegex(Method, "^(findFirst|findLast|some)$"),
+  zone_code(Code), matchesRegex(File, Code),
+  zone_without_effect(Plain), notMatchesRegex(File, Plain),
+  ts:operand(C, 0, M), ts:operand(M, 0, N), ts:names(N, Module), matchesRegex(Module, "^effect/Array([#]|$)"),
+  ts:argument(P, _, C), ts:expr(P, _, call, "pipe", _, _),
+  ts:argument(P, 0, List), ts:names(List, Ref), const_list(Ref),
+  ts:argument(C, 0, Fn), identity_check(Fn).
 found(File, Line) :-
   ts:expr(C, _, call, Method, File, Line), matchesRegex(Method, "^(findFirst|findLast|some)$"),
   zone_code(Code), matchesRegex(File, Code),

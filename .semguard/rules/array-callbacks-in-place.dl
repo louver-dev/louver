@@ -28,6 +28,14 @@ array_function(C) :-
 wrong(C) :- array_function(C), ts:argument(C, 1, F), by_name(F).
 wrong(C) :- array_function(C), !has_second(C), ts:argument(C, 0, F), by_name(F).
 has_second(C) :- ts:argument(C, 1, _).
+% `Arr.reduce(sizes, 0, add)` and `Arr.reduce(0, add)`: the callback comes last.
+reduction(C) :-
+  ts:expr(C, _, call, _, _, _), ts:operand(C, 0, M), ts:expr(M, _, member, Method, _, _),
+  matchesRegex(Method, "^(reduce|reduceRight)$"),
+  ts:operand(M, 0, N), ts:names(N, Ref), matchesRegex(Ref, "^effect/Array([#]|$)").
+wrong(C) :- reduction(C), ts:argument(C, 2, F), by_name(F).
+wrong(C) :- reduction(C), !has_third(C), ts:argument(C, 1, F), by_name(F).
+has_third(C) :- ts:argument(C, 2, _).
 found(File, Line) :-
   wrong(C), ts:expr(C, _, _, _, File, Line),
   zone_without_effect(Plain), notMatchesRegex(File, Plain).
