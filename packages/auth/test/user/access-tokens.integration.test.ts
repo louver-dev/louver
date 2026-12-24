@@ -3,6 +3,7 @@ import { AccessTokens } from "@louver/auth/access-tokens";
 import { NameSchema } from "@louver/contracts/text";
 import { Database } from "@louver/db/database";
 import { Audit } from "@louver/server/audit";
+import { Secrets } from "@louver/server/secrets";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
@@ -82,9 +83,11 @@ onEachDatabase(Services, (it) => {
       const { select } = yield* Database;
       const { accessTokens } = yield* AuthTables;
       const { create } = yield* AccessTokens;
+      const { hash } = yield* Secrets;
       const { user } = yield* invite();
       const { secret, token } = yield* create(user.id, name);
-      const random = Redacted.value(secret).slice("louver_token_".length);
+      const plain = Redacted.value(secret);
+      const random = plain.slice("louver_token_".length);
 
       const rows = yield* select()
         .from(accessTokens)
@@ -92,12 +95,12 @@ onEachDatabase(Services, (it) => {
 
       const stored = rows.flatMap((row) => Object.values(row)).map(String);
 
-      assert.isNotEmpty(stored);
+      assert.include(stored, yield* hash(plain));
       assert.deepStrictEqual(
         stored.filter((value) => value.includes(random)),
         []
       );
-    })
+    }).pipe(Effect.provide(Secrets.layer))
   );
 
   it.effect("the tokens of a removed user are gone", () =>

@@ -1,6 +1,7 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { Secrets } from "@louver/server/secrets";
 import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
@@ -70,6 +71,7 @@ onEachDatabase(Services, (it) => {
   it.effect("a secret is only in the answer of its creation", () =>
     Effect.gen(function* () {
       const { create } = yield* SdkKeys;
+      const { hash } = yield* Secrets;
       const { select, tables } = yield* Database;
       const { inProduction, projectId } = yield* createShop;
       const { environmentId } = inProduction;
@@ -85,18 +87,19 @@ onEachDatabase(Services, (it) => {
         .from(tables.sdkKeys)
         .where(eq(tables.sdkKeys.id, key.id));
 
-      const [, random = ""] = Redacted.value(secret).split("louver_client_");
+      const plain = Redacted.value(secret);
+      const [, random = ""] = plain.split("louver_client_");
 
-      assert.isTrue(random.endsWith(key.lastCharacters));
-      assert.deepInclude(stored, key);
       assert.isNotEmpty(random);
+      assert.strictEqual(key.lastCharacters, random.slice(-4));
+      assert.deepInclude(stored, { ...key, secretHash: yield* hash(plain) });
       assert.notInclude(
         Object.values(stored ?? {})
           .map(String)
           .join(","),
         random
       );
-    })
+    }).pipe(Effect.provide(Secrets.layer))
   );
 
   it.effect("keys of different environments and projects never mix", () =>
