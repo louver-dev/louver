@@ -18,7 +18,8 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../auth-tables.ts";
-import { Assistants } from "../user/assistants.ts";
+import { AccessTokens } from "../user/access-tokens.ts";
+import { Connections } from "../user/connections.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { resourceMetadataPath } from "./oauth.ts";
@@ -163,7 +164,14 @@ export class Auth extends Context.Service<
           ),
         };
       })
-    ).pipe(Layer.provide([Assistants.layer, AuthTables.layer, Secrets.layer]));
+    ).pipe(
+      Layer.provide([
+        AccessTokens.layer,
+        Connections.layer,
+        AuthTables.layer,
+        Secrets.layer,
+      ])
+    );
 }
 
 /** The routes for sign-in, sign-out, passwords, sessions, and OAuth, under `/louver/auth`. Two documents under `/.well-known` describe OAuth to assistants. */

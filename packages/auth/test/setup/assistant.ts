@@ -34,7 +34,7 @@ const pkce = {
 
 const Redirect = Schema.Struct({ url: Schema.String });
 
-const Tokens = Schema.Struct({
+export const Tokens = Schema.Struct({
   access_token: Schema.Redacted(Schema.String),
   refresh_token: Schema.String.pipe(Schema.Redacted, Schema.optionalKey),
   token_type: Schema.Literal("Bearer"),
@@ -83,20 +83,24 @@ export const agree = Effect.fnUntraced(function* (
   return url;
 });
 
-/** The assistant exchanges the code in `address` for its tokens. */
-export const receiveTokens = Effect.fnUntraced(function* (
-  assistant: HttpClient.HttpClient,
-  address: string
-) {
-  const answer = yield* requestTokens(assistant, {
+/** The assistant sends the code in `address`. */
+export const exchange = (assistant: HttpClient.HttpClient, address: string) =>
+  requestTokens(assistant, {
     code: new URL(address).searchParams.get("code") ?? "",
     code_verifier: pkce.verifier,
     grant_type: "authorization_code",
     redirect_uri: redirectUri,
   });
 
-  return yield* HttpClientResponse.schemaBodyJson(Tokens)(answer);
-});
+/** The assistant exchanges the code in `address` for its tokens. */
+export const receiveTokens = (
+  assistant: HttpClient.HttpClient,
+  address: string
+) =>
+  Effect.flatMap(
+    exchange(assistant, address),
+    HttpClientResponse.schemaBodyJson(Tokens)
+  );
 
 /** Opens the address where an assistant sends its user, and returns the address of the next page. */
 export const authorize = (

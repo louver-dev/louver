@@ -1,7 +1,7 @@
 import { index, snakeCase, text, timestamp } from "drizzle-orm/pg-core";
 
 import { oauthClients } from "./oauth-clients.ts";
-import { sessions, users } from "./tables.ts";
+import { users } from "./tables.ts";
 
 const date = () => timestamp({ withTimezone: true });
 
@@ -26,7 +26,7 @@ const grant = () => ({
 const token = () => ({
   ...grant(),
   token: text().notNull().unique(),
-  sessionId: text().references(() => sessions.id, { onDelete: "set null" }),
+  sessionId: text(),
   authorizationCodeId: text().notNull(),
   confirmation: text(),
   expiresAt: date().notNull(),

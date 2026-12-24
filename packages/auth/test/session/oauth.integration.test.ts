@@ -69,6 +69,18 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("an assistant can refresh while the user signs out", () =>
+    Effect.gen(function* () {
+      const { post, refresh } = yield* connectUser();
+
+      const [{ status }] = yield* Effect.all([refresh, post("/sign-out", {})], {
+        concurrency: "unbounded",
+      });
+
+      assert.strictEqual(status, ok);
+    })
+  );
+
   it.effect("an old token is worth nothing", () =>
     Effect.gen(function* () {
       const { update } = yield* Database;

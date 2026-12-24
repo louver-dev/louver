@@ -4,14 +4,17 @@ import { onEachDatabase } from "@louver/server/test-databases";
 import { eq, inArray } from "drizzle-orm";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
-import { authorize } from "../setup/assistant.ts";
+import { Tokens, authorize } from "../setup/assistant.ts";
 import {
   Services,
   authenticateWith,
   connectUser,
+  refreshWith,
 } from "../setup/connected-user.ts";
 import { join } from "../setup/installation.ts";
 
@@ -25,8 +28,12 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { $count, update } = yield* Database;
 
-      const { assistants, oauthAccessTokens, oauthRefreshTokens } =
-        yield* AuthTables;
+      const {
+        assistants,
+        oauthAccessTokens,
+        oauthConsents,
+        oauthRefreshTokens,
+      } = yield* AuthTables;
 
       const old = yield* connectUser();
       const current = yield* connectUser();
@@ -39,48 +46,53 @@ onEachDatabase(Services, (it) => {
         { concurrency: 1, discard: true }
       );
 
+      yield* update(oauthConsents).set({ updatedAt: yield* hoursAgo(2) });
+
       yield* connectUser();
 
       const countRows = ({ user }: typeof old) =>
         Effect.forEach(
-          [assistants, oauthAccessTokens, oauthRefreshTokens],
+          [assistants, oauthAccessTokens, oauthConsents, oauthRefreshTokens],
           (table) => $count(table, eq(table.userId, user.id)),
           { concurrency: 1 }
         );
 
-      assert.deepStrictEqual(yield* countRows(old), [0, 0, 0]);
+      assert.deepStrictEqual(yield* countRows(old), [0, 0, 0, 0]);
 
-      assert.deepStrictEqual(yield* countRows(current), [1, 1, 1]);
+      assert.deepStrictEqual(yield* countRows(current), [1, 1, 1, 1]);
     })
   );
 
-  it.effect("tokens without a connection stay for an hour", () =>
+  it.effect("without a connection, a refresh works for an hour only", () =>
     Effect.gen(function* () {
-      const { insert, select } = yield* Database;
-      const { oauthAccessTokens } = yield* AuthTables;
-      const { rpc, user } = yield* connectUser("mcp");
+      const { insert, select, update } = yield* Database;
+      const { oauthRefreshTokens } = yield* AuthTables;
+      const { assistant, refresh, rpc, user } = yield* connectUser();
       const [connected] = yield* rpc("assistants.list", undefined);
-      const ofUser = eq(oauthAccessTokens.userId, user.id);
-      const createdAt = yield* hoursAgo(2);
-
-      const [token] = yield* select().from(oauthAccessTokens).where(ofUser);
+      const ofUser = eq(oauthRefreshTokens.userId, user.id);
+      const tokens = yield* select().from(oauthRefreshTokens).where(ofUser);
 
       assert.isDefined(connected);
 
-      assert.isDefined(token);
-
       yield* rpc("assistants.disconnect", { assistantId: connected.id });
 
-      yield* insert(oauthAccessTokens).values([
-        token,
-        { ...token, createdAt, id: `${token.id} old`, token: "old" },
-      ]);
+      yield* insert(oauthRefreshTokens).values(tokens);
 
-      yield* connectUser();
+      const first = yield* refresh.pipe(
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(Tokens))
+      );
 
-      const left = yield* select().from(oauthAccessTokens).where(ofUser);
+      yield* update(oauthRefreshTokens)
+        .set({ createdAt: yield* hoursAgo(2) })
+        .where(ofUser);
 
-      assert.deepStrictEqual(left, [token]);
+      const second = yield* refreshWith(assistant, first).pipe(
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(Tokens))
+      );
+
+      const { status } = yield* refreshWith(assistant, second);
+
+      assert.strictEqual(status, HttpStatus.fromLiteral("BadRequest"));
     })
   );
 

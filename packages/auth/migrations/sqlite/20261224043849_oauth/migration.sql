@@ -98,7 +98,6 @@ CREATE TABLE `louver_oauth_access_tokens` (
 	`refresh_id` text,
 	CONSTRAINT `fk_louver_oauth_access_tokens_client_id_louver_oauth_clients_client_id_fk` FOREIGN KEY (`client_id`) REFERENCES `louver_oauth_clients`(`client_id`) ON DELETE CASCADE,
 	CONSTRAINT `fk_louver_oauth_access_tokens_user_id_louver_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `louver_users`(`id`) ON DELETE CASCADE,
-	CONSTRAINT `fk_louver_oauth_access_tokens_session_id_louver_sessions_id_fk` FOREIGN KEY (`session_id`) REFERENCES `louver_sessions`(`id`) ON DELETE SET NULL,
 	CONSTRAINT `fk_louver_oauth_access_tokens_refresh_id_louver_oauth_refresh_tokens_id_fk` FOREIGN KEY (`refresh_id`) REFERENCES `louver_oauth_refresh_tokens`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
@@ -136,8 +135,7 @@ CREATE TABLE `louver_oauth_refresh_tokens` (
 	`rotation_replay_response` text,
 	`rotation_replay_expires_at` integer,
 	CONSTRAINT `fk_louver_oauth_refresh_tokens_client_id_louver_oauth_clients_client_id_fk` FOREIGN KEY (`client_id`) REFERENCES `louver_oauth_clients`(`client_id`) ON DELETE CASCADE,
-	CONSTRAINT `fk_louver_oauth_refresh_tokens_user_id_louver_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `louver_users`(`id`) ON DELETE CASCADE,
-	CONSTRAINT `fk_louver_oauth_refresh_tokens_session_id_louver_sessions_id_fk` FOREIGN KEY (`session_id`) REFERENCES `louver_sessions`(`id`) ON DELETE SET NULL
+	CONSTRAINT `fk_louver_oauth_refresh_tokens_user_id_louver_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `louver_users`(`id`) ON DELETE CASCADE
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `louver_oauth_client_resources_client_resource_unique` ON `louver_oauth_client_resources` (`client_id`,`resource_id`);--> statement-breakpoint

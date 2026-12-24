@@ -4,11 +4,7 @@ import {
   AssistantNotFound,
 } from "@louver/contracts/user/assistant";
 import type { UserId } from "@louver/contracts/user/user";
-import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
-import { Actor } from "@louver/server/actor";
-import { Audit, events } from "@louver/server/audit";
-import { Secrets } from "@louver/server/secrets";
 import { and, eq, gt, isNull, max } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
@@ -18,6 +14,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { AuthTables } from "../auth-tables.ts";
+import { Connections } from "./connections.ts";
 
 /** An access token with this scope lets an assistant act as its user. */
 export const assistantScope = "mcp";
@@ -30,41 +27,25 @@ export class Assistants extends Context.Service<
   {
     /** The assistants that can still act as the user, oldest first. */
     readonly list: (userId: UserId) => Effect.Effect<readonly Assistant[]>;
-    /** Connects the assistant that got its first tokens for `code`. The tokens are worth nothing if the user no longer agrees. */
-    readonly connect: (code: string) => Effect.Effect<void>;
     /** Ends the access of an assistant at once. To connect again, it must ask the user. */
     readonly disconnect: (
       userId: UserId,
       id: Assistant["id"]
     ) => Effect.Effect<void, AssistantNotFound>;
-    /** Ends the access of all assistants of the user at once. */
-    readonly disconnectAll: (userId: UserId) => Effect.Effect<void>;
   }
 >()("@louver/auth/user/assistants") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
       const db = yield* Database;
-      const audit = yield* Audit;
-      const { hash } = yield* Secrets;
+      const connections = yield* Connections;
 
       const {
         assistants,
         oauthAccessTokens,
         oauthClients,
-        oauthConsents,
         oauthRefreshTokens,
       } = yield* AuthTables;
-
-      const tokenTables = [oauthAccessTokens, oauthRefreshTokens];
-
-      const deleteTokens = (assistantId: string) =>
-        Effect.forEach(
-          tokenTables,
-          (table) =>
-            db.delete(table).where(eq(table.authorizationCodeId, assistantId)),
-          { concurrency: 1, discard: true }
-        );
 
       return Assistants.of({
         list: Effect.fn("Assistants.list")(function* (userId) {
@@ -130,112 +111,18 @@ export class Assistants extends Context.Service<
           );
         }),
 
-        connect: Effect.fn("Assistants.connect")(function* (code) {
-          const codeHash = yield* hash(code);
-          const assistantId = AssistantIdSchema.make(codeHash);
-          const now = yield* DateTime.nowAsDate;
-
-          yield* db.transaction(
-            Effect.gen(function* () {
-              const [token] = yield* db
-                .select({
-                  clientId: oauthAccessTokens.clientId,
-                  userId: oauthAccessTokens.userId,
-                })
-                .from(oauthAccessTokens)
-                .where(eq(oauthAccessTokens.authorizationCodeId, assistantId))
-                .limit(1);
-
-              if (token === undefined) {
-                return;
-              }
-
-              const userId = UserIdSchema.make(token.userId);
-
-              const agreed = yield* db
-                .update(oauthConsents)
-                .set({ updatedAt: now })
-                .where(
-                  and(
-                    eq(oauthConsents.clientId, token.clientId),
-                    eq(oauthConsents.userId, userId)
-                  )
-                )
-                .returning({ id: oauthConsents.id });
-
-              if (agreed.length === 0) {
-                yield* deleteTokens(assistantId);
-
-                return;
-              }
-
-              yield* db
-                .insert(assistants)
-                .values({ ...token, connectedAt: now, id: assistantId });
-
-              yield* audit
-                .record(
-                  events["assistant.connected"].make({ assistantId, userId })
-                )
-                .pipe(Effect.provideService(Actor, userId));
-            })
-          );
-        }),
-
         disconnect: Effect.fn("Assistants.disconnect")((userId, assistantId) =>
-          db.transaction(
-            Effect.gen(function* () {
-              const isConnection = and(
-                eq(assistants.id, assistantId),
-                eq(assistants.userId, userId)
-              );
-
-              const [connection] = yield* db
-                .select({ clientId: assistants.clientId })
-                .from(assistants)
-                .where(isConnection);
-
-              if (connection === undefined) {
-                return yield* new AssistantNotFound({ assistantId });
-              }
-
-              yield* db
-                .delete(oauthConsents)
-                .where(
-                  and(
-                    eq(oauthConsents.clientId, connection.clientId),
-                    eq(oauthConsents.userId, userId)
-                  )
-                );
-
-              const deleted = yield* db
-                .delete(assistants)
-                .where(isConnection)
-                .returning({ id: assistants.id });
-
-              if (deleted.length === 0) {
-                return yield* new AssistantNotFound({ assistantId });
-              }
-
-              yield* deleteTokens(assistantId);
-
-              return yield* audit.record(
-                events["assistant.disconnected"].make({ assistantId, userId })
-              );
-            })
-          )
-        ),
-
-        disconnectAll: Effect.fn("Assistants.disconnectAll")((userId) =>
-          db.transaction(
-            Effect.forEach(
-              [oauthConsents, assistants, ...tokenTables],
-              (table) => db.delete(table).where(eq(table.userId, userId)),
-              { concurrency: 1, discard: true }
+          db
+            .transaction(
+              Effect.filterOrFail(
+                connections.end({ assistantId, userId }),
+                Arr.isReadonlyArrayNonEmpty,
+                () => new AssistantNotFound({ assistantId })
+              )
             )
-          )
+            .pipe(Effect.asVoid)
         ),
       });
     })
-  ).pipe(Layer.provide([AuthTables.layer, Secrets.layer]));
+  ).pipe(Layer.provide([AuthTables.layer, Connections.layer]));
 }

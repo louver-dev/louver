@@ -9,7 +9,6 @@ import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
 import { createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
-import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -18,8 +17,9 @@ import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import { AuthTables } from "../auth-tables.ts";
-import { Assistants } from "../user/assistants.ts";
+import type { AuthTables } from "../auth-tables.ts";
+import { AccessTokens } from "../user/access-tokens.ts";
+import { Connections } from "../user/connections.ts";
 import { betterAuthDatabase } from "./adapter.ts";
 import { cleanUp } from "./clean-up.ts";
 import { oauthPlugins } from "./oauth.ts";
@@ -73,8 +73,8 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   yield* secret.pipe(checkSecret, Effect.orDie);
 
   const db = yield* Database;
-  const { accessTokens } = yield* AuthTables;
-  const { connect, disconnectAll } = yield* Assistants;
+  const accessTokens = yield* AccessTokens;
+  const connections = yield* Connections;
   const { origin } = new URL(baseUrl);
   const { hash } = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
@@ -86,8 +86,8 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   const signOutClients = (userId: UserId) =>
     db.transaction(
       Effect.andThen(
-        db.delete(accessTokens).where(eq(accessTokens.userId, userId)),
-        disconnectAll(userId)
+        connections.end({ userId }),
+        accessTokens.deleteAll(userId)
       )
     );
 
@@ -101,7 +101,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
     const { code, grant_type: grantType } = request.body;
 
     if (grantType === "authorization_code" && code !== undefined) {
-      yield* connect(code);
+      yield* connections.start(code);
     }
 
     return yield* cleanUp;

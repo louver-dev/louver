@@ -12,6 +12,7 @@ import type {
   UserSchema,
 } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
+import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
 import {
@@ -63,6 +64,8 @@ export class AccessTokens extends Context.Service<
       userId: UserId,
       id: AccessToken["id"]
     ) => Effect.Effect<void, AccessTokenNotFound>;
+    /** Deletes all tokens of the user. */
+    readonly deleteAll: (userId: UserId) => Effect.Effect<void>;
     /** Finds the user of the token in the `Authorization: Bearer <secret>` header. The token is a personal access token, or one that an assistant got with OAuth. */
     readonly authenticate: (
       headers: Headers.Headers
@@ -151,6 +154,31 @@ export class AccessTokens extends Context.Service<
               );
             })
           )
+        ),
+
+        deleteAll: Effect.fn("AccessTokens.deleteAll")((userId) =>
+          db
+            .transaction(
+              Effect.gen(function* () {
+                const deleted = yield* db
+                  .delete(accessTokens)
+                  .where(eq(accessTokens.userId, userId))
+                  .returning({ id: accessTokens.id });
+
+                yield* Effect.forEach(
+                  deleted,
+                  ({ id }) =>
+                    audit.record(
+                      events["accessToken.deleted"].make({
+                        accessTokenId: id,
+                        userId,
+                      })
+                    ),
+                  { concurrency: 1, discard: true }
+                );
+              })
+            )
+            .pipe(Effect.provideService(Actor, userId))
         ),
 
         authenticate: Effect.fn("AccessTokens.authenticate")(

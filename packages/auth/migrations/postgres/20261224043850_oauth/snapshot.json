@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "99701f03-c6fc-4195-8f5a-3df136151a62",
+  "id": "19b3b345-cd7f-47b0-90ef-bc82f3e73c5f",
   "prevIds": ["f38000da-52c2-42a2-8cdd-e8e1b71d0c3b"],
   "footprints": [
     {
@@ -571,25 +571,6 @@
       "statementType": "create_fk",
       "statementTarget": ["table", "public", "louver_oauth_access_tokens"],
       "writes": [
-        "s|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_session_id_louver_sessions_id_fkey",
-        "n|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_session_id_louver_sessions_id_fkey",
-        "e|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_session_id_louver_sessions_id_fkey",
-        "n|con|public.louver_oauth_access_tokens.louver_oauth_access_tokens_session_id_louver_sessions_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.louver_oauth_access_tokens",
-        "n|sch|public",
-        "n|tbl|public.louver_sessions",
-        "n|sch|public",
-        "n|col|public.louver_oauth_access_tokens.session_id",
-        "n|col|public.louver_sessions.id",
-        "e|uniqueness|public.louver_sessions.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": ["table", "public", "louver_oauth_access_tokens"],
-      "writes": [
         "s|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_vvnzViFMNLsm_fkey",
         "n|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_vvnzViFMNLsm_fkey",
         "e|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_vvnzViFMNLsm_fkey",
@@ -679,25 +660,6 @@
         "n|col|public.louver_oauth_refresh_tokens.user_id",
         "n|col|public.louver_users.id",
         "e|uniqueness|public.louver_users.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": ["table", "public", "louver_oauth_refresh_tokens"],
-      "writes": [
-        "s|fk|public.louver_oauth_refresh_tokens.louver_oauth_refresh_tokens_session_id_louver_sessions_id_fkey",
-        "n|fk|public.louver_oauth_refresh_tokens.louver_oauth_refresh_tokens_session_id_louver_sessions_id_fkey",
-        "e|fk|public.louver_oauth_refresh_tokens.louver_oauth_refresh_tokens_session_id_louver_sessions_id_fkey",
-        "n|con|public.louver_oauth_refresh_tokens.louver_oauth_refresh_tokens_session_id_louver_sessions_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.louver_oauth_refresh_tokens",
-        "n|sch|public",
-        "n|tbl|public.louver_sessions",
-        "n|sch|public",
-        "n|col|public.louver_oauth_refresh_tokens.session_id",
-        "n|col|public.louver_sessions.id",
-        "e|uniqueness|public.louver_sessions.id"
       ]
     }
   ],
@@ -2930,22 +2892,6 @@
       "row": {
         "schema": "public",
         "table": "louver_oauth_access_tokens",
-        "name": "louver_oauth_access_tokens_session_id_louver_sessions_id_fkey",
-        "nameExplicit": false,
-        "columns": ["session_id"],
-        "schemaTo": "public",
-        "tableTo": "louver_sessions",
-        "columnsTo": ["id"],
-        "onUpdate": "NO ACTION",
-        "onDelete": "SET NULL",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "louver_oauth_access_tokens",
         "name": "louver_oauth_access_tokens_vvnzViFMNLsm_fkey",
         "nameExplicit": false,
         "columns": ["refresh_id"],
@@ -3018,22 +2964,6 @@
         "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "louver_oauth_refresh_tokens",
-        "name": "louver_oauth_refresh_tokens_session_id_louver_sessions_id_fkey",
-        "nameExplicit": false,
-        "columns": ["session_id"],
-        "schemaTo": "public",
-        "tableTo": "louver_sessions",
-        "columnsTo": ["id"],
-        "onUpdate": "NO ACTION",
-        "onDelete": "SET NULL",
         "entityType": "fks"
       }
     },

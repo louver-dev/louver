@@ -2,10 +2,12 @@ import { AccessTokens } from "@louver/auth/access-tokens";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
+import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "../../src/auth-tables.ts";
+import type { Tokens } from "./assistant.ts";
 import { connect, requestTokens } from "./assistant.ts";
 import { join, openBrowser } from "./installation.ts";
 import { InstallationWithOwner } from "./node.ts";
@@ -29,6 +31,15 @@ export const authenticateWith = Effect.fnUntraced(function* (
 export const outcomeWith = (token: Redacted.Redacted) =>
   authenticateWith(token).pipe(outcomeOf);
 
+export const refreshWith = (
+  assistant: HttpClient.HttpClient,
+  { refresh_token: token = noToken }: typeof Tokens.Type
+) =>
+  requestTokens(assistant, {
+    grant_type: "refresh_token",
+    refresh_token: Redacted.value(token),
+  });
+
 /** A user with an assistant that acts for them. */
 export const connectUser = Effect.fnUntraced(function* (scope?: string) {
   const user = yield* join();
@@ -39,10 +50,7 @@ export const connectUser = Effect.fnUntraced(function* (scope?: string) {
 
   const tokens = yield* connect({ assistant, browser: user.client }, scope);
 
-  const refresh = requestTokens(assistant, {
-    grant_type: "refresh_token",
-    refresh_token: Redacted.value(tokens.refresh_token ?? noToken),
-  });
+  const refresh = refreshWith(assistant, tokens);
 
   return { ...user, assistant, refresh, token: tokens.access_token };
 });

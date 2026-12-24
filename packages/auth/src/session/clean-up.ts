@@ -1,5 +1,14 @@
 import { Database } from "@louver/db/database";
-import { and, lt, lte, notInArray, or } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  lt,
+  lte,
+  notExists,
+  notInArray,
+  or,
+} from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -24,40 +33,30 @@ export const cleanUp = Effect.gen(function* () {
   const hourAgo = time.pipe(DateTime.subtract({ hours: 1 }), DateTime.toDate);
   const dayAgo = time.pipe(DateTime.subtract({ days: 1 }), DateTime.toDate);
 
-  const tokenTables = [oauthAccessTokens, oauthRefreshTokens];
+  const { authorizationCodeId, createdAt, expiresAt } = oauthRefreshTokens;
+  const connected = db.select({ id: assistants.id }).from(assistants);
 
-  yield* Effect.forEach(
-    tokenTables,
-    (table) =>
-      db
-        .delete(table)
-        .where(
-          or(
-            lte(table.expiresAt, now),
-            and(
-              lt(table.createdAt, hourAgo),
-              notInArray(
-                table.authorizationCodeId,
-                db.select({ id: assistants.id }).from(assistants)
-              )
-            )
-          )
-        ),
-    { concurrency: 1, discard: true }
-  );
+  const startedAnHourAgo = db
+    .select({ id: authorizationCodeId })
+    .from(oauthRefreshTokens)
+    .where(lt(createdAt, hourAgo));
 
-  const hasNoToken = Arr.map(tokenTables, (table) =>
+  const connectionOfConsent = db
+    .select({ id: assistants.id })
+    .from(assistants)
+    .where(
+      and(
+        eq(assistants.clientId, oauthConsents.clientId),
+        eq(assistants.userId, oauthConsents.userId)
+      )
+    );
+
+  const hasNoToken = Arr.map([oauthAccessTokens, oauthRefreshTokens], (table) =>
     notInArray(
       assistants.id,
       db.select({ id: table.authorizationCodeId }).from(table)
     )
   );
-
-  yield* db.delete(assistants).where(and(...hasNoToken));
-
-  yield* db
-    .delete(oauthClientAssertions)
-    .where(lte(oauthClientAssertions.expiresAt, now));
 
   const hasNoUser = Arr.map([assistants, oauthConsents], (table) =>
     notInArray(
@@ -66,7 +65,36 @@ export const cleanUp = Effect.gen(function* () {
     )
   );
 
-  yield* db
-    .delete(oauthClients)
-    .where(and(lt(oauthClients.updatedAt, dayAgo), ...hasNoUser));
+  yield* Effect.all(
+    [
+      db.delete(oauthAccessTokens).where(lte(oauthAccessTokens.expiresAt, now)),
+      db
+        .delete(oauthRefreshTokens)
+        .where(
+          or(
+            lte(expiresAt, now),
+            and(
+              inArray(authorizationCodeId, startedAnHourAgo),
+              notInArray(authorizationCodeId, connected)
+            )
+          )
+        ),
+      db.delete(assistants).where(and(...hasNoToken)),
+      db
+        .delete(oauthConsents)
+        .where(
+          and(
+            lt(oauthConsents.updatedAt, hourAgo),
+            notExists(connectionOfConsent)
+          )
+        ),
+      db
+        .delete(oauthClientAssertions)
+        .where(lte(oauthClientAssertions.expiresAt, now)),
+      db
+        .delete(oauthClients)
+        .where(and(lt(oauthClients.updatedAt, dayAgo), ...hasNoUser)),
+    ],
+    { concurrency: 1, discard: true }
+  );
 }).pipe(Effect.withSpan("cleanUp"), Effect.ignoreCause({ log: "Warn" }));

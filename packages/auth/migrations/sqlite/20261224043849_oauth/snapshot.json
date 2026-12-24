@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "218eb86a-f78a-48e3-8895-b129b45ff61f",
+  "id": "6827fddf-52c7-41a8-b5ea-b0ec5a71434c",
   "prevIds": ["4eeae88b-feaa-4c7c-a367-dbf2bbf937cc"],
   "ddl": [
     {
@@ -1927,17 +1927,6 @@
     },
     {
       "table": "louver_oauth_access_tokens",
-      "name": "fk_louver_oauth_access_tokens_session_id_louver_sessions_id_fk",
-      "columns": ["session_id"],
-      "tableTo": "louver_sessions",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "nameExplicit": false,
-      "entityType": "fks"
-    },
-    {
-      "table": "louver_oauth_access_tokens",
       "name": "fk_louver_oauth_access_tokens_refresh_id_louver_oauth_refresh_tokens_id_fk",
       "columns": ["refresh_id"],
       "tableTo": "louver_oauth_refresh_tokens",
@@ -1988,17 +1977,6 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "entityType": "fks"
-    },
-    {
-      "table": "louver_oauth_refresh_tokens",
-      "name": "fk_louver_oauth_refresh_tokens_session_id_louver_sessions_id_fk",
-      "columns": ["session_id"],
-      "tableTo": "louver_sessions",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
       "nameExplicit": false,
       "entityType": "fks"
     },
