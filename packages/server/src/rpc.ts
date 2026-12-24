@@ -1,5 +1,5 @@
-import type { Unauthorized } from "@louver/contracts/unauthorized";
-import type { UserId, UserSchema } from "@louver/contracts/user";
+import type { Unauthorized } from "@louver/contracts/user/unauthorized";
+import type { UserId, UserSchema } from "@louver/contracts/user/user";
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import { ManagementRpcs } from "@louver/rpc/management";

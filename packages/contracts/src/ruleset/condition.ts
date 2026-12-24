@@ -2,12 +2,12 @@ import type {
   AttributeCondition,
   Condition,
   Test,
-} from "@louver/core/condition";
+} from "@louver/core/ruleset/condition";
 import * as Schema from "effect/Schema";
 
+import { modelSchema } from "../internal/model-schema.ts";
 import { KeySchema } from "../key.ts";
 import { ScalarSchema } from "./context.ts";
-import { modelSchema } from "./model-schema.ts";
 
 const TestSchema = modelSchema<Test>()(
   Schema.Union([

@@ -1,22 +1,22 @@
-import { Forbidden } from "@louver/contracts/access";
-import { EnvironmentNotFound } from "@louver/contracts/environment";
 import {
   CurrentConfigSchema,
   FlagConfigRefSchema,
   FlagRevisionSchema,
   RevisionConflict,
-} from "@louver/contracts/flag-config";
-import { ProjectIdSchema } from "@louver/contracts/id";
-import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
-import { KeyTaken } from "@louver/contracts/key";
-import { ProjectNotFound } from "@louver/contracts/project";
+} from "@louver/contracts/flag/config";
 import {
   FlagDetailsSchema,
   FlagNotFound,
   FlagRefSchema,
   ProjectFlagSchema,
   VariantInUse,
-} from "@louver/contracts/project-flag";
+} from "@louver/contracts/flag/flag";
+import { ProjectIdSchema } from "@louver/contracts/id";
+import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
+import { KeyTaken } from "@louver/contracts/key";
+import { Forbidden } from "@louver/contracts/project/access";
+import { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import { ProjectNotFound } from "@louver/contracts/project/project";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";

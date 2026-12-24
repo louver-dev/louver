@@ -1,4 +1,4 @@
-import { ProjectFlagSchema } from "@louver/contracts/project-flag";
+import { ProjectFlagSchema } from "@louver/contracts/flag/flag";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 

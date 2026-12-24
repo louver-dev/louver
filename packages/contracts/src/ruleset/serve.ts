@@ -1,9 +1,9 @@
-import type { Serve } from "@louver/core/serve";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Schema from "effect/Schema";
 
+import { modelSchema } from "../internal/model-schema.ts";
+import { findRepeats } from "../internal/repeats.ts";
 import { KeySchema } from "../key.ts";
-import { modelSchema } from "./model-schema.ts";
-import { findRepeats } from "./repeats.ts";
 
 const totalWeight = 100_000;
 

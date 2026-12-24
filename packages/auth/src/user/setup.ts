@@ -1,5 +1,5 @@
-import type { SetupCodeSchema } from "@louver/contracts/setup";
-import { AlreadySetUp, WrongSetupCode } from "@louver/contracts/setup";
+import type { SetupCodeSchema } from "@louver/contracts/user/setup";
+import { AlreadySetUp, WrongSetupCode } from "@louver/contracts/user/setup";
 import * as Context from "effect/Context";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";

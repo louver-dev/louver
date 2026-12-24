@@ -1,8 +1,8 @@
-import type { FlagConfigRefSchema } from "@louver/contracts/flag-config";
+import type { FlagConfigRefSchema } from "@louver/contracts/flag/config";
 import {
   CurrentConfigSchema,
   FlagRevisionSchema,
-} from "@louver/contracts/flag-config";
+} from "@louver/contracts/flag/config";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";

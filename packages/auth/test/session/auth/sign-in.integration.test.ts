@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { Auth } from "@louver/auth/auth";
-import { EmailSchema } from "@louver/contracts/user";
+import { EmailSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Effect from "effect/Effect";

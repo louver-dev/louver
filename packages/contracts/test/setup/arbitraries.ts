@@ -1,6 +1,6 @@
-import type { Flag } from "@louver/core/flag";
-import type { Ruleset } from "@louver/core/ruleset";
-import type { Serve } from "@louver/core/serve";
+import type { Flag } from "@louver/core/ruleset/flag";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";

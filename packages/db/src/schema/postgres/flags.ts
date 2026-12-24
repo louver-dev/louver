@@ -1,6 +1,9 @@
-import { FlagConfigSchema, VariantsSchema } from "@louver/contracts/flag";
+import { DefaultVariantsSchema } from "@louver/contracts/flag/flag";
 import type { EnvironmentId, FlagIdSchema } from "@louver/contracts/id";
-import { DefaultVariantsSchema } from "@louver/contracts/project-flag";
+import {
+  FlagConfigSchema,
+  VariantsSchema,
+} from "@louver/contracts/ruleset/flag";
 import type { Description } from "@louver/contracts/text";
 import {
   boolean,

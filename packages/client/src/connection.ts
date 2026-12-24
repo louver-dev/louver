@@ -1,5 +1,5 @@
-import type { EvaluationContext } from "@louver/core/context";
 import type { ServedFlags } from "@louver/core/evaluation";
+import type { EvaluationContext } from "@louver/core/ruleset/context";
 
 import { eventReader } from "./event-stream.ts";
 

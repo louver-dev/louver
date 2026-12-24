@@ -1,6 +1,6 @@
-import type { Flag } from "@louver/core/flag";
-import type { Ruleset } from "@louver/core/ruleset";
-import type { Serve } from "@louver/core/serve";
+import type { Flag } from "@louver/core/ruleset/flag";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import type { Serve } from "@louver/core/ruleset/serve";
 
 export const serve = (variant: string) =>
   ({ type: "variant", variant }) satisfies Serve;

@@ -1,6 +1,6 @@
-import { EnvironmentNotFound } from "@louver/contracts/environment";
 import type { EnvironmentId } from "@louver/contracts/id";
-import type { Ruleset } from "@louver/core/ruleset";
+import { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import * as Context from "effect/Context";

@@ -1,8 +1,8 @@
-import type { ProjectId } from "@louver/contracts/id";
 import type {
   ProjectFlagSchema,
   VariantInUse,
-} from "@louver/contracts/project-flag";
+} from "@louver/contracts/flag/flag";
+import type { ProjectId } from "@louver/contracts/id";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";

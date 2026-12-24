@@ -6,4 +6,4 @@ export { RefusedError } from "./connection.ts";
 
 export { Flag } from "./flag.ts";
 
-export type { Json } from "@louver/core/flag";
+export type { Json } from "@louver/core/ruleset/flag";

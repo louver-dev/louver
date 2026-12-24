@@ -1,11 +1,11 @@
-import type { ProjectRole } from "@louver/contracts/access";
 import type {
   EnvironmentId,
   ProjectId,
   SdkKeyIdSchema,
 } from "@louver/contracts/id";
-import type { SdkKeyKind } from "@louver/contracts/sdk-key";
-import type { UserId } from "@louver/contracts/user";
+import type { ProjectRole } from "@louver/contracts/project/access";
+import type { SdkKeyKind } from "@louver/contracts/sdk/key";
+import type { UserId } from "@louver/contracts/user/user";
 import {
   index,
   integer,

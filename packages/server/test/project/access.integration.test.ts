@@ -1,7 +1,7 @@
 import { assert } from "@effect/vitest";
-import { ProjectRoleSchema } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
-import { UserIdSchema } from "@louver/contracts/user";
+import { ProjectRoleSchema } from "@louver/contracts/project/access";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
 import { Environments } from "@louver/server/environments";

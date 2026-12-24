@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { EvaluationContextSchema } from "@louver/contracts/context";
+import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

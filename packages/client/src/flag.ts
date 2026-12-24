@@ -1,6 +1,6 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import { simpleFlags } from "@louver/core/definition";
-import type { Json } from "@louver/core/flag";
+import type { Json } from "@louver/core/ruleset/flag";
 
 /** The value if it is valid, or the reasons why it is not. */
 export type StandardResult<Value> =

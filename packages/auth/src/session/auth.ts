@@ -1,6 +1,6 @@
-import { passwordLength } from "@louver/contracts/credentials";
-import { Unauthorized } from "@louver/contracts/unauthorized";
-import { UserIdSchema, UserSchema } from "@louver/contracts/user";
+import { passwordLength } from "@louver/contracts/user/credentials";
+import { Unauthorized } from "@louver/contracts/user/unauthorized";
+import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { betterAuth } from "better-auth/minimal";
 import { eq } from "drizzle-orm";

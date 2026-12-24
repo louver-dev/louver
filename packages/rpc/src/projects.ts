@@ -1,18 +1,21 @@
-import { Forbidden } from "@louver/contracts/access";
+import { ProjectIdSchema } from "@louver/contracts/id";
+import { KeyTaken } from "@louver/contracts/key";
+import { Forbidden } from "@louver/contracts/project/access";
 import {
   EnvironmentNotFound,
   EnvironmentRefSchema,
   EnvironmentSchema,
-} from "@louver/contracts/environment";
-import { ProjectIdSchema } from "@louver/contracts/id";
-import { KeyTaken } from "@louver/contracts/key";
+} from "@louver/contracts/project/environment";
 import {
   MemberNotFound,
   MemberRefSchema,
   MemberSchema,
-} from "@louver/contracts/member";
-import { ProjectNotFound, ProjectSchema } from "@louver/contracts/project";
-import { UserNotFound } from "@louver/contracts/user";
+} from "@louver/contracts/project/member";
+import {
+  ProjectNotFound,
+  ProjectSchema,
+} from "@louver/contracts/project/project";
+import { UserNotFound } from "@louver/contracts/user/user";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";

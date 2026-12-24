@@ -1,5 +1,5 @@
-import type { EvaluationContext } from "@louver/core/context";
 import type { FlagDefinition } from "@louver/core/definition";
+import type { EvaluationContext } from "@louver/core/ruleset/context";
 
 import type { StoreOptions } from "./store.ts";
 import { createStore } from "./store.ts";

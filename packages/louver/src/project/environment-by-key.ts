@@ -1,5 +1,5 @@
-import type { EnvironmentRefSchema } from "@louver/contracts/environment";
 import { EntityKeySchema } from "@louver/contracts/key";
+import type { EnvironmentRefSchema } from "@louver/contracts/project/environment";
 import { NameSchema } from "@louver/contracts/text";
 import type { Environments } from "@louver/server/environments";
 import type { Projects } from "@louver/server/projects";

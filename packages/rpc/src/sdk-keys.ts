@@ -1,15 +1,15 @@
-import { Forbidden } from "@louver/contracts/access";
+import { Forbidden } from "@louver/contracts/project/access";
 import {
   EnvironmentNotFound,
   EnvironmentRefSchema,
-} from "@louver/contracts/environment";
-import { ProjectNotFound } from "@louver/contracts/project";
+} from "@louver/contracts/project/environment";
+import { ProjectNotFound } from "@louver/contracts/project/project";
 import {
   SdkKeyNotFound,
   SdkKeyRefSchema,
   SdkKeySchema,
-} from "@louver/contracts/sdk-key";
-import { SdkSecretSchema } from "@louver/contracts/sdk-secret";
+} from "@louver/contracts/sdk/key";
+import { SdkSecretSchema } from "@louver/contracts/sdk/secret";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";

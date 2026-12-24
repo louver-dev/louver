@@ -1,5 +1,5 @@
-import type { PasswordLinkSchema } from "@louver/contracts/credentials";
-import type { UserId } from "@louver/contracts/user";
+import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
+import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
 import { eq } from "drizzle-orm";

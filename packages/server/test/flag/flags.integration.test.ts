@@ -1,9 +1,9 @@
 import { assert } from "@effect/vitest";
-import { RevisionConflict } from "@louver/contracts/flag-config";
+import { RevisionConflict } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
-import type { FlagConfig } from "@louver/core/flag";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Flags } from "@louver/server/flags";
 import * as EffectArray from "effect/Array";
 import * as Effect from "effect/Effect";

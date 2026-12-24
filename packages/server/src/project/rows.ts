@@ -1,7 +1,7 @@
-import type { ProjectRole } from "@louver/contracts/access";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
-import type { ProjectSchema } from "@louver/contracts/project";
-import { ProjectNotFound } from "@louver/contracts/project";
+import type { ProjectRole } from "@louver/contracts/project/access";
+import type { ProjectSchema } from "@louver/contracts/project/project";
+import { ProjectNotFound } from "@louver/contracts/project/project";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, sql } from "drizzle-orm";

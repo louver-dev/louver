@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { VariantsSchema } from "@louver/contracts/flag";
-import { FlagDetailsSchema } from "@louver/contracts/project-flag";
+import { FlagDetailsSchema } from "@louver/contracts/flag/flag";
+import { VariantsSchema } from "@louver/contracts/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

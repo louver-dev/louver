@@ -2,8 +2,8 @@ import { assert, expect } from "@effect/vitest";
 import { Users } from "@louver/auth/users";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
-import type { UserSchema } from "@louver/contracts/user";
-import { EmailSchema } from "@louver/contracts/user";
+import type { UserSchema } from "@louver/contracts/user/user";
+import { EmailSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import {

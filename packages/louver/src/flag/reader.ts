@@ -1,6 +1,6 @@
 import type { FlagDefinition } from "@louver/core/definition";
 import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
-import type { Ruleset } from "@louver/core/ruleset";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Deferred from "effect/Deferred";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

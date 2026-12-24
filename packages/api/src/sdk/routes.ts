@@ -1,4 +1,4 @@
-import { ServerKeyRequired } from "@louver/contracts/sdk-secret";
+import { ServerKeyRequired } from "@louver/contracts/sdk/secret";
 import { evaluateClientSide } from "@louver/core/evaluate";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";

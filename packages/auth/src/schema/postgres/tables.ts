@@ -1,6 +1,6 @@
-import type { AccessTokenIdSchema } from "@louver/contracts/access-token";
 import type { Name } from "@louver/contracts/text";
-import type { UserId } from "@louver/contracts/user";
+import type { AccessTokenIdSchema } from "@louver/contracts/user/access-token";
+import type { UserId } from "@louver/contracts/user/user";
 import {
   bigint,
   boolean,

@@ -1,7 +1,7 @@
-import type { ProjectRole } from "@louver/contracts/access";
-import { Forbidden, ProjectRoleSchema } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
-import { ProjectNotFound } from "@louver/contracts/project";
+import type { ProjectRole } from "@louver/contracts/project/access";
+import { Forbidden, ProjectRoleSchema } from "@louver/contracts/project/access";
+import { ProjectNotFound } from "@louver/contracts/project/project";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 

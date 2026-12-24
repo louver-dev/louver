@@ -5,7 +5,7 @@ import {
 } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
-import type { FlagConfig } from "@louver/core/flag";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { and, eq } from "drizzle-orm";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";

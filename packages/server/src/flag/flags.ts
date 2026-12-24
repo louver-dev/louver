@@ -1,26 +1,23 @@
-import type { Forbidden } from "@louver/contracts/access";
-import type { EnvironmentNotFound } from "@louver/contracts/environment";
 import type {
   CurrentConfigSchema,
   FlagConfigRefSchema,
   FlagRevisionSchema,
-} from "@louver/contracts/flag-config";
-import { RevisionConflict } from "@louver/contracts/flag-config";
+} from "@louver/contracts/flag/config";
+import { RevisionConflict } from "@louver/contracts/flag/config";
+import type {
+  FlagRefSchema,
+  ProjectFlagSchema,
+  VariantInUse,
+} from "@louver/contracts/flag/flag";
+import { FlagDetailsSchema, FlagNotFound } from "@louver/contracts/flag/flag";
 import type { ProjectId } from "@louver/contracts/id";
 import { FlagIdSchema } from "@louver/contracts/id";
 import type { InvalidConfig } from "@louver/contracts/invalid-input";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
-import type { ProjectNotFound } from "@louver/contracts/project";
-import type {
-  FlagRefSchema,
-  ProjectFlagSchema,
-  VariantInUse,
-} from "@louver/contracts/project-flag";
-import {
-  FlagDetailsSchema,
-  FlagNotFound,
-} from "@louver/contracts/project-flag";
+import type { Forbidden } from "@louver/contracts/project/access";
+import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";
 import * as Context from "effect/Context";

@@ -1,5 +1,5 @@
 import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
-import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
+import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk/secret";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";

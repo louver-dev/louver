@@ -1,6 +1,6 @@
-import { RulesetSchema } from "@louver/contracts/ruleset";
-import type { Flag } from "@louver/core/flag";
-import type { Serve } from "@louver/core/serve";
+import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import type { Flag } from "@louver/core/ruleset/flag";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

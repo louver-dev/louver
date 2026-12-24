@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { evaluate } from "@louver/core/evaluate";
 import type { Evaluation } from "@louver/core/evaluation";
-import type { Serve } from "@louver/core/serve";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

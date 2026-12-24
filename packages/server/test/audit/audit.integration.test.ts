@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import { UserIdSchema } from "@louver/contracts/user";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, databaseAudit } from "@louver/server/audit";

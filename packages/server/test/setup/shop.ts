@@ -1,11 +1,11 @@
-import { EntityKeySchema } from "@louver/contracts/key";
 import type {
   FlagDetailsSchema,
   FlagRefSchema,
   ProjectFlagSchema,
-} from "@louver/contracts/project-flag";
+} from "@louver/contracts/flag/flag";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
-import type { FlagConfig } from "@louver/core/flag";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";

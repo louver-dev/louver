@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { EmailSchema, UserIdSchema } from "@louver/contracts/user";
+import { EmailSchema, UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";

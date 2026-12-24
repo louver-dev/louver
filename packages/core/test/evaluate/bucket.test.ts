@@ -1,6 +1,6 @@
 import { evaluate } from "@louver/core/evaluate";
-import type { Flag } from "@louver/core/flag";
-import type { Serve } from "@louver/core/serve";
+import type { Flag } from "@louver/core/ruleset/flag";
+import type { Serve } from "@louver/core/ruleset/serve";
 import { describe, expect, it } from "vite-plus/test";
 
 import { rulesetWith } from "../setup/rulesets.ts";

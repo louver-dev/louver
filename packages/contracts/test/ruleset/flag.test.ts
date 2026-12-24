@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { FlagConfigSchema } from "@louver/contracts/flag";
-import { RulesetSchema } from "@louver/contracts/ruleset";
-import type { AttributeCondition } from "@louver/core/condition";
-import type { Flag } from "@louver/core/flag";
-import type { Serve } from "@louver/core/serve";
+import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
+import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import type { AttributeCondition } from "@louver/core/ruleset/condition";
+import type { Flag } from "@louver/core/ruleset/flag";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

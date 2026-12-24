@@ -1,9 +1,9 @@
-import type { Ruleset } from "@louver/core/ruleset";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Schema from "effect/Schema";
 
+import { modelSchema } from "../internal/model-schema.ts";
 import { recordByKey } from "../key.ts";
 import { FlagSchema } from "./flag.ts";
-import { modelSchema } from "./model-schema.ts";
 import { SegmentSchema } from "./segment.ts";
 
 const usesKnownSegments = Schema.makeFilter<Ruleset>(({ flags, segments }) =>

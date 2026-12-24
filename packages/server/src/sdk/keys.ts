@@ -1,16 +1,16 @@
-import type { Forbidden } from "@louver/contracts/access";
-import type { EnvironmentRefSchema } from "@louver/contracts/environment";
-import { EnvironmentNotFound } from "@louver/contracts/environment";
 import { SdkKeyIdSchema } from "@louver/contracts/id";
-import type { ProjectNotFound } from "@louver/contracts/project";
+import type { Forbidden } from "@louver/contracts/project/access";
+import type { EnvironmentRefSchema } from "@louver/contracts/project/environment";
+import { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type {
   AuthenticatedKeySchema,
   SdkKeyRefSchema,
   SdkKeySchema,
-} from "@louver/contracts/sdk-key";
-import { SdkKeyNotFound } from "@louver/contracts/sdk-key";
-import type { SdkSecret } from "@louver/contracts/sdk-secret";
-import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk-secret";
+} from "@louver/contracts/sdk/key";
+import { SdkKeyNotFound } from "@louver/contracts/sdk/key";
+import type { SdkSecret } from "@louver/contracts/sdk/secret";
+import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk/secret";
 import { ChangeSignal } from "@louver/db/change-signal";
 import { Database } from "@louver/db/database";
 import { and, eq, getColumns } from "drizzle-orm";

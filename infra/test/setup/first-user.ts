@@ -1,5 +1,5 @@
 import { NameSchema } from "@louver/contracts/text";
-import { EmailSchema } from "@louver/contracts/user";
+import { EmailSchema } from "@louver/contracts/user/user";
 import { AppRpcs } from "@louver/rpc/app";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

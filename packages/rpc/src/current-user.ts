@@ -1,4 +1,4 @@
-import type { UserSchema } from "@louver/contracts/user";
+import type { UserSchema } from "@louver/contracts/user/user";
 import * as Context from "effect/Context";
 
 export class CurrentUser extends Context.Service<

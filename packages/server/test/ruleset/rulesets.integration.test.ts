@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
-import { RulesetSchema } from "@louver/contracts/ruleset";
+import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";

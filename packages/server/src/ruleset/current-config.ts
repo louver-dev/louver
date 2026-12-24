@@ -1,5 +1,5 @@
-import type { DefaultVariantsSchema } from "@louver/contracts/project-flag";
-import type { FlagConfig } from "@louver/core/flag";
+import type { DefaultVariantsSchema } from "@louver/contracts/flag/flag";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Tables } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 

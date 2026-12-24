@@ -6,4 +6,4 @@ export { useFlag } from "./use-flag.ts";
 
 export { Flag } from "@louver/client";
 
-export type { Json } from "@louver/core/flag";
+export type { Json } from "@louver/core/ruleset/flag";

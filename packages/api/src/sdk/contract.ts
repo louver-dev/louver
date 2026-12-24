@@ -1,10 +1,10 @@
-import { EvaluationContextSchema } from "@louver/contracts/context";
-import { RulesetSchema } from "@louver/contracts/ruleset";
+import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
+import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import {
   SdkKeyRejected,
   ServerKeyRequired,
-} from "@louver/contracts/sdk-secret";
-import { ServedFlagsSchema } from "@louver/contracts/served-flags";
+} from "@louver/contracts/sdk/secret";
+import { ServedFlagsSchema } from "@louver/contracts/sdk/served-flags";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";

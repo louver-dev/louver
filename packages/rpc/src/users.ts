@@ -1,27 +1,27 @@
-import { Forbidden } from "@louver/contracts/access";
+import { Forbidden } from "@louver/contracts/project/access";
+import { NameSchema } from "@louver/contracts/text";
 import {
   AccessTokenIdSchema,
   AccessTokenNotFound,
   AccessTokenSchema,
   AccessTokenSecretSchema,
-} from "@louver/contracts/access-token";
+} from "@louver/contracts/user/access-token";
 import {
   PasswordLinkSchema,
   PasswordSchema,
-} from "@louver/contracts/credentials";
-import { LastOwner } from "@louver/contracts/owner";
+} from "@louver/contracts/user/credentials";
+import { LastOwner } from "@louver/contracts/user/owner";
 import {
   AlreadySetUp,
   SetupCodeSchema,
   WrongSetupCode,
-} from "@louver/contracts/setup";
-import { NameSchema } from "@louver/contracts/text";
+} from "@louver/contracts/user/setup";
 import {
   EmailSchema,
   EmailTaken,
   UserNotFound,
   UserSchema,
-} from "@louver/contracts/user";
+} from "@louver/contracts/user/user";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";

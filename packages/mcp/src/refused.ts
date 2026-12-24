@@ -1,13 +1,13 @@
-import type { Forbidden } from "@louver/contracts/access";
-import type { EnvironmentNotFound } from "@louver/contracts/environment";
-import type { RevisionConflict } from "@louver/contracts/flag-config";
+import type { RevisionConflict } from "@louver/contracts/flag/config";
+import type { FlagNotFound } from "@louver/contracts/flag/flag";
 import type {
   InvalidConfig,
   InvalidFlag,
 } from "@louver/contracts/invalid-input";
 import type { KeyTaken } from "@louver/contracts/key";
-import type { ProjectNotFound } from "@louver/contracts/project";
-import type { FlagNotFound } from "@louver/contracts/project-flag";
+import type { Forbidden } from "@louver/contracts/project/access";
+import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 

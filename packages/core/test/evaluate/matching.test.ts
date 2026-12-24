@@ -1,8 +1,8 @@
-import type { Condition } from "@louver/core/condition";
-import type { ContextEntry } from "@louver/core/context";
 import { evaluate } from "@louver/core/evaluate";
-import type { Ruleset } from "@louver/core/ruleset";
-import type { Segment } from "@louver/core/segment";
+import type { Condition } from "@louver/core/ruleset/condition";
+import type { ContextEntry } from "@louver/core/ruleset/context";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import type { Segment } from "@louver/core/ruleset/segment";
 import { describe, expect, it } from "vite-plus/test";
 
 import { rulesetWith, serve } from "../setup/rulesets.ts";

@@ -1,9 +1,9 @@
 import type {
   CurrentConfigSchema,
   FlagConfigRefSchema,
-} from "@louver/contracts/flag-config";
-import { RevisionConflict } from "@louver/contracts/flag-config";
-import type { ProjectFlagSchema } from "@louver/contracts/project-flag";
+} from "@louver/contracts/flag/config";
+import { RevisionConflict } from "@louver/contracts/flag/config";
+import type { ProjectFlagSchema } from "@louver/contracts/flag/flag";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
 import * as Schema from "effect/Schema";

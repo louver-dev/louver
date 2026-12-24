@@ -1,8 +1,8 @@
-import type { Condition } from "@louver/core/condition";
-import type { ContextEntry } from "@louver/core/context";
 import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { Reason } from "@louver/core/evaluation";
-import type { Serve } from "@louver/core/serve";
+import type { Condition } from "@louver/core/ruleset/condition";
+import type { ContextEntry } from "@louver/core/ruleset/context";
+import type { Serve } from "@louver/core/ruleset/serve";
 import { describe, expect, it } from "vite-plus/test";
 
 import { flagWith, rulesetWith, serve } from "../setup/rulesets.ts";

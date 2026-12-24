@@ -8,4 +8,4 @@ export type { FlagDefinition } from "@louver/core/definition";
 
 export type { ServedFlags } from "@louver/core/evaluation";
 
-export type { Json } from "@louver/core/flag";
+export type { Json } from "@louver/core/ruleset/flag";

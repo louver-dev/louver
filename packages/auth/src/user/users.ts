@@ -1,13 +1,21 @@
-import type { Forbidden } from "@louver/contracts/access";
+import type { Forbidden } from "@louver/contracts/project/access";
+import type { Name } from "@louver/contracts/text";
 import type {
   PasswordLinkSchema,
   PasswordSchema,
-} from "@louver/contracts/credentials";
-import type { LastOwner } from "@louver/contracts/owner";
-import { AlreadySetUp } from "@louver/contracts/setup";
-import type { Name } from "@louver/contracts/text";
-import type { EmailSchema, UserId, UserSchema } from "@louver/contracts/user";
-import { EmailTaken, UserIdSchema, UserNotFound } from "@louver/contracts/user";
+} from "@louver/contracts/user/credentials";
+import type { LastOwner } from "@louver/contracts/user/owner";
+import { AlreadySetUp } from "@louver/contracts/user/setup";
+import type {
+  EmailSchema,
+  UserId,
+  UserSchema,
+} from "@louver/contracts/user/user";
+import {
+  EmailTaken,
+  UserIdSchema,
+  UserNotFound,
+} from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { ProjectRoles } from "@louver/server/access";
 import { Audit, events } from "@louver/server/audit";

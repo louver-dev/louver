@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { RulesetSchema } from "@louver/contracts/ruleset";
-import type { Test } from "@louver/core/condition";
-import type { Ruleset } from "@louver/core/ruleset";
+import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import type { Test } from "@louver/core/ruleset/condition";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

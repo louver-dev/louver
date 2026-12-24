@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
-import type { FlagConfig } from "@louver/core/flag";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
 import * as EffectArray from "effect/Array";

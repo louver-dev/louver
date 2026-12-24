@@ -1,8 +1,11 @@
-import type { Forbidden } from "@louver/contracts/access";
 import type { ProjectId } from "@louver/contracts/id";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
-import type { ProjectSchema, ProjectNotFound } from "@louver/contracts/project";
+import type { Forbidden } from "@louver/contracts/project/access";
+import type {
+  ProjectSchema,
+  ProjectNotFound,
+} from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
 import * as Context from "effect/Context";

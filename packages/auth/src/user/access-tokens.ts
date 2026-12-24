@@ -1,12 +1,16 @@
-import type { AccessTokenSchema } from "@louver/contracts/access-token";
+import type { Name } from "@louver/contracts/text";
+import type { AccessTokenSchema } from "@louver/contracts/user/access-token";
 import {
   AccessTokenIdSchema,
   AccessTokenNotFound,
   AccessTokenSecretSchema,
-} from "@louver/contracts/access-token";
-import type { Name } from "@louver/contracts/text";
-import { Unauthorized } from "@louver/contracts/unauthorized";
-import type { UserId, UserNotFound, UserSchema } from "@louver/contracts/user";
+} from "@louver/contracts/user/access-token";
+import { Unauthorized } from "@louver/contracts/user/unauthorized";
+import type {
+  UserId,
+  UserNotFound,
+  UserSchema,
+} from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Audit, events } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
