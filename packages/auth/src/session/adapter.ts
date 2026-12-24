@@ -16,6 +16,7 @@ import * as FiberSet from "effect/FiberSet";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
+import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
 import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
@@ -28,6 +29,11 @@ type RowTypedByCaller = Pick<
   CustomAdapter,
   "consumeOne" | "findMany" | "findOne" | "incrementOne" | "update"
 >;
+
+class DuplicateRow extends Schema.TaggedError<
+  DuplicateRow,
+  { readonly brand: unique symbol }
+>()("DuplicateRow", { code: Schema.Literal("23505") }) {}
 
 const makeQueries = Effect.gen(function* () {
   const db = yield* Database;
@@ -68,7 +74,17 @@ const makeQueries = Effect.gen(function* () {
       const { columns, table } = yield* resolve({ model });
       const row = yield* rowFor(table, data);
 
-      return yield* db.insert(table).values(row).returning(columns);
+      return yield* db
+        .insert(table)
+        .values(row)
+        .returning(columns)
+        .pipe(
+          db.expectUnique,
+          Effect.catchTag(
+            "UniqueViolation",
+            () => new DuplicateRow({ code: "23505" })
+          )
+        );
     }),
 
     delete: Effect.fnUntraced(function* (query: Query<"delete">) {
