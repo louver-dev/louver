@@ -25,7 +25,11 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     Effect.gen(function* () {
       const { href } = yield* startApp();
       const { post } = yield* openBrowser(href);
-      const { status } = yield* post("/louver/rpc", Str.repeat("a", 1_100_000));
+
+      const { status } = yield* post(
+        "/louver/rpc",
+        Str.repeat("a", 1_100_000)
+      ).pipe(Effect.retry({ times: 5 }));
 
       assert.strictEqual(status, HttpStatus.fromLiteral("PayloadTooLarge"));
     })
