@@ -167,6 +167,7 @@ onEachDatabase(Services, (it) => {
           `bearer ${secret}`,
           secret,
           `Basic ${secret}`,
+          `Bearer${secret}`,
           `Bearer ${secret} ${secret}`,
           `Bearer ${secret.slice(0, -1)}`,
         ],
