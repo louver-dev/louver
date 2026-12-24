@@ -106,12 +106,7 @@ impl State {
                         edits: expected + 1,
                         has_beta: beta,
                     },
-                version:
-                    if beta == seen.has_beta {
-                        self.version
-                    } else {
-                        self.version + 1
-                    },
+                version: if beta == seen.has_beta { self.version } else { self.version + 1 },
             }
         }
     }
@@ -128,10 +123,7 @@ impl State {
         any admin: Admin {
             self.read(admin),
             any expected: Revision,
-            beta: Bool {
-                self.save(admin, expected, beta),
-                self.edit(admin, expected, beta),
-            },
+            beta: Bool { self.save(admin, expected, beta), self.edit(admin, expected, beta), },
         }
     }
 
@@ -144,8 +136,7 @@ impl State {
     }
 
     fn change_raises_version(self, after: State) -> Bool {
-        if after.flag.revision == self.flag.revision
-        && after.flag.has_beta == self.flag.has_beta {
+        if after.flag.revision == self.flag.revision && after.flag.has_beta == self.flag.has_beta {
             after.version == self.version
         } else {
             after.version == self.version + 1

@@ -20,15 +20,10 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      check: {
-        cache: false,
-        command: "vp check --continue-on-error",
-      },
       fallow: {
         cache: false,
         command: [
           "fallow --fail-on-issues --no-cache --quiet",
-          "fallow health --css --fail-on-issues --no-cache --quiet",
           "fallow security --fail-on-issues --no-cache --quiet",
         ],
       },
@@ -39,9 +34,9 @@ export default defineConfig({
       ready: {
         cache: false,
         command: [
-          "vp run check",
+          "vp check --continue-on-error",
           "vp run fallow",
-          "vp run semguard",
+          "semguard check --no-server",
           "vp run spock",
           "vp run migrations",
           "vp run settings",
@@ -49,7 +44,6 @@ export default defineConfig({
           "vp test run",
         ],
       },
-      semguard: { cache: false, command: "semguard check --no-server" },
       settings: {
         cache: false,
         command: [
@@ -57,8 +51,14 @@ export default defineConfig({
           "git diff --exit-code apps/worker/src/env.gen.ts",
         ],
       },
-      skills: { cache: false, command: "intent list" },
-      spock: { cache: false, command: "spock check spec" },
+      spock: {
+        cache: false,
+        command: [
+          "spock fmt --check spec",
+          "spock lint spec",
+          "spock check spec",
+        ],
+      },
       "test:changed": { cache: false, command: "vp test run --changed" },
       "web-guidance": {
         cache: false,
@@ -68,8 +68,10 @@ export default defineConfig({
   },
   staged: {
     "{package.json,pnpm-workspace.yaml}": () => "vp install --frozen-lockfile",
+    "spec/**/*.spock": ["spock fmt", () => "vp run spock"],
     "*": [
       "vp check --fix",
+      () => "fallow --fail-on-issues --no-cache --quiet",
       () => "semguard check --no-server",
       () => "vp test run test/mirror.test.ts",
     ],

@@ -104,8 +104,7 @@ impl State {
     }
 
     fn serves_the_last_version(self) -> Bool {
-        self.connected && !self.on_the_way && !self.outdated
-        ==> self.served == self.version
+        self.connected && !self.on_the_way && !self.outdated ==> self.served == self.version
     }
 }
 
@@ -116,7 +115,11 @@ model signal {
     init = State::init;
     next = State::next;
     invariants = [State::serves_the_last_version];
-    hidden = [State::write, State::connect, State::receive];
+    hidden = [
+        State::write,
+        State::connect,
+        State::receive,
+    ];
 }
 
 model announced_early {
