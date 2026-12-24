@@ -17,9 +17,6 @@ import { watchEnvironments } from "./watch-environments.ts";
 export class Rulesets extends Context.Service<
   Rulesets,
   {
-    readonly get: (
-      environmentId: EnvironmentId
-    ) => Effect.Effect<Ruleset, EnvironmentNotFound>;
     /** Emits the current rules and then each newer version. A slow reader gets only the newest version. Do not wait for this stream in a transaction, because it reads only committed changes. */
     readonly changes: (
       environmentId: EnvironmentId
@@ -87,13 +84,7 @@ export class Rulesets extends Context.Service<
         read,
       });
 
-      return {
-        changes,
-        get: Effect.fn("Rulesets.get")(
-          read,
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        ),
-      };
+      return { changes };
     })
   );
 }

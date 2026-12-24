@@ -1,4 +1,5 @@
 import { assert } from "@effect/vitest";
+import type { EnvironmentId } from "@louver/contracts/id";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import { Environments } from "@louver/server/environments";
@@ -8,6 +9,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 import { onEachDatabase } from "../setup/databases.ts";
 import {
@@ -27,13 +29,23 @@ const decodeRuleset = Schema.decodeUnknownEffect(RulesetSchema, {
   onExcessProperty: "error",
 });
 
+const currentRules = Effect.fnUntraced(function* (
+  environmentId: EnvironmentId
+) {
+  const { changes } = yield* Rulesets;
+
+  return yield* changes(environmentId).pipe(
+    Stream.runHead,
+    Effect.flatMap(Effect.fromOption)
+  );
+});
+
 onEachDatabase(Services, (it) => {
   it.effect(
     "holds every flag of the project as its environment serves it",
     () =>
       Effect.gen(function* () {
         const flags = yield* Flags;
-        const rulesets = yield* Rulesets;
         const { inProduction, inStaging, projectId } = yield* createShop;
 
         yield* createShop;
@@ -69,7 +81,7 @@ onEachDatabase(Services, (it) => {
           expectedRevision: 1,
         });
 
-        const ruleset = yield* rulesets.get(inProduction.environmentId);
+        const ruleset = yield* currentRules(inProduction.environmentId);
         const { checkout: configured, search } = ruleset.flags;
 
         assert.deepStrictEqual(yield* decodeRuleset(ruleset), {
@@ -94,7 +106,7 @@ onEachDatabase(Services, (it) => {
 
         assert.notStrictEqual(configured?.salt, search?.salt);
 
-        const staging = yield* rulesets.get(inStaging.environmentId);
+        const staging = yield* currentRules(inStaging.environmentId);
 
         assert.deepStrictEqual(
           [
@@ -109,7 +121,6 @@ onEachDatabase(Services, (it) => {
   it.effect("tells an empty environment from a missing one", () =>
     Effect.gen(function* () {
       const environments = yield* Environments;
-      const rulesets = yield* Rulesets;
       const { id: projectId } = yield* createProject;
 
       const { id } = yield* environments.create({
@@ -119,14 +130,14 @@ onEachDatabase(Services, (it) => {
 
       const missing = EnvironmentIdSchema.make(yield* newId);
 
-      assert.deepStrictEqual(yield* rulesets.get(id), {
+      assert.deepStrictEqual(yield* currentRules(id), {
         flags: {},
         segments: {},
         version: 1,
       });
 
       assert.strictEqual(
-        yield* outcomeOf(rulesets.get(missing)),
+        yield* outcomeOf(currentRules(missing)),
         "EnvironmentNotFound"
       );
     })
@@ -135,10 +146,9 @@ onEachDatabase(Services, (it) => {
   it.effect("the version always belongs to the configs next to it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const rulesets = yield* Rulesets;
       const { inProduction } = yield* createShop;
       const { environmentId } = inProduction;
-      const { version: before } = yield* rulesets.get(environmentId);
+      const { version: before } = yield* currentRules(environmentId);
 
       const saveAgain = Effect.gen(function* () {
         const { revision } = yield* flags.getConfig(inProduction);
@@ -162,7 +172,7 @@ onEachDatabase(Services, (it) => {
       const seen = yield* Ref.make<ReadonlySet<number>>(new Set());
 
       const read = Effect.gen(function* () {
-        const { flags: served, version } = yield* rulesets.get(environmentId);
+        const { flags: served, version } = yield* currentRules(environmentId);
         const saves = served["checkout"]?.targets[0]?.keys.length ?? 0;
 
         assert.strictEqual(version, before + saves);
