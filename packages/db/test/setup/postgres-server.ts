@@ -10,6 +10,7 @@ const user = "postgres";
 const start = Effect.acquireRelease(
   Effect.promise(() =>
     new PostgreSqlContainer("postgres:18-alpine")
+      .withCommand(["postgres", "-c", "fsync=off"])
       .withDatabase(user)
       .withEnvironment({ POSTGRES_HOST_AUTH_METHOD: "trust" })
       .withUsername(user)
