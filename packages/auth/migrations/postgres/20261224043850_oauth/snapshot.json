@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "e8ed82ba-8727-43f5-b90c-a8b732150a17",
+  "id": "99701f03-c6fc-4195-8f5a-3df136151a62",
   "prevIds": ["f38000da-52c2-42a2-8cdd-e8e1b71d0c3b"],
   "footprints": [
     {
@@ -61,6 +61,19 @@
     },
     {
       "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_assistants"],
+      "writes": [
+        "s|tbl|public.louver_assistants",
+        "n|tbl|public.louver_assistants",
+        "e|tbl|public.louver_assistants",
+        "n|rel|public.louver_assistants",
+        "n|type|public.louver_assistants",
+        "n|rel|public.louver_assistants_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
       "statementTarget": ["table", "public", "louver_oauth_access_tokens"],
       "writes": [
         "s|tbl|public.louver_oauth_access_tokens",
@@ -106,18 +119,19 @@
         "index",
         "public",
         "louver_oauth_client_resources",
-        "louver_oauth_client_resources_client_idx"
+        "louver_oauth_client_resources_client_resource_unique"
       ],
       "writes": [
-        "s|idx|public.louver_oauth_client_resources_client_idx",
-        "n|idx|public.louver_oauth_client_resources_client_idx",
-        "e|idx|public.louver_oauth_client_resources_client_idx",
-        "n|rel|public.louver_oauth_client_resources_client_idx"
+        "s|idx|public.louver_oauth_client_resources_client_resource_unique",
+        "n|idx|public.louver_oauth_client_resources_client_resource_unique",
+        "e|idx|public.louver_oauth_client_resources_client_resource_unique",
+        "n|rel|public.louver_oauth_client_resources_client_resource_unique"
       ],
       "reads": [
         "n|tbl|public.louver_oauth_client_resources",
         "n|sch|public",
-        "n|col|public.louver_oauth_client_resources.client_id"
+        "n|col|public.louver_oauth_client_resources.client_id",
+        "n|col|public.louver_oauth_client_resources.resource_id"
       ]
     },
     {
@@ -158,6 +172,46 @@
         "n|tbl|public.louver_oauth_clients",
         "n|sch|public",
         "n|col|public.louver_oauth_clients.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_assistants",
+        "louver_assistants_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_assistants_client_idx",
+        "n|idx|public.louver_assistants_client_idx",
+        "e|idx|public.louver_assistants_client_idx",
+        "n|rel|public.louver_assistants_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_assistants",
+        "n|sch|public",
+        "n|col|public.louver_assistants.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "louver_assistants",
+        "louver_assistants_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.louver_assistants_user_idx",
+        "n|idx|public.louver_assistants_user_idx",
+        "e|idx|public.louver_assistants_user_idx",
+        "n|rel|public.louver_assistants_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.louver_assistants",
+        "n|sch|public",
+        "n|col|public.louver_assistants.user_id"
       ]
     },
     {
@@ -439,6 +493,44 @@
     },
     {
       "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_assistants"],
+      "writes": [
+        "s|fk|public.louver_assistants.louver_assistants_client_id_louver_oauth_clients_client_id_fkey",
+        "n|fk|public.louver_assistants.louver_assistants_client_id_louver_oauth_clients_client_id_fkey",
+        "e|fk|public.louver_assistants.louver_assistants_client_id_louver_oauth_clients_client_id_fkey",
+        "n|con|public.louver_assistants.louver_assistants_client_id_louver_oauth_clients_client_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_assistants",
+        "n|sch|public",
+        "n|tbl|public.louver_oauth_clients",
+        "n|sch|public",
+        "n|col|public.louver_assistants.client_id",
+        "n|col|public.louver_oauth_clients.client_id",
+        "e|uniqueness|public.louver_oauth_clients.client_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_assistants"],
+      "writes": [
+        "s|fk|public.louver_assistants.louver_assistants_user_id_louver_users_id_fkey",
+        "n|fk|public.louver_assistants.louver_assistants_user_id_louver_users_id_fkey",
+        "e|fk|public.louver_assistants.louver_assistants_user_id_louver_users_id_fkey",
+        "n|con|public.louver_assistants.louver_assistants_user_id_louver_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_assistants",
+        "n|sch|public",
+        "n|tbl|public.louver_users",
+        "n|sch|public",
+        "n|col|public.louver_assistants.user_id",
+        "n|col|public.louver_users.id",
+        "e|uniqueness|public.louver_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
       "statementTarget": ["table", "public", "louver_oauth_access_tokens"],
       "writes": [
         "s|fk|public.louver_oauth_access_tokens.louver_oauth_access_tokens_4mOLGYRQak1u_fkey",
@@ -642,6 +734,15 @@
       "row": {
         "schema": "public",
         "name": "louver_oauth_resources",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "louver_assistants",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -1605,6 +1706,70 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "louver_assistants",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "client_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "connected_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "louver_oauth_access_tokens",
         "name": "id",
         "type": "text",
@@ -2278,7 +2443,7 @@
       "row": {
         "schema": "public",
         "table": "louver_oauth_client_resources",
-        "name": "louver_oauth_client_resources_client_idx",
+        "name": "louver_oauth_client_resources_client_resource_unique",
         "nameExplicit": true,
         "columns": [
           {
@@ -2287,9 +2452,16 @@
             "asc": true,
             "nullsFirst": false,
             "opclass": null
+          },
+          {
+            "value": "resource_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
           }
         ],
-        "isUnique": false,
+        "isUnique": true,
         "where": null,
         "with": "",
         "method": "btree",
@@ -2325,6 +2497,52 @@
         "schema": "public",
         "table": "louver_oauth_clients",
         "name": "louver_oauth_clients_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "louver_assistants_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "louver_assistants_user_idx",
         "nameExplicit": true,
         "columns": [
           {
@@ -2647,6 +2865,38 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "louver_assistants",
+        "name": "louver_assistants_client_id_louver_oauth_clients_client_id_fkey",
+        "nameExplicit": false,
+        "columns": ["client_id"],
+        "schemaTo": "public",
+        "tableTo": "louver_oauth_clients",
+        "columnsTo": ["client_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "louver_assistants_user_id_louver_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "louver_users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "louver_oauth_access_tokens",
         "name": "louver_oauth_access_tokens_4mOLGYRQak1u_fkey",
         "nameExplicit": false,
@@ -2826,6 +3076,17 @@
         "schema": "public",
         "table": "louver_oauth_resources",
         "name": "louver_oauth_resources_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "louver_assistants_pkey",
         "columns": ["id"],
         "nameExplicit": false,
         "entityType": "pks"

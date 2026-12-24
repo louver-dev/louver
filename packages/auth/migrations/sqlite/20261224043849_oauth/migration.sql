@@ -71,6 +71,15 @@ CREATE TABLE `louver_oauth_resources` (
 	`updated_at` integer
 );
 --> statement-breakpoint
+CREATE TABLE `louver_assistants` (
+	`id` text PRIMARY KEY,
+	`client_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	`connected_at` integer NOT NULL,
+	CONSTRAINT `fk_louver_assistants_client_id_louver_oauth_clients_client_id_fk` FOREIGN KEY (`client_id`) REFERENCES `louver_oauth_clients`(`client_id`) ON DELETE CASCADE,
+	CONSTRAINT `fk_louver_assistants_user_id_louver_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `louver_users`(`id`) ON DELETE CASCADE
+);
+--> statement-breakpoint
 CREATE TABLE `louver_oauth_access_tokens` (
 	`id` text PRIMARY KEY,
 	`client_id` text NOT NULL,
@@ -131,9 +140,11 @@ CREATE TABLE `louver_oauth_refresh_tokens` (
 	CONSTRAINT `fk_louver_oauth_refresh_tokens_session_id_louver_sessions_id_fk` FOREIGN KEY (`session_id`) REFERENCES `louver_sessions`(`id`) ON DELETE SET NULL
 );
 --> statement-breakpoint
-CREATE INDEX `louver_oauth_client_resources_client_idx` ON `louver_oauth_client_resources` (`client_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `louver_oauth_client_resources_client_resource_unique` ON `louver_oauth_client_resources` (`client_id`,`resource_id`);--> statement-breakpoint
 CREATE INDEX `louver_oauth_client_resources_resource_idx` ON `louver_oauth_client_resources` (`resource_id`);--> statement-breakpoint
 CREATE INDEX `louver_oauth_clients_user_idx` ON `louver_oauth_clients` (`user_id`);--> statement-breakpoint
+CREATE INDEX `louver_assistants_client_idx` ON `louver_assistants` (`client_id`);--> statement-breakpoint
+CREATE INDEX `louver_assistants_user_idx` ON `louver_assistants` (`user_id`);--> statement-breakpoint
 CREATE INDEX `louver_oauth_access_tokens_client_idx` ON `louver_oauth_access_tokens` (`client_id`);--> statement-breakpoint
 CREATE INDEX `louver_oauth_access_tokens_code_idx` ON `louver_oauth_access_tokens` (`authorization_code_id`);--> statement-breakpoint
 CREATE INDEX `louver_oauth_access_tokens_refresh_idx` ON `louver_oauth_access_tokens` (`refresh_id`);--> statement-breakpoint

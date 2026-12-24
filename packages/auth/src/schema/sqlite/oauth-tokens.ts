@@ -5,13 +5,17 @@ import { sessions, users } from "./tables.ts";
 
 const date = () => integer({ mode: "timestamp_ms" });
 
-const grant = () => ({
+const parties = () => ({
   clientId: text()
     .notNull()
     .references(() => oauthClients.clientId, { onDelete: "cascade" }),
   userId: text()
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+});
+
+const grant = () => ({
+  ...parties(),
   referenceId: text(),
   scopes: text().notNull(),
   resources: text(),
@@ -75,5 +79,18 @@ export const oauthConsents = snakeCase.table(
   (table) => [
     index("louver_oauth_consents_client_idx").on(table.clientId),
     index("louver_oauth_consents_user_idx").on(table.userId),
+  ]
+);
+
+export const assistants = snakeCase.table(
+  "louver_assistants",
+  {
+    id: text().primaryKey(),
+    ...parties(),
+    connectedAt: date().notNull(),
+  },
+  (table) => [
+    index("louver_assistants_client_idx").on(table.clientId),
+    index("louver_assistants_user_idx").on(table.userId),
   ]
 );

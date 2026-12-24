@@ -1,4 +1,10 @@
-import { index, integer, snakeCase, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  snakeCase,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 import { users } from "./tables.ts";
 
@@ -80,7 +86,10 @@ export const oauthClientResources = snakeCase.table(
     createdAt: date(),
   },
   (table) => [
-    index("louver_oauth_client_resources_client_idx").on(table.clientId),
+    uniqueIndex("louver_oauth_client_resources_client_resource_unique").on(
+      table.clientId,
+      table.resourceId
+    ),
     index("louver_oauth_client_resources_resource_idx").on(table.resourceId),
   ]
 );

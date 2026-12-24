@@ -6,6 +6,7 @@ import {
   oauthResources,
 } from "./schema/postgres/oauth-clients.ts";
 import {
+  assistants,
   oauthAccessTokens,
   oauthConsents,
   oauthRefreshTokens,
@@ -24,6 +25,7 @@ export const postgres = {
   tables: {
     accessTokens,
     accounts,
+    assistants,
     oauthAccessTokens,
     oauthClientAssertions,
     oauthClientResources,

@@ -68,6 +68,13 @@ CREATE TABLE "louver_oauth_resources" (
 	"updated_at" timestamp with time zone
 );
 --> statement-breakpoint
+CREATE TABLE "louver_assistants" (
+	"id" text PRIMARY KEY,
+	"client_id" text NOT NULL,
+	"user_id" text NOT NULL,
+	"connected_at" timestamp with time zone NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "louver_oauth_access_tokens" (
 	"id" text PRIMARY KEY,
 	"client_id" text NOT NULL,
@@ -119,9 +126,11 @@ CREATE TABLE "louver_oauth_refresh_tokens" (
 	"rotation_replay_expires_at" timestamp with time zone
 );
 --> statement-breakpoint
-CREATE INDEX "louver_oauth_client_resources_client_idx" ON "louver_oauth_client_resources" ("client_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "louver_oauth_client_resources_client_resource_unique" ON "louver_oauth_client_resources" ("client_id","resource_id");--> statement-breakpoint
 CREATE INDEX "louver_oauth_client_resources_resource_idx" ON "louver_oauth_client_resources" ("resource_id");--> statement-breakpoint
 CREATE INDEX "louver_oauth_clients_user_idx" ON "louver_oauth_clients" ("user_id");--> statement-breakpoint
+CREATE INDEX "louver_assistants_client_idx" ON "louver_assistants" ("client_id");--> statement-breakpoint
+CREATE INDEX "louver_assistants_user_idx" ON "louver_assistants" ("user_id");--> statement-breakpoint
 CREATE INDEX "louver_oauth_access_tokens_client_idx" ON "louver_oauth_access_tokens" ("client_id");--> statement-breakpoint
 CREATE INDEX "louver_oauth_access_tokens_code_idx" ON "louver_oauth_access_tokens" ("authorization_code_id");--> statement-breakpoint
 CREATE INDEX "louver_oauth_access_tokens_refresh_idx" ON "louver_oauth_access_tokens" ("refresh_id");--> statement-breakpoint
@@ -136,6 +145,8 @@ CREATE INDEX "louver_oauth_refresh_tokens_user_idx" ON "louver_oauth_refresh_tok
 ALTER TABLE "louver_oauth_client_resources" ADD CONSTRAINT "louver_oauth_client_resources_Vx6ze2bu20so_fkey" FOREIGN KEY ("client_id") REFERENCES "louver_oauth_clients"("client_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "louver_oauth_client_resources" ADD CONSTRAINT "louver_oauth_client_resources_Sc74JB5Rraku_fkey" FOREIGN KEY ("resource_id") REFERENCES "louver_oauth_resources"("identifier") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "louver_oauth_clients" ADD CONSTRAINT "louver_oauth_clients_user_id_louver_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "louver_users"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "louver_assistants" ADD CONSTRAINT "louver_assistants_client_id_louver_oauth_clients_client_id_fkey" FOREIGN KEY ("client_id") REFERENCES "louver_oauth_clients"("client_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "louver_assistants" ADD CONSTRAINT "louver_assistants_user_id_louver_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "louver_users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "louver_oauth_access_tokens" ADD CONSTRAINT "louver_oauth_access_tokens_4mOLGYRQak1u_fkey" FOREIGN KEY ("client_id") REFERENCES "louver_oauth_clients"("client_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "louver_oauth_access_tokens" ADD CONSTRAINT "louver_oauth_access_tokens_user_id_louver_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "louver_users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "louver_oauth_access_tokens" ADD CONSTRAINT "louver_oauth_access_tokens_session_id_louver_sessions_id_fkey" FOREIGN KEY ("session_id") REFERENCES "louver_sessions"("id") ON DELETE SET NULL;--> statement-breakpoint
