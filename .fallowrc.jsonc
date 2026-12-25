@@ -17,6 +17,7 @@
       "entryPoints": [
         "apps/worker/src/index.ts",
         "apps/worker/test/{demo,dev}.run.ts",
+        "e2e/test/fuzz/{fuzz.run,spec}.ts",
         "infra/**/*.run.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
       ],
@@ -38,6 +39,7 @@
           "exports": ["Louver", "default"],
         },
         { "pattern": "infra/**/*.run.ts", "exports": ["default"] },
+        { "pattern": "e2e/test/fuzz/spec.ts", "exports": ["*"] },
         {
           "pattern": "infra/test/setup/build-worker.ts",
           "exports": ["setup"],

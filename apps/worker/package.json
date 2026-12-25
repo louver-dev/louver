@@ -6,6 +6,7 @@
   "exports": {
     "./test-app": "./test/setup/app.ts",
     "./test-assistant": "./test/setup/assistant.ts",
+    "./test-colleague": "./test/setup/colleague.ts",
     "./test-example": "./test/setup/example.ts"
   },
   "scripts": {

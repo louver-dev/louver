@@ -53,6 +53,10 @@ export default defineConfig({
           "fallow security --fail-on-findings --no-cache --quiet",
         ],
       },
+      fuzz: {
+        cache: false,
+        command: [buildWorker, "vpx e2e/test/fuzz/fuzz.run.ts"],
+      },
       migrations: {
         cache: false,
         command: "vpx packages/db/migrations.run.ts",

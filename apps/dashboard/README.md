@@ -193,6 +193,8 @@ Add a call that your page needs to `test/setup/louver.ts`.
 
 `vp run e2e` goes through the built app in Chromium, Firefox and WebKit. Keep it for what only a real browser can show. If the browsers are missing, run `vp exec --filter @louver/e2e playwright install`.
 
+`vp run fuzz` presses, types and goes back and forth at random for eleven minutes, while a colleague saves changes to the same flags. It fails if a draft gets lost, the address and the page disagree, or a page crashes, stays empty or scrolls sideways. `e2e/test/fuzz/spec.ts` has the rules. `FUZZ_TIME="20 seconds" vp run fuzz` spends less time on each of the eight start pages. To see how a run came to a problem, open its trace: `vp exec --filter @louver/e2e bombadil browser inspect <trace>`.
+
 ## Serve it from another app
 
 ```ts
