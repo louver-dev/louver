@@ -2,13 +2,16 @@ import { layer } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { openAssistants } from "../../setup/assistants-page.ts";
 import { browserAt } from "../../setup/browser.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
   expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(
@@ -68,5 +71,39 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
 
       yield* app.expect(Locator.text("No tokens.")).toExist();
     })
+  );
+
+  it.effect.each([
+    { mood: "late", news: "Claude Code 1 is disconnected." },
+    { mood: "fading", news: "Claude Code 1 is still connected." },
+  ] as const)(
+    "says what became of the assistant during the next question ($mood)",
+    ({ mood, news }) =>
+      Effect.gen(function* () {
+        const app = yield* openAssistants;
+        const server = yield* ServerMood;
+        const asked = question("Disconnect Claude Code 1?");
+        const next = question("Delete “Release script”?");
+
+        yield* Ref.set(server, mood);
+
+        yield* app.click(button("Disconnect: Claude Code 1"));
+
+        yield* app.click(Locator.inside(asked, button("Disconnect")));
+
+        yield* app.click(Locator.inside(asked, button("Cancel")));
+
+        yield* app.click(button("Delete: Release script"));
+
+        yield* app
+          .expect(Locator.inside(next, button("Delete")))
+          .toHaveAttribute("aria-disabled", false);
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(Locator.text(news, { exact: false })).toExist();
+
+        yield* app.expect(next).toExist();
+      })
   );
 });

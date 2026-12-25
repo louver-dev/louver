@@ -36,6 +36,8 @@ export const en = {
     question:
       "The assistant loses its access at once. You can connect it again at any time.",
     questionTitle: "Disconnect {{name}}?",
+    stays:
+      "{{name}} is still connected. Louver does not answer. Try again in a moment.",
     title: "Assistants (MCP)",
   },
   changePassword: {
@@ -226,6 +228,8 @@ export const en = {
     none: "No tokens.",
     question: "Everything that uses this token loses its access at once.",
     questionTitle: "Delete “{{name}}”?",
+    stays:
+      "“{{name}}” is still there. Louver does not answer. Try again in a moment.",
     title: "Personal tokens",
     token: "Token",
   },

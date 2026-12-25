@@ -14,6 +14,7 @@ export type Mood =
   | "broken"
   | "busy"
   | "deaf"
+  | "fading"
   | "forgetful"
   | "gone"
   | "late"
@@ -22,7 +23,7 @@ export type Mood =
   | "strange"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `fading` when a call gets lost after ten seconds, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -104,6 +105,7 @@ const answers = {
       : response,
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
+  fading: ({ request }) => request.pipe(lost, Effect.delay("10 seconds")),
   forgetful: ({ mood, request, response }) => {
     if (Str.includes("/auth/sign-in")(request.url)) {
       return Effect.andThen(Ref.set(mood, "well"), response);

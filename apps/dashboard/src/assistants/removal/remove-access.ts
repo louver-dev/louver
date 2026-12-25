@@ -15,7 +15,11 @@ import { Subject } from "./subject.ts";
 /** Disconnects the assistant or deletes the token, and says whether it worked. It also works for one that is already gone. */
 export class RemoveAccess extends Command.Service<RemoveAccess>()(
   "assistants/RemoveAccess",
-  { args: { subject: Subject }, success: Schema.Boolean }
+  {
+    args: { subject: Subject },
+    group: ["subject"],
+    success: Schema.Boolean,
+  }
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {

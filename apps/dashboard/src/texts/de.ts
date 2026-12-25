@@ -40,6 +40,8 @@ export const de: Translation<typeof en> = {
     question:
       "Der Assistent hat sofort keinen Zugriff mehr. Du kannst ihn jederzeit neu verbinden.",
     questionTitle: "{{name}} trennen?",
+    stays:
+      "{{name}} ist noch verbunden. Louver antwortet nicht. Versuch es gleich noch einmal.",
     title: "Assistenten (MCP)",
   },
   changePassword: {
@@ -234,6 +236,8 @@ export const de: Translation<typeof en> = {
     none: "Keine Tokens.",
     question: "Alles, was diesen Token nutzt, verliert sofort den Zugriff.",
     questionTitle: "„{{name}}“ löschen?",
+    stays:
+      "„{{name}}“ ist noch da. Louver antwortet nicht. Versuch es gleich noch einmal.",
     title: "Persönliche Tokens",
     token: "Token",
   },

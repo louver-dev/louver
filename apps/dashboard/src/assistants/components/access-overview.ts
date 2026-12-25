@@ -26,7 +26,7 @@ import { ConnectAssistant } from "./connect-assistant.ts";
 import { TokenTable } from "./token-table.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { isGone: Schema.Boolean },
+  Answered: { isGone: Schema.Boolean, subject: Subject },
   Asked: { subject: Subject },
   Confirmed: {},
   PressedRetry: {},
@@ -45,7 +45,10 @@ const TokensTitle = Html.ref("TokensTitle", "h2");
 const Definition = Html.component({
   message: Message,
   model: Schema.Struct({
-    stage: Schema.Literals(["asking", "failed", "gone", "idle"]),
+    news: Schema.Option(
+      Schema.Struct({ isGone: Schema.Boolean, subject: Subject })
+    ),
+    stage: Schema.Literals(["asking", "closed", "failed"]),
     subject: Schema.Option(Subject),
   }),
   name: "AccessOverview",
@@ -87,7 +90,7 @@ const question = Definition.fragment(
       hasFailed,
       i18n,
       isOpen,
-      isBusy: html.isRunning(RemoveAccess),
+      isBusy: html.isRunning(RemoveAccess, { subject }),
       onConfirm: Message.Confirmed(),
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
     });
@@ -95,23 +98,39 @@ const question = Definition.fragment(
 );
 
 const AccessOverviewNoDeps = Definition.make({
-  init: () => ({ stage: "idle", subject: Option.none() }),
+  init: () => ({
+    news: Option.none(),
+    stage: "closed",
+    subject: Option.none(),
+  }),
   update: {
-    Answered: (state, { isGone }) => {
-      if (!isGone) {
+    Answered: (state, { isGone, subject }) => {
+      const { stage, subject: asked } = state.model;
+      const isAsked = Option.exists(asked, ({ id }) => id === subject.id);
+
+      if (!isGone && isAsked && stage !== "closed") {
         return state.evolve({ stage: "failed" });
       }
 
-      const title = Option.exists(state.model.subject, Subject.is("Token"))
+      const informed = state.evolve({
+        news: Option.some({ isGone, subject }),
+        stage: isAsked ? "closed" : stage,
+      });
+
+      const title = Subject.guards.Token(subject)
         ? TokensTitle
         : AssistantsTitle;
 
-      return state
-        .evolve({ stage: "gone" })
-        .run(HtmlCommand.focus(title, () => Component.noop));
+      return isGone && (isAsked || stage === "closed")
+        ? informed.run(HtmlCommand.focus(title, () => Component.noop))
+        : informed;
     },
     Asked: (state, { subject }) =>
-      state.evolve({ stage: "asking", subject: Option.some(subject) }),
+      state.evolve({
+        news: Option.none(),
+        stage: "asking",
+        subject: Option.some(subject),
+      }),
     Confirmed: (state) =>
       Option.match(state.model.subject, {
         onNone: () => state.model,
@@ -120,21 +139,20 @@ const AccessOverviewNoDeps = Definition.make({
             .evolve({ stage: "asking" })
             .run(
               RemoveAccess.make({ subject }).pipe(
-                Command.map((isGone) => Message.Answered({ isGone }))
+                Command.map((isGone) => Message.Answered({ isGone, subject }))
               )
             ),
       }),
     PressedRetry: (state) => state.run(Retry.make()),
     Toggled: (state, { isOpen }) =>
-      state.evolve({ stage: isOpen ? "asking" : "idle" }),
+      state.evolve({ stage: isOpen ? "asking" : "closed" }),
   },
-  view: (html, { stage, subject }) => {
+  view: (html, { news, stage, subject }) => {
     const { i18n } = html.reads;
     const { assistants, tokens } = html.queries;
 
     const connected = loadedList(assistants);
     const created = loadedList(tokens);
-    const gone = Option.filter(subject, () => stage === "gone");
 
     const onAsk = (asked: typeof Subject.Type) =>
       Message.Asked({ subject: asked });
@@ -157,9 +175,11 @@ const AccessOverviewNoDeps = Definition.make({
               })
             : EmptyList(html, i18n.text("assistants.none"))
         ).pipe(Option.getOrUndefined),
-        news: gone.pipe(
-          Option.filter(Subject.is("Assistant")),
-          Option.map(({ name }) => i18n.text("assistants.gone", { name })),
+        news: news.pipe(
+          Option.filter(({ subject: { _tag } }) => _tag === "Assistant"),
+          Option.map(({ isGone, subject: { name } }) =>
+            i18n.text(isGone ? "assistants.gone" : "assistants.stays", { name })
+          ),
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
@@ -183,9 +203,11 @@ const AccessOverviewNoDeps = Definition.make({
               })
             : EmptyList(html, i18n.text("tokens.none"))
         ).pipe(Option.getOrUndefined),
-        news: gone.pipe(
-          Option.filter(Subject.is("Token")),
-          Option.map(({ name }) => i18n.text("tokens.gone", { name })),
+        news: news.pipe(
+          Option.filter(({ subject: { _tag } }) => _tag === "Token"),
+          Option.map(({ isGone, subject: { name } }) =>
+            i18n.text(isGone ? "tokens.gone" : "tokens.stays", { name })
+          ),
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
@@ -197,7 +219,7 @@ const AccessOverviewNoDeps = Definition.make({
         onSome: (asked) =>
           question(html, {
             hasFailed: stage === "failed",
-            isOpen: stage === "asking" || stage === "failed",
+            isOpen: stage !== "closed",
             subject: asked,
           }),
       })
