@@ -1,3 +1,8 @@
+import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { FlagIdSchema } from "../id.ts";
@@ -10,3 +15,38 @@ export const LiveFlagsSchema = Schema.TaggedUnion({
   Changed: { deleted: Schema.Array(FlagIdSchema), flags },
   Snapshot: { flags },
 });
+
+const keepEqual = (known: typeof flags.Type, sent: typeof flags.Type) => {
+  const knownById = HashMap.fromIterable(
+    Arr.map(known, (flag) => [flag.id, flag] as const)
+  );
+
+  return Arr.map(sent, (flag) =>
+    HashMap.get(knownById, flag.id).pipe(
+      Option.filter(Equal.equals(flag)),
+      Option.getOrElse(() => flag)
+    )
+  );
+};
+
+/** The flags of a project after an event of its live stream. A flag that did not change stays the same object, also in a new snapshot, and an event without a change returns `known` itself. */
+export const applyLiveEvent = (
+  known: readonly (typeof FlagOverviewSchema.Type)[],
+  event: typeof LiveFlagsSchema.Type
+) => {
+  if (LiveFlagsSchema.guards.Snapshot(event)) {
+    return keepEqual(known, event.flags);
+  }
+
+  const replaced = HashSet.fromIterable([
+    ...event.deleted,
+    ...Arr.map(event.flags, ({ id }) => id),
+  ]);
+
+  return HashSet.isEmpty(replaced)
+    ? known
+    : [
+        ...Arr.filter(known, ({ id }) => !HashSet.has(replaced, id)),
+        ...event.flags,
+      ];
+};

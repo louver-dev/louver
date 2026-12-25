@@ -1,3 +1,4 @@
+import { applyLiveEvent } from "@louver/contracts/flag/live";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
@@ -10,7 +11,6 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { keepConnected } from "../../api/keep-connected.ts";
 import { LiveClient } from "../../api/services/live-client.ts";
-import { applyLiveEvent } from "../../domain/live-flags.ts";
 import type { Flags } from "../../domain/live-flags.ts";
 
 const { args, error } = UiRpc.schemas({ group: LiveRpcs, tag: "flags.watch" });

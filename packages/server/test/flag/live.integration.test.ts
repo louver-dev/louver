@@ -1,5 +1,5 @@
 import { assert, expect } from "@effect/vitest";
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { LiveFlagsSchema, applyLiveEvent } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { ChangeSignal } from "@louver/db/change-signal";
@@ -32,8 +32,6 @@ import {
 
 type Overview = typeof FlagOverviewSchema.Type;
 
-type Page = ReadonlyMap<Overview["id"], Overview>;
-
 type Element = typeof LiveFlagsSchema.Type;
 
 const signOfLife = LiveFlagsSchema.cases.Changed.make({
@@ -45,17 +43,6 @@ const loseSignals = Layer.succeed(ChangeSignal, {
   announce: () => Effect.void,
   changes: () => Stream.make(undefined),
 });
-
-const putTogether = (known: Page, element: Element) => {
-  const isSnapshot = LiveFlagsSchema.guards.Snapshot(element);
-  const kept = isSnapshot ? [] : [...known];
-  const deleted = isSnapshot ? [] : element.deleted;
-  const sent = Arr.map(element.flags, (flag) => [flag.id, flag] as const);
-
-  return new Map(
-    Arr.filter([...kept, ...sent], ([id]) => !Arr.contains(deleted, id))
-  );
-};
 
 const revisionsOf = (flags: readonly Pick<Overview, "key" | "revision">[]) =>
   Arr.map(["checkout", "search"], (name) => [
@@ -73,15 +60,13 @@ const watchFlags = Effect.fnUntraced(function* (
   const flags = yield* Flags;
   const { watch } = yield* LiveFlags;
   const { id: projectId } = yield* createProject;
-  const page = yield* Ref.make<Page>(new Map());
+  const page = yield* Ref.make<readonly Overview[]>([]);
   const isConnected = yield* Ref.make(false);
 
   const observe = Effect.gen(function* () {
-    const known = yield* Ref.get(page);
-
     return {
       connected: yield* Ref.get(isConnected),
-      known: revisionsOf([...known.values()]),
+      known: revisionsOf(yield* Ref.get(page)),
       rows: revisionsOf(yield* flags.list(projectId)),
     };
   });
@@ -145,7 +130,7 @@ const watchFlags = Effect.fnUntraced(function* (
       const receive = Effect.gen(function* () {
         const element = yield* Queue.take(elements);
 
-        yield* Ref.update(page, (known) => putTogether(known, element));
+        yield* Ref.update(page, (known) => applyLiveEvent(known, element));
       }).pipe(Effect.orDie);
 
       const receiveAll = untilTheServerReads.pipe(
