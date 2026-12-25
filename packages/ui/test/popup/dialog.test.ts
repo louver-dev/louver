@@ -66,6 +66,18 @@ layer(TestHost.layer(), { buildPerTest: true })("Dialog", (it) => {
     })
   );
 
+  it.effect("leaves the first level of headings to the page", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Page, {});
+
+      yield* play.click(open);
+
+      yield* play
+        .expect(HtmlLocator.role("heading", { level: 2 }))
+        .toHaveText("Delete the flag?");
+    })
+  );
+
   it.effect("closes only from its button while it is locked", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Page, { isLocked: true });

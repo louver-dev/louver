@@ -89,7 +89,7 @@ export const Dialog = <
                 .class(popupLook)
                 .children(
                   dialog
-                    .title(html.h1)
+                    .title(html.h2)
                     .class("text-lg font-bold text-balance")
                     .children(options.title),
                   options.description !== undefined &&
