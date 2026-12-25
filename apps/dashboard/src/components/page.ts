@@ -65,21 +65,23 @@ export const Page = <
     );
 };
 
-/** A page that belongs to another one. The bar leads `back` to that page, and the title stands above the content, with the `actions` beside it. */
+/** A page that belongs to another one. The bar leads `back` to that page, and the title and the `lead` stand above the content. The `actions` are beside them, or below them on a phone. */
 export const SubPage = <
   M,
   C extends View.Children<M>,
   A extends View.Children<M> = [],
+  L extends View.Children<M> = [],
 >(
   html: Html.H<M>,
   options: {
     readonly actions?: A | undefined;
     readonly back: { readonly href: string; readonly label: string };
     readonly children: C;
+    readonly lead?: L | undefined;
     readonly title: string;
   }
 ) => {
-  const { actions, back, children, title } = options;
+  const { actions, back, children, lead = [], title } = options;
 
   return html.div.children(
     html.div
@@ -100,16 +102,21 @@ export const SubPage = <
       )
       .children(
         html.div
-          .class("flex flex-wrap items-start justify-between gap-x-6 gap-y-2")
+          .class(
+            "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 max-tablet:grid-cols-1"
+          )
           .children(
             PageHeading(html)
               .class(
                 "min-w-0 text-[1.625rem]/8 font-bold tracking-[-0.03em] text-balance wrap-anywhere hyphens-auto"
               )
               .children(title),
+            html.div.class("min-w-0").children(lead),
             actions !== undefined &&
               html.div
-                .class("mb-1.5 flex flex-none flex-wrap gap-1.5")
+                .class(
+                  "flex flex-wrap gap-1.5 tablet:col-start-2 tablet:row-span-2 tablet:row-start-1 max-tablet:mt-3"
+                )
                 .children(actions)
           ),
         children

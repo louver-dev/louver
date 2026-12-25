@@ -101,13 +101,6 @@ export const FlagView = Html.component({
         label: i18n.text("flag.back"),
       },
       children: [
-        FlagSummary(html, {
-          environment,
-          flag,
-          i18n,
-          now,
-          personOf: nameOf(people, i18n),
-        }),
         html.div.class("mt-5").children(
           EnvironmentTabs(html, {
             environments,
@@ -133,6 +126,15 @@ export const FlagView = Html.component({
         FlagInEnvironment(html, {
           key: `${flag.id} ${environment.id}`,
           props: { environment, environments, flag, people, route, user },
+        }),
+      ],
+      lead: [
+        FlagSummary(html, {
+          environment,
+          flag,
+          i18n,
+          now,
+          personOf: nameOf(people, i18n),
         }),
       ],
       title: flag.name,
