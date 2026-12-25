@@ -28,10 +28,15 @@ export const RulesFrame = <
   }
 ) => {
   const { config, flag, i18n, off, rows, sign } = options;
-  const { offVariant, on } = config;
+  const { fallthrough, offVariant, on } = config;
+
+  const onLeadPlain =
+    fallthrough.type === "variant"
+      ? "rules.onLeadPlain"
+      : "rules.onLeadDivided";
 
   const onLead = i18n.text(
-    hasOnlyFallthrough(config) ? "rules.onLeadPlain" : "rules.onLead"
+    hasOnlyFallthrough(config) ? onLeadPlain : "rules.onLead"
   );
 
   const offLead = i18n.rich(

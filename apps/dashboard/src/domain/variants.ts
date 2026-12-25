@@ -7,9 +7,11 @@ export interface WithVariants {
   readonly variants: typeof VariantsSchema.Type;
 }
 
-/** Whether a flag only turns something on and off, and has no variants of its own. */
+/** Whether a flag only turns something on and off, with one variant for each at most, and has no variants of its own. */
 export const isOnAndOff = ({ variants }: WithVariants) =>
-  Arr.every(variants, ({ value }) => Predicate.isBoolean(value));
+  Arr.every(variants, ({ value }) => Predicate.isBoolean(value)) &&
+  Arr.dedupe(Arr.map(variants, ({ value }) => value)).length ===
+    variants.length;
 
 const tones = ["green", "sky", "rust"] as const;
 

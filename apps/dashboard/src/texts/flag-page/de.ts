@@ -71,6 +71,8 @@ export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
     on: "Das Flag ist an",
     onLead:
       "Die Regeln gelten von oben nach unten. Die erste, die passt, entscheidet.",
+    onLeadDivided:
+      "Es gibt keine Regeln. Alle werden nach diesen Anteilen verteilt.",
     onLeadPlain: "Alle bekommen dasselbe, denn es gibt keine Regeln.",
     person: "Person",
     serves: "Regel {{place}} liefert",

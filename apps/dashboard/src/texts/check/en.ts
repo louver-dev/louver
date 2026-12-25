@@ -13,12 +13,16 @@ export const checkTextsEn = {
       missingKind:
         "The distribution needs a key for {{kind}}. Without it, the variant for a flag that is off applies.",
       off: "The flag is off, so everyone gets this.",
+      passedOver:
+        "Rule {{place}} does not count, because it needs a key for {{kind}}.",
       place:
         "The key decides the place in the distribution, so the answer stays the same.",
       plain: "Everyone gets this, because there are no rules.",
+      plainDivided: "There are no rules, only the distribution for everyone.",
       rule: "Rule {{place}} fits: <conditions>{{conditions}}</conditions>.",
       ruleForAll: "Rule {{place}} fits everyone.",
       target: "There is an exception for <key>{{key}}</key>.",
+      undecided: "No rule decides.",
     },
     savedOnly: "This is the saved version. Your draft does not count yet.",
     segmentsFailed:

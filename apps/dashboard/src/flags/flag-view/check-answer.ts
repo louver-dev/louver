@@ -70,6 +70,27 @@ export const decidingRow = ({
     Match.orElse(() => Option.some(everybodyRow))
   );
 
+const passedOver = ({
+  config: { rules },
+  context,
+  served: { reason },
+}: Answered) => {
+  if (reason.type === "off" || reason.type === "target") {
+    return [];
+  }
+
+  const tried =
+    reason.type === "rule"
+      ? Arr.takeWhile(rules, ({ id }) => id !== reason.rule)
+      : rules;
+
+  return Arr.flatMap(tried, ({ serve }, index) =>
+    serve.type === "rollout" && !Rec.has(context, serve.kind)
+      ? [{ kind: serve.kind, place: index + 1 }]
+      : []
+  );
+};
+
 export interface CheckAnswerOptions extends Answered {
   readonly flag: WithVariants;
   readonly hasDraft: boolean;
@@ -107,15 +128,19 @@ const Reason = <M>(html: Html.H<M>, options: CheckAnswerOptions) => {
       }
     );
 
+  const fallthroughReason = () => {
+    if (!hasOnlyFallthrough(config)) {
+      return Arr.isReadonlyArrayEmpty(passedOver(options))
+        ? "fallthrough"
+        : "undecided";
+    }
+
+    return config.fallthrough.type === "variant" ? "plain" : "plainDivided";
+  };
+
   return Match.value(served.reason).pipe(
     Match.discriminatorsExhaustive("type")({
-      fallthrough: () => [
-        i18n.text(
-          hasOnlyFallthrough(config)
-            ? "check.reason.plain"
-            : "check.reason.fallthrough"
-        ),
-      ],
+      fallthrough: () => [i18n.text(`check.reason.${fallthroughReason()}`)],
       missingContext: ({ kind }) => [
         i18n.text("check.reason.missingKind", { kind }),
       ],
@@ -181,6 +206,14 @@ export const CheckAnswer = <M>(
       html.p
         .class("mt-1.5 text-pretty text-soft wrap-anywhere")
         .children(Reason(html, options)),
+      Arr.map(passedOver(options), ({ kind, place }) =>
+        html.p
+          .key(`passed over ${place}`)
+          .class("mt-1 text-pretty text-soft wrap-anywhere")
+          .children(
+            i18n.text("check.reason.passedOver", { kind, place: `${place}` })
+          )
+      ),
       isDivided(served) &&
         html.p
           .class("mt-1 text-pretty text-soft")

@@ -103,11 +103,74 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
   }
 );
 
+const halfFor = (kind: string) => ({
+  kind,
+  split: [
+    { variant: "on", weight: 50_000 },
+    { variant: "off", weight: 50_000 },
+  ],
+  type: "rollout" as const,
+});
+
 const withConfig = (change: Partial<FlagConfig>) =>
   browserAt(flagPage, {
     ...withNewCheckout,
     revisions: savedByJonas([{ ...untouched, on: true, ...change }]),
   });
+
+layer(withConfig({ fallthrough: halfFor("user") }), { buildPerTest: true })(
+  "the check of a flag with a distribution and no rules",
+  (it) => {
+    it.effect("does not say that everyone gets the same", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app
+          .expect(
+            Locator.text(
+              "There are no rules. Everyone gets a variant by these shares."
+            )
+          )
+          .toExist();
+
+        yield* app.type(person, "ann");
+
+        yield* app.submit(person);
+
+        yield* app
+          .expect(
+            Locator.text(
+              "There are no rules, only the distribution for everyone."
+            )
+          )
+          .toExist();
+      })
+    );
+  }
+);
+
+layer(
+  withConfig({
+    rules: [{ conditions: [], id: "r1", serve: halfFor("organization") }],
+  }),
+  { buildPerTest: true }
+)("the check of a rule that divides by another kind", (it) => {
+  it.effect("says which key the rule needs", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(person, "ann");
+
+      yield* app.submit(person);
+
+      yield* app
+        .expect(answer)
+        .toHaveText(
+          "What ann gets:OnNo rule decides.Rule 1 does not count, because it needs a key for organization."
+        );
+    })
+  );
+});
 
 layer(
   withConfig({

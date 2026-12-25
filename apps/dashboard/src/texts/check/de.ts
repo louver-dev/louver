@@ -17,12 +17,16 @@ export const checkTextsDe: Translation<typeof checkTextsEn> = {
       missingKind:
         "Die Verteilung braucht einen Schlüssel für {{kind}}. Ohne ihn gilt die Variante für ein Flag, das aus ist.",
       off: "Das Flag ist aus, deshalb bekommen das alle.",
+      passedOver:
+        "Regel {{place}} zählt nicht, denn sie braucht einen Schlüssel für {{kind}}.",
       place:
         "Der Schlüssel bestimmt den Platz in der Verteilung, deshalb bleibt die Antwort gleich.",
       plain: "Das bekommen alle, denn es gibt keine Regeln.",
+      plainDivided: "Es gibt keine Regeln, nur die Verteilung für alle.",
       rule: "Regel {{place}} passt: <conditions>{{conditions}}</conditions>.",
       ruleForAll: "Regel {{place}} passt immer.",
       target: "Für <key>{{key}}</key> gibt es eine Ausnahme.",
+      undecided: "Keine Regel entscheidet.",
     },
     savedOnly:
       "Das ist der gespeicherte Stand. Dein Entwurf zählt noch nicht mit.",
