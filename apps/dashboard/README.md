@@ -126,7 +126,7 @@ Component.provide(changeLayer(RunCreateProject));
 
 If a command of your own calls the change, `invalidates` has no effect. Run `Query.invalidate` with the stale queries there, as in `src/assistants/removal/remove-access.ts`.
 
-If the server can refuse a change because the person lost their role, give `changeLayer` a second argument that loads the rights again. The settings of a project pass `reloadSettings` from `src/projects/changes/change-problem.ts`, and `problemText` there says why nothing changed.
+If the server can refuse a change because the person lost their role, give `changeLayer` a second argument that loads the rights again. The settings of a project pass `reloadSettings` from `src/projects/changes/change-problem.ts`, and `whyUnchanged` there says why nothing changed.
 
 When the session is over, the server refuses the request and the client reports it to `SessionNews` in `src/api/session-news.ts`. The workspace then leads to the sign-in and back to the same page, without a page load. So a query or a change does not have to handle the end of the session.
 

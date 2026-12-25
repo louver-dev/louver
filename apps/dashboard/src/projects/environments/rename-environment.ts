@@ -113,7 +113,6 @@ const RenameEnvironmentNoDeps = Html.component({
             NameField(html, {
               form,
               i18n,
-
               onChange: (name) => Message.Changed({ name }),
             }),
           ],
