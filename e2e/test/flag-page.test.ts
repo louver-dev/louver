@@ -24,7 +24,7 @@ const save = async (page: Tab) => {
   await expect(page.getByText("Saved in Production")).toBeVisible();
 };
 
-test("a user adds a rule, moves it with the keyboard and saves it", async ({
+test("a user adds a rule and an exception with the keyboard and saves them", async ({
   page,
   shop: _shop,
 }) => {
@@ -52,6 +52,16 @@ test("a user adds a rule, moves it with the keyboard and saves it", async ({
     await page.keyboard.press("Enter");
 
     await expect(button(page, "Move rule 1")).toBeFocused();
+  });
+
+  await test.step("add an exception, and keep the focus near", async () => {
+    await button(page, "Add exception").press("Enter");
+
+    await page.getByLabel("Key", { exact: true }).fill("zoe");
+
+    await page.keyboard.press("Enter");
+
+    await expect(button(page, "Add exception")).toBeFocused();
   });
 
   await test.step("find the draft again after a look at the list", async () => {
