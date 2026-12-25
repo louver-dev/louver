@@ -1,6 +1,7 @@
 import type { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -12,6 +13,7 @@ import type * as Html from "effect/ui/html/Html";
 import { isOnAndOff, tonedVariants } from "../../domain/variants.ts";
 import type { WithVariants } from "../../domain/variants.ts";
 import { editable } from "../../flag-config/editable/config.ts";
+import { passedOver } from "../../flag-config/passed-over.ts";
 import {
   everybodyRow,
   hasOnlyFallthrough,
@@ -70,33 +72,21 @@ export const decidingRow = ({
     Match.orElse(() => Option.some(everybodyRow))
   );
 
-const passedOver = ({
-  config: { rules },
-  context,
-  served: { reason },
-}: Answered) => {
-  if (reason.type === "off" || reason.type === "target") {
-    return [];
-  }
-
-  const tried =
-    reason.type === "rule"
-      ? Arr.takeWhile(rules, ({ id }) => id !== reason.rule)
-      : rules;
-
-  return Arr.flatMap(tried, ({ serve }, index) =>
-    serve.type === "rollout" && !Rec.has(context, serve.kind)
-      ? [{ kind: serve.kind, place: index + 1 }]
-      : []
-  );
-};
-
 export interface CheckAnswerOptions extends Answered {
   readonly flag: WithVariants;
   readonly hasDraft: boolean;
   readonly i18n: Translator;
   readonly segmentName: (key: string) => string;
+  /** The segments that the rules ask for, by key, as far as they are loaded. */
+  readonly segments: Ruleset["segments"];
 }
+
+const passedOverIn = ({
+  config,
+  context,
+  segments,
+  served: { reason },
+}: CheckAnswerOptions) => passedOver({ config, context, reason, segments });
 
 const Reason = <M>(html: Html.H<M>, options: CheckAnswerOptions) => {
   const { config, context, i18n, segmentName, served } = options;
@@ -130,7 +120,9 @@ const Reason = <M>(html: Html.H<M>, options: CheckAnswerOptions) => {
 
   const fallthroughReason = () => {
     if (!hasOnlyFallthrough(config)) {
-      return Arr.isReadonlyArrayEmpty(passedOver(options))
+      const { isCertain, rules } = passedOverIn(options);
+
+      return isCertain && Arr.isReadonlyArrayEmpty(rules)
         ? "fallthrough"
         : "undecided";
     }
@@ -206,7 +198,7 @@ export const CheckAnswer = <M>(
       html.p
         .class("mt-1.5 text-pretty text-soft wrap-anywhere")
         .children(Reason(html, options)),
-      Arr.map(passedOver(options), ({ kind, place }) =>
+      Arr.map(passedOverIn(options).rules, ({ kind, place }) =>
         html.p
           .key(`passed over ${place}`)
           .class("mt-1 text-pretty text-soft wrap-anywhere")

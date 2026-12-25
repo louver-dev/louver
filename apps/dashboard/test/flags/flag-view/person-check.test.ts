@@ -192,6 +192,41 @@ layer(
 
 layer(
   withConfig({
+    rules: [
+      {
+        conditions: [
+          {
+            attribute: "country",
+            kind: "user",
+            negate: false,
+            test: { operator: "in", values: ["DE"] },
+            type: "attribute",
+          },
+        ],
+        id: "r1",
+        serve: halfFor("organization"),
+      },
+    ],
+  }),
+  { buildPerTest: true }
+)("the check of a rule that does not fit", (it) => {
+  it.effect("does not ask for a key that would change nothing", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(person, "ann");
+
+      yield* app.type(label("country"), "FR");
+
+      yield* app.submit(person);
+
+      yield* app.expect(answer).toHaveText("What ann gets:OnNo rule fits.");
+    })
+  );
+});
+
+layer(
+  withConfig({
     targets: [
       { keys: ["ann"], kind: "user", variant: "on" },
       { keys: ["bob"], kind: "user", variant: "on" },

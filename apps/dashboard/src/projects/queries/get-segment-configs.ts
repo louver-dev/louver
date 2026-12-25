@@ -24,7 +24,9 @@ export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(
       segmentIds: Schema.Array(SegmentIdSchema),
     },
     staleTime: "1 minute",
-    success: Schema.Array(success),
+    success: Schema.Array(
+      Schema.Struct({ current: success, segmentId: SegmentIdSchema })
+    ),
   }
 ) {
   static readonly layer = this.toLayer(
@@ -41,7 +43,7 @@ export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(
                   projectId,
                   segmentId,
                 })
-              ),
+              ).pipe(Effect.map((current) => ({ current, segmentId }))),
             { concurrency: 4 }
           )
     )

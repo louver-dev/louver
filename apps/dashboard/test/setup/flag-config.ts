@@ -1,7 +1,11 @@
 import { AttributeConditionSchema } from "@louver/contracts/ruleset/condition";
 import { evaluate } from "@louver/core/evaluate";
-import type { ContextEntry } from "@louver/core/ruleset/context";
+import type {
+  ContextEntry,
+  EvaluationContext,
+} from "@louver/core/ruleset/context";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
@@ -214,8 +218,8 @@ const attributesIn = ({ rules }: FlagConfig, kind: string) =>
     }
   );
 
-/** What `config` serves to a person, and why. With `hasAttributes` they have a value that fits for each attribute of the rules. */
-export const evaluationFor = (
+/** What an app sends for a person. With `hasAttributes` they have a value that fits for each attribute of the rules. */
+export const contextFor = (
   config: FlagConfig,
   { hasAttributes, organization, user }: typeof PersonSchema.Type
 ) => {
@@ -227,6 +231,18 @@ export const evaluationFor = (
       }),
     });
 
+  return {
+    ...entry("organization", organization),
+    ...entry("user", user),
+  } satisfies EvaluationContext;
+};
+
+/** What `config` serves for a context, and why. */
+export const evaluateConfig = (
+  config: FlagConfig,
+  context: EvaluationContext,
+  segments: Ruleset["segments"] = {}
+) => {
   const flag = {
     ...config,
     clientSide: true,
@@ -234,13 +250,14 @@ export const evaluationFor = (
     variants: Arr.map(editedFlag.variants, ({ id }) => ({ id, value: id })),
   };
 
-  const ruleset = { flags: { flag }, segments: {}, version: 1 };
-
-  return evaluate(ruleset, "flag", {
-    ...entry("organization", organization),
-    ...entry("user", user),
-  });
+  return evaluate({ segments, flags: { flag }, version: 1 }, "flag", context);
 };
+
+/** What `config` serves to a person, and why. */
+export const evaluationFor = (
+  config: FlagConfig,
+  person: typeof PersonSchema.Type
+) => evaluateConfig(config, contextFor(config, person));
 
 /** The variant that `config` serves to a person. */
 export const answerTo = (

@@ -12,6 +12,7 @@ import { Form } from "@louver/ui/form";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -62,6 +63,18 @@ const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
 
   return isUser ? attribute : `${kind}.${attribute}`;
 };
+
+const segmentsByKey = (
+  segments: readonly (typeof ProjectSegmentSchema.Type)[],
+  known: typeof GetSegmentConfigs.success.Type
+) =>
+  Rec.fromEntries(
+    Arr.flatMap(segments, ({ id, key }) =>
+      Arr.flatMap(known, ({ current, segmentId }) =>
+        segmentId === id ? [[key, current.config] as const] : []
+      )
+    )
+  );
 
 const missingText = (i18n: Translator, kind: string) =>
   kind === "user"
@@ -168,7 +181,7 @@ export const PersonCheck = Html.component({
     const fields = Arr.map(
       checkFields(
         current.config,
-        Arr.map(known, ({ config }) => config)
+        Arr.map(known, ({ current: { config } }) => config)
       ),
       (field) => ({ ...field, text: textIn(typed, field) })
     );
@@ -220,6 +233,7 @@ export const PersonCheck = Html.component({
             served,
             config: current.config,
             segmentName: segmentNameOf(segments),
+            segments: segmentsByKey(segments, known),
           }),
       });
 
