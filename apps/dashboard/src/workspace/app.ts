@@ -8,20 +8,20 @@ import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { brokenFallback } from "./components/page-state/broken-app.ts";
-import { Theme, ThemeSchema, themeHead } from "./components/theme.ts";
-import { PreferencesSchema, Texts } from "./i18n.ts";
-import { ConsentPage } from "./pages/consent.ts";
-import { NotFoundPage } from "./pages/not-found.ts";
-import { SetPasswordPage } from "./pages/set-password.ts";
-import { SignInPage } from "./pages/sign-in.ts";
+import { brokenFallback } from "../components/page-state/broken-app.ts";
+import { Theme, ThemeSchema, themeHead } from "../components/theme.ts";
+import { PreferencesSchema, Texts } from "../i18n.ts";
+import { ConsentPage } from "../pages/consent.ts";
+import { NotFoundPage } from "../pages/not-found.ts";
+import { SetPasswordPage } from "../pages/set-password.ts";
+import { SignInPage } from "../pages/sign-in.ts";
 import {
   AppRoute,
   WorkspaceRoute,
   pageAfterSignIn,
   preferencesAddress,
-} from "./routes.ts";
-import { Workspace } from "./workspace/workspace.ts";
+} from "../routes.ts";
+import { Workspace } from "./workspace.ts";
 
 const Message = UiSchema.TaggedEnum({
   Admitted: {},

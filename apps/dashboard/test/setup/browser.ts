@@ -7,9 +7,9 @@ import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { App } from "../../src/app.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { ownClient } from "../../src/server/own-client.ts";
+import { App } from "../../src/workspace/app.ts";
 import { louverRoutes } from "./louver.ts";
 import type { Start } from "./louver.ts";
 import { moodyClient, serverMood } from "./server-mood.ts";

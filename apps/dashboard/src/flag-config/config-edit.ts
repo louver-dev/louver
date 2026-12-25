@@ -1,0 +1,202 @@
+import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
+import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { EditableConditionSchema } from "./editable-condition.ts";
+import { editable } from "./editable-config.ts";
+import type { EditableConfig } from "./editable-config.ts";
+import { wholeWeight, withWeight } from "./shares.ts";
+import { TargetSchema, withTarget, withoutTarget } from "./targets.ts";
+
+type EditableRule = EditableConfig["rules"][number];
+
+const halves = 2;
+
+const PlaceSchema = Schema.Option(Schema.String);
+
+/** Everything that a person can change in the configuration of a flag. A `place` is the id of a rule, or nothing for everybody else. */
+export const ConfigEdit = UiSchema.TaggedEnum({
+  AddedCondition: { condition: EditableConditionSchema, rule: Schema.String },
+  AddedRule: { condition: EditableConditionSchema, id: Schema.String },
+  AddedTarget: TargetSchema.fields,
+  ChangedCondition: {
+    condition: EditableConditionSchema,
+    index: Schema.Natural,
+    rule: Schema.String,
+  },
+  ChangedShare: {
+    place: PlaceSchema,
+    variant: Schema.String,
+    weight: Schema.Natural,
+  },
+  DividedShares: { place: PlaceSchema },
+  MovedRule: { rule: Schema.String, to: Schema.Natural },
+  PickedKind: { kind: Schema.String, place: PlaceSchema },
+  PickedOffVariant: { variant: Schema.String },
+  PickedVariant: { place: PlaceSchema, variant: Schema.String },
+  RemovedCondition: { index: Schema.Natural, rule: Schema.String },
+  RemovedRule: { rule: Schema.String },
+  RemovedTarget: { key: Schema.String, kind: Schema.String },
+  Replaced: { config: FlagConfigSchema },
+  Switched: { isOn: Schema.Boolean },
+});
+
+/** What an edit has to know about the flag: its variants, and which ones are the defaults for on and off. */
+export const EditedFlagSchema = Schema.Struct({
+  defaultVariants: Schema.Struct({ off: Schema.String, on: Schema.String }),
+  variants: Schema.Array(Schema.Struct({ id: Schema.String })),
+});
+
+const mapRule = (
+  config: EditableConfig,
+  rule: string,
+  change: (rule: EditableRule) => EditableRule
+) => ({
+  ...config,
+  rules: Arr.map(config.rules, (known) =>
+    known.id === rule ? change(known) : known
+  ),
+});
+
+const mapServe = (
+  config: EditableConfig,
+  place: typeof PlaceSchema.Type,
+  change: (serve: Serve) => Serve
+) =>
+  Option.match(place, {
+    onNone: () => ({ ...config, fallthrough: change(config.fallthrough) }),
+    onSome: (rule) =>
+      mapRule(config, rule, (known) => ({
+        ...known,
+        serve: change(known.serve),
+      })),
+  });
+
+const move = (config: EditableConfig, rule: string, to: number) =>
+  Option.match(
+    Arr.findFirst(config.rules, ({ id }) => id === rule),
+    {
+      onNone: () => config,
+      onSome: (moved) => ({
+        ...config,
+        rules: Fn.pipe(
+          Arr.filter(config.rules, ({ id }) => id !== rule),
+          Arr.insertAt(Math.min(to, config.rules.length - 1), moved),
+          Option.getOrElse(() => config.rules)
+        ),
+      }),
+    }
+  );
+
+const otherVariant = (
+  serve: Serve,
+  { defaultVariants, variants }: typeof EditedFlagSchema.Type
+) => {
+  const { off, on } = defaultVariants;
+  const served = serve.type === "variant" ? serve.variant : undefined;
+
+  return Fn.pipe(
+    [off, on, ...Arr.map(variants, ({ id }) => id)],
+    Arr.findFirst((id) => id !== served),
+    Option.getOrElse(() => off)
+  );
+};
+
+/** The configuration after an edit. An edit of a rule or a target that is not there changes nothing. */
+export const editConfig = (
+  config: EditableConfig,
+  edit: typeof ConfigEdit.Type,
+  flag: typeof EditedFlagSchema.Type
+) => {
+  const variants = Arr.map(flag.variants, ({ id }) => id);
+
+  const next: EditableConfig = ConfigEdit.match(edit, {
+    AddedCondition: ({ condition, rule }) =>
+      mapRule(config, rule, (known) => ({
+        ...known,
+        conditions: [...known.conditions, condition],
+      })),
+    AddedRule: ({ condition, id }) => ({
+      ...config,
+      rules: [
+        ...config.rules,
+        {
+          id,
+          conditions: [condition],
+          serve: { type: "variant" as const, variant: flag.defaultVariants.on },
+        },
+      ],
+    }),
+    AddedTarget: (target) => ({
+      ...config,
+      targets: withTarget(config.targets, target),
+    }),
+    ChangedCondition: ({ condition, index, rule }) =>
+      mapRule(config, rule, (known) => ({
+        ...known,
+        conditions: Arr.map(known.conditions, (current, at) =>
+          at === index ? condition : current
+        ),
+      })),
+    ChangedShare: ({ place, variant, weight }) =>
+      mapServe(config, place, (serve) =>
+        withWeight(serve, { variant, variants, weight })
+      ),
+    DividedShares: ({ place }) =>
+      mapServe(config, place, (serve) =>
+        serve.type === "rollout"
+          ? serve
+          : withWeight(serve, {
+              variants,
+              variant: otherVariant(serve, flag),
+              weight: wholeWeight / halves,
+            })
+      ),
+    MovedRule: ({ rule, to }) => move(config, rule, to),
+    PickedKind: ({ kind, place }) =>
+      mapServe(config, place, (serve) =>
+        serve.type === "rollout" ? { ...serve, kind } : serve
+      ),
+    PickedOffVariant: ({ variant }) => ({ ...config, offVariant: variant }),
+    PickedVariant: ({ place, variant }) =>
+      mapServe(config, place, () => ({ type: "variant", variant })),
+    RemovedCondition: ({ index, rule }) =>
+      mapRule(config, rule, (known) => ({
+        ...known,
+        conditions: Arr.filter(known.conditions, (_, at) => at !== index),
+      })),
+    RemovedRule: ({ rule }) => ({
+      ...config,
+      rules: Arr.filter(config.rules, ({ id }) => id !== rule),
+    }),
+    RemovedTarget: (target) => ({
+      ...config,
+      targets: withoutTarget(config.targets, target),
+    }),
+    Replaced: (other) => editable(other.config),
+    Switched: ({ isOn }) => ({ ...config, on: isOn }),
+  });
+
+  return next;
+};
+
+/** Where a person types, so that all letters in one field are one step for "undo". Every other edit is a step of its own. */
+export const fieldOf = (edit: typeof ConfigEdit.Type) =>
+  ConfigEdit.matchOrElse(
+    edit,
+    {
+      ChangedCondition: ({ condition, index, rule }) =>
+        condition.type === "attribute"
+          ? Option.some(
+              `${rule}/${index}/${condition.operator}/${condition.negate}`
+            )
+          : Option.none(),
+      ChangedShare: ({ place, variant }) =>
+        Option.some(`${Option.getOrElse(place, () => "")}/${variant}`),
+    },
+    () => Option.none<string>()
+  );

@@ -10,13 +10,13 @@ import * as Str from "effect/String";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
-import { App } from "../app.ts";
 import { hasBrokenApp } from "../components/page-state/broken-app.ts";
 import { MissingPage } from "../components/placeholder/missing-page.ts";
 import { ThemeSchema, themeCookie } from "../components/theme.ts";
 import { preferencesOf } from "../i18n.ts";
 import type { LanguageSchema } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
+import { App } from "../workspace/app.ts";
 import { renderBrokenPage } from "./broken-page.ts";
 import { noncePlaceholder } from "./nonce-placeholder.ts";
 

@@ -26,9 +26,10 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | --- | --- |
 | `src/routes.ts` | All addresses. Print every link with it. |
 | `src/pages` | One file for each page, and a folder for the parts that only this page uses |
-| `src/workspace` | The navigation, and which page a route shows |
+| `src/workspace` | The app itself, the navigation, and which page a route shows |
 | `src/assistants`, `src/flags`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
+| `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `spec/flag-drafts.spock` describes the life of a draft. |
 | `src/components` | Parts that several topics use |
 | `src/texts` | English and German. The flag list and its forms have their own files in `src/texts/flags`. |
 | `src/server` | Page rendering, assets and security headers |

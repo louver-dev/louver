@@ -285,6 +285,9 @@ importers:
       '@louver/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@louver/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@louver/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -307,6 +310,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
+      vitest-spock:
+        specifier: 'catalog:'
+        version: 0.20.0(vitest@5.1.2)
 
   apps/worker:
     dependencies:

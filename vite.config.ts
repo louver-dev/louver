@@ -140,6 +140,7 @@ export default defineConfig({
         },
       },
       {
+        plugins: [spock({ rootDir: import.meta.dirname })],
         test: {
           globalSetup: "infra/test/setup/build-worker.ts",
           include: ["{apps,infra}/**/*.integration.test.{ts,tsx}"],

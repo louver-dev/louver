@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@louver/contracts": "workspace:*",
+    "@louver/core": "workspace:*",
     "@louver/i18n": "workspace:*",
     "@louver/rpc": "workspace:*",
     "@louver/ui": "workspace:*",
@@ -27,6 +28,7 @@
     "vite-plus": "catalog:"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:"
+    "@effect/vitest": "catalog:",
+    "vitest-spock": "catalog:"
   }
 }

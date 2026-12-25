@@ -8,12 +8,12 @@ import * as Schema from "effect/Schema";
 import * as BrowserRouter from "effect/ui/html/BrowserRouter";
 import * as HtmlHydrate from "effect/ui/html/HtmlHydrate";
 
-import { App } from "./app.ts";
 import {
   BrokenApp,
   brokenFallback,
 } from "./components/page-state/broken-app.ts";
 import { AppRoute } from "./routes.ts";
+import { App } from "./workspace/app.ts";
 
 const StateSchema = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)

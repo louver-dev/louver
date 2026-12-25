@@ -1,0 +1,451 @@
+// Somebody changes the config of a flag in the dashboard, while others save the same config.
+// The changes are a draft in the browser until the server has saved them. Without a connection
+// the page loads nothing, and a request or its answer can get lost.
+type Part;
+
+const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;
+const KEEPS_THE_BASE_OF_A_DRAFT: Bool;
+const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE: Bool;
+const LAST: Nat;
+
+// The value of each part, such as the switch or a rule.
+type Config = Map<Part, Bool>;
+
+struct Version {
+    revision: Nat,
+    config: Config,
+}
+
+struct Draft {
+    base: Version,
+    config: Config,
+}
+
+struct Request {
+    expected: Nat,
+    config: Config,
+}
+
+type Answer =
+    | Saved(Version)
+    | RevisionConflict
+
+struct State {
+    // What the database has.
+    saved: Version,
+    loading: Option<Version>,
+    // What the page loaded last.
+    loaded: Version,
+    draft: Option<Draft>,
+    // The person waits for an answer and cannot discard or take over.
+    waiting: Bool,
+    request: Option<Request>,
+    answer: Option<Answer>,
+    // The newest revision that the person knows, because the page showed or saved it.
+    known: Nat,
+    overwrote: Bool,
+    lost: Bool,
+}
+
+fn is_unsaved(draft: Draft) -> Bool {
+    draft.config != draft.base.config
+}
+
+fn on_top(draft: Draft, theirs: Version) -> Config {
+    {
+        part -> if draft.config[part] == draft.base.config[part] {
+            theirs.config[part]
+        } else {
+            draft.config[part]
+        } for part: Part
+    }
+}
+
+impl State {
+    action init() -> State {
+        let start = Version { revision: 0, config: {part -> false for part: Part} };
+        State {
+            saved: start,
+            loading: None,
+            loaded: start,
+            draft: None,
+            waiting: false,
+            request: None,
+            answer: None,
+            known: 0,
+            overwrote: false,
+            lost: false,
+        }
+    }
+
+    action others_save(self, part: Part) -> State {
+        Self {
+            ..self,
+            saved:
+                Version {
+                    revision: self.saved.revision + 1,
+                    config: self.saved.config.update(part, !self.saved.config[part]),
+                },
+        }
+    }
+
+    action start_load(self) -> State {
+        require self.loading == None;
+        Self {
+            ..self,
+            loading: Some(self.saved),
+        }
+    }
+
+    // The answer can be older than what the person saved in the meantime.
+    action finish_load(self) -> State {
+        require let Some(version) = self.loading;
+        let next = Self {
+            ..self,
+            loading: None,
+            loaded: version,
+        };
+        match self.draft {
+            None => next.look(),
+            Some(draft) => next.settle(draft),
+        }
+    }
+
+    action lose_load(self) -> State {
+        require self.loading != None;
+        Self {
+            ..self,
+            loading: None,
+        }
+    }
+
+    // The page has loaded a revision while there is a draft.
+    fn settle(self, draft: Draft) -> State {
+        if self.loaded.revision < draft.base.revision {
+            self
+        } else if !is_unsaved(draft) || draft.config == self.loaded.config {
+            self.drop_draft()
+        } else if self.loaded.revision == draft.base.revision {
+            self
+        } else {
+            self.hear_of_others(draft)
+        }
+    }
+
+    fn hear_of_others(self, draft: Draft) -> State {
+        if !KEEPS_A_DRAFT_WHEN_OTHERS_SAVE {
+            Self {
+                ..self.drop_draft(),
+                lost: true,
+            }
+        } else if !KEEPS_THE_BASE_OF_A_DRAFT {
+            Self {
+                ..self,
+                draft:
+                    Some(Draft {
+                        ..draft,
+                        base: self.loaded,
+                    }),
+            }
+        } else {
+            self
+        }
+    }
+
+    fn drop_draft(self) -> State {
+        Self {
+            ..self,
+            draft: None,
+        }.look()
+    }
+
+    fn look(self) -> State {
+        self.knows(self.loaded.revision)
+    }
+
+    fn knows(self, revision: Nat) -> State {
+        Self {
+            ..self,
+            known: if self.known < revision { revision } else { self.known },
+        }
+    }
+
+    action edit(self, part: Part) -> State {
+        let draft = match self.draft {
+            Some(draft) => draft,
+            None => Draft { base: self.loaded, config: self.loaded.config },
+        };
+        Self {
+            ..self,
+            draft:
+                Some(Draft {
+                    ..draft,
+                    config: draft.config.update(part, !draft.config[part]),
+                }),
+        }
+    }
+
+    action save(self) -> State {
+        require !self.waiting && self.request == None;
+        require let Some(draft) = self.draft;
+        require is_unsaved(draft);
+        require self.loaded.revision <= draft.base.revision;
+        Self {
+            ..self,
+            waiting: true,
+            request: Some(Request { expected: draft.base.revision, config: draft.config }),
+        }
+    }
+
+    action serve(self) -> State {
+        require let Some(request) = self.request;
+        if request.expected != self.saved.revision {
+            Self {
+                ..self,
+                request: None,
+                answer: if self.waiting { Some(RevisionConflict) } else { None },
+            }
+        } else {
+            let saved = Version { revision: request.expected + 1, config: request.config };
+            Self {
+                ..self,
+                request: None,
+                answer: if self.waiting { Some(Saved(saved)) } else { None },
+                saved: saved,
+                overwrote: self.overwrote || self.known < self.saved.revision,
+            }
+        }
+    }
+
+    action lose_request(self) -> State {
+        require self.request != None;
+        Self {
+            ..self,
+            request: None,
+            waiting: false,
+        }
+    }
+
+    // The person leaves the page, or the answer gets lost.
+    action give_up(self) -> State {
+        require self.waiting;
+        Self {
+            ..self,
+            waiting: false,
+            answer: None,
+        }
+    }
+
+    action receive(self) -> State {
+        require let Some(answer) = self.answer;
+        let next = Self {
+            ..self,
+            waiting: false,
+            answer: None,
+        };
+        match answer {
+            RevisionConflict => next,
+            Saved(version) => next.keep_until_loaded(version),
+        }
+    }
+
+    fn keep_until_loaded(self, version: Version) -> State {
+        match self.draft {
+            None => self,
+            Some(draft) => Self {
+                ..self,
+                draft:
+                    if version.revision <= draft.base.revision {
+                        self.draft
+                    } else if KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES {
+                        Some(Draft {
+                            ..draft,
+                            base: version,
+                        })
+                    } else {
+                        None
+                    },
+            }.knows(version.revision),
+        }
+    }
+
+    action take_over(self) -> State {
+        require !self.waiting;
+        require let Some(draft) = self.draft;
+        require draft.base.revision < self.loaded.revision;
+        let next = Draft { base: self.loaded, config: on_top(draft, self.loaded) };
+        if is_unsaved(next) {
+            Self {
+                ..self,
+                draft: Some(next),
+            }.look()
+        } else {
+            self.drop_draft()
+        }
+    }
+
+    action discard(self) -> State {
+        require !self.waiting;
+        require let Some(draft) = self.draft;
+        if self.loaded.revision < draft.base.revision {
+            Self {
+                ..self,
+                draft:
+                    Some(Draft {
+                        ..draft,
+                        config: draft.base.config,
+                    }),
+            }
+        } else {
+            self.drop_draft()
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any part: Part { self.others_save(part), self.edit(part), },
+            self.start_load(),
+            self.finish_load(),
+            self.lose_load(),
+            self.save(),
+            self.serve(),
+            self.lose_request(),
+            self.give_up(),
+            self.receive(),
+            self.take_over(),
+            self.discard(),
+        }
+    }
+
+    fn shown(self) -> Nat {
+        match self.draft {
+            Some(draft) => draft.base.revision,
+            None => self.loaded.revision,
+        }
+    }
+
+    fn loses_no_draft(self) -> Bool {
+        !self.lost
+    }
+
+    fn overwrites_only_what_the_person_knows(self) -> Bool {
+        !self.overwrote
+    }
+
+    fn never_goes_back(self) -> Bool {
+        self.known <= self.shown()
+    }
+
+    fn knows_what_it_shows(self) -> Bool {
+        self.known == self.shown()
+    }
+
+    fn sends_only_what_it_knows(self) -> Bool {
+        match self.request {
+            Some(request) => request.expected <= self.known,
+            None => true,
+        }
+    }
+
+    fn loads_in_order(self) -> Bool {
+        self.loaded.revision <= self.saved.revision
+        && match self.loading {
+            Some(version) => self.loaded.revision <= version.revision
+            && version.revision <= self.saved.revision,
+            None => true,
+        }
+    }
+
+    fn has_every_part(self) -> Bool {
+        all part: Part {
+            part in self.saved.config.keys()
+            && part in self.loaded.config.keys()
+            && (
+                match self.loading {
+                    Some(version) => part in version.config.keys(),
+                    None => true,
+                }
+            )
+            && (
+                match self.draft {
+                    Some(draft) => part in draft.config.keys() && part in draft.base.config.keys(),
+                    None => true,
+                }
+            )
+            && (
+                match self.request {
+                    Some(request) => part in request.config.keys(),
+                    None => true,
+                }
+            )
+            && (
+                match self.answer {
+                    Some(Saved(version)) => part in version.config.keys(),
+                    Some(RevisionConflict) => true,
+                    None => true,
+                }
+            )
+        }
+    }
+
+    fn is_small(self) -> Bool {
+        self.saved.revision <= LAST
+    }
+}
+
+// Proved for any number of parts and changes.
+model any_number {
+    const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES = true;
+    const KEEPS_THE_BASE_OF_A_DRAFT = true;
+    const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE = true;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [
+        State::loses_no_draft,
+        State::overwrites_only_what_the_person_knows,
+        State::never_goes_back,
+    ];
+    inductive = [
+        State::loses_no_draft,
+        State::overwrites_only_what_the_person_knows,
+        State::never_goes_back,
+        State::knows_what_it_shows,
+        State::sends_only_what_it_knows,
+        State::loads_in_order,
+        State::has_every_part,
+    ];
+}
+
+model drafts {
+    ..any_number;
+    type Part = {rules, switch};
+    const LAST = 4;
+    constraints = [State::is_small];
+    hidden = [
+        State::serve,
+        State::start_load,
+    ];
+    symmetry = [Part];
+}
+
+model drops_a_draft_with_the_answer {
+    ..drafts;
+    const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES = false;
+    inductive = [];
+    expect = invariant(State::never_goes_back);
+}
+
+model moves_a_draft_silently {
+    ..drafts;
+    const KEEPS_THE_BASE_OF_A_DRAFT = false;
+    inductive = [];
+    expect = invariant(State::overwrites_only_what_the_person_knows);
+}
+
+model drops_a_draft_when_others_save {
+    ..drafts;
+    const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE = false;
+    inductive = [];
+    expect = invariant(State::loses_no_draft);
+}
