@@ -77,7 +77,7 @@ const Pages = Html.component({
       AppRoute.guards.Consent(route) &&
         ConsentPage(html, { props: route.search }),
       AppRoute.guards.NotFound(route) &&
-        NotFoundPage(html, { props: { isInWorkspace: false } }),
+        NotFoundPage(html, { props: { size: "full" } }),
       AppRoute.guards.SetPassword(route) && SetPasswordPage(html, {}),
       (AppRoute.guards.SignIn(route) || isOpening) &&
         SignInPage(html, {

@@ -5,6 +5,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
 @import "@fontsource-variable/public-sans/wght.css";
+@import "./louver/louver.css";
 
 @source ".";
 

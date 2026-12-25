@@ -48,6 +48,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `filter-menu` | `FilterMenu`: a button that opens the options of a filter and says which ones are picked |
 | `form` | `Form`, and `focusInvalid` for errors that the server finds |
 | `icon` | `Icon` and the names of all icons |
+| `louver` | `Louver`: the window with its blades for a page that is `missing`, `loading` or has an `error` |
 | `menu` | `Menu`: a button with a list of actions and links |
 | `search-field` | `SearchField`: an input with a button that empties it |
 | `search-menu` | `SearchMenu`: a search with its results in a list below the input |

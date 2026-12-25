@@ -1,0 +1,55 @@
+.entrance-window > .louver {
+  @media (width < 53.8125rem) {
+    --drawing: max(878px, 118vw);
+
+    position: absolute;
+    top: calc(66px + var(--banner) * 0.42 - var(--drawing) * 0.2743);
+    right: 0;
+    width: var(--drawing);
+    height: calc(var(--drawing) * 0.625);
+  }
+
+  @media (forced-colors: active) and (width >= 53.8125rem) {
+    position: absolute;
+    inset: 0 0 0 55%;
+    width: 45%;
+  }
+}
+
+.state-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 24rem;
+  overflow: clip;
+}
+
+.state-window {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: -1;
+  width: min(56%, 38rem, 100% - 22rem);
+  height: 21rem;
+  mask-image:
+    linear-gradient(#000 46%, transparent 97%),
+    linear-gradient(90deg, transparent, #0000002e 20%, #000000b3 52%, #000 78%);
+  mask-composite: intersect;
+
+  @media (width < 53.8125rem) {
+    width: 100%;
+    height: 10.5rem;
+    mask-image: linear-gradient(#000 52%, transparent 98%);
+  }
+}
+
+.state-text {
+  transition: opacity 130ms ease;
+
+  @media (width < 53.8125rem) {
+    max-width: none;
+    padding-top: 11.5rem;
+  }
+
+  [data-state="open"] > & {
+    opacity: 0;
+  }
+}

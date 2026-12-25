@@ -25,19 +25,20 @@ const blades = Arr.range(1, bladeCount);
  *
  * `quarters` is how much of the form is ready, from 0 to 4. Each quarter lets in more light. `lit`
  * is the part of the blades that are open a little, from 0 to 1, for a wait that comes to its end. The stage
- * `open` takes the page away. Render the next page under it.
+ * `open` takes the page away. Render the next page under it. A `drawing` takes the place of the blades.
  */
 export const Entrance = <M, C extends View.Children<M>>(
   html: Html.H<M>,
   options: {
     readonly children: C;
+    readonly drawing?: View.Child<M> | undefined;
     readonly element?: Renderer.Ref<HTMLDivElement> | undefined;
     readonly lit?: number | undefined;
     readonly quarters?: number | undefined;
     readonly stage: typeof StageSchema.Type;
   }
 ) => {
-  const { children, element, lit = 0, quarters = 0, stage } = options;
+  const { children, drawing, element, lit = 0, quarters = 0, stage } = options;
 
   const root = html.div
     .class(
@@ -54,16 +55,23 @@ export const Entrance = <M, C extends View.Children<M>>(
       .class("entrance-window")
       .attr("aria-hidden", "true")
       .children(
-        html.div.class("entrance-sky"),
-        html.div.class("entrance-recess"),
-        html.div.class("entrance-blades").children(
-          Arr.map(blades, (blade) =>
-            html.div
-              .key(`${blade}`)
-              .class("entrance-blade")
-              .attr("data-lit", blade <= lit * bladeCount ? "" : undefined)
-          )
-        )
+        ...(drawing === undefined
+          ? [
+              html.div.class("entrance-sky"),
+              html.div.class("entrance-recess"),
+              html.div.class("entrance-blades").children(
+                Arr.map(blades, (blade) =>
+                  html.div
+                    .key(`${blade}`)
+                    .class("entrance-blade")
+                    .attr(
+                      "data-lit",
+                      blade <= lit * bladeCount ? "" : undefined
+                    )
+                )
+              ),
+            ]
+          : [drawing])
       ),
     html.div.class("entrance-paper").attr("aria-hidden", "true"),
     html.header

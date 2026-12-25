@@ -25,7 +25,7 @@ const PageOf = <M>(html: Html.H<M>, options: WorkspacePageOptions) => {
   const { project, route, user } = options;
   const key = AppRoute.printPath(route);
 
-  const missing = NotFoundPage(html, { key, props: { isInWorkspace: true } });
+  const missing = NotFoundPage(html, { key, props: { size: "page" } });
 
   if (
     (project === undefined && "projectKey" in route.params) ||

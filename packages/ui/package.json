@@ -8,7 +8,7 @@
   ],
   "exports": {
     "./avatar": "./src/avatar.ts",
-    "./brand": "./src/brand.ts",
+    "./brand": "./src/louver/brand.ts",
     "./button": "./src/button.ts",
     "./choices": "./src/choices.ts",
     "./copy-line": "./src/copy-line.ts",
@@ -18,6 +18,7 @@
     "./filter-menu": "./src/popup/filter-menu.ts",
     "./form": "./src/form.ts",
     "./icon": "./src/icon.ts",
+    "./louver": "./src/louver/louver.ts",
     "./menu": "./src/popup/menu.ts",
     "./search-field": "./src/search-field.ts",
     "./search-menu": "./src/popup/search-menu.ts",
