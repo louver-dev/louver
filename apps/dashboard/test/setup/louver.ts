@@ -5,7 +5,6 @@ import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Redacted from "effect/Redacted";
@@ -21,7 +20,9 @@ import { flagCalls, startFlags } from "./flag-configs.ts";
 import type { FlagsStart } from "./flag-configs.ts";
 import { jonas, kiosk, lena } from "./kiosk.ts";
 import { accessCalls, startAccess } from "./louver/access.ts";
-import { consentRoutes, signedQuery } from "./louver/consent.ts";
+import { logCalls, logHandlers, logOf } from "./louver/audit-log.ts";
+import type { Entry } from "./louver/audit-log.ts";
+import { consentRoutes, empty, signedQuery } from "./louver/consent.ts";
 import { linkToken, peopleCalls, startPeople } from "./louver/people.ts";
 import type { PeopleStart } from "./louver/people.ts";
 import { projectCalls, startProjects } from "./louver/projects.ts";
@@ -69,15 +70,14 @@ export interface Start extends FlagsStart, PeopleStart {
   readonly assistant?: string;
   readonly isSetUp?: boolean;
   readonly isSignedIn?: boolean;
+  /** The entries of the audit log. A test can add some while the page is open. */
+  readonly log?: Ref.Ref<readonly Entry[]>;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
 }
 
 const body = HttpServerRequest.HttpServerRequest.pipe(
   Effect.flatMap(({ json }) => json)
 );
-
-const status = (name: "BadRequest" | "TooManyRequests" | "Unauthorized") =>
-  HttpServerResponse.empty({ status: HttpStatus.fromLiteral(name) });
 
 /**
  * The routes of a server that knows Lena and Jonas. Lena is who sends `sessionCookie`, and everybody
@@ -121,11 +121,11 @@ export const louverRoutes = (start: Start = {}) =>
 
       return attempts > attemptLimit
         ? HttpServerResponse.setHeader(
-            status("TooManyRequests"),
+            empty("TooManyRequests"),
             "x-retry-after",
             `${waitSeconds}`
           )
-        : status("Unauthorized");
+        : empty("Unauthorized");
     });
 
     const signIn = Effect.gen(function* () {
@@ -155,14 +155,14 @@ export const louverRoutes = (start: Start = {}) =>
       Effect.flatMap((link) =>
         isRightLink(link)
           ? HttpServerResponse.json({})
-          : Effect.succeed(status("BadRequest"))
+          : Effect.succeed(empty("BadRequest"))
       ),
       Effect.orDie
     );
 
     const changePassword = Effect.gen(function* () {
       if (!isRightPassword(yield* body)) {
-        return status("BadRequest");
+        return empty("BadRequest");
       }
 
       yield* access.endAll;
@@ -172,7 +172,13 @@ export const louverRoutes = (start: Start = {}) =>
 
     return Layer.mergeAll(
       RpcServer.layerHttp({
-        group: calls.merge(accessCalls, flagCalls, peopleCalls, projectCalls),
+        group: calls.merge(
+          accessCalls,
+          flagCalls,
+          logCalls,
+          peopleCalls,
+          projectCalls
+        ),
         path: "/louver/rpc",
         protocol: "http",
       }).pipe(
@@ -180,6 +186,7 @@ export const louverRoutes = (start: Start = {}) =>
           handlers,
           access.handlers,
           flags.handlers,
+          logHandlers(start.log ?? logOf([])),
           people.handlers,
           projects,
           RpcSerialization.layerNdjson,

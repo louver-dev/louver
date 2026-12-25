@@ -39,7 +39,8 @@ const isBroken = Schema.is(
   Schema.Struct({ oauth_query: Schema.Literal(brokenQuery) })
 );
 
-const empty = (name: "BadRequest" | "InternalServerError" | "Unauthorized") =>
+/** An answer that has only a status. */
+export const empty = (name: Parameters<typeof HttpStatus.fromLiteral>[0]) =>
   HttpServerResponse.empty({ status: HttpStatus.fromLiteral(name) });
 
 /** The routes that say who asks for access, and that take the answer for `signedQuery`. */

@@ -70,6 +70,10 @@ export const listCalls = RpcGroup.make(
   Rpc.make("members.list", {
     payload: { projectId },
     success: Schema.Array(MemberSchema),
+  }),
+  Rpc.make("flags.list", {
+    payload: { projectId },
+    success: Schema.Array(ProjectFlagSchema),
   })
 );
 
@@ -153,6 +157,7 @@ export const listHandlers = (
             flags,
             Arr.filter(({ id }) => id !== flagId)
           ),
+    "flags.list": () => SubscriptionRef.get(flags),
     "flags.update": Effect.fnUntraced(function* ({
       expectedRevision,
       flagId,
