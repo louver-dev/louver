@@ -133,7 +133,7 @@ const optionsOf = (
 };
 
 /**
- * What the flag list shows for its address: the flags that fit the search and the FilterNameSchema.literals, in
+ * What the flag list shows for its address: the flags that fit the search and the filters, in
  * order and in groups, and the options of each filter with their counts.
  *
  * `best` is the key of the first flag that a search finds.

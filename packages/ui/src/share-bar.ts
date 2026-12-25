@@ -36,7 +36,7 @@ export const ShareBar = <M>(
     .children(
       Arr.map(Arr.zip(options.parts, starts), ([{ share, tone }, start]) =>
         html.path
-          .key(tone)
+          .key(`${start}`)
           .class(fills[tone])
           .attr("d", `M${start} 0h${share}v1H${start}z`)
       ),
