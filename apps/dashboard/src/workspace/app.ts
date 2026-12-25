@@ -12,6 +12,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { sessionNews } from "../api/session-news.ts";
+import { shownUser } from "../api/shown-user.ts";
 import { brokenFallback } from "../components/page-state/broken-app.ts";
 import { lateComponent } from "../components/page-state/late-component.ts";
 import { Theme, ThemeSchema, themeHead } from "../components/theme.ts";
@@ -173,5 +174,6 @@ export const App = Component.provide(AppNoDeps, [
     SaveCookie.layer(preferencesAddress),
     Layer.effect(NextPage, loadNextPage),
     sessionNews,
+    shownUser,
   ])
 );

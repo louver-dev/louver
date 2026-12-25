@@ -17,6 +17,7 @@ import { AskUser } from "../session/ask-user.ts";
 import { hearRefused } from "../session/hear-refused.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
+import { showUser } from "../session/show-user.ts";
 import {
   Answer,
   TabNews,
@@ -55,7 +56,11 @@ const WorkspaceNoDeps = Html.component({
     props.route === undefined || Equal.equals(props.route, previous.route)
       ? undefined
       : TabNews.Moved({ isBack: previous.route === undefined }),
-  subscriptions: () => [refused],
+  subscriptions: ({ model, props }) => [
+    refused,
+    props.route !== undefined &&
+      Option.match(model.userId, { onNone: () => false, onSome: showUser }),
+  ],
   update: (state, news) => {
     const { route } = state.props;
     const heard = hearNews(state.model, news);

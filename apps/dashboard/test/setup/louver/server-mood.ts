@@ -1,3 +1,4 @@
+import { expectedUserHeader } from "@louver/contracts/user/expected-user";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -10,6 +11,8 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
+import { jonas } from "../kiosk.ts";
+
 export type Mood =
   | "broken"
   | "busy"
@@ -21,9 +24,10 @@ export type Mood =
   | "mute"
   | "silent"
   | "strange"
+  | "taken"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `fading` when a call gets lost after ten seconds, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `fading` when a call gets lost after ten seconds, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -70,6 +74,16 @@ const refusal =
 const isPublic = (request: HttpClientRequest.HttpClientRequest) =>
   /"setup\.isDone"/u.test(textOf(request));
 
+const namesSomebodyElse = (request: HttpClientRequest.HttpClientRequest) => {
+  const named =
+    request.headers[expectedUserHeader] ??
+    new RegExp(`(?<="${expectedUserHeader}",")[^"]+`, "u").exec(
+      textOf(request)
+    )?.[0];
+
+  return named !== undefined && named !== jonas.id;
+};
+
 const nonsense = '{"_tag":"Success","value":"strange"}';
 
 interface Call {
@@ -84,6 +98,20 @@ interface Call {
 const isLive = ({ url }: HttpClientRequest.HttpClientRequest) =>
   Str.includes("/live")(url);
 
+const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
+  Str.includes("/louver/auth/")(url);
+
+const statusOnly = (
+  request: HttpClientRequest.HttpClientRequest,
+  status: "TooManyRequests" | "Unauthorized"
+) =>
+  Effect.succeed(
+    HttpClientResponse.fromWeb(
+      request,
+      new Response(undefined, { status: HttpStatus.fromLiteral(status) })
+    )
+  );
+
 const answers = {
   broken: ({ request }) =>
     Effect.succeed(
@@ -93,16 +121,7 @@ const answers = {
       )
     ),
   busy: ({ request, response }) =>
-    Str.includes("/louver/auth/")(request.url)
-      ? Effect.succeed(
-          HttpClientResponse.fromWeb(
-            request,
-            new Response(undefined, {
-              status: HttpStatus.fromLiteral("TooManyRequests"),
-            })
-          )
-        )
-      : response,
+    isAuth(request) ? statusOnly(request, "TooManyRequests") : response,
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
   fading: ({ request }) => request.pipe(lost, Effect.delay("10 seconds")),
@@ -129,6 +148,15 @@ const answers = {
     makesNoSense(request)
       ? Effect.succeed(answered(request, nonsense))
       : response,
+  taken: ({ request, response }) => {
+    if (!namesSomebodyElse(request)) {
+      return response;
+    }
+
+    return isAuth(request)
+      ? statusOnly(request, "Unauthorized")
+      : Effect.succeed(answered(request, refusal));
+  },
   well: ({ response }) => response,
 } satisfies Record<Mood, (call: Call) => Call["response"]>;
 

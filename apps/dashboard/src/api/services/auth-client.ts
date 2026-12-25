@@ -12,12 +12,15 @@ import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
 import { Rejected } from "../../domain/session/rejected.ts";
 import { ServerBroken } from "../../domain/session/server-broken.ts";
 import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
 import { Unreachable } from "../../domain/session/unreachable.ts";
+import { SessionNews } from "../session-news.ts";
+import { ShownUser, headersFor } from "../shown-user.ts";
 
 /** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. */
 export const AuthFailure = Schema.Union([
@@ -90,18 +93,27 @@ export class AuthClient extends Context.Service<
     this,
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
+      const { report } = yield* SessionNews;
+      const shownUser = yield* ShownUser;
 
-      const call = <A>(
+      const call = Effect.fnUntraced(function* <A>(
         request: HttpClientRequest.HttpClientRequest,
         success: Schema.Decoder<A>
-      ) =>
-        request.pipe(
+      ) {
+        const user = yield* Ref.get(shownUser);
+
+        return yield* request.pipe(
           HttpClientRequest.prependUrl("/louver/auth"),
+          HttpClientRequest.setHeaders(headersFor(user)),
           client.execute,
           Effect.flatMap(requireSuccess),
           Effect.flatMap(HttpClientResponse.schemaBodyJson(success)),
-          Effect.mapError(failureOf)
+          Effect.mapError(failureOf),
+          Effect.tapErrorTag("Unauthorized", () =>
+            Option.isSome(user) ? report : Effect.void
+          )
         );
+      });
 
       return {
         get: (path, { query = {}, success }) =>

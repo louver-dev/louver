@@ -1,5 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
@@ -100,6 +102,42 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         yield* saveWithoutSession(app);
 
         yield* signInAs(app, jonas);
+
+        yield* eventually(
+          Effect.sync(() => {
+            assert.deepStrictEqual(loads.all(), [flagPage]);
+          })
+        );
+
+        yield* app.expect(currentDraft).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
+  "a draft when somebody else signs in from another tab",
+  (it) => {
+    it.effect("is not saved in their name, and goes away", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* app.click(flagSwitch);
+
+        yield* app.click(button("Review change"));
+
+        yield* HttpClientRequest.post("/louver/auth/sign-in/email").pipe(
+          HttpClientRequest.bodyJsonUnsafe({
+            email: jonas.email,
+            password: passphrase,
+          }),
+          HttpClient.execute
+        );
+
+        yield* Ref.set(yield* ServerMood, "taken");
+
+        yield* app.click(button("Save in Production"));
 
         yield* eventually(
           Effect.sync(() => {

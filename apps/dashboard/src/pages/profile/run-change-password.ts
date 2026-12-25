@@ -4,7 +4,6 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Query from "effect/ui/Query";
 
-import { SessionNews } from "../../api/session-news.ts";
 import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
 import { Session } from "../../session/services/session.ts";
@@ -29,7 +28,6 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const { changePassword } = yield* Session;
-      const { report } = yield* SessionNews;
 
       return (passwords) =>
         changePassword(passwords).pipe(
@@ -39,7 +37,7 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
             Rejected: () => Effect.succeed("currentWrong" as const),
             ServerBroken: () => Effect.succeed("unavailable" as const),
             TooManyAttempts: () => Effect.succeed("tooManyAttempts" as const),
-            Unauthorized: () => Effect.andThen(report, Effect.interrupt),
+            Unauthorized: () => Effect.interrupt,
             Unreachable: () => Effect.succeed("unavailable" as const),
           })
         );

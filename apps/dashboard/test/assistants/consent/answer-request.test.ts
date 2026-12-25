@@ -200,3 +200,23 @@ layer(visit(signedQuery, false), { buildPerTest: true })(
     );
   }
 );
+
+layer(visit(signedQuery), { buildPerTest: true })(
+  "a request when somebody else signs in from another tab",
+  (it) => {
+    it.effect("gets no access, and the page loads again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* TestClock.adjust("500 millis");
+
+        yield* Ref.set(yield* ServerMood, "taken");
+
+        yield* app.click(allow);
+
+        assert.deepStrictEqual(loads.all(), [`/consent?${signedQuery}`]);
+      })
+    );
+  }
+);

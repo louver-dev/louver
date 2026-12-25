@@ -11,6 +11,7 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import type * as Stream from "effect/Stream";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { FollowSession } from "../follow-session.ts";
 import { ReadServerErrors } from "../server-errors.ts";
 
 /** Follows changes at `/louver/live`. Each stream holds one connection for as long as it runs. */
@@ -32,6 +33,7 @@ export class LiveClient extends Context.Service<
     })),
     Layer.effect(this),
     Layer.provide(ReadServerErrors),
+    Layer.provide(FollowSession),
     Layer.provide(RpcClient.layerProtocolHttp({ url: "/louver/live" })),
     Layer.provide(RpcSerialization.layerNdjson)
   );

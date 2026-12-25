@@ -16,6 +16,7 @@ import { ReloadPage } from "../../components/reload-page.ts";
 import { Texts } from "../../i18n.ts";
 import { onSignedOut } from "../../session/on-signed-out.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { showUser } from "../../session/show-user.ts";
 import { GetApplicant } from "../queries/get-applicant.ts";
 import { Consent } from "../services/consent.ts";
 import { AnswerButtons } from "./answer-buttons.ts";
@@ -56,6 +57,11 @@ const AnswerRequestNoDeps = Html.component({
     hasFailed: false,
     outcome: "open",
   }),
+  subscriptions: ({ queries }) => [
+    AsyncResult.value(queries.user).pipe(
+      Option.match({ onNone: () => false, onSome: ({ id }) => showUser(id) })
+    ),
+  ],
   update: {
     Answered: (state, { href, isAllowed }) =>
       state
