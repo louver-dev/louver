@@ -42,3 +42,10 @@ export const StateFrame = <M, C extends View.Children<M>>(
     html.div.class("state-text").children(children)
   );
 };
+
+/**
+ * Whether a page says that its data did not load, in the HTML from the server. It looks for the
+ * window of `StateFrame`. Text of users cannot look like it, because HTML escapes the `<` in a text.
+ */
+export const hasFailedPage = (html: string) =>
+  /<[^<>]* data-state="error"/u.test(html);

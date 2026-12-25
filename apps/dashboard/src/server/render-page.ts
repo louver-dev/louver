@@ -11,6 +11,7 @@ import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
 import { hasBrokenApp } from "../components/page-state/broken-app.ts";
+import { hasFailedPage } from "../components/page-state/state-frame.ts";
 import { MissingPage } from "../components/placeholder/missing-page.ts";
 import { ThemeSchema, themeCookie } from "../components/theme.ts";
 import { preferencesOf } from "../i18n.ts";
@@ -44,8 +45,9 @@ const scripts = /<script\b[\s\S]*?<\/script>/gu;
  * browser shows if the browser app does not start or stops. Both functions use the language and the theme of the visitor.
  *
  * `render` renders a page with its data. Data that is late loads in the browser. The status says if
- * the visitor gets the "not found" page, or that an error left nothing to show. `renderBroken`
- * renders the page for that error, without scripts.
+ * the visitor gets the "not found" page, if the data of the page failed, so that the page says so
+ * and can try again, or if an error left nothing to show. `renderBroken` renders the page for that
+ * last error, without scripts.
  */
 export const pagesOf = Effect.fnUntraced(function* (template: string) {
   const withSparePage = (language: typeof LanguageSchema.Type) =>
@@ -102,7 +104,11 @@ export const pagesOf = Effect.fnUntraced(function* (template: string) {
     const isBroken =
       rendered.model === undefined || hasBrokenApp(rendered.html);
 
-    const statusOfPage = (yield* Ref.get(isMissing)) ? "NotFound" : "Ok";
+    const loaded = (yield* Ref.get(isMissing)) ? "NotFound" : "Ok";
+
+    const statusOfPage = hasFailedPage(rendered.html)
+      ? "ServiceUnavailable"
+      : loaded;
 
     return {
       html: HtmlServer.document(

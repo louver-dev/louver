@@ -109,10 +109,33 @@ describe("the pages from the server", () => {
       })
   );
 
+  it.effect("offer to try again when their data fails", () =>
+    Effect.gen(function* () {
+      const { page, response } = yield* read(
+        HttpRouter.add(
+          "POST",
+          "/louver/rpc",
+          HttpServerResponse.empty({
+            status: HttpStatus.fromLiteral("BadGateway"),
+          })
+        ),
+        "/projects/kiosk/flags",
+        english
+      );
+
+      assert.strictEqual(
+        response.status,
+        HttpStatus.fromLiteral("ServiceUnavailable")
+      );
+
+      assert.include(page, "Try again");
+    })
+  );
+
   it.effect("show a flag whose name looks like the mark of an error", () =>
     Effect.gen(function* () {
       const flag = flagOf(1, {
-        name: NameSchema.make("data-broken <div data-broken>"),
+        name: NameSchema.make('A <div data-broken> <p data-state="error">'),
       });
 
       const { page, response } = yield* read(
@@ -123,7 +146,7 @@ describe("the pages from the server", () => {
 
       assert.strictEqual(response.status, HttpStatus.fromLiteral("Ok"));
 
-      assert.include(page, "data-broken &lt;div data-broken&gt;");
+      assert.include(page, "&lt;div data-broken&gt; &lt;p");
     })
   );
 

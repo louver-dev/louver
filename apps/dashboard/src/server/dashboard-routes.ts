@@ -48,7 +48,7 @@ const pageResponse = (
   page: {
     readonly html: string;
     readonly nonce?: string;
-    readonly status: "InternalServerError" | "NotFound" | "Ok";
+    readonly status: HttpStatus.Literal;
   }
 ) =>
   HttpServerResponse.text(page.html, {
