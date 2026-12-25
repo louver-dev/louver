@@ -62,7 +62,7 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{client,effect,mcp,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
+          "pattern": "packages/{client,effect,mcp,react}/src/{index,store,id,management,postgres,text}.ts",
           "exports": ["*"],
         },
         { "pattern": "packages/effect/src/sqlite/*.ts", "exports": ["*"] },
