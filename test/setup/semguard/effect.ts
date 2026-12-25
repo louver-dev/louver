@@ -229,12 +229,19 @@ export const effectFixtures = {
     files: {
       "apps/dashboard/src/pages/users.ts":
         'import * as Menu from "effect/ui/kit/Menu";\nimport type { FormElement } from "effect/ui/kit/Form";\nimport { Dialog } from "effect/ui/kit";\n',
+      "apps/dashboard/src/components/passed-on.ts":
+        'export { Dialog } from "effect/ui/kit";\nexport * from "effect/ui/kit/Menu";\nexport * as Select from "effect/ui/kit/Select";\nexport type { FormElement } from "effect/ui/kit/Form";\nexport {\n  Popover,\n} from "effect/ui/kit";\nexport { link } from "effect/ui/Router";\n',
       "apps/dashboard/src/pages/with-own-block.ts":
         'import { Menu } from "@louver/ui/menu";\nimport * as Router from "effect/ui/Router";\n',
       "packages/ui/src/select.ts":
-        'import * as KitSelect from "effect/ui/kit/Select";\n',
+        'import * as KitSelect from "effect/ui/kit/Select";\nexport { Item } from "effect/ui/kit/Select";\n',
     },
     findings: [
+      "apps/dashboard/src/components/passed-on.ts:1",
+      "apps/dashboard/src/components/passed-on.ts:2",
+      "apps/dashboard/src/components/passed-on.ts:3",
+      "apps/dashboard/src/components/passed-on.ts:4",
+      "apps/dashboard/src/components/passed-on.ts:6",
       "apps/dashboard/src/pages/users.ts:1",
       "apps/dashboard/src/pages/users.ts:2",
       "apps/dashboard/src/pages/users.ts:3",

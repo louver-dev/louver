@@ -1,11 +1,16 @@
-% Only `packages/ui` imports `effect/ui/kit`.
+% Only `packages/ui` imports `effect/ui/kit`, or exports something from it.
 %
 % `packages/ui` gives the headless components of the kit one look, one set of keys and one
 % motion. A page that uses the kit itself gets a control that looks and moves differently. Use
 % the block of `packages/ui`, or add the one that is missing there.
 % semguard-ignore: reason
+of_kit(Module) :-
+  ts:resolved(_, _, Module), matchesRegex(Module, "^effect/ui/kit([#/]|$)").
 found(File, Line) :-
-  ts:import(File, _, Target, _, Line),
-  matchesRegex(Target, "^effect/ui/kit([#/]|$)"),
+  ts:import(File, _, Module, _, Line), of_kit(Module),
+  notStartsWith(File, "packages/ui/").
+found(File, Line) :-
+  ts:reexport(File, _, Module, _), of_kit(Module),
+  ref(_, Target, _, File, Line), startsWith(Target, Module),
   notStartsWith(File, "packages/ui/").
 found(File, Line)
