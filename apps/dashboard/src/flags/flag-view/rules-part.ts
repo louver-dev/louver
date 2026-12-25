@@ -8,7 +8,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import type { Draft } from "../../flag-config/draft.ts";
-import { editable } from "../../flag-config/editable-config.ts";
+import { editable } from "../../flag-config/editable/config.ts";
 import type { Translator } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
 import { TakeFrom } from "../drafts/take-from.ts";
@@ -19,8 +19,8 @@ import { RulesPanel } from "../rules/rules-panel.ts";
 export const RulesPart = <M>(
   html: Html.H<M>,
   options: {
-    /** The rule to complete, as `RulesEditor` takes it. */
-    readonly asked: { readonly count: number; readonly rule: string };
+    /** The row to complete, as `RulesEditor` takes it. */
+    readonly asked: { readonly count: number; readonly row: string };
     readonly canEdit: boolean;
     readonly current: typeof CurrentConfigSchema.Type;
     /** The row that decided about the answer for a person. */

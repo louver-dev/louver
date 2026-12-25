@@ -1,9 +1,11 @@
 import { layer } from "@effect/vitest";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
+import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
@@ -100,3 +102,35 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
     );
   }
 );
+
+const withConfig = (change: Partial<FlagConfig>) =>
+  browserAt(flagPage, {
+    ...withNewCheckout,
+    revisions: savedByJonas([{ ...untouched, on: true, ...change }]),
+  });
+
+layer(
+  withConfig({
+    targets: [
+      { keys: ["ann"], kind: "user", variant: "on" },
+      { keys: ["bob"], kind: "user", variant: "on" },
+    ],
+  }),
+  { buildPerTest: true }
+)("the check of two lists with the same variant", (it) => {
+  it.effect("lights up only the list with the person", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(role("button", { name: "Person is ann" }));
+
+      yield* app.expect(role("button", { name: "Remove bob" })).toBeAbsent();
+
+      yield* app.type(person, "bob");
+
+      yield* app.submit(person);
+
+      yield* app.expect(decides).toHaveCount(1);
+    })
+  );
+});

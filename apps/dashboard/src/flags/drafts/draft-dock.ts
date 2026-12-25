@@ -33,12 +33,12 @@ const Dock = Html.ref("DraftDock", "section");
 const focusDock = HtmlCommand.focus(Dock, () => Component.noop);
 
 const Events = UiSchema.TaggedEnum({
-  PressedComplete: { rule: Schema.String },
+  PressedComplete: { row: Schema.String },
 });
 
 const Message = UiSchema.TaggedEnum({
   EndedReview: {},
-  PressedComplete: { rule: Schema.String },
+  PressedComplete: { row: Schema.String },
   PressedSave: {},
   Stepped: { step: DraftStep },
   ToggledReview: { isOpen: Schema.Boolean },
@@ -97,8 +97,8 @@ export const DraftDock = Html.component({
       state.model.isReviewing
         ? state.evolve({ isReviewing: false }).run(focusDock)
         : state.model,
-    PressedComplete: (state, { rule }) =>
-      state.emit(Events.PressedComplete({ rule })),
+    PressedComplete: (state, { row }) =>
+      state.emit(Events.PressedComplete({ row })),
     PressedSave: (state) =>
       state.send(
         Drafts,
@@ -201,12 +201,11 @@ export const DraftDock = Html.component({
               isSaving,
               problem,
               words,
-              canUndo: Arr.isReadonlyArrayNonEmpty(known.past),
-              onComplete: (rule) => Message.PressedComplete({ rule }),
+              draft: known,
+              onComplete: (row) => Message.PressedComplete({ row }),
               onDiscard: step(DraftStep.Discarded()),
               onReview: Message.ToggledReview({ isOpen: true }),
               onUndo: step(DraftStep.Undone()),
-              unfinished: changesIn(known).unfinished,
             }),
     });
 

@@ -11,27 +11,26 @@ import type * as Html from "effect/ui/html/Html";
 
 import { isOnAndOff, tonedVariants } from "../../domain/variants.ts";
 import type { WithVariants } from "../../domain/variants.ts";
-import { editable } from "../../flag-config/editable-config.ts";
+import { editable } from "../../flag-config/editable/config.ts";
+import {
+  everybodyRow,
+  hasOnlyFallthrough,
+  ruleRow,
+  targetRows,
+} from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import { conditionsText } from "../condition-words.ts";
-import { everybodyRow, targetRow } from "../rules/step.ts";
 import { valueText, variantName } from "../variant-words.ts";
 
 const namedValues = 4;
 
-/** The row in the list of rules that decided about an answer. When the flag is off, no row did. */
-export const decidingRow = ({
-  reason,
-  variant,
-}: typeof ServedVariantSchema.Type) =>
-  Match.value(reason).pipe(
-    Match.discriminators("type")({
-      off: () => Option.none<string>(),
-      rule: ({ rule }) => Option.some(rule),
-      target: ({ kind }) => Option.some(targetRow({ kind, variant })),
-    }),
-    Match.orElse(() => Option.some(everybodyRow))
-  );
+/** What somebody asked, and the answer to it. */
+export interface Answered {
+  /** The saved configuration, which gave the answer. */
+  readonly config: FlagConfig;
+  readonly context: EvaluationContext;
+  readonly served: typeof ServedVariantSchema.Type;
+}
 
 const keyIn = (context: EvaluationContext, kind: string) =>
   Rec.get(context, kind).pipe(
@@ -47,15 +46,35 @@ const whoAsks = (context: EvaluationContext) =>
     Option.getOrElse(() => "")
   );
 
-export interface CheckAnswerOptions {
-  /** The saved configuration, which gave the answer. */
-  readonly config: FlagConfig;
-  readonly context: EvaluationContext;
+/** The row in the list of rules that decided about an answer. When the flag is off, no row did. */
+export const decidingRow = ({
+  config: { targets },
+  context,
+  served: { reason },
+}: Answered) =>
+  Match.value(reason).pipe(
+    Match.discriminators("type")({
+      off: () => Option.none<string>(),
+      rule: ({ rule }) => Option.some(ruleRow(rule)),
+      target: ({ kind }) =>
+        Fn.pipe(
+          Arr.zip(targets, targetRows(targets)),
+          Arr.findFirst(
+            ([target]) =>
+              target.kind === kind &&
+              Arr.contains(target.keys, keyIn(context, kind))
+          ),
+          Option.map(([, row]) => row)
+        ),
+    }),
+    Match.orElse(() => Option.some(everybodyRow))
+  );
+
+export interface CheckAnswerOptions extends Answered {
   readonly flag: WithVariants;
   readonly hasDraft: boolean;
   readonly i18n: Translator;
   readonly segmentName: (key: string) => string;
-  readonly served: typeof ServedVariantSchema.Type;
 }
 
 const Reason = <M>(html: Html.H<M>, options: CheckAnswerOptions) => {
@@ -92,7 +111,7 @@ const Reason = <M>(html: Html.H<M>, options: CheckAnswerOptions) => {
     Match.discriminatorsExhaustive("type")({
       fallthrough: () => [
         i18n.text(
-          Arr.isReadonlyArrayEmpty([...config.rules, ...config.targets])
+          hasOnlyFallthrough(config)
             ? "check.reason.plain"
             : "check.reason.fallthrough"
         ),

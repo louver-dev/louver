@@ -18,7 +18,7 @@ import {
   decodeNameAndKey,
   nameAndKeyRules,
 } from "../components/name-and-key.ts";
-import { readTexts, writeTexts } from "../flag-config/written-values.ts";
+import { readTexts, writeTexts } from "../domain/written-values.ts";
 import { OwnVariants } from "./own-variants.ts";
 import type { ServedVariants } from "./own-variants.ts";
 

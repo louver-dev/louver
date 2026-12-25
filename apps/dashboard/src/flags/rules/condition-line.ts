@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { EditableCondition } from "../../flag-config/editable-condition.ts";
+import type { EditableCondition } from "../../flag-config/editable/condition.ts";
 import { conditionWords } from "../condition-words.ts";
 import type { ConditionWordsOptions } from "../condition-words.ts";
 

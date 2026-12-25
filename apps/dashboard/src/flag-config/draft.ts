@@ -7,8 +7,8 @@ import {
   EditableConfigSchema,
   editable,
   finish,
-  unfinishedRules,
-} from "./editable-config.ts";
+  unfinishedIn,
+} from "./editable/config.ts";
 
 export const DraftSchema = Schema.Struct({
   base: CurrentConfigSchema,
@@ -32,10 +32,10 @@ export const draftOf = (base: typeof CurrentConfigSchema.Type) =>
     past: [],
   }) satisfies Draft;
 
-/** What a draft changes in the revision that it is based on, and which rules are not finished. */
+/** What a draft changes in the revision that it is based on, and what in it is not finished. */
 export const changesIn = ({ base, config }: Draft) => {
   const finished = finish(config, base.config);
-  const unfinished = unfinishedRules(config);
+  const unfinished = unfinishedIn(config);
   const changes = changesBetween(base.config, finished);
 
   return {

@@ -91,6 +91,30 @@ describe(changeWords, () => {
     ]);
   });
 
+  it("gives the old places when several rules moved", () => {
+    const rules = Arr.map(["a", "b", "c"], (id) => ({
+      id,
+      conditions: [],
+      serve: { type: "variant" as const, variant: "on" },
+    }));
+
+    expect(
+      Arr.map(
+        changesBetween(
+          { ...before, rules },
+          { ...before, rules: Arr.reverse(rules) }
+        ),
+        (change) => changeWords(change, options(english))
+      )
+    ).toStrictEqual([
+      {
+        after: Option.some("3, 2, 1"),
+        before: Option.some("1, 2, 3"),
+        title: "New order of the rules, with their old numbers",
+      },
+    ]);
+  });
+
   it("has only one side for what is new or gone", () => {
     expect(wordsFor({ rules: [], targets: [] })).toStrictEqual([
       {

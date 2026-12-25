@@ -1,76 +1,81 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ServeSchema } from "@louver/contracts/ruleset/serve";
-import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
+import * as Num from "effect/Number";
+import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import {
-  weightsOf,
-  withWeight,
-  withoutEmptyShares,
-} from "../../src/flag-config/shares.ts";
-import { anyConfig } from "../setup/flag-config.ts";
+import { withWeight } from "../../src/flag-config/shares.ts";
+import type { Split } from "../../src/flag-config/shares.ts";
 
-const variants = ["off", "on", "blue"];
+const whole = 100_000;
 
-const isValid = Schema.is(ServeSchema);
+const WeightSchema = Schema.Int.check(
+  Schema.isBetween({ maximum: whole, minimum: 0 })
+);
 
-const anyServe = Arbitrary.map(anyConfig, ({ fallthrough }) => fallthrough);
+const splitOf = (weights: readonly number[]) =>
+  Arr.map(weights, (weight, index) => ({ variant: `${index}`, weight }));
 
-const split = (...weights: readonly number[]) => ({
-  kind: "user",
-  split: Arr.map(weights, (weight, index) => ({
-    weight,
-    variant: Option.getOrThrow(Arr.get(variants, index)),
-  })),
-  type: "rollout" as const,
-});
+const weightsOf = (split: Split) => Arr.map(split, ({ weight }) => weight);
 
-const weights = (serve: Parameters<typeof weightsOf>[0]) =>
-  Arr.map(weightsOf(serve, variants), ({ weight }) => weight);
+const inPercent = (weights: readonly number[]) =>
+  Arr.map(weights, (part) => part / 1000);
 
-describe("shares", () => {
+describe(withWeight, () => {
   it.effect.prop(
-    "add up to 100 % after any change, and the changed variant gets what the person wrote",
+    "gives the variant its weight, and the others the whole rest without losing one",
     {
-      serve: anyServe,
-      variant: Schema.Literals(["off", "on", "blue"]),
-      weight: Schema.Int.check(
-        Schema.isBetween({ maximum: 100_000, minimum: 0 })
-      ),
+      cuts: Schema.Array(WeightSchema).check(Schema.isMaxLength(5)),
+      weight: WeightSchema,
     },
-    ({ serve, variant, weight }) =>
+    ({ cuts, weight }) =>
       Effect.sync(() => {
-        const next = withWeight(serve, { variant, variants, weight });
+        const ends = [0, ...Arr.sort(cuts, Order.Number), whole];
 
-        expect(isValid(next)).toBe(true);
+        const before = Arr.zipWith(
+          Arr.drop(ends, 1),
+          ends,
+          (end, start) => end - start
+        );
 
-        expect(isValid(withoutEmptyShares(next))).toBe(true);
+        const [changed, ...others] = weightsOf(
+          withWeight(splitOf(before), { variant: "0", weight })
+        );
 
-        expect(weightsOf(next, variants)).toContainEqual({ variant, weight });
+        const receiving = Arr.filter(Arr.drop(before, 1), (part) => part > 0);
+        const isAlone = before.length === 1;
+        const rest = isAlone ? 0 : whole - weight;
+
+        expect(changed).toBe(whole - rest);
+
+        expect(Num.sumAll(others)).toBe(rest);
+
+        expect(
+          Arr.filter(others, (part) => part > 0).length
+        ).toBeGreaterThanOrEqual(
+          receiving.length > rest ? 0 : receiving.length
+        );
       })
   );
 
   it.each([
-    { after: [80_000, 20_000, 0], before: split(90_000, 10_000, 0) },
-    { after: [53_000, 20_000, 27_000], before: split(60_000, 10_000, 30_000) },
-    { after: [40_000, 20_000, 40_000], before: split(0, 100_000, 0) },
-    { after: [80_000, 20_000, 0], before: { type: "variant", variant: "off" } },
-  ] as const)(
-    "divide the rest like before: $before becomes $after",
-    ({ after, before }) => {
+    { after: [20, 80, 0], before: [10, 90, 0], weight: 20 },
+    { after: [20, 53, 27], before: [10, 60, 30], weight: 20 },
+    { after: [20, 40, 40], before: [100, 0, 0], weight: 20 },
+    { after: [99, 0.5, 0.5], before: [98, 1, 1], weight: 99 },
+    { after: [12.5, 52.5, 35], before: [0, 60, 40], weight: 12.5 },
+    { after: [50, 49.9, 0.1], before: [0.1, 99.8, 0.1], weight: 50 },
+  ])(
+    "divides the rest like before: $before becomes $after",
+    ({ after, before, weight }) => {
+      const split = splitOf(Arr.map(before, (part) => part * 1000));
+
       expect(
-        weights(withWeight(before, { variants, variant: "on", weight: 20_000 }))
+        inPercent(
+          weightsOf(withWeight(split, { variant: "0", weight: weight * 1000 }))
+        )
       ).toStrictEqual(after);
     }
   );
-
-  it("are gone when one variant gets everything", () => {
-    expect(withoutEmptyShares(split(0, 100_000, 0))).toStrictEqual({
-      type: "variant",
-      variant: "on",
-    });
-  });
 });

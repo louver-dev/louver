@@ -62,16 +62,11 @@ export const readTexts = (text: string) =>
     Arr.filter((word) => Str.isNonEmpty(word))
   );
 
-/** Reads one number. A comma can separate the decimals, too. */
-export const readNumber = (text: string) =>
-  Fn.pipe(
-    Str.trim(text),
-    Str.replace(",", "."),
-    Num.parse,
-    Option.filter((number) => Number.isFinite(number))
-  );
+/** Reads one text, which can stand in quotes. */
+export const readText = (text: string) =>
+  Option.getOrElse(unquote(Str.trim(text)), () => Str.trim(text));
 
-/** Writes values so that `readTexts` finds the same ones again. */
+/** Writes texts so that `readTexts` finds the same ones again, and `readText` a single one. */
 export const writeTexts = (texts: readonly string[]) =>
   Arr.join(
     Arr.map(texts, (text) => (needsQuotes.test(text) ? quote(text) : text)),

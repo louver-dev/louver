@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import { ruleRow } from "../../flag-config/rows.ts";
 import { ConditionLine } from "../rules/condition-line.ts";
 import { Step, decides } from "../rules/step.ts";
 import { EditorMessage } from "./editor-message.ts";
@@ -44,19 +45,21 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
       Arr.map(rules, (rule, index) => {
         const { conditions, id, serve } = rule;
         const place = `${index + 1}`;
+        const row = ruleRow(id);
 
         return Step(html, {
-          below: Arr.contains(open, id)
+          below: Arr.contains(open, row)
             ? [RuleFields(html, view, { index, rule })]
             : undefined,
-          decides: decides(i18n, decidingRow, id),
+          decides: decides(i18n, decidingRow, row),
           element: item(id),
-          gets: [Shares(html, view, { place: Option.some(id), serve })],
+          gets: [Shares(html, view, { row, serve, place: Option.some(id) })],
           getsLabel: i18n.text("rules.serves", { place }),
-          key: id,
+          key: row,
           sign: [handle(id, place)],
           who: [
             RowToggle(html, view, {
+              row,
               children: [
                 ConditionLine(html, {
                   conditions,
@@ -65,8 +68,7 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
                   limit: namedValues,
                 }),
               ],
-              mark: markOf(id),
-              row: id,
+              mark: markOf(Option.some(id)),
             }),
           ],
         });

@@ -7,6 +7,7 @@ export const editorTextsEn = {
     changes_other: "Review {{count}} changes",
     close: "Close the message",
     complete: "Complete rule {{place}}",
+    completeEverybody: "Complete “{{everybody}}”",
     discard: "Discard",
     discarded: "Draft discarded",
     label: "Your draft",
@@ -23,7 +24,7 @@ export const editorTextsEn = {
       takeOver: "Put mine on top",
     },
     refused: {
-      conflict: "Somebody else saved in the meantime. Their version loads now.",
+      conflict: "Not saved, because there is a newer version. It loads now.",
       forbidden: "You are not allowed to save here any more. Ask an admin.",
       invalid:
         "Louver does not accept this. Perhaps a variant or a segment does not exist any more.",
@@ -50,11 +51,16 @@ export const editorTextsEn = {
     undo: "Undo",
     undoSave: "Undo the save",
     unfinished: {
-      attribute: "Rule {{place}} is not complete. It needs an attribute.",
-      kind: "Rule {{place}} is not complete. It needs a kind.",
-      number: "Rule {{place}} is not complete. It needs a number.",
-      segment: "Rule {{place}} is not complete. It needs a segment.",
-      value: "Rule {{place}} is not complete. It needs a value.",
+      attribute: "{{row}} is not complete. It needs an attribute.",
+      everybody: "“{{everybody}}”",
+      grouped:
+        "{{row}} is not complete. Write its number without a separator for thousands.",
+      kind: "{{row}} is not complete. It needs a kind.",
+      notANumber: "{{row}} is not complete. It needs a number.",
+      rule: "Rule {{place}}",
+      segment: "{{row}} is not complete. It needs a segment.",
+      share: "{{row}} is not complete. One of its shares is wrong.",
+      value: "{{row}} is not complete. It needs a value.",
     },
   },
   editor: {
@@ -66,14 +72,18 @@ export const editorTextsEn = {
     attribute: "Attribute",
     conditions: "When all of this fits",
     distribution: "Distribution",
-    distributionHint:
-      "Set the shares in the row above. The same person always gets the same variant.",
+    distributionHint: "Set the shares in the row above.",
+    distributionStays: {
+      kind: "The same key for {{kind}} always gets the same variant.",
+      person: "The same person always gets the same variant.",
+    },
     divideBy: "Divide by",
     everybodyGets: "They get",
     gap: {
       attribute: "Enter an attribute, such as country.",
+      grouped: "Write 1000 without a separator for thousands.",
       kind: "Enter a kind without spaces, such as user.",
-      number: "Enter a number.",
+      notANumber: "Enter a number.",
       segment: "Choose a segment.",
       value: "Enter a value.",
     },

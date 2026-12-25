@@ -44,6 +44,31 @@ describe(changesBetween, () => {
     ]);
   });
 
+  it("says that the order is new when several rules moved", () => {
+    const rules = Arr.map(["r3", "r2", "r1", "r4"], (id) => rule(id));
+
+    expect(changesBetween(config, { ...config, rules })).toStrictEqual([
+      ConfigChange.ReorderedRules({
+        moved: ["r2", "r1"],
+        places: [3, 2, 1, 4],
+      }),
+    ]);
+  });
+
+  it("finds a new order of the exceptions when it decides about somebody", () => {
+    const first = { keys: ["ann"], kind: "user", variant: "on" };
+    const second = { keys: ["kiosk"], kind: "organization", variant: "off" };
+    const before = { ...config, targets: [first, second] };
+    const after = { ...config, targets: [second, first] };
+
+    expect(changesBetween(before, after)).toStrictEqual([
+      ConfigChange.ReorderedTargets({
+        after: after.targets,
+        before: before.targets,
+      }),
+    ]);
+  });
+
   it("does not call a rule moved when another one is gone or new", () => {
     const rules = Arr.map(["r5", "r2", "r3", "r4"], (id) => rule(id));
 

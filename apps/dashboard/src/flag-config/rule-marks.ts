@@ -1,47 +1,60 @@
 import * as Arr from "effect/Array";
-import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 
 import { ConfigChange } from "./config-changes.ts";
 import { changesIn } from "./draft.ts";
 import type { Draft } from "./draft.ts";
-import { editable } from "./editable-config.ts";
 
 /** What a draft did to a rule. An unfinished rule cannot be saved. */
 export type RuleMark = "changed" | "moved" | "new" | "unfinished";
 
-/** Finds what a draft did to the rule with this id, or nothing if the rule is as it was. */
-export const ruleMarks = (draft: Draft) => {
-  const { changes, unfinished } = changesIn(draft);
-  const { rules } = editable(draft.base.config);
+const marks = ["unfinished", "new", "changed", "moved"] as const;
 
-  const isMoved = (id: string) =>
-    Arr.some(changes, (change) =>
+const mark = (known: RuleMark, id: Option.Option<string>) => [
+  { id, mark: known },
+];
+
+/** Finds what a draft did to the rule with this id, or nothing if the rule is as it was. Without an id it is about what everybody else gets, which has a mark only while it is unfinished. */
+export const ruleMarks = (draft: Draft) => {
+  const { changes, finished, unfinished } = changesIn(draft);
+
+  const idAt = (place: number) =>
+    Option.map(Arr.get(finished.rules, place - 1), ({ id }) => id);
+
+  const known = [
+    ...Arr.map(unfinished, ({ rule }) => ({
+      id: Option.map(rule, ({ id }) => id),
+      mark: "unfinished" as const,
+    })),
+    ...Arr.map(
+      Arr.filter(
+        draft.config.rules,
+        ({ id }) => !Arr.some(draft.base.config.rules, (rule) => rule.id === id)
+      ),
+      ({ id }) => ({ id: Option.some(id), mark: "new" as const })
+    ),
+    ...Arr.flatMap(changes, (change) =>
       ConfigChange.matchOrElse(
         change,
-        { MovedRule: ({ rule }) => rule.id === id },
-        () => false
+        {
+          ChangedConditions: ({ place }) => mark("changed", idAt(place)),
+          ChangedServe: ({ place }) => mark("changed", idAt(place)),
+          MovedRule: ({ rule }) => mark("moved", Option.some(rule.id)),
+          ReorderedRules: ({ moved }) =>
+            Arr.flatMap(moved, (id) => mark("moved", Option.some(id))),
+        },
+        () => []
+      )
+    ),
+  ];
+
+  return (id: Option.Option<string>) =>
+    Arr.findFirst(marks, (possible) =>
+      Arr.some(
+        known,
+        (found) =>
+          found.mark === possible &&
+          Option.getOrUndefined(found.id) === Option.getOrUndefined(id)
       )
     );
-
-  return (id: string) => {
-    if (Arr.some(unfinished, (rule) => rule.id === id)) {
-      return Option.some<RuleMark>("unfinished");
-    }
-
-    const find = (known: Draft["config"]["rules"]) =>
-      Arr.findFirst(known, (rule) => rule.id === id);
-
-    const before = find(rules);
-
-    if (Option.isNone(before)) {
-      return Option.some<RuleMark>("new");
-    }
-
-    if (!Equal.equals(before, find(draft.config.rules))) {
-      return Option.some<RuleMark>("changed");
-    }
-
-    return isMoved(id) ? Option.some<RuleMark>("moved") : Option.none();
-  };
 };

@@ -15,6 +15,8 @@ export const configTextsDe: Translation<typeof configTextsEn> = {
     offVariant: "Wenn das Flag aus ist, bekommen alle",
     removedRule: "Regel {{place}} entfernt",
     removedTargets: "Nicht mehr in den Ausnahmen",
+    reorderedRules: "Neue Reihenfolge der Regeln, mit den alten Nummern",
+    reorderedTargets: "Neue Reihenfolge der Ausnahmen",
     switchedOff: "Flag ausgeschaltet",
     switchedOn: "Flag eingeschaltet",
   },

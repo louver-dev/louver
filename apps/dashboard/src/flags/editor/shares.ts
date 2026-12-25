@@ -1,99 +1,115 @@
-import type { Serve } from "@louver/core/ruleset/serve";
 import { PercentInput } from "@louver/ui/percent-input";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
-import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Result from "effect/Result";
 
+import { wholeWeight } from "../../domain/share.ts";
 import { tonedVariants } from "../../domain/variants.ts";
-import { weightsOf, wholeWeight } from "../../flag-config/shares.ts";
-import { readShare } from "../../flag-config/written-share.ts";
+import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import { serveFields } from "../../flag-config/editable/broken-fields.ts";
+import { gapOfServe } from "../../flag-config/editable/serve.ts";
+import type { EditableServe } from "../../flag-config/editable/serve.ts";
+import { weightsOf } from "../../flag-config/shares.ts";
 import { Outcomes } from "../rules/outcomes.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
+import { nextInput } from "./next-focus.ts";
+
+/** What a row serves, and its place: the id of its rule, or nothing for everybody else. */
+export interface SharesOptions<S extends EditableServe> {
+  readonly place: Option.Option<string>;
+  readonly row: string;
+  readonly serve: S;
+}
 
 const ShareFields = (
   html: EditorHtml,
   view: EditorView,
-  options: {
-    readonly place: Option.Option<string>;
-    readonly serve: Extract<Serve, { readonly type: "rollout" }>;
-  }
+  options: SharesOptions<Extract<EditableServe, { readonly type: "rollout" }>>
 ) => {
   const { config, flag, i18n, model } = view;
-  const { place, serve } = options;
+  const { place, row, serve } = options;
+  const errorId = `share-error-${encodeURIComponent(row)}`;
 
   const weights = weightsOf(
     serve,
     Arr.map(flag.variants, ({ id }) => id)
   );
 
-  const typed = Option.filter(model.typedShare, (share) =>
-    Equal.equals(share.place, place)
+  const wrong = Option.flatMap(gapOfServe(serve), (found) =>
+    found.gap === "share" &&
+    Arr.contains(model.left, serveFields(row).shareOf(found.variant))
+      ? Option.some(found)
+      : Option.none()
   );
 
-  const problem = typed.pipe(
-    Option.filter(({ hasLeft }) => hasLeft),
-    Option.flatMap(({ text }) => Result.getFailure(readShare(text))),
-    Option.map((found) => i18n.text(`editor.share.${found}`))
-  );
+  const Share = ({
+    tone,
+    variant,
+  }: ReturnType<typeof tonedVariants>[number]) => {
+    const field = serveFields(row).shareOf(variant);
+    const name = variantName(i18n, flag, variant);
 
-  const errorId = `share-error-${Option.getOrElse(place, () => "everybody")}`;
+    const weight = Arr.findFirst(
+      weights,
+      (share) => share.variant === variant
+    ).pipe(
+      Option.map((share) => share.weight),
+      Option.getOrElse(() => 0)
+    );
 
-  const fields = Arr.flatMap(
-    tonedVariants(flag, config.offVariant),
-    ({ tone, variant }) =>
-      Arr.map(
-        Arr.filter(weights, (share) => share.variant === variant),
-        ({ weight }) => {
-          const name = variantName(i18n, flag, variant);
+    const typed = Option.filter(
+      serve.typed,
+      (share) => share.variant === variant
+    );
 
-          const own = Option.filter(
-            typed,
-            (share) => share.variant === variant
-          );
+    const isWrong = Option.exists(wrong, (found) => found.variant === variant);
 
-          const isWrong = Option.isSome(own) && Option.isSome(problem);
-
-          return html.li
-            .key(variant)
-            .class("flex min-h-8 items-center gap-2")
-            .children(
-              ShareSign(html, tone),
-              html.bdi
-                .class(
-                  "min-w-0 flex-1 font-semibold wrap-anywhere",
-                  weight === 0 && "text-soft"
-                )
-                .children(name),
-              PercentInput(html, {
-                errorId: isWrong ? errorId : undefined,
-                key: variant,
-                label: i18n.text("editor.share.label", { variant: name }),
-                onLeave: EditorMessage.LeftShare(),
-                onUpdate: (text) =>
-                  EditorMessage.TypedShare({ place, text, variant }),
-                value: own.pipe(
-                  Option.map(({ text }) => text),
-                  Option.getOrElse(() =>
-                    i18n.percentNumber(weight / wholeWeight)
-                  )
-                ),
-              })
-            );
-        }
-      )
-  );
+    return html.li
+      .key(variant)
+      .class("flex min-h-8 items-center gap-2")
+      .children(
+        ShareSign(html, tone),
+        html.bdi
+          .class(
+            "min-w-0 flex-1 font-semibold wrap-anywhere",
+            weight === 0 && "text-soft"
+          )
+          .children(name),
+        PercentInput(html, {
+          element: nextInput(html, view, { field, row }),
+          errorId: isWrong ? errorId : undefined,
+          key: variant,
+          label: i18n.text("editor.share.label", { variant: name }),
+          onUpdate: (text) =>
+            EditorMessage.Edited({
+              edit: ConfigEdit.ChangedShare({ place, text, variant }),
+            }),
+          value: Option.match(typed, {
+            onNone: () => i18n.percentNumber(weight / wholeWeight),
+            onSome: ({ text }) => text,
+          }),
+        })
+      );
+  };
 
   return html.div.children(
-    html.ul.class("grid gap-1").children(fields),
+    html.ul
+      .class("grid gap-1")
+      .children(
+        Arr.map(tonedVariants(flag, config.offVariant), (toned) => Share(toned))
+      ),
     html.p
       .attr("id", errorId)
       .attr("role", "alert")
       .class("text-sm text-danger not-empty:pt-1")
-      .children(Option.getOrElse(problem, () => "")),
+      .children(
+        Option.match(wrong, {
+          onNone: () => "",
+          onSome: ({ problem }) => i18n.text(`editor.share.${problem}`),
+        })
+      ),
     serve.kind !== "user" &&
       html.p
         .class("py-1 text-sm text-soft wrap-anywhere")
@@ -108,12 +124,11 @@ const ShareFields = (
 export const Shares = (
   html: EditorHtml,
   view: EditorView,
-  options: { readonly place: Option.Option<string>; readonly serve: Serve }
+  { place, row, serve }: SharesOptions<EditableServe>
 ) => {
   const { config, flag, i18n } = view;
-  const { place, serve } = options;
 
-  return serve.type === "rollout"
-    ? ShareFields(html, view, { place, serve })
+  return serve.type === "rollout" && flag.variants.length > 1
+    ? ShareFields(html, view, { place, row, serve })
     : Outcomes(html, { flag, i18n, serve, offVariant: config.offVariant });
 };

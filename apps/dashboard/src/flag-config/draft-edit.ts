@@ -15,13 +15,19 @@ export const editDraft = (
   edit: typeof ConfigEdit.Type,
   flag: typeof EditedFlagSchema.Type
 ) => {
-  const field = fieldOf(edit);
+  const config = editConfig(draft.config, edit, flag);
+
+  if (Equal.equals(config, draft.config)) {
+    return draft;
+  }
+
+  const field = fieldOf(draft.config, edit);
   const isSameField = Option.isSome(field) && Equal.equals(field, draft.field);
 
   return {
+    config,
     field,
     base: draft.base,
-    config: editConfig(draft.config, edit, flag),
     past: isSameField ? draft.past : [...draft.past, draft.config],
   } satisfies Draft;
 };

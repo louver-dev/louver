@@ -1,10 +1,11 @@
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 
 import type { WithVariants } from "../domain/variants.ts";
 import { ConfigChange } from "../flag-config/config-changes.ts";
-import { editCondition } from "../flag-config/editable-condition.ts";
+import { editCondition } from "../flag-config/editable/condition.ts";
 import type { Translator } from "../i18n.ts";
 import { conditionsText } from "./condition-words.ts";
 import { serveWords, variantName } from "./variant-words.ts";
@@ -80,21 +81,39 @@ const servesText = (
   );
 };
 
-const targetsText = (
-  { after, before, keys, kind }: Targets,
+const targetText = (
+  { keys, kind, variant }: FlagConfig["targets"][number],
   { flag, i18n }: ChangeWordsOptions
 ) => {
   const names = i18n.list(keys);
 
-  const servedTo = (id: string) =>
-    i18n.text("rule.target", {
-      keys: kind === "user" ? names : `${kind} ${names}`,
-      variant: variantName(i18n, flag, id),
-    });
+  return i18n.text("rule.target", {
+    keys: kind === "user" ? names : `${kind} ${names}`,
+    variant: variantName(i18n, flag, variant),
+  });
+};
+
+const listText = (
+  targets: FlagConfig["targets"],
+  options: ChangeWordsOptions
+) =>
+  Arr.join(
+    Arr.map(targets, (target) => targetText(target, options)),
+    ", "
+  );
+
+const targetsText = (
+  { after, before, keys, kind }: Targets,
+  options: ChangeWordsOptions
+) => {
+  const { i18n } = options;
+
+  const servedTo = (variant: string) =>
+    targetText({ keys, kind, variant }, options);
 
   const texts = {
-    after: Option.map(after, (id) => servedTo(id)),
-    before: Option.map(before, (id) => servedTo(id)),
+    after: Option.map(after, servedTo),
+    before: Option.map(before, servedTo),
   };
 
   if (Option.isNone(before)) {
@@ -158,6 +177,18 @@ export const changeWords = (
       removed(
         i18n.text("change.removedRule", { place: `${place}` }),
         ruleText(rule, options)
+      ),
+    ReorderedRules: ({ places }) =>
+      fromTo(
+        i18n.text("change.reorderedRules"),
+        Arr.join(Arr.map(Arr.sort(places, Order.Number), String), ", "),
+        Arr.join(Arr.map(places, String), ", ")
+      ),
+    ReorderedTargets: ({ after, before }) =>
+      fromTo(
+        i18n.text("change.reorderedTargets"),
+        listText(before, options),
+        listText(after, options)
       ),
     Switched: ({ isOn }) => ({
       after: Option.none<string>(),

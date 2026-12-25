@@ -11,6 +11,7 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     changes_other: "{{count}} Änderungen ansehen",
     close: "Meldung schließen",
     complete: "Regel {{place}} ergänzen",
+    completeEverybody: "„{{everybody}}“ ergänzen",
     discard: "Verwerfen",
     discarded: "Entwurf verworfen",
     label: "Dein Entwurf",
@@ -29,7 +30,7 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     },
     refused: {
       conflict:
-        "Jemand anderes hat inzwischen gespeichert. Der neue Stand lädt gerade.",
+        "Nicht gespeichert, denn es gibt einen neueren Stand. Er lädt gerade.",
       forbidden: "Du darfst hier nicht mehr speichern. Frag einen Admin.",
       invalid:
         "Louver nimmt das nicht an. Vielleicht gibt es eine Variante oder ein Segment nicht mehr.",
@@ -56,11 +57,16 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     undo: "Rückgängig",
     undoSave: "Speichern rückgängig machen",
     unfinished: {
-      attribute: "Regel {{place}} ist nicht fertig. Es fehlt ein Merkmal.",
-      kind: "Regel {{place}} ist nicht fertig. Es fehlt eine Art.",
-      number: "Regel {{place}} ist nicht fertig. Es fehlt eine Zahl.",
-      segment: "Regel {{place}} ist nicht fertig. Es fehlt ein Segment.",
-      value: "Regel {{place}} ist nicht fertig. Es fehlt ein Wert.",
+      attribute: "{{row}} ist nicht fertig. Es fehlt ein Merkmal.",
+      everybody: "„{{everybody}}“",
+      grouped:
+        "{{row}} ist nicht fertig. Schreib die Zahl ohne Tausendertrennzeichen.",
+      kind: "{{row}} ist nicht fertig. Es fehlt eine Art.",
+      notANumber: "{{row}} ist nicht fertig. Es fehlt eine Zahl.",
+      rule: "Regel {{place}}",
+      segment: "{{row}} ist nicht fertig. Es fehlt ein Segment.",
+      share: "{{row}} ist nicht fertig. Ein Anteil stimmt nicht.",
+      value: "{{row}} ist nicht fertig. Es fehlt ein Wert.",
     },
   },
   editor: {
@@ -72,14 +78,18 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     attribute: "Merkmal",
     conditions: "Wenn alles davon passt",
     distribution: "Verteilung",
-    distributionHint:
-      "Die Anteile stellst du oben in der Zeile ein. Dieselbe Person bekommt immer dieselbe Variante.",
+    distributionHint: "Die Anteile stellst du oben in der Zeile ein.",
+    distributionStays: {
+      kind: "Derselbe Schlüssel für {{kind}} bekommt immer dieselbe Variante.",
+      person: "Dieselbe Person bekommt immer dieselbe Variante.",
+    },
     divideBy: "Verteilen nach",
     everybodyGets: "Sie bekommen",
     gap: {
       attribute: "Gib ein Merkmal ein, zum Beispiel country.",
+      grouped: "Schreib 1000 ohne Tausendertrennzeichen.",
       kind: "Gib eine Art ohne Leerzeichen ein, zum Beispiel user.",
-      number: "Gib eine Zahl ein.",
+      notANumber: "Gib eine Zahl ein.",
       segment: "Wähl ein Segment.",
       value: "Gib einen Wert ein.",
     },

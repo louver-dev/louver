@@ -3,20 +3,22 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 
-/** The weights of a distribution add up to this, so a percent has three decimals. */
-export const wholeWeight = 100_000;
+import { percent, wholeWeight } from "../domain/share.ts";
 
-/** The weight of one percent. */
-export const percent = 1000;
+/** The weight of every variant in a distribution. */
+export type Split = Extract<Serve, { readonly type: "rollout" }>["split"];
 
-type Split = Extract<Serve, { readonly type: "rollout" }>["split"];
+const tenthOfAPercent = 100;
+const hundredthOfAPercent = 10;
+const roundSteps = [percent, tenthOfAPercent, hundredthOfAPercent];
 
 /** The weight of every variant. The variants of a distribution keep their order, because the order decides who gets what. */
 export const weightsOf = (serve: Serve, variants: readonly string[]) => {
   const split =
     serve.type === "variant"
-      ? Arr.map(variants, (variant) => ({
+      ? Arr.map(Arr.union(variants, [serve.variant]), (variant) => ({
           variant,
           weight: variant === serve.variant ? wholeWeight : 0,
         }))
@@ -33,73 +35,81 @@ export const weightsOf = (serve: Serve, variants: readonly string[]) => {
   ] satisfies Split;
 };
 
-/** Serves one variant to everybody instead of a distribution with 100 %, and leaves out who gets 0 %. */
-export const withoutEmptyShares = (serve: Serve) => {
-  if (serve.type === "variant") {
-    return serve;
-  }
+const apportion = (weights: readonly number[], amount: number) => {
+  const total = Num.sumAll(weights);
 
-  const split = Arr.filter(serve.split, ({ weight }) => weight > 0);
+  const parts = Arr.map(weights, (weight, index) => {
+    const exact = (weight * amount) / total;
+    const whole = Math.floor(exact);
 
-  const next: Serve = Arr.head(split).pipe(
-    Option.filter(({ weight }) => weight === wholeWeight),
-    Option.match({
-      onNone: () => ({ ...serve, split }),
-      onSome: ({ variant }) => ({ type: "variant" as const, variant }),
-    })
-  );
-
-  return next;
-};
-
-const kindOf = (serve: Serve) =>
-  serve.type === "rollout" ? serve.kind : "user";
-
-/**
- * Gives a variant this weight. The others divide the rest like before, in whole percents as far
- * as possible. A variant with 0 % keeps 0 %, unless no other one can take the rest.
- */
-export const withWeight = (
-  serve: Serve,
-  options: {
-    readonly variant: string;
-    readonly variants: readonly string[];
-    readonly weight: number;
-  }
-) => {
-  const { variant, variants, weight } = options;
-  const current = weightsOf(serve, variants);
-  const others = Arr.filter(current, (part) => part.variant !== variant);
-  const sum = Num.sumAll(Arr.map(others, (part) => part.weight));
-
-  const receivers =
-    sum === 0
-      ? Arr.map(others, (part) => ({ ...part, weight: 1 }))
-      : Arr.filter(others, (part) => part.weight > 0);
-
-  const rest = wholeWeight - weight;
-  const total = sum === 0 ? others.length : sum;
-
-  const [, divided] = Arr.mapAccum(receivers, rest, (left, part, index) => {
-    const share = Num.round((part.weight / total) * (rest / percent), 0);
-
-    const taken =
-      index === receivers.length - 1 ? left : Math.min(left, share * percent);
-
-    return [left - taken, { variant: part.variant, weight: taken }];
+    return { index, whole, missing: exact - whole };
   });
 
-  const next = [...divided, { variant, weight }];
+  const left = amount - Num.sumAll(Arr.map(parts, ({ whole }) => whole));
 
-  return {
-    kind: kindOf(serve),
-    split: Arr.map(current, (part) => ({
+  const roundedUp = Fn.pipe(
+    parts,
+    Arr.sortWith(({ missing }) => missing, Order.flip(Order.Number)),
+    Arr.take(left),
+    Arr.map(({ index }) => index)
+  );
+
+  return Arr.map(parts, ({ index, whole }) =>
+    Arr.contains(roundedUp, index) ? whole + 1 : whole
+  );
+};
+
+const divide = (weights: readonly number[], rest: number) => {
+  const least = rest >= weights.length ? 1 : 0;
+
+  return Fn.pipe(
+    Arr.filter(roundSteps, (step) => rest % step === 0),
+    Arr.map((step) =>
+      Arr.map(apportion(weights, rest / step), (part) => part * step)
+    ),
+    Arr.findFirst(Arr.every((part) => part > 0)),
+    Option.getOrElse(() =>
+      Arr.map(
+        apportion(weights, rest - least * weights.length),
+        (part) => part + least
+      )
+    )
+  );
+};
+
+/**
+ * Gives a variant this weight. The others divide the rest like before, as round as possible, and
+ * nobody loses a share while there is enough left for all. A variant with 0 % keeps 0 %, unless no
+ * other one can take the rest. The only variant of a flag keeps everything.
+ */
+export const withWeight = (
+  split: Split,
+  { variant, weight }: Split[number]
+) => {
+  const others = Arr.filter(split, (part) => part.variant !== variant);
+  const taking = Arr.filter(others, (part) => part.weight > 0);
+  const receivers = Arr.isReadonlyArrayEmpty(taking) ? others : taking;
+
+  if (Arr.isReadonlyArrayEmpty(receivers)) {
+    return split;
+  }
+
+  const shares = divide(
+    Arr.map(receivers, (part) => Math.max(part.weight, 1)),
+    wholeWeight - weight
+  );
+
+  const next = [
+    { variant, weight },
+    ...Arr.zipWith(receivers, shares, (part, share) => ({
       variant: part.variant,
-      weight: Fn.pipe(
-        Arr.findFirst(next, (other) => other.variant === part.variant),
-        Option.match({ onNone: () => 0, onSome: (found) => found.weight })
-      ),
+      weight: share,
     })),
-    type: "rollout",
-  } satisfies Serve;
+  ];
+
+  return Arr.map(split, (part) =>
+    Arr.findFirst(next, (other) => other.variant === part.variant).pipe(
+      Option.getOrElse(() => part)
+    )
+  );
 };

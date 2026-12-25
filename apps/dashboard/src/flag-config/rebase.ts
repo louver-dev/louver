@@ -3,11 +3,15 @@ import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 
-import { editable } from "./editable-config.ts";
-import type { EditableConfig } from "./editable-config.ts";
-import { targetsOf, withTarget, withoutTarget } from "./targets.ts";
+import { finishCondition } from "./editable/condition.ts";
+import type { EditableCondition } from "./editable/condition.ts";
+import { editable } from "./editable/config.ts";
+import type { EditableConfig } from "./editable/config.ts";
+import { finishServe, isSameServe } from "./editable/serve.ts";
+import type { EditableServe } from "./editable/serve.ts";
+import { idOfTarget, targetsOf } from "./targets.ts";
 
-type Rules = EditableConfig["rules"];
+type Rule = EditableConfig["rules"][number];
 
 interface Versions<A> {
   readonly base: A;
@@ -15,62 +19,22 @@ interface Versions<A> {
   readonly theirs: A;
 }
 
-const pick = <A>({ base, mine, theirs }: Versions<A>) =>
-  Equal.equals(mine, base) ? theirs : mine;
+const pick = <A>(
+  { base, mine, theirs }: Versions<A>,
+  isSame: (left: A, right: A) => boolean = Equal.equals
+) => (isSame(mine, base) ? theirs : mine);
 
-const targetsOnTop = ({ base, mine, theirs }: Versions<EditableConfig>) => {
-  const [before, after] = [targetsOf(base), targetsOf(mine)];
+const isSameEdit = (left: EditableServe, right: EditableServe) =>
+  Option.makeEquivalence(isSameServe)(finishServe(left), finishServe(right)) &&
+  Option.isSome(finishServe(left));
 
-  const removed = Arr.filter(
-    before,
-    ({ key, kind }) =>
-      !Arr.some(after, (target) => target.key === key && target.kind === kind)
+const isSameCondition = (left: EditableCondition, right: EditableCondition) =>
+  Equal.equals(left, right) ||
+  Option.exists(finishCondition(left), (finished) =>
+    Option.contains(finishCondition(right), finished)
   );
 
-  return Arr.reduce(
-    Arr.difference(after, before),
-    Arr.reduce(removed, theirs.targets, (targets, target) =>
-      withoutTarget(targets, target)
-    ),
-    (targets, target) => withTarget(targets, target)
-  );
-};
-
-const idsOf = (rules: Rules) => Arr.map(rules, ({ id }) => id);
-
-const ruleIn = (rules: Rules, id: string) =>
-  Arr.findFirst(rules, (rule) => rule.id === id);
-
-const ruleOnTop = (rules: Versions<Rules>, id: string) => {
-  const mine = ruleIn(rules.mine, id);
-  const theirs = ruleIn(rules.theirs, id);
-  const base = ruleIn(rules.base, id);
-
-  if (Option.isNone(base)) {
-    return Option.orElse(mine, () => theirs);
-  }
-
-  if (Option.isNone(mine) || Equal.equals(mine, base)) {
-    return Option.flatMap(mine, () => theirs);
-  }
-
-  return theirs.pipe(
-    Option.map((rule) => ({
-      id,
-      conditions: pick({
-        base: base.value.conditions,
-        mine: mine.value.conditions,
-        theirs: rule.conditions,
-      }),
-      serve: pick({
-        base: base.value.serve,
-        mine: mine.value.serve,
-        theirs: rule.serve,
-      }),
-    })),
-    Option.orElse(() => mine)
-  );
-};
+const areSameConditions = Arr.makeEquivalence(isSameCondition);
 
 const insertMissing = (order: readonly string[], other: readonly string[]) =>
   Arr.reduce(other, order, (known, id, index) => {
@@ -88,20 +52,127 @@ const insertMissing = (order: readonly string[], other: readonly string[]) =>
     return [...Arr.take(known, place), id, ...Arr.drop(known, place)];
   });
 
-const rulesOnTop = (rules: Versions<Rules>) => {
-  const mine = idsOf(rules.mine);
-  const theirs = idsOf(rules.theirs);
-  const base = idsOf(rules.base);
+const orderOnTop = ({ base, mine, theirs }: Versions<readonly string[]>) =>
+  Equal.equals(Arr.intersection(mine, base), Arr.intersection(base, mine))
+    ? insertMissing(theirs, mine)
+    : insertMissing(mine, theirs);
 
-  const isMoved = !Equal.equals(
-    Arr.intersection(mine, base),
-    Arr.intersection(base, mine)
+const itemOnTop = <A>(
+  { base, mine, theirs }: Versions<Option.Option<A>>,
+  onTop: (versions: Versions<A>) => A
+) => {
+  if (Option.isNone(base)) {
+    return Option.orElse(mine, () => theirs);
+  }
+
+  if (Option.isNone(mine)) {
+    return mine;
+  }
+
+  if (Option.isNone(theirs)) {
+    return Option.filter(
+      mine,
+      (item) =>
+        !Equal.equals(
+          onTop({ base: base.value, mine: item, theirs: base.value }),
+          base.value
+        )
+    );
+  }
+
+  return Option.some(
+    onTop({ base: base.value, mine: mine.value, theirs: theirs.value })
+  );
+};
+
+const listOnTop = <A>(
+  lists: Versions<readonly A[]>,
+  options: {
+    readonly idOf: (item: A) => string;
+    readonly onTop: (versions: Versions<A>) => A;
+  }
+) => {
+  const { idOf, onTop } = options;
+  const idsOf = (items: readonly A[]) => Arr.map(items, (item) => idOf(item));
+
+  const find = (items: readonly A[], id: string) =>
+    Arr.findFirst(items, (item) => idOf(item) === id);
+
+  const order = orderOnTop({
+    base: idsOf(lists.base),
+    mine: idsOf(lists.mine),
+    theirs: idsOf(lists.theirs),
+  });
+
+  return Arr.flatMap(order, (id) =>
+    Option.toArray(
+      itemOnTop(
+        {
+          base: find(lists.base, id),
+          mine: find(lists.mine, id),
+          theirs: find(lists.theirs, id),
+        },
+        onTop
+      )
+    )
+  );
+};
+
+const ruleOnTop = ({ base, mine, theirs }: Versions<Rule>) => ({
+  id: mine.id,
+  conditions: pick(
+    {
+      base: base.conditions,
+      mine: mine.conditions,
+      theirs: theirs.conditions,
+    },
+    areSameConditions
+  ),
+  serve: pick(
+    { base: base.serve, mine: mine.serve, theirs: theirs.serve },
+    isSameEdit
+  ),
+});
+
+const inLists = (targets: ReturnType<typeof targetsOf>) =>
+  Arr.reduce(
+    targets,
+    Arr.empty<EditableConfig["targets"][number]>(),
+    (lists, { key, kind, variant }) => {
+      const last = Option.filter(
+        Arr.last(lists),
+        (list) => list.kind === kind && list.variant === variant
+      );
+
+      return Option.match(last, {
+        onNone: () => [...lists, { keys: [key], kind, variant }],
+        onSome: (list) => [
+          ...Arr.dropRight(lists, 1),
+          { ...list, keys: [...list.keys, key] },
+        ],
+      });
+    }
   );
 
-  return Arr.flatMap(
-    isMoved ? insertMissing(mine, theirs) : insertMissing(theirs, mine),
-    (id) => Option.toArray(ruleOnTop(rules, id))
-  );
+const targetsOnTop = (versions: Versions<EditableConfig>) => {
+  const { base, mine, theirs } = versions;
+
+  if (Equal.equals(mine.targets, base.targets)) {
+    return theirs.targets;
+  }
+
+  return Equal.equals(theirs.targets, base.targets)
+    ? mine.targets
+    : inLists(
+        listOnTop(
+          {
+            base: targetsOf(base),
+            mine: targetsOf(mine),
+            theirs: targetsOf(theirs),
+          },
+          { idOf: idOfTarget, onTop: (target) => pick(target) }
+        )
+      );
 };
 
 /**
@@ -118,22 +189,24 @@ export const rebase = (versions: {
   const { mine } = versions;
 
   return {
-    fallthrough: pick({
-      base: base.fallthrough,
-      mine: mine.fallthrough,
-      theirs: theirs.fallthrough,
-    }),
+    fallthrough: pick(
+      {
+        base: base.fallthrough,
+        mine: mine.fallthrough,
+        theirs: theirs.fallthrough,
+      },
+      isSameEdit
+    ),
     offVariant: pick({
       base: base.offVariant,
       mine: mine.offVariant,
       theirs: theirs.offVariant,
     }),
     on: pick({ base: base.on, mine: mine.on, theirs: theirs.on }),
-    rules: rulesOnTop({
-      base: base.rules,
-      mine: mine.rules,
-      theirs: theirs.rules,
-    }),
+    rules: listOnTop(
+      { base: base.rules, mine: mine.rules, theirs: theirs.rules },
+      { idOf: ({ id }) => id, onTop: ruleOnTop }
+    ),
     targets: targetsOnTop({ base, mine, theirs }),
   } satisfies EditableConfig;
 };

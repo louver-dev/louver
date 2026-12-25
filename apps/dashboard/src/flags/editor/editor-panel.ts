@@ -4,9 +4,11 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import type { EditableConfig } from "../../flag-config/editable-config.ts";
-import { RulesFrame, everybodyText } from "../rules/rules-frame.ts";
-import { Step, decides, everybodyRow } from "../rules/step.ts";
+import type { EditableConfig } from "../../flag-config/editable/config.ts";
+import { everybodyRow } from "../../flag-config/rows.ts";
+import { everybodyText } from "../condition-words.ts";
+import { RulesFrame } from "../rules/rules-frame.ts";
+import { Step, decides } from "../rules/step.ts";
 import { variantName } from "../variant-words.ts";
 import { AddRows } from "./add-rows.ts";
 import { EditorMessage } from "./editor-message.ts";
@@ -52,26 +54,27 @@ const Suggestions = (html: EditorHtml, { config }: EditorView) => {
 };
 
 const Everybody = (html: EditorHtml, view: EditorView) => {
-  const { config, decidingRow, i18n, open } = view;
+  const { config, decidingRow, i18n, markOf, open } = view;
   const { fallthrough: serve } = config;
   const text = everybodyText(i18n, config);
   const place = Option.none<string>();
+  const row = everybodyRow;
 
   return html.ul.children(
     Step(html, {
-      below: Arr.contains(open, everybodyRow)
-        ? [ServeFields(html, view, { place, serve })]
+      below: Arr.contains(open, row)
+        ? [ServeFields(html, view, { place, row, serve })]
         : undefined,
-      decides: decides(i18n, decidingRow, everybodyRow),
-      gets: [Shares(html, view, { place, serve })],
+      decides: decides(i18n, decidingRow, row),
+      gets: [Shares(html, view, { place, row, serve })],
       getsLabel: text,
-      key: everybodyRow,
+      key: row,
       sign: [],
       who: [
         RowToggle(html, view, {
+          row,
           children: [html.b.class("font-bold").children(text)],
-          mark: Option.none(),
-          row: everybodyRow,
+          mark: markOf(place),
         }),
       ],
     })

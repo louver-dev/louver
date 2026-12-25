@@ -3,9 +3,10 @@ import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
+import { wholeWeight } from "../../domain/share.ts";
 import { tonedVariants } from "../../domain/variants.ts";
 import type { WithVariants } from "../../domain/variants.ts";
-import { weightsOf, wholeWeight } from "../../flag-config/shares.ts";
+import { weightsOf } from "../../flag-config/shares.ts";
 import type { Translator } from "../../i18n.ts";
 import { variantName } from "../variant-words.ts";
 

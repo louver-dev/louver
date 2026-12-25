@@ -1,20 +1,20 @@
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as Result from "effect/Result";
 import * as Str from "effect/String";
-import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { editable } from "../../flag-config/editable-config.ts";
+import {
+  brokenFields,
+  conditionField,
+} from "../../flag-config/editable/broken-fields.ts";
+import { editable } from "../../flag-config/editable/config.ts";
+import { rowsOf, ruleRow } from "../../flag-config/rows.ts";
 import { ruleMarks } from "../../flag-config/rule-marks.ts";
-import { isKind } from "../../flag-config/targets.ts";
-import { readShare } from "../../flag-config/written-share.ts";
+import { isKind, withoutTarget } from "../../flag-config/targets.ts";
 import { Texts } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
-import { AddRuleButton, targetField } from "./add-rows.ts";
-import { FreshField, firstField, missingFields } from "./condition-fields.ts";
+import { targetField } from "./add-rows.ts";
 import { CreateRule } from "./create-rule.ts";
 import {
   EditorEvents,
@@ -23,7 +23,7 @@ import {
   EditorPropsSchema,
 } from "./editor-message.ts";
 import { EditorPanel } from "./editor-panel.ts";
-import { AddConditionButton } from "./rule-fields.ts";
+import { buttonNames, focusNextButton, focusNextInput } from "./next-focus.ts";
 
 const emitEdit = (edit: typeof ConfigEdit.Type) =>
   EditorEvents.Edited({ edit });
@@ -38,9 +38,9 @@ const shown = ({
   );
 
 const fieldsToFill = (props: typeof EditorPropsSchema.Type) =>
-  Arr.flatMap(shown(props).rules, (rule) =>
-    rule.id === props.asked.rule ? missingFields(rule) : []
-  );
+  brokenFields(shown(props), props.asked.row);
+
+const isIn = (row: string) => Str.startsWith(`${row}/`);
 
 /** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. */
 export const RulesEditor = Html.component({
@@ -54,82 +54,109 @@ export const RulesEditor = Html.component({
   init: ({ props }) => {
     const missing = fieldsToFill(props);
 
-    return {
-      fresh: missing[0] ?? "",
-      left: missing,
-      newTarget: Option.none(),
-      touchedRule: "",
-      typedKind: Option.none(),
-      typedShare: Option.none(),
-    };
+    return { left: missing, newTarget: Option.none(), next: missing[0] ?? "" };
   },
   onPropsChange: ({ asked }, previous) =>
     asked.count === previous.asked.count
       ? undefined
-      : EditorMessage.Asked({ rule: asked.rule }),
+      : EditorMessage.Asked({ row: asked.row }),
   update: {
     Asked: (state) => {
       const missing = fieldsToFill(state.props);
 
       return state
         .evolve({
-          fresh: missing[0] ?? "",
           left: (left) => Arr.union(left, missing),
+          next: missing[0] ?? "",
         })
-        .run(HtmlCommand.focus(FreshField, () => Component.noop));
+        .run(focusNextInput);
     },
 
     CreatedRule: (state, { condition, id }) =>
       state
-        .evolve({ fresh: firstField(id, 0) })
+        .evolve({ next: conditionField({ index: 0, rule: id }, "attribute") })
         .emit(emitEdit(ConfigEdit.AddedRule({ condition, id })))
-        .emit(EditorEvents.ToggledRow({ row: id })),
+        .emit(EditorEvents.ToggledRow({ row: ruleRow(id) })),
 
     Edited: (state, { edit }) => state.emit(emitEdit(edit)),
 
-    LeftField: (state, { field }) =>
-      state.evolve({ fresh: "", left: (left) => Arr.union(left, [field]) }),
-
-    LeftKind: (state) =>
+    LeftField: (state, { field, row }) =>
       state.evolve({
-        typedKind: (typed) =>
-          typed.pipe(
-            Option.filter(({ text }) => !isKind(text)),
-            Option.map((kind) => ({ ...kind, hasLeft: true }))
-          ),
-      }),
-
-    LeftShare: (state) =>
-      state.evolve({
-        typedShare: (typed) =>
-          typed.pipe(
-            Option.filter(({ text }) => Result.isFailure(readShare(text))),
-            Option.map((share) => ({ ...share, hasLeft: true }))
-          ),
+        left: (left) =>
+          Arr.contains(brokenFields(shown(state.props), row), field)
+            ? Arr.union(left, [field])
+            : Arr.filter(left, (known) => known !== field),
+        next: "",
       }),
 
     PressedAddCondition: (state, { condition, index, rule }) =>
       state
-        .evolve({ fresh: firstField(rule, index), touchedRule: rule })
+        .evolve({ next: conditionField({ index, rule }, "attribute") })
         .emit(emitEdit(ConfigEdit.AddedCondition({ condition, rule }))),
 
     PressedAddRule: (state, { condition }) =>
       state.run(CreateRule.make({ condition })),
 
+    PressedMoveRule: (state, { rule, to }) => {
+      const { rules } = shown(state.props);
+      const isUp = Arr.some(Arr.drop(rules, to + 1), ({ id }) => id === rule);
+      const { moveDown, moveUp } = buttonNames;
+      const isAtEnd = to === (isUp ? 0 : rules.length - 1);
+
+      return state
+        .evolve({ next: (isUp === isAtEnd ? moveDown : moveUp)(rule) })
+        .emit(emitEdit(ConfigEdit.MovedRule({ rule, to })))
+        .run(focusNextButton);
+    },
+
     PressedRemoveCondition: (state, { index, rule }) =>
       state
         .evolve({
-          left: (left) =>
-            Arr.filter(left, (field) => !Str.startsWith(rule)(field)),
-          touchedRule: rule,
+          left: Arr.filter((field: string) => !isIn(ruleRow(rule))(field)),
+          next: buttonNames.addCondition(rule),
         })
         .emit(emitEdit(ConfigEdit.RemovedCondition({ index, rule })))
-        .run(HtmlCommand.focus(AddConditionButton, () => Component.noop)),
+        .run(focusNextButton),
 
-    PressedRemoveRule: (state, { rule }) =>
-      state
+    PressedRemoveRule: (state, { rule }) => {
+      const { rules, targets } = shown(state.props);
+      const others = Arr.filter(rules, ({ id }) => id !== rule);
+      const place = rowsOf({ rules, targets }).indexOf(ruleRow(rule));
+
+      return state
+        .evolve({
+          left: Arr.filter((field: string) => !isIn(ruleRow(rule))(field)),
+          next: rowsOf({ rules: others, targets })[place] ?? "",
+        })
         .emit(emitEdit(ConfigEdit.RemovedRule({ rule })))
-        .run(HtmlCommand.focus(AddRuleButton, () => Component.noop)),
+        .run(focusNextButton);
+    },
+
+    PressedRemoveTarget: (state, target) => {
+      const { rules, targets } = shown(state.props);
+
+      const list = Arr.findFirstIndex(
+        targets,
+        ({ keys, kind }) =>
+          kind === target.kind && Arr.contains(keys, target.key)
+      ).pipe(Option.getOrElse(() => 0));
+
+      const keys = targets[list]?.keys ?? [];
+      const place = keys.indexOf(target.key);
+      const neighbour = keys[place + 1] ?? keys[place - 1];
+
+      const rows = rowsOf({ rules, targets: withoutTarget(targets, target) });
+
+      return state
+        .evolve({
+          next:
+            neighbour === undefined
+              ? (rows[list] ?? "")
+              : buttonNames.removeTarget({ ...target, key: neighbour }),
+        })
+        .emit(emitEdit(ConfigEdit.RemovedTarget(target)))
+        .run(focusNextButton);
+    },
 
     SubmittedTarget: (state) =>
       Option.match(state.model.newTarget, {
@@ -141,11 +168,11 @@ export const RulesEditor = Html.component({
             ? state.evolve({ left: Arr.append(targetField) })
             : state
                 .evolve({
-                  left: Arr.filter((field: string) => field !== targetField),
                   newTarget: Option.none(),
+                  next: buttonNames.addTarget,
                 })
                 .emit(emitEdit(ConfigEdit.AddedTarget({ ...target, key })))
-                .run(HtmlCommand.focus(AddRuleButton, () => Component.noop));
+                .run(focusNextButton);
         },
       }),
 
@@ -155,35 +182,17 @@ export const RulesEditor = Html.component({
     ToggledTarget: (state) => {
       const { on: variant } = state.props.flag.defaultVariants;
 
-      return state.evolve({
-        newTarget: Option.match({
-          onNone: () => Option.some({ key: "", kind: "user", variant }),
-          onSome: () => Option.none(),
-        }),
-      });
-    },
-
-    TypedKind: (state, { place, text }) => {
-      const next = state.evolve({
-        typedKind: Option.some({ hasLeft: false, place, text }),
-      });
-
-      return isKind(text)
-        ? next.emit(emitEdit(ConfigEdit.PickedKind({ kind: text, place })))
-        : next;
-    },
-
-    TypedShare: (state, { place, text, variant }) => {
-      const next = state.evolve({
-        typedShare: Option.some({ hasLeft: false, place, text, variant }),
-      });
-
-      return Result.match(readShare(text), {
-        onFailure: () => next,
-        onSuccess: (weight) =>
-          next.emit(
-            emitEdit(ConfigEdit.ChangedShare({ place, variant, weight }))
-          ),
+      return Option.match(state.model.newTarget, {
+        onNone: () =>
+          state.evolve({
+            left: Arr.filter((field: string) => field !== targetField),
+            newTarget: Option.some({ key: "", kind: "user", variant }),
+            next: targetField,
+          }),
+        onSome: () =>
+          state
+            .evolve({ newTarget: Option.none(), next: buttonNames.addTarget })
+            .run(focusNextButton),
       });
     },
 

@@ -94,6 +94,8 @@ A change to the rules of a flag is a draft until the person saves it. `Drafts` i
 
 A save can be slower than the live connection, its answer can get lost, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flags/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
 
+A draft keeps every text as the person wrote it, also a wrong one, so undo and discard reset the fields too. `editable` in `src/flag-config/editable/config.ts` opens a saved configuration for changes, `finish` turns it into what the server gets, and `unfinishedIn` says what nobody can save yet. A trip through both without a change has to give the same configuration.
+
 To change a draft from another place, send an edit. `current` is the newest revision that the page has loaded:
 
 ```ts

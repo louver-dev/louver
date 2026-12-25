@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Result from "effect/Result";
 
-import { readShare } from "../../src/flag-config/written-share.ts";
+import { readShare } from "../../src/domain/share.ts";
 
 describe(readShare, () => {
   it.each([

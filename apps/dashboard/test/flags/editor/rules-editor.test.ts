@@ -4,7 +4,9 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
+import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagOf } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -65,7 +67,65 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
       yield* app.expect(Locator.text("Enter 100 at most.")).toExist();
 
-      yield* app.expect(offShare).toHaveValue("69.5");
+      yield* app.expect(inDock("Complete rule 1")).toExist();
+
+      yield* app.expect(inDock("Review change")).toBeAbsent();
+
+      yield* app.click(inDock("Undo"));
+
+      yield* app.expect(onShare).toHaveValue("12.5");
+
+      yield* app.expect(Locator.text("Enter 100 at most.")).toBeAbsent();
+    })
+  );
+
+  it.effect("does not save a distribution without a kind that divides it", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Everyone else"));
+
+      yield* app.click(button("Distribution"));
+
+      yield* app.type(label("Divide by"), "two words");
+
+      yield* app.click(inDock("Complete “Everyone else”"));
+
+      yield* app
+        .expect(Locator.text("Enter a kind without spaces, such as user."))
+        .toExist();
+
+      yield* app.type(label("Divide by"), "device");
+
+      yield* app
+        .expect(
+          Locator.text(
+            "Set the shares in the row above. The same key for device always gets the same variant."
+          )
+        )
+        .toExist();
+
+      yield* app.click(inDock("Discard"));
+
+      yield* app.expect(label("Divide by")).toBeAbsent();
+    })
+  );
+
+  it.effect("takes back one field with each undo", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add rule"));
+
+      yield* app.type(label("Attribute"), "seats");
+
+      yield* app.type(label("Values", { exact: false }), "5");
+
+      yield* app.click(inDock("Undo"));
+
+      yield* app.expect(label("Attribute")).toHaveValue("seats");
+
+      yield* app.expect(label("Values", { exact: false })).toHaveValue("");
     })
   );
 
@@ -91,6 +151,24 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
     })
   );
 
+  it.effect("opens the form for an exception again without the old error", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.expect(label("Key")).toExist();
+
+      yield* app.expect(Locator.text("Enter a key.")).toBeAbsent();
+    })
+  );
+
   it.effect("changes the order with a button too", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
@@ -108,6 +186,34 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
       yield* app
         .expect(role("group", { name: "Rule 2 serves" }))
         .toHaveText("On");
+    })
+  );
+});
+
+const oneVariant = { ...untouched, on: true };
+
+layer(
+  browserAt(flagPage, {
+    ...withNewCheckout,
+    flags: [
+      flagOf(1, {
+        defaultVariants: { off: "off", on: "off" },
+        variants: [{ id: "off", value: "white" }],
+      }),
+    ],
+    revisions: savedByJonas([oneVariant]),
+  }),
+  { buildPerTest: true }
+)("the editor of a flag with one variant", (it) => {
+  it.effect("does not offer a distribution", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Everyone"));
+
+      yield* app.expect(Locator.text("They get")).toExist();
+
+      yield* app.expect(button("Distribution")).toBeAbsent();
     })
   );
 });

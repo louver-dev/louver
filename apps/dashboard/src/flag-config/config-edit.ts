@@ -1,20 +1,19 @@
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
-import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { EditableConditionSchema } from "./editable-condition.ts";
-import { editable } from "./editable-config.ts";
-import type { EditableConfig } from "./editable-config.ts";
-import { wholeWeight, withWeight } from "./shares.ts";
+import { EditableConditionSchema } from "./editable/condition.ts";
+import type { EditableCondition } from "./editable/condition.ts";
+import { editable } from "./editable/config.ts";
+import type { EditableConfig } from "./editable/config.ts";
+import { divideInHalves, typeShare } from "./editable/serve-edit.ts";
+import type { EditableServe } from "./editable/serve.ts";
 import { TargetSchema, withTarget, withoutTarget } from "./targets.ts";
 
 type EditableRule = EditableConfig["rules"][number];
-
-const halves = 2;
 
 const PlaceSchema = Schema.Option(Schema.String);
 
@@ -30,8 +29,8 @@ export const ConfigEdit = UiSchema.TaggedEnum({
   },
   ChangedShare: {
     place: PlaceSchema,
+    text: Schema.String,
     variant: Schema.String,
-    weight: Schema.Natural,
   },
   DividedShares: { place: PlaceSchema },
   MovedRule: { rule: Schema.String, to: Schema.Natural },
@@ -65,7 +64,7 @@ const mapRule = (
 const mapServe = (
   config: EditableConfig,
   place: typeof PlaceSchema.Type,
-  change: (serve: Serve) => Serve
+  change: (serve: EditableServe) => EditableServe
 ) =>
   Option.match(place, {
     onNone: () => ({ ...config, fallthrough: change(config.fallthrough) }),
@@ -91,20 +90,6 @@ const move = (config: EditableConfig, rule: string, to: number) =>
       }),
     }
   );
-
-const otherVariant = (
-  serve: Serve,
-  { defaultVariants, variants }: typeof EditedFlagSchema.Type
-) => {
-  const { off, on } = defaultVariants;
-  const served = serve.type === "variant" ? serve.variant : undefined;
-
-  return Fn.pipe(
-    [off, on, ...Arr.map(variants, ({ id }) => id)],
-    Arr.findFirst((id) => id !== served),
-    Option.getOrElse(() => off)
-  );
-};
 
 /** The configuration after an edit. An edit of a rule or a target that is not there changes nothing. */
 export const editConfig = (
@@ -142,19 +127,20 @@ export const editConfig = (
           at === index ? condition : current
         ),
       })),
-    ChangedShare: ({ place, variant, weight }) =>
+    ChangedShare: ({ place, text, variant }) =>
       mapServe(config, place, (serve) =>
-        withWeight(serve, { variant, variants, weight })
+        typeShare(serve, { text, variant, variants })
       ),
     DividedShares: ({ place }) =>
       mapServe(config, place, (serve) =>
-        serve.type === "rollout"
-          ? serve
-          : withWeight(serve, {
-              variants,
-              variant: otherVariant(serve, flag),
-              weight: wholeWeight / halves,
-            })
+        divideInHalves(serve, {
+          variants,
+          candidates: [
+            flag.defaultVariants.off,
+            flag.defaultVariants.on,
+            ...variants,
+          ],
+        })
       ),
     MovedRule: ({ rule, to }) => move(config, rule, to),
     PickedKind: ({ kind, place }) =>
@@ -184,19 +170,46 @@ export const editConfig = (
   return next;
 };
 
-/** Where a person types, so that all letters in one field are one step for "undo". Every other edit is a step of its own. */
-export const fieldOf = (edit: typeof ConfigEdit.Type) =>
+const partThatChanged = (
+  config: EditableConfig,
+  {
+    condition,
+    index,
+    rule,
+  }: {
+    readonly condition: EditableCondition;
+    readonly index: number;
+    readonly rule: string;
+  }
+) =>
+  Arr.findFirst(config.rules, ({ id }) => id === rule).pipe(
+    Option.flatMap(({ conditions }) => Arr.get(conditions, index)),
+    Option.flatMap((known) =>
+      known.type === "attribute" && condition.type === "attribute"
+        ? Arr.findFirst(
+            ["operator", "negate", "kind", "attribute", "text"] as const,
+            (part) => known[part] !== condition[part]
+          )
+        : Option.none()
+    ),
+    Option.filter((part) => part !== "operator" && part !== "negate")
+  );
+
+const named = (place: typeof PlaceSchema.Type, ...parts: readonly string[]) =>
+  Arr.join([...parts, ...Option.toArray(place)], " ");
+
+/** Where a person types, so that all letters in one field are one step for "undo". Every other edit of `config` is a step of its own. */
+export const fieldOf = (config: EditableConfig, edit: typeof ConfigEdit.Type) =>
   ConfigEdit.matchOrElse(
     edit,
     {
-      ChangedCondition: ({ condition, index, rule }) =>
-        condition.type === "attribute"
-          ? Option.some(
-              `${rule}/${index}/${condition.operator}/${condition.negate}`
-            )
-          : Option.none(),
+      ChangedCondition: (changed) =>
+        Option.map(partThatChanged(config, changed), (part) =>
+          named(Option.some(changed.rule), part, `${changed.index}`)
+        ),
       ChangedShare: ({ place, variant }) =>
-        Option.some(`${Option.getOrElse(place, () => "")}/${variant}`),
+        Option.some(named(place, "share", variant)),
+      PickedKind: ({ place }) => Option.some(named(place, "divided by")),
     },
     () => Option.none<string>()
   );

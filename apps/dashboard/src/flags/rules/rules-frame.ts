@@ -1,19 +1,12 @@
-import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
 import type { WithVariants } from "../../domain/variants.ts";
-import type { EditableConfig } from "../../flag-config/editable-config.ts";
+import type { EditableConfig } from "../../flag-config/editable/config.ts";
+import { hasOnlyFallthrough } from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { stepColumns } from "./step.ts";
-
-const isPlain = ({ rules, targets }: EditableConfig) =>
-  Arr.isReadonlyArrayEmpty(rules) && Arr.isReadonlyArrayEmpty(targets);
-
-/** The words for the people that no rule fits. */
-export const everybodyText = (i18n: Translator, config: EditableConfig) =>
-  i18n.text(isPlain(config) ? "rules.everyone" : "rules.everyoneElse");
 
 /** The panel around the list of rules: whether the flag is on, and what everybody gets when it is off. */
 export const RulesFrame = <
@@ -38,7 +31,7 @@ export const RulesFrame = <
   const { offVariant, on } = config;
 
   const onLead = i18n.text(
-    isPlain(config) ? "rules.onLeadPlain" : "rules.onLead"
+    hasOnlyFallthrough(config) ? "rules.onLeadPlain" : "rules.onLead"
   );
 
   const offLead = i18n.rich(

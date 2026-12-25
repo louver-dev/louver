@@ -1,10 +1,16 @@
 import { describe, expect, it } from "@effect/vitest";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { changesBetween } from "../../src/flag-config/config-changes.ts";
-import { editable, finish } from "../../src/flag-config/editable-config.ts";
+import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
+import {
+  editable,
+  finish,
+  unfinishedIn,
+} from "../../src/flag-config/editable/config.ts";
 import { rebase } from "../../src/flag-config/rebase.ts";
 import { AnyEditSchema, anyConfig, editAll } from "../setup/flag-config.ts";
 
@@ -48,7 +54,7 @@ describe(rebase, () => {
 
         const result = rebase({ mine, base: config, theirs: config });
 
-        expect(result.rules).toStrictEqual(mine.rules);
+        expect(unfinishedIn(result)).toStrictEqual(unfinishedIn(mine));
 
         expect(
           changesBetween(finish(mine, config), finish(result, config))
@@ -91,5 +97,18 @@ describe(rebase, () => {
     expect(rebase({ base, theirs, mine: editable(mine) })).toStrictEqual(
       editable(result)
     );
+  });
+
+  it("takes theirs for a rule that serves in the end what it did before", () => {
+    const place = Option.some("r1");
+
+    const mine = editAll(base, [
+      ConfigEdit.DividedShares({ place }),
+      ConfigEdit.ChangedShare({ place, text: "100", variant: "on" }),
+    ]);
+
+    const theirs = withRules(rule("r1", "blue"), rule("r2"), rule("r3"));
+
+    expect(rebase({ base, mine, theirs })).toStrictEqual(editable(theirs));
   });
 });

@@ -11,6 +11,8 @@ export const configTextsEn = {
     offVariant: "When the flag is off, everyone gets",
     removedRule: "Rule {{place}} removed",
     removedTargets: "Removed from the exceptions",
+    reorderedRules: "New order of the rules, with their old numbers",
+    reorderedTargets: "New order of the exceptions",
     switchedOff: "Flag turned off",
     switchedOn: "Flag turned on",
   },

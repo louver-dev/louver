@@ -7,7 +7,7 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { wholeWeight } from "../flag-config/shares.ts";
+import { wholeWeight } from "./share.ts";
 import { tonedVariants } from "./variants.ts";
 
 export type Flag = typeof FlagOverviewSchema.Type;

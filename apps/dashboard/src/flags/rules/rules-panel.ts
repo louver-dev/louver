@@ -6,14 +6,16 @@ import type * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { WithVariants } from "../../domain/variants.ts";
-import type { EditableConfig } from "../../flag-config/editable-config.ts";
+import type { EditableConfig } from "../../flag-config/editable/config.ts";
+import { everybodyRow, ruleRow, targetRows } from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import { StateIcon } from "../components/state-icon.ts";
+import { everybodyText } from "../condition-words.ts";
 import { variantName } from "../variant-words.ts";
 import { ConditionLine } from "./condition-line.ts";
 import { Outcomes } from "./outcomes.ts";
-import { RulesFrame, everybodyText } from "./rules-frame.ts";
-import { Step, decides, everybodyRow, targetRow } from "./step.ts";
+import { RulesFrame } from "./rules-frame.ts";
+import { Step, decides } from "./step.ts";
 import { TargetLine } from "./target-line.ts";
 
 const namedValues = 8;
@@ -40,22 +42,22 @@ export const RulesPanel = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
   ];
 
   const rows = html.ol.children(
-    Arr.map(targets, ({ keys, kind, variant }) =>
+    Arr.zipWith(targets, targetRows(targets), ({ keys, kind, variant }, row) =>
       Step(html, {
-        decides: verdictOn(targetRow({ kind, variant })),
+        decides: verdictOn(row),
         gets: served({ type: "variant", variant }),
         getsLabel: i18n.text("rules.gets"),
-        key: targetRow({ kind, variant }),
+        key: row,
         sign: [Icon(html, kind === "user" ? "person" : "segment")],
         who: [TargetLine(html, { i18n, keys, kind })],
       })
     ),
     Arr.map(rules, ({ conditions, id, serve }, index) =>
       Step(html, {
-        decides: verdictOn(id),
+        decides: verdictOn(ruleRow(id)),
         gets: served(serve),
         getsLabel: i18n.text("rules.serves", { place: `${index + 1}` }),
-        key: id,
+        key: ruleRow(id),
         sign: [`${index + 1}`],
         who: [
           ConditionLine(html, {

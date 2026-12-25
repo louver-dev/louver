@@ -4,9 +4,9 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { wholeWeight } from "../domain/share.ts";
 import { isOnAndOff } from "../domain/variants.ts";
 import type { WithVariants } from "../domain/variants.ts";
-import { wholeWeight } from "../flag-config/shares.ts";
 import type { Translator } from "../i18n.ts";
 
 const encodeJson = Schema.encodeOption(

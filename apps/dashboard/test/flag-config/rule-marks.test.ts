@@ -49,7 +49,7 @@ describe(ruleMarks, () => {
 
     expect(
       Arr.map(["r1", "r2", "r3", "r4", "new", "open"], (id) =>
-        Option.getOrNull(markOf(id))
+        Option.some(id).pipe(markOf, Option.getOrNull)
       )
     ).toStrictEqual(["changed", null, null, "moved", "new", "unfinished"]);
   });

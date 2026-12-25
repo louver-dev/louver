@@ -2,17 +2,20 @@ import { ConditionSchema } from "@louver/contracts/ruleset/condition";
 import type { Condition, Test } from "@louver/core/ruleset/condition";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { isKind } from "./targets.ts";
+import { readNumber, writeNumber } from "../../domain/written-number.ts";
+import type { NumberProblem } from "../../domain/written-number.ts";
 import {
-  readNumber,
+  readText,
   readTexts,
   readValues,
   writeTexts,
   writeValues,
-} from "./written-values.ts";
+} from "../../domain/written-values.ts";
+import { isKind } from "../targets.ts";
 
 /** A condition with its values as a person writes them, so it can also be unfinished. */
 export const EditableConditionSchema = Schema.Union([
@@ -49,7 +52,12 @@ type AttributeCondition = Extract<
 >;
 
 /** What a condition still needs before anybody can save it. */
-export type Gap = "attribute" | "kind" | "number" | "segment" | "value";
+export type ConditionGap =
+  | "attribute"
+  | "kind"
+  | "segment"
+  | "value"
+  | NumberProblem;
 
 const isCondition = Schema.is(ConditionSchema);
 
@@ -65,7 +73,7 @@ const writtenIn = (test: Test) =>
       "startsWith",
       ({ values }) => writeTexts(values)
     ),
-    Match.orElse(({ value }) => `${value}`)
+    Match.orElse(({ value }) => writeNumber(value))
   );
 
 const testOf = ({ operator, text }: AttributeCondition) =>
@@ -78,20 +86,19 @@ const testOf = ({ operator, text }: AttributeCondition) =>
       Option.some({ operator: textOperator, values: readTexts(text) })
     ),
     Match.orElse((numberOperator) =>
-      Option.map(readNumber(text), (value) => ({
-        operator: numberOperator,
-        value,
-      }))
+      readNumber(text).pipe(
+        Result.getSuccess,
+        Option.map((value) => ({ operator: numberOperator, value }))
+      )
     )
   );
 
 const withTest = (condition: AttributeCondition) =>
   Option.map(testOf(condition), (test) => {
     const { attribute, kind, negate, type } = condition;
-    const trimmed = Str.trim(attribute);
 
     return {
-      attribute: Str.isEmpty(trimmed) ? attribute : trimmed,
+      attribute: readText(attribute),
       kind,
       negate,
       test,
@@ -105,10 +112,11 @@ export const editCondition = (condition: Condition) => {
     return condition;
   }
 
-  const { test, ...attribute } = condition;
+  const { attribute, test, ...others } = condition;
 
   return {
-    ...attribute,
+    ...others,
+    attribute: writeTexts([attribute]),
     operator: test.operator,
     text: writtenIn(test),
   } satisfies EditableCondition;
@@ -130,20 +138,23 @@ export const gapOf = (condition: EditableCondition) => {
   }
 
   if (condition.type === "segment") {
-    return Option.some<Gap>("segment");
+    return Option.some<ConditionGap>("segment");
   }
 
   if (!isKind(condition.kind)) {
-    return Option.some<Gap>("kind");
+    return Option.some<ConditionGap>("kind");
   }
 
-  if (Str.isEmpty(condition.attribute)) {
-    return Option.some<Gap>("attribute");
+  if (Str.isEmpty(readText(condition.attribute))) {
+    return Option.some<ConditionGap>("attribute");
   }
 
-  return Option.some<Gap>(
-    Str.isEmpty(Str.trim(condition.text)) || Option.isSome(testOf(condition))
-      ? "value"
-      : "number"
+  return Result.getFailure(readNumber(condition.text)).pipe(
+    Option.filter(
+      () =>
+        Str.isNonEmpty(Str.trim(condition.text)) &&
+        Option.isNone(testOf(condition))
+    ),
+    Option.orElseSome(() => "value" as const)
   );
 };

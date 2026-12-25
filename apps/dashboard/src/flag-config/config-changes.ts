@@ -1,6 +1,8 @@
 import { ConditionSchema } from "@louver/contracts/ruleset/condition";
+import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import { ServeSchema } from "@louver/contracts/ruleset/serve";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
@@ -8,7 +10,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { targetsOf } from "./targets.ts";
+import { isSameServe } from "./editable/serve.ts";
+import { idOfTarget, targetsOf } from "./targets.ts";
 
 const PlacedRuleSchema = Schema.Struct({
   place: Schema.Natural,
@@ -46,6 +49,13 @@ export const ConfigChange = UiSchema.TaggedEnum({
   },
   MovedRule: { ...change(Schema.Natural), rule: PlacedRuleSchema.fields.rule },
   RemovedRule: PlacedRuleSchema.fields,
+  /** Several rules moved. The rules that were there before stand at `places` now, by their old places. */
+  ReorderedRules: {
+    moved: Schema.Array(Schema.String),
+    places: Schema.Array(Schema.Natural),
+  },
+  /** Another exception decides now about somebody who fits several. */
+  ReorderedTargets: change(FlagConfigSchema.fields.targets),
   Switched: { isOn: Schema.Boolean },
 });
 
@@ -88,6 +98,34 @@ const ifDifferent = <A, B>(
   toChange: (values: { readonly after: A; readonly before: A }) => B
 ) => (Equal.equals(before, after) ? [] : [toChange({ after, before })]);
 
+const ifServed = <B>(
+  before: Serve,
+  after: Serve,
+  toChange: (values: { readonly after: Serve; readonly before: Serve }) => B
+) => (isSameServe(before, after) ? [] : [toChange({ after, before })]);
+
+const moves = (
+  moved: readonly (PlacedRule & { readonly earlier: PlacedRule })[],
+  places: readonly number[]
+) => {
+  const [first] = moved;
+
+  if (first === undefined) {
+    return [];
+  }
+
+  const { earlier, place, rule } = first;
+
+  return moved.length === 1 && earlier.place !== place
+    ? [ConfigChange.MovedRule({ after: place, before: earlier.place, rule })]
+    : [
+        ConfigChange.ReorderedRules({
+          places,
+          moved: Arr.map(moved, (known) => known.rule.id),
+        }),
+      ];
+};
+
 const changesOfRules = (
   before: readonly PlacedRule[],
   after: readonly PlacedRule[]
@@ -99,7 +137,13 @@ const changesOfRules = (
     )
   );
 
-  const stayed = longestRise(Arr.map(kept, ({ earlier }) => earlier.place));
+  const places = Arr.map(kept, ({ earlier }) => earlier.place);
+  const stayed = longestRise(places);
+
+  const moved = Arr.filter(
+    kept,
+    ({ earlier }) => !Arr.contains(stayed, earlier.place)
+  );
 
   return [
     ...Arr.map(missingIn(before, after), (rule) =>
@@ -108,20 +152,12 @@ const changesOfRules = (
     ...Arr.map(missingIn(after, before), (rule) =>
       ConfigChange.AddedRule(rule)
     ),
+    ...moves(moved, places),
     ...Arr.flatMap(kept, ({ earlier, place, rule }) => [
-      ...(Arr.contains(stayed, earlier.place)
-        ? []
-        : [
-            ConfigChange.MovedRule({
-              after: place,
-              before: earlier.place,
-              rule,
-            }),
-          ]),
       ...ifDifferent(earlier.rule.conditions, rule.conditions, (conditions) =>
         ConfigChange.ChangedConditions({ ...conditions, place })
       ),
-      ...ifDifferent(earlier.rule.serve, rule.serve, (serves) =>
+      ...ifServed(earlier.rule.serve, rule.serve, (serves) =>
         ConfigChange.ChangedServe({ ...serves, place })
       ),
     ]),
@@ -137,7 +173,34 @@ const variantFor = (
     (target) => target.key === key && target.kind === kind
   ).pipe(Option.map(({ variant }) => variant));
 
+type Targets = ReturnType<typeof targetsOf>;
+
+const hasOtherOrder = (before: Targets, after: Targets) => {
+  const kept = Arr.intersection(before, after);
+
+  const places = Arr.map(Arr.intersection(after, before), (target) =>
+    idOfTarget(target)
+  );
+
+  const placeOf = (target: Targets[number]) =>
+    places.indexOf(idOfTarget(target));
+
+  return Arr.some(kept, (first, index) =>
+    Arr.some(
+      Arr.drop(kept, index + 1),
+      (second) =>
+        first.kind !== second.kind &&
+        first.variant !== second.variant &&
+        placeOf(second) < placeOf(first)
+    )
+  );
+};
+
 const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
+  if (Equal.equals(before.targets, after.targets)) {
+    return [];
+  }
+
   const earlier = targetsOf(before);
   const now = targetsOf(after);
 
@@ -155,7 +218,7 @@ const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
     Arr.filter(({ switched }) => !Equal.equals(switched.after, switched.before))
   );
 
-  return Fn.pipe(
+  const changed = Fn.pipe(
     Arr.map(differences, ({ switched }) => switched),
     Arr.dedupe,
     Arr.map((switched) =>
@@ -170,6 +233,16 @@ const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
       })
     )
   );
+
+  return hasOtherOrder(earlier, now)
+    ? [
+        ...changed,
+        ConfigChange.ReorderedTargets({
+          after: after.targets,
+          before: before.targets,
+        }),
+      ]
+    : changed;
 };
 
 /** What is different in `after`, in the order of the page: the switch, targets, rules, everybody else, and the variant for an off flag. */
@@ -179,7 +252,7 @@ export const changesBetween = (before: FlagConfig, after: FlagConfig) => [
   ),
   ...changesOfTargets(before, after),
   ...changesOfRules(placed(before.rules), placed(after.rules)),
-  ...ifDifferent(before.fallthrough, after.fallthrough, (serves) =>
+  ...ifServed(before.fallthrough, after.fallthrough, (serves) =>
     ConfigChange.ChangedFallthrough(serves)
   ),
   ...ifDifferent(before.offVariant, after.offVariant, (variants) =>

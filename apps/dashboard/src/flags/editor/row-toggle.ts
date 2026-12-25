@@ -7,21 +7,23 @@ import type * as View from "effect/ui/View";
 import type { RuleMark } from "../../flag-config/rule-marks.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
+import { nextButton } from "./next-focus.ts";
 
 /** The sentence of a row, which opens the fields below it. `mark` says what the draft did to it. */
 export const RowToggle = <C extends View.Children<typeof EditorMessage.Type>>(
   html: EditorHtml,
-  { i18n, open }: EditorView,
+  view: EditorView,
   options: {
     readonly children: C;
     readonly mark: Option.Option<RuleMark>;
     readonly row: string;
   }
 ) => {
+  const { i18n, open } = view;
   const { children, mark, row } = options;
   const isOpen = Arr.contains(open, row);
 
-  return html.button
+  return nextButton(html, view, row)
     .attrs({ "aria-expanded": `${isOpen}`, type: "button" })
     .class(
       "-mx-1.5 -my-1 flex w-[calc(100%+0.75rem)] items-start gap-2 rounded-sm px-1.5 py-1 text-start text-pretty wrap-anywhere hover:bg-press pointer-coarse:min-h-11 pointer-coarse:items-center"

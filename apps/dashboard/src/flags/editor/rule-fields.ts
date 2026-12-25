@@ -2,18 +2,15 @@ import { Button } from "@louver/ui/button";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as Html from "effect/ui/html/Html";
 
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import type { EditableCondition } from "../../flag-config/editable-condition.ts";
-import type { EditableConfig } from "../../flag-config/editable-config.ts";
+import type { EditableCondition } from "../../flag-config/editable/condition.ts";
+import type { EditableConfig } from "../../flag-config/editable/config.ts";
+import { ruleRow } from "../../flag-config/rows.ts";
 import { ConditionFields } from "./condition-fields.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
+import { buttonNames, nextButton } from "./next-focus.ts";
 import { ServeFields } from "./serve-fields.ts";
-
-/** The button "Add condition" of the rule that the person changed last. */
-export const AddConditionButton = Html.ref("AddConditionButton", "button");
 
 /** A condition on an attribute before anybody filled it in. */
 export const emptyCondition: EditableCondition = {
@@ -39,19 +36,29 @@ export const segmentCondition = ({ segments }: Pick<EditorView, "segments">) =>
 
 const Foot = (
   html: EditorHtml,
-  { config, i18n }: EditorView,
+  view: EditorView,
   { id, index }: { readonly id: string; readonly index: number }
 ) => {
+  const { config, i18n } = view;
+
   const moveTo = (to: number) =>
-    EditorMessage.Edited({ edit: ConfigEdit.MovedRule({ rule: id, to }) });
+    EditorMessage.PressedMoveRule({ rule: id, to });
 
   return html.div.class("-ms-3 flex flex-wrap gap-1.5").children(
     index > 0 &&
-      Button(html, { onPress: moveTo(index - 1), variant: "quiet" })
+      Button(html, {
+        element: nextButton(html, view, buttonNames.moveUp(id)),
+        onPress: moveTo(index - 1),
+        variant: "quiet",
+      })
         .key("up")
         .children(Icon(html, "up"), i18n.text("editor.moveUp")),
     index < config.rules.length - 1 &&
-      Button(html, { onPress: moveTo(index + 1), variant: "quiet" })
+      Button(html, {
+        element: nextButton(html, view, buttonNames.moveDown(id)),
+        onPress: moveTo(index + 1),
+        variant: "quiet",
+      })
         .key("down")
         .children(Icon(html, "down"), i18n.text("editor.moveDown")),
     Button(html, {
@@ -73,7 +80,7 @@ export const RuleFields = (
     readonly rule: EditableConfig["rules"][number];
   }
 ) => {
-  const { i18n, model } = view;
+  const { i18n } = view;
   const { index, rule } = options;
   const { conditions, id, serve } = rule;
 
@@ -98,10 +105,7 @@ export const RuleFields = (
         ),
       html.div.class("flex flex-wrap gap-1.5").children(
         Button(html, {
-          element:
-            model.touchedRule === id
-              ? html.button.ref(AddConditionButton)
-              : html.button,
+          element: nextButton(html, view, buttonNames.addCondition(id)),
           onPress: add(emptyCondition),
         }).children(Icon(html, "plus"), i18n.text("editor.addCondition")),
         Option.match(segmentCondition(view), {
@@ -114,7 +118,11 @@ export const RuleFields = (
         })
       )
     ),
-    ServeFields(html, view, { place: Option.some(id), serve }),
+    ServeFields(html, view, {
+      serve,
+      place: Option.some(id),
+      row: ruleRow(id),
+    }),
     Foot(html, view, { id, index })
   );
 };

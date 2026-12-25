@@ -15,6 +15,12 @@ export const TargetSchema = Schema.Struct({
 /** Whether a text can name a kind of context, such as `user`. */
 export const isKind = Schema.is(KeySchema);
 
+/** The name of a target in a configuration, which has every key only once for each kind. */
+export const idOfTarget = ({
+  key,
+  kind,
+}: Pick<typeof TargetSchema.Type, "key" | "kind">) => `${kind} ${key}`;
+
 /** Every target on its own, instead of a list of keys for each variant. */
 export const targetsOf = ({ targets }: Pick<FlagConfig, "targets">) =>
   Arr.flatMap(targets, ({ keys, kind, variant }) =>

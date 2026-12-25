@@ -3,12 +3,13 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 
 import { ConfigEdit, editConfig } from "../../src/flag-config/config-edit.ts";
-import { editable } from "../../src/flag-config/editable-config.ts";
-import type { EditableConfig } from "../../src/flag-config/editable-config.ts";
-import { withTarget } from "../../src/flag-config/targets.ts";
+import type { EditedFlagSchema } from "../../src/flag-config/config-edit.ts";
+import { editable } from "../../src/flag-config/editable/config.ts";
+import type { EditableConfig } from "../../src/flag-config/editable/config.ts";
 
 const variantIds = ["off", "on", "blue"] as const;
 
@@ -76,8 +77,32 @@ const ConfigDraftSchema = Schema.Struct({
       serve: ServeDraftSchema,
     })
   ).check(short),
-  targets: Schema.Array(TargetSchema).check(short),
+  targets: Schema.Array(
+    Schema.Struct({
+      keys: Schema.Array(TargetSchema.fields.key).check(short),
+      kind: KindSchema,
+      variant: VariantSchema,
+    })
+  ).check(short),
 });
+
+const withoutRepeats = (targets: (typeof ConfigDraftSchema.Type)["targets"]) =>
+  Fn.pipe(
+    Arr.map(targets, ({ keys, kind, variant }, index) => ({
+      keys: Arr.filter(
+        Arr.dedupe(keys),
+        (key) =>
+          !Arr.some(
+            Arr.take(targets, index),
+            (earlier) =>
+              earlier.kind === kind && Arr.contains(earlier.keys, key)
+          )
+      ),
+      kind,
+      variant,
+    })),
+    Arr.filter(({ keys }) => Arr.isReadonlyArrayNonEmpty(keys))
+  );
 
 /** Any valid configuration of `editedFlag`. */
 export const anyConfig = Arbitrary.schema(ConfigDraftSchema).pipe(
@@ -95,23 +120,20 @@ export const anyConfig = Arbitrary.schema(ConfigDraftSchema).pipe(
             serve: toServe(serve),
           })
         ),
-        targets: Arr.reduce(
-          targets,
-          Arr.empty<FlagConfig["targets"][number]>(),
-          (known, target) => withTarget(known, target)
-        ),
+        targets: withoutRepeats(targets),
       }) satisfies FlagConfig
   )
 );
 
 export const editAll = (
   config: FlagConfig,
-  edits: readonly (typeof ConfigEdit.Type)[]
+  edits: readonly (typeof ConfigEdit.Type)[],
+  flag: typeof EditedFlagSchema.Type = editedFlag
 ) => {
   const start: EditableConfig = editable(config);
 
   return Arr.reduce(edits, start, (known, edit) =>
-    editConfig(known, edit, editedFlag)
+    editConfig(known, edit, flag)
   );
 };
 
@@ -119,6 +141,8 @@ const { cases } = ConfigEdit;
 const rule = { rule: RuleIdSchema };
 const index = Schema.Int.check(Schema.isBetween({ maximum: 4, minimum: 0 }));
 const place = Schema.Option(RuleIdSchema);
+
+const ShareSchema = Schema.Literals(["0", "1", "12,5", "33.333", "50", "100"]);
 
 /** Any edit of a configuration of `editedFlag`, also one of a rule that is not there. */
 export const AnyEditSchema = Schema.Union([
@@ -128,14 +152,16 @@ export const AnyEditSchema = Schema.Union([
   Schema.Struct({
     ...cases.ChangedShare.fields,
     place,
+    text: Schema.Union([ShareSchema, Schema.String]),
     variant: VariantSchema,
-    weight: Schema.Int.check(
-      Schema.isBetween({ maximum: 100_000, minimum: 0 })
-    ),
   }),
   Schema.Struct({ ...cases.DividedShares.fields, place }),
   Schema.Struct({ ...cases.MovedRule.fields, ...rule, to: index }),
-  Schema.Struct({ ...cases.PickedKind.fields, kind: KindSchema, place }),
+  Schema.Struct({
+    ...cases.PickedKind.fields,
+    kind: Schema.Union([KindSchema, Schema.String]),
+    place,
+  }),
   Schema.Struct({ ...cases.PickedOffVariant.fields, variant: VariantSchema }),
   Schema.Struct({
     ...cases.PickedVariant.fields,

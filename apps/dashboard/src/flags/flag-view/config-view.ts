@@ -65,8 +65,13 @@ export const ConfigView = Html.component({
     return ConfigParts(html, {
       props: {
         ...html.props,
-        decidingRow: AsyncResult.value(html.queries.answer).pipe(
-          Option.flatMap((served) => decidingRow(served))
+        decidingRow: Option.all({
+          question,
+          served: AsyncResult.value(html.queries.answer),
+        }).pipe(
+          Option.flatMap(({ question: { context }, served }) =>
+            decidingRow({ context, served, config: current.config })
+          )
         ),
       },
       slots: {

@@ -1,16 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ScalarSchema } from "@louver/contracts/ruleset/context";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import {
-  readNumber,
   readTexts,
   readValues,
   writeTexts,
   writeValues,
-} from "../../src/flag-config/written-values.ts";
+} from "../../src/domain/written-values.ts";
 
 const PlainScalarSchema = ScalarSchema.check(
   Schema.makeFilter((value) => !Object.is(value, -0))
@@ -47,14 +45,5 @@ describe("values that a person writes", () => {
     { text: " , ", values: [] },
   ])("reads $values from $text", ({ text, values }) => {
     expect(readValues(text)).toStrictEqual(values);
-  });
-
-  it.each([
-    { number: Option.some(1.5), text: " 1,5 " },
-    { number: Option.some(-3), text: "-3" },
-    { number: Option.none(), text: "ten" },
-    { number: Option.none(), text: "" },
-  ])("reads $number from $text", ({ number, text }) => {
-    expect(readNumber(text)).toStrictEqual(number);
   });
 });

@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Random from "effect/Random";
 import * as Command from "effect/ui/Command";
 
-import { EditableConditionSchema } from "../../flag-config/editable-condition.ts";
+import { EditableConditionSchema } from "../../flag-config/editable/condition.ts";
 import { EditorMessage } from "./editor-message.ts";
 
 const base = 36;

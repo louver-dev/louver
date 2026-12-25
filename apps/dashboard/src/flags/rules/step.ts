@@ -9,18 +9,6 @@ import type { Translator } from "../../i18n.ts";
 export const stepColumns =
   "grid grid-cols-[3.25rem_minmax(0,1fr)_16.5rem] @max-2xl/rules:grid-cols-[2.5rem_minmax(0,1fr)]";
 
-/** The name of the row for everybody that no rule fits. The row of a rule has the id of the rule. */
-export const everybodyRow = "everybody";
-
-/** The name of the row for the exceptions of a kind that get the same variant. */
-export const targetRow = ({
-  kind,
-  variant,
-}: {
-  readonly kind: string;
-  readonly variant: string;
-}) => `target ${kind} ${variant}`;
-
 /** What `Step` says about its row when it is the one that decided about an answer. */
 export const decides = (
   i18n: Translator,

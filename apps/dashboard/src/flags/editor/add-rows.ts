@@ -5,38 +5,30 @@ import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
-import * as Html from "effect/ui/html/Html";
 
 import { isKind } from "../../flag-config/targets.ts";
 import type { TargetSchema } from "../../flag-config/targets.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { FocusWhenFresh } from "./focus-when-fresh.ts";
+import { buttonNames, nextButton, nextInput } from "./next-focus.ts";
 import { emptyCondition, segmentCondition } from "./rule-fields.ts";
-
-/** The button "Add rule". It gets the focus when the open rule goes away. */
-export const AddRuleButton = Html.ref("AddRuleButton", "button");
 
 /** The name of the field for the key of a new exception. */
 export const targetField = "new-target";
 
+const inForm = (field: string) => ({ field, row: targetField });
+
 const TargetForm = (
   html: EditorHtml,
-  { flag, i18n, model }: EditorView,
+  view: EditorView,
   target: typeof TargetSchema.Type
 ) => {
+  const { flag, i18n, model } = view;
   const { key, kind, variant } = target;
 
   const typed = (change: Partial<typeof TargetSchema.Type>) =>
     EditorMessage.TypedTarget({ target: { ...target, ...change } });
-
-  const plain = html.input.attrs({
-    autocapitalize: "none",
-    autocomplete: "off",
-    autocorrect: "off",
-    spellcheck: "false",
-  });
 
   const hasTried = Arr.contains(model.left, targetField);
   const isMissing = hasTried && Str.isEmpty(Str.trim(key));
@@ -53,7 +45,10 @@ const TargetForm = (
         )
         .children(
           TextField(html, {
-            element: plain.attr("list", "known-kinds"),
+            element: nextInput(html, view, inForm("new-target/kind")).attr(
+              "list",
+              "known-kinds"
+            ),
             error: isKindWrong ? i18n.text("editor.gap.kind") : undefined,
             key: "target-kind",
             label: i18n.text("editor.kind"),
@@ -61,9 +56,9 @@ const TargetForm = (
             value: kind,
           }),
           TextField(html, {
-            element: plain
-              .class("font-mono")
-              .onMount(FocusWhenFresh({ isFresh: true })),
+            element: nextInput(html, view, inForm(targetField)).class(
+              "font-mono"
+            ),
             error: isMissing ? i18n.text("editor.targetMissing") : undefined,
             key: "target-key",
             label: i18n.text("editor.targetKey"),
@@ -105,7 +100,6 @@ export const AddRows = (html: EditorHtml, view: EditorView) => {
       onNone: () =>
         html.div.class("-ms-3 flex flex-wrap gap-1.5").children(
           Button(html, {
-            element: html.button.ref(AddRuleButton),
             onPress: EditorMessage.PressedAddRule({
               condition: emptyCondition,
             }),
@@ -123,6 +117,7 @@ export const AddRows = (html: EditorHtml, view: EditorView) => {
               ),
           }),
           Button(html, {
+            element: nextButton(html, view, buttonNames.addTarget),
             onPress: EditorMessage.ToggledTarget(),
             variant: "quiet",
           }).children(Icon(html, "plus"), i18n.text("editor.addTarget"))

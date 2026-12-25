@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 
-import type { EditableCondition } from "../../flag-config/editable-condition.ts";
+import type { EditableCondition } from "../../flag-config/editable/condition.ts";
 import type { Translator } from "../../i18n.ts";
 
 /** A condition about an attribute, while a person writes it. */

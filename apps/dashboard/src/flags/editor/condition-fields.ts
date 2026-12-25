@@ -1,19 +1,20 @@
 import { IconButton } from "@louver/ui/button";
 import { SelectField, TextField } from "@louver/ui/field";
 import * as Arr from "effect/Array";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as Html from "effect/ui/html/Html";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { gapOf } from "../../flag-config/editable-condition.ts";
-import type {
-  EditableCondition,
-  Gap,
-} from "../../flag-config/editable-condition.ts";
+import {
+  conditionField,
+  partOfGap,
+} from "../../flag-config/editable/broken-fields.ts";
+import type { ConditionPart } from "../../flag-config/editable/broken-fields.ts";
+import { gapOf } from "../../flag-config/editable/condition.ts";
+import type { EditableCondition } from "../../flag-config/editable/condition.ts";
+import { ruleRow } from "../../flag-config/rows.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { FocusWhenFresh } from "./focus-when-fresh.ts";
+import { nextInput } from "./next-focus.ts";
 import type { AttributeCondition } from "./operator-choices.ts";
 import { operatorItems, operatorOf, withOperator } from "./operator-choices.ts";
 
@@ -27,37 +28,6 @@ type Segment = Extract<EditableCondition, { readonly type: "segment" }>;
 
 const listOperators = ["in", "contains", "startsWith", "endsWith"];
 
-/** The field that gets the focus: the one that `fresh` in the model names. */
-export const FreshField = Html.ref("FreshField", "input");
-
-/** The name of the first field of a condition, which gets the focus when the condition is new. */
-export const firstField = (rule: string, index: number) =>
-  `${rule}/${index}/first`;
-
-const secondField = (rule: string, index: number) => `${rule}/${index}/value`;
-
-const kindField = (rule: string, index: number) => `${rule}/${index}/kind`;
-
-/** The names of the fields that a rule still needs, in their order. */
-export const missingFields = ({
-  conditions,
-  id,
-}: {
-  readonly conditions: readonly EditableCondition[];
-  readonly id: string;
-}) =>
-  Arr.flatMap(conditions, (condition, index) =>
-    Option.match(gapOf(condition), {
-      onNone: () => [],
-      onSome: Match.type<Gap>().pipe(
-        Match.when("kind", () => [kindField(id, index)]),
-        Match.when("attribute", () => [firstField(id, index)]),
-        Match.whenOr("number", "value", () => [secondField(id, index)]),
-        Match.orElse(() => [])
-      ),
-    })
-  );
-
 const changeTo = (
   { index, rule }: Omit<ConditionOptions<EditableCondition>, "condition">,
   condition: EditableCondition
@@ -68,57 +38,50 @@ const changeTo = (
 
 const AttributeFields = (
   html: EditorHtml,
-  { i18n, model }: EditorView,
+  view: EditorView,
   options: ConditionOptions<AttributeCondition>
 ) => {
+  const { i18n, model } = view;
   const { condition, index, rule } = options;
   const { attribute, kind, operator, text } = condition;
-  const first = firstField(rule, index);
-  const second = secondField(rule, index);
-  const third = kindField(rule, index);
   const gap = gapOf(condition);
   const isLabelHidden = index > 0;
 
-  const problem = (field: string, gaps: readonly Gap[]) =>
-    gap.pipe(
-      Option.filter(
-        (found) => Arr.contains(gaps, found) && Arr.contains(model.left, field)
+  const part = (name: ConditionPart) => {
+    const field = conditionField({ index, rule }, name);
+
+    const isWrong =
+      Option.exists(gap, (found) => partOfGap(found) === name) &&
+      Arr.contains(model.left, field);
+
+    return {
+      isLabelHidden,
+      element: nextInput(html, view, { field, row: ruleRow(rule) }),
+      error: gap.pipe(
+        Option.filter(() => isWrong),
+        Option.map((found) => i18n.text(`editor.gap.${found}`)),
+        Option.getOrUndefined
       ),
-      Option.map((found) => i18n.text(`editor.gap.${found}`)),
-      Option.getOrUndefined
-    );
+      key: name,
+    };
+  };
 
-  const plain = (field: string) =>
-    html.input
-      .attrs({
-        autocapitalize: "none",
-        autocomplete: "off",
-        autocorrect: "off",
-        spellcheck: "false",
-      })
-      .onMount(FocusWhenFresh({ isFresh: model.fresh === field }))
-      .on("blur", EditorMessage.LeftField({ field }));
-
-  const written = (field: string) =>
-    model.fresh === field ? plain(field).ref(FreshField) : plain(field);
-
+  const kindPart = part("kind");
+  const attributePart = part("attribute");
+  const valuePart = part("value");
   const isList = Arr.contains(listOperators, operator);
 
   return [
     TextField(html, {
-      isLabelHidden,
-      element: written(third).attr("list", "known-kinds"),
-      error: problem(third, ["kind"]),
-      key: "kind",
+      ...kindPart,
+      element: kindPart.element.attr("list", "known-kinds"),
       label: i18n.text("editor.kind"),
       onUpdate: (value) => changeTo(options, { ...condition, kind: value }),
       value: kind,
     }),
     TextField(html, {
-      isLabelHidden,
-      element: written(first).attr("list", "known-attributes"),
-      error: problem(first, ["attribute"]),
-      key: "attribute",
+      ...attributePart,
+      element: attributePart.element.attr("list", "known-attributes"),
       label: i18n.text("editor.attribute"),
       onUpdate: (value) =>
         changeTo(options, { ...condition, attribute: value }),
@@ -134,14 +97,12 @@ const AttributeFields = (
     }),
     operator !== "exists" &&
       TextField(html, {
-        isLabelHidden,
-        element: written(second).attr(
+        ...valuePart,
+        element: valuePart.element.attr(
           "inputmode",
           isList ? undefined : "decimal"
         ),
-        error: problem(second, ["number", "value"]),
         hint: isList ? i18n.text("editor.valueHint") : undefined,
-        key: "value",
         label: i18n.text(isList ? "editor.values" : "editor.value"),
         onUpdate: (value) => changeTo(options, { ...condition, text: value }),
         value: text,

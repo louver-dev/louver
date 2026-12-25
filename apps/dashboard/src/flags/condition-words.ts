@@ -3,12 +3,10 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
-import type { EditableCondition } from "../flag-config/editable-condition.ts";
-import {
-  readTexts,
-  readValues,
-  writeValue,
-} from "../flag-config/written-values.ts";
+import { readTexts, readValues, writeValue } from "../domain/written-values.ts";
+import type { EditableCondition } from "../flag-config/editable/condition.ts";
+import { hasOnlyFallthrough } from "../flag-config/rows.ts";
+import type { ListedRows } from "../flag-config/rows.ts";
 import type { Translator } from "../i18n.ts";
 
 const missing = "…";
@@ -98,4 +96,10 @@ export const conditionsText = (
       return Arr.join([subject, operator, ...Option.toArray(value)], " ");
     }),
     ` ${options.i18n.text("condition.and")} `
+  );
+
+/** The words for the people that no rule fits. */
+export const everybodyText = (i18n: Translator, config: ListedRows) =>
+  i18n.text(
+    hasOnlyFallthrough(config) ? "rules.everyone" : "rules.everyoneElse"
   );

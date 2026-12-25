@@ -28,7 +28,7 @@ import { VariantsTable } from "./variants-table.ts";
 
 const Message = UiSchema.TaggedEnum({
   Edited: { edit: ConfigEdit },
-  PressedComplete: { rule: Schema.String },
+  PressedComplete: { row: Schema.String },
   ToggledRow: { row: Schema.String },
 });
 
@@ -49,7 +49,7 @@ export const ConfigPropsSchema = Schema.Struct({
 export const ConfigParts = Html.component({
   message: Message,
   model: Schema.Struct({
-    asked: Schema.Struct({ count: Schema.Natural, rule: Schema.String }),
+    asked: Schema.Struct({ count: Schema.Natural, row: Schema.String }),
     open: Schema.Array(Schema.String),
   }),
   name: "ConfigParts",
@@ -61,7 +61,7 @@ export const ConfigParts = Html.component({
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["aside"],
 }).make({
-  init: () => ({ asked: { count: 0, rule: "" }, open: [] }),
+  init: () => ({ asked: { count: 0, row: "" }, open: [] }),
   update: {
     Edited: (state, { edit }) => {
       const { current, flag, place } = state.props;
@@ -75,12 +75,12 @@ export const ConfigParts = Html.component({
         })
       );
     },
-    PressedComplete: (state, { rule }) => {
+    PressedComplete: (state, { row }) => {
       const { search } = state.props.route;
 
       const next = state.evolve({
-        asked: ({ count }) => ({ count: count + 1, rule }),
-        open: (open) => Arr.union(open, [rule]),
+        asked: ({ count }) => ({ count: count + 1, row }),
+        open: (open) => Arr.union(open, [row]),
       });
 
       return partOf(search) === "rules"
@@ -167,7 +167,7 @@ export const ConfigParts = Html.component({
         ),
       DraftDock(html, {
         onEmit: {
-          PressedComplete: ({ rule }) => Message.PressedComplete({ rule }),
+          PressedComplete: ({ row }) => Message.PressedComplete({ row }),
         },
         props: { current, entry, environment, flag, people, place, segments },
       })

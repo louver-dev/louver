@@ -9,8 +9,8 @@ import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { readValues } from "../domain/written-values.ts";
 import { CheckFieldSchema, keyAttribute } from "./check-fields.ts";
-import { readValues } from "./written-values.ts";
 
 /** What a person typed into a field. */
 export const TypedFieldSchema = Schema.Struct({

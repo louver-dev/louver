@@ -3,12 +3,13 @@ import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import { targetRows } from "../../flag-config/rows.ts";
 import { Outcomes } from "../rules/outcomes.ts";
-import { Step, decides, targetRow } from "../rules/step.ts";
+import { Step, decides } from "../rules/step.ts";
 import { TargetLine } from "../rules/target-line.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
+import { buttonNames, nextButton } from "./next-focus.ts";
 import { RowToggle } from "./row-toggle.ts";
 
 /** The people and things with a variant of their own, each of which can be taken away. */
@@ -17,10 +18,8 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
   const { offVariant, targets } = config;
 
   return html.ul.children(
-    Arr.map(targets, ({ keys, kind, variant }) => {
-      const row = targetRow({ kind, variant });
-
-      return Step(html, {
+    Arr.zipWith(targets, targetRows(targets), ({ keys, kind, variant }, row) =>
+      Step(html, {
         below: Arr.contains(open, row)
           ? [
               html.ul.class("flex flex-wrap gap-1.5").children(
@@ -33,10 +32,16 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
                     .children(
                       html.bdi.class("min-w-0 wrap-anywhere").children(key),
                       IconButton(html, {
+                        element: nextButton(
+                          html,
+                          view,
+                          buttonNames.removeTarget({ key, kind })
+                        ),
                         icon: "close",
                         label: i18n.text("editor.removeTarget", { key }),
-                        onPress: EditorMessage.Edited({
-                          edit: ConfigEdit.RemovedTarget({ key, kind }),
+                        onPress: EditorMessage.PressedRemoveTarget({
+                          key,
+                          kind,
                         }),
                       })
                     )
@@ -63,7 +68,7 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
             row,
           }),
         ],
-      });
-    })
+      })
+    )
   );
 };

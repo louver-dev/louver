@@ -4,28 +4,31 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { changesIn } from "../../flag-config/draft.ts";
+import { changesIn } from "../../flag-config/draft.ts";
+import type { Draft } from "../../flag-config/draft.ts";
+import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import type { changeWords } from "../change-words.ts";
+import { everybodyText } from "../condition-words.ts";
 
 /** What a draft changes in one line, and what a person can do with it. */
 export const DraftBar = <M>(
   html: Html.H<M>,
   options: {
-    readonly canUndo: boolean;
+    readonly draft: Draft;
     readonly i18n: Translator;
     readonly isSaving: boolean;
-    readonly onComplete: (rule: string) => M;
+    readonly onComplete: (row: string) => M;
     readonly onDiscard: M;
     readonly onReview: M;
     readonly onUndo: M;
     readonly problem: Option.Option<string>;
-    readonly unfinished: ReturnType<typeof changesIn>["unfinished"];
     readonly words: readonly ReturnType<typeof changeWords>[];
   }
 ) => {
-  const { canUndo, i18n, isSaving, problem, unfinished, words } = options;
-  const gap = Arr.head(unfinished);
+  const { draft, i18n, isSaving, problem, words } = options;
+  const everybody = everybodyText(i18n, draft.config);
+  const gap = Arr.head(changesIn(draft).unfinished);
   const more = words.length - 1;
 
   const line = Option.match(gap, {
@@ -54,9 +57,16 @@ export const DraftBar = <M>(
             .class("text-soft")
             .children(` ${i18n.text("draft.more", { count: more })}`)
       ),
-    onSome: (rule) =>
+    onSome: ({ gap: missing, rule }) =>
       html.span.children(
-        i18n.text(`draft.unfinished.${rule.gap}`, { place: `${rule.place}` })
+        i18n.text(`draft.unfinished.${missing}`, {
+          row: Option.match(rule, {
+            onNone: () =>
+              i18n.text("draft.unfinished.everybody", { everybody }),
+            onSome: ({ place }) =>
+              i18n.text("draft.unfinished.rule", { place: `${place}` }),
+          }),
+        })
       ),
   });
 
@@ -77,7 +87,7 @@ export const DraftBar = <M>(
           onPress: options.onDiscard,
           variant: "quiet",
         }).children(i18n.text("draft.discard")),
-        canUndo &&
+        Arr.isReadonlyArrayNonEmpty(draft.past) &&
           Button(html, { onPress: options.onUndo, variant: "quiet" }).children(
             i18n.text("draft.undo")
           ),
@@ -94,13 +104,25 @@ export const DraftBar = <M>(
                   ? i18n.text("draft.change")
                   : i18n.text("draft.changes", { count: words.length })
               ),
-          onSome: ({ id, place }) =>
+          onSome: ({ rule }) =>
             Button(html, {
-              onPress: options.onComplete(id),
+              onPress: options.onComplete(
+                Option.match(rule, {
+                  onNone: () => everybodyRow,
+                  onSome: ({ id }) => ruleRow(id),
+                })
+              ),
               variant: "primary",
             })
               .key("complete")
-              .children(i18n.text("draft.complete", { place: `${place}` })),
+              .children(
+                Option.match(rule, {
+                  onNone: () =>
+                    i18n.text("draft.completeEverybody", { everybody }),
+                  onSome: ({ place }) =>
+                    i18n.text("draft.complete", { place: `${place}` }),
+                })
+              ),
         })
       )
     );
