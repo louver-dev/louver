@@ -2,7 +2,26 @@
 
 One server for the flags of all your apps, with a dashboard, users and roles. It brings its own database. Run it with Docker or on Cloudflare.
 
-In the dashboard, you create your user and your first project. It cannot change flags yet, so you manage them with an AI assistant, such as Claude.
+You manage the flags in the dashboard or with an AI assistant, such as Claude.
+
+## What the dashboard can do
+
+- Create projects and flags, and change or delete a flag
+- Turn a flag on or off in each environment, and choose who gets which variant
+- See what a user gets and why, and who changed the rules of a flag
+- Connect and disconnect assistants
+- Change your name, your password, the language, and the light or dark look
+
+These pages are missing. Until they are there, use another way:
+
+| Page | What you can do now |
+| --- | --- |
+| Settings of a project | Create an environment with an assistant, and an SDK key with `vp run sdk-key`. You cannot rename or delete a project or an environment, limit an environment to admins, or delete an SDK key. |
+| Segments | Use an assistant. The rules of a flag in the dashboard can use the segments that exist. |
+| Audit log | The page of a flag shows who changed its rules. Louver records all other changes, but you cannot read them yet. |
+| Users | You cannot add other users or give them a role yet. |
+
+A new project has no environments, and a flag needs at least one. Create them with an assistant first.
 
 ## Start it with Docker
 
@@ -108,12 +127,12 @@ If your assistant uses an MCP version before `2026-07-28`, it loses its connecti
 
 ## Users and roles
 
-The first user is an owner. An owner can do everything in all projects. Other users have a role in each project:
+The first user is an owner. An owner can do everything in all projects. Other users have a role in each project. You cannot add them yet, because the page for it is missing.
 
 | Role     | Can                                             |
 | -------- | ----------------------------------------------- |
-| `viewer` | See flags                                       |
-| `editor` | Also change flags                               |
+| `viewer` | See flags and segments                          |
+| `editor` | Also change flags and segments                  |
 | `admin`  | Also manage environments, SDK keys, and members |
 
 An assistant has the rights of its user. When a user gets a new password, all their access tokens stop working. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.

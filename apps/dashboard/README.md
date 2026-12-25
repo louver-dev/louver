@@ -1,6 +1,6 @@
 # @louver/dashboard
 
-The web app of Louver. Owners and their teams manage projects and feature flags with it. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
+The web app of Louver. Owners and their teams create projects and manage feature flags with it. The pages for settings, segments, the audit log and users only say what they will show. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
 
 The [worker](../worker) serves it, so the dashboard has no server of its own.
 
