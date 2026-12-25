@@ -30,7 +30,7 @@ export const clientIpHeader = "x-louver-client-ip";
 export interface AuthConfig {
   /** The address of the app in the browser, for example `https://flags.example.com`. It starts with `https://`, except on `localhost`. Louver rejects requests from other origins. */
   readonly baseUrl: string;
-  /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
+  /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request, to one address. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
   /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users. */
   readonly secret: Redacted.Redacted;

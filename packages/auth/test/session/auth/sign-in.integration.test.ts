@@ -109,17 +109,31 @@ onEachDatabase(InstallationWithOwner, (it) => {
     })
   );
 
-  it.effect("a proxy that sends no address is worth one warning", () =>
+  it.effect.each([
+    { headers: {}, name: "no address" },
+    {
+      headers: { "x-forwarded-for": "2001:db8:1::1, 2001:db8:2::1" },
+      name: "several addresses",
+    },
+  ])("a proxy that sends $name is worth one warning", ({ headers }) =>
     Effect.gen(function* () {
       const lines = yield* Log;
 
-      yield* Effect.replicateEffect(handleDirectly("/get-session"), 2);
+      yield* Effect.replicateEffect(
+        handleDirectly("/get-session", { headers }),
+        2
+      );
 
       assert.strictEqual(lines.length, 1);
 
       assert.include(lines[0], "CLIENT_IP_HEADER");
     }).pipe(
-      Effect.provide(Layer.merge(Log.layer, Auth.layer({ baseUrl, secret })))
+      Effect.provide(
+        Layer.merge(
+          Log.layer,
+          Auth.layer({ baseUrl, secret, clientIpHeader: "x-forwarded-for" })
+        )
+      )
     )
   );
 

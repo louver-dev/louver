@@ -38,7 +38,7 @@ const makeReadRequest = Effect.fnUntraced(function* ({
 }: AuthConfig) {
   const warnOnce = yield* Effect.cached(
     Effect.logWarning(
-      "A request has no client address, so all clients share one limit for sign-ins. Set CLIENT_IP_HEADER to a header that your proxy sends"
+      "A request has no client address, or several, so all such clients share one limit for sign-ins. Set CLIENT_IP_HEADER to a header in which your proxy sends one address"
     )
   );
 
@@ -49,10 +49,12 @@ const makeReadRequest = Effect.fnUntraced(function* ({
     const { headers, method, url } = yield* HttpServerRequest.toWeb(request);
     const { search } = new URL(url);
 
-    const clientIp =
+    const clientIp = Option.filter(
       headerOfProxy === undefined
         ? request.remoteAddress
-        : EffectHeaders.get(request.headers, headerOfProxy);
+        : EffectHeaders.get(request.headers, headerOfProxy),
+      (address) => !Str.includes(",")(address)
+    );
 
     const forwarded = new Headers(headers);
 
