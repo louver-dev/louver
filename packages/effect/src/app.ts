@@ -69,7 +69,7 @@ const flagsLayer = (options: AppOptions) =>
   );
 
 /**
- * Runs Louver in an app that has the database.
+ * Runs Louver in an app that has the database. Two apps in one process share nothing, and an app that a program provides twice still starts once.
  *
  * @param database - The layer of the database.
  * @param options - The settings of the app.
@@ -81,7 +81,10 @@ export const appLayer = <E, R>(
 ) =>
   flagsLayer(options).pipe(
     Layer.provideMerge(withAudit(Management.layer(options), options)),
-    Layer.provideMerge(database)
+    Layer.provideMerge(database),
+    Layer.fresh,
+    Layer.build,
+    Layer.effectContext
   );
 
 /**

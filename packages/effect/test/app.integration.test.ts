@@ -1,11 +1,14 @@
+import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import { assert, it, layer as withLayer } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { PostgresDatabase } from "@louver/db/test-postgres";
 import { Flag, Flags } from "@louver/effect";
 import { Management } from "@louver/effect/management";
 import * as Louver from "@louver/effect/postgres";
+import * as Sqlite from "@louver/effect/sqlite/node";
 import * as Arr from "effect/Array";
 import * as Config from "effect/Config";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
@@ -47,6 +50,51 @@ it.live("a change in the database reaches the app without a restart", () =>
 
     assert.strictEqual(ofAda, "red");
   }).pipe(Effect.provide(App))
+);
+
+const inMemory = SqliteClient.layer({ filename: ":memory:" });
+
+it.live.each([
+  { from: "files", open: () => Sqlite.layer({ file: ":memory:" }) },
+  {
+    from: "clients",
+    open: () => Layer.provide(Sqlite.layerFromClient(), Layer.fresh(inMemory)),
+  },
+])("two apps with their own $from do not share flags", ({ open }) =>
+  Effect.gen(function* () {
+    const checkout = Flag.boolean("checkout");
+    const memoMap = yield* Layer.makeMemoMap;
+    const scope = yield* Effect.scope;
+
+    const build = (app: ReturnType<typeof open>) =>
+      Layer.buildWithMemoMap(app, memoMap, scope);
+
+    const Shop = open();
+    const shopContext = yield* build(Shop);
+    const again = yield* build(Shop);
+    const blogContext = yield* build(open());
+
+    yield* Management.turnOn(checkout).pipe(
+      Effect.andThen(awaitValue(Flags.changes(checkout), true)),
+      Effect.provideContext(shopContext)
+    );
+
+    const ofBlog = yield* Effect.gen(function* () {
+      const { flags, projects } = yield* Management;
+      const all = yield* projects.list;
+
+      return yield* Effect.forEach(all, ({ id }) => flags.list(id), {
+        concurrency: 1,
+      });
+    }).pipe(Effect.provideContext(blogContext));
+
+    assert.deepStrictEqual(ofBlog, [[]]);
+
+    assert.strictEqual(
+      Context.get(again, Management),
+      Context.get(shopContext, Management)
+    );
+  }).pipe(Effect.scoped)
 );
 
 const upperCase = Flag.make("color", {
