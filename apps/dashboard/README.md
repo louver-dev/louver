@@ -99,14 +99,15 @@ ReportsPage: lateComponent(
 
 In the same file, `partsOf` says what each route loads. Add the page there, and show it as `Late.ReportsPage` in `src/workspace/workspace-page.ts`. The server then puts links to its code into the HTML, so that the browser loads everything at once. For people who open another page first, the code loads in the background, one page after the other and the flags first, so the page opens at once. No other file may import the page itself, except for its types.
 
-Code that several pages use goes into one of four files, which `vite.config.ts` chooses:
+Code that several pages use goes into one of five files, which `vite.config.ts` chooses:
 
 | File | Who loads it |
 | --- | --- |
 | `shared` | The sign-in and all pages of the workspace |
 | `shared-sign-in` | The sign-in, the page for a new password, and the consent |
 | `shared-workspace` | All pages of the workspace, because the workspace itself or the flag list needs it |
-| `shared-areas` | Pages that need it. The flag list does not load it. |
+| `shared-editor` | The page of a flag and the page of a segment |
+| `shared-areas` | Other pages that need it. The flag list does not load it. |
 
 The texts of an area load with its code, in both languages. Import `reportsTexts` only in the code of the area. The main texts in `src/texts/en.ts` and `src/texts/de.ts` are in the first file that every visitor loads. Put a text there only if the navigation, a shared component or another area needs it too, and keep it short. Shared components such as `ListSection` and `Question` take the main translator, `html.reads.i18n`.
 

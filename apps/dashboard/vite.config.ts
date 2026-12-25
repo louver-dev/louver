@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import { defineConfig } from "vite-plus";
 import type { IndexHtmlTransformContext, Plugin } from "vite-plus";
@@ -68,15 +69,27 @@ const codeOf = (bundle: Bundle, file: string) => {
 const signInPages = /\/pages\/(?:consent|set-password|sign-in)\.ts$/u;
 const flagListPages = /\/(?:pages\/projects\/flags|workspace\/workspace)\.ts$/u;
 
-const sharedFileFor = (users: readonly string[]) => {
-  const isForFlagList = Arr.some(users, (id) => flagListPages.test(id));
+const pagesWithoutEditor =
+  /\/(?:pages\/.+|flags\/components\/jump-search)\.ts$/u;
 
-  if (Arr.some(users, (id) => signInPages.test(id))) {
-    return isForFlagList ? "shared" : "shared-sign-in";
-  }
+const sharedFiles = [
+  { name: "shared", pages: [signInPages, flagListPages] },
+  { name: "shared-sign-in", pages: [signInPages] },
+  { name: "shared-workspace", pages: [flagListPages] },
+  { name: "shared-areas", pages: [pagesWithoutEditor] },
+];
 
-  return isForFlagList ? "shared-workspace" : "shared-areas";
-};
+const sharedFileFor = (users: readonly string[]) =>
+  Fn.pipe(
+    sharedFiles,
+    Arr.findFirst(({ pages }) =>
+      Arr.every(pages, (page) => Arr.some(users, (id) => page.test(id)))
+    ),
+    Option.match({
+      onNone: () => "shared-editor",
+      onSome: ({ name }) => name,
+    })
+  );
 
 const preloadPages = {
   name: "louver-preload-pages",
