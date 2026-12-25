@@ -22,13 +22,17 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         [script, "text/javascript"],
         [styles, "text/css"],
       ] as const) {
-        const { headers, status } = yield* client.get(path);
+        const { headers, status } = yield* client.get(path, {
+          headers: { "accept-encoding": "gzip" },
+        });
 
         assert.strictEqual(status, HttpStatus.fromLiteral("Ok"));
 
         assert.include(headers["content-type"], type);
 
         assert.include(headers["cache-control"], "immutable");
+
+        assert.strictEqual(headers["content-encoding"], "gzip");
       }
 
       const { status } = yield* client.head(script);

@@ -19,6 +19,7 @@ import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
 import { Env } from "./env.ts";
 import type { Bindings } from "./env.ts";
+import { Compression } from "./http/compression.ts";
 import { Health } from "./http/health.ts";
 import { McpRoutes } from "./http/mcp.ts";
 import { RpcRoutes } from "./rpc/routes.ts";
@@ -70,6 +71,7 @@ export const installation = (
 ) =>
   Layer.mergeAll(
     AuthRoutes,
+    Compression,
     Health,
     McpRoutes,
     RpcRoutes,
