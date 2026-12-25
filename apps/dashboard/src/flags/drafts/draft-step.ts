@@ -8,6 +8,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { ConfigEdit, EditedFlagSchema } from "../../flag-config/config-edit.ts";
 import {
+  countSent,
   editDraft,
   putOnTop,
   undoDraft,
@@ -53,12 +54,47 @@ const isNeeded = (draft: Draft, newest: CurrentConfig) => {
     );
   }
 
-  const { finished, isChanged, unfinished } = changesIn(draft);
+  const { isChanged, unfinished } = changesIn(draft);
 
   return (
     isChanged &&
     (Arr.isReadonlyArrayNonEmpty(unfinished) ||
-      !isSameConfig(finished, newest.config))
+      changesIn(putOnTop(draft, newest)).isChanged)
+  );
+};
+
+const lookUnderOthers = (
+  draft: Draft,
+  unanswered: DraftEntry["unanswered"],
+  newest: CurrentConfig
+) =>
+  Arr.reduce(
+    Arr.filter(
+      unanswered,
+      ({ result }) =>
+        result.revision === draft.base.revision + 1 &&
+        result.revision < newest.revision
+    ),
+    draft,
+    (known, { result }) => countSent(known, result)
+  );
+
+const settledDraft = (
+  { running, unanswered }: DraftEntry,
+  draft: Draft,
+  newest: CurrentConfig
+) => {
+  if (Option.isSome(running)) {
+    return Option.some(draft);
+  }
+
+  const canStillArrive = Arr.some(
+    unanswered,
+    ({ result }) => result.revision > newest.revision
+  );
+
+  return Option.some(lookUnderOthers(draft, unanswered, newest)).pipe(
+    Option.filter((known) => canStillArrive || isNeeded(known, newest))
   );
 };
 
@@ -79,9 +115,9 @@ const settled = (entry: DraftEntry) =>
     onSome: (newest) => {
       const next = {
         ...entry,
-        draft: Option.isSome(entry.running)
-          ? entry.draft
-          : Option.filter(entry.draft, (draft) => isNeeded(draft, newest)),
+        draft: Option.flatMap(entry.draft, (draft) =>
+          settledDraft(entry, draft, newest)
+        ),
       } satisfies DraftEntry;
 
       return {

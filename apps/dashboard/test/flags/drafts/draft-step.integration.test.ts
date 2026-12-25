@@ -46,6 +46,45 @@ describe("a step of a draft", () => {
     );
   });
 
+  it.effect(
+    "keeps an undo when the answer is lost, and the save is not",
+    () => {
+      const trace = recordByName(
+        ...(["editSwitch", "save", "undoSwitch", "giveUp"] as const),
+        ...(["serveUnanswered", "startLoad", "finishLoad"] as const),
+        ...(["save", "serve", "receive"] as const)
+      );
+
+      return Effect.promise(() =>
+        expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+      );
+    }
+  );
+
+  it.effect("keeps an undo when others save on top of a lost save", () => {
+    const trace = recordByName(
+      ...(["editSwitch", "save", "undoSwitch", "giveUp"] as const),
+      ...(["serveUnanswered", "othersSaveRules"] as const),
+      ...(["startLoad", "finishLoad", "takeOver", "save"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect("lets a discarded draft go when its save never arrives", () => {
+    const trace = recordByName(
+      ...(["editSwitch", "save", "giveUp", "discard"] as const),
+      ...(["othersSaveRules", "othersSaveRules"] as const),
+      ...(["startLoad", "finishLoad", "bringBack"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
   it.effect("can save again after the sign-in", () => {
     const trace = recordByName(
       ...(["editRules", "save", "turnAway", "receive"] as const),

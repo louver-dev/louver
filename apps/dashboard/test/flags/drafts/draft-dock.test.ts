@@ -11,6 +11,7 @@ import {
   deleteNewCheckout,
   flagPage,
   released,
+  turnOffNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
 
@@ -119,6 +120,37 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
         yield* app.expect(Locator.text("Saved in Production")).toExist();
       })
+  );
+
+  it.effect("keeps an undo when the lost save arrives after it", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(flagSwitch);
+
+      yield* Ref.set(mood, "fading");
+
+      yield* saveDraft(app);
+
+      yield* app.click(button("Keep editing"));
+
+      yield* app.click(button("Undo"));
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* Ref.set(mood, "well");
+
+      yield* turnOffNewCheckout;
+
+      yield* eventually(
+        app.expect(role("link", { name: "History 3" })).toExist()
+      );
+
+      yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "true");
+
+      yield* app.expect(button("Review change")).toExist();
+    })
   );
 
   it.effect("keeps the focus near after an undo of the only change", () =>

@@ -5,7 +5,7 @@ import * as Router from "effect/ui/Router";
 import { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { savedByJonas, untouched } from "./flag-configs.ts";
-import { jonas, kiosk } from "./kiosk.ts";
+import { jonas, kiosk, production } from "./kiosk.ts";
 import type { Start } from "./louver.ts";
 import { flagOf, serves } from "./overview.ts";
 
@@ -73,6 +73,20 @@ export const withNewCheckout: Start = {
 export const deleteNewCheckout = LouverClient.pipe(
   Effect.flatMap((client) =>
     client["flags.delete"]({ flagId: flagOf(1).id, projectId: kiosk.id })
+  ),
+  Effect.provide(LouverClient.layer)
+);
+
+/** Turns "New checkout" off on the server, like a save that arrives there late. */
+export const turnOffNewCheckout = LouverClient.pipe(
+  Effect.flatMap((client) =>
+    client["flags.saveConfig"]({
+      config: { ...released, on: false },
+      environmentId: production.id,
+      expectedRevision: revisions.length,
+      flagId: flagOf(1).id,
+      projectId: kiosk.id,
+    })
   ),
   Effect.provide(LouverClient.layer)
 );

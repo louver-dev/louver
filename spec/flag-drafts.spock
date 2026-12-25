@@ -10,6 +10,8 @@ const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;
 const KEEPS_THE_BASE_OF_A_DRAFT: Bool;
 const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE: Bool;
 const KEEPS_WHAT_CHANGES_DURING_A_SAVE: Bool;
+const KEEPS_WHAT_CHANGES_AFTER_A_LOST_ANSWER: Bool;
+const LOOKS_FOR_ITS_SAVE_UNDER_OTHERS: Bool;
 const COMPARES_A_LATE_ANSWER: Bool;
 const KNOWS_ITS_OWN_SAVE: Bool;
 const ENDS_A_FAILURE_WITH_THE_DRAFT: Bool;
@@ -73,6 +75,8 @@ struct State {
     saved: Version,
     loading: Option<Version>,
     page: Page,
+    // The draft before the last step, when the page heard of the server in this step.
+    before: Option<Draft>,
     // What the server has answered to the save that the page waits for.
     answer: Answer,
     deleted: Bool,
@@ -93,6 +97,24 @@ fn on_top(draft: Draft, theirs: Version) -> Config {
     }
 }
 
+// Whether the draft still wants something that `theirs` does not have.
+fn is_needed(draft: Draft, theirs: Version) -> Bool {
+    is_unsaved(draft) && on_top(draft, theirs) != theirs.config
+}
+
+// What the person took back after they sent it. The page has loaded `theirs`, which can stand on top
+// of the request, and `theirs` still has it.
+fn hides_an_undo(draft: Draft, request: Request, theirs: Version) -> Bool {
+    request.expected == draft.base.revision
+    && theirs.revision > request.expected + 1
+    && exists part: Part {
+        draft.config[part] == draft.base.config[part]
+        && part in request.config.keys()
+        && request.config[part] != draft.config[part]
+        && theirs.config[part] != draft.config[part]
+    }
+}
+
 fn result_of(request: Request) -> Version {
     Version { revision: request.expected + 1, config: request.config }
 }
@@ -107,6 +129,20 @@ impl Page {
         )
         || exists request in self.unanswered {
             result_of(request) == version
+        }
+    }
+
+    // A save without an answer can still arrive.
+    fn waits_for_a_late_save(self) -> Bool {
+        exists request in self.unanswered {
+            request.expected >= self.loaded.revision
+        }
+    }
+
+    // Others have saved since then, so nobody knows whether a save without an answer has arrived.
+    fn can_have_saved_under_others(self, draft: Draft) -> Bool {
+        exists request in self.unanswered {
+            request.expected == draft.base.revision && self.loaded.revision > request.expected + 1
         }
     }
 
@@ -150,19 +186,67 @@ impl Page {
         }
     }
 
+    // What the page finds out about its saves when it hears of the server.
+    fn look(self) -> Page {
+        match self.draft {
+            Some(draft) => if LOOKS_FOR_ITS_SAVE_UNDER_OTHERS
+            && self.running == None
+            && self.can_have_saved_under_others(draft) {
+                self.look_under_others(draft)
+            } else {
+                self
+            },
+            None => self,
+        }
+    }
+
     fn settle_draft(self, draft: Draft) -> Page {
         if self.loaded.revision < draft.base.revision {
             Self {
                 ..self,
                 failed: self.failed && is_unsaved(draft),
             }
-        } else if !is_unsaved(draft) || draft.config == self.loaded.config {
-            self.drop_draft()
+        } else if !is_needed(draft, self.loaded) {
+            if KEEPS_WHAT_CHANGES_AFTER_A_LOST_ANSWER && self.waits_for_a_late_save() {
+                Self {
+                    ..self,
+                    failed: false,
+                }
+            } else {
+                self.drop_draft()
+            }
         } else if self.loaded.revision == draft.base.revision {
             self
         } else {
             self.hear_of_others(draft)
         }
+    }
+
+    // The draft counts everything as a change that is different from what the page has sent, too.
+    fn look_under_others(self, draft: Draft) -> Page {
+        let next = Draft {
+            ..draft,
+            base:
+                Version {
+                    revision: draft.base.revision + 1,
+                    config:
+                        {
+                            part -> if exists request in self.unanswered {
+                                request.expected == draft.base.revision
+                                && part in request.config.keys()
+                                && request.config[part] != draft.config[part]
+                            } {
+                                !draft.config[part]
+                            } else {
+                                draft.base.config[part]
+                            } for part: Part
+                        },
+                },
+        };
+        Self {
+            ..self,
+            draft: Some(next),
+        }.knows(next.base.revision)
     }
 
     fn hear_of_others(self, draft: Draft) -> Page {
@@ -188,13 +272,13 @@ impl Page {
         }
     }
 
-    // During a save, the server can still save what the person has already taken back.
+    // The server can still save what the person has already taken back, or has saved it already.
     fn drop_draft(self) -> Page {
         Self {
             ..self,
             draft: None,
             failed: self.failed && !ENDS_A_FAILURE_WITH_THE_DRAFT,
-            lost: self.lost || self.running != None,
+            lost: self.lost || self.running != None || self.waits_for_a_late_save(),
         }.knows(self.loaded.revision)
     }
 
@@ -242,7 +326,7 @@ impl Page {
             running: None,
             unanswered: unanswered,
             failed: true,
-        }.settle()
+        }
     }
 
     fn has_unsaved(self) -> Bool {
@@ -302,12 +386,22 @@ impl Page {
 }
 
 // Nobody hears an answer any more that the page has got in another way.
-fn show(state: State, page: Page) -> State {
+fn show_after(state: State, page: Page, before: Option<Draft>) -> State {
     State {
         ..state,
         page: page,
+        before: before,
         answer: if page.running == None { Waiting } else { state.answer },
     }
+}
+
+fn show(state: State, page: Page) -> State {
+    show_after(state, page, None)
+}
+
+// Shows a page that has heard of the server.
+fn show_news(state: State, page: Page) -> State {
+    show_after(state, page.look().settle(), state.page.draft)
 }
 
 fn write(state: State, request: Request) -> State {
@@ -338,6 +432,7 @@ impl State {
                     stuck: false,
                     lost: false,
                 },
+            before: None,
             answer: Waiting,
             deleted: false,
             overwrote: false,
@@ -456,7 +551,7 @@ impl State {
         if KNOWS_ITS_OWN_SAVE && page.sent(version) {
             show(next, page.has_saved(version).settle())
         } else {
-            show(next, page.settle())
+            show_news(next, page)
         }
     }
 
@@ -534,7 +629,7 @@ impl State {
     // The request or its answer gets lost, or takes too long.
     action give_up(self) -> State {
         require let Some(running) = self.page.running;
-        show(self, self.page.fail(self.page.unanswered | {running}))
+        show_news(self, self.page.fail(self.page.unanswered | {running}))
     }
 
     action receive(self) -> State {
@@ -549,7 +644,7 @@ impl State {
                 }
             )
         } else if self.answer != Saved {
-            show(self, self.page.fail(self.page.unanswered))
+            show_news(self, self.page.fail(self.page.unanswered))
         } else if COMPARES_A_LATE_ANSWER {
             show(self, self.page.has_saved(result_of(request)).settle())
         } else {
@@ -719,10 +814,27 @@ impl State {
             }
         }
     }
+}
 
-    fn is_small(self) -> Bool {
-        self.saved.revision <= LAST && self.page.unanswered.len() <= 2
+// What the person took back is not lost while a draft says so, or while the page has it anyway.
+fn remembers_an_undo(state: State) -> Bool {
+    match state.before {
+        Some(before) => state.page.running != None
+        || (
+            match state.page.draft {
+                Some(draft) => draft.base.revision > before.base.revision,
+                None => false,
+            }
+        )
+        || all request in state.page.unanswered {
+            !hides_an_undo(before, request, state.page.loaded)
+        },
+        None => true,
     }
+}
+
+fn is_small(state: State) -> Bool {
+    state.saved.revision <= LAST && state.page.unanswered.len() <= 2
 }
 
 // Proved for any number of parts and changes.
@@ -731,6 +843,8 @@ model any_number {
     const KEEPS_THE_BASE_OF_A_DRAFT = true;
     const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE = true;
     const KEEPS_WHAT_CHANGES_DURING_A_SAVE = true;
+    const KEEPS_WHAT_CHANGES_AFTER_A_LOST_ANSWER = true;
+    const LOOKS_FOR_ITS_SAVE_UNDER_OTHERS = true;
     const COMPARES_A_LATE_ANSWER = true;
     const KNOWS_ITS_OWN_SAVE = true;
     const ENDS_A_FAILURE_WITH_THE_DRAFT = true;
@@ -765,6 +879,7 @@ model drafts {
     const LAST = 3;
     invariants = [
         State::loses_no_draft,
+        remembers_an_undo,
         State::waits_only_for_an_answer,
         State::overwrites_only_what_the_person_knows,
         State::never_goes_back,
@@ -773,7 +888,7 @@ model drafts {
         State::says_failed_only_for_a_draft,
     ];
     inductive = [];
-    constraints = [State::is_small];
+    constraints = [is_small];
     symmetry = [Part];
 }
 
@@ -799,6 +914,18 @@ model forgets_an_undo_during_a_save {
     ..drafts;
     const KEEPS_WHAT_CHANGES_DURING_A_SAVE = false;
     expect = invariant(State::loses_no_draft);
+}
+
+model forgets_an_undo_after_a_lost_answer {
+    ..drafts;
+    const KEEPS_WHAT_CHANGES_AFTER_A_LOST_ANSWER = false;
+    expect = invariant(State::loses_no_draft);
+}
+
+model forgets_an_undo_when_others_save {
+    ..drafts;
+    const LOOKS_FOR_ITS_SAVE_UNDER_OTHERS = false;
+    expect = invariant(remembers_an_undo);
 }
 
 model goes_back_with_a_late_answer {
