@@ -11,6 +11,7 @@
     "@louver/api": "workspace:*",
     "@louver/auth": "workspace:*",
     "@louver/contracts": "workspace:*",
+    "@louver/dashboard": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/effect": "workspace:*",
     "@louver/mcp": "workspace:*",

@@ -17,7 +17,7 @@ import type * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { Miniflare, Response, convertV4MiniflareOptions } from "miniflare";
 
-const worker = `${import.meta.dirname}/../../dist/index.js`;
+const output = `${import.meta.dirname}/../../dist`;
 const appUrl = "http://flags.localhost";
 
 export const settings = {
@@ -34,10 +34,16 @@ export const owner = {
 
 export const password = Redacted.make("correct horse battery");
 
-/** Starts the built Worker in workerd. `setupCodes` has the setup codes from its log, and `logs` all other lines. An app with the same `resourcePersistencePath` finds the data of the app before it. */
+/** Starts the built Worker in workerd. `setupCodes` has the setup codes from its log, and `logs` all other lines. An app with the same `resourcePersistencePath` finds the data of the app before it. A browser needs an `APP_URL` with the `port`. */
 export const startApp = Effect.fnUntraced(function* (
-  bindings: Readonly<Record<string, string>> = settings,
-  storage: { readonly resourcePersistencePath?: string } = {}
+  bindings: Readonly<Record<string, string>> & {
+    readonly APP_URL?: string;
+  } = settings,
+  options: {
+    readonly https?: boolean;
+    readonly port?: number;
+    readonly resourcePersistencePath?: string;
+  } = {}
 ) {
   const logs = yield* Queue.unbounded<string>();
   const setupCodes = yield* Queue.unbounded<Redacted.Redacted>();
@@ -63,8 +69,9 @@ export const startApp = Effect.fnUntraced(function* (
               }
             },
             outboundService: () => Response.json(description),
-            modules: [{ path: worker, type: "ESModule" }],
-            ...storage,
+            modules: [{ path: `${output}/index.js`, type: "ESModule" }],
+            modulesRoot: output,
+            ...options,
           })
         )
     ),
@@ -73,7 +80,9 @@ export const startApp = Effect.fnUntraced(function* (
 
   const { href } = yield* Effect.promise(() => miniflare.ready);
 
-  return { href, logs, setupCodes };
+  const { APP_URL: origin = appUrl } = bindings;
+
+  return { href, logs, origin, setupCodes };
 });
 
 /** Calls the app like a browser that keeps its cookies. */
@@ -131,9 +140,10 @@ export const signIn = ({
 /** The first user of a new installation, signed in. */
 export const setUpOwner = Effect.fnUntraced(function* ({
   href,
+  origin,
   setupCodes,
 }: Effect.Success<ReturnType<typeof startApp>>) {
-  const browser = yield* openBrowser(href);
+  const browser = yield* openBrowser(href, origin);
 
   yield* browser.client.get("/health");
 

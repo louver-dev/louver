@@ -4,6 +4,7 @@ import { Auth, AuthRoutes } from "@louver/auth/auth";
 import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
 import { Setup } from "@louver/auth/setup";
 import { Users } from "@louver/auth/users";
+import { dashboardRoutes } from "@louver/dashboard/routes";
 import { layer as databaseLayer } from "@louver/db/durable-object";
 import { databaseAudit } from "@louver/server/audit";
 import { Members } from "@louver/server/members";
@@ -11,10 +12,7 @@ import * as ByteSize from "effect/ByteSize";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
-import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
@@ -60,12 +58,6 @@ const Logging = Env.pipe(
   Layer.unwrap
 );
 
-const NotFound = HttpRouter.add(
-  "*",
-  "/*",
-  HttpServerResponse.empty({ status: HttpStatus.fromLiteral("NotFound") })
-);
-
 const BodyLimit = Layer.succeed(
   HttpIncomingMessage.MaxBodySize,
   ByteSize.mebibytes(1)
@@ -80,8 +72,8 @@ export const installation = (
     AuthRoutes,
     Health,
     McpRoutes,
-    NotFound,
     RpcRoutes,
+    dashboardRoutes({ basePath: "" }),
     sdkApiLayer
   ).pipe(
     Layer.provide([AuthLayer, Members.layer, Users.layer]),

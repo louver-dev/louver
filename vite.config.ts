@@ -4,6 +4,8 @@ import { spock } from "vitest-spock/node";
 
 import { ignorePatterns, lint } from "./lint.config.ts";
 
+const buildWorker = "vp build apps/worker";
+
 export default defineConfig({
   lint,
   fmt: {
@@ -27,10 +29,14 @@ export default defineConfig({
   },
   run: {
     tasks: {
+      demo: {
+        cache: false,
+        command: [buildWorker, "vpx apps/worker/test/demo.run.ts"],
+      },
       docker: {
         cache: false,
         command: [
-          "vp build apps/worker",
+          buildWorker,
           "docker build --file infra/docker/Dockerfile --tag louver .",
         ],
       },

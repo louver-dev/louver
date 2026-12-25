@@ -322,6 +322,9 @@ importers:
       '@louver/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@louver/dashboard':
+        specifier: workspace:*
+        version: link:../dashboard
       '@louver/db':
         specifier: workspace:*
         version: link:../../packages/db
