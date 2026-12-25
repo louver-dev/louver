@@ -1,9 +1,16 @@
 import { assert } from "@effect/vitest";
+import type { FlagDetailsSchema } from "@louver/contracts/flag/flag";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { EmailSchema, UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
-import { outcomeOf } from "@louver/server/test-shop";
+import {
+  checkout,
+  details,
+  named,
+  newId,
+  outcomeOf,
+} from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -54,6 +61,73 @@ onEachDatabase(InstallationWithOwner, (it) => {
         yield* askOwner("members.list", { projectId }),
         []
       );
+    })
+  );
+
+  it.effect("only somebody who sees the project can maintain its flag", () =>
+    Effect.gen(function* () {
+      const { rpc, user: owner } = yield* Owner;
+      const { user: viewer } = yield* invite();
+      const { user: stranger } = yield* invite();
+
+      const { id: projectId } = yield* rpc(
+        "projects.create",
+        named(yield* newId)
+      );
+
+      yield* rpc("members.set", {
+        projectId,
+        role: "viewer",
+        userId: viewer.id,
+      });
+
+      const createFor = (maintainerId: typeof viewer.id) =>
+        rpc("flags.create", { ...checkout, maintainerId, projectId });
+
+      const refused = yield* Effect.all(
+        [
+          outcomeOf(createFor(stranger.id)),
+          outcomeOf(createFor(UserIdSchema.make("nobody we know"))),
+        ],
+        { concurrency: 1 }
+      );
+
+      const { id: flagId } = yield* createFor(viewer.id);
+
+      const update = (
+        expectedRevision: number,
+        changes: Partial<typeof FlagDetailsSchema.Type>
+      ) =>
+        outcomeOf(
+          rpc("flags.update", {
+            ...details,
+            ...changes,
+            expectedRevision,
+            flagId,
+            projectId,
+          })
+        );
+
+      yield* rpc("users.remove", { userId: viewer.id });
+
+      const outcomes = yield* Effect.all(
+        [
+          update(1, { maintainerId: viewer.id, tags: ["new"] }),
+          update(2, { maintainerId: stranger.id }),
+          update(2, { maintainerId: owner.id }),
+          update(3, { maintainerId: viewer.id }),
+        ],
+        { concurrency: 1 }
+      );
+
+      assert.deepStrictEqual(refused, ["InvalidFlag", "InvalidFlag"]);
+
+      assert.deepStrictEqual(outcomes, [
+        "Success",
+        "InvalidFlag",
+        "Success",
+        "InvalidFlag",
+      ]);
     })
   );
 

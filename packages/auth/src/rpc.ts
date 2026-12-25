@@ -3,6 +3,7 @@ import { CurrentUser } from "@louver/rpc/current-user";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
+import { RolesOf } from "@louver/server/maintainer";
 import { HoldUser } from "@louver/server/members";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -28,7 +29,8 @@ export const AuthenticatedLayer = Layer.effect(
           Context.make(CurrentUser, user).pipe(
             Context.add(Actor, user.id),
             Context.add(Access, { roles: rolesOf(user.id) }),
-            Context.add(HoldUser, hold)
+            Context.add(HoldUser, hold),
+            Context.add(RolesOf, rolesOf)
           )
         )
       );

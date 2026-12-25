@@ -170,7 +170,7 @@ export class Flags extends Context.Service<
               const uuid = yield* uuidV7();
 
               const flag = {
-                ...(yield* decodeDetails(details)),
+                ...(yield* decodeDetails(projectId, details)),
                 createdAt: yield* DateTime.nowAsDate,
                 id: FlagIdSchema.make(uuid),
                 revision: 1,
@@ -210,7 +210,7 @@ export class Flags extends Context.Service<
                 }
 
                 const changes = {
-                  ...(yield* decodeDetails(details)),
+                  ...(yield* decodeDetails(projectId, details, current)),
                   revision: currentRevision + 1,
                 };
 

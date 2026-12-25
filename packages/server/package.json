@@ -12,6 +12,7 @@
     "./environments": "./src/project/environments.ts",
     "./flags": "./src/flag/flags.ts",
     "./live-flags": "./src/flag/live.ts",
+    "./maintainer": "./src/flag/maintainer.ts",
     "./members": "./src/project/members.ts",
     "./projects": "./src/project/projects.ts",
     "./rpc": "./src/rpc.ts",

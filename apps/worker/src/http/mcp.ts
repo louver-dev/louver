@@ -3,6 +3,7 @@ import { Auth } from "@louver/auth/auth";
 import { Users } from "@louver/auth/users";
 import { Management } from "@louver/effect/management";
 import * as LouverMcp from "@louver/mcp";
+import { RolesOf } from "@louver/server/maintainer";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -20,6 +21,6 @@ export const McpRoutes = Layer.unwrap(
           Effect.map(({ id }) => ({ id, roles: rolesOf(id) })),
           Effect.option
         ),
-    });
+    }).pipe(Layer.provide(Layer.succeed(RolesOf, rolesOf)));
   })
 ).pipe(Layer.provide([AccessTokens.layer, Management.layer()]));

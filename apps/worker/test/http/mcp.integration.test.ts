@@ -28,13 +28,17 @@ import {
   startApp,
 } from "../setup/app.ts";
 
-const listProjects = (href: string, token: Redacted.Redacted) =>
+const callTool = (
+  href: string,
+  token: Redacted.Redacted,
+  call: { readonly arguments: Schema.JsonObject; readonly name: string }
+) =>
   HttpClientRequest.post(`${href}louver/mcp`).pipe(
     HttpClientRequest.accept("application/json, text/event-stream"),
     HttpClientRequest.bearerToken(token),
     HttpClientRequest.setHeaders({
       "mcp-method": "tools/call",
-      "mcp-name": "list_projects",
+      "mcp-name": call.name,
       "mcp-protocol-version": "2026-07-28",
     }),
     HttpClientRequest.bodyJsonUnsafe({
@@ -47,11 +51,13 @@ const listProjects = (href: string, token: Redacted.Redacted) =>
           "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
           "io.modelcontextprotocol/protocolVersion": "2026-07-28",
         },
-        arguments: {},
-        name: "list_projects",
+        ...call,
       },
     })
   );
+
+const listProjects = (href: string, token: Redacted.Redacted) =>
+  callTool(href, token, { arguments: {}, name: "list_projects" });
 
 const { APP_URL: appUrl } = settings;
 
@@ -190,6 +196,40 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       );
 
       assert.strictEqual(status, HttpStatus.fromLiteral("Unauthorized"));
+    })
+  );
+
+  test.effect("an assistant makes nobody a maintainer who does not exist", () =>
+    Effect.gen(function* () {
+      const app = yield* startApp();
+      const { rpc } = yield* setUpOwner(app);
+      const client = yield* HttpClient.HttpClient;
+
+      yield* rpc("projects.create", {
+        key: EntityKeySchema.make("shop"),
+        name: NameSchema.make("The shop"),
+      });
+
+      const { secret } = yield* rpc("accessTokens.create", {
+        expiresAt: Option.none(),
+        name: NameSchema.make("The assistant"),
+      });
+
+      const { text } = yield* client.execute(
+        callTool(app.href, secret, {
+          arguments: {
+            key: "new-checkout",
+            maintainerId: "ada",
+            project: "shop",
+          },
+          name: "create_flag",
+        })
+      );
+
+      assert.include(
+        yield* text,
+        "maintainerId: No user with this id has a role in the project"
+      );
     })
   );
 });
