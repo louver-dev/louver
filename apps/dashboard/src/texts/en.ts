@@ -93,7 +93,8 @@ export const en = {
     forbidden: "Only an owner can create a project.",
     key: "Key",
     keyHint: "cannot be changed later",
-    keyInvalid: "Use letters, digits, dots, underscores and hyphens.",
+    keyInvalid:
+      "Use letters, digits, dots, underscores and hyphens. Start with a letter or a digit.",
     keyMissing: "Enter a key.",
     keyTaken: "Another project already has this key.",
     lead: "A project holds the flags of one app, with a state for each environment.",

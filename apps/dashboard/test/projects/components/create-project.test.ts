@@ -32,7 +32,9 @@ layer(browserAt("/", empty), { buildPerTest: true })(
 
         yield* app
           .expect(alert)
-          .toHaveText("Use letters, digits, dots, underscores and hyphens.");
+          .toHaveText(
+            "Use letters, digits, dots, underscores and hyphens. Start with a letter or a digit."
+          );
 
         yield* app.type(key, kiosk.key);
 

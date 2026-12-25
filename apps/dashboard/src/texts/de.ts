@@ -101,7 +101,7 @@ export const de: Translation<typeof en> = {
     key: "Schlüssel",
     keyHint: "später nicht mehr änderbar",
     keyInvalid:
-      "Erlaubt sind Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche.",
+      "Erlaubt sind Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche. Am Anfang steht ein Buchstabe oder eine Ziffer.",
     keyMissing: "Gib einen Schlüssel ein.",
     keyTaken: "Ein anderes Projekt hat diesen Schlüssel schon.",
     lead: "Ein Projekt enthält die Flags einer Anwendung, mit einem Stand je Umgebung.",
