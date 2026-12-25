@@ -79,7 +79,9 @@ export const FlagSummary = <M>(
             value: flag.key,
           },
         }),
-        html.span.children(LastChange(html, options))
+        html.span
+          .class("min-w-0 wrap-anywhere")
+          .children(LastChange(html, options))
       )
   );
 };

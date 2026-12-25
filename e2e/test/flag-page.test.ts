@@ -131,3 +131,28 @@ test("two windows change the same flag, and no change is lost", async ({
 
   await expect(shareOfOn(other)).toHaveValue("50");
 });
+
+test("a long name without a space fits on a phone", async ({
+  page,
+  shop: _shop,
+}) => {
+  const name = "Wolfeschlegelsteinhausenbergerdorff".repeat(2);
+
+  await page.goto("/profile");
+
+  await page.getByLabel("Name", { exact: true }).fill(name);
+
+  await button(page, "Save name").click();
+
+  await expect(page.getByText("Name saved.")).toBeVisible();
+
+  await page.setViewportSize({ height: 844, width: 390 });
+
+  await page.goto(flag);
+
+  await expect(page.getByText(`by ${name}`)).toBeVisible();
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390
+  );
+});
