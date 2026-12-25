@@ -13,16 +13,19 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import {
+  ProblemSchema,
+  loadAgain,
+  loadStatus,
+} from "../../components/page-state/load.ts";
 import { withoutFilters } from "../../domain/filters.ts";
-import { jumpList } from "../../domain/jump-list.ts";
 import { Texts } from "../../i18n.ts";
-import { nameOf } from "../../projects/name-of.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute, WorkspaceRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 import { Visits } from "../visits.ts";
-import { JumpResult } from "./jump-result.ts";
+import { jumpResults } from "./jump-result.ts";
 import { searchTarget } from "./search-target.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -34,8 +37,6 @@ const Message = UiSchema.TaggedEnum({
   Typed: { query: Schema.String },
 });
 
-const everything = "/";
-
 const isKey = Schema.is(EntityKeySchema);
 
 const JumpInput = Html.ref("JumpSearch", "input");
@@ -44,6 +45,10 @@ const focusInput = HtmlCommand.Focus.make({ ref: JumpInput }).pipe(
   Command.asNoop
 );
 
+const Retry = loadAgain(ListEnvironments, WatchFlags);
+
+const isProblem = Schema.is(ProblemSchema);
+
 const flagOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route)
     ? Option.some(route.params.flagKey)
@@ -51,7 +56,8 @@ const flagOf = (route: typeof WorkspaceRoute.Type) =>
 
 /**
  * The search beside every page but the flag list. It leads to a flag. Before a person types, it
- * offers the flags that they opened last and the ones that changed last.
+ * offers the flags that they opened last and the ones that changed last. When it has nothing to
+ * search in, it says why, and it loads the flags again the next time that it opens.
  */
 export const JumpSearch = Html.component({
   message: Message,
@@ -130,63 +136,48 @@ export const JumpSearch = Html.component({
     },
     PressedShortcut: (state) =>
       state.evolve({ isOpen: true, isUsed: true }).run(focusInput),
-    Toggled: (state, { isOpen }) => state.evolve({ isOpen, isUsed: true }),
+    Toggled: (state, { isOpen }) => {
+      const { environments, flags } = state.queries;
+      const next = state.evolve({ isOpen, isUsed: true });
+
+      return isOpen && isProblem(loadStatus(environments, flags))
+        ? next.run(Retry.make())
+        : next;
+    },
     Typed: (state, { query }) => state.evolve({ query }),
   },
   view: (html, { isOpen, query }) => {
     const { i18n, visits } = html.reads;
     const { flags, environments, people } = html.queries;
     const { route } = html.props;
-    const current = flagOf(route);
+    const status = loadStatus(environments, flags);
 
-    const loaded = Option.all({
+    const hasNoEnvironment = AsyncResult.value(environments).pipe(
+      Option.exists(Arr.isReadonlyArrayEmpty)
+    );
+
+    const none = isProblem(status)
+      ? i18n.text(`unavailable.${status}`)
+      : i18n.text("jump.none", { query: Str.trim(query) });
+
+    const groups = Option.all({
       environment: AsyncResult.value(environments).pipe(
         Option.flatMap((known) => searchTarget(known, route).environment)
       ),
       flags: AsyncResult.value(flags),
-    });
-
-    const { groups, total } = Option.match(loaded, {
-      onNone: () => ({ groups: [], total: 0 }),
-      onSome: ({ environment, flags: known }) =>
-        jumpList({
-          current,
+    }).pipe(
+      Option.map((loaded) =>
+        jumpResults(html, {
+          ...loaded,
+          i18n,
           query,
-          environmentId: environment.id,
-          flags: known,
-          language: i18n.language,
+          current: flagOf(route),
           opened: visits.flags,
-          nameOf: nameOf(
-            AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
-            i18n
-          ),
-        }),
-    });
-
-    const results = Arr.map(groups, ({ kind, rows }) => ({
-      items: Arr.map(rows, (listed) => ({
-        content: JumpResult(html, { current, i18n, listed, query }),
-        label: listed.flag.name,
-        value: listed.flag.key,
-      })),
-      label: kind === "hits" ? undefined : i18n.text(`jump.${kind}`),
-    }));
-
-    const shown = Arr.flatMap(results, ({ items }) => items).length;
-
-    const more = {
-      items: [
-        {
-          content: [
-            html.span
-              .class("font-semibold text-soft")
-              .children(i18n.text("jump.all", { count: total })),
-          ],
-          label: i18n.text("jump.all", { count: total }),
-          value: everything,
-        },
-      ],
-    };
+          people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
+        })
+      ),
+      Option.getOrElse(() => [])
+    );
 
     return html.search
       .class(
@@ -197,6 +188,7 @@ export const JumpSearch = Html.component({
           .class("tablet:absolute tablet:end-6 tablet:top-3 tablet:w-85")
           .children(
             SearchMenu(html, {
+              groups,
               clear: {
                 label: i18n.text("flags.searchClear"),
                 onPress: Message.Cleared(),
@@ -206,14 +198,9 @@ export const JumpSearch = Html.component({
                 "aria-keyshortcuts": "/ Meta+K Control+K",
                 enterkeyhint: "go",
               }),
-              groups: total > shown ? [...results, more] : results,
-              isOpen:
-                isOpen &&
-                (Option.isSome(loaded) || AsyncResult.isFailure(flags)),
+              isOpen: isOpen && status !== "loading",
               label: i18n.text("jump.label"),
-              none: Option.isSome(loaded)
-                ? i18n.text("jump.none", { query: Str.trim(query) })
-                : i18n.text("unavailable.title"),
+              none: hasNoEnvironment ? i18n.text("jump.noEnvironment") : none,
               onPick: (value) => Message.Picked({ value }),
               onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
               onUpdate: (text) => Message.Typed({ query: text }),

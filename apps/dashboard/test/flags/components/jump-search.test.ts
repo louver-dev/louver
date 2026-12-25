@@ -1,13 +1,15 @@
-import { expect, layer } from "@effect/vitest";
+import { describe, expect, layer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { staging } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagOf, serves } from "../../setup/overview.ts";
 
 const flags = Arr.append(
@@ -61,6 +63,66 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       yield* app.expect(search).toBeAbsent();
     })
   );
+});
+
+layer(segments)("the search while the server is gone", (it) => {
+  it.effect("says so, and loads again when it opens again", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      const problem = Locator.text(
+        "Louver does not answer. Check your connection."
+      );
+
+      yield* Ref.set(mood, "gone");
+
+      yield* app.click(search);
+
+      yield* eventually(app.expect(problem).toExist());
+
+      yield* Ref.set(mood, "well");
+
+      yield* app.keydown(search, "Escape");
+
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
+
+      yield* app.type(search, "check");
+
+      yield* eventually(
+        app
+          .expect(role("option"))
+          .toHaveText("Not configured: New checkoutflag-9")
+      );
+    })
+  );
+});
+
+const reasons = [
+  ["broken", "An error happened on the server. It is not your fault."],
+  ["missing", "The search finds flags once this project has an environment."],
+] as const;
+
+describe.each(reasons)("the search with %s environments", (state, reason) => {
+  const page = browserAt("/projects/kiosk/segments", {
+    flags,
+    environmentsAre: state,
+    isSignedIn: true,
+  });
+
+  layer(page)((it) => {
+    it.effect("says why it finds nothing", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(search);
+
+        yield* app.type(search, "check");
+
+        yield* eventually(app.expect(Locator.text(reason)).toExist());
+      })
+    );
+  });
 });
 
 const darkMode = flagOf(2, {

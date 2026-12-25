@@ -149,6 +149,8 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     close: "Treffer schließen",
     current: "Gerade offen",
     label: "Zu einem Flag springen",
+    noEnvironment:
+      "Die Suche findet Flags, sobald dieses Projekt eine Umgebung hat.",
     none: "Kein Flag passt zu „{{query}}“.",
     opened: "Zuletzt geöffnet",
   },

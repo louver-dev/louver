@@ -146,6 +146,8 @@ export const flagTextsEn = {
     close: "Close the results",
     current: "Open now",
     label: "Go to a flag",
+    noEnvironment:
+      "The search finds flags once this project has an environment.",
     none: "No flag fits “{{query}}”.",
     opened: "Last opened",
   },

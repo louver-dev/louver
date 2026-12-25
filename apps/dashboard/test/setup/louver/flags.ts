@@ -103,7 +103,14 @@ const isRivalNeeded = (
   expectedRevision: number
 ) => flag.revision === 1 && expectedRevision === 1;
 
+const environmentsWhen = {
+  broken: () => Effect.die("The database is gone"),
+  missing: () => Effect.succeed([]),
+};
+
 export interface ListStart {
+  /** What is wrong with the environments. Without it there are Production and Staging. */
+  readonly environmentsAre?: keyof typeof environmentsWhen;
   /** Whether only admins can change flags in production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
   /** Who lost the role in the project a moment ago, so the list of members still has them. */
@@ -114,11 +121,18 @@ export interface ListStart {
 /** The handlers for the list of flags. A new flag goes into `flags`, and every variant of a flag is in use in production. */
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  { isForAdmins = false, leaver, rivalDetails: rival }: ListStart
+  {
+    environmentsAre,
+    isForAdmins = false,
+    leaver,
+    rivalDetails: rival,
+  }: ListStart
 ) =>
   listCalls.of({
     "environments.list": () =>
-      Effect.succeed([{ ...production, adminsOnly: isForAdmins }, staging]),
+      environmentsAre === undefined
+        ? Effect.succeed([{ ...production, adminsOnly: isForAdmins }, staging])
+        : environmentsWhen[environmentsAre](),
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
