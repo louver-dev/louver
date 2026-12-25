@@ -16,7 +16,7 @@ describe("a step of a draft", () => {
       ...(["save", "serve", "receive", "startLoad", "finishLoad"] as const),
       ...(["othersSaveRules", "editSwitch", "startLoad"] as const),
       ...(["finishLoad", "takeOver", "discard", "bringBack"] as const),
-      ...(["othersDelete", "hearOfDelete"] as const)
+      ...(["missFlag", "findFlag", "othersDelete", "missFlag"] as const)
     );
 
     return Effect.promise(() =>
@@ -49,10 +49,10 @@ describe("a step of a draft", () => {
     );
   });
 
-  it.effect("ends a save when the flag is gone before the answer comes", () => {
+  it.effect("ends a save of a flag that is gone", () => {
     const trace = recordByName(
       ...(["editRules", "save", "othersDelete"] as const),
-      ...(["serve", "hearOfDelete"] as const)
+      ...(["serve", "missFlag", "receive"] as const)
     );
 
     return Effect.promise(() =>

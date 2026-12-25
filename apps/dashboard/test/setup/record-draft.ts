@@ -46,7 +46,7 @@ const observe = (world: World) => {
       ),
       draft: draft.pipe(Option.map(draftOf), Option.getOrNull),
       failed: Option.exists(outcome, Outcome.guards.Refused),
-      gone: world.isGone,
+      gone: entry.isMissing,
       known: draft.pipe(
         Option.map(({ base }) => base.revision),
         Option.getOrElse(() => loaded.revision)
@@ -57,7 +57,6 @@ const observe = (world: World) => {
         Option.map(({ result }) => requestOf(result)),
         Option.getOrNull
       ),
-      told: entry.isLost,
       unanswered: Arr.dedupe(
         Arr.map(unanswered, ({ result }) => requestOf(result))
       ),
@@ -108,7 +107,7 @@ export const recordByName = (...steps: readonly Step[]) =>
 
 /**
  * Runs a step for each of the `picks`, which picks from the steps that are possible then. Nobody
- * deletes the flag before the last ten, because that ends everything.
+ * deletes the flag before the last ten, because the page never shows it again.
  */
 export const recordAnything = (picks: readonly number[]) =>
   record(

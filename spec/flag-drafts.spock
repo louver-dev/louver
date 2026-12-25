@@ -1,7 +1,8 @@
 // Somebody changes the config of a flag in the dashboard, while others save the same config.
 // The changes are a draft in the browser until the server has saved them. Without a connection
 // the page loads nothing, and a request or its answer can get lost. Somebody can also delete the
-// flag, which ends every draft of it.
+// flag. The page hears of that from a list of all flags, and such a list can be old: a flag that is
+// new can be missing for a moment.
 type Part;
 
 const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;
@@ -12,7 +13,7 @@ const COMPARES_A_LATE_ANSWER: Bool;
 const KNOWS_ITS_OWN_SAVE: Bool;
 const ENDS_A_FAILURE_WITH_THE_DRAFT: Bool;
 const BRINGS_BACK_ON_TOP: Bool;
-const TELLS_THAT_A_DRAFT_IS_GONE: Bool;
+const KEEPS_A_DRAFT_WITHOUT_ITS_FLAG: Bool;
 const LAST: Nat;
 
 // The value of each part, such as the switch or a rule.
@@ -53,11 +54,9 @@ struct Page {
     failed: Bool,
     // The newest revision that the person has seen or saved.
     known: Nat,
-    // The page knows that the flag does not exist any more.
+    // The last list had no such flag. The page does not show the flag, and says so.
     gone: Bool,
-    // The page says that a draft is gone with its flag.
-    told: Bool,
-    // A draft is gone, and nobody told the person.
+    // A draft is gone, although the person can still need it.
     lost: Bool,
 }
 
@@ -245,8 +244,7 @@ impl Page {
         }
     }
 
-    // Nothing is left that the page could show or save.
-    fn lose_flag(self) -> Page {
+    fn forget(self) -> Page {
         Self {
             ..self,
             draft: None,
@@ -255,9 +253,6 @@ impl Page {
             unanswered: {},
             failed: false,
             known: self.loaded.revision,
-            gone: true,
-            told: TELLS_THAT_A_DRAFT_IS_GONE && self.has_unsaved(),
-            lost: self.lost || (self.has_unsaved() && !TELLS_THAT_A_DRAFT_IS_GONE),
         }
     }
 
@@ -285,7 +280,6 @@ impl State {
                     failed: false,
                     known: 0,
                     gone: false,
-                    told: false,
                     lost: false,
                 },
             answer: Waiting,
@@ -314,17 +308,37 @@ impl State {
         }
     }
 
-    action hear_of_delete(self) -> State {
-        require self.deleted && !self.page.gone;
+    // The page loads a list without the flag. The list can be older than the flag.
+    action miss_flag(self) -> State {
+        require !self.page.gone;
         let next = Self {
             ..self,
             loading: None,
         };
-        next.show(self.page.lose_flag())
+        let page = Page {
+            ..self.page,
+            gone: true,
+        };
+        if KEEPS_A_DRAFT_WITHOUT_ITS_FLAG {
+            next.show(page)
+        } else {
+            next.show(Page {
+                ..page.forget(),
+                lost: page.lost || (page.has_unsaved() && !self.deleted),
+            })
+        }
+    }
+
+    action find_flag(self) -> State {
+        require self.page.gone && !self.deleted;
+        self.show(Page {
+            ..self.page,
+            gone: false,
+        })
     }
 
     action start_load(self) -> State {
-        require !self.deleted;
+        require !self.deleted && !self.page.gone;
         require self.loading == None;
         Self {
             ..self,
@@ -378,13 +392,14 @@ impl State {
 
     // Takes one edit back.
     action undo(self, part: Part) -> State {
+        require !self.page.gone;
         require let Some(draft) = self.page.draft;
         self.show(self.page.flip(draft, part))
     }
 
     // A save whose answer got lost can still be on its way when the person saves again.
     action save(self) -> State {
-        require self.page.running == None;
+        require !self.page.gone && self.page.running == None;
         require let Some(draft) = self.page.draft;
         require is_unsaved(draft);
         require self.page.loaded.revision <= draft.base.revision;
@@ -447,14 +462,14 @@ impl State {
     }
 
     action take_over(self) -> State {
-        require self.page.running == None;
+        require !self.page.gone && self.page.running == None;
         require let Some(draft) = self.page.draft;
         require draft.base.revision < self.page.loaded.revision;
         self.show(self.page.put_on_top(draft))
     }
 
     action discard(self) -> State {
-        require self.page.running == None;
+        require !self.page.gone && self.page.running == None;
         require let Some(draft) = self.page.draft;
         require is_unsaved(draft);
         let next = Page {
@@ -472,6 +487,7 @@ impl State {
 
     // Others can have saved since the person discarded the draft, and the page shows that.
     action bring_back(self) -> State {
+        require !self.page.gone;
         require let Some(draft) = self.page.discarded;
         if draft.base.revision < self.page.loaded.revision && BRINGS_BACK_ON_TOP {
             self.show(self.page.put_on_top(draft))
@@ -488,7 +504,8 @@ impl State {
         any {
             any part: Part { self.others_save(part), self.edit(part), self.undo(part), },
             self.others_delete(),
-            self.hear_of_delete(),
+            self.miss_flag(),
+            self.find_flag(),
             self.start_load(),
             self.finish_load(),
             self.lose_load(),
@@ -634,7 +651,7 @@ model any_number {
     const KNOWS_ITS_OWN_SAVE = true;
     const ENDS_A_FAILURE_WITH_THE_DRAFT = true;
     const BRINGS_BACK_ON_TOP = true;
-    const TELLS_THAT_A_DRAFT_IS_GONE = true;
+    const KEEPS_A_DRAFT_WITHOUT_ITS_FLAG = true;
     init = State::init;
     next = State::next;
     deadlock = false;
@@ -721,8 +738,8 @@ model brings_an_old_draft_back {
     expect = invariant(State::never_goes_back);
 }
 
-model ends_a_draft_silently_with_its_flag {
+model believes_an_old_list {
     ..drafts;
-    const TELLS_THAT_A_DRAFT_IS_GONE = false;
+    const KEEPS_A_DRAFT_WITHOUT_ITS_FLAG = false;
     expect = invariant(State::loses_no_draft);
 }

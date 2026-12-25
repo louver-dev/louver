@@ -23,7 +23,6 @@ import {
   DraftStep,
   SaveAnswer,
   answerSave,
-  loseFlag,
   startSave,
   stepEntry,
 } from "./draft-step.ts";
@@ -35,9 +34,9 @@ import { warnBeforeLeaving } from "./warn-before-leaving.ts";
  * that the page has loaded.
  *
  * - `Answered`: the server has answered to a save.
- * - `ArrivedFlags`: the page has loaded all flags of a project. The drafts of all others end, because somebody deleted their flags.
+ * - `ArrivedFlags`: the page has loaded all flags of a project. The drafts of all others are out of sight until their flag is on a list again.
  * - `Forgot`: throws all drafts away.
- * - `LostFlag`: throws the drafts of a flag away that does not exist any more.
+ * - `LostFlag`: throws the drafts of a flag away, because the person deleted it.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
@@ -83,9 +82,9 @@ export const hasDraft = (
   place: DraftPlace
 ) => isUnsaved(entryAt(drafts, place));
 
-/** Whether there is a draft anywhere. */
+/** Whether there is a draft of any flag that still exists. */
 export const hasDrafts = (drafts: typeof AllDraftsSchema.Type) =>
-  Rec.some(drafts, isUnsaved);
+  Rec.some(drafts, (entry) => !entry.isMissing && isUnsaved(entry));
 
 /** Whether somebody deleted a flag for which the person had a draft. */
 export const hasLostDraft = (
@@ -94,9 +93,10 @@ export const hasLostDraft = (
 ) =>
   Rec.some(
     drafts,
-    ({ flagKey, isLost }, place) =>
-      isLost &&
-      flagKey === flag.flagKey &&
+    (entry, place) =>
+      entry.isMissing &&
+      isUnsaved(entry) &&
+      entry.flagKey === flag.flagKey &&
       Str.startsWith(`${flag.projectId}/`)(place)
   );
 
@@ -153,9 +153,13 @@ export const Drafts = Component.define({
 
     ArrivedFlags: (state, { flagIds, projectId }) =>
       Rec.map(state.model, (entry, place) =>
-        Str.startsWith(`${projectId}/`)(place) &&
-        !Arr.some(flagIds, (flagId) => Str.includes(`/${flagId}/`)(place))
-          ? loseFlag(entry)
+        Str.startsWith(`${projectId}/`)(place)
+          ? {
+              ...entry,
+              isMissing: !Arr.some(flagIds, (flagId) =>
+                Str.includes(`/${flagId}/`)(place)
+              ),
+            }
           : entry
       ),
 

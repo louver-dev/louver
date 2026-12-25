@@ -13,7 +13,6 @@ import {
   DraftStep,
   SaveAnswer,
   answerSave,
-  loseFlag,
   startSave,
   stepEntry,
 } from "../../src/flags/drafts/draft-step.ts";
@@ -71,7 +70,6 @@ export interface World {
   readonly answer: Option.Option<typeof SaveAnswer.Type>;
   readonly entry: DraftEntry;
   readonly isDeleted: boolean;
-  readonly isGone: boolean;
   readonly loaded: Version;
   readonly loading: Option.Option<Version>;
   readonly request: Option.Option<Request>;
@@ -83,7 +81,6 @@ export const begin: World = {
   answer: Option.none(),
   entry: emptyEntry,
   isDeleted: false,
-  isGone: false,
   loaded: start,
   loading: Option.none(),
   request: Option.none(),
@@ -105,6 +102,11 @@ const withEntry = (world: World, entry: DraftEntry) =>
 const stepped = (world: World, step: typeof DraftStep.Type) =>
   withEntry(world, stepEntry(world.entry, step, world.loaded));
 
+const whenShown = <A>({ entry }: World, value: Option.Option<A>) =>
+  Option.filter(value, () => !entry.isMissing);
+
+const shownDraft = (world: World) => whenShown(world, world.entry.draft);
+
 const configShown = ({ entry, loaded }: World) =>
   Option.match(entry.draft, {
     onNone: () => loaded.config,
@@ -112,7 +114,7 @@ const configShown = ({ entry, loaded }: World) =>
   });
 
 const edit = (part: Part) => (world: World) =>
-  world.isGone
+  world.entry.isMissing
     ? Option.none()
     : Option.some(
         stepped(
@@ -138,7 +140,7 @@ const hasPart = {
 };
 
 const undo = (part: Part) => (world: World) =>
-  world.entry.draft.pipe(
+  shownDraft(world).pipe(
     Option.filter(canUndo(part)),
     Option.map(() => stepped(world, DraftStep.Undone()))
   );
@@ -172,7 +174,7 @@ const answered = (world: World, answer: typeof SaveAnswer.Type) =>
 const whenDraft =
   (step: typeof DraftStep.Type, isPossible: (draft: Draft) => boolean) =>
   (world: World) =>
-    world.entry.draft.pipe(
+    shownDraft(world).pipe(
       Option.filter(
         (draft) => Option.isNone(world.entry.running) && isPossible(draft)
       ),
@@ -182,7 +184,7 @@ const whenDraft =
 /** What can happen next. Each one is nothing when it cannot happen now. */
 export const actions = {
   bringBack: (world) =>
-    world.entry.outcome.pipe(
+    whenShown(world, world.entry.outcome).pipe(
       Option.filter(Outcome.guards.Discarded),
       Option.map(() => stepped(world, DraftStep.BroughtBack()))
     ),
@@ -198,17 +200,21 @@ export const actions = {
     ),
   giveUp: (world) =>
     answered(world, SaveAnswer.Refused({ refusal: "unavailable" })),
-  hearOfDelete: (world) =>
-    world.isDeleted && !world.isGone
-      ? Option.some(
-          withEntry(
-            { ...world, isGone: true, loading: Option.none() },
-            loseFlag(world.entry)
-          )
-        )
+  findFlag: (world) =>
+    world.entry.isMissing && !world.isDeleted
+      ? Option.some(withEntry(world, { ...world.entry, isMissing: false }))
       : Option.none(),
   loseLoad: (world) =>
     Option.map(world.loading, () => ({ ...world, loading: Option.none() })),
+  missFlag: (world) =>
+    world.entry.isMissing
+      ? Option.none()
+      : Option.some(
+          withEntry(
+            { ...world, loading: Option.none() },
+            { ...world.entry, isMissing: true }
+          )
+        ),
   othersDelete: (world) =>
     world.isDeleted
       ? Option.none()
@@ -218,11 +224,14 @@ export const actions = {
   receive: (world) =>
     Option.flatMap(world.answer, (answer) => answered(world, answer)),
   save: (world) =>
-    Option.map(startSave(world.entry), ({ entry, request }) => ({
-      ...world,
-      entry,
-      request: Option.some(request),
-    })),
+    Option.map(
+      whenShown(world, startSave(world.entry)),
+      ({ entry, request }) => ({
+        ...world,
+        entry,
+        request: Option.some(request),
+      })
+    ),
   serve: (world) =>
     world.request.pipe(
       Option.filter((request) => request.expectedRevision < lastRevision),
@@ -253,7 +262,7 @@ export const actions = {
       (request) => ({ ...world, saved: written(request) })
     ),
   startLoad: (world) =>
-    !world.isDeleted && Option.isNone(world.loading)
+    !world.isDeleted && !world.entry.isMissing && Option.isNone(world.loading)
       ? Option.some({ ...world, loading: Option.some(world.saved) })
       : Option.none(),
   takeOver: (world) =>

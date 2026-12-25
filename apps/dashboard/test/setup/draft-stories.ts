@@ -14,6 +14,8 @@ import {
   DraftsMessage,
   entryAt,
   hasDraft,
+  hasDrafts,
+  hasLostDraft,
 } from "../../src/flags/drafts/drafts.ts";
 import { RunSaveConfig } from "../../src/flags/drafts/run-save-config.ts";
 import { untouched } from "./flag-configs.ts";
@@ -132,4 +134,21 @@ export const saveSwitchedOn = () => {
   const { current: story } = Story.start(Drafts, {}).send(switchOn).send(save);
 
   return Arr.map(story.pending, ({ command }) => command.args);
+};
+
+/** What is left of the draft of a person who turns the flag on, and after that loads each of the `lists` of flags. */
+export const draftsAfter = (
+  lists: readonly (readonly (typeof flag.id)[])[]
+) => {
+  const { model } = Arr.reduce(
+    lists,
+    Story.start(Drafts, {}).send(switchOn),
+    (story, flagIds) =>
+      story.send(DraftsMessage.ArrivedFlags({ flagIds, projectId: kiosk.id }))
+  ).current;
+
+  return {
+    isKept: hasDrafts(model),
+    isLost: hasLostDraft(model, { flagKey: flag.key, projectId: kiosk.id }),
+  };
 };

@@ -30,8 +30,8 @@ const SaveSchema = Schema.Struct({
 export const DraftEntrySchema = Schema.Struct({
   draft: Schema.Option(DraftSchema),
   flagKey: Schema.String,
-  /** Whether there were changes when somebody deleted the flag. */
-  isLost: Schema.Boolean,
+  /** Whether the last list of flags had no such flag. Somebody deleted it, or the list was too old. */
+  isMissing: Schema.Boolean,
   /** The newest revision that a page has loaded. */
   newest: Schema.Option(CurrentConfigSchema),
   outcome: Schema.Option(Outcome),
@@ -50,7 +50,7 @@ export type DraftEntry = typeof DraftEntrySchema.Type;
 export const emptyEntry: DraftEntry = {
   draft: Option.none(),
   flagKey: "",
-  isLost: false,
+  isMissing: false,
   newest: Option.none(),
   outcome: Option.none(),
   running: Option.none(),

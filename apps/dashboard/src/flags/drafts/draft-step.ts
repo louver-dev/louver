@@ -14,12 +14,7 @@ import {
 } from "../../flag-config/draft-edit.ts";
 import { changesIn, draftOf, isOutdated } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
-import {
-  Outcome,
-  RefusalSchema,
-  emptyEntry,
-  isUnsaved,
-} from "./draft-entry.ts";
+import { Outcome, RefusalSchema, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
 
 type CurrentConfig = typeof CurrentConfigSchema.Type;
@@ -276,11 +271,3 @@ export const answerSave = (
         ),
     })
   );
-
-/** The entry after somebody deleted the flag. The draft is gone, and an answer to a save says nothing any more. */
-export const loseFlag = (entry: DraftEntry) =>
-  ({
-    ...emptyEntry,
-    flagKey: entry.flagKey,
-    isLost: entry.isLost || isUnsaved(entry),
-  }) satisfies DraftEntry;
