@@ -19,6 +19,16 @@ describe(formatFor, () => {
     );
   });
 
+  it("writes a day and a time of the time zone", () => {
+    const english = formatFor("en", "UTC");
+    const german = formatFor("de", "Europe/Berlin");
+
+    expect(english.day(now)).toBe("Friday, December 25, 2026");
+    expect(german.day(now)).toBe("Samstag, 26. Dezember 2026");
+    expect(english.time(now)).toBe("11:30 PM");
+    expect(german.time(now)).toBe("00:30");
+  });
+
   it.for([
     { at: "2026-12-25T23:29:30Z", text: "now" },
     { at: "2026-12-25T23:18:00Z", text: "12 minutes ago" },

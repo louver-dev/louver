@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 
 const shortestInMonths = Duration.fromInputUnsafe("45 days");
 const month = Duration.fromInputUnsafe("730 hours");
-const day = Duration.days(1);
+const oneDay = Duration.days(1);
 const hour = Duration.hours(1);
 const minute = Duration.minutes(1);
 
@@ -25,6 +25,9 @@ const whole = 100;
 export interface Format {
   /** A day, as in `Dec 25, 2026`. */
   readonly date: (at: Date) => string;
+
+  /** A day with the day of the week, as in `Friday, December 25, 2026`. */
+  readonly day: (at: Date) => string;
 
   /** A day with the time, as in `Dec 25, 2026, 4:07 AM`. */
   readonly dateTime: (at: Date) => string;
@@ -49,6 +52,9 @@ export interface Format {
 
   /** The time from `now` to `at` in minutes, hours, days or months, as in `3 days ago`. Days are those of the calendar in the time zone, so `yesterday` is never the day before. */
   readonly relativeTime: (at: Date, now: Date) => string;
+
+  /** The time of a day alone, as in `4:07 AM`. */
+  readonly time: (at: Date) => string;
 }
 
 const percentsFor = (language: string) => {
@@ -106,10 +112,10 @@ const relativeTimeFor = (language: string, timeZone: string) => {
     const length = Duration.millis(Math.abs(distance));
 
     if (
-      Duration.isGreaterThanOrEqualTo(length, day) &&
+      Duration.isGreaterThanOrEqualTo(length, oneDay) &&
       Duration.isLessThan(length, shortestInMonths)
     ) {
-      const days = (dayOf(at) - dayOf(now)) / Duration.toMillis(day);
+      const days = (dayOf(at) - dayOf(now)) / Duration.toMillis(oneDay);
 
       return named.format(Math.round(days), "day");
     }
@@ -131,6 +137,16 @@ const relativeTimeFor = (language: string, timeZone: string) => {
 export const formatFor = (language: string, timeZone: string) => {
   const date = new Intl.DateTimeFormat(language, {
     dateStyle: "medium",
+    timeZone,
+  });
+
+  const day = new Intl.DateTimeFormat(language, {
+    dateStyle: "full",
+    timeZone,
+  });
+
+  const time = new Intl.DateTimeFormat(language, {
+    timeStyle: "short",
     timeZone,
   });
 
@@ -157,6 +173,8 @@ export const formatFor = (language: string, timeZone: string) => {
 
     dateTime: (at: Date) => dateTime.format(at),
 
+    day: (at: Date) => day.format(at),
+
     either: (items: readonly string[]) => either.format(items),
 
     exactPercent: (share: number) => exactPercent(share),
@@ -170,6 +188,8 @@ export const formatFor = (language: string, timeZone: string) => {
     percentNumber: (share: number) => percentNumber.format(share * whole),
 
     relativeTime: (at: Date, now: Date) => relativeTime(at, now),
+
+    time: (at: Date) => time.format(at),
   };
 
   return format;

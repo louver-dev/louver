@@ -1,15 +1,10 @@
 import { EntityKeySchema } from "@louver/contracts/key";
-import { isStorable } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { TextSchema, severalOf } from "./search-fields.ts";
 import { isSearch } from "./search.ts";
 import { FlagStateSchema } from "./serving.ts";
-
-const TextSchema = Schema.String.check(isStorable);
-
-const severalOf = <S extends Schema.Constraint>(item: S) =>
-  Schema.Array(item).pipe(Schema.withDecodingDefaultKey(Effect.succeed([])));
 
 const SortColumnSchema = Schema.Literals([
   "auto",

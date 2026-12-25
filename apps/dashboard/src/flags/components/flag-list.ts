@@ -2,15 +2,22 @@ import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import {
+  FilterMenusSchema,
+  MenuChangeSchema,
+  changedMenus,
+  closedMenus,
+  menuHandlers,
+} from "../../components/filters/filter-menus.ts";
 import { Page } from "../../components/page.ts";
-import { FilterNameSchema } from "../../domain/filters.ts";
+import { toggled, withoutFilters } from "../../domain/filters.ts";
+import type { FilterName } from "../../domain/filters.ts";
 import { listFlags } from "../../domain/flag-list.ts";
 import { ListSearchSchema, sortedBy } from "../../domain/list-search.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
@@ -20,7 +27,7 @@ import { AppRoute, flagRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { Drafts, hasDraft } from "../drafts/drafts.ts";
 import { facetsOf } from "./facets.ts";
-import { FilterSheet } from "./filter-sheet.ts";
+import { FlagFilterSheet } from "./filter-sheet.ts";
 import { FlagSearch } from "./flag-search.ts";
 import { FlagTable } from "./flag-table.ts";
 import { BeyondFilters, NoFlags, NoHits } from "./no-hits.ts";
@@ -28,10 +35,8 @@ import { Toolbar, focusCount } from "./toolbar.ts";
 
 const Message = UiSchema.TaggedEnum({
   Arranged: { search: ListSearchSchema },
+  ChangedMenus: { change: MenuChangeSchema },
   Reset: { search: ListSearchSchema },
-  SearchedFilter: { query: Schema.String },
-  ToggledFilter: { filter: FilterNameSchema, isOpen: Schema.Boolean },
-  ToggledSheet: { isOpen: Schema.Boolean },
 });
 
 const arrange = (
@@ -42,18 +47,21 @@ const arrange = (
     Command.asNoop
   );
 
+const onArrange = (next: ListSearch) => Message.Arranged({ search: next });
+
+const onReset = (next: ListSearch) => Message.Reset({ search: next });
+
+const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
+  Message.ChangedMenus({ change })
+);
+
 /**
  * The flags of a project in one environment, with the search, the filters and the order that the
  * address says. The button for a new flag goes into the slot `create`.
  */
 export const FlagList = Html.component({
   message: Message,
-  model: Schema.Struct({
-    isSheetOpen: Schema.Boolean,
-    open: Schema.Option(
-      Schema.Struct({ filter: FilterNameSchema, query: Schema.String })
-    ),
-  }),
+  model: FilterMenusSchema,
   name: "FlagList",
   props: Schema.Struct({
     environment: EnvironmentSchema,
@@ -66,22 +74,13 @@ export const FlagList = Html.component({
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["create"],
 }).make({
-  init: () => ({ isSheetOpen: false, open: Option.none() }),
+  init: () => closedMenus,
   update: {
     Arranged: (state, { search }) =>
       state.run(arrange(state.props.route, search)),
+    ChangedMenus: (state, { change }) => changedMenus(state.model, change),
     Reset: (state, { search }) =>
       state.run(arrange(state.props.route, search)).run(focusCount),
-    SearchedFilter: (state, { query }) =>
-      state.evolve({ open: Option.map((open) => ({ ...open, query })) }),
-    ToggledFilter: (state, { filter, isOpen }) =>
-      state.evolve({
-        open: (open) =>
-          isOpen
-            ? Option.some({ filter, query: "" })
-            : Option.filter(open, (other) => other.filter !== filter),
-      }),
-    ToggledSheet: (state, { isOpen }) => state.evolve({ isSheetOpen: isOpen }),
   },
   view: (html, { isSheetOpen, open }) => {
     const { drafts, i18n } = html.reads;
@@ -108,10 +107,12 @@ export const FlagList = Html.component({
 
     const shared = {
       i18n,
+      onArrange,
       search,
       facets: facetsOf(html, { i18n, list, personOf }),
-      onArrange: (next: ListSearch) => Message.Arranged({ search: next }),
-      onReset: (next: ListSearch) => Message.Reset({ search: next }),
+      onPick: (filter: FilterName, value: string) =>
+        onArrange(toggled(search, filter, value)),
+      onReset: onReset({ ...search, ...withoutFilters }),
     };
 
     return Page(html, {
@@ -123,11 +124,11 @@ export const FlagList = Html.component({
             AppRoute.Flags.href({ params, search: { ...search, env } }),
           i18n,
         }),
-        FilterSheet(html, {
+        FlagFilterSheet(html, {
           ...shared,
           count: list.count,
           isOpen: isSheetOpen,
-          onToggle: (isOpen) => Message.ToggledSheet({ isOpen }),
+          onToggle: onToggleSheet,
         }),
       ],
       children: [
@@ -140,9 +141,10 @@ export const FlagList = Html.component({
               ...shared,
               create: [html.slots.create],
               isGrouped: list.isGrouped,
-              onSearch: (query) => Message.SearchedFilter({ query }),
-              onToggle: (filter, isOpen) =>
-                Message.ToggledFilter({ filter, isOpen }),
+              onClear: (filter) =>
+                onReset({ ...search, [filter]: withoutFilters[filter] }),
+              onSearch,
+              onToggle,
               open,
               shown: list.count,
               total: flags.length,
@@ -170,12 +172,19 @@ export const FlagList = Html.component({
               }),
             list.count > 0 &&
               list.beyond > 0 &&
-              BeyondFilters(html, { ...shared, beyond: list.beyond }),
+              BeyondFilters(html, {
+                beyond: list.beyond,
+                i18n,
+                onReset,
+                search,
+              }),
             list.count === 0 &&
               NoHits(html, {
-                ...shared,
                 beyond: list.beyond,
                 environmentName: environment.name,
+                i18n,
+                onReset,
+                search,
               })
           ),
       ],

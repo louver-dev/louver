@@ -1,16 +1,18 @@
 import { Button } from "@louver/ui/button";
 import { Icon } from "@louver/ui/icon";
-import * as Arr from "effect/Array";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as View from "effect/ui/View";
 
-import { isFiltered, withoutFilters } from "../../domain/filters.ts";
+import { FilterBar } from "../../components/filters/filter-bar.ts";
+import type { FilterBarOptions } from "../../components/filters/filter-bar.ts";
+import { ActiveFilters } from "../../components/filters/filter-sheet.ts";
+import { isFiltered } from "../../domain/filters.ts";
+import type { FilterName } from "../../domain/filters.ts";
 import { regrouped } from "../../domain/list-search.ts";
+import type { ListSearch } from "../../domain/list-search.ts";
 import { isSearch } from "../../domain/search.ts";
-import { FilterBar } from "./filter-bar.ts";
-import type { FilterBarOptions } from "./filter-bar.ts";
 
 const Count = Html.ref("FlagCount", "p");
 
@@ -20,18 +22,23 @@ export const focusCount = HtmlCommand.Focus.make({ ref: Count }).pipe(
 );
 
 /** The row above the table: the filters, how many flags there are, the groups and the new flag. */
-export const Toolbar = <M, C extends View.Children<M>>(
+export const Toolbar = <
+  M,
+  C extends View.Children<M>,
+  S extends View.Content<M> = never,
+>(
   html: Html.H<M>,
-  options: FilterBarOptions<M> & {
+  options: FilterBarOptions<M, FilterName, S> & {
     /** The button for a new flag. */
     readonly create: C;
     readonly isGrouped: boolean;
+    readonly onArrange: (search: ListSearch) => M;
+    readonly search: ListSearch;
     readonly shown: number;
     readonly total: number;
   }
 ) => {
-  const { facets, i18n, isGrouped, onArrange, onReset, search, shown, total } =
-    options;
+  const { i18n, isGrouped, onArrange, search, shown, total } = options;
 
   const isPart = isFiltered(search) || isSearch(search.query);
 
@@ -75,29 +82,6 @@ export const Toolbar = <M, C extends View.Children<M>>(
           ),
         options.create
       ),
-    isFiltered(search) &&
-      html.div
-        .class("flex items-center gap-3 px-4 pb-2 tablet:hidden")
-        .children(
-          html.p
-            .class("min-w-0 flex-1 text-sm wrap-anywhere text-soft")
-            .children(
-              Arr.join(
-                Arr.map(
-                  Arr.filter(facets, ({ picked }) =>
-                    Arr.isArrayNonEmpty(picked)
-                  ),
-                  ({ name, picked }) => `${name}: ${Arr.join(picked, ", ")}`
-                ),
-                " · "
-              )
-            ),
-          Button(html, {
-            onPress: onReset({ ...search, ...withoutFilters }),
-            variant: "quiet",
-          })
-            .class("-me-3")
-            .children(i18n.text("flags.filter.reset"))
-        ),
+    ActiveFilters(html, options),
   ];
 };
