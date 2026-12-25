@@ -1,9 +1,9 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { UserIdSchema } from "@louver/contracts/user/user";
+import { InvalidFlag } from "@louver/contracts/invalid-input";
+import { UserSchema } from "@louver/contracts/user/user";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
-import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
 import * as Match from "effect/Match";
@@ -17,8 +17,12 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Texts } from "../../i18n.ts";
+import { canEdit } from "../../projects/can-edit.ts";
+import { ListMembers } from "../../projects/queries/list-members.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { NewFlag } from "../new-flag.ts";
+import { NewFlagFields } from "./new-flag-fields.ts";
+import { focusAfter } from "./variant-fields.ts";
 
 class RunCreateFlag extends UiRpc.CommandService<RunCreateFlag>()(
   "flags/CreateFlag",
@@ -31,28 +35,15 @@ const RefusalSchema = Schema.Literals([
   "form.unavailable",
 ]);
 
-const FieldSchema = Schema.Literals(["key", "name"]);
-
 const Message = UiSchema.TaggedEnum({
-  Changed: { field: FieldSchema, value: Schema.String },
   Created: {},
+  Edited: { edit: NewFlag.Edit },
   Failed: { refusal: RefusalSchema },
+  FoundInvalid: { issues: InvalidFlag.fields.issues },
   FoundKeyTaken: {},
   Submitted: {},
   Toggled: { isOpen: Schema.Boolean },
 });
-
-const messageAfter = (error: string) =>
-  Match.value(error).pipe(
-    Match.when("KeyTaken", () => Message.FoundKeyTaken()),
-    Match.when("Forbidden", () =>
-      Message.Failed({ refusal: "createFlag.forbidden" })
-    ),
-    Match.when("InvalidFlag", () =>
-      Message.Failed({ refusal: "createFlag.invalid" })
-    ),
-    Match.orElse(() => Message.Failed({ refusal: "form.unavailable" }))
-  );
 
 const FormElement = Html.ref("CreateFlagForm", "form");
 
@@ -70,20 +61,41 @@ const CreateFlagNoDeps = Html.component({
     refusal: Schema.Option(RefusalSchema),
   }),
   name: "CreateFlag",
-  props: Schema.Struct({ projectId: ProjectIdSchema, userId: UserIdSchema }),
+  props: Schema.Struct({ projectId: ProjectIdSchema, user: UserSchema }),
+  queries: {
+    members: {
+      args: ({ props }) =>
+        props.user.owner ? undefined : { projectId: props.projectId },
+      query: ListMembers,
+    },
+  },
   reads: { i18n: Texts },
 }).make({
   init: start,
   update: {
-    Changed: (state, { field, value }) =>
-      state.evolve({ flag: (flag) => NewFlag.change(flag, field, value) }),
     Created: start,
+    Edited: (state, { edit }) => {
+      const flag = NewFlag.edit(state.model.flag, edit);
+      const next = state.evolve({ flag });
+
+      return Option.match(focusAfter(flag, edit), {
+        onNone: () => next,
+        onSome: (focus) => next.run(focus),
+      });
+    },
     Failed: (state, { refusal }) =>
       state.evolve({ refusal: Option.some(refusal) }),
+    FoundInvalid: (state, { issues }) =>
+      state
+        .evolve({
+          flag: (flag) => NewFlag.refuse(flag, issues),
+          refusal: Option.some("createFlag.invalid"),
+        })
+        .run(focusInvalid(FormElement)),
     FoundKeyTaken: (state) =>
       state.evolve({ flag: NewFlag.refuseKey }).run(focusInvalid(FormElement)),
     Submitted: (state) => {
-      const { projectId, userId } = state.props;
+      const { projectId, user } = state.props;
       const flag = NewFlag.submit(state.model.flag);
       const next = state.evolve({ flag, refusal: Option.none() });
 
@@ -95,10 +107,22 @@ const CreateFlagNoDeps = Html.component({
               RunCreateFlag.make({
                 ...details,
                 projectId,
-                maintainerId: userId,
+                maintainerId: user.id,
               }).pipe(
                 Command.match({
-                  onFailure: (error) => messageAfter(error._tag),
+                  onFailure: (error) =>
+                    Match.value(error).pipe(
+                      Match.tag("KeyTaken", () => Message.FoundKeyTaken()),
+                      Match.tag("InvalidFlag", ({ issues }) =>
+                        Message.FoundInvalid({ issues })
+                      ),
+                      Match.tag("Forbidden", () =>
+                        Message.Failed({ refusal: "createFlag.forbidden" })
+                      ),
+                      Match.orElse(() =>
+                        Message.Failed({ refusal: "form.unavailable" })
+                      )
+                    ),
                   onSuccess: () => Message.Created(),
                 })
               )
@@ -111,36 +135,19 @@ const CreateFlagNoDeps = Html.component({
   view: (html, { flag, isOpen, refusal }) => {
     const { i18n } = html.reads;
 
-    const Field = (
-      field: typeof FieldSchema.Type,
-      options: { readonly element: typeof html.input; readonly hint?: string }
-    ) =>
-      TextField(html, {
-        ...options,
-        error: NewFlag.problem(flag, field).pipe(
-          Option.map((problem) => i18n.text(`createFlag.${problem}`)),
-          Option.getOrUndefined
-        ),
-        key: field,
-        label: i18n.text(`createFlag.${field}`),
-        onUpdate: (value) => Message.Changed({ field, value }),
-        value: flag.fields.values[field],
-      });
+    if (!canEdit(html.props.user, html.queries.members)) {
+      return html.div.class("hidden");
+    }
 
     return Dialog(html, {
       isOpen,
       children: (close) => [
         Form(html, {
           children: [
-            Field("name", { element: html.input.attr("autocomplete", "off") }),
-            Field("key", {
-              element: html.input.attrs({
-                autocapitalize: "none",
-                autocomplete: "off",
-                autocorrect: "off",
-                spellcheck: "false",
-              }),
-              hint: i18n.text("createFlag.keyHint"),
+            ...NewFlagFields(html, {
+              flag,
+              i18n,
+              onEdit: (edit) => Message.Edited({ edit }),
             }),
             Option.match(refusal, {
               onNone: () => false,
@@ -168,6 +175,7 @@ const CreateFlagNoDeps = Html.component({
           onSubmit: Message.Submitted(),
         }),
       ],
+      description: i18n.text("createFlag.lead"),
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
       title: i18n.text("createFlag.open"),
       trigger: (open) =>
@@ -179,7 +187,10 @@ const CreateFlagNoDeps = Html.component({
   },
 });
 
-/** The button that opens the form for a new flag. The new flag is off everywhere, and `userId` looks after it. */
+/**
+ * The button that opens the form for a new flag. The new flag is off everywhere, and `user` looks
+ * after it. People who can only read the project see nothing.
+ */
 export const CreateFlag = CreateFlagNoDeps.pipe(
   Component.provide(changeLayer(RunCreateFlag))
 );

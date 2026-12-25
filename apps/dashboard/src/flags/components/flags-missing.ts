@@ -7,7 +7,7 @@ import { Page } from "../../components/page.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
 import type { Translator } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
-import { CreateFlag } from "./create-flag.ts";
+import { CreateFlag } from "../create/create-flag.ts";
 
 /** The page for a project without a flag. It offers to create the first one. */
 export const NoFlags = <M>(
@@ -25,7 +25,7 @@ export const NoFlags = <M>(
       Empty(html, {
         action: [
           CreateFlag(html, {
-            props: { projectId: project.id, userId: user.id },
+            props: { projectId: project.id, user },
           }),
         ],
         lead: i18n.text("flags.none.lead"),

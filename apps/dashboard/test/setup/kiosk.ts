@@ -2,6 +2,7 @@ import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
+import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { NameSchema } from "@louver/contracts/text";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
@@ -28,6 +29,14 @@ export const jonas = UserSchema.make({
   id: UserIdSchema.make("jonas"),
   name: "Jonas Öztürk",
   email: "jonas@kiosk.example",
+  owner: false,
+  createdAt,
+});
+
+export const mira = UserSchema.make({
+  id: UserIdSchema.make("mira"),
+  name: "Mira Baumann",
+  email: "mira@kiosk.example",
   owner: false,
   createdAt,
 });
@@ -66,3 +75,9 @@ const environment = (number: number, key: string, name: string) =>
 
 export const production = environment(1, "production", "Production");
 export const staging = environment(2, "staging", "Staging");
+
+/** The roles in the project. Lena has none, because an owner can do everything. */
+export const members = [
+  MemberSchema.make({ projectId: kiosk.id, role: "editor", userId: jonas.id }),
+  MemberSchema.make({ projectId: kiosk.id, role: "viewer", userId: mira.id }),
+];

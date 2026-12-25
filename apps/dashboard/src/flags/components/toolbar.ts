@@ -9,7 +9,7 @@ import type * as Renderer from "effect/ui/Renderer";
 import { isFiltered, withoutFilters } from "../../domain/filters.ts";
 import { regrouped } from "../../domain/list-search.ts";
 import { isSearch } from "../../domain/search.ts";
-import { CreateFlag } from "./create-flag.ts";
+import { CreateFlag } from "../create/create-flag.ts";
 import { FilterBar } from "./filter-bar.ts";
 import type { FilterBarOptions } from "./filter-bar.ts";
 
@@ -34,7 +34,7 @@ export const Toolbar = <M>(
   return [
     html.div
       .class(
-        "top-15 z-3 flex h-(--bar) items-start gap-2 bg-page px-6 max-tablet:items-center max-tablet:px-4 tablet:[@media(min-height:35.0625rem)]:sticky"
+        "top-15 z-3 flex h-(--bar) items-start gap-2 bg-page px-6 pt-1 max-tablet:items-center max-tablet:px-4 max-tablet:pt-0 tablet:[@media(min-height:35.0625rem)]:sticky"
       )
       .children(
         FilterBar(html, options),
@@ -70,7 +70,7 @@ export const Toolbar = <M>(
               .children(i18n.text("flags.group"))
           ),
         CreateFlag(html, {
-          props: { projectId: options.project.id, userId: options.user.id },
+          props: { projectId: options.project.id, user: options.user },
         })
       ),
     isFiltered(search) &&

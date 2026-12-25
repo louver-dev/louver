@@ -16,6 +16,8 @@ export interface FieldFrame {
   readonly error?: string | undefined;
   /** What the value has to be, beside the label. */
   readonly hint?: string | undefined;
+  /** For a field below a heading that says the same. Screen readers still read the label. */
+  readonly isLabelHidden?: boolean | undefined;
   /** Two fields in one view need different keys. */
   readonly key: string;
   readonly label: string;
@@ -58,7 +60,10 @@ const Frame = <M, R, C extends View.Content<M, R>>(
         .root(html.div)
         .children(
           html.div
-            .class("mb-1.5 flex flex-wrap justify-between gap-x-3")
+            .class(
+              "mb-1.5 flex flex-wrap justify-between gap-x-3",
+              options.isLabelHidden === true && "sr-only"
+            )
             .children(
               field
                 .label(html.label)
@@ -106,6 +111,27 @@ export const TextField = <M, R = never>(
       onUpdate: ({ value }) => options.onUpdate(value),
       props: { value: options.value },
     })
+  );
+
+/** A text input with several lines, which grows with the text. */
+export const TextAreaField = <M>(
+  html: Html.H<M>,
+  options: FieldFrame & {
+    readonly onUpdate: (value: string) => M;
+    readonly value: string;
+  }
+) =>
+  Frame(html, options, (control) =>
+    control(html.textarea)
+      .attrs({ ...validity(options), rows: "2" })
+      .class(
+        cn(
+          controlLook(options.size),
+          "block field-sizing-content h-auto max-h-48 min-h-16 resize-y py-1.5 pointer-coarse:h-auto"
+        )
+      )
+      .value(options.value)
+      .on("input", ({ value }) => options.onUpdate(value))
   );
 
 /**

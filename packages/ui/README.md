@@ -40,11 +40,11 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `avatar` | `Avatar`: the initials of a person |
 | `brand` | `Brand`: the mark and the name of Louver |
 | `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton`, and `buttonLook` for a button of your own |
-| `choices` | `Choices`: options side by side, of which a person picks one or several, and `CheckList`: options below each other |
+| `choices` | `Choices`: options side by side, of which a person picks one or several, `CheckList`: options below each other, and `Check`: one option with a hint |
 | `copy-line` | `CopyLine`: a command, an address or a secret with a button that copies it |
 | `dialog` | `Dialog`: a form, a question or a secret over the page, and `DialogActions` for its buttons |
 | `drawer` | `Drawer`: a panel from the left for small screens |
-| `field` | `TextField`, `PasswordField`, `SelectField`, with label, hint and error |
+| `field` | `TextField`, `TextAreaField`, `PasswordField`, `SelectField`, with label, hint and error |
 | `filter-menu` | `FilterMenu`: a button that opens the options of a filter and says which ones are picked |
 | `form` | `Form`, and `focusInvalid` for errors that the server finds |
 | `icon` | `Icon` and the names of all icons |

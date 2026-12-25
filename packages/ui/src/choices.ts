@@ -30,6 +30,51 @@ const Texts = <M, S extends View.Content<M>>(
       .children(` ${count}`),
 ];
 
+const CheckBox = <M>(
+  html: Html.H<M>,
+  options: { readonly isPicked: boolean; readonly onPick: M }
+) =>
+  html.span
+    .class("relative grid size-4 flex-none place-items-center")
+    .children(
+      html.input
+        .attr("type", "checkbox")
+        .class(
+          "peer size-4 cursor-pointer appearance-none rounded-[4px] border border-field bg-panel outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto"
+        )
+        .checked(options.isPicked)
+        .on("change", options.onPick),
+      html.span
+        .class(
+          "pointer-events-none absolute hidden text-on-primary peer-checked:block forced-colors:hidden! *:[svg]:size-3.5 *:[svg]:stroke-[2.4]"
+        )
+        .children(Icon(html, "check"))
+    );
+
+/** One option to switch on or off, with a hint below it. */
+export const Check = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly hint: string;
+    readonly isPicked: boolean;
+    readonly label: string;
+    readonly onPick: M;
+  }
+) =>
+  html.label
+    .class(
+      "flex cursor-pointer gap-2.5 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink"
+    )
+    .children(
+      html.span
+        .class("grid h-lh flex-none place-items-center")
+        .children(CheckBox(html, options)),
+      html.span.children(
+        html.span.class("block font-semibold").children(options.label),
+        html.span.class("text-soft").children(` ${options.hint}`)
+      )
+    );
+
 /** A list of options with a check mark each, one below the other. */
 export const CheckList = <M, S extends View.Content<M> = never>(
   html: Html.H<M>,
@@ -42,33 +87,19 @@ export const CheckList = <M, S extends View.Content<M> = never>(
     .class("max-h-[min(21rem,60dvh)] overflow-y-auto overscroll-contain")
     .children(
       Arr.map(options.items, (item) =>
-        html.li
-          .key(item.value)
-          .children(
-            html.label
-              .class(
-                "flex min-h-8 cursor-pointer items-center gap-2.25 rounded-sm px-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink hover:bg-press pointer-coarse:min-h-11"
-              )
-              .children(
-                html.span
-                  .class("relative grid size-4 flex-none place-items-center")
-                  .children(
-                    html.input
-                      .attr("type", "checkbox")
-                      .class(
-                        "peer size-4 cursor-pointer appearance-none rounded-[4px] border border-field bg-panel outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto"
-                      )
-                      .checked(item.isPicked)
-                      .on("change", options.onPick(item.value)),
-                    html.span
-                      .class(
-                        "pointer-events-none absolute hidden text-on-primary peer-checked:block forced-colors:hidden! *:[svg]:size-3.5 *:[svg]:stroke-[2.4]"
-                      )
-                      .children(Icon(html, "check"))
-                  ),
-                Texts(html, item)
-              )
-          )
+        html.li.key(item.value).children(
+          html.label
+            .class(
+              "flex min-h-8 cursor-pointer items-center gap-2.25 rounded-sm px-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink hover:bg-press pointer-coarse:min-h-11"
+            )
+            .children(
+              CheckBox(html, {
+                isPicked: item.isPicked,
+                onPick: options.onPick(item.value),
+              }),
+              Texts(html, item)
+            )
+        )
       )
     );
 

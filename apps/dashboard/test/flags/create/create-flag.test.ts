@@ -1,0 +1,155 @@
+import { describe, layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { refusedKey, takenKey } from "../../setup/flags.ts";
+import { jonas, mira } from "../../setup/kiosk.ts";
+
+const alert = HtmlLocator.role("alert");
+const dialog = HtmlLocator.role("dialog", { name: "New flag" });
+const key = HtmlLocator.label("Key", { exact: false });
+const name = HtmlLocator.label("Name");
+const open = HtmlLocator.role("button", { name: "New flag" });
+const submit = HtmlLocator.role("button", { name: "Create flag" });
+
+const own = HtmlLocator.role("radio", { name: "Own variants" });
+const firstName = HtmlLocator.label("Name of variant 1");
+const firstValue = HtmlLocator.label("Value of variant 1");
+const secondName = HtmlLocator.label("Name of variant 2");
+const secondValue = HtmlLocator.label("Value of variant 2");
+
+const notJson = "This is not JSON. Put a text in quotes.";
+
+const url = "/projects/kiosk/flags";
+
+const signedIn = browserAt(url, { isSignedIn: true });
+
+layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
+  it.effect("creates a flag, and says what is wrong before", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.click(submit);
+
+      yield* app.expect(alert).toHaveCount(2);
+
+      yield* app.type(name, "New checkout");
+
+      yield* app.expect(key).toHaveValue(takenKey);
+
+      yield* app.click(submit);
+
+      yield* app.expect(alert).toHaveText("Another flag has this key.");
+
+      yield* app.type(key, "checkout-2027");
+
+      yield* app.click(submit);
+
+      yield* app.expect(dialog).toBeAbsent();
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("");
+    })
+  );
+
+  it.effect("creates a flag with own variants", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Color of the button");
+
+      yield* app.click(own);
+
+      yield* app.type(firstName, "blue");
+
+      yield* app.type(firstValue, "blue");
+
+      yield* app.type(secondName, "blue");
+
+      yield* app.click(submit);
+
+      yield* app.expect(alert).toHaveCount(3);
+
+      yield* app.expect(Locator.text(notJson)).toExist();
+
+      yield* app
+        .expect(Locator.text("Another variant has this name."))
+        .toExist();
+
+      yield* app.expect(Locator.text("Enter a value.")).toExist();
+
+      yield* app.type(firstValue, '"#0044cc"');
+
+      yield* app.type(secondName, "red");
+
+      yield* app.type(secondValue, '"#cc2200"');
+
+      yield* app.expect(alert).toBeAbsent();
+
+      yield* app.click(submit);
+
+      yield* app.expect(dialog).toBeAbsent();
+    })
+  );
+
+  it.effect("shows at each field what the server refused", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, refusedKey);
+
+      yield* app.click(own);
+
+      yield* app.type(firstName, "a");
+
+      yield* app.type(firstValue, "1");
+
+      yield* app.type(secondName, "b");
+
+      yield* app.type(secondValue, "2");
+
+      yield* app.click(submit);
+
+      yield* app.expect(alert).toHaveCount(3);
+
+      yield* app.expect(name).toHaveAttribute("aria-invalid", "true");
+
+      yield* app.expect(firstValue).toHaveAttribute("aria-invalid", "false");
+
+      yield* app.expect(secondValue).toHaveAttribute("aria-invalid", "true");
+    })
+  );
+});
+
+describe("the role of a person", () => {
+  layer(browserAt(url, { isSignedIn: true, user: jonas }))((it) => {
+    it.effect("lets an editor create a flag", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(open).toExist();
+      })
+    );
+  });
+
+  layer(browserAt(url, { isSignedIn: true, user: mira }))((it) => {
+    it.effect("offers no new flag to a viewer", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(Locator.text("No flag yet")).toExist();
+
+        yield* app.expect(open).toBeAbsent();
+      })
+    );
+  });
+});
