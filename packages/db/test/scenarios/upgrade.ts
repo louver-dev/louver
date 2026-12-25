@@ -55,7 +55,11 @@ const readWithLouver = Effect.gen(function* () {
     { concurrency: 1 }
   );
 
-  return { events: Arr.map(decoded, ({ _tag }) => _tag), flags };
+  return {
+    events: Arr.map(decoded, ({ _tag }) => _tag),
+    subjects: Arr.map(events, ({ subject }) => subject),
+    flags,
+  };
 });
 
 /** Fills a database of the first release, starts the present Louver on it, and compares the rows. */
@@ -105,5 +109,6 @@ export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <
   assert.deepEqual(read, {
     events: ["flagConfig.saved"],
     flags: [{ maintainerId: null, tags: [] }],
+    subjects: ["flag"],
   });
 });

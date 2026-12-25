@@ -130,7 +130,7 @@ export const withMembers = (...keys: readonly string[]) =>
 export const createShop = Effect.gen(function* () {
   const environments = yield* Environments;
   const flags = yield* Flags;
-  const { id: projectId } = yield* createProject;
+  const { id: projectId, key: projectKey } = yield* createProject;
 
   const production = yield* environments.create({
     ...named("production"),
@@ -153,5 +153,6 @@ export const createShop = Effect.gen(function* () {
     inStaging: { environmentId: staging.id, flagId: flag.id, projectId },
     flag,
     projectId,
+    projectKey,
   };
 });

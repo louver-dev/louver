@@ -12,6 +12,7 @@
     "./segment/*": "./src/segment/*.ts",
     "./user/*": "./src/user/*.ts",
     "./audit-event": "./src/audit-event.ts",
+    "./audit-filter": "./src/audit-filter.ts",
     "./id": "./src/id.ts",
     "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",

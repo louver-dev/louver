@@ -1,3 +1,23 @@
+CREATE TABLE `louver_audit_log` (
+	`id` text PRIMARY KEY,
+	`created_at` integer NOT NULL,
+	`actor_id` text,
+	`project_id` text,
+	`environment_id` text,
+	`subject` text NOT NULL,
+	`event` text NOT NULL
+);
+--> statement-breakpoint
+INSERT INTO `louver_audit_log` (`id`, `created_at`, `actor_id`, `project_id`, `environment_id`, `subject`, `event`)
+SELECT `id`, `created_at`, `actor_id`, `project_id`, `environment_id`,
+	CASE substr(json_extract(`event`, '$._tag'), 1, instr(json_extract(`event`, '$._tag'), '.') - 1)
+		WHEN 'flagConfig' THEN 'flag'
+		WHEN 'segmentConfig' THEN 'segment'
+		ELSE substr(json_extract(`event`, '$._tag'), 1, instr(json_extract(`event`, '$._tag'), '.') - 1)
+	END,
+	`event`
+FROM `louver_audit_events`;
+--> statement-breakpoint
 CREATE TABLE `louver_segment_configs` (
 	`segment_id` text NOT NULL,
 	`environment_id` text NOT NULL,
@@ -29,7 +49,12 @@ CREATE TABLE `louver_segments` (
 	CONSTRAINT `louver_segments_project_id_key_unique` UNIQUE(`project_id`,`key`)
 );
 --> statement-breakpoint
-ALTER TABLE `louver_flags` ADD `tags` text DEFAULT '[]' NOT NULL;--> statement-breakpoint
-ALTER TABLE `louver_flags` ADD `maintainer_id` text;--> statement-breakpoint
-CREATE INDEX `louver_segment_configs_environment_idx` ON `louver_segment_configs` (`environment_id`);--> statement-breakpoint
+ALTER TABLE `louver_flags` ADD `tags` text DEFAULT '[]' NOT NULL;
+--> statement-breakpoint
+ALTER TABLE `louver_flags` ADD `maintainer_id` text;
+--> statement-breakpoint
+CREATE INDEX `louver_audit_log_project_idx` ON `louver_audit_log` (`project_id`,`id`);
+--> statement-breakpoint
+CREATE INDEX `louver_segment_configs_environment_idx` ON `louver_segment_configs` (`environment_id`);
+--> statement-breakpoint
 CREATE INDEX `louver_segment_revisions_environment_idx` ON `louver_segment_revisions` (`environment_id`);

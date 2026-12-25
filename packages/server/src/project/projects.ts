@@ -69,9 +69,7 @@ export class Projects extends Context.Service<
             yield* db.expectUnique(db.insert(projects).values(project));
 
             yield* audit.record(
-              events["project.created"].make({
-                projectId: project.id,
-              })
+              events["project.created"].make({ key, projectId: project.id })
             );
 
             return project;
@@ -96,7 +94,7 @@ export class Projects extends Context.Service<
               }
 
               yield* audit.record(
-                events["project.renamed"].make({ projectId })
+                events["project.renamed"].make({ key: renamed.key, projectId })
               );
 
               return renamed;
@@ -111,10 +109,17 @@ export class Projects extends Context.Service<
             Effect.gen(function* () {
               yield* raiseVersions(projectId);
 
-              yield* db.delete(projects).where(eq(projects.id, projectId));
+              const [deleted] = yield* db
+                .delete(projects)
+                .where(eq(projects.id, projectId))
+                .returning({ key: projects.key });
 
-              yield* audit.record(
-                events["project.deleted"].make({ projectId })
+              if (deleted === undefined) {
+                return yield* new ProjectNotFound({ projectId });
+              }
+
+              return yield* audit.record(
+                events["project.deleted"].make({ key: deleted.key, projectId })
               );
             })
           )

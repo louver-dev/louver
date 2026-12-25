@@ -1,4 +1,5 @@
 import { AuditRecordSchema } from "@louver/contracts/audit-event";
+import { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { Forbidden } from "@louver/contracts/project/access";
 import { ProjectNotFound } from "@louver/contracts/project/project";
@@ -6,7 +7,11 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 
-const page = { before: Schema.optionalKey(AuditRecordSchema.fields.id) };
+const page = {
+  ...AuditFilterSchema.fields,
+  before: Schema.optionalKey(AuditRecordSchema.fields.id),
+};
+
 const success = Schema.Array(AuditRecordSchema);
 
 export const auditLog = RpcGroup.make(

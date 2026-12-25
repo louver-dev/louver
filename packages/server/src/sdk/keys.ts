@@ -100,7 +100,7 @@ export class SdkKeys extends Context.Service<
         environmentId,
         sdkKeyId,
       }: typeof SdkKeyRefSchema.Type) {
-        const deleted = yield* db
+        const [deleted] = yield* db
           .delete(sdkKeys)
           .where(
             and(
@@ -108,11 +108,12 @@ export class SdkKeys extends Context.Service<
               eq(sdkKeys.environmentId, environmentId)
             )
           )
-          .returning({ id: sdkKeys.id });
+          .returning({
+            kind: sdkKeys.kind,
+            lastCharacters: sdkKeys.lastCharacters,
+          });
 
-        return yield* deleted.length === 0
-          ? new SdkKeyNotFound({ sdkKeyId })
-          : Effect.void;
+        return deleted ?? (yield* new SdkKeyNotFound({ sdkKeyId }));
       });
 
       const isDeleted = (id: (typeof AuthenticatedKeySchema.Type)["id"]) =>
@@ -178,6 +179,8 @@ export class SdkKeys extends Context.Service<
               yield* audit.record(
                 events["sdkKey.created"].make({
                   ...environment,
+                  kind,
+                  lastCharacters,
                   sdkKeyId: key.id,
                 })
               );
@@ -193,8 +196,12 @@ export class SdkKeys extends Context.Service<
             "admin",
             find(ref).pipe(
               Effect.andThen(deleteKey(ref)),
-              Effect.andThen(signal.announce([ref.environmentId])),
-              Effect.andThen(audit.record(events["sdkKey.deleted"].make(ref)))
+              Effect.tap(() => signal.announce([ref.environmentId])),
+              Effect.flatMap((deleted) =>
+                audit.record(
+                  events["sdkKey.deleted"].make({ ...ref, ...deleted })
+                )
+              )
             )
           )
         ),

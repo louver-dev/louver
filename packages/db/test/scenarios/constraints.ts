@@ -120,6 +120,7 @@ export const constraintScenarios = {
         event: { type: "project.deleted" },
         id: AuditRecordIdSchema.make(yield* newId),
         projectId: project,
+        subject: "project",
       });
 
       yield* db.delete(projects).where(eq(projects.id, project));

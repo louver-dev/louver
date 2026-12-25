@@ -1,0 +1,35 @@
+import { AuditRecordIdSchema, subjectOf } from "@louver/contracts/audit-event";
+import type { ProjectId } from "@louver/contracts/id";
+import { Database } from "@louver/db/database";
+import { events } from "@louver/server/audit";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import { named, newId } from "./shop.ts";
+
+/** Stores one new entry of the audit log for each actor, in this order. */
+export const storeEntries = Effect.fnUntraced(function* (
+  projectId: ProjectId,
+  actorIds: readonly string[]
+) {
+  const { insert, tables } = yield* Database;
+  const createdAt = yield* DateTime.nowAsDate;
+  const { key } = named("shop");
+  const event = events["project.renamed"].make({ key, projectId });
+
+  const entries = yield* Effect.forEach(
+    actorIds,
+    (actorId) =>
+      Effect.map(newId, (id) => ({
+        id: AuditRecordIdSchema.make(id),
+        subject: subjectOf(event),
+        actorId,
+        createdAt,
+        event,
+        projectId,
+      })),
+    { concurrency: 1 }
+  );
+
+  yield* insert(tables.auditEvents).values(entries);
+});

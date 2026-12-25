@@ -1,10 +1,12 @@
 import { AuditEventSchema } from "@louver/contracts/audit-event";
 import type { AuditRecordSchema } from "@louver/contracts/audit-event";
+import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
-import { and, desc, eq, lt } from "drizzle-orm";
+import type { AnyColumn } from "drizzle-orm";
+import { and, desc, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -18,19 +20,25 @@ const decodeEvent = Schema.decodeUnknownEffect(AuditEventSchema);
 
 type AuditRecord = typeof AuditRecordSchema.Type;
 
+type Page = typeof AuditFilterSchema.Type & {
+  readonly before?: AuditRecord["id"];
+};
+
+const isOneOf = (column: AnyColumn, values: readonly string[] = []) =>
+  values.length === 0 ? undefined : inArray(column, values);
+
 /** Reads who changed what. The log is empty if the app does not record changes. */
 export class AuditLog extends Context.Service<
   AuditLog,
   {
-    /** Returns one page of the changes in a project, newest first. For the next page, pass the `id` of the last record as `before`. An owner can also read the changes of a deleted project. */
-    readonly ofProject: (input: {
-      readonly before?: AuditRecord["id"];
-      readonly projectId: ProjectId;
-    }) => Effect.Effect<readonly AuditRecord[], ProjectNotFound>;
+    /** Returns one page of the changes in a project, newest first. For the next page, pass the same filters and the `id` of the last record as `before`. An owner can also read the changes of a deleted project. */
+    readonly ofProject: (
+      input: Page & { readonly projectId: ProjectId }
+    ) => Effect.Effect<readonly AuditRecord[], ProjectNotFound>;
     /** Returns one page of all changes, also those of users and deleted projects. Only owners can read it. */
-    readonly ofInstallation: (input: {
-      readonly before?: AuditRecord["id"];
-    }) => Effect.Effect<readonly AuditRecord[], Forbidden>;
+    readonly ofInstallation: (
+      input: Page
+    ) => Effect.Effect<readonly AuditRecord[], Forbidden>;
   }
 >()("@louver/server/project/audit-log/AuditLog") {
   static readonly layer = Layer.effect(
@@ -39,13 +47,36 @@ export class AuditLog extends Context.Service<
       const { select, tables } = yield* Database;
       const { auditEvents } = tables;
 
+      const ofAll = (before?: AuditRecord["id"]) => ({
+        order: [desc(auditEvents.id)],
+        where: before === undefined ? undefined : lt(auditEvents.id, before),
+      });
+
+      const ofOneProject = (
+        projectId: ProjectId,
+        before?: AuditRecord["id"]
+      ) => ({
+        order: [desc(auditEvents.projectId), desc(auditEvents.id)],
+        where: and(
+          gte(auditEvents.projectId, projectId),
+          before === undefined
+            ? lte(auditEvents.projectId, projectId)
+            : sql`(${auditEvents.projectId}, ${auditEvents.id}) < (${projectId}, ${before})`
+        ),
+      });
+
       const readPage = Effect.fnUntraced(function* ({
+        actorIds,
         before,
+        environmentIds,
         projectId,
-      }: {
-        readonly before?: AuditRecord["id"] | undefined;
-        readonly projectId?: ProjectId;
-      }) {
+        subjects,
+      }: Page & { readonly projectId?: ProjectId }) {
+        const { order, where } =
+          projectId === undefined
+            ? ofAll(before)
+            : ofOneProject(projectId, before);
+
         const rows = yield* select({
           actorId: auditEvents.actorId,
           createdAt: auditEvents.createdAt,
@@ -55,13 +86,13 @@ export class AuditLog extends Context.Service<
           .from(auditEvents)
           .where(
             and(
-              projectId === undefined
-                ? undefined
-                : eq(auditEvents.projectId, projectId),
-              before === undefined ? undefined : lt(auditEvents.id, before)
+              where,
+              isOneOf(auditEvents.actorId, actorIds),
+              isOneOf(auditEvents.environmentId, environmentIds),
+              isOneOf(auditEvents.subject, subjects)
             )
           )
-          .orderBy(desc(auditEvents.id))
+          .orderBy(...order)
           .limit(pageSize);
 
         return yield* Effect.forEach(
@@ -73,8 +104,8 @@ export class AuditLog extends Context.Service<
       }, Effect.orDie);
 
       return AuditLog.of({
-        ofInstallation: Effect.fn("AuditLog.ofInstallation")(({ before }) =>
-          Effect.andThen(requireOwner, readPage({ before }))
+        ofInstallation: Effect.fn("AuditLog.ofInstallation")((page) =>
+          Effect.andThen(requireOwner, readPage(page))
         ),
 
         ofProject: Effect.fn("AuditLog.ofProject")((input) =>

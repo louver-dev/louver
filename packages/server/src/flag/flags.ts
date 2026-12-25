@@ -187,6 +187,7 @@ export class Flags extends Context.Service<
               yield* audit.record(
                 events["flag.created"].make({
                   flagId: flag.id,
+                  key,
                   projectId,
                 })
               );
@@ -232,7 +233,11 @@ export class Flags extends Context.Service<
                 }
 
                 yield* audit.record(
-                  events["flag.updated"].make({ flagId, projectId })
+                  events["flag.updated"].make({
+                    key: current.key,
+                    flagId,
+                    projectId,
+                  })
                 );
 
                 return next;
@@ -245,14 +250,14 @@ export class Flags extends Context.Service<
             projectId,
             "editor",
             Effect.gen(function* () {
-              yield* find({ flagId, projectId });
+              const { key } = yield* find({ flagId, projectId });
 
               yield* db.delete(flags).where(eq(flags.id, flagId));
 
               yield* changeServed(projectId);
 
               yield* audit.record(
-                events["flag.deleted"].make({ flagId, projectId })
+                events["flag.deleted"].make({ flagId, key, projectId })
               );
             })
           )

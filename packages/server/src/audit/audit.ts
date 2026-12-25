@@ -1,6 +1,7 @@
 import {
   AuditEventSchema,
   AuditRecordIdSchema,
+  subjectOf,
 } from "@louver/contracts/audit-event";
 import { Database } from "@louver/db/database";
 import * as Context from "effect/Context";
@@ -37,6 +38,7 @@ export const databaseAudit = Layer.effect(
           "environmentId" in event ? event.environmentId : undefined,
         id: AuditRecordIdSchema.make(uuid),
         projectId: "projectId" in event ? event.projectId : undefined,
+        subject: subjectOf(event),
         event,
       });
     }, Effect.orDie);

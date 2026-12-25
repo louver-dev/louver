@@ -43,7 +43,9 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const sdkKeys = yield* SdkKeys;
       const segments = yield* Segments;
 
-      const { inProduction, inStaging, projectId } = yield* createShop;
+      const { inProduction, inStaging, projectId, projectKey } =
+        yield* createShop;
+
       const { environmentId, flagId } = inProduction;
       const staging = { environmentId: inStaging.environmentId, projectId };
       const flag = { flagId, projectId };
@@ -61,7 +63,6 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       });
 
       const segment = { projectId, segmentId };
-
       const sdkKey = { ...staging, sdkKeyId: key.id };
 
       const save = flags.saveConfig({
@@ -105,47 +106,59 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         .where(eq(tables.auditEvents.projectId, projectId))
         .orderBy(tables.auditEvents.id);
 
-      const production = { environmentId, projectId };
-      const revision = { ...inProduction, revision: 1 };
-      const project = { projectId };
+      const { kind, lastCharacters } = key;
+
+      const about = {
+        flag: { ...flag, key: "checkout" },
+        production: { key: "production", environmentId, projectId },
+        project: { key: projectKey, projectId },
+        sdkKey: { ...sdkKey, kind, lastCharacters },
+        segment: { ...segment, key: "testers" },
+        staging: { ...staging, key: "staging" },
+      };
 
       assert.deepStrictEqual(
         Arr.map(rows, ({ actorId, environmentId: column, event }) => {
-          const { _tag, ...ids } = event;
+          const { _tag, ...details } = event;
 
-          return [_tag, actorId, column, ids];
+          return [_tag, actorId, column, details];
         }),
         [
-          ["project.created", null, null, project],
-          ["environment.created", null, environmentId, production],
-          ["environment.created", null, staging.environmentId, staging],
-          ["flag.created", null, null, flag],
-          ["sdkKey.created", null, staging.environmentId, sdkKey],
-          ["segment.created", null, null, segment],
-          ["project.renamed", "ann", null, project],
-          ["environment.renamed", "ann", staging.environmentId, staging],
+          ["project.created", null, null, about.project],
+          ["environment.created", null, environmentId, about.production],
+          ["environment.created", null, staging.environmentId, about.staging],
+          ["flag.created", null, null, about.flag],
+          ["sdkKey.created", null, staging.environmentId, about.sdkKey],
+          ["segment.created", null, null, about.segment],
+          ["project.renamed", "ann", null, about.project],
+          ["environment.renamed", "ann", staging.environmentId, about.staging],
           [
             "environment.adminsOnlySet",
             "ann",
             staging.environmentId,
-            { ...staging, adminsOnly: true },
+            { ...about.staging, adminsOnly: true },
           ],
           ["member.set", "ann", null, { ...member, role: "editor" }],
           ["member.removed", "ann", null, member],
-          ["sdkKey.deleted", "ann", staging.environmentId, sdkKey],
-          ["environment.deleted", "ann", staging.environmentId, staging],
-          ["flagConfig.saved", "ann", environmentId, revision],
-          ["flag.updated", "ann", null, flag],
-          ["flag.deleted", "ann", null, flag],
-          ["segment.updated", "ann", null, segment],
+          ["sdkKey.deleted", "ann", staging.environmentId, about.sdkKey],
+          ["environment.deleted", "ann", staging.environmentId, about.staging],
+          [
+            "flagConfig.saved",
+            "ann",
+            environmentId,
+            { ...about.flag, environmentId, revision: 1 },
+          ],
+          ["flag.updated", "ann", null, about.flag],
+          ["flag.deleted", "ann", null, about.flag],
+          ["segment.updated", "ann", null, about.segment],
           [
             "segmentConfig.saved",
             "ann",
             environmentId,
-            { ...production, ...segment, revision: 1 },
+            { ...about.segment, environmentId, revision: 1 },
           ],
-          ["segment.deleted", "ann", null, segment],
-          ["project.deleted", "ann", null, project],
+          ["segment.deleted", "ann", null, about.segment],
+          ["project.deleted", "ann", null, about.project],
         ]
       );
     })
@@ -164,6 +177,7 @@ onEachDatabase(Services, (it) => {
       const members = yield* Members;
       const projects = yield* Projects;
       const { inProduction, projectId } = yield* createShop;
+
       const { environmentId, flagId } = inProduction;
       const environment = { environmentId, projectId };
       const sdkKeys = yield* SdkKeys;

@@ -25,6 +25,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Struct from "effect/Struct";
 
 import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
@@ -150,8 +151,9 @@ export class Segments extends Context.Service<
 
               yield* audit.record(
                 events["segment.created"].make({
-                  projectId,
+                  key: segment.key,
                   segmentId: segment.id,
+                  projectId,
                 })
               );
 
@@ -172,7 +174,9 @@ export class Segments extends Context.Service<
                 .set({ description, name })
                 .where(isSegment(ref));
 
-              yield* audit.record(events["segment.updated"].make(ref));
+              yield* audit.record(
+                events["segment.updated"].make({ ...ref, key: segment.key })
+              );
 
               return { ...segment, description, name };
             })
@@ -192,14 +196,19 @@ export class Segments extends Context.Service<
 
               yield* changeServed(ref.projectId);
 
-              yield* audit.record(events["segment.deleted"].make(ref));
+              yield* audit.record(
+                events["segment.deleted"].make({ ...ref, key: segment.key })
+              );
             })
           )
         ),
 
         getConfig: Effect.fn("Segments.getConfig")(
           (ref) =>
-            Effect.andThen(requireVisible(ref.projectId), configs.read(ref)),
+            requireVisible(ref.projectId).pipe(
+              Effect.andThen(configs.read(ref)),
+              Effect.map(Struct.pick(["config", "revision"]))
+            ),
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
         ),
 

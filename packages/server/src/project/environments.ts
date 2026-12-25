@@ -1,6 +1,5 @@
 import type { ProjectId } from "@louver/contracts/id";
-import { EnvironmentIdSchema } from "@louver/contracts/id";
-import { KeyTaken } from "@louver/contracts/key";
+import type { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type {
   EnvironmentRefSchema,
@@ -12,11 +11,11 @@ import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Audit, events } from "../audit/audit.ts";
+import { environmentAdder } from "./new-environment.ts";
 import { ProjectRows } from "./rows.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | Forbidden | ProjectNotFound;
@@ -55,7 +54,7 @@ export class Environments extends Context.Service<
     Effect.gen(function* () {
       const db = yield* Database;
       const audit = yield* Audit;
-      const { uuidV7 } = yield* SecureRandom.SecureRandom;
+      const addEnvironment = yield* environmentAdder;
       const { listOfProject, raiseVersions, writeProject } = yield* ProjectRows;
       const { environments } = db.tables;
 
@@ -73,7 +72,10 @@ export class Environments extends Context.Service<
         changes: Partial<
           Pick<typeof EnvironmentSchema.Type, "adminsOnly" | "name">
         >,
-        event: Parameters<typeof audit.record>[0]
+        eventOf: (
+          about: typeof EnvironmentRefSchema.Type &
+            Pick<typeof EnvironmentSchema.Type, "key">
+        ) => Parameters<typeof audit.record>[0]
       ) =>
         writeProject(
           ref.projectId,
@@ -91,7 +93,7 @@ export class Environments extends Context.Service<
               return yield* new EnvironmentNotFound({ environmentId });
             }
 
-            yield* audit.record(event);
+            yield* audit.record(eventOf({ ...ref, key: environment.key }));
 
             return environment;
           })
@@ -109,49 +111,20 @@ export class Environments extends Context.Service<
           )
         ),
 
-        create: Effect.fn("Environments.create")(({ key, name, projectId }) =>
-          writeProject(
-            projectId,
-            "admin",
-            Effect.gen(function* () {
-              const uuid = yield* uuidV7();
-
-              const environment = {
-                adminsOnly: false,
-                createdAt: yield* DateTime.nowAsDate,
-                id: EnvironmentIdSchema.make(uuid),
-                version: 1,
-                key,
-                name,
-                projectId,
-              };
-
-              yield* db.expectUnique(
-                db.insert(environments).values(environment)
-              );
-
-              yield* audit.record(
-                events["environment.created"].make({
-                  environmentId: environment.id,
-                  projectId,
-                })
-              );
-
-              return environment;
-            })
-          ).pipe(Effect.catchTag("UniqueViolation", () => new KeyTaken()))
+        create: Effect.fn("Environments.create")((input) =>
+          writeProject(input.projectId, "admin", addEnvironment(input))
         ),
 
         rename: Effect.fn("Environments.rename")(({ name, ...ref }) =>
-          change(ref, { name }, events["environment.renamed"].make(ref))
+          change(ref, { name }, (about) =>
+            events["environment.renamed"].make(about)
+          )
         ),
 
         setAdminsOnly: Effect.fn("Environments.setAdminsOnly")(
           ({ adminsOnly, ...ref }) =>
-            change(
-              ref,
-              { adminsOnly },
-              events["environment.adminsOnlySet"].make({ ...ref, adminsOnly })
+            change(ref, { adminsOnly }, (about) =>
+              events["environment.adminsOnlySet"].make({ ...about, adminsOnly })
             )
         ),
 
@@ -163,17 +136,18 @@ export class Environments extends Context.Service<
               Effect.gen(function* () {
                 yield* raiseVersions(projectId, environmentId);
 
-                const deleted = yield* db
+                const [deleted] = yield* db
                   .delete(environments)
                   .where(isEnvironment({ environmentId, projectId }))
-                  .returning({ id: environments.id });
+                  .returning({ key: environments.key });
 
-                if (deleted.length === 0) {
+                if (deleted === undefined) {
                   return yield* new EnvironmentNotFound({ environmentId });
                 }
 
                 return yield* audit.record(
                   events["environment.deleted"].make({
+                    key: deleted.key,
                     environmentId,
                     projectId,
                   })

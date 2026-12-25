@@ -26,13 +26,13 @@ import * as Schema from "effect/Schema";
 
 import { Actor } from "../audit/actor.ts";
 import { Audit, events } from "../audit/audit.ts";
+import { issuesOf } from "../input/issues.ts";
 import { ProjectRows } from "../project/rows.ts";
 import {
   emptySegment,
   isCurrentRevision,
   unconfigured,
 } from "../ruleset/current-config.ts";
-import { issuesOf } from "./issues.ts";
 
 const historyPageSize = 20;
 
@@ -233,7 +233,7 @@ export class FlagConfigs extends Context.Service<
         yield* changeServed(projectId, environmentId);
 
         yield* audit.record(
-          events["flagConfig.saved"].make({ ...ref, revision })
+          events["flagConfig.saved"].make({ ...ref, key: flag.key, revision })
         );
 
         return { config, revision };

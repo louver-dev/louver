@@ -14,6 +14,7 @@
     "./postgres": "./src/postgres.ts",
     "./test-durable-object": "./test/setup/in-durable-object.ts",
     "./test-postgres": "./test/setup/postgres-database.ts",
+    "./test-sqlite": "./test/setup/sqlite-file.ts",
     "./test-tables": "./test/setup/tables.ts",
     "./test-workerd": "./test/setup/workerd.ts"
   },

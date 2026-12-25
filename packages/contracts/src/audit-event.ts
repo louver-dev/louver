@@ -7,7 +7,9 @@ import {
   SdkKeyIdSchema,
 } from "./id.ts";
 import { UuidSchema } from "./internal/uuid.ts";
+import { EntityKeySchema } from "./key.ts";
 import { ProjectRoleSchema } from "./project/access.ts";
+import { SdkKeySchema } from "./sdk/key.ts";
 import { SegmentIdSchema } from "./segment/id.ts";
 import { AccessTokenIdSchema } from "./user/access-token.ts";
 import { AssistantIdSchema } from "./user/assistant.ts";
@@ -15,38 +17,51 @@ import { UserIdSchema } from "./user/user.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };
-const sdkKey = { ...environment, sdkKeyId: SdkKeyIdSchema };
+
+const sdkKey = {
+  ...environment,
+  sdkKeyId: SdkKeyIdSchema,
+  kind: Schema.optionalKey(SdkKeySchema.fields.kind),
+  lastCharacters: Schema.optionalKey(SdkKeySchema.fields.lastCharacters),
+};
+
 const user = { userId: UserIdSchema };
 const accessToken = { ...user, accessTokenId: AccessTokenIdSchema };
 const assistant = { ...user, assistantId: AssistantIdSchema };
 const member = { ...project, ...user };
 const flag = { ...project, flagId: FlagIdSchema };
 const segment = { ...project, segmentId: SegmentIdSchema };
+const revision = { revision: Schema.Natural };
+const withKey = { key: Schema.optionalKey(EntityKeySchema) };
+const aboutProject = { ...project, ...withKey };
+const aboutEnvironment = { ...environment, ...withKey };
+const aboutFlag = { ...flag, ...withKey };
+const aboutSegment = { ...segment, ...withKey };
 
+/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. The first version of Louver did not store `key`, `kind`, and `lastCharacters`, so old events do not have them. */
 export const AuditEventSchema = Schema.TaggedUnion({
-  "project.created": project,
-  "project.renamed": project,
-  "project.deleted": project,
-  "environment.created": environment,
-  "environment.renamed": environment,
-  "environment.adminsOnlySet": { ...environment, adminsOnly: Schema.Boolean },
-  "environment.deleted": environment,
+  "project.created": aboutProject,
+  "project.renamed": aboutProject,
+  "project.deleted": aboutProject,
+  "environment.created": aboutEnvironment,
+  "environment.renamed": aboutEnvironment,
+  "environment.adminsOnlySet": {
+    ...aboutEnvironment,
+    adminsOnly: Schema.Boolean,
+  },
+  "environment.deleted": aboutEnvironment,
   "member.set": { ...member, role: ProjectRoleSchema },
   "member.removed": member,
   "sdkKey.created": sdkKey,
   "sdkKey.deleted": sdkKey,
-  "flag.created": flag,
-  "flag.updated": flag,
-  "flag.deleted": flag,
-  "flagConfig.saved": { ...environment, ...flag, revision: Schema.Natural },
-  "segment.created": segment,
-  "segment.updated": segment,
-  "segment.deleted": segment,
-  "segmentConfig.saved": {
-    ...environment,
-    ...segment,
-    revision: Schema.Natural,
-  },
+  "flag.created": aboutFlag,
+  "flag.updated": aboutFlag,
+  "flag.deleted": aboutFlag,
+  "flagConfig.saved": { ...environment, ...aboutFlag, ...revision },
+  "segment.created": aboutSegment,
+  "segment.updated": aboutSegment,
+  "segment.deleted": aboutSegment,
+  "segmentConfig.saved": { ...environment, ...aboutSegment, ...revision },
   "user.created": user,
   "user.renamed": user,
   "user.ownerSet": { ...user, owner: Schema.Boolean },
@@ -57,6 +72,57 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "assistant.connected": assistant,
   "assistant.disconnected": assistant,
 });
+
+/** What an event is about. A saved configuration is about its flag or its segment. */
+export const AuditSubjectSchema = Schema.Literals([
+  "project",
+  "environment",
+  "member",
+  "sdkKey",
+  "flag",
+  "segment",
+  "user",
+  "accessToken",
+  "assistant",
+]);
+
+export type AuditSubject = typeof AuditSubjectSchema.Type;
+
+const subjects = {
+  "project.created": "project",
+  "project.renamed": "project",
+  "project.deleted": "project",
+  "environment.created": "environment",
+  "environment.renamed": "environment",
+  "environment.adminsOnlySet": "environment",
+  "environment.deleted": "environment",
+  "member.set": "member",
+  "member.removed": "member",
+  "sdkKey.created": "sdkKey",
+  "sdkKey.deleted": "sdkKey",
+  "flag.created": "flag",
+  "flag.updated": "flag",
+  "flag.deleted": "flag",
+  "flagConfig.saved": "flag",
+  "segment.created": "segment",
+  "segment.updated": "segment",
+  "segment.deleted": "segment",
+  "segmentConfig.saved": "segment",
+  "user.created": "user",
+  "user.renamed": "user",
+  "user.ownerSet": "user",
+  "user.passwordLinkCreated": "user",
+  "user.removed": "user",
+  "accessToken.created": "accessToken",
+  "accessToken.deleted": "accessToken",
+  "assistant.connected": "assistant",
+  "assistant.disconnected": "assistant",
+} satisfies Record<(typeof AuditEventSchema.Type)["_tag"], AuditSubject>;
+
+/** Tells what an event is about. */
+export const subjectOf = ({
+  _tag,
+}: Pick<typeof AuditEventSchema.Type, "_tag">) => subjects[_tag];
 
 export const AuditRecordIdSchema = UuidSchema.pipe(
   Schema.brand("AuditRecordId")
