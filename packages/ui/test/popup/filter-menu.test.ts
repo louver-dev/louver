@@ -88,6 +88,20 @@ layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
     })
   );
 
+  it.effect("keeps the focus on an option after the first pick", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Fruits, {});
+
+      yield* play.click(role("button", { name: "Fruit" }));
+
+      yield* play.focus(pear);
+
+      yield* play.click(pear);
+
+      yield* play.expect(pear).toBeFocused();
+    })
+  );
+
   it.effect("says so when no option fits the search", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Fruits, {});

@@ -85,14 +85,6 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
                     .children(picked.count),
                 ]
           ),
-        picked !== undefined &&
-          html.div.class("absolute inset-y-0 end-0").children(
-            IconButton(html, {
-              icon: "close",
-              label: clear.label,
-              onPress: clear.onPress,
-            }).class("*:[svg]:size-3.75")
-          ),
         popover.portal(html.div)?.children(
           popover.positioner(html.div).children(
             popover
@@ -116,7 +108,18 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
                   : CheckList(html, { items, onPick: options.onPick })
               )
           )
-        )
+        ),
+        picked !== undefined &&
+          html.div
+            .key("clear")
+            .class("absolute inset-y-0 end-0")
+            .children(
+              IconButton(html, {
+                icon: "close",
+                label: clear.label,
+                onPress: clear.onPress,
+              }).class("*:[svg]:size-3.75")
+            )
       );
     },
   });
