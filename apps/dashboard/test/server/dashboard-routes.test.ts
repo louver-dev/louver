@@ -6,7 +6,8 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 
 import { dashboardRoutes } from "../../src/server/dashboard-routes.ts";
-import { lena, louverRoutes, sessionCookie } from "../setup/louver.ts";
+import { lena } from "../setup/kiosk.ts";
+import { louverRoutes, sessionCookie } from "../setup/louver.ts";
 
 const startServer = Fn.flow(
   (louver: ReturnType<typeof louverRoutes>) =>

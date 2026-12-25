@@ -4,7 +4,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { kiosk, lena } from "../../setup/louver.ts";
+import { kiosk, lena } from "../../setup/kiosk.ts";
 
 const alert = HtmlLocator.role("alert");
 const heading = (name: string) => HtmlLocator.role("heading", { name });

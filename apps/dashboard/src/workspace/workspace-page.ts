@@ -29,18 +29,23 @@ export const WorkspacePage = <M>(
   const { project, route, user } = options;
   const key = AppRoute.printPath(route);
 
+  const missing = NotFoundPage(html, { key, props: { isInWorkspace: true } });
+
   if (
     (project === undefined && "projectKey" in route.params) ||
     (!user.owner && AppRoute.guards.Users(route))
   ) {
-    return NotFoundPage(html, { key, props: { isInWorkspace: true } });
+    return missing;
   }
 
   return WorkspaceRoute.match(route, {
     Assistants: () => AssistantsPage(html, { key }),
     AuditLog: () => AuditLogPage(html, { key }),
     Flag: () => FlagPage(html, { key }),
-    Flags: () => FlagsPage(html, { key }),
+    Flags: () =>
+      project === undefined
+        ? missing
+        : FlagsPage(html, { key, props: { project, user } }),
     Home: () =>
       HomePage(html, {
         key: project?.key ?? "",

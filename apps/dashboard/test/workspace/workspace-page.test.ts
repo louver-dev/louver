@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { browserAt, openApp } from "../setup/browser.ts";
-import { lena } from "../setup/louver.ts";
+import { lena } from "../setup/kiosk.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const missing = heading("This page does not exist");

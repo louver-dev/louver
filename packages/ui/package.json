@@ -10,6 +10,7 @@
     "./avatar": "./src/avatar.ts",
     "./brand": "./src/brand.ts",
     "./button": "./src/button.ts",
+    "./dialog": "./src/dialog.ts",
     "./drawer": "./src/drawer.ts",
     "./field": "./src/field.ts",
     "./form": "./src/form.ts",

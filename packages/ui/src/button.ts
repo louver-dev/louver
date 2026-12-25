@@ -37,17 +37,20 @@ const look = ({ size = "normal", variant = "framed" }: Look) =>
 /**
  * A button with a text. Chain the text and the attributes: `Button(html, { onPress }).children("Save")`.
  *
- * A `busy` button ignores presses and keeps the focus, for a request that is running.
+ * A `busy` button ignores presses and keeps the focus, for a request that is running. Pass
+ * `element` to put the button on the trigger or the close button of a popup.
  */
-export const Button = <M>(
+export const Button = <M, R = never>(
   html: Html.H<M>,
   options: Look & {
     readonly busy?: boolean | undefined;
+    readonly element?: KitButton.ButtonElement<M, R> | undefined;
     readonly onPress?: M | undefined;
     readonly type?: "button" | "submit" | undefined;
   }
 ) =>
   KitButton.Button(html, {
+    element: options.element,
     onPress: options.onPress,
     props: {
       disabled: options.busy,

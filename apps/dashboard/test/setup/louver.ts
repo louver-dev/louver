@@ -1,12 +1,9 @@
-import { ProjectIdSchema } from "@louver/contracts/id";
-import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import { ProjectSchema } from "@louver/contracts/project/project";
-import { NameSchema } from "@louver/contracts/text";
 import { SetupCodeSchema, WrongSetupCode } from "@louver/contracts/user/setup";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
-import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
-import * as DateTime from "effect/DateTime";
+import { UserSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -24,27 +21,11 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
+import { flagCalls, flagHandlers } from "./flags.ts";
+import { kiosk, lena } from "./kiosk.ts";
+
 export const passphrase = "correct horse battery";
 export const sessionCookie = "session=lena";
-
-const createdAt = DateTime.toDateUtc(
-  DateTime.makeUnsafe("2026-01-01T00:00:00Z")
-);
-
-export const lena = UserSchema.make({
-  id: UserIdSchema.make("lena"),
-  name: "Lena Hofmann",
-  email: "lena@kiosk.example",
-  owner: true,
-  createdAt,
-});
-
-export const kiosk = ProjectSchema.make({
-  id: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
-  key: EntityKeySchema.make("kiosk"),
-  name: NameSchema.make("Kiosk"),
-  createdAt,
-});
 
 export const setupCode = "the code from the log";
 export const linkToken = "token-of-the-link";
@@ -192,10 +173,12 @@ export const louverRoutes = (start: Start = {}) =>
 
     return Layer.mergeAll(
       RpcServer.layerHttp({
-        group: calls,
+        group: calls.merge(flagCalls),
         path: "/louver/rpc",
         protocol: "http",
-      }).pipe(Layer.provide([handlers, RpcSerialization.layerNdjson])),
+      }).pipe(
+        Layer.provide([handlers, flagHandlers, RpcSerialization.layerNdjson])
+      ),
       HttpRouter.add("POST", "/louver/auth/reset-password", setPassword),
       HttpRouter.add("POST", "/louver/auth/sign-in/email", signIn),
       HttpRouter.add("POST", "/louver/auth/sign-out", signOut)

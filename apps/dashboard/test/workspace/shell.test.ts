@@ -5,7 +5,7 @@ import * as Router from "effect/ui/Router";
 
 import { AppRoute } from "../../src/routes.ts";
 import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
-import { kiosk, lena } from "../setup/louver.ts";
+import { kiosk, lena } from "../setup/kiosk.ts";
 
 const link = (name: string) => HtmlLocator.role("link", { name });
 const heading = (name: string) => HtmlLocator.role("heading", { name });

@@ -35,16 +35,17 @@ TextField(html, {
 Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 ```
 
-| Import   | What it has                                                 |
-| -------- | ----------------------------------------------------------- |
-| `avatar` | `Avatar`: the initials of a person                          |
-| `brand`  | `Brand`: the mark and the name of Louver                    |
-| `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton`         |
-| `drawer` | `Drawer`: a panel from the left for small screens           |
-| `field`  | `TextField`, `PasswordField`, with label, hint and error    |
-| `form`   | `Form`, and `focusInvalid` for errors that the server finds |
-| `icon`   | `Icon` and the names of all icons                           |
-| `menu`   | `Menu`: a button with a list of actions and links           |
+| Import | What it has |
+| --- | --- |
+| `avatar` | `Avatar`: the initials of a person |
+| `brand` | `Brand`: the mark and the name of Louver |
+| `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton` |
+| `dialog` | `Dialog`: a form, a question or a secret over the page, and `DialogActions` for its buttons |
+| `drawer` | `Drawer`: a panel from the left for small screens |
+| `field` | `TextField`, `PasswordField`, with label, hint and error |
+| `form` | `Form`, and `focusInvalid` for errors that the server finds |
+| `icon` | `Icon` and the names of all icons |
+| `menu` | `Menu`: a button with a list of actions and links |
 
 ## Tailwind classes
 

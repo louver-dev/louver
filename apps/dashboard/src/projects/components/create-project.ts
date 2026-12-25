@@ -1,5 +1,3 @@
-import { EntityKeySchema } from "@louver/contracts/key";
-import { NameSchema } from "@louver/contracts/text";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
@@ -8,7 +6,6 @@ import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -18,6 +15,10 @@ import * as Validation from "effect/ui/Validation";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { fieldProblem } from "../../components/field-problem.ts";
+import {
+  decodeNameAndKey,
+  nameAndKeyRules,
+} from "../../components/name-and-key.ts";
 import { Texts } from "../../i18n.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { ListProjects } from "../queries/list-projects.ts";
@@ -50,20 +51,7 @@ const Message = UiSchema.TaggedEnum({
   Submitted: {},
 });
 
-const validation = Validation.make({
-  key: {
-    required: "keyMissing",
-    rules: [[Schema.is(EntityKeySchema), "keyInvalid"]],
-  },
-  name: {
-    isEmpty: (name) => Str.isEmpty(Str.trim(name)),
-    required: "nameMissing",
-  },
-});
-
-const decodeProject = Schema.decodeOption(
-  Schema.Struct({ key: EntityKeySchema, name: NameSchema })
-);
+const validation = Validation.make(nameAndKeyRules);
 
 const problemAfter = (error: string) =>
   Match.value(error).pipe(
@@ -97,7 +85,7 @@ const CreateProjectNoDeps = Html.component({
       );
 
       return validation.validate(form).value.pipe(
-        Option.flatMap(decodeProject),
+        Option.flatMap(decodeNameAndKey),
         Option.match({
           onNone: () => ({ form }),
           onSome: (project) =>
