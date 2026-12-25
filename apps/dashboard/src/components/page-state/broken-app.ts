@@ -15,13 +15,17 @@ const ReportBroken = Mount.make("ReportBroken", {}, (_element: HTMLElement) =>
   BrokenApp.pipe(Effect.flatten, Effect.as(Component.noop))
 );
 
-/** The attribute that marks the place of a page after an error. */
-export const brokenMark = "data-broken";
-
 /** Makes the `fallback` of a component that is the whole page. */
 export const brokenFallback =
   <M>(html: Html.H<M>) =>
   (result: AsyncResult.AsyncResult<never, unknown>) =>
     AsyncResult.isFailure(result)
-      ? html.div.key("broken").attr(brokenMark, "").onMount(ReportBroken())
+      ? html.div.key("broken").attr("data-broken", "").onMount(ReportBroken())
       : html.div();
+
+/**
+ * Whether an error took the whole page away, in the HTML from the server. It looks for the tag of
+ * `brokenFallback`. Text of users cannot look like it, because HTML escapes the `<` in a text.
+ */
+export const hasBrokenApp = (html: string) =>
+  /<div data-broken[ >]/u.test(html);

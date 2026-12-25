@@ -11,7 +11,7 @@ import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
 import { App } from "../app.ts";
-import { brokenMark } from "../components/page-state/broken-app.ts";
+import { hasBrokenApp } from "../components/page-state/broken-app.ts";
 import { MissingPage } from "../components/placeholder/missing-page.ts";
 import { ThemeSchema, themeCookie } from "../components/theme.ts";
 import { preferencesOf } from "../i18n.ts";
@@ -99,7 +99,7 @@ export const pagesOf = Effect.fnUntraced(function* (template: string) {
     );
 
     const isBroken =
-      rendered.model === undefined || Str.includes(brokenMark)(rendered.html);
+      rendered.model === undefined || hasBrokenApp(rendered.html);
 
     const statusOfPage = (yield* Ref.get(isMissing)) ? "NotFound" : "Ok";
 

@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -12,6 +13,7 @@ import * as Schema from "effect/Schema";
 
 import { lena } from "../setup/kiosk.ts";
 import { louverRoutes } from "../setup/louver.ts";
+import { flagOf } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 
 const encodeUser = Schema.encodeEffect(Schema.fromJsonString(UserSchema));
@@ -105,6 +107,24 @@ describe("the pages from the server", () => {
           "script-src 'none'"
         );
       })
+  );
+
+  it.effect("show a flag whose name looks like the mark of an error", () =>
+    Effect.gen(function* () {
+      const flag = flagOf(1, {
+        name: NameSchema.make("data-broken <div data-broken>"),
+      });
+
+      const { page, response } = yield* read(
+        louverRoutes({ flags: [flag], isSignedIn: true }),
+        "/projects/kiosk/flags",
+        english
+      );
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("Ok"));
+
+      assert.include(page, "data-broken &lt;div data-broken&gt;");
+    })
   );
 
   it.effect.each([
