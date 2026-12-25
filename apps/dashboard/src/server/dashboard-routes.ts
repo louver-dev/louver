@@ -24,7 +24,9 @@ import { pagesOf } from "./render-page.ts";
 import { savePreference } from "./save-preference.ts";
 import { securityHeaders } from "./security-headers.ts";
 
-type Pages = Effect.Success<ReturnType<typeof pagesOf>>;
+interface Pages extends Effect.Success<ReturnType<typeof pagesOf>> {
+  readonly headersOf: Effect.Success<typeof securityHeaders>;
+}
 
 const nonceLength = 16;
 
@@ -41,28 +43,28 @@ const redirectTo = (address: string, status: "Found" | "MovedPermanently") =>
     status: HttpStatus.fromLiteral(status),
   });
 
-const pageResponse = Effect.fnUntraced(function* (page: {
-  readonly html: string;
-  readonly nonce?: string;
-  readonly status: "InternalServerError" | "NotFound" | "Ok";
-}) {
-  const headers = yield* securityHeaders(page.html, page.nonce);
-
-  return HttpServerResponse.text(page.html, {
+const pageResponse = (
+  { headersOf }: Pages,
+  page: {
+    readonly html: string;
+    readonly nonce?: string;
+    readonly status: "InternalServerError" | "NotFound" | "Ok";
+  }
+) =>
+  HttpServerResponse.text(page.html, {
     contentType: "text/html; charset=utf-8",
     headers: {
       "cache-control": "private, no-store",
-      ...headers,
+      ...headersOf(page.nonce),
     },
     status: HttpStatus.fromLiteral(page.status),
   });
-});
 
 const answerBroken = Effect.fnUntraced(function* (pages: Pages) {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const html = yield* pages.renderBroken(request);
 
-  return yield* pageResponse({ html, status: "InternalServerError" });
+  return pageResponse(pages, { html, status: "InternalServerError" });
 });
 
 const answerPage = Effect.fnUntraced(function* (pages: Pages) {
@@ -90,9 +92,9 @@ const answerPage = Effect.fnUntraced(function* (pages: Pages) {
   const nonce = yield* randomBytes(nonceLength).pipe(Effect.map(Base64.encode));
   const page = yield* pages.render({ nonce, request, route });
 
-  return yield* page.status === "InternalServerError"
-    ? answerBroken(pages)
-    : pageResponse({ ...page, nonce });
+  return page.status === "InternalServerError"
+    ? yield* answerBroken(pages)
+    : pageResponse(pages, { ...page, nonce });
 });
 
 /** Serves the pages and the files of the dashboard at `basePath`. */
@@ -114,7 +116,10 @@ export const dashboardRoutes = (({ basePath }) =>
         )
       );
 
-      const pages = yield* pagesOf(template);
+      const pages = {
+        ...(yield* pagesOf(template)),
+        headersOf: yield* Effect.provideContext(securityHeaders, platform),
+      };
 
       yield* router.add(
         "GET",
