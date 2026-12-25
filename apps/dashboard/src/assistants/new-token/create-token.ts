@@ -1,5 +1,4 @@
 import { Button } from "@louver/ui/button";
-import { CopyLine } from "@louver/ui/copy-line";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import { SelectField, TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
@@ -10,17 +9,15 @@ import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
+import { ShownOnce } from "../../components/copy/shown-once.ts";
 import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
 import { Texts } from "../../i18n.ts";
 import type { Translator } from "../../i18n.ts";
-import { copyTexts } from "../copy-texts.ts";
 import { NewTokenMessage } from "./messages.ts";
 import { SendNewToken } from "./send-new-token.ts";
 import { TokenForm } from "./token-form.ts";
 import type { Lifetime, TokenFormState } from "./token-form.ts";
-
-const hiddenSecret = "••••••••••••";
 
 const start = () => ({
   form: TokenForm.empty(),
@@ -143,23 +140,14 @@ const CreateTokenNoDeps = Definition.make({
             onSubmit: NewTokenMessage.Submitted(),
           }),
         isCreated &&
-          html.div.class("mt-4").children(
-            CopyLine(html, {
-              props: {
-                hint: i18n.text("createToken.onlyNow"),
-                id: "new-token",
-                label: i18n.text("tokens.token"),
-                startsFocused: true,
-                texts: copyTexts(i18n),
-                value: Option.getOrElse(secret, () => hiddenSecret),
-              },
-            }),
-            DialogActions(html).children(
-              Button(html, { element: close, variant: "primary" }).children(
-                i18n.text("createToken.done")
-              )
-            )
-          ),
+          ShownOnce(html, {
+            close,
+            i18n,
+            secret,
+            hint: i18n.text("createToken.onlyNow"),
+            id: "new-token",
+            label: i18n.text("tokens.token"),
+          }),
       ],
       isLocked: isCreated,
       onToggle: (isNextOpen) => NewTokenMessage.Toggled({ isOpen: isNextOpen }),

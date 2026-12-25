@@ -14,12 +14,12 @@ import * as UiSchema from "effect/ui/UiSchema";
 import * as Validation from "effect/ui/Validation";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
-import { fieldProblem } from "../../components/field-problem.ts";
+import { fieldProblem } from "../../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
   keyAfter,
   nameAndKeyRules,
-} from "../../components/name-and-key.ts";
+} from "../../components/form/name-and-key.ts";
 import { Texts } from "../../i18n.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { ListProjects } from "../queries/list-projects.ts";

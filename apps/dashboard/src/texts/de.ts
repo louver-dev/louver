@@ -1,5 +1,7 @@
 import type { Translation } from "@louver/i18n/i18n";
 
+import { assistantsTextsDe } from "./assistants/de.ts";
+import { auditLogTextsDe } from "./audit-log/de.ts";
 import { checkTextsDe } from "./check/de.ts";
 import { configTextsDe } from "./config/de.ts";
 import { detailsTextsDe } from "./details/de.ts";
@@ -7,42 +9,30 @@ import { editorTextsDe } from "./editor/de.ts";
 import type { en } from "./en.ts";
 import { flagPageTextsDe } from "./flag-page/de.ts";
 import { flagTextsDe } from "./flags/de.ts";
+import { projectsTextsDe } from "./projects/de.ts";
+import { segmentsTextsDe } from "./segments/de.ts";
+import { settingsTextsDe } from "./settings/de.ts";
+import { usersTextsDe } from "./users/de.ts";
 
 export const de: Translation<typeof en> = {
+  ...assistantsTextsDe,
+  ...auditLogTextsDe,
   ...checkTextsDe,
   ...configTextsDe,
   ...detailsTextsDe,
   ...editorTextsDe,
   ...flagPageTextsDe,
   ...flagTextsDe,
+  ...projectsTextsDe,
+  ...segmentsTextsDe,
+  ...settingsTextsDe,
+  ...usersTextsDe,
   account: {
     label: "Dein Konto",
     profile: "Profil",
     signOut: "Abmelden",
     signOutFailed: "Das Abmelden hat nicht geklappt.",
     stillSignedIn: "Du bist noch angemeldet",
-  },
-  assistants: {
-    assistant: "Assistent",
-    claudeCodeHint:
-      "Gib danach in Claude Code /mcp ein und melde dich bei louver an.",
-    connect: "Assistent verbinden",
-    connected: "Verbunden",
-    connectedAt: "Verbunden",
-    disconnect: "Trennen",
-    firstTime:
-      "Beim ersten Mal öffnet sich Louver im Browser und fragt, ob du den Zugriff erlaubst.",
-    gone: "{{name}} ist getrennt.",
-    lastSeen: "Zuletzt aktiv",
-    lead: "Ein Assistent wie Claude Code kann Flags lesen und ändern. Er hat dabei genau deine Rechte.",
-    none: "Noch kein Assistent verbunden.",
-    others: "Andere Assistenten",
-    question:
-      "Der Assistent hat sofort keinen Zugriff mehr. Du kannst ihn jederzeit neu verbinden.",
-    questionTitle: "{{name}} trennen?",
-    stays:
-      "{{name}} ist noch verbunden. Louver antwortet nicht. Versuch es gleich noch einmal.",
-    title: "Assistenten (MCP)",
   },
   changePassword: {
     assistants_one: "Ein Assistent wird getrennt.",
@@ -59,76 +49,12 @@ export const de: Translation<typeof en> = {
     tokens_one: "Ein Token wird gelöscht.",
     tokens_other: "{{count}} Tokens werden gelöscht.",
   },
-  consent: {
-    account: "Dein Konto",
-    allow: "Erlauben",
-    allowed: "Zugriff erlaubt",
-    allowedLead:
-      "Geh zurück zu deinem Assistenten. Dieses Fenster kannst du schließen.",
-    app: "die App „{{name}}“",
-    caution:
-      "Erlaube es nur, wenn du das gerade selbst in deinem Assistenten gestartet hast.",
-    destination: "Führt zurück zu",
-    lead: "Ein Assistent möchte in Louver für dich arbeiten.",
-    lost: "Diese Anfrage gilt nicht mehr",
-    lostLead:
-      "Eine Anfrage gilt zehn Minuten. Verbinde den Assistenten noch einmal.",
-    name: "Nennt sich",
-    refuse: "Ablehnen",
-    refused: "Zugriff abgelehnt",
-    refusedLead:
-      "Der Assistent hat keinen Zugriff. Dieses Fenster kannst du schließen.",
-    rightToAct:
-      "Flags und Segmente lesen, ändern und löschen und Projekte anlegen, mit genau deinen Rechten",
-    rightToStay: "verbunden bleiben, bis du ihn trennst",
-    rightsTitle: "Wenn du es erlaubst, kann der Assistent",
-    thisDevice: "ein Programm auf diesem Gerät",
-    title: "Zugriff erlauben?",
-    toAssistants: "Meine Assistenten zeigen",
-    untilSignOut: "verbunden bleiben, bis du dich abmeldest",
-    unverified:
-      "Den Namen hat der Assistent selbst gewählt. Louver hat nicht geprüft, wer dahintersteht.",
-    website: "Website",
-  },
   copy: {
     copied: "Kopiert",
     copy: "Kopieren",
+    done: "Fertig",
     failed:
       "Dein Browser hat es nicht erlaubt. Der Text ist markiert, kopiere ihn mit der Tastatur.",
-  },
-  createProject: {
-    forbidden: "Nur Owner können ein Projekt anlegen.",
-    key: "Schlüssel",
-    keyHint: "später nicht mehr änderbar",
-    keyInvalid:
-      "Erlaubt sind Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche. Am Anfang steht ein Buchstabe oder eine Ziffer.",
-    keyMissing: "Gib einen Schlüssel ein.",
-    keyTaken: "Ein anderes Projekt hat diesen Schlüssel schon.",
-    lead: "Ein Projekt enthält die Flags einer Anwendung, mit einem Stand je Umgebung.",
-    name: "Name",
-    nameMissing: "Gib einen Namen ein.",
-    none: "Noch kein Projekt",
-    submit: "Projekt anlegen",
-    title: "Lege dein erstes Projekt an",
-    unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
-    waiting: "Bitte einen Owner, dich in ein Projekt aufzunehmen.",
-  },
-  createToken: {
-    copy: "Token kopieren",
-    done: "Fertig",
-    forever: "Nie",
-    latest: "Am {{date}}, dem letztmöglichen Tag",
-    limited:
-      "Diese Installation begrenzt, wie lange ein Token gilt. Die längste mögliche Zeit ist jetzt gewählt.",
-    month: "In 30 Tagen",
-    nameHint: "wofür du ihn brauchst",
-    nameMissing: "Gib dem Token einen Namen.",
-    onlyNow:
-      "Du siehst ihn nur jetzt. Danach zeigt Louver nur noch die letzten vier Zeichen.",
-    open: "Token anlegen",
-    quarter: "In 90 Tagen",
-    submit: "Anlegen",
-    year: "In einem Jahr",
   },
   form: {
     code: "Code aus dem Server-Log",
@@ -227,23 +153,6 @@ export const de: Translation<typeof en> = {
     dark: "Dunkle Ansicht",
     light: "Helle Ansicht",
   },
-  tokens: {
-    createdAt: "Angelegt",
-    delete: "Löschen",
-    expired: "Abgelaufen am {{date}}",
-    expiresAt: "Läuft ab",
-    gone: "„{{name}}“ ist gelöscht.",
-    lastCharacters: "endet auf {{characters}}",
-    lead: "Für Skripte und Assistenten, die keinen Browser öffnen können.",
-    never: "Nie",
-    none: "Keine Tokens.",
-    question: "Alles, was diesen Token nutzt, verliert sofort den Zugriff.",
-    questionTitle: "„{{name}}“ löschen?",
-    stays:
-      "„{{name}}“ ist noch da. Louver antwortet nicht. Versuch es gleich noch einmal.",
-    title: "Persönliche Tokens",
-    token: "Token",
-  },
   unavailable: {
     busy: "Zu viele Versuche. Warte kurz und versuch es dann noch einmal.",
     connection: "Louver antwortet nicht. Prüf deine Verbindung.",
@@ -257,30 +166,6 @@ export const de: Translation<typeof en> = {
     unknown: "Da ist etwas schiefgegangen. An dir liegt es nicht.",
   },
   upcoming: {
-    auditLog: {
-      items:
-        "Änderungen an Flags, Segmenten und Umgebungen\nNeue und gelöschte SDK-Keys\nVerbundene und getrennte Assistenten\nFilter nach Person, Umgebung und Art",
-      lead: "Wer hat wann was geändert.",
-      title: "Protokoll",
-    },
     note: "Diese Seite ist noch nicht fertig. Sie zeigt später:",
-    segments: {
-      items:
-        "Alle Segmente mit Name, Schlüssel und Größe\nWer dazugehört, je Umgebung\nWelche Flags ein Segment nutzen\nVerlauf jeder Änderung",
-      lead: "Gruppen von Personen, die du in Regeln wiederverwendest.",
-      title: "Segmente",
-    },
-    settings: {
-      items:
-        "Umgebungen anlegen, umbenennen und auf Admins beschränken\nSDK-Keys je Umgebung\nMitglieder und ihre Rolle: lesen, bearbeiten, verwalten\nProjekt umbenennen oder löschen",
-      lead: "Alles, was dieses Projekt betrifft.",
-      title: "Einstellungen",
-    },
-    users: {
-      items:
-        "Neue Nutzer über einen Link einladen\nLink für ein neues Passwort erstellen\nAndere zu Ownern machen\nNutzer entfernen",
-      lead: "Alle, die sich bei dieser Installation anmelden können. Diese Seite sehen nur Owner.",
-      title: "Nutzer",
-    },
   },
 };

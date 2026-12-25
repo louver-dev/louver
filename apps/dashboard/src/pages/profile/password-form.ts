@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../../components/field-problem.ts";
+import { fieldProblem } from "../../components/form/field-problem.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
 import type { Translator } from "../../i18n.ts";
 

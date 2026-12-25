@@ -8,7 +8,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { themeCookie } from "../components/theme.ts";
+import { themeCookie } from "../components/theme/theme.ts";
 import { preferenceCookies } from "../i18n.ts";
 
 const maxAge = Duration.fromInputUnsafe("365 days");

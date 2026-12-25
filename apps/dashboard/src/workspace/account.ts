@@ -4,7 +4,7 @@ import { Icon } from "@louver/ui/icon";
 import { Menu } from "@louver/ui/menu";
 import * as Html from "effect/ui/html/Html";
 
-import { ThemeSwitch } from "../components/theme-switch.ts";
+import { ThemeSwitch } from "../components/theme/theme-switch.ts";
 import type { Translator } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
 

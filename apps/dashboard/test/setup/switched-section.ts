@@ -8,7 +8,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { PageState } from "../../src/components/page-state/page-state.ts";
-import { Theme } from "../../src/components/theme.ts";
+import { Theme } from "../../src/components/theme/theme.ts";
 import { Texts } from "../../src/i18n.ts";
 import { preferencesAddress } from "../../src/routes.ts";
 

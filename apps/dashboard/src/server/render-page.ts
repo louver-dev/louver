@@ -14,7 +14,7 @@ import * as Router from "effect/ui/Router";
 import { hasBrokenApp } from "../components/page-state/broken-app.ts";
 import { hasFailedPage } from "../components/page-state/state-frame.ts";
 import { MissingPage } from "../components/placeholder/missing-page.ts";
-import { ThemeSchema, themeCookie } from "../components/theme.ts";
+import { ThemeSchema, themeCookie } from "../components/theme/theme.ts";
 import { preferencesOf } from "../i18n.ts";
 import type { LanguageSchema } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";

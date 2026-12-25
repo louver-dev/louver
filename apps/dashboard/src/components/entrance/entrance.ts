@@ -6,7 +6,7 @@ import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
 import { LanguageChoice } from "../language-choice.ts";
-import { ThemeSwitch } from "../theme-switch.ts";
+import { ThemeSwitch } from "../theme/theme-switch.ts";
 
 /** What the window behind the form shows: at rest, light that moves through it, closed, or open. */
 export const StageSchema = Schema.Literals([

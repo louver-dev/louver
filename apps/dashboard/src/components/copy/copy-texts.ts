@@ -1,4 +1,4 @@
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../../i18n.ts";
 
 /** The texts of a `CopyLine`. */
 export const copyTexts = (i18n: Translator) => ({

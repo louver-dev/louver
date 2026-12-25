@@ -1,44 +1,35 @@
+import { assistantsTextsEn } from "./assistants/en.ts";
+import { auditLogTextsEn } from "./audit-log/en.ts";
 import { checkTextsEn } from "./check/en.ts";
 import { configTextsEn } from "./config/en.ts";
 import { detailsTextsEn } from "./details/en.ts";
 import { editorTextsEn } from "./editor/en.ts";
 import { flagPageTextsEn } from "./flag-page/en.ts";
 import { flagTextsEn } from "./flags/en.ts";
+import { projectsTextsEn } from "./projects/en.ts";
+import { segmentsTextsEn } from "./segments/en.ts";
+import { settingsTextsEn } from "./settings/en.ts";
+import { usersTextsEn } from "./users/en.ts";
 
 export const en = {
+  ...assistantsTextsEn,
+  ...auditLogTextsEn,
   ...checkTextsEn,
   ...configTextsEn,
   ...detailsTextsEn,
   ...editorTextsEn,
   ...flagPageTextsEn,
   ...flagTextsEn,
+  ...projectsTextsEn,
+  ...segmentsTextsEn,
+  ...settingsTextsEn,
+  ...usersTextsEn,
   account: {
     label: "Your account",
     profile: "Profile",
     signOut: "Sign out",
     signOutFailed: "The sign-out did not work.",
     stillSignedIn: "You are still signed in",
-  },
-  assistants: {
-    assistant: "Assistant",
-    claudeCodeHint: "Then enter /mcp in Claude Code and sign in to louver.",
-    connect: "Connect an assistant",
-    connected: "Connected",
-    connectedAt: "Connected",
-    disconnect: "Disconnect",
-    firstTime:
-      "The first time, Louver opens in your browser and asks you to allow the access.",
-    gone: "{{name}} is disconnected.",
-    lastSeen: "Last active",
-    lead: "An assistant such as Claude Code can read and change flags. It has exactly your rights.",
-    none: "No assistant is connected yet.",
-    others: "Other assistants",
-    question:
-      "The assistant loses its access at once. You can connect it again at any time.",
-    questionTitle: "Disconnect {{name}}?",
-    stays:
-      "{{name}} is still connected. Louver does not answer. Try again in a moment.",
-    title: "Assistants (MCP)",
   },
   changePassword: {
     assistants_one: "One assistant will be disconnected.",
@@ -55,73 +46,12 @@ export const en = {
     tokens_one: "One token will be deleted.",
     tokens_other: "{{count}} tokens will be deleted.",
   },
-  consent: {
-    account: "Your account",
-    allow: "Allow",
-    allowed: "Access allowed",
-    allowedLead: "Go back to your assistant. You can close this window.",
-    app: "the app “{{name}}”",
-    caution: "Allow it only if you have just started this in your assistant.",
-    destination: "Goes back to",
-    lead: "An assistant asks to work in Louver as you.",
-    lost: "This request does not work any more",
-    lostLead:
-      "A request works for ten minutes. Connect again in your assistant.",
-    name: "Calls itself",
-    refuse: "Refuse",
-    refused: "Access refused",
-    refusedLead: "The assistant has no access. You can close this window.",
-    rightToAct:
-      "read, change and delete flags and segments, and create projects, with exactly your rights",
-    rightToStay: "stay connected until you disconnect it",
-    rightsTitle: "If you allow it, the assistant can",
-    thisDevice: "a program on this device",
-    title: "Allow access?",
-    toAssistants: "Show my assistants",
-    untilSignOut: "stay connected until you sign out",
-    unverified:
-      "The assistant chose its name itself. Louver did not check who is behind it.",
-    website: "Website",
-  },
   copy: {
     copied: "Copied",
     copy: "Copy",
+    done: "Done",
     failed:
       "Your browser did not allow it. The text is selected, copy it with the keyboard.",
-  },
-  createProject: {
-    forbidden: "Only an owner can create a project.",
-    key: "Key",
-    keyHint: "cannot be changed later",
-    keyInvalid:
-      "Use letters, digits, dots, underscores and hyphens. Start with a letter or a digit.",
-    keyMissing: "Enter a key.",
-    keyTaken: "Another project already has this key.",
-    lead: "A project holds the flags of one app, with a state for each environment.",
-    name: "Name",
-    nameMissing: "Enter a name.",
-    none: "No project yet",
-    submit: "Create project",
-    title: "Create your first project",
-    unavailable: "Louver does not answer. Try again in a moment.",
-    waiting: "Ask an owner to add you to a project.",
-  },
-  createToken: {
-    copy: "Copy your token",
-    done: "Done",
-    forever: "Never",
-    latest: "On {{date}}, the latest possible day",
-    limited:
-      "This installation limits how long a token works. The longest time is selected now.",
-    month: "In 30 days",
-    nameHint: "what you need it for",
-    nameMissing: "Give the token a name.",
-    onlyNow:
-      "You see it only now. After that, Louver shows only its last four characters.",
-    open: "Create token",
-    quarter: "In 90 days",
-    submit: "Create token",
-    year: "In one year",
   },
   form: {
     code: "Code from the server log",
@@ -219,23 +149,6 @@ export const en = {
     dark: "Dark view",
     light: "Light view",
   },
-  tokens: {
-    createdAt: "Created",
-    delete: "Delete",
-    expired: "Expired on {{date}}",
-    expiresAt: "Expires",
-    gone: "“{{name}}” is deleted.",
-    lastCharacters: "ends in {{characters}}",
-    lead: "For scripts, and for assistants that cannot open a browser.",
-    never: "Never",
-    none: "No tokens.",
-    question: "Everything that uses this token loses its access at once.",
-    questionTitle: "Delete “{{name}}”?",
-    stays:
-      "“{{name}}” is still there. Louver does not answer. Try again in a moment.",
-    title: "Personal tokens",
-    token: "Token",
-  },
   unavailable: {
     busy: "Too many attempts. Wait a moment, then try again.",
     connection: "Louver does not answer. Check your connection.",
@@ -249,30 +162,6 @@ export const en = {
     unknown: "Something went wrong. It is not your fault.",
   },
   upcoming: {
-    auditLog: {
-      items:
-        "Changes to flags, segments and environments\nNew and deleted SDK keys\nConnected and disconnected assistants\nFilters for person, environment and type",
-      lead: "Who changed what, and when.",
-      title: "Audit log",
-    },
     note: "This page is not ready yet. It will show:",
-    segments: {
-      items:
-        "All segments with name, key and size\nWho belongs to a segment, for each environment\nWhich flags use a segment\nHistory of every change",
-      lead: "Groups of people that you use again in rules.",
-      title: "Segments",
-    },
-    settings: {
-      items:
-        "Create and rename environments, and limit them to admins\nSDK keys for each environment\nMembers and their role: read, edit, manage\nRename or delete the project",
-      lead: "Everything that belongs to this project.",
-      title: "Settings",
-    },
-    users: {
-      items:
-        "Invite new users with a link\nCreate a link for a new password\nMake others owners\nRemove users",
-      lead: "Everyone who can sign in to this installation. Only owners see this page.",
-      title: "Users",
-    },
   },
 } as const;

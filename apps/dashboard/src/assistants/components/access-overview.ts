@@ -1,26 +1,22 @@
-import * as Arr from "effect/Array";
-import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { ListSection } from "../../components/list-section.ts";
+import { loadAgain } from "../../components/page-state/load.ts";
 import { Question } from "../../components/question.ts";
 import { Texts } from "../../i18n.ts";
-import { loadedList } from "../loaded-list.ts";
 import { CreateToken } from "../new-token/create-token.ts";
 import { ListAccessTokens } from "../queries/list-access-tokens.ts";
 import { ListAssistants } from "../queries/list-assistants.ts";
 import { RemoveAccess } from "../removal/remove-access.ts";
 import { Subject } from "../removal/subject.ts";
-import { AccessSection, ListNote } from "./access-section.ts";
 import { AssistantTable } from "./assistant-table.ts";
 import { ConnectAssistant } from "./connect-assistant.ts";
 import { TokenTable } from "./token-table.ts";
@@ -33,11 +29,7 @@ const Message = UiSchema.TaggedEnum({
   Toggled: { isOpen: Schema.Boolean },
 });
 
-const Retry = Command.make("Retry", {}, () =>
-  Query.invalidate(ListAccessTokens, ListAssistants).pipe(
-    Effect.as(Component.noop)
-  )
-);
+const Retry = loadAgain(ListAccessTokens, ListAssistants);
 
 const AssistantsTitle = Html.ref("AssistantsTitle", "h2");
 const TokensTitle = Html.ref("TokensTitle", "h2");
@@ -151,31 +143,22 @@ const AccessOverviewNoDeps = Definition.make({
     const { i18n } = html.reads;
     const { assistants, tokens } = html.queries;
 
-    const connected = loadedList(assistants);
-    const created = loadedList(tokens);
-
     const onAsk = (asked: typeof Subject.Type) =>
       Message.Asked({ subject: asked });
 
     return html.div.children(
-      AccessSection(html, {
+      ListSection(html, {
         i18n,
-        count: Option.map(connected, ({ items }) =>
-          i18n.number(items.length)
-        ).pipe(Option.getOrUndefined),
-        hasFailed: AsyncResult.isFailure(assistants),
+        empty: i18n.text("assistants.none"),
+        hasCount: true,
         id: "connected-assistants",
-        isLoading: assistants.waiting,
-        list: Option.map(connected, (list) =>
-          Arr.isReadonlyArrayNonEmpty(list.items)
-            ? AssistantTable(html, {
-                ...list,
-                i18n,
-                labelledBy: "connected-assistants",
-                onAsk,
-              })
-            : ListNote(html, i18n.text("assistants.none"))
-        ).pipe(Option.getOrUndefined),
+        list: (loaded) =>
+          AssistantTable(html, {
+            ...loaded,
+            i18n,
+            labelledBy: "connected-assistants",
+            onAsk,
+          }),
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Assistant"),
           Option.map(({ isGone, subject: { name } }) =>
@@ -184,27 +167,24 @@ const AccessOverviewNoDeps = Definition.make({
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
+        result: assistants,
         title: i18n.text("assistants.connected"),
         titleRef: AssistantsTitle,
       }),
       ConnectAssistant(html, {}),
-      AccessSection(html, {
+      ListSection(html, {
         i18n,
         action: [CreateToken(html, {})],
-        hasFailed: AsyncResult.isFailure(tokens),
+        empty: i18n.text("tokens.none"),
         id: "access-tokens",
-        isLoading: tokens.waiting,
         lead: i18n.text("tokens.lead"),
-        list: Option.map(created, (list) =>
-          Arr.isReadonlyArrayNonEmpty(list.items)
-            ? TokenTable(html, {
-                ...list,
-                i18n,
-                labelledBy: "access-tokens",
-                onAsk,
-              })
-            : ListNote(html, i18n.text("tokens.none"))
-        ).pipe(Option.getOrUndefined),
+        list: (loaded) =>
+          TokenTable(html, {
+            ...loaded,
+            i18n,
+            labelledBy: "access-tokens",
+            onAsk,
+          }),
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Token"),
           Option.map(({ isGone, subject: { name } }) =>
@@ -213,6 +193,7 @@ const AccessOverviewNoDeps = Definition.make({
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
+        result: tokens,
         title: i18n.text("tokens.title"),
         titleRef: TokensTitle,
       }),

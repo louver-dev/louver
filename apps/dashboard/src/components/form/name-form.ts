@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../field-problem.ts";
+import { fieldProblem } from "./field-problem.ts";
 
 const validation = Validation.make({
   name: {

@@ -1,0 +1,141 @@
+import { Button } from "@louver/ui/button";
+import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Html from "effect/ui/html/Html";
+import type * as Renderer from "effect/ui/Renderer";
+import type * as View from "effect/ui/View";
+
+import type { Translator } from "../i18n.ts";
+
+const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
+  (AsyncResult.isFailure(result)
+    ? result.previousSuccess
+    : Option.liftPredicate(result, AsyncResult.isSuccess)
+  ).pipe(
+    Option.map(({ timestamp, value }) => ({
+      items: value,
+      now: DateTime.toDateUtc(DateTime.makeUnsafe(timestamp)),
+    }))
+  );
+
+const note = <M>(html: Html.H<M>, text: string) =>
+  html.p
+    .class("rounded-lg border border-line bg-panel p-4 text-soft")
+    .children(text);
+
+const failure = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly i18n: Translator;
+    readonly isLoading: boolean;
+    readonly onRetry: M;
+  }
+) =>
+  html.div
+    .class(
+      "flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel p-4"
+    )
+    .children(
+      html.p
+        .attr("role", "alert")
+        .children(options.i18n.text("form.unavailable")),
+      Button(html, {
+        busy: options.isLoading,
+        onPress: options.onRetry,
+      }).children(options.i18n.text("unavailable.retry"))
+    );
+
+/**
+ * A part of a page with one list: the title, news about the last change, and the list from
+ * `result`. While there is no list, it says that the list loads, or that the server does not
+ * answer, with a button that sends `onRetry`.
+ *
+ * `list` draws the items, usually with `Table`. `now` is the time at which they arrived. Compare
+ * the times in the list with it, so that the server and the browser render the same text.
+ */
+export const ListSection = <
+  M,
+  A,
+  E,
+  L extends View.Content<M>,
+  B extends View.Children<M> = [],
+>(
+  html: Html.H<M>,
+  options: {
+    /** Stands at the end of the title, such as the button that adds something to the list. */
+    readonly action?: B;
+    /** What the section says when the list has no items. */
+    readonly empty: string;
+    /** Shows the number of items beside the title. */
+    readonly hasCount?: boolean;
+    readonly i18n: Translator;
+    /** The id of the title. Give it to the table as `labelledBy`. */
+    readonly id: string;
+    readonly lead?: string | undefined;
+    readonly list: (loaded: {
+      readonly items: Arr.NonEmptyReadonlyArray<A>;
+      readonly now: Date;
+    }) => L;
+    readonly news: string | undefined;
+    readonly onRetry: M;
+    readonly result: AsyncResult.AsyncResult<readonly A[], E>;
+    readonly title: string;
+    /** Focus the title after the row with the focus is gone. */
+    readonly titleRef: Renderer.Ref<HTMLHeadingElement>;
+  }
+) => {
+  const { action, empty, hasCount, i18n, id, lead, news, result } = options;
+  const loaded = loadedList(result);
+
+  return html.section
+    .attr("aria-labelledby", id)
+    .class("mt-8 max-w-230")
+    .children(
+      html.div
+        .class(
+          "mb-2.5 flex items-end justify-between gap-4 max-tablet:items-start"
+        )
+        .children(
+          html.div.children(
+            html.div.class("flex flex-wrap items-baseline gap-x-3").children(
+              html.h2
+                .ref(options.titleRef)
+                .id(id)
+                .attr("tabindex", "-1")
+                .class("font-bold outline-none")
+                .children(
+                  options.title,
+                  " ",
+                  hasCount === true &&
+                    Option.match(loaded, {
+                      onNone: () => false,
+                      onSome: ({ items }) =>
+                        html.span
+                          .class("ml-0.5 font-normal text-soft tabular-nums")
+                          .children(i18n.number(items.length)),
+                    })
+                ),
+              html.p
+                .attr("role", "status")
+                .class("text-soft wrap-anywhere")
+                .children(news)
+            ),
+            lead !== undefined &&
+              html.p.class("text-pretty text-soft").children(lead)
+          ),
+          ...(action ?? [])
+        ),
+      Option.match(loaded, {
+        onNone: () =>
+          AsyncResult.isFailure(result)
+            ? failure(html, { ...options, isLoading: result.waiting })
+            : note(html, i18n.text("unavailable.loading")),
+        onSome: ({ items, now }) =>
+          Arr.isReadonlyArrayNonEmpty(items)
+            ? options.list({ items, now })
+            : note(html, empty),
+      })
+    );
+};

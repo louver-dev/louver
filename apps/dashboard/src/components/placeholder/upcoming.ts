@@ -18,9 +18,7 @@ const Upcoming = <M>(
   const { area, i18n } = options;
 
   return html.div.children(
-    html.p
-      .class("max-w-[68ch] text-soft")
-      .children(i18n.text(`upcoming.${area}.lead`)),
+    html.p.class("max-w-[68ch] text-soft").children(i18n.text(`${area}.lead`)),
     html.section
       .class("mt-6 max-w-140 rounded-lg border border-dashed border-edge p-5")
       .children(
@@ -28,9 +26,8 @@ const Upcoming = <M>(
         html.ul
           .class("mt-2.5 grid list-disc gap-1.5 pl-4.5 text-soft")
           .children(
-            Arr.map(
-              Str.split(i18n.text(`upcoming.${area}.items`), "\n"),
-              (item) => html.li.key(item).children(item)
+            Arr.map(Str.split(i18n.text(`${area}.items`), "\n"), (item) =>
+              html.li.key(item).children(item)
             )
           )
       )
@@ -45,9 +42,7 @@ export const upcomingPage = (name: string, area: Area) =>
     model: Schema.Struct({}),
     reads: { i18n: Texts },
   }).make({
-    head: ({ reads }) => [
-      Head.title(reads.i18n.text(`upcoming.${area}.title`)),
-    ],
+    head: ({ reads }) => [Head.title(reads.i18n.text(`${area}.title`))],
     init: () => ({}),
     update: (state) => state.model,
     view: (html) => {
@@ -55,7 +50,7 @@ export const upcomingPage = (name: string, area: Area) =>
 
       return Page(html, {
         children: [Upcoming(html, { area, i18n })],
-        title: i18n.text(`upcoming.${area}.title`),
+        title: i18n.text(`${area}.title`),
       });
     },
   });
