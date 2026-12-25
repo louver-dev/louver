@@ -16,7 +16,6 @@ export const de: Translation<typeof en> = {
   ...flagPageTextsDe,
   ...flagTextsDe,
   account: {
-    label: "Dein Konto",
     profile: "Profil",
     signOut: "Abmelden",
     signOutFailed: "Das Abmelden hat nicht geklappt.",

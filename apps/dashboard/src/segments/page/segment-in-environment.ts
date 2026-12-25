@@ -16,7 +16,7 @@ import {
   DraftsMessage,
   entryAt,
 } from "../../flag-config/drafts/drafts.ts";
-import { loadedSegment } from "../../flag-config/drafts/segment-config.ts";
+import { loadedSegment } from "../../flag-config/drafts/segment-versions.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, isRefused } from "../../projects/check-access.ts";
 import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";

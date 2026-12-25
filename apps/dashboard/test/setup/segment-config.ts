@@ -13,9 +13,9 @@ import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
 import {
   configOfSegment,
-  loadedSegment,
   segmentOfConfig,
 } from "../../src/flag-config/drafts/segment-config.ts";
+import { loadedSegment } from "../../src/flag-config/drafts/segment-versions.ts";
 import { finish } from "../../src/flag-config/editable/config.ts";
 import { rebase } from "../../src/flag-config/rebase.ts";
 import { membership } from "../../src/flag-config/targets/membership.ts";

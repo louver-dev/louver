@@ -1,4 +1,5 @@
 import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
+import type { CurrentSegmentConfigSchema } from "@louver/contracts/segment/config";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
@@ -7,15 +8,15 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
+import type { DraftEntry } from "./draft-entry.ts";
+import { configOfSegment } from "./segment-config.ts";
+
 type Rules = FlagConfig["rules"];
 
 type Names = readonly Option.Option<string>[];
 
-/** The versions that a page knows, with names for their rules. */
-export interface KnownVersions {
-  /** The versions that a page has loaded or saved. */
+interface KnownVersions {
   readonly seen: readonly (typeof CurrentConfigSchema.Type)[];
-  /** The versions that the person sent. Nobody knows yet if the server has them. */
   readonly sent: readonly (typeof CurrentConfigSchema.Type)[];
 }
 
@@ -88,12 +89,7 @@ const nameChanged = (names: Names, known: Rules) => {
 const newName = (wanted: string, taken: readonly string[]): string =>
   Arr.contains(taken, wanted) ? newName(`${wanted}.`, taken) : wanted;
 
-/**
- * Gives the rules of a segment names, which the server does not keep. A rule gets the name of the
- * same rule in a version that the page knows. A rule with other conditions counts as changed when
- * it stands between the same neighbours as before, and otherwise as a new one.
- */
-export const nameRules = <V extends typeof CurrentConfigSchema.Type>(
+const nameRules = <V extends typeof CurrentConfigSchema.Type>(
   version: V,
   { seen, sent }: KnownVersions
 ) => {
@@ -152,3 +148,42 @@ export const nameRules = <V extends typeof CurrentConfigSchema.Type>(
     },
   };
 };
+
+/**
+ * The segment that a page has loaded. The server does not keep names for the rules of a segment. A
+ * rule gets the one from the nearest version that the draft of the person knows, so that an edit
+ * still finds it after somebody else has saved.
+ */
+export const loadedSegment = (
+  { config, revision }: typeof CurrentSegmentConfigSchema.Type,
+  { draft, newest, running, unanswered }: DraftEntry
+) =>
+  nameRules(
+    { config: configOfSegment(config), revision },
+    {
+      seen: [
+        ...Option.toArray(newest),
+        ...draft.pipe(
+          Option.map(({ base }) => base),
+          Option.toArray
+        ),
+      ],
+      sent: Arr.map(
+        [...Option.toArray(running), ...unanswered],
+        ({ result }) => result
+      ),
+    }
+  );
+
+/** The versions of a segment, the newest first, with the names that the rules of `current` have. So two versions show what changed between them. */
+export const segmentVersions = <V extends typeof CurrentConfigSchema.Type>(
+  versions: readonly V[],
+  current: typeof CurrentConfigSchema.Type
+) =>
+  Arr.reduce(versions, Arr.empty<V>(), (named, version) => [
+    ...named,
+    nameRules(version, {
+      seen: [...Option.toArray(Arr.last(named)), current],
+      sent: [],
+    }),
+  ]);

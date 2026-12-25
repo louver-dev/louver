@@ -13,7 +13,6 @@ export const en = {
   ...flagPageTextsEn,
   ...flagTextsEn,
   account: {
-    label: "Your account",
     profile: "Profile",
     signOut: "Sign out",
     signOutFailed: "The sign-out did not work.",
