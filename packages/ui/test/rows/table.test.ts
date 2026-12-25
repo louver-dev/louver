@@ -34,6 +34,39 @@ const Tokens = Html.component({
     ),
 });
 
+const Members = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
+  name: "Members",
+}).make({
+  init: () => ({}),
+  update: (state) => state.model,
+  view: (html) =>
+    html.section(
+      html.h2.id("members").children("Members"),
+      Table(html, {
+        columns: ["Member", "Role"],
+        labelledBy: "members",
+        rows: [
+          {
+            cells: [
+              {
+                content: html.input.attrs({
+                  "aria-label": "Mira is an admin",
+                  type: "checkbox",
+                }),
+              },
+            ],
+            href: "/members/mira",
+            key: "mira",
+            note: "mira@example.com",
+            title: "Mira",
+          },
+        ],
+      })
+    ),
+});
+
 describe(Table, () => {
   it.effect("names the table, its columns and its rows", () =>
     Effect.gen(function* () {
@@ -55,6 +88,27 @@ describe(Table, () => {
         .toExist()
         .expect(HtmlLocator.role("cell", { name: "Never" }))
         .toHaveAttribute("data-column", "Expires");
+    })
+  );
+
+  it.effect("has room for a control and a link, and needs no actions", () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Members, {});
+      const cell = HtmlLocator.role("cell");
+
+      scene
+        .expect(HtmlLocator.role("link", { name: "Mira" }))
+        .toHaveAttribute("href", "/members/mira")
+        .expect(cell)
+        .toHaveAttribute("data-column", "Role")
+        .expect(
+          HtmlLocator.role("checkbox", { name: "Mira is an admin" }).pipe(
+            Locator.inside(cell)
+          )
+        )
+        .toExist()
+        .expect(HtmlLocator.role("columnheader"))
+        .toHaveCount(2);
     })
   );
 });

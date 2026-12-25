@@ -62,7 +62,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `switch` | `Switch`: turns one thing on or off |
 | `switch-links` | `SwitchLinks`: links side by side that show the same page for something else |
 | `tab-links` | `TabLinks`: links in a row above the part of the page that they switch |
-| `table` | `Table`: a short table that becomes a list of cards when there is little room |
+| `table` | `Table`: a short table that becomes a list of cards when there is little room. A cell has a text or a control, and the title of a row can be a link |
 | `tag` | `Tag`: a short word on something that waits for a person, such as a draft |
 
 ## Tailwind classes

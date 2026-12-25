@@ -3,29 +3,79 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-export interface TableCell {
-  /** Marks a text that needs attention, such as a date that is over. */
-  readonly isProblem?: boolean;
-  readonly text: string;
-}
+/** What stands in a cell: a text, or something else, such as a `Switch`, a `SelectField` or a list of links. */
+export type TableCell<C> =
+  | { readonly content: C }
+  | {
+      /** Marks a text that needs attention, such as a date that is over. */
+      readonly isProblem?: boolean;
+      readonly text: string;
+    };
+
+const cellLook =
+  "border-b border-line px-4 py-2.5 text-start font-normal group-last:border-b-0 @max-2xl:border-0 @max-2xl:p-0";
+
+const headingLook = "border-b border-line px-4 py-2 text-start font-normal";
+
+const columnName = "@max-2xl:before:content-[attr(data-column)_':_']";
+
+const Cell = <M, C extends View.Content<M>>(
+  html: Html.H<M>,
+  column: string,
+  cell: TableCell<C>
+) => {
+  const element = html.td.key(column).attr("data-column", column);
+
+  return "content" in cell
+    ? element
+        .class(
+          cn(
+            cellLook,
+            columnName,
+            "@max-2xl:col-start-1 @max-2xl:flex @max-2xl:items-center @max-2xl:gap-2 @max-2xl:py-1 @max-2xl:before:flex-none @max-2xl:before:text-sm @max-2xl:before:text-soft @max-2xl:has-[li]:items-baseline"
+          )
+        )
+        .children(html.div.class("min-w-0").children(cell.content))
+    : element
+        .class(
+          cn(
+            cellLook,
+            columnName,
+            "text-balance @max-2xl:col-start-1 @max-2xl:text-sm @max-2xl:text-soft"
+          )
+        )
+        .children(
+          html.span
+            .class(cell.isProblem === true && "text-danger")
+            .children(cell.text)
+        );
+};
 
 /**
  * A short table about things that have a name, such as tokens. Below 672 px of its own width, each
  * row becomes a card and each cell gets the name of its column.
  *
- * `labelledBy` is the id of the heading that names the table.
+ * `labelledBy` is the id of the heading that names the table. A control in a cell needs a name of
+ * its own that says which row it belongs to, such as "Role of Mira".
  */
-export const Table = <M, A extends View.Content<M>>(
+export const Table = <
+  M,
+  A extends View.Content<M> = never,
+  C extends View.Content<M> = never,
+>(
   html: Html.H<M>,
   options: {
-    /** The name of the column with the button of each row. Only screen readers read it. */
-    readonly actionColumn: string;
+    /** The name of the last column, which has the `action` of each row. Only screen readers read it. Leave it out if no row has an action. */
+    readonly actionColumn?: string | undefined;
     /** The names of the columns, the first one for `title`, the others for `cells`. */
     readonly columns: readonly [string, ...string[]];
     readonly labelledBy: string;
     readonly rows: readonly {
-      readonly action: A;
-      readonly cells: readonly TableCell[];
+      /** One quiet button or the button of a menu. */
+      readonly action?: A | undefined;
+      readonly cells: readonly TableCell<C>[];
+      /** The address of the page about this row. The title then leads there. */
+      readonly href?: string | undefined;
       readonly key: string;
       /** A line below the title. */
       readonly note: string;
@@ -36,11 +86,6 @@ export const Table = <M, A extends View.Content<M>>(
   const { actionColumn, columns, labelledBy, rows } = options;
   const [titleColumn, ...cellColumns] = columns;
 
-  const cell =
-    "border-b border-line px-4 py-2.5 text-start font-normal group-last:border-b-0 @max-2xl:border-0 @max-2xl:p-0";
-
-  const heading = "border-b border-line px-4 py-2 text-start font-normal";
-
   return html.div
     .class("@container rounded-lg border border-line bg-panel")
     .children(
@@ -50,18 +95,22 @@ export const Table = <M, A extends View.Content<M>>(
         .children(
           html.thead.class("text-sm text-soft @max-2xl:hidden").children(
             html.tr.children(
-              html.th.attr("scope", "col").class(heading).children(titleColumn),
+              html.th
+                .attr("scope", "col")
+                .class(headingLook)
+                .children(titleColumn),
               Arr.map(cellColumns, (column) =>
                 html.th
                   .attr("scope", "col")
                   .key(column)
-                  .class(cn(heading, "w-47.5"))
+                  .class(cn(headingLook, "w-47.5"))
                   .children(column)
               ),
-              html.th
-                .attr("scope", "col")
-                .class(cn(heading, "w-29"))
-                .children(html.span.class("sr-only").children(actionColumn))
+              actionColumn !== undefined &&
+                html.th
+                  .attr("scope", "col")
+                  .class(cn(headingLook, "w-29"))
+                  .children(html.span.class("sr-only").children(actionColumn))
             )
           ),
           html.tbody.class("@max-2xl:block").children(
@@ -74,40 +123,36 @@ export const Table = <M, A extends View.Content<M>>(
                 .children(
                   html.th
                     .attr("scope", "row")
-                    .class(cn(cell, "wrap-anywhere"))
+                    .class(cn(cellLook, "wrap-anywhere"))
                     .children(
-                      html.span.class("block font-bold").children(row.title),
+                      html.span
+                        .class("block font-bold")
+                        .children(
+                          row.href === undefined
+                            ? row.title
+                            : html.a
+                                .attr("href", row.href)
+                                .class(
+                                  "relative underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+                                )
+                                .children(row.title)
+                        ),
                       html.span
                         .class("block text-sm text-soft")
                         .children(row.note)
                     ),
-                  Arr.zipWith(
-                    row.cells,
-                    cellColumns,
-                    ({ isProblem, text }, column) =>
-                      html.td
-                        .key(column)
-                        .attr("data-column", column)
-                        .class(
-                          cn(
-                            cell,
-                            "text-balance @max-2xl:col-start-1 @max-2xl:text-sm @max-2xl:text-soft @max-2xl:before:content-[attr(data-column)_':_']"
-                          )
-                        )
-                        .children(
-                          html.span
-                            .class(isProblem === true && "text-danger")
-                            .children(text)
-                        )
+                  Arr.zipWith(row.cells, cellColumns, (cell, column) =>
+                    Cell(html, column, cell)
                   ),
-                  html.td
-                    .class(
-                      cn(
-                        cell,
-                        "pr-2 pl-0 text-end @max-2xl:col-start-2 @max-2xl:row-span-3 @max-2xl:row-start-1 @max-2xl:self-center"
+                  actionColumn !== undefined &&
+                    html.td
+                      .class(
+                        cn(
+                          cellLook,
+                          "pr-2 pl-0 text-end @max-2xl:col-start-2 @max-2xl:row-span-3 @max-2xl:row-start-1 @max-2xl:self-center"
+                        )
                       )
-                    )
-                    .children(row.action)
+                      .children(row.action)
                 )
             )
           )
