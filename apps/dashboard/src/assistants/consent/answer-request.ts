@@ -9,7 +9,6 @@ import * as Router from "effect/ui/Router";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Entrance } from "../../components/entrance/entrance.ts";
-import { PageHeading } from "../../components/page-heading.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { ReloadPage } from "../../components/reload-page.ts";
@@ -98,9 +97,6 @@ const AnswerRequestNoDeps = Html.component({
 
         return Entrance(html, {
           children: [
-            PageHeading(html)
-              .class("text-4xl font-bold tracking-[-0.03em] text-balance")
-              .children(i18n.text("consent.title")),
             Applicant(html, { ...known, i18n, request: html.props }),
             AnswerButtons(html, {
               onEmit: {

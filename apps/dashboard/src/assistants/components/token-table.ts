@@ -5,6 +5,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
+import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { Subject } from "../removal/subject.ts";
 
@@ -20,13 +21,14 @@ export const TokenTable = <M>(
   }
 ) => {
   const { i18n, items, labelledBy, now, onAsk } = options;
-  const remove = i18n.text("tokens.delete");
+  const texts = assistantsTexts(i18n);
+  const remove = texts.text("tokens.delete");
 
   const expiry = (at: Date) => {
     const date = i18n.date(at);
 
     return at <= now
-      ? { isProblem: true, text: i18n.text("tokens.expired", { date }) }
+      ? { isProblem: true, text: texts.text("tokens.expired", { date }) }
       : { text: date };
   };
 
@@ -34,9 +36,9 @@ export const TokenTable = <M>(
     labelledBy,
     actionColumn: remove,
     columns: [
-      i18n.text("tokens.token"),
-      i18n.text("tokens.createdAt"),
-      i18n.text("tokens.expiresAt"),
+      texts.text("tokens.token"),
+      texts.text("tokens.createdAt"),
+      texts.text("tokens.expiresAt"),
     ],
     rows: Arr.map(items, (item) => ({
       action: Button(html, {
@@ -49,12 +51,12 @@ export const TokenTable = <M>(
       cells: [
         { text: i18n.date(item.createdAt) },
         Option.match(item.expiresAt, {
-          onNone: () => ({ text: i18n.text("tokens.never") }),
+          onNone: () => ({ text: texts.text("tokens.never") }),
           onSome: expiry,
         }),
       ],
       key: item.id,
-      note: i18n.text("tokens.lastCharacters", {
+      note: texts.text("tokens.lastCharacters", {
         characters: item.lastCharacters,
       }),
       title: item.name,

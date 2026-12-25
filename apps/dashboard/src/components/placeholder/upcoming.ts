@@ -8,17 +8,19 @@ import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { Page } from "../page.ts";
 
-/** The pages that have a text about what they will show. */
-export type Area = "auditLog" | "segments" | "settings" | "users";
+/** The texts of an area that say what its page will show. */
+export type AreaTexts = (i18n: Translator) => {
+  readonly text: (key: "items" | "lead" | "title") => string;
+};
 
 const Upcoming = <M>(
   html: Html.H<M>,
-  options: { readonly area: Area; readonly i18n: Translator }
+  options: { readonly i18n: Translator; readonly texts: ReturnType<AreaTexts> }
 ) => {
-  const { area, i18n } = options;
+  const { i18n, texts } = options;
 
   return html.div.children(
-    html.p.class("max-w-[68ch] text-soft").children(i18n.text(`${area}.lead`)),
+    html.p.class("max-w-[68ch] text-soft").children(texts.text("lead")),
     html.section
       .class("mt-6 max-w-140 rounded-lg border border-dashed border-edge p-5")
       .children(
@@ -26,7 +28,7 @@ const Upcoming = <M>(
         html.ul
           .class("mt-2.5 grid list-disc gap-1.5 pl-4.5 text-soft")
           .children(
-            Arr.map(Str.split(i18n.text(`${area}.items`), "\n"), (item) =>
+            Arr.map(Str.split(texts.text("items"), "\n"), (item) =>
               html.li.key(item).children(item)
             )
           )
@@ -35,22 +37,23 @@ const Upcoming = <M>(
 };
 
 /** A page that is not built yet, with its title and what it will show. */
-export const upcomingPage = (name: string, area: Area) =>
+export const upcomingPage = (name: string, areaTexts: AreaTexts) =>
   Html.component({
     name,
     message: Schema.Never,
     model: Schema.Struct({}),
     reads: { i18n: Texts },
   }).make({
-    head: ({ reads }) => [Head.title(reads.i18n.text(`${area}.title`))],
+    head: ({ reads }) => [Head.title(areaTexts(reads.i18n).text("title"))],
     init: () => ({}),
     update: (state) => state.model,
     view: (html) => {
       const { i18n } = html.reads;
+      const texts = areaTexts(i18n);
 
       return Page(html, {
-        children: [Upcoming(html, { area, i18n })],
-        title: i18n.text(`${area}.title`),
+        children: [Upcoming(html, { i18n, texts })],
+        title: texts.text("title"),
       });
     },
   });

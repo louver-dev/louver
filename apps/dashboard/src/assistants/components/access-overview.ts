@@ -11,6 +11,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListSection } from "../../components/list-section.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { Question } from "../../components/question.ts";
+import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { CreateToken } from "../new-token/create-token.ts";
 import { ListAccessTokens } from "../queries/list-access-tokens.ts";
@@ -64,21 +65,23 @@ const question = Definition.fragment(
     const { hasFailed, isOpen, subject } = options;
     const { name } = subject;
 
-    const texts = Subject.match(subject, {
+    const texts = assistantsTexts(i18n);
+
+    const words = Subject.match(subject, {
       Assistant: () => ({
-        confirm: i18n.text("assistants.disconnect"),
-        text: i18n.text("assistants.question"),
-        title: i18n.text("assistants.questionTitle", { name }),
+        confirm: texts.text("disconnect"),
+        text: texts.text("question"),
+        title: texts.text("questionTitle", { name }),
       }),
       Token: () => ({
-        confirm: i18n.text("tokens.delete"),
-        text: i18n.text("tokens.question"),
-        title: i18n.text("tokens.questionTitle", { name }),
+        confirm: texts.text("tokens.delete"),
+        text: texts.text("tokens.question"),
+        title: texts.text("tokens.questionTitle", { name }),
       }),
     });
 
     return Question(html, {
-      ...texts,
+      ...words,
       hasFailed,
       i18n,
       isOpen,
@@ -141,6 +144,7 @@ const AccessOverviewNoDeps = Definition.make({
   },
   view: (html, { news, stage, subject }) => {
     const { i18n } = html.reads;
+    const texts = assistantsTexts(i18n);
     const { assistants, tokens } = html.queries;
 
     const onAsk = (asked: typeof Subject.Type) =>
@@ -149,7 +153,7 @@ const AccessOverviewNoDeps = Definition.make({
     return html.div.children(
       ListSection(html, {
         i18n,
-        empty: i18n.text("assistants.none"),
+        empty: texts.text("none"),
         hasCount: true,
         id: "connected-assistants",
         list: (loaded) =>
@@ -162,22 +166,22 @@ const AccessOverviewNoDeps = Definition.make({
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Assistant"),
           Option.map(({ isGone, subject: { name } }) =>
-            i18n.text(isGone ? "assistants.gone" : "assistants.stays", { name })
+            texts.text(isGone ? "gone" : "stays", { name })
           ),
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
         result: assistants,
-        title: i18n.text("assistants.connected"),
+        title: texts.text("connected"),
         titleRef: AssistantsTitle,
       }),
       ConnectAssistant(html, {}),
       ListSection(html, {
         i18n,
         action: [CreateToken(html, {})],
-        empty: i18n.text("tokens.none"),
+        empty: texts.text("tokens.none"),
         id: "access-tokens",
-        lead: i18n.text("tokens.lead"),
+        lead: texts.text("tokens.lead"),
         list: (loaded) =>
           TokenTable(html, {
             ...loaded,
@@ -188,13 +192,13 @@ const AccessOverviewNoDeps = Definition.make({
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Token"),
           Option.map(({ isGone, subject: { name } }) =>
-            i18n.text(isGone ? "tokens.gone" : "tokens.stays", { name })
+            texts.text(isGone ? "tokens.gone" : "tokens.stays", { name })
           ),
           Option.getOrUndefined
         ),
         onRetry: Message.PressedRetry(),
         result: tokens,
-        title: i18n.text("tokens.title"),
+        title: texts.text("tokens.title"),
         titleRef: TokensTitle,
       }),
       Option.match(subject, {

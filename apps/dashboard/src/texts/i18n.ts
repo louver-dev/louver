@@ -12,6 +12,7 @@ export const preferenceCookies = {
 
 /** The texts of the dashboard. A component reads them with `reads: { i18n: Texts }` and `html.reads.i18n.text("signIn.title")`. */
 export const {
+  areaTexts,
   LanguageSchema,
   Message: TextsMessage,
   PreferencesSchema,

@@ -1,7 +1,5 @@
 import type { Translation } from "@louver/i18n/i18n";
 
-import { assistantsTextsDe } from "./assistants/de.ts";
-import { auditLogTextsDe } from "./audit-log/de.ts";
 import { checkTextsDe } from "./check/de.ts";
 import { configTextsDe } from "./config/de.ts";
 import { detailsTextsDe } from "./details/de.ts";
@@ -10,13 +8,8 @@ import type { en } from "./en.ts";
 import { flagPageTextsDe } from "./flag-page/de.ts";
 import { flagTextsDe } from "./flags/de.ts";
 import { projectsTextsDe } from "./projects/de.ts";
-import { segmentsTextsDe } from "./segments/de.ts";
-import { settingsTextsDe } from "./settings/de.ts";
-import { usersTextsDe } from "./users/de.ts";
 
 export const de: Translation<typeof en> = {
-  ...assistantsTextsDe,
-  ...auditLogTextsDe,
   ...checkTextsDe,
   ...configTextsDe,
   ...detailsTextsDe,
@@ -24,9 +17,6 @@ export const de: Translation<typeof en> = {
   ...flagPageTextsDe,
   ...flagTextsDe,
   ...projectsTextsDe,
-  ...segmentsTextsDe,
-  ...settingsTextsDe,
-  ...usersTextsDe,
   account: {
     label: "Dein Konto",
     profile: "Profil",
@@ -126,6 +116,18 @@ export const de: Translation<typeof en> = {
   },
   question: {
     cancel: "Abbrechen",
+  },
+  requestNotice: {
+    allowed: "Zugriff erlaubt",
+    allowedLead:
+      "Geh zurück zu deinem Assistenten. Dieses Fenster kannst du schließen.",
+    lost: "Diese Anfrage gilt nicht mehr",
+    lostLead:
+      "Eine Anfrage gilt zehn Minuten. Verbinde den Assistenten noch einmal.",
+    refused: "Zugriff abgelehnt",
+    refusedLead:
+      "Der Assistent hat keinen Zugriff. Dieses Fenster kannst du schließen.",
+    toAssistants: "Meine Assistenten zeigen",
   },
   setPassword: {
     submit: "Passwort speichern",

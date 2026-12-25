@@ -1,5 +1,3 @@
-import { assistantsTextsEn } from "./assistants/en.ts";
-import { auditLogTextsEn } from "./audit-log/en.ts";
 import { checkTextsEn } from "./check/en.ts";
 import { configTextsEn } from "./config/en.ts";
 import { detailsTextsEn } from "./details/en.ts";
@@ -7,13 +5,8 @@ import { editorTextsEn } from "./editor/en.ts";
 import { flagPageTextsEn } from "./flag-page/en.ts";
 import { flagTextsEn } from "./flags/en.ts";
 import { projectsTextsEn } from "./projects/en.ts";
-import { segmentsTextsEn } from "./segments/en.ts";
-import { settingsTextsEn } from "./settings/en.ts";
-import { usersTextsEn } from "./users/en.ts";
 
 export const en = {
-  ...assistantsTextsEn,
-  ...auditLogTextsEn,
   ...checkTextsEn,
   ...configTextsEn,
   ...detailsTextsEn,
@@ -21,9 +14,6 @@ export const en = {
   ...flagPageTextsEn,
   ...flagTextsEn,
   ...projectsTextsEn,
-  ...segmentsTextsEn,
-  ...settingsTextsEn,
-  ...usersTextsEn,
   account: {
     label: "Your account",
     profile: "Profile",
@@ -123,6 +113,16 @@ export const en = {
   },
   question: {
     cancel: "Cancel",
+  },
+  requestNotice: {
+    allowed: "Access allowed",
+    allowedLead: "Go back to your assistant. You can close this window.",
+    lost: "This request does not work any more",
+    lostLead:
+      "A request works for ten minutes. Connect again in your assistant.",
+    refused: "Access refused",
+    refusedLead: "The assistant has no access. You can close this window.",
+    toAssistants: "Show my assistants",
   },
   setPassword: {
     submit: "Save password",

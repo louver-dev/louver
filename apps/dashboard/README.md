@@ -33,7 +33,8 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
 | `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
 | `src/components` | Parts that several topics use |
-| `src/texts` | English and German. Each area, and each part of the flag pages, has a folder of its own. |
+| `src/texts` | The main texts in English and German. Each part of the flag pages has a folder of its own. |
+| `src/texts/areas` | The texts of the other areas, such as the assistants. They load with the code of the area. |
 | `src/server` | Page rendering, assets and security headers |
 
 Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/README.md), texts from [`@louver/i18n`](../../packages/i18n/README.md).
@@ -41,7 +42,15 @@ Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/RE
 ## Add a page
 
 1. Add the route to `AppRoute` in `src/routes.ts`. For a page beside the navigation, add its name to `WorkspaceRoute` too.
-2. Add the texts in a folder of their own, such as `src/texts/reports/en.ts` and `src/texts/reports/de.ts`, and put them into `src/texts/en.ts` and `src/texts/de.ts`.
+2. Write the texts in `src/texts/areas/reports/en.ts` and `src/texts/areas/reports/de.ts`. Put both languages together in `src/texts/areas/reports/reports-texts.ts`:
+
+   ```ts
+   export const reportsTexts = areaTexts({
+     source: reportsTextsEn,
+     translations: { de: reportsTextsDe },
+   });
+   ```
+
 3. Write the page in `src/pages`. `Page` draws the bar with the title, and `head` sets the title of the window:
 
    ```ts
@@ -51,15 +60,15 @@ Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/RE
      name: "ReportsPage",
      reads: { i18n: Texts },
    }).make({
-     head: ({ reads }) => [Head.title(reads.i18n.text("reports.title"))],
+     head: ({ reads }) => [Head.title(reportsTexts(reads.i18n).text("title"))],
      init: () => ({}),
      update: (state) => state.model,
      view: (html) => {
-       const { i18n } = html.reads;
+       const texts = reportsTexts(html.reads.i18n);
 
        return Page(html, {
-         children: [html.p.children(i18n.text("reports.lead"))],
-         title: i18n.text("reports.title"),
+         children: [html.p.children(texts.text("lead"))],
+         title: texts.text("title"),
        });
      },
    });
@@ -95,7 +104,7 @@ Code that several pages use goes into one of four files, which `vite.config.ts` 
 | `shared-workspace` | All pages of the workspace, because the workspace itself or the flag list needs it |
 | `shared-areas` | Pages that need it. The flag list does not load it. |
 
-The texts of all pages are in the first file that every visitor loads, in both languages. Keep them short.
+The texts of an area load with its code, in both languages. Import `reportsTexts` only in the code of the area. The main texts in `src/texts/en.ts` and `src/texts/de.ts` are in the first file that every visitor loads. Put a text there only if the navigation, a shared component or another area needs it too, and keep it short. Shared components such as `ListSection` and `Question` take the main translator, `html.reads.i18n`.
 
 When you update Louver, the old files are gone. A tab that still runs the old version loads the page again, once, when it needs one of them.
 

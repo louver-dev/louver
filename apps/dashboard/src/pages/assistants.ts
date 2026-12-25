@@ -7,6 +7,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { AccessOverview } from "../assistants/components/access-overview.ts";
 import { guardedSection } from "../components/page-state/guarded-section.ts";
 import { Page } from "../components/page.ts";
+import { assistantsTexts } from "../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({ Retried: {} });
@@ -17,25 +18,25 @@ export const AssistantsPage = Html.component({
   name: "AssistantsPage",
   reads: { i18n: Texts },
 }).make({
-  head: ({ reads }) => [Head.title(reads.i18n.text("assistants.title"))],
+  head: ({ reads }) => [Head.title(assistantsTexts(reads.i18n).text("title"))],
   init: () => ({ attempt: 0 }),
   update: {
     Retried: (state) => state.evolve({ attempt: Num.increment }),
   },
   view: (html, { attempt }) => {
-    const { i18n } = html.reads;
+    const texts = assistantsTexts(html.reads.i18n);
 
     return Page(html, {
       children: [
         html.p
           .class("max-w-[68ch] text-pretty text-soft")
-          .children(i18n.text("assistants.lead")),
+          .children(texts.text("lead")),
         guardedSection(html, AccessOverview(html, {}), {
           attempt,
           onRetry: Message.Retried(),
         }),
       ],
-      title: i18n.text("assistants.title"),
+      title: texts.text("title"),
     });
   },
 });

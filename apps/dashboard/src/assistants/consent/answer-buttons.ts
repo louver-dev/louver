@@ -8,6 +8,7 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 
 const readyAfter = "500 millis";
@@ -53,6 +54,8 @@ export const AnswerButtons = Html.component({
     Pressed: (state, answer) => state.emit(AnswerEvents.Answered(answer)),
   },
   view: (html, { isReady }) => {
+    const texts = consentTexts(html.reads.i18n);
+
     const button = (isAllowed: boolean) =>
       Button(html, {
         busy: html.props.isSending || !isReady,
@@ -61,9 +64,7 @@ export const AnswerButtons = Html.component({
         variant: isAllowed ? "primary" : "framed",
       })
         .class("flex-1")
-        .children(
-          html.reads.i18n.text(isAllowed ? "consent.allow" : "consent.refuse")
-        );
+        .children(texts.text(isAllowed ? "allow" : "refuse"));
 
     return html.div
       .class("mt-6 flex flex-wrap gap-2")

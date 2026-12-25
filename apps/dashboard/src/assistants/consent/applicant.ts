@@ -4,6 +4,8 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
+import { PageHeading } from "../../components/page-heading.ts";
+import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import type { ApplicantSchema } from "../services/consent.ts";
 
@@ -15,20 +17,20 @@ export interface AccessRequest {
 
 const ownHosts = ["127.0.0.1", "[::1]", "localhost"];
 
-const destinationOf = (i18n: Translator, address = "") =>
+const destinationOf = (texts: ReturnType<typeof consentTexts>, address = "") =>
   Option.liftThrowable(() => new URL(address))().pipe(
     Option.map(({ host, hostname, protocol }) => {
       if (Arr.contains(ownHosts, hostname)) {
-        return i18n.text("consent.thisDevice");
+        return texts.text("thisDevice");
       }
 
       return protocol === "https:" || protocol === "http:"
         ? host
-        : i18n.text("consent.app", { name: Str.slice(0, -1)(protocol) });
+        : texts.text("app", { name: Str.slice(0, -1)(protocol) });
     })
   );
 
-/** Says who asks for access and what it means, before the user answers. Everything that the assistant wrote about itself is marked as its own words. */
+/** The title, who asks for access, and what it means, before the user answers. Everything that the assistant wrote about itself is marked as its own words. */
 export const Applicant = <M>(
   html: Html.H<M>,
   options: {
@@ -39,6 +41,7 @@ export const Applicant = <M>(
   }
 ) => {
   const { applicant, i18n, request, user } = options;
+  const texts = consentTexts(i18n);
   const isLasting = Str.includes("offline_access")(request.scope ?? "");
 
   const row = (label: string, value: string) =>
@@ -53,30 +56,29 @@ export const Applicant = <M>(
       );
 
   return html.div.children(
-    html.p.class("mt-3.5 text-soft").children(i18n.text("consent.lead")),
+    PageHeading(html)
+      .class("text-4xl font-bold tracking-[-0.03em] text-balance")
+      .children(texts.text("title")),
+    html.p.class("mt-3.5 text-soft").children(texts.text("lead")),
     html.dl
       .class("mt-5 divide-y divide-line rounded-lg border border-line bg-panel")
       .children(
-        row(i18n.text("consent.website"), applicant.website),
-        row(i18n.text("consent.name"), applicant.name),
-        ...Option.match(destinationOf(i18n, request.redirect_uri), {
+        row(texts.text("website"), applicant.website),
+        row(texts.text("name"), applicant.name),
+        ...Option.match(destinationOf(texts, request.redirect_uri), {
           onNone: () => [],
-          onSome: (place) => [row(i18n.text("consent.destination"), place)],
+          onSome: (place) => [row(texts.text("destination"), place)],
         }),
-        row(i18n.text("consent.account"), user.email)
+        row(texts.text("account"), user.email)
       ),
-    html.p
-      .class("mt-2.5 text-sm text-soft")
-      .children(i18n.text("consent.unverified")),
-    html.h2.class("mt-6 font-bold").children(i18n.text("consent.rightsTitle")),
+    html.p.class("mt-2.5 text-sm text-soft").children(texts.text("unverified")),
+    html.h2.class("mt-6 font-bold").children(texts.text("rightsTitle")),
     html.ul
       .class("mt-1.5 grid list-disc gap-1 pl-4.5")
       .children(
-        html.li(i18n.text("consent.rightToAct")),
-        html.li(
-          i18n.text(isLasting ? "consent.rightToStay" : "consent.untilSignOut")
-        )
+        html.li(texts.text("rightToAct")),
+        html.li(texts.text(isLasting ? "rightToStay" : "untilSignOut"))
       ),
-    html.p.class("mt-4 font-semibold").children(i18n.text("consent.caution"))
+    html.p.class("mt-4 font-semibold").children(texts.text("caution"))
   );
 };

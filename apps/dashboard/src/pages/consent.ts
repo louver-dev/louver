@@ -5,6 +5,7 @@ import * as Html from "effect/ui/html/Html";
 import { AnswerRequest } from "../assistants/consent/answer-request.ts";
 import { RequestNotice } from "../assistants/consent/request-notice.ts";
 import { AppRoute } from "../routes.ts";
+import { consentTexts } from "../texts/areas/consent/consent-texts.ts";
 import { Texts } from "../texts/i18n.ts";
 
 /** Better Auth sends people here when an assistant asks for access. The address is the request of the assistant, with a signature of the server. */
@@ -15,7 +16,7 @@ export const ConsentPage = Html.component({
   props: AppRoute.cases.Consent.fields.search,
   reads: { i18n: Texts },
 }).make({
-  head: ({ reads }) => [Head.title(reads.i18n.text("consent.title"))],
+  head: ({ reads }) => [Head.title(consentTexts(reads.i18n).text("title"))],
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {

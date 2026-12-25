@@ -4,6 +4,7 @@ import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
+import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { numberedNames } from "../numbered-names.ts";
 import { Subject } from "../removal/subject.ts";
@@ -20,15 +21,16 @@ export const AssistantTable = <M>(
   }
 ) => {
   const { i18n, items, labelledBy, now, onAsk } = options;
-  const disconnect = i18n.text("assistants.disconnect");
+  const texts = assistantsTexts(i18n);
+  const disconnect = texts.text("disconnect");
 
   return Table(html, {
     labelledBy,
     actionColumn: disconnect,
     columns: [
-      i18n.text("assistants.assistant"),
-      i18n.text("assistants.connectedAt"),
-      i18n.text("assistants.lastSeen"),
+      texts.text("assistant"),
+      texts.text("connectedAt"),
+      texts.text("lastSeen"),
     ],
     rows: Arr.map(numberedNames(items), ({ item, label }) => ({
       action: Button(html, {

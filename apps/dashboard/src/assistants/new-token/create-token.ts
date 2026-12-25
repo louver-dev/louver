@@ -12,8 +12,8 @@ import * as Html from "effect/ui/html/Html";
 import { ShownOnce } from "../../components/copy/shown-once.ts";
 import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
+import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import type { Translator } from "../../texts/i18n.ts";
 import { NewTokenMessage } from "./messages.ts";
 import { SendNewToken } from "./send-new-token.ts";
 import { TokenForm } from "./token-form.ts";
@@ -42,14 +42,14 @@ const Definition = Html.component({
 });
 
 const lifetimeText = (
-  i18n: Translator,
+  texts: ReturnType<typeof assistantsTexts>,
   form: TokenFormState,
   lifetime: Lifetime
 ) =>
-  i18n.text(`createToken.${lifetime}`, {
+  texts.text(`createToken.${lifetime}`, {
     date: Option.match(form.limit, {
       onNone: () => "",
-      onSome: ({ latest }) => i18n.date(latest),
+      onSome: ({ latest }) => texts.date(latest),
     }),
   });
 
@@ -85,15 +85,16 @@ const CreateTokenNoDeps = Definition.make({
   },
   view: (html, { form, hasFailed, isCreated, isOpen, secret }) => {
     const { i18n } = html.reads;
+    const texts = assistantsTexts(i18n);
 
     const fields = () => [
       TextField(html, {
         element: html.input.attr("autocomplete", "off"),
         error: NameForm.problem(form.name).pipe(
-          Option.map((problem) => i18n.text(`createToken.${problem}`)),
+          Option.map((problem) => texts.text(`createToken.${problem}`)),
           Option.getOrUndefined
         ),
-        hint: i18n.text("createToken.nameHint"),
+        hint: texts.text("createToken.nameHint"),
         key: "name",
         label: i18n.text("form.name"),
         onUpdate: (name) => NewTokenMessage.ChangedName({ name }),
@@ -101,11 +102,11 @@ const CreateTokenNoDeps = Definition.make({
       }),
       SelectField(html, {
         items: Arr.map(TokenForm.lifetimes(form), (lifetime) => ({
-          label: lifetimeText(i18n, form, lifetime),
+          label: lifetimeText(texts, form, lifetime),
           value: lifetime,
         })),
         key: "lifetime",
-        label: i18n.text("tokens.expiresAt"),
+        label: texts.text("tokens.expiresAt"),
         onPick: (lifetime) => NewTokenMessage.PickedLifetime({ lifetime }),
         value: form.lifetime,
       }),
@@ -114,7 +115,7 @@ const CreateTokenNoDeps = Definition.make({
         .class("text-danger empty:hidden")
         .children(
           hasFailed && i18n.text("form.unavailable"),
-          form.lifetime === "latest" && i18n.text("createToken.limited")
+          form.lifetime === "latest" && texts.text("createToken.limited")
         ),
     ];
 
@@ -133,7 +134,7 @@ const CreateTokenNoDeps = Definition.make({
                   busy: html.isRunning(SendNewToken),
                   type: "submit",
                   variant: "primary",
-                }).children(i18n.text("createToken.submit"))
+                }).children(texts.text("createToken.submit"))
               ),
             ],
             element: html.form.attr("novalidate", "").class("mt-4 grid gap-4"),
@@ -144,18 +145,18 @@ const CreateTokenNoDeps = Definition.make({
             close,
             i18n,
             secret,
-            hint: i18n.text("createToken.onlyNow"),
+            hint: texts.text("createToken.onlyNow"),
             id: "new-token",
-            label: i18n.text("tokens.token"),
+            label: texts.text("tokens.token"),
           }),
       ],
       isLocked: isCreated,
       onToggle: (isNextOpen) => NewTokenMessage.Toggled({ isOpen: isNextOpen }),
-      title: i18n.text(isCreated ? "createToken.copy" : "createToken.open"),
+      title: texts.text(isCreated ? "createToken.copy" : "createToken.open"),
       trigger: (open) =>
         Button(html, { element: open }).children(
           Icon(html, "plus"),
-          i18n.text("createToken.open")
+          texts.text("createToken.open")
         ),
     });
   },

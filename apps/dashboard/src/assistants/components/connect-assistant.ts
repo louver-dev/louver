@@ -5,6 +5,7 @@ import * as Mount from "effect/ui/Mount";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { copyTexts } from "../../components/copy/copy-texts.ts";
+import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FindAddress } from "../find-address.ts";
 
@@ -25,6 +26,7 @@ export const ConnectAssistant = Html.component({
   },
   view: (html, { address }) => {
     const { i18n } = html.reads;
+    const texts = assistantsTexts(i18n);
 
     const line = (
       id: string,
@@ -50,7 +52,7 @@ export const ConnectAssistant = Html.component({
         html.h2
           .id("connect-assistant")
           .class("mb-2.5 font-bold")
-          .children(i18n.text("assistants.connect")),
+          .children(texts.text("connect")),
         html.div
           .class("grid gap-4 rounded-lg border border-line bg-panel p-4")
           .onMount(
@@ -60,7 +62,7 @@ export const ConnectAssistant = Html.component({
           )
           .children(
             line("claude-code", {
-              hint: i18n.text("assistants.claudeCodeHint"),
+              hint: texts.text("claudeCodeHint"),
               label: "Claude Code",
               value: `claude mcp add --transport http louver ${address}`,
             }),
@@ -69,12 +71,12 @@ export const ConnectAssistant = Html.component({
               value: `codex mcp add louver --url ${address}`,
             }),
             line("others", {
-              label: i18n.text("assistants.others"),
+              label: texts.text("others"),
               value: address,
             }),
             html.p
               .class("text-pretty text-soft")
-              .children(i18n.text("assistants.firstTime"))
+              .children(texts.text("firstTime"))
           )
       );
   },

@@ -36,11 +36,11 @@ export const RequestNotice = <M>(
           Notice(html, {
             action: [
               LinkButton(html, { href: AppRoute.Assistants.href() }).children(
-                i18n.text("consent.toAssistants")
+                i18n.text("requestNotice.toAssistants")
               ),
             ],
-            lead: i18n.text(`consent.${outcome}Lead`),
-            title: i18n.text(`consent.${outcome}`),
+            lead: i18n.text(`requestNotice.${outcome}Lead`),
+            title: i18n.text(`requestNotice.${outcome}`),
           })
         ),
     ],
