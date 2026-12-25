@@ -3,7 +3,6 @@ import type { Translation } from "@louver/i18n/i18n";
 import { checkTextsDe } from "./check/de.ts";
 import { configTextsDe } from "./config/de.ts";
 import { detailsTextsDe } from "./details/de.ts";
-import { editorTextsDe } from "./editor/de.ts";
 import type { en } from "./en.ts";
 import { flagPageTextsDe } from "./flag-page/de.ts";
 import { flagTextsDe } from "./flags/de.ts";
@@ -12,7 +11,6 @@ export const de: Translation<typeof en> = {
   ...checkTextsDe,
   ...configTextsDe,
   ...detailsTextsDe,
-  ...editorTextsDe,
   ...flagPageTextsDe,
   ...flagTextsDe,
   account: {
@@ -42,6 +40,14 @@ export const de: Translation<typeof en> = {
     done: "Fertig",
     failed:
       "Dein Browser hat es nicht erlaubt. Der Text ist markiert, kopiere ihn mit der Tastatur.",
+  },
+  draft: {
+    name: "Entwurf",
+    signOut: {
+      confirm: "Abmelden und Entwürfe verlieren",
+      text: "Du hast Änderungen nicht gespeichert. Es gibt sie nur in diesem Tab.",
+      title: "Mit offenen Entwürfen abmelden?",
+    },
   },
   form: {
     code: "Code aus dem Server-Log",

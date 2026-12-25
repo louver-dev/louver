@@ -4,6 +4,7 @@ import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Schema from "effect/Schema";
 
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { DraftPlaceSchema } from "./all-drafts.ts";
 import type { RefusalSchema } from "./draft-entry.ts";
@@ -55,10 +56,10 @@ export const wordsOf = (i18n: Translator, { words }: Pick<Owner, "words">) =>
     added: i18n.text("change.addedTargets"),
     changed: i18n.text("change.changedTargets"),
     gets: i18n.text("rules.gets"),
-    invalid: i18n.text("draft.refused.invalid"),
-    missing: i18n.text("draft.refused.missing"),
+    invalid: editorTexts(i18n).text("draft.refused.invalid"),
+    missing: editorTexts(i18n).text("draft.refused.missing"),
     removed: i18n.text("change.removedTargets"),
-    review: i18n.text("draft.review.lead"),
+    review: editorTexts(i18n).text("draft.review.lead"),
   } satisfies typeof WordsSchema.Type);
 
 /** Why the server did not save the draft of `owner`. */
@@ -69,4 +70,4 @@ export const refusalText = (
 ) =>
   refusal === "invalid" || refusal === "missing"
     ? wordsOf(i18n, owner)[refusal]
-    : i18n.text(`draft.refused.${refusal}`);
+    : editorTexts(i18n).text(`draft.refused.${refusal}`);

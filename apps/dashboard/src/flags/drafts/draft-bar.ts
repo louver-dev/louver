@@ -8,6 +8,7 @@ import { canUndo, undoDraft } from "../../flag-config/draft-edit.ts";
 import { changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import type { changeWords } from "../change-words.ts";
 import { everybodyText } from "../condition-words.ts";
@@ -59,16 +60,22 @@ export const DraftBar = <M>(
         more > 0 &&
           html.span
             .class("text-soft")
-            .children(` ${i18n.text("draft.more", { count: more })}`)
+            .children(
+              ` ${editorTexts(i18n).text("draft.more", { count: more })}`
+            )
       ),
     onSome: ({ gap: missing, rule }) =>
       html.span.children(
-        i18n.text(`draft.unfinished.${missing}`, {
+        editorTexts(i18n).text(`draft.unfinished.${missing}`, {
           row: Option.match(rule, {
             onNone: () =>
-              i18n.text("draft.unfinished.everybody", { everybody }),
+              editorTexts(i18n).text("draft.unfinished.everybody", {
+                everybody,
+              }),
             onSome: ({ place }) =>
-              i18n.text("draft.unfinished.rule", { place: `${place}` }),
+              editorTexts(i18n).text("draft.unfinished.rule", {
+                place: `${place}`,
+              }),
           }),
         })
       ),
@@ -90,10 +97,10 @@ export const DraftBar = <M>(
           busy: isSaving,
           onPress: options.onDiscard,
           variant: "quiet",
-        }).children(i18n.text("draft.discard")),
+        }).children(editorTexts(i18n).text("draft.discard")),
         canUndo(draft) &&
           Button(html, { onPress: options.onUndo, variant: "quiet" }).children(
-            i18n.text("draft.undo")
+            editorTexts(i18n).text("draft.undo")
           ),
         Option.match(gap, {
           onNone: () =>
@@ -105,8 +112,10 @@ export const DraftBar = <M>(
               .attr("aria-keyshortcuts", "Control+Enter Meta+Enter")
               .children(
                 words.length === 1
-                  ? i18n.text("draft.change")
-                  : i18n.text("draft.changes", { count: words.length })
+                  ? editorTexts(i18n).text("draft.change")
+                  : editorTexts(i18n).text("draft.changes", {
+                      count: words.length,
+                    })
               ),
           onSome: ({ rule }) =>
             Button(html, {
@@ -122,9 +131,13 @@ export const DraftBar = <M>(
               .children(
                 Option.match(rule, {
                   onNone: () =>
-                    i18n.text("draft.completeEverybody", { everybody }),
+                    editorTexts(i18n).text("draft.completeEverybody", {
+                      everybody,
+                    }),
                   onSome: ({ place }) =>
-                    i18n.text("draft.complete", { place: `${place}` }),
+                    editorTexts(i18n).text("draft.complete", {
+                      place: `${place}`,
+                    }),
                 })
               ),
         })

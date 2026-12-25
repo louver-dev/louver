@@ -17,6 +17,7 @@ import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { DraftSchema, changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { EditableConfigSchema } from "../../flag-config/editable/config.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { RunLoadConfig } from "./run-load-config.ts";
 
@@ -133,7 +134,9 @@ const TakeFromNoDeps = Html.component({
     const same = answer.pipe(
       Option.filter(Answer.guards.Same),
       Option.filter(({ config }) => isSameAs(draft, config)),
-      Option.map(() => i18n.text("draft.takeFromSame", { name: from }))
+      Option.map(() =>
+        editorTexts(i18n).text("draft.takeFromSame", { name: from })
+      )
     );
 
     const changed = Option.filter(answer, Answer.guards.Changed);
@@ -141,7 +144,7 @@ const TakeFromNoDeps = Html.component({
     return html.div
       .ref(Group)
       .attrs({
-        "aria-label": i18n.text("draft.takeFrom"),
+        "aria-label": editorTexts(i18n).text("draft.takeFrom"),
         role: "group",
         tabindex: "-1",
       })
@@ -149,7 +152,7 @@ const TakeFromNoDeps = Html.component({
       .children(
         html.span
           .class("me-1 text-sm text-soft")
-          .children(i18n.text("draft.takeFrom")),
+          .children(editorTexts(i18n).text("draft.takeFrom")),
         Arr.map(environments, ({ id, name }) =>
           Button(html, {
             busy: isLoading && Option.contains(source, id),
@@ -164,7 +167,7 @@ const TakeFromNoDeps = Html.component({
           .class("text-danger")
           .children(
             Option.exists(answer, Answer.guards.Failed) &&
-              i18n.text("draft.takeFromFailed")
+              editorTexts(i18n).text("draft.takeFromFailed")
           ),
         html.div
           .attr("role", "status")
@@ -175,12 +178,14 @@ const TakeFromNoDeps = Html.component({
           .children(
             Option.getOrElse(same, () => ""),
             Option.isSome(changed) && [
-              html.p.children(i18n.text("draft.takeFromChanged")),
+              html.p.children(editorTexts(i18n).text("draft.takeFromChanged")),
               Button(html, {
                 onPress: Message.PressedAnyway({
                   config: changed.value.config,
                 }),
-              }).children(i18n.text("draft.takeFromAnyway", { name: from })),
+              }).children(
+                editorTexts(i18n).text("draft.takeFromAnyway", { name: from })
+              ),
             ]
           )
       );

@@ -11,6 +11,7 @@ import { serveFields } from "../../flag-config/editable/broken-fields.ts";
 import { gapOfServe } from "../../flag-config/editable/serve.ts";
 import type { EditableServe } from "../../flag-config/editable/serve.ts";
 import { isKind } from "../../flag-config/targets/targets.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
@@ -27,8 +28,8 @@ const heaviest = (
 
 const staysText = (i18n: Translator, kind: string) =>
   kind === "user"
-    ? i18n.text("editor.distributionStays.person")
-    : i18n.text("editor.distributionStays.kind", { kind });
+    ? editorTexts(i18n).text("distributionStays.person")
+    : editorTexts(i18n).text("distributionStays.kind", { kind });
 
 /** What a rule serves: one variant for everybody, or a distribution whose shares stand beside the rule. */
 export const ServeFields = (
@@ -63,18 +64,18 @@ export const ServeFields = (
       html.span
         .class("font-semibold")
         .children(
-          i18n.text(
-            Option.isNone(place) ? "editor.everybodyGets" : "editor.theyGet"
+          editorTexts(i18n).text(
+            Option.isNone(place) ? "everybodyGets" : "theyGet"
           )
         ),
       (flag.variants.length > 1 || serve.type === "rollout") &&
         SegmentedControl(html, {
           items: [
-            { label: i18n.text("editor.oneVariant"), value: "variant" },
-            { label: i18n.text("editor.distribution"), value: "rollout" },
+            { label: editorTexts(i18n).text("oneVariant"), value: "variant" },
+            { label: editorTexts(i18n).text("distribution"), value: "rollout" },
           ],
           key: name,
-          label: i18n.text("editor.serveLabel"),
+          label: editorTexts(i18n).text("serveLabel"),
           onPick: (type) =>
             type === "rollout"
               ? EditorMessage.Edited({
@@ -97,7 +98,7 @@ export const ServeFields = (
               value: variant,
             })
           ),
-          label: i18n.text("editor.oneVariant"),
+          label: editorTexts(i18n).text("oneVariant"),
           onPick: pick,
         })
       : html.div.class("grid gap-1.5").children(
@@ -106,7 +107,7 @@ export const ServeFields = (
             .children(
               Arr.join(
                 [
-                  i18n.text("editor.distributionHint"),
+                  editorTexts(i18n).text("distributionHint"),
                   ...(isKind(serve.kind) ? [staysText(i18n, serve.kind)] : []),
                 ],
                 " "
@@ -118,9 +119,11 @@ export const ServeFields = (
                 "list",
                 "known-kinds"
               ),
-              error: isKindWrong ? i18n.text("editor.gap.kind") : undefined,
+              error: isKindWrong
+                ? editorTexts(i18n).text("gap.kind")
+                : undefined,
               key: `${name}-kind`,
-              label: i18n.text("editor.divideBy"),
+              label: editorTexts(i18n).text("divideBy"),
               onUpdate: (kind) =>
                 EditorMessage.Edited({
                   edit: ConfigEdit.PickedKind({ kind, place }),

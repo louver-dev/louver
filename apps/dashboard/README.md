@@ -36,7 +36,7 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/projects/changes` | The changes of the settings that ask first |
 | `src/components` | Parts that several topics use |
 | `src/texts` | The main texts in English and German. Each part of the flag pages has a folder of its own. |
-| `src/texts/areas` | The texts of the other areas, such as the assistants. They load with the code of the area. |
+| `src/texts/areas` | The texts of the other areas, such as the assistants, and of the editor for rules and drafts. They load with the code of the area. |
 | `src/server` | Page rendering, assets and security headers |
 
 Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/README.md), texts from [`@louver/i18n`](../../packages/i18n/README.md).

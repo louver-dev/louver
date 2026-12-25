@@ -11,6 +11,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { changesBetween } from "../../flag-config/config-changes.ts";
 import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
 import { ChangeList } from "../history/change-list.ts";
@@ -61,14 +62,14 @@ export const OutdatedDraft = Html.component({
       Arr.map((userId) => personOf(userId))
     );
 
-    const byNames = i18n.rich(
+    const byNames = editorTexts(i18n).rich(
       names.length === 1 ? "draft.outdated.byOne" : "draft.outdated.byOthers",
       { person: (name) => html.bdi.children(name) },
       { person: i18n.list(names) }
     );
 
     const title = Arr.isReadonlyArrayEmpty(names)
-      ? [i18n.text("draft.outdated.bySomebody")]
+      ? [editorTexts(i18n).text("draft.outdated.bySomebody")]
       : byNames;
 
     const changes = Fn.pipe(
@@ -87,13 +88,13 @@ export const OutdatedDraft = Html.component({
         html.h2.class("font-bold text-pretty wrap-anywhere").children(title),
         html.p
           .class("mt-0.5 max-w-[80ch] text-pretty text-soft")
-          .children(i18n.text("draft.outdated.lead"))
+          .children(editorTexts(i18n).text("draft.outdated.lead"))
       ),
       html.div
         .class("max-h-[30dvh] overflow-y-auto overscroll-contain")
         .children(
           Arr.isReadonlyArrayEmpty(changes)
-            ? html.p.children(i18n.text("draft.outdated.same"))
+            ? html.p.children(editorTexts(i18n).text("draft.outdated.same"))
             : ChangeList(html, { changes, i18n })
         ),
       html.div.class("flex flex-wrap gap-1.5").children(
@@ -101,9 +102,9 @@ export const OutdatedDraft = Html.component({
           busy: isSaving,
           onPress: Events.TookOver(),
           variant: "primary",
-        }).children(i18n.text("draft.outdated.takeOver")),
+        }).children(editorTexts(i18n).text("draft.outdated.takeOver")),
         Button(html, { busy: isSaving, onPress: Events.Discarded() }).children(
-          i18n.text("draft.outdated.discard")
+          editorTexts(i18n).text("draft.outdated.discard")
         )
       )
     );

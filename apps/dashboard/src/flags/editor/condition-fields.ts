@@ -12,6 +12,7 @@ import type { ConditionPart } from "../../flag-config/editable/broken-fields.ts"
 import { gapOf } from "../../flag-config/editable/condition.ts";
 import type { EditableCondition } from "../../flag-config/editable/condition.ts";
 import { ruleRow } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { nextInput } from "./next-focus.ts";
@@ -59,7 +60,7 @@ const AttributeFields = (
       element: nextInput(html, view, { field, row: ruleRow(rule) }),
       error: gap.pipe(
         Option.filter(() => isWrong),
-        Option.map((found) => i18n.text(`editor.gap.${found}`)),
+        Option.map((found) => editorTexts(i18n).text(`gap.${found}`)),
         Option.getOrUndefined
       ),
       key: name,
@@ -75,14 +76,14 @@ const AttributeFields = (
     TextField(html, {
       ...kindPart,
       element: kindPart.element.attr("list", "known-kinds"),
-      label: i18n.text("editor.kind"),
+      label: editorTexts(i18n).text("kind"),
       onUpdate: (value) => changeTo(options, { ...condition, kind: value }),
       value: kind,
     }),
     TextField(html, {
       ...attributePart,
       element: attributePart.element.attr("list", "known-attributes"),
-      label: i18n.text("editor.attribute"),
+      label: editorTexts(i18n).text("attribute"),
       onUpdate: (value) =>
         changeTo(options, { ...condition, attribute: value }),
       value: attribute,
@@ -91,7 +92,7 @@ const AttributeFields = (
       isLabelHidden,
       items: operatorItems(i18n),
       key: "operator",
-      label: i18n.text("editor.operator"),
+      label: editorTexts(i18n).text("operator"),
       onPick: (picked) => changeTo(options, withOperator(condition, picked)),
       value: operatorOf(condition),
     }),
@@ -102,8 +103,8 @@ const AttributeFields = (
           "inputmode",
           isList ? undefined : "decimal"
         ),
-        hint: isList ? i18n.text("editor.valueHint") : undefined,
-        label: i18n.text(isList ? "editor.values" : "editor.value"),
+        hint: isList ? editorTexts(i18n).text("valueHint") : undefined,
+        label: editorTexts(i18n).text(isList ? "values" : "value"),
         onUpdate: (value) => changeTo(options, { ...condition, text: value }),
         value: text,
       }),
@@ -135,10 +136,12 @@ const SegmentLinks = (
           onSome: ({ key, name }) =>
             link
               .attr("href", links.page(key))
-              .children(i18n.text("editor.openSegment", { name })),
+              .children(editorTexts(i18n).text("openSegment", { name })),
         }
       ),
-      link.attr("href", links.list).children(i18n.text("editor.newSegment"))
+      link
+        .attr("href", links.list)
+        .children(editorTexts(i18n).text("newSegment"))
     );
 };
 
@@ -158,11 +161,11 @@ const SegmentFields = (
     SelectField(html, {
       isLabelHidden,
       items: [
-        { label: i18n.text("editor.inSegment"), value: "is" },
-        { label: i18n.text("editor.notInSegment"), value: "not" },
+        { label: editorTexts(i18n).text("inSegment"), value: "is" },
+        { label: editorTexts(i18n).text("notInSegment"), value: "not" },
       ],
       key: "membership",
-      label: i18n.text("editor.operator"),
+      label: editorTexts(i18n).text("operator"),
       onPick: (picked) =>
         changeTo(options, { ...condition, negate: picked === "not" }),
       value: negate ? "not" : "is",
@@ -218,7 +221,7 @@ export const ConditionFields = (
         .children(
           IconButton(html, {
             icon: "close",
-            label: i18n.text("editor.removeCondition", {
+            label: editorTexts(i18n).text("removeCondition", {
               place: `${index + 1}`,
             }),
             onPress: EditorMessage.PressedRemoveCondition({ index, rule }),

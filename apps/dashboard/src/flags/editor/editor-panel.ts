@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { everybodyRow } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { everybodyText } from "../condition-words.ts";
 import { RulesFrame } from "../rules/rules-frame.ts";
 import { Step, decides } from "../rules/step.ts";
@@ -117,7 +118,7 @@ export const EditorPanel = (html: EditorHtml, view: EditorView) => {
       sign: [
         Switch(html, {
           isOn: config.on,
-          label: i18n.text("editor.switch"),
+          label: editorTexts(i18n).text("switch"),
           onToggle: (isOn) => edited(ConfigEdit.Switched({ isOn })),
         }),
       ],

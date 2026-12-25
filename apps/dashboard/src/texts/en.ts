@@ -1,7 +1,6 @@
 import { checkTextsEn } from "./check/en.ts";
 import { configTextsEn } from "./config/en.ts";
 import { detailsTextsEn } from "./details/en.ts";
-import { editorTextsEn } from "./editor/en.ts";
 import { flagPageTextsEn } from "./flag-page/en.ts";
 import { flagTextsEn } from "./flags/en.ts";
 
@@ -9,7 +8,6 @@ export const en = {
   ...checkTextsEn,
   ...configTextsEn,
   ...detailsTextsEn,
-  ...editorTextsEn,
   ...flagPageTextsEn,
   ...flagTextsEn,
   account: {
@@ -39,6 +37,14 @@ export const en = {
     done: "Done",
     failed:
       "Your browser did not allow it. The text is selected, copy it with the keyboard.",
+  },
+  draft: {
+    name: "Draft",
+    signOut: {
+      confirm: "Sign out and lose drafts",
+      text: "There are changes that you did not save. They are only in this tab.",
+      title: "Sign out with unsaved changes?",
+    },
   },
   form: {
     code: "Code from the server log",

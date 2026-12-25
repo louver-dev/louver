@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 
 import { wordsOf } from "../../flag-config/drafts/owner.ts";
 import { targetNames } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { Outcomes } from "../rules/outcomes.ts";
 import { Step, decides } from "../rules/step.ts";
 import { TargetLine } from "../rules/target-line.ts";
@@ -42,7 +43,7 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
                           buttonNames.removeTarget({ key, kind })
                         ),
                         icon: "close",
-                        label: i18n.text("editor.removeTarget", { key }),
+                        label: editorTexts(i18n).text("removeTarget", { key }),
                         onPress: EditorMessage.PressedRemoveTarget({
                           key,
                           kind,

@@ -10,6 +10,7 @@ import { serveFields } from "../../flag-config/editable/broken-fields.ts";
 import { gapOfServe } from "../../flag-config/editable/serve.ts";
 import type { EditableServe } from "../../flag-config/editable/serve.ts";
 import { weightsOf } from "../../flag-config/shares.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { Outcomes } from "../rules/outcomes.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
@@ -81,7 +82,7 @@ const ShareFields = (
           element: nextInput(html, view, { field, row }),
           errorId: isWrong ? errorId : undefined,
           key: variant,
-          label: i18n.text("editor.share.label", { variant: name }),
+          label: editorTexts(i18n).text("share.label", { variant: name }),
           onUpdate: (text) =>
             EditorMessage.Edited({
               edit: ConfigEdit.ChangedShare({ place, text, variant }),
@@ -107,7 +108,7 @@ const ShareFields = (
       .children(
         Option.match(wrong, {
           onNone: () => "",
-          onSome: ({ problem }) => i18n.text(`editor.share.${problem}`),
+          onSome: ({ problem }) => editorTexts(i18n).text(`share.${problem}`),
         })
       ),
     serve.kind !== "user" &&

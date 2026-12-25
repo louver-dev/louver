@@ -9,6 +9,7 @@ import * as Str from "effect/String";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { isKind } from "../../flag-config/targets/targets.ts";
 import type { TargetSchema } from "../../flag-config/targets/targets.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
@@ -39,16 +40,16 @@ export interface TargetFormOptions {
 /** The form for one key with a variant of its own. */
 export const oneTarget = (i18n: Translator) =>
   ({
-    add: i18n.text("editor.addTarget"),
-    hint: i18n.text("editor.targetHint"),
-    keyLabel: i18n.text("editor.targetKey"),
-    missing: i18n.text("editor.targetMissing"),
+    add: editorTexts(i18n).text("addTarget"),
+    hint: editorTexts(i18n).text("targetHint"),
+    keyLabel: editorTexts(i18n).text("targetKey"),
+    missing: editorTexts(i18n).text("targetMissing"),
     toEdit: (target) =>
       Option.map(
         Option.liftPredicate(Str.trim(target.key), Str.isNonEmpty),
         (key) => ConfigEdit.AddedTarget({ ...target, key })
       ),
-    variantLabel: i18n.text("editor.targetVariant"),
+    variantLabel: editorTexts(i18n).text("targetVariant"),
   }) satisfies TargetFormOptions;
 
 const TargetForm = (
@@ -88,9 +89,9 @@ const TargetForm = (
               "list",
               "known-kinds"
             ),
-            error: isKindWrong ? i18n.text("editor.gap.kind") : undefined,
+            error: isKindWrong ? editorTexts(i18n).text("gap.kind") : undefined,
             key: "target-kind",
-            label: i18n.text("editor.kind"),
+            label: editorTexts(i18n).text("kind"),
             onUpdate: (value) => typed({ kind: value }),
             value: kind,
           }),
@@ -149,21 +150,21 @@ export const AddRows = (
               condition: emptyCondition,
             }),
             variant: "quiet",
-          }).children(Icon(html, "plus"), i18n.text("editor.addRule")),
+          }).children(Icon(html, "plus"), editorTexts(i18n).text("addRule")),
           Option.match(segmentCondition(view), {
             onNone: () =>
               view.segmentLinks !== undefined &&
               LinkButton(html, {
                 href: view.segmentLinks.list,
                 variant: "quiet",
-              }).children(i18n.text("editor.newSegment")),
+              }).children(editorTexts(i18n).text("newSegment")),
             onSome: (condition) =>
               Button(html, {
                 onPress: EditorMessage.PressedAddRule({ condition }),
                 variant: "quiet",
               }).children(
                 Icon(html, "plus"),
-                i18n.text("editor.addSegmentRule")
+                editorTexts(i18n).text("addSegmentRule")
               ),
           }),
           Button(html, {

@@ -6,6 +6,7 @@ import type * as Html from "effect/ui/html/Html";
 import { Outcome } from "../../flag-config/drafts/draft-entry.ts";
 import { refusalText } from "../../flag-config/drafts/owner.ts";
 import type { Owner } from "../../flag-config/drafts/owner.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 /** Says what happened to a draft, with a way back. It stays until the person closes it or changes something. */
@@ -24,16 +25,16 @@ export const OutcomeBar = <M>(
 
   const { action, text } = Outcome.match(outcome, {
     Discarded: () => ({
-      action: Option.some(i18n.text("draft.bringBack")),
-      text: [i18n.text("draft.discarded")],
+      action: Option.some(editorTexts(i18n).text("draft.bringBack")),
+      text: [editorTexts(i18n).text("draft.discarded")],
     }),
     Refused: ({ refusal }) => ({
       action: Option.none<string>(),
       text: [refusalText(i18n, flag, refusal)],
     }),
     Saved: () => ({
-      action: Option.some(i18n.text("draft.undoSave")),
-      text: i18n.rich(
+      action: Option.some(editorTexts(i18n).text("draft.undoSave")),
+      text: editorTexts(i18n).rich(
         "draft.saved",
         { environment: (name) => html.bdi.children(name) },
         { environment: environment.name }
@@ -52,7 +53,7 @@ export const OutcomeBar = <M>(
     }),
     IconButton(html, {
       icon: "close",
-      label: i18n.text("draft.close"),
+      label: editorTexts(i18n).text("draft.close"),
       onPress: onClose,
     })
   );

@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { ruleRow } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { Step, decides } from "../rules/step.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
@@ -25,13 +26,13 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
 
   return SortableRows(html, {
     announce: ({ count, event, id, place }: SortableNews) =>
-      i18n.text(`editor.order.${event}`, {
+      editorTexts(i18n).text(`order.${event}`, {
         place: `${place}`,
         rule: placeOf(id),
         total: `${count}`,
       }),
     handleLabel: (id) =>
-      i18n.text("editor.order.handle", { place: placeOf(id) }),
+      editorTexts(i18n).text("order.handle", { place: placeOf(id) }),
     items: ids,
     key: "rules",
     onMove: ({ from, to }) =>

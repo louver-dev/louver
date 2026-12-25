@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 import type { EditableCondition } from "../../flag-config/editable/condition.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { ruleRow } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { ConditionFields } from "./condition-fields.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
@@ -46,7 +47,7 @@ export const RemoveRule = (
     variant: "quiet",
   })
     .key("remove")
-    .children(i18n.text("editor.removeRule"));
+    .children(editorTexts(i18n).text("removeRule"));
 
 const Foot = (
   html: EditorHtml,
@@ -66,7 +67,7 @@ const Foot = (
         variant: "quiet",
       })
         .key("up")
-        .children(Icon(html, "up"), i18n.text("editor.moveUp")),
+        .children(Icon(html, "up"), editorTexts(i18n).text("moveUp")),
     index < config.rules.length - 1 &&
       Button(html, {
         element: nextButton(html, view, buttonNames.moveDown(id)),
@@ -74,7 +75,7 @@ const Foot = (
         variant: "quiet",
       })
         .key("down")
-        .children(Icon(html, "down"), i18n.text("editor.moveDown")),
+        .children(Icon(html, "down"), editorTexts(i18n).text("moveDown")),
     RemoveRule(html, view, id)
   );
 };
@@ -97,7 +98,7 @@ export const ConditionsPart = (
   return html.fieldset.class("grid min-w-0 gap-2.5").children(
     html.legend
       .class("mb-2 font-semibold")
-      .children(i18n.text("editor.conditions")),
+      .children(editorTexts(i18n).text("conditions")),
     html.ul
       .class("grid gap-3")
       .children(
@@ -109,13 +110,13 @@ export const ConditionsPart = (
       Button(html, {
         element: nextButton(html, view, buttonNames.addCondition(id)),
         onPress: add(emptyCondition),
-      }).children(Icon(html, "plus"), i18n.text("editor.addCondition")),
+      }).children(Icon(html, "plus"), editorTexts(i18n).text("addCondition")),
       Option.match(segmentCondition(view), {
         onNone: () => false,
         onSome: (condition) =>
           Button(html, { onPress: add(condition) }).children(
             Icon(html, "plus"),
-            i18n.text("editor.addSegment")
+            editorTexts(i18n).text("addSegment")
           ),
       })
     )

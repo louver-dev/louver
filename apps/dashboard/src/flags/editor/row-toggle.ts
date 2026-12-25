@@ -6,6 +6,7 @@ import type * as View from "effect/ui/View";
 
 import { ruleRow } from "../../flag-config/rows.ts";
 import type { RuleMark } from "../../flag-config/rule-marks.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { ConditionLine } from "../rules/condition-line.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
@@ -43,7 +44,7 @@ export const RowToggle = <C extends View.Children<typeof EditorMessage.Type>>(
       Option.match(mark, {
         onNone: () => false,
         onSome: (known) =>
-          Tag(html).children(i18n.text(`editor.mark.${known}`)),
+          Tag(html).children(editorTexts(i18n).text(`mark.${known}`)),
       }),
       html.span
         .class(
