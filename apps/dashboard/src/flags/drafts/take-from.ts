@@ -11,6 +11,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { Texts } from "../../i18n.ts";
 import { RunLoadConfig } from "./run-load-config.ts";
 
@@ -22,28 +23,48 @@ const Message = UiSchema.TaggedEnum({
   PressedEnvironment: { id: EnvironmentIdSchema },
 });
 
+const isSameAs = (
+  present: Option.Option<typeof FlagConfigSchema.Type>,
+  config: typeof FlagConfigSchema.Type
+) => Option.exists(present, (known) => isSameConfig(known, config));
+
 const TakeFromNoDeps = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
     hasFailed: Schema.Boolean,
+    same: Schema.Option(FlagConfigSchema),
     source: Schema.Option(EnvironmentIdSchema),
   }),
   name: "TakeFrom",
   props: Schema.Struct({
     environments: Schema.Array(EnvironmentSchema),
     flag: FlagOverviewSchema,
+    present: Schema.Option(FlagConfigSchema),
   }),
   reads: { i18n: Texts },
 }).make({
-  init: () => ({ hasFailed: false, source: Option.none() }),
+  init: () => ({
+    hasFailed: false,
+    same: Option.none(),
+    source: Option.none(),
+  }),
   update: {
     Failed: (state) => state.evolve({ hasFailed: true }),
-    Loaded: (state, { config }) => state.emit(Events.Took({ config })),
+    Loaded: (state, { config }) =>
+      isSameAs(state.props.present, config)
+        ? state.evolve({ same: Option.some(config) })
+        : state.emit(Events.Took({ config })),
     PressedEnvironment: (state, { id }) => {
       const { flag } = state.props;
 
-      return state.set({ hasFailed: false, source: Option.some(id) }).run(
+      const next = state.set({
+        hasFailed: false,
+        same: Option.none(),
+        source: Option.some(id),
+      });
+
+      return next.run(
         RunLoadConfig.make({
           environmentId: id,
           flagId: flag.id,
@@ -57,10 +78,17 @@ const TakeFromNoDeps = Html.component({
       );
     },
   },
-  view: (html, { hasFailed, source }) => {
-    const { environments } = html.props;
+  view: (html, { hasFailed, same, source }) => {
+    const { environments, present } = html.props;
     const { i18n } = html.reads;
     const isLoading = html.isRunning(RunLoadConfig);
+
+    const twin = same.pipe(
+      Option.filter((config) => isSameAs(present, config)),
+      Option.flatMap(() =>
+        Arr.findFirst(environments, ({ id }) => Option.contains(source, id))
+      )
+    );
 
     return html.div
       .attrs({ "aria-label": i18n.text("draft.takeFrom"), role: "group" })
@@ -81,12 +109,27 @@ const TakeFromNoDeps = Html.component({
         html.p
           .attr("role", "alert")
           .class("text-danger")
-          .children(hasFailed && i18n.text("draft.takeFromFailed"))
+          .children(hasFailed && i18n.text("draft.takeFromFailed")),
+        html.p
+          .attr("role", "status")
+          .class("text-soft")
+          .children(
+            twin.pipe(
+              Option.map(({ name }) =>
+                i18n.text("draft.takeFromSame", { name })
+              ),
+              Option.getOrElse(() => "")
+            )
+          )
       );
   },
 });
 
-/** Puts the saved configuration of another environment into the draft. `environments` are the other ones of the project. */
+/**
+ * Puts the saved configuration of another environment into the draft, or says that it is the same.
+ * `environments` are the other ones of the project, and `present` is what the person sees now, or
+ * nothing while the draft is not finished.
+ */
 export const TakeFrom = TakeFromNoDeps.pipe(
   Component.provide(RunLoadConfig.live)
 );

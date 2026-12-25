@@ -46,6 +46,30 @@ layer(signedIn, { buildPerTest: true })(
       })
     );
 
+    it.effect("says so when the other environment has the same", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        const same = Locator.text(
+          "Staging already has the same configuration."
+        );
+
+        yield* app.click(fromStaging);
+
+        yield* eventually(app.expect(discard).toExist());
+
+        yield* app.expect(same).toBeAbsent();
+
+        yield* app.click(fromStaging);
+
+        yield* eventually(app.expect(same).toExist());
+
+        yield* app.click(discard);
+
+        yield* app.expect(same).toBeAbsent();
+      })
+    );
+
     it.effect("works again after the draft was discarded", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

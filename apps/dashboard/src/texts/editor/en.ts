@@ -49,6 +49,7 @@ export const editorTextsEn = {
       title: "Sign out with unsaved changes?",
     },
     takeFrom: "Take over from",
+    takeFromSame: "{{name}} already has the same configuration.",
     takeFromFailed: "This configuration does not load. Try again.",
     undo: "Undo",
     undoSave: "Undo the save",
