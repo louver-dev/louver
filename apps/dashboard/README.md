@@ -71,6 +71,8 @@ Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/RE
 
 A page that is not public leads signed-out visitors to the sign-in, and back after it.
 
+After a change of the page, `Page` puts the focus on its title. A link that shows another part of the same page keeps the focus.
+
 ## Load the code of a page on its own
 
 A visitor gets the code of the page that they open, not of all pages. Make a page lazy in `src/workspace/late-pages.ts`, and import it from there:
@@ -160,7 +162,7 @@ You do not need more than that for the other cases:
 
 Give a part that people can do without, such as the check for one person, to `guardedSection`. It keeps a crash in the place of that part.
 
-For something else that a user looks up by its address and that does not exist, such as a segment, return `NotFoundPage(html, { props: { size: "page" } })`. The page of a flag shows `MissingFlag` instead, which looks the same and leads back to the list.
+For something else that a user looks up by its address and that does not exist, such as a segment, return `NotFoundPage(html, { props: { size: "page" } })`. The page of a flag shows `MissingFlag` instead, which looks the same and leads back to the list. An environment that the project does not have shows `MissingEnvironment`, with a link to the first one.
 
 The page that works without the app is part of every answer, in a `<template>`. The script in `index.html` shows it, so check that file when you change how the app starts.
 
