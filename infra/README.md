@@ -47,9 +47,10 @@ vp run setup
 
 At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project shop with the environment production and a flag new-checkout."
 
-To create another access token later, run `vp run setup` again and sign in. If port 8080 is in use, choose another one and pass it to both commands:
+To create another access token later, run `vp run setup` again and sign in. If port 8080 is in use, remove the container that did not start. Then choose another port and pass it to both commands:
 
 ```sh
+docker rm --force louver
 docker run --detach --name louver --publish 127.0.0.1:9000:8080 --volume louver:/data \
   --env APP_URL=http://localhost:9000 louver
 vp run setup http://localhost:9000
@@ -73,7 +74,7 @@ vp run setup http://localhost:9000
 
 ## Put it on the internet
 
-Set the address that people use. It must start with `https://`, so put a proxy with a certificate in front of the container.
+Set the address that people use. It must start with `https://`, so put a proxy with a certificate in front of the container. If you already have a container with the name `louver`, first run `docker rm --force louver`. The volume keeps your data.
 
 ```sh
 docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data \

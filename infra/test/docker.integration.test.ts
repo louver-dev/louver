@@ -15,6 +15,7 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import type { StartedTestContainer } from "testcontainers";
 import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
 import { CommandFailed } from "../fail.ts";
@@ -33,7 +34,8 @@ import { Platform, outputOf, repository } from "./setup/repository.ts";
 const image = "louver:test";
 const port = 8080;
 
-const secret = `AUTH_SECRET=${Str.repeat("a", 32)}`;
+const authSecret = Str.repeat("a", 32);
+const secret = `AUTH_SECRET=${authSecret}`;
 
 const Image = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -61,7 +63,9 @@ const host = "0.0.0.0";
 const Address = Schema.Struct({ port: Schema.Finite });
 const privateHost = "assistant.example.com";
 
-const start = Effect.gen(function* () {
+const start = Effect.fnUntraced(function* (
+  environment: Readonly<Record<string, string>> = {}
+) {
   const hostPort = yield* Effect.promise(() =>
     new RandomPortGenerator().generatePort()
   );
@@ -71,7 +75,7 @@ const start = Effect.gen(function* () {
   const container = yield* Effect.acquireRelease(
     Effect.promise(() =>
       new GenericContainer(image)
-        .withEnvironment({ APP_URL: url })
+        .withEnvironment({ APP_URL: url, ...environment })
         .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
         .withExposedPorts({ container: port, host: hostPort })
         .withWaitStrategy(Wait.forHealthCheck())
@@ -83,6 +87,14 @@ const start = Effect.gen(function* () {
   return { container, url };
 });
 
+const dataOf = (
+  container: StartedTestContainer,
+  ...conditions: readonly string[]
+) =>
+  Effect.promise(() =>
+    container.exec(["find", "/data", "-mindepth", "1", ...conditions])
+  ).pipe(Effect.map(({ output }) => output));
+
 withLayer(Image, {
   excludeTestServices: true,
   timeout: "10 minutes",
@@ -91,7 +103,7 @@ withLayer(Image, {
     "keeps its secret, its user, and the access tokens after a restart",
     () =>
       Effect.gen(function* () {
-        const { container, url } = yield* start;
+        const { container, url } = yield* start();
 
         const restart = Effect.promise(() => container.restart());
 
@@ -142,7 +154,7 @@ withLayer(Image, {
     "a user creates an SDK key for an environment",
     () =>
       Effect.gen(function* () {
-        const { container, url } = yield* start;
+        const { container, url } = yield* start();
         const log = yield* outputOf("docker", ["logs", container.getId()]);
 
         const { call, signIn } = yield* connectTo(new URL(url));
@@ -187,10 +199,29 @@ withLayer(Image, {
   );
 
   it.effect(
+    "only the server can read its data, also with a secret from outside",
+    () =>
+      Effect.gen(function* () {
+        const { container, url } = yield* start({ AUTH_SECRET: authSecret });
+        const { call } = yield* connectTo(new URL(url));
+
+        yield* call("setup.isDone", undefined);
+
+        const databases = yield* dataOf(container, "-name", "*.sqlite");
+        const readable = yield* dataOf(container, "-perm", "/077");
+
+        assert.isNotEmpty(databases);
+
+        assert.isEmpty(readable);
+      }),
+    60_000
+  );
+
+  it.effect(
     "an assistant cannot make the server connect to a private address",
     () =>
       Effect.gen(function* () {
-        const { container, url } = yield* start;
+        const { container, url } = yield* start();
         const server = yield* NodeSocketServer.make({ host, port: 0 });
         const connections = yield* Queue.unbounded<string>();
 

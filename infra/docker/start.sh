@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 secret_file=/data/auth-secret
 
 if [ -z "${AUTH_SECRET:-}" ]; then
   if [ ! -s "$secret_file" ]; then
-    umask 077
     head --bytes 32 /dev/urandom | base64 > "$secret_file.new"
     mv "$secret_file.new" "$secret_file"
   fi
