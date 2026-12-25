@@ -25,7 +25,7 @@ export const CredentialsField = (
   const kind = values.purpose === "sign-in" ? "current" : "new";
 
   const input = html.input
-    .attr("autofocus", isFirst ? "" : undefined)
+    .attrs({ autofocus: isFirst ? "" : undefined, required: "" })
     .on("blur", CredentialsMessage.LeftField({ field }));
 
   const shared = {
@@ -40,7 +40,8 @@ export const CredentialsField = (
         ...shared,
         element: input.attrs({
           autocapitalize: "none",
-          autocomplete: "off",
+          autocomplete: "one-time-code",
+          autocorrect: "off",
           spellcheck: "false",
         }),
         label: i18n.text("form.code"),
@@ -52,10 +53,9 @@ export const CredentialsField = (
       TextField(html, {
         ...shared,
         element: input.attrs({
-          autocapitalize: "none",
           autocomplete: "username",
-          inputmode: "email",
           spellcheck: "false",
+          type: "email",
         }),
         label: i18n.text("form.email"),
         onUpdate: (value) =>
