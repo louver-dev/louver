@@ -52,7 +52,7 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     unused: "Kein Flag",
   },
   members: {
-    add: "Schlüssel aufnehmen",
+    add: "Schlüssel hinzufügen",
     always: "Dabei",
     invalid:
       "Louver nimmt das nicht an. Vielleicht ist ein Schlüssel oder eine Bedingung nicht erlaubt.",

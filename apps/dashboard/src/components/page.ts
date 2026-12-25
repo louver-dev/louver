@@ -41,15 +41,14 @@ export const Page = <
         .children(
           PageHeading(html)
             .class(
-              "truncate text-xl font-bold tracking-[-0.02em]",
-              hasBar && "flex-none max-tablet:sr-only",
-              search === undefined && "tablet:pe-90"
+              "truncate text-xl font-bold tracking-[-0.02em] tablet:last:pe-90",
+              hasBar && "flex-none max-tablet:sr-only"
             )
             .children(title),
           hasBar &&
             html.div
               .class(
-                "flex min-w-0 items-center gap-2 max-tablet:sticky max-tablet:top-0 max-tablet:z-1 max-tablet:h-15 max-tablet:justify-between max-tablet:border-b max-tablet:border-line max-tablet:bg-page max-tablet:px-4"
+                "flex min-w-0 items-center gap-2 max-tablet:sticky max-tablet:top-0 max-tablet:z-1 max-tablet:h-15 max-tablet:justify-between max-tablet:border-b max-tablet:border-line max-tablet:bg-page max-tablet:px-4 tablet:last:pe-90"
               )
               .children(bar),
           search !== undefined &&
