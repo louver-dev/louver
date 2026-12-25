@@ -1,0 +1,123 @@
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { shopTest as test } from "./setup/shop.ts";
+
+type Tab = Pick<Page, "getByRole" | "getByText">;
+
+const flag = "/projects/kiosk/flags/new-checkout?env=production";
+
+const button = (page: Tab, name: string) =>
+  page.getByRole("button", { exact: true, name });
+
+const shareOfOn = (page: Tab) =>
+  page.getByRole("textbox", { name: "Share of On in percent" });
+
+const isOn = (page: Tab) =>
+  page.getByRole("switch", { name: "The flag is on" });
+
+const save = async (page: Tab) => {
+  await page.getByRole("button", { name: /^Review/u }).click();
+
+  await button(page, "Save in Production").click();
+
+  await expect(page.getByText("Saved in Production")).toBeVisible();
+};
+
+test("a user adds a rule, moves it with the keyboard and saves it", async ({
+  page,
+  shop: _shop,
+}) => {
+  await page.goto(flag);
+
+  await test.step("add a rule to a draft", async () => {
+    await button(page, "Add rule").click();
+
+    await page.getByLabel("Attribute", { exact: true }).fill("plan");
+
+    await page.getByLabel("Values", { exact: true }).fill("pro, team");
+
+    await expect(
+      page.getByRole("button", { name: /^plan is pro or team/u })
+    ).toBeVisible();
+  });
+
+  await test.step("move the rule to the top", async () => {
+    await button(page, "Move rule 2").focus();
+
+    await page.keyboard.press("Enter");
+
+    await page.keyboard.press("ArrowUp");
+
+    await page.keyboard.press("Enter");
+
+    await expect(button(page, "Move rule 1")).toBeFocused();
+  });
+
+  await test.step("find the draft again after a look at the list", async () => {
+    await page.getByRole("link", { exact: true, name: "Flags" }).last().click();
+
+    await expect(page.getByText("25 flags")).toBeVisible();
+
+    await page.goBack();
+
+    await expect(page.getByRole("button", { name: /^Review/u })).toBeVisible();
+  });
+
+  await test.step("get a warning before the draft is lost", async () => {
+    const warning = page.waitForEvent("dialog");
+
+    await page.close({ runBeforeUnload: true });
+
+    const dialog = await warning;
+
+    expect(dialog.type()).toBe("beforeunload");
+
+    await dialog.dismiss();
+  });
+
+  await test.step("save, and see why somebody gets the variant", async () => {
+    await save(page);
+
+    await page.getByRole("textbox", { name: "Person" }).fill("ada");
+
+    await page.getByLabel("plan", { exact: true }).fill("team");
+
+    await button(page, "Check").click();
+
+    await expect(
+      page.getByText("Rule 1 fits: plan is pro or team.")
+    ).toBeVisible();
+  });
+});
+
+test("two windows change the same flag, and no change is lost", async ({
+  page,
+  shop: _shop,
+}) => {
+  const other = await page.context().newPage();
+
+  await page.goto(flag);
+
+  await other.goto(flag);
+
+  await shareOfOn(page).fill("50");
+
+  await isOn(other).click();
+
+  await save(other);
+
+  await expect(
+    page.getByText("In the meantime, First Owner saved a change")
+  ).toBeVisible();
+
+  await expect(shareOfOn(page)).toHaveValue("50");
+
+  await button(page, "Put mine on top").click();
+
+  await save(page);
+
+  await expect(isOn(page)).not.toBeChecked();
+
+  await expect(shareOfOn(other)).toHaveValue("50");
+});
