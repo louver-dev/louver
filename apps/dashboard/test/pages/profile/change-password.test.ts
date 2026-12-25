@@ -47,7 +47,9 @@ layer(connected, { buildPerTest: true })("ChangePassword", (it) => {
 
       yield* app
         .expect(
-          Locator.text("2 assistants are disconnected. One token is deleted.")
+          Locator.text(
+            "2 assistants will be disconnected. One token will be deleted."
+          )
         )
         .toExist();
 

@@ -1,12 +1,12 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
-import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import * as KitMenu from "effect/ui/kit/Menu";
 import type * as View from "effect/ui/View";
 
 import { Icon } from "./icon.ts";
 import type { IconName } from "./icon.ts";
+import { pickFrom } from "./pick-from.ts";
 
 export interface MenuItem<V extends string> {
   /** The address of an item that leads to a page. */
@@ -49,13 +49,7 @@ export const Menu = <
     key: options.key,
     onEmit: {
       Highlighted: Fn.constUndefined,
-      Picked: ({ value }) =>
-        Fn.pipe(
-          options.items,
-          Arr.findFirst((item) => item.value === value),
-          Option.map((item) => options.onPick(item.value)),
-          Option.getOrUndefined
-        ),
+      Picked: ({ value }) => pickFrom(options.items, options.onPick)(value),
       RequestedClose: () => options.onToggle(false),
       RequestedOpen: () => options.onToggle(true),
       RequestedQuery: Fn.constUndefined,

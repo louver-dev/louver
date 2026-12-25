@@ -10,7 +10,6 @@ import { Page } from "./page.ts";
 
 /** The pages that have a text about what they will show. */
 export type Area =
-  | "assistants"
   | "auditLog"
   | "flag"
   | "flags"

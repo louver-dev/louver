@@ -8,6 +8,26 @@ export const de: Translation<typeof en> = {
     profile: "Profil",
     signOut: "Abmelden",
   },
+  assistants: {
+    assistant: "Assistent",
+    claudeCodeHint:
+      "Gib danach in Claude Code /mcp ein und melde dich bei louver an.",
+    connect: "Assistent verbinden",
+    connected: "Verbunden",
+    connectedAt: "Verbunden",
+    disconnect: "Trennen",
+    firstTime:
+      "Beim ersten Mal öffnet sich Louver im Browser und fragt, ob du den Zugriff erlaubst.",
+    gone: "{{name}} ist getrennt.",
+    lastSeen: "Zuletzt aktiv",
+    lead: "Ein Assistent wie Claude Code kann Flags lesen und ändern. Er hat dabei genau deine Rechte.",
+    none: "Noch kein Assistent verbunden.",
+    others: "Andere Assistenten",
+    question:
+      "Der Assistent hat sofort keinen Zugriff mehr. Du kannst ihn jederzeit neu verbinden.",
+    questionTitle: "{{name}} trennen?",
+    title: "Assistenten (MCP)",
+  },
   changePassword: {
     assistants_one: "Ein Assistent wird getrennt.",
     assistants_other: "{{count}} Assistenten werden getrennt.",
@@ -54,6 +74,12 @@ export const de: Translation<typeof en> = {
       "Den Namen hat der Assistent selbst gewählt. Louver hat nicht geprüft, wer dahintersteht.",
     website: "Website",
   },
+  copy: {
+    copied: "Kopiert",
+    copy: "Kopieren",
+    failed:
+      "Dein Browser hat es nicht erlaubt. Der Text ist markiert, kopiere ihn mit der Tastatur.",
+  },
   createFlag: {
     cancel: "Abbrechen",
     forbidden:
@@ -86,6 +112,23 @@ export const de: Translation<typeof en> = {
     title: "Lege dein erstes Projekt an",
     unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
     waiting: "Bitte einen Owner, dich in ein Projekt aufzunehmen.",
+  },
+  createToken: {
+    copy: "Token kopieren",
+    done: "Fertig",
+    forever: "Nie",
+    latest: "Am {{date}}, dem spätesten möglichen Tag",
+    limited:
+      "Diese Installation begrenzt, wie lange ein Token gilt. Die längste mögliche Zeit ist jetzt gewählt.",
+    month: "In 30 Tagen",
+    nameHint: "wofür du ihn brauchst",
+    nameMissing: "Gib dem Token einen Namen.",
+    onlyNow:
+      "Du siehst ihn nur jetzt. Danach zeigt Louver nur noch die letzten vier Zeichen.",
+    open: "Token anlegen",
+    quarter: "In 90 Tagen",
+    submit: "Anlegen",
+    year: "In einem Jahr",
   },
   form: {
     code: "Code aus dem Server-Log",
@@ -179,18 +222,27 @@ export const de: Translation<typeof en> = {
     dark: "Dunkle Ansicht",
     light: "Helle Ansicht",
   },
+  tokens: {
+    createdAt: "Angelegt",
+    delete: "Löschen",
+    expired: "Abgelaufen am {{date}}",
+    expiresAt: "Läuft ab",
+    gone: "„{{name}}“ ist gelöscht.",
+    lastCharacters: "endet auf {{characters}}",
+    lead: "Für Skripte und Assistenten, die keinen Browser öffnen können.",
+    never: "Nie",
+    none: "Keine Tokens.",
+    question: "Alles, was diesen Token nutzt, verliert sofort den Zugriff.",
+    questionTitle: "„{{name}}“ löschen?",
+    title: "Persönliche Tokens",
+    token: "Token",
+  },
   unavailable: {
     lead: "Louver antwortet nicht. Prüf deine Verbindung.",
     retry: "Noch einmal versuchen",
     title: "Diese Seite lädt gerade nicht",
   },
   upcoming: {
-    assistants: {
-      items:
-        "Adresse und Befehl zum Verbinden\nVerbundene Assistenten mit der letzten Nutzung\nZugriffstokens für Assistenten ohne Anmeldung",
-      lead: "Assistenten wie Claude lesen und ändern Flags mit deinen Rechten.",
-      title: "Assistenten (MCP)",
-    },
     auditLog: {
       items:
         "Änderungen an Flags, Segmenten und Umgebungen\nNeue und gelöschte SDK-Keys\nVerbundene und getrennte Assistenten\nFilter nach Person, Umgebung und Art",

@@ -1,5 +1,5 @@
 import { describe, it } from "@effect/vitest";
-import { PasswordField, TextField } from "@louver/ui/field";
+import { PasswordField, SelectField, TextField } from "@louver/ui/field";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -8,9 +8,12 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlScene from "effect/ui/html/testing/HtmlScene";
 import * as UiSchema from "effect/ui/UiSchema";
 
+const SizeSchema = Schema.Literals(["small", "large"]);
+
 const Message = UiSchema.TaggedEnum({
   ChangedName: { name: Schema.String },
   ChangedPassword: { password: Schema.Redacted(Schema.String) },
+  PickedSize: { size: SizeSchema },
   ToggledPassword: { isShown: Schema.Boolean },
 });
 
@@ -20,16 +23,23 @@ const Account = Html.component({
     isShown: Schema.Boolean,
     name: Schema.String,
     password: Schema.Redacted(Schema.String),
+    size: SizeSchema,
   }),
   name: "Account",
 }).make({
-  init: () => ({ isShown: false, name: "", password: Redacted.make("") }),
+  init: () => ({
+    isShown: false,
+    name: "",
+    password: Redacted.make(""),
+    size: "small",
+  }),
   update: {
     ChangedName: (state, { name }) => state.evolve({ name }),
     ChangedPassword: (state, { password }) => state.evolve({ password }),
+    PickedSize: (state, { size }) => state.evolve({ size }),
     ToggledPassword: (state, { isShown }) => state.evolve({ isShown }),
   },
-  view: (html, { isShown, name, password }) =>
+  view: (html, { isShown, name, password, size }) =>
     html.div(
       TextField(html, {
         error: name === "" ? "Enter a name" : undefined,
@@ -48,6 +58,16 @@ const Account = Html.component({
         onUpdate: (value) => Message.ChangedPassword({ password: value }),
         showLabel: "Show password",
         value: password,
+      }),
+      SelectField(html, {
+        items: [
+          { label: "Small", value: "small" },
+          { label: "Large", value: "large" },
+        ],
+        key: "size",
+        label: "Size",
+        onPick: (picked) => Message.PickedSize({ size: picked }),
+        value: size,
       })
     ),
 });
@@ -105,6 +125,22 @@ describe(PasswordField, () => {
         .click(HtmlLocator.role("button", { name: "Hide password" }))
         .expect(password)
         .toHaveAttribute("type", "password");
+    })
+  );
+});
+
+describe(SelectField, () => {
+  it.effect("reports the value of the picked item", () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Account, {});
+      const size = HtmlLocator.role("combobox", { name: "Size" });
+
+      scene
+        .expect(size)
+        .toHaveValue("small")
+        .change(size, "large")
+        .expect(size)
+        .toHaveValue("large");
     })
   );
 });

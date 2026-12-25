@@ -4,20 +4,39 @@ export const en = {
     profile: "Profile",
     signOut: "Sign out",
   },
+  assistants: {
+    assistant: "Assistant",
+    claudeCodeHint: "Then enter /mcp in Claude Code and sign in to louver.",
+    connect: "Connect an assistant",
+    connected: "Connected",
+    connectedAt: "Connected",
+    disconnect: "Disconnect",
+    firstTime:
+      "The first time, Louver opens in your browser and asks whether you allow the access.",
+    gone: "{{name}} is disconnected.",
+    lastSeen: "Last active",
+    lead: "An assistant such as Claude Code can read and change flags. It has exactly your rights.",
+    none: "No assistant is connected yet.",
+    others: "Other assistants",
+    question:
+      "The assistant loses its access at once. You can connect it again at any time.",
+    questionTitle: "Disconnect {{name}}?",
+    title: "Assistants (MCP)",
+  },
   changePassword: {
-    assistants_one: "One assistant is disconnected.",
-    assistants_other: "{{count}} assistants are disconnected.",
+    assistants_one: "One assistant will be disconnected.",
+    assistants_other: "{{count}} assistants will be disconnected.",
     changed: "Password changed.",
     current: "Current password",
     currentMissing: "Enter your current password.",
     currentWrong: "This is not your current password.",
     everything:
-      "All your assistants are disconnected, and all your tokens are deleted.",
+      "All your assistants will be disconnected, and all your tokens will be deleted.",
     nextMissing: "Enter a new password.",
     question: "Change password?",
     submit: "Change password",
-    tokens_one: "One token is deleted.",
-    tokens_other: "{{count}} tokens are deleted.",
+    tokens_one: "One token will be deleted.",
+    tokens_other: "{{count}} tokens will be deleted.",
   },
   consent: {
     account: "Your account",
@@ -46,6 +65,12 @@ export const en = {
     unverified:
       "The assistant chose its name itself. Louver did not check who is behind it.",
     website: "Website",
+  },
+  copy: {
+    copied: "Copied",
+    copy: "Copy",
+    failed:
+      "Your browser did not allow it. The text is selected, copy it with the keyboard.",
   },
   createFlag: {
     cancel: "Cancel",
@@ -77,6 +102,23 @@ export const en = {
     title: "Create your first project",
     unavailable: "Louver does not answer. Try again in a moment.",
     waiting: "Ask an owner to add you to a project.",
+  },
+  createToken: {
+    copy: "Copy your token",
+    done: "Done",
+    forever: "Never",
+    latest: "On {{date}}, the latest possible day",
+    limited:
+      "This installation limits how long a token works. The longest time is selected now.",
+    month: "In 30 days",
+    nameHint: "what you need it for",
+    nameMissing: "Give the token a name.",
+    onlyNow:
+      "You see it only now. After that, Louver shows only its last four characters.",
+    open: "Create token",
+    quarter: "In 90 days",
+    submit: "Create token",
+    year: "In one year",
   },
   form: {
     code: "Code from the server log",
@@ -170,18 +212,27 @@ export const en = {
     dark: "Dark view",
     light: "Light view",
   },
+  tokens: {
+    createdAt: "Created",
+    delete: "Delete",
+    expired: "Expired on {{date}}",
+    expiresAt: "Expires",
+    gone: "“{{name}}” is deleted.",
+    lastCharacters: "ends in {{characters}}",
+    lead: "For scripts, and for assistants that cannot open a browser.",
+    never: "Never",
+    none: "No tokens.",
+    question: "Everything that uses this token loses its access at once.",
+    questionTitle: "Delete “{{name}}”?",
+    title: "Personal tokens",
+    token: "Token",
+  },
   unavailable: {
     lead: "Louver does not answer. Check your connection.",
     retry: "Try again",
     title: "This page cannot load",
   },
   upcoming: {
-    assistants: {
-      items:
-        "Address and command that connect an assistant\nConnected assistants with the last use\nAccess tokens for assistants without a sign-in",
-      lead: "Assistants such as Claude read and change flags with your rights.",
-      title: "Assistants (MCP)",
-    },
     auditLog: {
       items:
         "Changes to flags, segments and environments\nNew and deleted SDK keys\nConnected and disconnected assistants\nFilters for person, environment and type",

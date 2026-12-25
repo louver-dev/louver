@@ -1,0 +1,79 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { newSecret } from "../../setup/access.ts";
+import { openAssistants } from "../../setup/assistants-page.ts";
+import { browserAt } from "../../setup/browser.ts";
+
+const button = (name: string) => HtmlLocator.role("button", { name });
+const dialog = HtmlLocator.role("dialog");
+const create = Locator.inside(dialog, button("Create token"));
+const lifetime = HtmlLocator.label("Expires");
+const name = HtmlLocator.label("Name", { exact: false });
+const secret = HtmlLocator.label("Token");
+
+const openForm = Effect.tap(openAssistants, (app) =>
+  app.click(button("Create token"))
+);
+
+layer(browserAt("/assistants", { isSignedIn: true }), { buildPerTest: true })(
+  "a new token",
+  (it) => {
+    it.effect(
+      "needs a name, and shows its secret until the dialog closes",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openForm;
+
+          yield* app.click(create);
+
+          yield* app.expect(Locator.text("Give the token a name.")).toExist();
+
+          yield* app.type(name, "Nightly report");
+
+          yield* app.click(create);
+
+          yield* app.expect(secret).toHaveValue(newSecret);
+
+          yield* app.click(button("Done"));
+
+          yield* app.expect(button("Delete: Nightly report")).toExist();
+
+          yield* app.expect(Locator.text("Apr 1, 1970")).toExist();
+
+          yield* app.click(button("Create token"));
+
+          yield* app.expect(secret).toBeAbsent();
+
+          yield* app.expect(name).toHaveValue("");
+        })
+    );
+  }
+);
+
+const limited = browserAt("/assistants", {
+  access: { isLimited: true },
+  isSignedIn: true,
+});
+
+layer(limited, { buildPerTest: true })("a new token with a limit", (it) => {
+  it.effect("offers the latest day if the time was too long", () =>
+    Effect.gen(function* () {
+      const app = yield* openForm;
+
+      yield* app.type(name, "Nightly report");
+
+      yield* app.click(create);
+
+      yield* app.expect(lifetime).toHaveValue("latest");
+
+      yield* app.click(create);
+
+      yield* app.click(button("Done"));
+
+      yield* app.expect(Locator.text("Jan 31, 1970")).toExist();
+    })
+  );
+});

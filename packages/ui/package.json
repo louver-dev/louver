@@ -10,6 +10,7 @@
     "./avatar": "./src/avatar.ts",
     "./brand": "./src/brand.ts",
     "./button": "./src/button.ts",
+    "./copy-line": "./src/copy-line.ts",
     "./dialog": "./src/dialog.ts",
     "./drawer": "./src/drawer.ts",
     "./field": "./src/field.ts",
@@ -17,7 +18,8 @@
     "./icon": "./src/icon.ts",
     "./menu": "./src/menu.ts",
     "./segmented-control": "./src/segmented-control.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./table": "./src/table.ts"
   },
   "dependencies": {
     "@fontsource-variable/public-sans": "5.3.1",

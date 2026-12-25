@@ -1,7 +1,5 @@
 import { passwordLength } from "@louver/contracts/user/credentials";
 import { UserSchema } from "@louver/contracts/user/user";
-import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
 import { PasswordField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import * as Arr from "effect/Array";
@@ -19,7 +17,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
-import { FormEnd } from "../../components/form-end.ts";
+import { FormEnd } from "../../components/form/form-end.ts";
+import { Question } from "../../components/question.ts";
 import { Texts } from "../../i18n.ts";
 import { PasswordFieldSchema, PasswordForm } from "./password-form.ts";
 import type { PasswordsSchema } from "./run-change-password.ts";
@@ -132,20 +131,13 @@ const question = Definition.fragment((html, isOpen: boolean) => {
       ),
   });
 
-  return Dialog(html, {
+  return Question(html, {
+    i18n,
     isOpen,
-    children: (close) => [
-      DialogActions(html).children(
-        Button(html, { element: close }).children(i18n.text("question.cancel")),
-        Button(html, {
-          isDanger: true,
-          onPress: Message.Confirmed(),
-        }).children(i18n.text("changePassword.submit"))
-      ),
-    ],
-    description: loss,
-    isQuestion: true,
+    confirm: i18n.text("changePassword.submit"),
+    onConfirm: Message.Confirmed(),
     onToggle: (isNextOpen) => Message.ToggledQuestion({ isOpen: isNextOpen }),
+    text: loss,
     title: i18n.text("changePassword.question"),
   });
 });

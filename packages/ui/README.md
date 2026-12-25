@@ -40,13 +40,15 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `avatar` | `Avatar`: the initials of a person |
 | `brand` | `Brand`: the mark and the name of Louver |
 | `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton` |
+| `copy-line` | `CopyLine`: a command, an address or a secret with a button that copies it |
 | `dialog` | `Dialog`: a form, a question or a secret over the page, and `DialogActions` for its buttons |
 | `drawer` | `Drawer`: a panel from the left for small screens |
-| `field` | `TextField`, `PasswordField`, with label, hint and error |
+| `field` | `TextField`, `PasswordField`, `SelectField`, with label, hint and error |
 | `form` | `Form`, and `focusInvalid` for errors that the server finds |
 | `icon` | `Icon` and the names of all icons |
 | `menu` | `Menu`: a button with a list of actions and links |
 | `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
+| `table` | `Table`: a short table that becomes a list of cards when there is little room |
 
 ## Tailwind classes
 

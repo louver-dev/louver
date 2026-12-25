@@ -54,7 +54,8 @@ export const releaseToken = AccessTokenSchema.make({
   expiresAt: Option.none(),
 });
 
-const secret = `louver_token_${Str.repeat(43)("s")}`;
+/** The secret of every new token. */
+export const newSecret = `louver_token_${Str.repeat(43)("s")}`;
 
 const latestExpiry = day("1970-01-31T00:00:00Z");
 
@@ -102,12 +103,12 @@ export const startAccess = Effect.fnUntraced(function* (start: AccessStart) {
         name,
         createdAt: yield* DateTime.nowAsDate,
         id: AccessTokenIdSchema.make("019c0000-0000-7000-8000-000000000202"),
-        lastCharacters: Str.takeRight(secret, 4),
+        lastCharacters: Str.takeRight(newSecret, 4),
       });
 
       yield* Ref.update(tokens, Arr.append(token));
 
-      return { token, secret: Redacted.make(secret) };
+      return { token, secret: Redacted.make(newSecret) };
     }),
     "accessTokens.delete": ({ accessTokenId }) =>
       Ref.update(

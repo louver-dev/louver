@@ -1,21 +1,18 @@
-import { NameSchema } from "@louver/contracts/text";
 import { UserSchema } from "@louver/contracts/user/user";
 import { UserRpcs } from "@louver/rpc/users";
 import { TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
-import * as Validation from "effect/ui/Validation";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
-import { fieldProblem } from "../../components/field-problem.ts";
-import { FormEnd } from "../../components/form-end.ts";
+import { FormEnd } from "../../components/form/form-end.ts";
+import { NameForm } from "../../components/form/name-form.ts";
 import { Texts } from "../../i18n.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
@@ -34,20 +31,10 @@ const Message = UiSchema.TaggedEnum({
   Submitted: {},
 });
 
-const validation = Validation.make({
-  name: {
-    isEmpty: (name: string) => Str.isEmpty(Str.trim(name)),
-    required: "nameMissing",
-  },
-});
-
-const problemOf = fieldProblem(Schema.Literals(["nameMissing"]));
-const decodeName = Schema.decodeOption(NameSchema);
-
 const RenameNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
-    form: validation.State,
+    form: NameForm.State,
     outcome: Schema.Literals(["failed", "none", "saved"]),
   }),
   name: "Rename",
@@ -55,20 +42,22 @@ const RenameNoDeps = Html.component({
   reads: { i18n: Texts },
 }).make({
   init: ({ props }) => ({
-    form: validation.init({ name: props.user.name }),
+    form: NameForm.init(props.user.name),
     outcome: "none",
   }),
   update: {
     Changed: (state, { name }) =>
-      state.evolve({ form: validation.change("name", name), outcome: "none" }),
+      state.evolve({
+        form: (form) => NameForm.change(form, name),
+        outcome: "none",
+      }),
     Failed: (state) => state.evolve({ outcome: "failed" }),
     Renamed: (state) => state.evolve({ outcome: "saved" }),
     Submitted: (state) => {
-      const form = validation.submit(state.model.form);
+      const form = NameForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, outcome: "none" });
 
-      return validation.validate(form).value.pipe(
-        Option.flatMap(({ name }) => decodeName(name)),
+      return NameForm.value(form).pipe(
         Option.match({
           onNone: () => next,
           onSome: (name) =>
@@ -86,7 +75,6 @@ const RenameNoDeps = Html.component({
   },
   view: (html, { form, outcome }) => {
     const { i18n } = html.reads;
-    const { fields } = validation.validate(form);
 
     return Form(html, {
       children: [
@@ -95,7 +83,7 @@ const RenameNoDeps = Html.component({
             autocomplete: "name",
             enterkeyhint: "done",
           }),
-          error: problemOf(fields.name).pipe(
+          error: NameForm.problem(form).pipe(
             Option.map((problem) => i18n.text(`form.${problem}`)),
             Option.getOrUndefined
           ),

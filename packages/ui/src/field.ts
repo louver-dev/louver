@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import * as Arr from "effect/Array";
 import * as Redacted from "effect/Redacted";
 import type * as Html from "effect/ui/html/Html";
 import * as KitField from "effect/ui/kit/Field";
@@ -6,10 +7,11 @@ import * as Input from "effect/ui/kit/Input";
 import type * as View from "effect/ui/View";
 
 import { IconButton } from "./button.ts";
+import { Icon } from "./icon.ts";
+import { pickFrom } from "./pick-from.ts";
 
-export interface FieldOptions<M, R> {
-  /** The input to draw, for attributes and a ref: `html.input.attr("autocomplete", "email")`. */
-  readonly element?: Input.InputElement<M, R> | undefined;
+/** What every field has around its control. */
+export interface FieldFrame {
   /** What is wrong with the value. It marks the field as invalid. */
   readonly error?: string | undefined;
   /** What the value has to be, beside the label. */
@@ -21,59 +23,73 @@ export interface FieldOptions<M, R> {
   readonly size?: "large" | "normal" | undefined;
 }
 
-type Control<M, R> = Input.InputElement<M, R>;
+export interface FieldOptions<M, R> extends FieldFrame {
+  /** The input to draw, for attributes and a ref: `html.input.attr("autocomplete", "email")`. */
+  readonly element?: Input.InputElement<M, R> | undefined;
+}
+
+type TypingTag = "input" | "textarea";
+
+type PressingTag = "button" | "select";
+
+type ControlPart = View.Part<PressingTag | TypingTag, []>;
+
+const controlLook = (size: FieldFrame["size"]) =>
+  cn(
+    "h-9 w-full rounded-md border border-field bg-panel px-2.5 pointer-coarse:h-11 pointer-coarse:text-md",
+    size === "large" && "h-11.5 px-3 text-md pointer-coarse:h-11.5",
+    "outline-offset-0 focus-visible:border-ink focus-visible:outline-3 focus-visible:outline-ink/10",
+    "aria-invalid:border-danger aria-invalid:focus-visible:outline-danger/15"
+  );
 
 const Frame = <M, R, C extends View.Content<M, R>>(
   html: Html.H<M>,
-  options: FieldOptions<M, R>,
-  draw: (control: Control<M, R>) => C
-) => {
-  const isInvalid = options.error !== undefined;
-  const large = options.size === "large";
-
-  const element: Control<M, R> = options.element ?? html.input;
-
-  return KitField.Field(html, {
+  options: FieldFrame,
+  draw: (control: ControlPart) => C
+) =>
+  KitField.Field(html, {
     key: options.key,
-    props: { described: options.hint !== undefined, invalid: isInvalid },
+    props: {
+      described: options.hint !== undefined,
+      invalid: options.error !== undefined,
+    },
     view: (field) =>
-      field.root(html.div).children(
-        html.div
-          .class("mb-1.5 flex flex-wrap justify-between gap-x-3")
-          .children(
-            field
-              .label(html.label)
-              .class("font-semibold")
-              .children(options.label),
-            options.hint !== undefined &&
+      field
+        .root(html.div)
+        .children(
+          html.div
+            .class("mb-1.5 flex flex-wrap justify-between gap-x-3")
+            .children(
               field
-                .description(html.span)
-                .class("text-soft")
-                .children(options.hint)
-          ),
-        draw(
-          field
-            .control(element)
-            .attr("aria-invalid", `${isInvalid}`)
-            .class(
-              cn(
-                "h-9 w-full rounded-md border border-field bg-panel px-2.5 pointer-coarse:h-11 pointer-coarse:text-md",
-                large && "h-11.5 px-3 text-md pointer-coarse:h-11.5",
-                "outline-offset-0 focus-visible:border-ink focus-visible:outline-3 focus-visible:outline-ink/10",
-                "aria-invalid:border-danger aria-invalid:focus-visible:outline-danger/15"
-              )
+                .label(html.label)
+                .class("font-semibold")
+                .children(options.label),
+              options.hint !== undefined &&
+                field
+                  .description(html.span)
+                  .class("text-soft")
+                  .children(options.hint)
+            ),
+          draw(field.control),
+          html.div
+            .class(options.size === "large" && "min-h-7.5")
+            .children(
+              field
+                .error(html.p)
+                ?.class("pt-1.5 text-sm text-danger")
+                .children(options.error)
             )
         ),
-        html.div
-          .class(large && "min-h-7.5")
-          .children(
-            field
-              .error(html.p)
-              ?.class("pt-1.5 text-sm text-danger")
-              .children(options.error)
-          )
-      ),
   });
+
+const validity = ({ error }: FieldFrame) => ({
+  "aria-invalid": `${error !== undefined}` as const,
+});
+
+const inputOf = <M, R>(html: Html.H<M>, options: FieldOptions<M, R>) => {
+  const element: Input.InputElement<M, R> = options.element ?? html.input;
+
+  return element.class(controlLook(options.size));
 };
 
 /** A text input with its label, its hint and its error. */
@@ -86,7 +102,7 @@ export const TextField = <M, R = never>(
 ) =>
   Frame(html, options, (control) =>
     Input.Input(html, {
-      element: control,
+      element: control(inputOf(html, options)).attrs(validity(options)),
       onUpdate: ({ value }) => options.onUpdate(value),
       props: { value: options.value },
     })
@@ -110,8 +126,9 @@ export const PasswordField = <M, R = never>(
   Frame(html, options, (control) =>
     html.div.class("relative").children(
       Input.Input(html, {
-        element: control
+        element: control(inputOf(html, options))
           .attrs({
+            ...validity(options),
             autocapitalize: "none",
             autocorrect: "off",
             spellcheck: "false",
@@ -130,5 +147,41 @@ export const PasswordField = <M, R = never>(
             onPress: options.onShow(!options.isShown),
           })
         )
+    )
+  );
+
+/**
+ * A choice from a short list, with the list of the system. The value is always one of `items`.
+ */
+export const SelectField = <M, V extends string>(
+  html: Html.H<M>,
+  options: FieldFrame & {
+    readonly items: readonly { readonly label: string; readonly value: V }[];
+    readonly onPick: (value: V) => M;
+    readonly value: V;
+  }
+) =>
+  Frame(html, options, (control) =>
+    html.div.class("relative").children(
+      control(html.select)
+        .attrs(validity(options))
+        .class(cn(controlLook(options.size), "appearance-none pr-9"))
+        .value(options.value)
+        .on("change", ({ value }) =>
+          pickFrom(options.items, options.onPick)(value)
+        )
+        .children(
+          Arr.map(options.items, (item) =>
+            html.option
+              .key(item.value)
+              .attr("value", item.value)
+              .children(item.label)
+          )
+        ),
+      html.span
+        .class(
+          "pointer-events-none absolute inset-y-0 right-2.5 grid place-items-center text-soft"
+        )
+        .children(Icon(html, "down"))
     )
   );

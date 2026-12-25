@@ -1,0 +1,72 @@
+import { layer } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Struct from "effect/Struct";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { claudeTwice, releaseToken } from "../../setup/access.ts";
+import { openAssistants } from "../../setup/assistants-page.ts";
+import { browserAt } from "../../setup/browser.ts";
+
+const expiredToken = Struct.assign(releaseToken, {
+  expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(
+    DateTime.toDateUtc,
+    Option.some
+  ),
+});
+
+const button = (name: string) => HtmlLocator.role("button", { name });
+const question = (name: string) => HtmlLocator.role("alertdialog", { name });
+
+const connected = browserAt("/assistants", {
+  access: { assistants: claudeTwice, tokens: [expiredToken] },
+  isSignedIn: true,
+});
+
+layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
+  it.effect("disconnects an assistant only after a yes", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+      const asked = question("Disconnect Claude Code 1?");
+
+      yield* app.click(button("Disconnect: Claude Code 1"));
+
+      yield* app.click(Locator.inside(asked, button("Cancel")));
+
+      yield* app.expect(button("Disconnect: Claude Code 1")).toExist();
+
+      yield* app.click(button("Disconnect: Claude Code 1"));
+
+      yield* app.click(Locator.inside(asked, button("Disconnect")));
+
+      yield* app
+        .expect(Locator.text("Claude Code 1 is disconnected."))
+        .toExist();
+
+      yield* app.expect(button("Disconnect: Claude Code")).toExist();
+
+      yield* app
+        .expect(HtmlLocator.role("heading", { name: "Connected 1" }))
+        .toBeFocused();
+    })
+  );
+
+  it.effect("marks an expired token, and deletes it after a yes", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+      const asked = question("Delete “Release script”?");
+
+      yield* app.expect(Locator.text("Expired on Dec 1, 1969")).toExist();
+
+      yield* app.click(button("Delete: Release script"));
+
+      yield* app.click(Locator.inside(asked, button("Delete")));
+
+      yield* app.expect(Locator.text("“Release script” is deleted.")).toExist();
+
+      yield* app.expect(Locator.text("No tokens.")).toExist();
+    })
+  );
+});

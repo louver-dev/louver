@@ -25,9 +25,9 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | Folder | What it has |
 | --- | --- |
 | `src/routes.ts` | All addresses. Print every link with it. |
-| `src/pages` | One file for each page |
+| `src/pages` | One file for each page, and a folder for the parts that only this page uses |
 | `src/workspace` | The navigation, and which page a route shows |
-| `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
+| `src/assistants`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
 | `src/components` | Parts that several topics use |
 | `src/texts` | English and German |
 | `src/server` | Page rendering, assets and security headers |
@@ -75,6 +75,8 @@ Write a change as a `UiRpc.CommandService`, as in `src/projects/components/creat
 ```ts
 Component.provide(changeLayer(RunCreateProject));
 ```
+
+If a command of your own calls the change, `invalidates` has no effect. Run `Query.invalidate` with the stale queries there, as in `src/assistants/removal/remove-access.ts`.
 
 When the session is over, the user then goes to the sign-in and back to the same page.
 

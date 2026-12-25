@@ -1,0 +1,81 @@
+import { CopyLine } from "@louver/ui/copy-line";
+import * as Schema from "effect/Schema";
+import * as Html from "effect/ui/html/Html";
+import * as Mount from "effect/ui/Mount";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { Texts } from "../../i18n.ts";
+import { copyTexts } from "../copy-texts.ts";
+import { FindAddress } from "../find-address.ts";
+
+const Message = UiSchema.TaggedEnum({
+  FoundAddress: { address: Schema.String },
+});
+
+/** The commands and the address that connect an assistant with this installation. */
+export const ConnectAssistant = Html.component({
+  message: Message,
+  model: Schema.Struct({ address: Schema.String }),
+  name: "ConnectAssistant",
+  reads: { i18n: Texts },
+}).make({
+  init: () => ({ address: "" }),
+  update: {
+    FoundAddress: (state, { address }) => state.evolve({ address }),
+  },
+  view: (html, { address }) => {
+    const { i18n } = html.reads;
+
+    const line = (
+      id: string,
+      text: {
+        readonly hint?: string;
+        readonly label: string;
+        readonly value: string;
+      }
+    ) =>
+      CopyLine(html, {
+        key: id,
+        props: {
+          ...text,
+          id: `connect-${id}`,
+          texts: copyTexts(i18n),
+        },
+      });
+
+    return html.section
+      .attr("aria-labelledby", "connect-assistant")
+      .class("mt-8 max-w-230")
+      .children(
+        html.h2
+          .id("connect-assistant")
+          .class("mb-2.5 font-bold")
+          .children(i18n.text("assistants.connect")),
+        html.div
+          .class("grid gap-4 rounded-lg border border-line bg-panel p-4")
+          .onMount(
+            FindAddress().pipe(
+              Mount.map((found) => Message.FoundAddress({ address: found }))
+            )
+          )
+          .children(
+            line("claude-code", {
+              hint: i18n.text("assistants.claudeCodeHint"),
+              label: "Claude Code",
+              value: `claude mcp add --transport http louver ${address}`,
+            }),
+            line("codex", {
+              label: "Codex",
+              value: `codex mcp add louver --url ${address}`,
+            }),
+            line("others", {
+              label: i18n.text("assistants.others"),
+              value: address,
+            }),
+            html.p
+              .class("text-pretty text-soft")
+              .children(i18n.text("assistants.firstTime"))
+          )
+      );
+  },
+});
