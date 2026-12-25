@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -32,11 +33,18 @@ const browserWith = (watchFlags: Server) =>
     TestQuery.layer()
   );
 
-const serverWith = (after: Stream.Stream<never, typeof lost>) => {
+const serverWith = (
+  after: Stream.Stream<never, Stream.Error<ReturnType<Server>>>,
+  refusedFrom = Number.POSITIVE_INFINITY
+) => {
   const connections = Ref.makeUnsafe(0);
 
   return browserWith(() =>
     Ref.updateAndGet(connections, Num.increment).pipe(
+      Effect.filterOrFail(
+        (number) => number < refusedFrom,
+        () => new Unauthorized()
+      ),
       Effect.map((number) =>
         LiveFlagsSchema.cases.Snapshot.make({ flags: [flagOf(number)] })
       ),
@@ -50,6 +58,8 @@ const lostAfterOneSecond = Effect.sleep("1 second").pipe(
   Effect.andThen(Effect.fail(lost)),
   Stream.fromEffect
 );
+
+const refused = Stream.fail(new Unauthorized());
 
 const pass = (duration: Duration.Input) =>
   TestClock.adjust(duration).pipe(
@@ -117,6 +127,28 @@ describe(keepConnected, () => {
 
       assert.deepStrictEqual(yield* shown, showing("Flag 2"));
     }).pipe(Effect.provide(serverWith(Stream.empty)))
+  );
+
+  it.effect("connects again when the server ends a stream with an error", () =>
+    Effect.gen(function* () {
+      yield* open;
+
+      assert.deepStrictEqual(yield* shown, showing("Flag 1"));
+
+      yield* pass("1 second");
+
+      assert.deepStrictEqual(yield* shown, showing("Flag 2"));
+    }).pipe(Effect.provide(serverWith(refused)))
+  );
+
+  it.effect("fails when the server refuses the next connection too", () =>
+    Effect.gen(function* () {
+      yield* open;
+
+      yield* pass("1 second");
+
+      assert.isTrue((yield* shown).isFailure);
+    }).pipe(Effect.provide(serverWith(refused, 2)))
   );
 
   it.effect("is only connected while the page is visible", () =>
