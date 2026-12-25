@@ -1,4 +1,4 @@
-import { VariantInUse } from "@louver/contracts/flag/flag";
+import { ProjectFlagSchema, VariantInUse } from "@louver/contracts/flag/flag";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
@@ -21,7 +21,12 @@ import { FlagForm } from "../flag-form.ts";
 import { DetailsFields, showNotes } from "./details-fields.ts";
 import { focusAfter } from "./focus-after.ts";
 import { FormPartSchema, rebaseForm } from "./rebase-form.ts";
-import { RefusalSchema, refusalOf, refuseForm } from "./refusal.ts";
+import {
+  RefusalSchema,
+  refusalOf,
+  refusalText,
+  refuseForm,
+} from "./refusal.ts";
 import { RunUpdateFlag } from "./run-update-flag.ts";
 
 const { uses } = VariantInUse.fields;
@@ -32,7 +37,7 @@ const Message = UiSchema.TaggedEnum({
   Failed: { refusal: RefusalSchema },
   FoundInvalid: { issues: InvalidFlag.fields.issues },
   FoundUses: { uses },
-  Saved: {},
+  Saved: { flag: ProjectFlagSchema },
   Submitted: {},
   Toggled: { isOpen: Schema.Boolean },
 });
@@ -43,20 +48,56 @@ const start = (flag: typeof FlagOverviewSchema.Type) => ({
   base: flag,
   contested: Option.none(),
   form: FlagForm.open(flag),
+  isPartlySaved: false,
   refusal: Option.none(),
+  sent: Option.none(),
   uses: [],
 });
 
+const ModelSchema = Schema.Struct({
+  base: FlagOverviewSchema,
+  contested: FormPartSchema.pipe(Schema.Array, Schema.Option),
+  form: FlagForm.Schema,
+  isOpen: Schema.Boolean,
+  isPartlySaved: Schema.Boolean,
+  refusal: Schema.Option(RefusalSchema),
+  sent: Schema.Option(FlagForm.Schema),
+  uses,
+});
+
+const catchUp = (
+  model: typeof ModelSchema.Type,
+  flag: typeof FlagOverviewSchema.Type
+) => {
+  const { base, contested, form, sent } = model;
+
+  const { hasNews, isSaved, ...rebased } = rebaseForm(form, {
+    known: [FlagForm.open(base), ...Option.toArray(sent)],
+    now: FlagForm.open(flag),
+  });
+
+  return {
+    hasNews,
+    isSaved,
+    model: {
+      ...model,
+      base: flag,
+      contested: hasNews
+        ? Option.some(
+            Arr.union(
+              Option.getOrElse(contested, () => []),
+              rebased.contested
+            )
+          )
+        : contested,
+      form: rebased.form,
+    },
+  };
+};
+
 const EditDetailsNoDeps = Html.component({
   message: Message,
-  model: Schema.Struct({
-    base: FlagOverviewSchema,
-    contested: FormPartSchema.pipe(Schema.Array, Schema.Option),
-    form: FlagForm.Schema,
-    isOpen: Schema.Boolean,
-    refusal: Schema.Option(RefusalSchema),
-    uses,
-  }),
+  model: ModelSchema,
   name: "EditDetails",
   props: Schema.Struct({
     environments: Schema.Array(EnvironmentSchema),
@@ -71,55 +112,81 @@ const EditDetailsNoDeps = Html.component({
     flag.revision === previous.flag.revision ? undefined : Message.Arrived(),
   update: {
     Arrived: (state) => {
-      const { base, contested, form: mine, isOpen } = state.model;
+      const { base, isOpen, sent } = state.model;
       const { flag } = state.props;
 
-      if (!isOpen) {
+      if (!isOpen || flag.revision <= base.revision) {
         return state.model;
       }
 
-      const rebased = rebaseForm(mine, {
-        before: FlagForm.open(base),
-        now: FlagForm.open(flag),
-      });
+      const { hasNews, isSaved, model } = catchUp(state.model, flag);
 
-      const next = state.evolve({
-        base: flag,
-        contested: rebased.hasNews
-          ? Option.some(
-              Arr.union(
-                Option.getOrElse(contested, () => []),
-                rebased.contested
-              )
-            )
-          : contested,
-        form: rebased.form,
+      const next = state.set({
+        ...model,
+        isOpen: !isSaved || Option.isNone(sent),
         refusal: Option.none(),
       });
 
-      return rebased.hasNews ? next.run(showNotes) : next;
+      return hasNews ? next.run(showNotes) : next;
     },
     Edited: (state, { edit }) =>
       state.evolve({ form: FlagForm.edit(edit) }).run(focusAfter(state, edit)),
-    Failed: (state, { refusal }) =>
-      state.evolve({ refusal: Option.some(refusal) }).run(showNotes),
+    Failed: (state, { refusal }) => {
+      const isLost = refusal === "form.unavailable";
+
+      return state
+        .evolve({
+          refusal: Option.some(refusal),
+          sent: isLost ? state.model.sent : Option.none(),
+        })
+        .run(showNotes);
+    },
     FoundInvalid: (state, { issues }) =>
       state
-        .evolve(refuseForm(state.model.form, issues))
+        .evolve({
+          ...refuseForm(state.model.form, issues),
+          sent: Option.none(),
+        })
         .run(focusInvalid(FormElement)),
     FoundUses: (state, found) =>
-      state.evolve({ uses: found.uses }).run(showNotes),
-    Saved: (state) => state.evolve({ isOpen: false }),
+      state.evolve({ sent: Option.none(), uses: found.uses }).run(showNotes),
+    Saved: (state, { flag }) => {
+      const { base, isOpen, sent } = state.model;
+
+      if (!isOpen || Option.isNone(sent)) {
+        return state.model;
+      }
+
+      const { isSaved, model } = catchUp(
+        state.model,
+        flag.revision > base.revision ? { ...base, ...flag } : base
+      );
+
+      const next = state.set({
+        ...model,
+        isOpen: !isSaved,
+        isPartlySaved: !isSaved,
+        sent: Option.none(),
+      });
+
+      return isSaved ? next : next.run(showNotes);
+    },
     Submitted: (state) => {
       const { base } = state.model;
       const form = FlagForm.submit(state.model.form);
-      const next = state.evolve({ form, refusal: Option.none(), uses: [] });
+
+      const next = state.evolve({
+        form,
+        isPartlySaved: false,
+        refusal: Option.none(),
+        uses: [],
+      });
 
       return FlagForm.details(form).pipe(
         Option.match({
           onNone: () => next,
           onSome: (details) =>
-            next.run(
+            next.evolve({ sent: Option.some(form) }).run(
               RunUpdateFlag.make({
                 ...Struct.omit(details, ["key"]),
                 expectedRevision: base.revision,
@@ -139,10 +206,12 @@ const EditDetailsNoDeps = Html.component({
                         Message.Failed({ refusal: "details.conflict" })
                       ),
                       Match.orElse((other) =>
-                        Message.Failed({ refusal: refusalOf(other) })
+                        Message.Failed({
+                          refusal: refusalOf(other, "details.adminsOnly"),
+                        })
                       )
                     ),
-                  onSuccess: () => Message.Saved(),
+                  onSuccess: (flag) => Message.Saved({ flag }),
                 })
               )
             ),
@@ -154,7 +223,8 @@ const EditDetailsNoDeps = Html.component({
         ? state.set({ ...start(state.props.flag), isOpen })
         : state.evolve({ isOpen }),
   },
-  view: (html, { base, contested, form, isOpen, refusal, uses: found }) => {
+  view: (html, { uses: found, ...model }) => {
+    const { base, contested, form, isOpen, isPartlySaved, refusal } = model;
     const { environments, people, tags } = html.props;
     const { i18n } = html.reads;
 
@@ -170,7 +240,10 @@ const EditDetailsNoDeps = Html.component({
               i18n,
               people,
               tags,
-              refusal: Option.map(refusal, (text) => i18n.text(text)),
+              isPartlySaved,
+              refusal: Option.map(refusal, (text) =>
+                refusalText(i18n, text, environments)
+              ),
               now: FlagForm.open(base),
               onEdit: (edit) => Message.Edited({ edit }),
               uses: found,

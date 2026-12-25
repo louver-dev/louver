@@ -10,6 +10,7 @@ import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectNotFound } from "@louver/contracts/project/project";
@@ -49,7 +50,7 @@ export const listCalls = RpcGroup.make(
   }),
   Rpc.make("flags.delete", { payload: FlagRefSchema }),
   Rpc.make("flags.update", {
-    error: Schema.Union([RevisionConflict, VariantInUse]),
+    error: Schema.Union([Forbidden, RevisionConflict, VariantInUse]),
     payload: {
       ...FlagRefSchema.fields,
       ...FlagDetailsSchema.fields,
@@ -88,13 +89,20 @@ const isRivalNeeded = (
   expectedRevision: number
 ) => flag.revision === 1 && expectedRevision === 1;
 
+export interface ListStart {
+  /** Whether only admins can change flags in production. */
+  readonly isForAdmins?: boolean;
+  readonly rivalDetails?: RivalDetails;
+}
+
 /** The handlers for the list of flags. A new flag goes into `flags`, and every variant of a flag is in use in production. */
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  rival?: RivalDetails
+  { isForAdmins = false, rivalDetails: rival }: ListStart
 ) =>
   listCalls.of({
-    "environments.list": () => Effect.succeed([production, staging]),
+    "environments.list": () =>
+      Effect.succeed([{ ...production, adminsOnly: isForAdmins }, staging]),
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -156,6 +164,10 @@ export const listHandlers = (
 
       if (revision !== expectedRevision) {
         return yield* new RevisionConflict({ currentRevision: revision });
+      }
+
+      if (isForAdmins && details.clientSide !== known.clientSide) {
+        return yield* new Forbidden({ needs: "admin" });
       }
 
       const missing = Arr.filter(

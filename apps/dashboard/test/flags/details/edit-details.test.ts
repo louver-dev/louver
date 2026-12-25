@@ -1,13 +1,16 @@
 import { layer } from "@effect/vitest";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { mira } from "../../setup/kiosk.ts";
+import { jonas, mira } from "../../setup/kiosk.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
+import { ServerMood } from "../../setup/server-mood.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -65,6 +68,62 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
       })
     );
 
+    it.effect("keep what the person types while the server saves", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.click(open);
+
+        yield* app.type(name, "One-page checkout");
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(save);
+
+        yield* app.type(description, "Typed too late");
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* Ref.set(mood, "well");
+
+        yield* eventually(
+          app
+            .expect(role("status").pipe(Locator.inside(dialog)))
+            .toHaveText(
+              "Saved, except for what you have changed since then. Save again to keep it."
+            )
+        );
+
+        yield* app.expect(description).toHaveValue("Typed too late");
+
+        yield* app.click(save);
+
+        yield* eventually(app.expect(dialog).toBeAbsent());
+
+        yield* app.expect(Locator.text("Typed too late")).toExist();
+      })
+    );
+
+    it.effect("are saved although the answer gets lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.click(open);
+
+        yield* app.type(tags, "shop,pay");
+
+        yield* Ref.set(mood, "mute");
+
+        yield* app.click(save);
+
+        yield* eventually(app.expect(dialog).toBeAbsent());
+
+        yield* app.expect(Locator.text("shop, pay")).toExist();
+      })
+    );
+
     it.effect("say which variant is still in use", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -118,6 +177,31 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
 
         yield* eventually(
           app.expect(role("heading", { name: "One-page checkout" })).toExist()
+        );
+      })
+    );
+  }
+);
+
+layer(browserAt(flagPage, { ...start, isForAdmins: true, user: jonas }))(
+  "the details of a flag in an environment for admins",
+  (it) => {
+    it.effect("name the environment that an editor cannot change", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(open);
+
+        yield* app.click(label("Also for browsers", { exact: false }));
+
+        yield* app.click(save);
+
+        yield* eventually(
+          app
+            .expect(alert.pipe(Locator.inside(dialog)))
+            .toHaveText(
+              "Only admins can change flags in Production. You can still change the name, the description, the tags and the maintainer."
+            )
         );
       })
     );

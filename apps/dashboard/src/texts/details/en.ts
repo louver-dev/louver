@@ -1,6 +1,8 @@
 /** The texts for changing what a flag is about, and for deleting it. */
 export const detailsTextsEn = {
   deleteFlag: {
+    adminsOnly:
+      "Only admins can delete this flag, because only they can change flags in {{environments}}.",
     confirm: "Delete flag",
     isOn: "It is on right now in <environments>{{environments}}</environments>.",
     key: "Enter {{key}} to delete it",
@@ -10,6 +12,9 @@ export const detailsTextsEn = {
     title: "Delete {{name}}?",
   },
   details: {
+    adminsOnly:
+      "Only admins can change flags in {{environments}}. You can still change the name, the description, the tags and the maintainer.",
+    anEnvironment: "one of the environments",
     conflict:
       "Somebody else has just saved. Their version loads now, then you can save again.",
     contested:
@@ -29,6 +34,8 @@ export const detailsTextsEn = {
     },
     projectTags: "Tags of the project",
     save: "Save details",
+    savedPartly:
+      "Saved, except for what you have changed since then. Save again to keep it.",
     tagsHint: "with commas between them",
     updated:
       "Somebody else changed the details. Whatever you did not touch is up to date here.",

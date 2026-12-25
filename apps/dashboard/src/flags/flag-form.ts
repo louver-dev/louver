@@ -130,24 +130,22 @@ const type = (flag: FlagFormState, field: FlagFormField, text: string) => {
   };
 };
 
+const servedBy = ({ kind, variants }: FlagFormState) =>
+  kind === "own" ? OwnVariants.details(variants) : Option.some(onAndOff);
+
 /** What a person has filled in for a flag. The key of a new flag follows the name until the person changes the key. */
 export const FlagForm = {
   Edit,
   Schema: FlagFormSchema,
   /** The details to send, once every field is right. */
-  details: ({
-    fields,
-    isClientSide,
-    kind,
-    maintainerId,
-    variants,
-  }: FlagFormState) =>
-    Option.all({
+  details: (flag: FlagFormState) => {
+    const { fields, isClientSide, maintainerId } = flag;
+
+    return Option.all({
       named: Option.flatMap(validation.validate(fields).value, (values) =>
         decodeNameAndKey(values)
       ),
-      served:
-        kind === "own" ? OwnVariants.details(variants) : Option.some(onAndOff),
+      served: servedBy(flag),
     }).pipe(
       Option.map(({ named, served }) =>
         Struct.assign(named, {
@@ -159,7 +157,8 @@ export const FlagForm = {
           variants: served.variants,
         })
       )
-    ),
+    );
+  },
   edit: (edit: typeof Edit.Type) => (flag: FlagFormState) =>
     Edit.match(edit, {
       AddedVariant: () => ({
@@ -184,6 +183,20 @@ export const FlagForm = {
         variants: OwnVariants.change(flag.variants, change),
       }),
     }),
+  /** What each part says, however the person wrote it: "shop,pay" and "shop, pay" are the same tags. */
+  parts: (flag: FlagFormState) => {
+    const { fields, isClientSide, maintainerId, variants } = flag;
+    const { description, name, tags } = fields.values;
+
+    return {
+      description,
+      clientSide: isClientSide,
+      maintainer: maintainerId,
+      name: Str.trim(name),
+      tags: readTags(tags),
+      variants: Option.getOrElse(servedBy(flag), () => variants),
+    };
+  },
   empty: () =>
     FlagFormSchema.make({
       fields: validation.init({

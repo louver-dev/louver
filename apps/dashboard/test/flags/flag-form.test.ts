@@ -91,6 +91,14 @@ describe("what a new flag serves", () => {
   );
 });
 
+describe("the name of a flag", () => {
+  it("has no spaces around it", () => {
+    expect(
+      details(type(FlagForm.empty(), "name", "  New checkout ")).name
+    ).toBe("New checkout");
+  });
+});
+
 describe("the key of a new flag", () => {
   it.each([
     ["Neue Kassenübersicht", "neue-kassenuebersicht"],

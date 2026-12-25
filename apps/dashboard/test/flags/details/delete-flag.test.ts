@@ -4,6 +4,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { jonas } from "../../setup/kiosk.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
@@ -41,3 +42,26 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout), {
     })
   );
 });
+
+const forAdmins = { ...withNewCheckout, isForAdmins: true, user: jonas };
+
+layer(browserAt(flagPage, forAdmins))(
+  "a flag that only admins delete",
+  (it) => {
+    it.effect("says so instead of asking for the key", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(role("button", { name: "Delete" }));
+
+        yield* app
+          .expect(role("dialog"))
+          .toHaveText(/Only admins can delete .* in Production\./u);
+
+        yield* app.expect(key).toBeAbsent();
+
+        yield* app.expect(role("button", { name: "Delete flag" })).toBeAbsent();
+      })
+    );
+  }
+);

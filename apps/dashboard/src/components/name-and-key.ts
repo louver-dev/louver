@@ -14,7 +14,15 @@ export const nameAndKeyRules = {
   },
 } as const;
 
-/** The name and the key to send, or nothing if one of them breaks the rules. */
-export const decodeNameAndKey = Schema.decodeOption(
+const decode = Schema.decodeOption(
   Schema.Struct({ key: EntityKeySchema, name: NameSchema })
 );
+
+/** The name without spaces around it and the key to send, or nothing if one of them breaks the rules. */
+export const decodeNameAndKey = ({
+  key,
+  name,
+}: {
+  readonly key: string;
+  readonly name: string;
+}) => decode({ key, name: Str.trim(name) });

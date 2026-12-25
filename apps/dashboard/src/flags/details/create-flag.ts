@@ -22,7 +22,12 @@ import { FlagForm } from "../flag-form.ts";
 import { FlagFields } from "./flag-fields.ts";
 import { focusAfter } from "./focus-after.ts";
 import { OpenWhenListed } from "./open-when-listed.ts";
-import { RefusalSchema, refusalOf, refuseForm } from "./refusal.ts";
+import {
+  RefusalSchema,
+  refusalOf,
+  refusalText,
+  refuseForm,
+} from "./refusal.ts";
 import { RunCreateFlag } from "./run-create-flag.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -69,7 +74,10 @@ const CreateFlagNoDeps = Html.component({
 }).make({
   init: start,
   update: {
-    Created: (state, { key }) => state.evolve({ created: Option.some(key) }),
+    Created: (state, { key }) =>
+      state.model.isOpen
+        ? state.evolve({ created: Option.some(key) })
+        : state.set(start()),
     Edited: (state, { edit }) =>
       state.evolve({ form: FlagForm.edit(edit) }).run(focusAfter(state, edit)),
     Failed: (state, { refusal }) =>
@@ -103,7 +111,9 @@ const CreateFlagNoDeps = Html.component({
                         Message.FoundInvalid({ issues })
                       ),
                       Match.orElse((other) =>
-                        Message.Failed({ refusal: refusalOf(other) })
+                        Message.Failed({
+                          refusal: refusalOf(other, "details.adminsOnly"),
+                        })
                       )
                     ),
                   onSuccess: ({ key }) => Message.Created({ key }),
@@ -114,7 +124,9 @@ const CreateFlagNoDeps = Html.component({
       );
     },
     Toggled: (state, { isOpen }) =>
-      state.evolve({ created: Option.none(), isOpen }),
+      Option.isSome(state.model.created)
+        ? state.set({ ...start(), isOpen })
+        : state.evolve({ isOpen, refusal: Option.none() }),
   },
   view: (html, { created, form, isOpen, refusal }) => {
     const { i18n } = html.reads;
@@ -139,7 +151,7 @@ const CreateFlagNoDeps = Html.component({
                 html.p
                   .attr("role", "alert")
                   .class("text-danger")
-                  .children(i18n.text(text)),
+                  .children(refusalText(i18n, text, [])),
             }),
             Option.match(created, {
               onNone: () => false,

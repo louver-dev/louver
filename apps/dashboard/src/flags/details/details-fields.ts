@@ -33,6 +33,8 @@ export const DetailsFields = <M>(
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly form: FlagFormState;
     readonly i18n: Translator;
+    /** Whether the person has changed something since the save that just ended. */
+    readonly isPartlySaved: boolean;
     readonly now: FlagFormState;
     readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
     readonly people: readonly (typeof UserSchema.Type)[];
@@ -42,7 +44,8 @@ export const DetailsFields = <M>(
     readonly uses: VariantInUse["uses"];
   }
 ) => {
-  const { contested, form, i18n, now, people, refusal, uses } = options;
+  const { contested, form, i18n, isPartlySaved, now } = options;
+  const { people, refusal, uses } = options;
 
   return [
     ...FlagFields(html, {
@@ -54,18 +57,22 @@ export const DetailsFields = <M>(
       .ref(Notes)
       .class("grid gap-3")
       .children(
-        html.div.attr("role", "status").children(
-          Option.match(contested, {
-            onNone: () => false,
-            onSome: (parts) =>
-              OthersNote(html, {
-                i18n,
-                now,
-                contested: parts,
-                personOf: nameOf(people, i18n),
-              }),
-          })
-        ),
+        html.div
+          .attr("role", "status")
+          .class("grid gap-3 empty:hidden")
+          .children(
+            isPartlySaved && html.p.children(i18n.text("details.savedPartly")),
+            Option.match(contested, {
+              onNone: () => false,
+              onSome: (parts) =>
+                OthersNote(html, {
+                  i18n,
+                  now,
+                  contested: parts,
+                  personOf: nameOf(people, i18n),
+                }),
+            })
+          ),
         Arr.isReadonlyArrayNonEmpty(uses) && UsesNote(html, options),
         Option.match(refusal, {
           onNone: () => false,

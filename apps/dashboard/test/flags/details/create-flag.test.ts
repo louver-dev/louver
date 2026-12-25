@@ -1,11 +1,14 @@
 import { describe, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { refusedKey, takenKey } from "../../setup/flags.ts";
 import { jonas, mira } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/server-mood.ts";
 
 const alert = HtmlLocator.role("alert");
 const dialog = HtmlLocator.role("dialog", { name: "New flag" });
@@ -98,6 +101,31 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
       yield* app.click(submit);
 
       yield* eventually(app.expect(dialog).toBeAbsent());
+    })
+  );
+
+  it.effect("starts again after the person left while the server creates", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(open);
+
+      yield* app.type(name, " Gift cards ");
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.click(submit);
+
+      yield* app.click(HtmlLocator.role("button", { name: "Cancel" }));
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* eventually(app.expect(Locator.text("Gift cards")).toExist());
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("");
     })
   );
 

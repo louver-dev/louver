@@ -5,6 +5,8 @@ import type { detailsTextsEn } from "./en.ts";
 /** The texts for changing what a flag is about, and for deleting it. */
 export const detailsTextsDe: Translation<typeof detailsTextsEn> = {
   deleteFlag: {
+    adminsOnly:
+      "Nur Admins können dieses Flag löschen, denn in {{environments}} dürfen nur sie Flags ändern.",
     confirm: "Flag löschen",
     isOn: "Gerade ist es an in <environments>{{environments}}</environments>.",
     key: "Gib zum Löschen {{key}} ein",
@@ -14,6 +16,9 @@ export const detailsTextsDe: Translation<typeof detailsTextsEn> = {
     title: "{{name}} löschen?",
   },
   details: {
+    adminsOnly:
+      "In {{environments}} dürfen nur Admins Flags ändern. Name, Beschreibung, Themen und Verantwortliche kannst du trotzdem ändern.",
+    anEnvironment: "einer der Umgebungen",
     conflict:
       "Gerade hat jemand anderes gespeichert. Der neue Stand lädt, danach kannst du noch einmal speichern.",
     contested:
@@ -33,6 +38,8 @@ export const detailsTextsDe: Translation<typeof detailsTextsEn> = {
     },
     projectTags: "Themen aus dem Projekt",
     save: "Angaben speichern",
+    savedPartly:
+      "Gespeichert, bis auf das, was du seitdem geändert hast. Speichere noch einmal, damit es bleibt.",
     tagsHint: "mit Komma dazwischen",
     updated:
       "Jemand hat die Angaben geändert. Was du nicht angefasst hast, ist hier schon auf dem neuen Stand.",
