@@ -107,7 +107,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(creates),
   Tool.make("update_flag", {
     description:
-      'Changes the name, the description, the tags, the maintainer, the variants or clientSide of a flag, in all environments at once. Fields that you leave out stay as they are. The fields variants and tags replace the whole list, so include what you want to keep. A variant that an environment still uses cannot be removed. To turn a flag on or off, use turn_flag. This needs the role "editor".',
+      'Changes the name, the description, the tags, the maintainer, the variants or clientSide of a flag, in all environments at once. Fields that you leave out stay as they are. The fields variants and tags replace the whole list, so include what you want to keep. A variant that an environment still uses cannot be removed. To turn a flag on or off, use turn_flag. This needs the role "editor". Changes of variants, defaultVariants or clientSide need "admin" if an environment has adminsOnly.',
     failure: Refused,
     parameters: Schema.Struct({
       ...Struct.map(details, Schema.optionalKey),
@@ -122,7 +122,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(replaces),
   Tool.make("delete_flag", {
     description:
-      'Deletes a flag, its configurations and their history in all environments. Nobody can undo this. Apps that still read the flag get the default value from their code. Ask the user before you call it. This needs the role "editor".',
+      'Deletes a flag, its configurations and their history in all environments. Nobody can undo this. Apps that still read the flag get the default value from their code. Ask the user before you call it. This needs the role "editor", or "admin" if an environment has adminsOnly.',
     failure: Refused,
     parameters: Schema.Struct({ flag, project }),
     success: Schema.Struct({ deleted: Schema.Literal(true) }),
