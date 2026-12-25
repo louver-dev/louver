@@ -38,6 +38,8 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     removeVariant: "Variante {{number}} entfernen",
     served: { off: "Wenn es aus ist", on: "Wenn das Flag an ist" },
     submit: "Flag anlegen",
+    tags: "Themen",
+    tagsInvalid: "Höchstens 20 Themen mit je höchstens 50 Zeichen.",
     textInvalid: "Ein Zeichen darin kann Louver nicht speichern.",
     value: "Wert",
     valueInvalid: "Das ist kein JSON. Setze Text in Anführungszeichen.",

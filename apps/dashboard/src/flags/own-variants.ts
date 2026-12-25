@@ -1,3 +1,4 @@
+import type { FlagDetailsSchema } from "@louver/contracts/flag/flag";
 import { KeySchema } from "@louver/contracts/key";
 import { VariantsSchema } from "@louver/contracts/ruleset/flag";
 import * as Arr from "effect/Array";
@@ -25,11 +26,19 @@ const OwnVariantsSchema = Schema.Struct({
 
 type Row = typeof RowSchema.Type;
 
+/** The variants of a flag, and which one it serves when it is on or off. */
+export type ServedVariants = Pick<
+  typeof FlagDetailsSchema.Type,
+  "defaultVariants" | "variants"
+>;
+
 export type OwnVariantsState = typeof OwnVariantsSchema.Type;
 
 const isKey = Schema.is(KeySchema);
 
 const decodeValue = Schema.decodeOption(Schema.fromJsonString(Schema.Json));
+
+const encodeValue = Schema.encodeOption(Schema.fromJsonString(Schema.Json));
 
 const decodeVariants = Schema.decodeOption(VariantsSchema);
 
@@ -101,7 +110,7 @@ const partAt = (path: readonly (number | string)[], index: number) => {
   return field === "id" ? ["name" as const] : ["value" as const];
 };
 
-/** The variants that a person writes down for a new flag, each with a name and a value in JSON. */
+/** The variants that a person writes down for a flag, each with a name and a value in JSON. */
 export const OwnVariants = {
   Part: PartSchema,
   Schema: OwnVariantsSchema,
@@ -162,6 +171,26 @@ export const OwnVariants = {
       variants: Option.flatMap(Option.all(decoded), (all) =>
         decodeVariants(all)
       ),
+    });
+  },
+  /** Opens the variants of a flag for changes. */
+  edit: ({ defaultVariants, variants }: ServedVariants) => {
+    const rows = Arr.map(variants, ({ id, value }, index) => ({
+      ...emptyRow(index),
+      name: id,
+      value: Option.getOrElse(encodeValue(value), () => ""),
+    }));
+
+    const rowOf = (name: string) =>
+      Arr.findFirst(rows, (row) => row.name === name).pipe(
+        Option.map(({ id }) => id),
+        Option.getOrElse(() => 0)
+      );
+
+    return OwnVariantsSchema.make({
+      off: rowOf(defaultVariants.off),
+      on: rowOf(defaultVariants.on),
+      rows: Arr.isArrayNonEmpty(rows) ? rows : [emptyRow(0)],
     });
   },
   empty: () =>

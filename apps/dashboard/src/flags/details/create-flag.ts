@@ -18,21 +18,16 @@ import { Texts } from "../../i18n.ts";
 import { canEdit } from "../../projects/can-edit.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
-import { NewFlag } from "../new-flag.ts";
-import { NewFlagFields } from "./new-flag-fields.ts";
+import { FlagForm } from "../flag-form.ts";
+import { FlagFields } from "./flag-fields.ts";
+import { focusAfter } from "./focus-after.ts";
 import { OpenWhenListed } from "./open-when-listed.ts";
+import { RefusalSchema, refusalOf, refuseForm } from "./refusal.ts";
 import { RunCreateFlag } from "./run-create-flag.ts";
-import { focusAfter } from "./variant-fields.ts";
-
-const RefusalSchema = Schema.Literals([
-  "createFlag.forbidden",
-  "createFlag.invalid",
-  "form.unavailable",
-]);
 
 const Message = UiSchema.TaggedEnum({
   Created: { key: EntityKeySchema },
-  Edited: { edit: NewFlag.Edit },
+  Edited: { edit: FlagForm.Edit },
   Failed: { refusal: RefusalSchema },
   FoundInvalid: { issues: InvalidFlag.fields.issues },
   FoundKeyTaken: {},
@@ -44,7 +39,7 @@ const FormElement = Html.ref("CreateFlagForm", "form");
 
 const start = () => ({
   created: Option.none(),
-  flag: NewFlag.empty(),
+  form: FlagForm.empty(),
   isOpen: false,
   refusal: Option.none(),
 });
@@ -53,7 +48,7 @@ const CreateFlagNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
     created: Schema.Option(EntityKeySchema),
-    flag: NewFlag.Schema,
+    form: FlagForm.Schema,
     isOpen: Schema.Boolean,
     refusal: Schema.Option(RefusalSchema),
   }),
@@ -75,32 +70,22 @@ const CreateFlagNoDeps = Html.component({
   init: start,
   update: {
     Created: (state, { key }) => state.evolve({ created: Option.some(key) }),
-    Edited: (state, { edit }) => {
-      const flag = NewFlag.edit(state.model.flag, edit);
-      const next = state.evolve({ flag });
-
-      return Option.match(focusAfter(flag, edit), {
-        onNone: () => next,
-        onSome: (focus) => next.run(focus),
-      });
-    },
+    Edited: (state, { edit }) =>
+      state.evolve({ form: FlagForm.edit(edit) }).run(focusAfter(state, edit)),
     Failed: (state, { refusal }) =>
       state.evolve({ refusal: Option.some(refusal) }),
     FoundInvalid: (state, { issues }) =>
       state
-        .evolve({
-          flag: (flag) => NewFlag.refuse(flag, issues),
-          refusal: Option.some("createFlag.invalid"),
-        })
+        .evolve(refuseForm(state.model.form, issues))
         .run(focusInvalid(FormElement)),
     FoundKeyTaken: (state) =>
-      state.evolve({ flag: NewFlag.refuseKey }).run(focusInvalid(FormElement)),
+      state.evolve({ form: FlagForm.refuseKey }).run(focusInvalid(FormElement)),
     Submitted: (state) => {
       const { projectId, user } = state.props;
-      const flag = NewFlag.submit(state.model.flag);
-      const next = state.evolve({ flag, refusal: Option.none() });
+      const form = FlagForm.submit(state.model.form);
+      const next = state.evolve({ form, refusal: Option.none() });
 
-      return NewFlag.details(flag).pipe(
+      return FlagForm.details(form).pipe(
         Option.match({
           onNone: () => next,
           onSome: (details) =>
@@ -117,11 +102,8 @@ const CreateFlagNoDeps = Html.component({
                       Match.tag("InvalidFlag", ({ issues }) =>
                         Message.FoundInvalid({ issues })
                       ),
-                      Match.tag("Forbidden", () =>
-                        Message.Failed({ refusal: "createFlag.forbidden" })
-                      ),
-                      Match.orElse(() =>
-                        Message.Failed({ refusal: "form.unavailable" })
+                      Match.orElse((other) =>
+                        Message.Failed({ refusal: refusalOf(other) })
                       )
                     ),
                   onSuccess: ({ key }) => Message.Created({ key }),
@@ -134,7 +116,7 @@ const CreateFlagNoDeps = Html.component({
     Toggled: (state, { isOpen }) =>
       state.evolve({ created: Option.none(), isOpen }),
   },
-  view: (html, { created, flag, isOpen, refusal }) => {
+  view: (html, { created, form, isOpen, refusal }) => {
     const { i18n } = html.reads;
 
     if (!canEdit(html.props.user, html.queries.members)) {
@@ -146,8 +128,8 @@ const CreateFlagNoDeps = Html.component({
       children: (close) => [
         Form(html, {
           children: [
-            ...NewFlagFields(html, {
-              flag,
+            ...FlagFields(html, {
+              form,
               i18n,
               onEdit: (edit) => Message.Edited({ edit }),
             }),

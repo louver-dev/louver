@@ -14,7 +14,7 @@ import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
-import { CreateFlag } from "../../flags/create/create-flag.ts";
+import { CreateFlag } from "../../flags/details/create-flag.ts";
 import { FlagAt, flagOfRoute } from "../../flags/flag-view/flag-at.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
@@ -117,7 +117,10 @@ export const FlagsPage = Html.component({
         return html.div.children(
           FlagsRoute.match(route, {
             Flag: (one) =>
-              FlagAt(html, { ...shared, flags: known.flags, route: one }),
+              FlagAt(html, {
+                key: one.params.flagKey,
+                props: { ...shared, flags: known.flags, route: one },
+              }),
             Flags: (list) =>
               FlagList(html, {
                 props: { ...shared, flags: known.flags, route: list },

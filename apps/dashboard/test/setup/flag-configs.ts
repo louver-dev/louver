@@ -30,7 +30,7 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { startConfig } from "../../src/flag-config/start-config.ts";
 import { listCalls, listHandlers, liveRoute } from "./flags.ts";
-import type { Flags } from "./flags.ts";
+import type { Flags, RivalDetails } from "./flags.ts";
 import { jonas, kiosk, lena, production } from "./kiosk.ts";
 import { flagOf, serves } from "./overview.ts";
 
@@ -146,6 +146,7 @@ export interface FlagsStart {
   readonly flags?: Flags;
   /** What Jonas saves for the first flag in production a moment before the user saves for the first time. */
   readonly rival?: FlagConfig;
+  readonly rivalDetails?: RivalDetails;
   /** What is saved for the first flag in production, the oldest first. Every other flag is untouched. */
   readonly revisions?: readonly (typeof FlagRevisionSchema.Type)[];
 }
@@ -201,7 +202,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
   });
 
   const handlers = flagCalls.toLayer({
-    ...listHandlers(flags),
+    ...listHandlers(flags, start.rivalDetails),
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
       const { config } = yield* configOf(ref);
       const { variants } = flagOf(1);

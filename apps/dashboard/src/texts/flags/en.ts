@@ -35,6 +35,8 @@ export const flagTextsEn = {
     removeVariant: "Remove variant {{number}}",
     served: { off: "When it is off", on: "When the flag is on" },
     submit: "Create flag",
+    tags: "Tags",
+    tagsInvalid: "At most 20 tags, each with 50 characters at most.",
     textInvalid: "This text has a character that Louver cannot store.",
     value: "Value",
     valueInvalid: "This is not JSON. Put a text in quotes.",

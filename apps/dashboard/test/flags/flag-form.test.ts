@@ -1,21 +1,27 @@
 import { describe, expect, it } from "@effect/vitest";
+import { nobody } from "@louver/contracts/flag/maintainer";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
+import * as Struct from "effect/Struct";
 
-import { NewFlag } from "../../src/flags/new-flag.ts";
-import type { NewFlagField, NewFlagState } from "../../src/flags/new-flag.ts";
+import { FlagForm } from "../../src/flags/flag-form.ts";
+import type {
+  FlagFormField,
+  FlagFormState,
+} from "../../src/flags/flag-form.ts";
+import { flagOf } from "../setup/overview.ts";
 
-const { Edit } = NewFlag;
+const { Edit } = FlagForm;
 
-const type = (flag: NewFlagState, field: NewFlagField, text: string) =>
-  NewFlag.edit(flag, Edit.Typed({ field, text }));
+const type = (flag: FlagFormState, field: FlagFormField, text: string) =>
+  FlagForm.edit(Edit.Typed({ field, text }))(flag);
 
 const keyFor = (name: string) =>
-  type(NewFlag.empty(), "name", name).fields.values.key;
+  type(FlagForm.empty(), "name", name).fields.values.key;
 
-const edit = (flag: NewFlagState, ...edits: readonly (typeof Edit.Type)[]) =>
-  Arr.reduce(edits, flag, (current, next) => NewFlag.edit(current, next));
+const edit = (flag: FlagFormState, ...edits: readonly (typeof Edit.Type)[]) =>
+  Arr.reduce(edits, flag, (current, next) => FlagForm.edit(next)(current));
 
 const typed = (row: number, name: string, value: string) => [
   Edit.TypedVariant({ row, part: "name", text: name }),
@@ -23,19 +29,19 @@ const typed = (row: number, name: string, value: string) => [
 ];
 
 const colors = edit(
-  NewFlag.empty(),
+  FlagForm.empty(),
   Edit.Typed({ field: "name", text: "Color" }),
   Edit.PickedKind({ kind: "own" }),
   ...typed(0, "blue", '"#0044cc"'),
   ...typed(1, "red", '{"hex": "#cc2200"}')
 );
 
-const details = (flag: NewFlagState) =>
-  Option.getOrThrow(NewFlag.details(flag));
+const details = (flag: FlagFormState) =>
+  Option.getOrThrow(FlagForm.details(flag));
 
 describe("what a new flag serves", () => {
   it("is true and false at first", () => {
-    const flag = type(NewFlag.empty(), "name", "Checkout");
+    const flag = type(FlagForm.empty(), "name", "Checkout");
 
     expect(details(flag)).toMatchObject({
       clientSide: false,
@@ -80,7 +86,7 @@ describe("what a new flag serves", () => {
         Edit.TypedVariant({ part: "name", row: 1, text: name })
       );
 
-      expect(NewFlag.details(flag)).toStrictEqual(Option.none());
+      expect(FlagForm.details(flag)).toStrictEqual(Option.none());
     }
   );
 });
@@ -97,12 +103,41 @@ describe("the key of a new flag", () => {
 
   it("stops following the name after the person changes it", () => {
     const flag = Fn.pipe(
-      NewFlag.empty(),
+      FlagForm.empty(),
       (empty) => type(empty, "name", "Checkout"),
       (named) => type(named, "key", "checkout-2027"),
       (keyed) => type(keyed, "name", "New checkout")
     );
 
     expect(flag.fields.values.key).toBe("checkout-2027");
+  });
+});
+
+describe("the details of a flag that is there", () => {
+  it.each([
+    flagOf(1),
+    flagOf(1, {
+      clientSide: true,
+      defaultVariants: { off: "small", on: "large" },
+      maintainerId: nobody,
+      tags: ["shop", "price, net"],
+      variants: [
+        { id: "small", value: { size: 3 } },
+        { id: "large", value: "XL" },
+      ],
+    }),
+  ])("stay as they are without an edit", (flag) => {
+    expect(details(FlagForm.open(flag))).toStrictEqual(
+      Struct.pick(flag, [
+        "clientSide",
+        "defaultVariants",
+        "description",
+        "key",
+        "maintainerId",
+        "name",
+        "tags",
+        "variants",
+      ])
+    );
   });
 });

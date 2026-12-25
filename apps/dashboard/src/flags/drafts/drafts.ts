@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
+import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
@@ -31,12 +32,14 @@ import { warnBeforeLeaving } from "./warn-before-leaving.ts";
  *
  * - `Closed`: the person does not need to see the outcome any more.
  * - `Forgot`: throws all drafts away.
+ * - `LostFlag`: throws the drafts of a flag away that does not exist any more.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
 export const DraftsMessage = UiSchema.TaggedEnum({
   Closed: { place: FlagConfigRefSchema },
   Forgot: {},
+  LostFlag: { flagId: FlagConfigRefSchema.fields.flagId },
   PressedSave: { place: FlagConfigRefSchema },
   Refused: { place: FlagConfigRefSchema, refusal: RefusalSchema },
   Saved: {
@@ -89,7 +92,7 @@ export const Drafts = Component.define({
   name: "Drafts",
   restore: false,
   shares: {
-    receives: ["Closed", "Forgot", "PressedSave", "Stepped"],
+    receives: ["Closed", "Forgot", "LostFlag", "PressedSave", "Stepped"],
     value: ({ model }) => model,
   },
 }).make({
@@ -103,6 +106,12 @@ export const Drafts = Component.define({
       })),
 
     Forgot: () => Rec.empty(),
+
+    LostFlag: (state, { flagId }) =>
+      Rec.filter(
+        state.model,
+        (_entry, key) => !Str.startsWith(`${flagId}/`)(key)
+      ),
 
     PressedSave: (state, { place }) => {
       const { draft, isSaving } = entryAt(state.model, place);

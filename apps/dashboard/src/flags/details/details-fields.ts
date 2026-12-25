@@ -1,0 +1,77 @@
+import type { VariantInUse } from "@louver/contracts/flag/flag";
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import type { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as Command from "effect/ui/Command";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+
+import type { Translator } from "../../i18n.ts";
+import { nameOf } from "../../projects/name-of.ts";
+import type { FlagForm, FlagFormState } from "../flag-form.ts";
+import { OthersNote, UsesNote } from "./details-notes.ts";
+import { FlagFields } from "./flag-fields.ts";
+import { MaintainerField } from "./maintainer-field.ts";
+import type { FormPartSchema } from "./rebase-form.ts";
+import { TagsField } from "./tags-field.ts";
+
+const Notes = Html.ref("DetailsNotes", "div");
+
+/** Brings into view what the person has to know before they save. */
+export const showNotes = HtmlCommand.ScrollIntoView.make({
+  options: { block: "nearest" },
+  ref: Notes,
+}).pipe(Command.asNoop);
+
+/** What a person can change about a flag that is there, with everything that they have to know before they save. */
+export const DetailsFields = <M>(
+  html: Html.H<M>,
+  options: {
+    /** What this person and somebody else changed, or nothing if nobody else saved. */
+    readonly contested: Option.Option<readonly (typeof FormPartSchema.Type)[]>;
+    readonly environments: readonly (typeof EnvironmentSchema.Type)[];
+    readonly form: FlagFormState;
+    readonly i18n: Translator;
+    readonly now: FlagFormState;
+    readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
+    readonly people: readonly (typeof UserSchema.Type)[];
+    /** Why the server did not save. */
+    readonly refusal: Option.Option<string>;
+    readonly tags: readonly string[];
+    readonly uses: VariantInUse["uses"];
+  }
+) => {
+  const { contested, form, i18n, now, people, refusal, uses } = options;
+
+  return [
+    ...FlagFields(html, {
+      ...options,
+      existing: [TagsField(html, options), MaintainerField(html, options)],
+      form,
+    }),
+    html.div
+      .ref(Notes)
+      .class("grid gap-3")
+      .children(
+        html.div.attr("role", "status").children(
+          Option.match(contested, {
+            onNone: () => false,
+            onSome: (parts) =>
+              OthersNote(html, {
+                i18n,
+                now,
+                contested: parts,
+                personOf: nameOf(people, i18n),
+              }),
+          })
+        ),
+        Arr.isReadonlyArrayNonEmpty(uses) && UsesNote(html, options),
+        Option.match(refusal, {
+          onNone: () => false,
+          onSome: (text) =>
+            html.p.attr("role", "alert").class("text-danger").children(text),
+        })
+      ),
+  ];
+};

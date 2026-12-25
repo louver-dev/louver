@@ -65,16 +65,21 @@ export const Page = <
     );
 };
 
-/** A page that belongs to another one. The bar leads `back` to that page, and the title stands above the content. */
-export const SubPage = <M, C extends View.Children<M>>(
+/** A page that belongs to another one. The bar leads `back` to that page, and the title stands above the content, with the `actions` beside it. */
+export const SubPage = <
+  M,
+  C extends View.Children<M>,
+  A extends View.Children<M> = [],
+>(
   html: Html.H<M>,
   options: {
+    readonly actions?: A | undefined;
     readonly back: { readonly href: string; readonly label: string };
     readonly children: C;
     readonly title: string;
   }
 ) => {
-  const { back, children, title } = options;
+  const { actions, back, children, title } = options;
 
   return html.div.children(
     html.div
@@ -94,11 +99,19 @@ export const SubPage = <M, C extends View.Children<M>>(
         "mx-auto max-w-360 px-6 pt-5 pb-28 max-tablet:px-4 max-tablet:pt-4"
       )
       .children(
-        PageHeading(html)
-          .class(
-            "text-[1.625rem]/8 font-bold tracking-[-0.03em] text-balance wrap-anywhere hyphens-auto"
-          )
-          .children(title),
+        html.div
+          .class("flex flex-wrap items-start justify-between gap-x-6 gap-y-2")
+          .children(
+            PageHeading(html)
+              .class(
+                "min-w-0 text-[1.625rem]/8 font-bold tracking-[-0.03em] text-balance wrap-anywhere hyphens-auto"
+              )
+              .children(title),
+            actions !== undefined &&
+              html.div
+                .class("flex flex-none flex-wrap gap-1.5")
+                .children(actions)
+          ),
         children
       )
   );

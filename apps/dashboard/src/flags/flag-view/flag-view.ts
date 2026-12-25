@@ -1,17 +1,22 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { UserSchema } from "@louver/contracts/user/user";
+import { Button } from "@louver/ui/button";
 import { TabLinks } from "@louver/ui/tab-links";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Html from "effect/ui/html/Html";
+import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "../../components/page.ts";
 import { revisionIn } from "../../domain/serving.ts";
 import { Texts } from "../../i18n.ts";
+import { canEdit } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
+import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
+import { EditDetails } from "../details/edit-details.ts";
 import { Drafts, hasDraft } from "../drafts/drafts.ts";
 import { LastList, listHref } from "../last-list.ts";
 import { EnvironmentTabs } from "./environment-tabs.ts";
@@ -19,32 +24,45 @@ import { FlagInEnvironment } from "./flag-in-environment.ts";
 import { FlagPartSchema, partOf, partSearch } from "./flag-part.ts";
 import { FlagSummary } from "./flag-summary.ts";
 
-const PropsSchema = Schema.Struct({
+/** What the page of a flag shows. `tags` are the ones of the whole project. */
+export const FlagViewPropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   flag: FlagOverviewSchema,
   now: Schema.Date,
   people: Schema.Array(UserSchema),
   route: AppRoute.subset(["Flag"]),
+  tags: Schema.Array(Schema.String),
   user: UserSchema,
 });
 
-/** What the page of a flag shows. */
-export type FlagViewProps = typeof PropsSchema.Type;
+const Events = UiSchema.TaggedEnum({ PressedDelete: {} });
+
+const Message = UiSchema.TaggedEnum({ PressedDelete: {} });
 
 /** A flag in the environment of the address, with links to its other environments and parts. */
 export const FlagView = Html.component({
-  message: Schema.Never,
+  events: Events,
+  message: Message,
   model: Schema.Struct({}),
   name: "FlagView",
-  props: PropsSchema,
+  props: FlagViewPropsSchema,
+  queries: {
+    members: {
+      args: ({ props }) =>
+        props.user.owner ? undefined : { projectId: props.flag.projectId },
+      query: ListMembers,
+    },
+  },
   reads: { drafts: Drafts, i18n: Texts, lastList: LastList },
 }).make({
   init: () => ({}),
-  update: (state) => state.model,
+  update: {
+    PressedDelete: (state) => state.emit(Events.PressedDelete()),
+  },
   view: (html) => {
-    const { environment, environments, flag, now, people, route, user } =
-      html.props;
+    const { environment, environments, flag, now, people } = html.props;
+    const { route, tags, user } = html.props;
 
     const { drafts, i18n, lastList } = html.reads;
     const { params, search } = route;
@@ -63,6 +81,16 @@ export const FlagView = Html.component({
     }));
 
     return SubPage(html, {
+      actions: canEdit(user, html.queries.members)
+        ? [
+            EditDetails(html, { props: { environments, flag, people, tags } }),
+            Button(html, {
+              isDanger: true,
+              onPress: Message.PressedDelete(),
+              variant: "quiet",
+            }).children(i18n.text("deleteFlag.open")),
+          ]
+        : undefined,
       back: {
         href: listHref(lastList, {
           env: search.env,

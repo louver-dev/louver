@@ -1,6 +1,9 @@
+import { RevisionConflict } from "@louver/contracts/flag/config";
 import {
   FlagDetailsSchema,
+  FlagRefSchema,
   ProjectFlagSchema,
+  VariantInUse,
 } from "@louver/contracts/flag/flag";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
@@ -44,6 +47,16 @@ export const listCalls = RpcGroup.make(
     payload: { ...FlagDetailsSchema.fields, key, projectId },
     success: ProjectFlagSchema,
   }),
+  Rpc.make("flags.delete", { payload: FlagRefSchema }),
+  Rpc.make("flags.update", {
+    error: Schema.Union([RevisionConflict, VariantInUse]),
+    payload: {
+      ...FlagRefSchema.fields,
+      ...FlagDetailsSchema.fields,
+      expectedRevision: Schema.Natural,
+    },
+    success: ProjectFlagSchema,
+  }),
   Rpc.make("environments.list", {
     payload: { projectId },
     success: Schema.Array(EnvironmentSchema),
@@ -67,8 +80,19 @@ const liveCalls = RpcGroup.make(
 /** The flags of Kiosk, each with its state in every environment. */
 export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
 
-/** The handlers for the list of flags. A new flag goes into `flags`. */
-export const listHandlers = (flags: SubscriptionRef.SubscriptionRef<Flags>) =>
+/** What Jonas writes into a flag a moment before the user saves its details for the first time. */
+export type RivalDetails = Partial<typeof FlagOverviewSchema.Type>;
+
+const isRivalNeeded = (
+  flag: typeof FlagOverviewSchema.Type,
+  expectedRevision: number
+) => flag.revision === 1 && expectedRevision === 1;
+
+/** The handlers for the list of flags. A new flag goes into `flags`, and every variant of a flag is in use in production. */
+export const listHandlers = (
+  flags: SubscriptionRef.SubscriptionRef<Flags>,
+  rival?: RivalDetails
+) =>
   listCalls.of({
     "environments.list": () => Effect.succeed([production, staging]),
     "flags.create": Effect.fnUntraced(function* (flag) {
@@ -93,6 +117,62 @@ export const listHandlers = (flags: SubscriptionRef.SubscriptionRef<Flags>) =>
       );
 
       return created;
+    }),
+    "flags.delete": ({ flagId }) =>
+      SubscriptionRef.update(
+        flags,
+        Arr.filter(({ id }) => id !== flagId)
+      ),
+    "flags.update": Effect.fnUntraced(function* ({
+      expectedRevision,
+      flagId,
+      ...details
+    }) {
+      const change = (next: Partial<typeof FlagOverviewSchema.Type>) =>
+        SubscriptionRef.updateAndGet(
+          flags,
+          Arr.map((flag) =>
+            flag.id === flagId
+              ? { ...flag, ...next, revision: flag.revision + 1 }
+              : flag
+          )
+        ).pipe(Effect.flatMap(savedFlag));
+
+      const savedFlag = (all: Flags) =>
+        Arr.findFirst(all, ({ id }) => id === flagId).pipe(
+          Effect.fromOption,
+          Effect.orDie
+        );
+
+      const known = yield* flags.pipe(
+        SubscriptionRef.get,
+        Effect.flatMap(savedFlag)
+      );
+
+      const { revision } =
+        rival !== undefined && isRivalNeeded(known, expectedRevision)
+          ? yield* change(rival)
+          : known;
+
+      if (revision !== expectedRevision) {
+        return yield* new RevisionConflict({ currentRevision: revision });
+      }
+
+      const missing = Arr.filter(
+        known.variants,
+        ({ id }) => !Arr.some(details.variants, (variant) => variant.id === id)
+      );
+
+      if (Arr.isReadonlyArrayNonEmpty(missing)) {
+        return yield* new VariantInUse({
+          uses: Arr.map(missing, ({ id }) => ({
+            environmentId: production.id,
+            variant: id,
+          })),
+        });
+      }
+
+      return yield* change(details);
     }),
     "members.list": () => Effect.succeed(members),
     "users.list": () => Effect.succeed([jonas, lena]),

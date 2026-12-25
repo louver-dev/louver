@@ -1,5 +1,6 @@
 import { checkTextsEn } from "./check/en.ts";
 import { configTextsEn } from "./config/en.ts";
+import { detailsTextsEn } from "./details/en.ts";
 import { editorTextsEn } from "./editor/en.ts";
 import { flagPageTextsEn } from "./flag-page/en.ts";
 import { flagTextsEn } from "./flags/en.ts";
@@ -7,6 +8,7 @@ import { flagTextsEn } from "./flags/en.ts";
 export const en = {
   ...checkTextsEn,
   ...configTextsEn,
+  ...detailsTextsEn,
   ...editorTextsEn,
   ...flagPageTextsEn,
   ...flagTextsEn,

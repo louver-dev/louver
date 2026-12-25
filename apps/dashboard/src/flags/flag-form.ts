@@ -1,6 +1,10 @@
+import type { ProjectFlagSchema } from "@louver/contracts/flag/flag";
+import { MaintainerIdSchema, nobody } from "@louver/contracts/flag/maintainer";
+import { TagsSchema } from "@louver/contracts/flag/tags";
 import type { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -14,7 +18,9 @@ import {
   decodeNameAndKey,
   nameAndKeyRules,
 } from "../components/name-and-key.ts";
+import { readTexts, writeTexts } from "../flag-config/written-values.ts";
 import { OwnVariants } from "./own-variants.ts";
+import type { ServedVariants } from "./own-variants.ts";
 
 const maxKeyLength = 128;
 
@@ -38,10 +44,17 @@ const isName: (name: string) => boolean = Schema.is(NameSchema);
 
 const isDescription: (text: string) => boolean = Schema.is(DescriptionSchema);
 
+const readTags = (text: string) => Arr.dedupe(readTexts(text));
+
+const isTags = Schema.is(TagsSchema);
+
+const hasTags = (text: string) => isTags(readTags(text));
+
 const validation = Validation.make({
   description: { rules: [[isDescription, "textInvalid"]] },
   key: nameAndKeyRules.key,
   name: { ...nameAndKeyRules.name, rules: [[isName, "textInvalid"]] },
+  tags: { rules: [[hasTags, "tagsInvalid"]] },
 });
 
 const problemOf = fieldProblem(
@@ -51,28 +64,32 @@ const problemOf = fieldProblem(
     "keyTaken",
     "nameMissing",
     "refused",
+    "tagsInvalid",
     "textInvalid",
   ])
 );
 
-const FieldSchema = Schema.Literals(["description", "key", "name"]);
+const FieldSchema = Schema.Literals(["description", "key", "name", "tags"]);
 
 const KindSchema = Schema.Literals(["own", "toggle"]);
 
-const NewFlagSchema = Schema.Struct({
+const FlagFormSchema = Schema.Struct({
   fields: validation.State,
   isClientSide: Schema.Boolean,
   isKeyEdited: Schema.Boolean,
   kind: KindSchema,
+  maintainerId: MaintainerIdSchema,
   variants: OwnVariants.Schema,
 });
 
 const Edit = UiSchema.TaggedEnum({
   AddedVariant: {},
   PickedKind: { kind: KindSchema },
+  PickedMaintainer: { maintainerId: MaintainerIdSchema },
   PickedServed: { row: Schema.Natural, state: OwnVariants.State },
   RemovedVariant: { row: Schema.Natural },
   ToggledClientSide: {},
+  TookTag: { text: Schema.String },
   Typed: { field: FieldSchema, text: Schema.String },
   TypedVariant: {
     part: OwnVariants.Part,
@@ -81,9 +98,9 @@ const Edit = UiSchema.TaggedEnum({
   },
 });
 
-export type NewFlagState = typeof NewFlagSchema.Type;
+export type FlagFormState = typeof FlagFormSchema.Type;
 
-export type NewFlagField = typeof FieldSchema.Type;
+export type FlagFormField = typeof FieldSchema.Type;
 
 const onAndOff = {
   defaultVariants: { off: "off", on: "on" },
@@ -93,7 +110,11 @@ const onAndOff = {
   ],
 } as const;
 
-const type = (flag: NewFlagState, field: NewFlagField, text: string) => {
+const isOnAndOff = ({ defaultVariants, variants }: ServedVariants) =>
+  Equal.equals(defaultVariants, onAndOff.defaultVariants) &&
+  Equal.equals(variants, onAndOff.variants);
+
+const type = (flag: FlagFormState, field: FlagFormField, text: string) => {
   const fields = validation.change(flag.fields, field, text);
 
   if (field === "key") {
@@ -103,18 +124,24 @@ const type = (flag: NewFlagState, field: NewFlagField, text: string) => {
   return {
     ...flag,
     fields:
-      field === "description" || flag.isKeyEdited
+      field !== "name" || flag.isKeyEdited
         ? fields
         : validation.change(fields, "key", keyFromName(text)),
   };
 };
 
-/** What a person has filled in for a new flag. The key follows the name until the person changes the key. */
-export const NewFlag = {
+/** What a person has filled in for a flag. The key of a new flag follows the name until the person changes the key. */
+export const FlagForm = {
   Edit,
-  Schema: NewFlagSchema,
+  Schema: FlagFormSchema,
   /** The details to send, once every field is right. */
-  details: ({ fields, isClientSide, kind, variants }: NewFlagState) =>
+  details: ({
+    fields,
+    isClientSide,
+    kind,
+    maintainerId,
+    variants,
+  }: FlagFormState) =>
     Option.all({
       named: Option.flatMap(validation.validate(fields).value, (values) =>
         decodeNameAndKey(values)
@@ -124,21 +151,23 @@ export const NewFlag = {
     }).pipe(
       Option.map(({ named, served }) =>
         Struct.assign(named, {
+          maintainerId,
           clientSide: isClientSide,
           defaultVariants: served.defaultVariants,
           description: DescriptionSchema.make(fields.values.description),
-          tags: [],
+          tags: readTags(fields.values.tags),
           variants: served.variants,
         })
       )
     ),
-  edit: (flag: NewFlagState, edit: typeof Edit.Type) =>
+  edit: (edit: typeof Edit.Type) => (flag: FlagFormState) =>
     Edit.match(edit, {
       AddedVariant: () => ({
         ...flag,
         variants: OwnVariants.add(flag.variants),
       }),
       PickedKind: ({ kind }) => ({ ...flag, kind }),
+      PickedMaintainer: ({ maintainerId }) => ({ ...flag, maintainerId }),
       PickedServed: ({ row, state }) => ({
         ...flag,
         variants: OwnVariants.serve(flag.variants, state, row),
@@ -148,6 +177,7 @@ export const NewFlag = {
         variants: OwnVariants.remove(flag.variants, row),
       }),
       ToggledClientSide: () => ({ ...flag, isClientSide: !flag.isClientSide }),
+      TookTag: ({ text }) => type(flag, "tags", text),
       Typed: ({ field, text }) => type(flag, field, text),
       TypedVariant: (change) => ({
         ...flag,
@@ -155,23 +185,44 @@ export const NewFlag = {
       }),
     }),
   empty: () =>
-    NewFlagSchema.make({
-      fields: validation.init({ description: "", key: "", name: "" }),
+    FlagFormSchema.make({
+      fields: validation.init({
+        description: "",
+        key: "",
+        name: "",
+        tags: "",
+      }),
       isClientSide: false,
       isKeyEdited: false,
       kind: "toggle",
+      maintainerId: nobody,
       variants: OwnVariants.empty(),
     }),
-  problem: (flag: NewFlagState, field: NewFlagField) => {
+  /** Opens the details of a flag for changes. Its key stays as it is. */
+  open: (flag: typeof ProjectFlagSchema.Type) =>
+    FlagFormSchema.make({
+      fields: validation.init({
+        description: flag.description,
+        key: flag.key,
+        name: flag.name,
+        tags: writeTexts(flag.tags),
+      }),
+      isClientSide: flag.clientSide,
+      isKeyEdited: true,
+      kind: isOnAndOff(flag) ? "toggle" : "own",
+      maintainerId: flag.maintainerId,
+      variants: OwnVariants.edit(flag),
+    }),
+  problem: (flag: FlagFormState, field: FlagFormField) => {
     const { fields } = validation.validate(flag.fields);
 
     return problemOf(fields[field]);
   },
   /** Marks the fields that the server refused. */
-  refuse: (flag: NewFlagState, issues: InvalidFlag["issues"]) => {
+  refuse: (flag: FlagFormState, issues: InvalidFlag["issues"]) => {
     const paths = Arr.map(issues, ({ path }) => path);
 
-    const refusalOf = (field: NewFlagField) =>
+    const refusalOf = (field: FlagFormField) =>
       Arr.some(paths, ([first]) => first === field) ? ["refused"] : [];
 
     return {
@@ -180,19 +231,20 @@ export const NewFlag = {
         description: refusalOf("description"),
         key: refusalOf("key"),
         name: refusalOf("name"),
+        tags: refusalOf("tags"),
       }),
       variants: OwnVariants.refuse(flag.variants, paths),
     };
   },
-  refuseKey: (flag: NewFlagState) => ({
+  refuseKey: (flag: FlagFormState) => ({
     ...flag,
     fields: validation.reject(flag.fields, { key: ["keyTaken"] }),
   }),
-  submit: (flag: NewFlagState) => ({
+  submit: (flag: FlagFormState) => ({
     ...flag,
     fields: Fn.pipe(
       flag.fields,
-      validation.reject({ description: [], key: [], name: [] }),
+      validation.reject({ description: [], key: [], name: [], tags: [] }),
       validation.submit
     ),
     variants: OwnVariants.check(flag.variants),

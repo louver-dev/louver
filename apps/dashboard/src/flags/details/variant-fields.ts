@@ -4,20 +4,20 @@ import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
-import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
 import type { Translator } from "../../i18n.ts";
-import { NewFlag } from "../new-flag.ts";
-import type { NewFlagState } from "../new-flag.ts";
+import { FlagForm } from "../flag-form.ts";
+import type { FlagFormState } from "../flag-form.ts";
 import { OwnVariants } from "../own-variants.ts";
 
-const AddButton = Html.ref("AddVariant", "button");
+/** The button for one more variant. */
+export const AddVariantButton = Html.ref("AddVariant", "button");
 
-const NameInput = Html.ref("VariantName", "input");
+/** The input for the name of a variant, by the row of the variant. */
+export const VariantNameInput = Html.ref("VariantName", "input");
 
-const { Edit } = NewFlag;
+const { Edit } = FlagForm;
 
 const hintId = "variants-hint";
 
@@ -26,40 +26,17 @@ const fewestRows = 2;
 const rowLook =
   "grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.25rem] gap-2 pointer-coarse:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_2.75rem]";
 
-/** Puts the focus into a new row, and beside the rows after one is gone. */
-export const focusAfter = (
-  { variants }: NewFlagState,
-  edit: typeof Edit.Type
-) =>
-  Edit.matchOrElse(
-    edit,
-    {
-      AddedVariant: () => {
-        const { id } = Arr.lastNonEmpty(variants.rows);
-
-        return Option.some(
-          HtmlCommand.Focus.make({ ref: NameInput.at(id) }).pipe(Command.asNoop)
-        );
-      },
-      RemovedVariant: () =>
-        Option.some(
-          HtmlCommand.Focus.make({ ref: AddButton }).pipe(Command.asNoop)
-        ),
-    },
-    () => Option.none()
-  );
-
-/** The fields for the variants of a new flag, and which one the flag serves when it is on or off. */
+/** The fields for the variants of a flag, and which one the flag serves when it is on or off. */
 export const VariantFields = <M>(
   html: Html.H<M>,
   options: {
-    readonly flag: NewFlagState;
+    readonly form: FlagFormState;
     readonly i18n: Translator;
     readonly onEdit: (edit: typeof Edit.Type) => M;
   }
 ) => {
-  const { flag, i18n, onEdit } = options;
-  const { rows } = flag.variants;
+  const { form, i18n, onEdit } = options;
+  const { rows } = form.variants;
 
   const plain = html.input
     .attrs({
@@ -81,7 +58,7 @@ export const VariantFields = <M>(
       })),
       label: i18n.text(`createFlag.served.${state}`),
       onPick: (row) => onEdit(Edit.PickedServed({ row: Number(row), state })),
-      value: `${flag.variants[state]}`,
+      value: `${form.variants[state]}`,
     });
 
   return html.div.class("grid gap-4").children(
@@ -110,8 +87,10 @@ export const VariantFields = <M>(
             const Part = (part: typeof OwnVariants.Part.Type) =>
               TextField(html, {
                 element:
-                  part === "name" ? plain.ref(NameInput.at(row.id)) : plain,
-                error: OwnVariants.problem(flag.variants, row, part).pipe(
+                  part === "name"
+                    ? plain.ref(VariantNameInput.at(row.id))
+                    : plain,
+                error: OwnVariants.problem(form.variants, row, part).pipe(
                   Option.map((problem) => i18n.text(`createFlag.${problem}`)),
                   Option.getOrUndefined
                 ),
@@ -139,7 +118,7 @@ export const VariantFields = <M>(
           })
         ),
         Button(html, {
-          element: html.button.ref(AddButton),
+          element: html.button.ref(AddVariantButton),
           onPress: onEdit(Edit.AddedVariant()),
           variant: "quiet",
         })
