@@ -6,6 +6,7 @@
   "include": ["*.config.ts", "test"],
   "references": [
     { "path": "apps/worker" },
+    { "path": "e2e" },
     { "path": "infra" },
     { "path": "packages/api" },
     { "path": "packages/auth" },

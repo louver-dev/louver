@@ -40,6 +40,10 @@ export default defineConfig({
           "docker build --file infra/docker/Dockerfile --tag louver .",
         ],
       },
+      e2e: {
+        cache: false,
+        command: [buildWorker, "vp run @louver/e2e#test"],
+      },
       fallow: {
         cache: false,
         command: [

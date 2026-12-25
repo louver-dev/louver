@@ -89,3 +89,17 @@ jobs:
         run: vp test run --project=worker --maxWorkers=2
         env:
           TMPDIR: /dev/shm
+
+  e2e:
+    name: Test the dashboard in browsers
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *setup
+      - name: Install the browsers
+        run: vp exec --filter @louver/e2e playwright install --with-deps
+      - name: Test
+        run: vp run e2e

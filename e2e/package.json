@@ -1,0 +1,14 @@
+{
+  "name": "@louver/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@louver/worker": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "effect": "catalog:"
+  }
+}

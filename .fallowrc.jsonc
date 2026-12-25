@@ -100,6 +100,7 @@
       { "name": "dashboard", "patterns": ["apps/dashboard/**"] },
       { "name": "worker", "patterns": ["apps/worker/**"] },
       { "name": "infra", "patterns": ["infra/**"] },
+      { "name": "e2e", "patterns": ["e2e/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
@@ -141,6 +142,7 @@
         ],
       },
       { "from": "infra", "allow": ["contracts", "rpc", "worker"] },
+      { "from": "e2e", "allow": ["worker"] },
     ],
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.
