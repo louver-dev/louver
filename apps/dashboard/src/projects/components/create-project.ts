@@ -127,7 +127,7 @@ const CreateProjectNoDeps = Html.component({
     return Form(html, {
       children: [
         TextField(html, {
-          element: html.input.attrs({ autocomplete: "off", autofocus: "" }),
+          element: html.input.attr("autocomplete", "off"),
           error: errorOf("name"),
           key: "name",
           label: i18n.text("createProject.name"),

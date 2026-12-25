@@ -30,6 +30,10 @@ test("a new installation gets its first user and project, and keeps language and
       page.getByRole("heading", { name: "Set up Louver" })
     ).toBeHidden();
 
+    await expect(
+      page.getByRole("heading", { name: "Create your first project" })
+    ).toBeFocused();
+
     await page.getByLabel("Name").fill("Kiosk");
 
     await page.getByLabel("Key").fill("kiosk");
@@ -72,9 +76,11 @@ test("a new installation gets its first user and project, and keeps language and
 
     await expect(page).toHaveURL("/projects/kiosk/segments");
 
+    await expect(page.getByRole("heading", { name: "Segments" })).toBeFocused();
+
     await page.getByRole("link", { name: "Flags", exact: true }).click();
 
-    await expect(page.getByRole("heading", { name: "Flags" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Flags" })).toBeFocused();
   });
 
   await test.step("keep the language and the theme after a reload", async () => {
