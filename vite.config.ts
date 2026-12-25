@@ -86,6 +86,7 @@ export default defineConfig({
         command: [
           "spock fmt --check spec",
           "spock lint spec",
+          "spock prove spec --model any_number --timeout 60",
           "spock check spec",
         ],
       },
