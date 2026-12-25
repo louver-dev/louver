@@ -7,7 +7,6 @@ const passphrase = "correct horse battery";
 
 test("an owner invites a person, who sets a password and sees a project after getting a role", async ({
   browser,
-  installation,
   page,
   shop: _shop,
 }) => {
@@ -31,10 +30,6 @@ test("an owner invites a person, who sets a password and sees a project after ge
     const address = await dialog.getByLabel("Link").inputValue();
 
     await dialog.getByRole("button", { name: "Done" }).click();
-
-    await expect(
-      page.getByRole("link", { name: "Members of Kiosk" })
-    ).toHaveAttribute("href", "/projects/kiosk/settings?view=members");
 
     expect(await page.content()).not.toContain(new URL(address).hash);
 
@@ -65,9 +60,25 @@ test("an owner invites a person, who sets a password and sees a project after ge
     await expect(visitor.getByRole("link", { name: "Users" })).toBeHidden();
   });
 
-  await test.step("see the project with a role", async () => {
-    await installation.makeEditor(email);
+  await test.step("give the person a role", async () => {
+    await page.getByRole("link", { name: "Members of Kiosk" }).click();
 
+    await page.getByRole("button", { name: "Add member" }).click();
+
+    const dialog = page.getByRole("dialog");
+
+    await dialog
+      .getByLabel("Person")
+      .selectOption({ label: `Nora Lind (${email})` });
+
+    await dialog.getByRole("radio", { name: "Editor" }).check();
+
+    await dialog.getByRole("button", { name: "Add member" }).click();
+
+    await expect(page.getByLabel("Role of Nora Lind")).toHaveValue("editor");
+  });
+
+  await test.step("see the project", async () => {
     await visitor.goto("/");
 
     await expect(

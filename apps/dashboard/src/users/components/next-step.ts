@@ -48,7 +48,10 @@ export const NextStep = <M>(
               html.a
                 .attr(
                   "href",
-                  `${AppRoute.Settings.href({ params: { projectKey: key } })}?view=members`
+                  AppRoute.Settings.href({
+                    params: { projectKey: key },
+                    search: { view: "members" },
+                  })
                 )
                 .class(
                   "font-semibold underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:inline-block pointer-coarse:py-2.5"
