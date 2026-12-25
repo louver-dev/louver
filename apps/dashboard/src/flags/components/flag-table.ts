@@ -9,11 +9,16 @@ import { FlagRow } from "./flag-row.ts";
 import type { FlagRowOptions } from "./flag-row.ts";
 import { StateIcon } from "./state-icon.ts";
 
+const optional = {
+  maintainer: "@max-[1000px]/list:hidden",
+  tag: "@max-[1080px]/list:hidden",
+} as const;
+
 const columns = [
   { column: "name", look: "tablet:ps-6" },
-  { column: "tag", look: "w-37.5 @max-[1080px]/list:hidden" },
+  { column: "tag", look: `w-37.5 ${optional.tag}` },
   { column: "share", look: "w-82.5 @max-[1000px]/list:w-72.5" },
-  { column: "maintainer", look: "w-42.5 @max-[1000px]/list:hidden" },
+  { column: "maintainer", look: `w-42.5 ${optional.maintainer}` },
   {
     column: "changed",
     look: "w-67 pe-6 @max-[1320px]/list:w-35",
@@ -24,6 +29,9 @@ const directions = { "": "ascending", "-": "descending" } as const;
 const signs = { "": "up", "-": "down" } as const;
 
 const stuck = "[@media(min-height:35.0625rem)]:sticky";
+
+const groupCell =
+  "z-1 border-b border-line bg-sunk max-tablet:top-15 tablet:top-[calc(3.75rem+var(--bar)+var(--cols))]";
 
 const Head = <M>(
   html: Html.H<M>,
@@ -116,12 +124,13 @@ export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
                   .children(
                     html.th
                       .attrs({
-                        colspan: "5",
+                        colspan: "3",
                         role: "rowheader",
                         scope: "rowgroup",
                       })
                       .class(
-                        "z-1 border-b border-line bg-sunk px-6 text-start font-bold max-tablet:top-15 max-tablet:block max-tablet:px-4 tablet:top-[calc(3.75rem+var(--bar)+var(--cols))]",
+                        groupCell,
+                        "px-6 text-start font-bold max-tablet:block max-tablet:px-4",
                         stuck
                       )
                       .children(
@@ -135,7 +144,13 @@ export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
                               .class("font-normal tabular-nums text-soft")
                               .children(i18n.number(rows.length))
                           )
-                      )
+                      ),
+                    Arr.map(["tag", "maintainer"] as const, (column) =>
+                      html.td
+                        .key(column)
+                        .attr("aria-hidden", "true")
+                        .class(groupCell, stuck, optional[column])
+                    )
                   ),
             }),
             Arr.map(rows, (listed) =>

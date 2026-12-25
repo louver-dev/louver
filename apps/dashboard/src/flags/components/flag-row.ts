@@ -136,7 +136,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
               AppRoute.Flag.href({ params: { projectKey, flagKey: flag.key } })
             )
             .class(
-              "me-1.5 font-semibold text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+              "me-1.5 scroll-mt-46 scroll-mb-6 font-semibold text-ink no-underline max-tablet:scroll-mt-28 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
             )
             .children(Hits(html, flag.name, query)),
           " ",

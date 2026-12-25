@@ -55,6 +55,24 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
     await expect(page.getByText("25 flags")).toBeVisible();
   });
 
+  await test.step("fill the width of a tablet with fewer columns", async () => {
+    const desktop = page.viewportSize() ?? { height: 720, width: 1280 };
+
+    await page.setViewportSize({ height: 900, width: 1000 });
+
+    await expect(
+      page.getByRole("columnheader", { name: "Maintainer" })
+    ).toBeHidden();
+
+    const last = await page
+      .getByRole("columnheader", { name: "Last change" })
+      .boundingBox();
+
+    expect(Math.round((last?.x ?? 0) + (last?.width ?? 0))).toBe(1000);
+
+    await page.setViewportSize(desktop);
+  });
+
   await test.step("filter the flags, and keep the filter after a reload", async () => {
     const state = page.getByRole("button", { name: "State", exact: true });
 
