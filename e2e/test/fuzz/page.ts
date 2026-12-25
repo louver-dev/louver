@@ -49,6 +49,7 @@ export const problems = extract(({ document, window }) => {
       [...document.querySelectorAll("button")].some((button) =>
         isRetryName(button.textContent)
       ),
+    isLoading: document.querySelector('[data-state="loading"]') !== null,
     overflow: scrollWidth - clientWidth,
   };
 });
@@ -135,7 +136,7 @@ export const opened = extract(({ document, window }) => {
       flag === "" || environment === null
         ? ""
         : `${flag} ${environmentOf(environment.href)}`,
-    revision: numberIn(history?.textContent),
+    revision: history === null ? -1 : numberIn(history.textContent),
   };
 });
 

@@ -1,4 +1,4 @@
-import { always, eventually, now } from "@antithesishq/bombadil";
+import { always } from "@antithesishq/bombadil";
 import { isAction } from "@antithesishq/bombadil/actions";
 import { actions, weighted } from "@antithesishq/bombadil/browser";
 import {
@@ -15,6 +15,7 @@ import {
 import { hasLostDraft, isOlderThanBefore } from "./drafts.ts";
 import {
   addressed,
+  clock,
   focused,
   isEndingName,
   opened,
@@ -33,17 +34,18 @@ export const theServerNeverFails = always(
   () => problems.current.failedResponses.length === 0
 );
 
-export const thePageIsNeverBlank = always(
-  now(() => problems.current.isBlank).implies(
-    eventually(() => !problems.current.isBlank).within(2, "seconds")
-  )
-);
+export const thePageIsNeverBlank = always(() => !problems.current.isBlank);
 
 export const thePageIsNeverBroken = always(() => !problems.current.isBroken);
 
 export const draftsNeverGetLost = always(() => !hasLostDraft());
 
 export const theRevisionNeverGoesBack = always(() => !isOlderThanBefore());
+
+const millisToFollow = 1000;
+
+const isNewDocument = () =>
+  clock.current.now - clock.current.document < millisToFollow;
 
 const showsEnvironment = () => {
   const { environment, environments } = shown.current;
@@ -59,28 +61,39 @@ const showsEnvironment = () => {
 };
 
 export const theAddressHasTheEnvironment = always(
-  now(() => !showsEnvironment()).implies(
-    eventually(showsEnvironment).within(3, "seconds")
-  )
+  () => isNewDocument() || showsEnvironment()
 );
 
-const showsSearch = () =>
-  shown.current.queries.every((query) => query === addressed.current.query);
+const typed = { fittedAt: 0, texts: new Set([""]) };
 
-export const theAddressHasTheSearch = always(
-  now(() => !showsSearch()).implies(
-    eventually(showsSearch).within(3, "seconds")
-  )
-);
+const isTyping = () =>
+  clock.current.now - typed.fittedAt < millisToFollow &&
+  [...typed.texts].some((text) => text.startsWith(addressed.current.query));
+
+const followsTheSearch = () => {
+  const { queries } = shown.current;
+
+  for (const query of queries) {
+    typed.texts.add(query);
+  }
+
+  if (queries.every((query) => query === addressed.current.query)) {
+    typed.fittedAt = clock.current.now;
+
+    return true;
+  }
+
+  return isTyping();
+};
+
+export const theAddressHasTheSearch = always(followsTheSearch);
 
 const showsFilters = () =>
   shown.current.queries.length === 0 ||
   addressed.current.filters.join(" ") === shown.current.filters.join(" ");
 
 export const theAddressHasTheFilters = always(
-  now(() => !showsFilters()).implies(
-    eventually(showsFilters).within(3, "seconds")
-  )
+  () => isNewDocument() || showsFilters()
 );
 
 export const thereAreNeverTwoTitles = always(
@@ -88,9 +101,7 @@ export const thereAreNeverTwoTitles = always(
 );
 
 export const thePageHasATitle = always(
-  now(() => problems.current.headings === 0).implies(
-    eventually(() => problems.current.headings === 1).within(5, "seconds")
-  )
+  () => problems.current.headings > 0 || problems.current.isLoading
 );
 
 export const nothingScrollsSideways = always(
@@ -116,6 +127,11 @@ const searches = actions(() => [
   { TypeText: { text: { Regexp: "[a-z]{1,3}( [a-z]{1,2})?" } } },
 ]).when(() => focused.current.isSearch);
 
+const findSearch = clicks.filter(
+  (action) =>
+    isAction(action, "Click") && action.Click.fingerprint.id === "flag-search"
+);
+
 const presses = clicks.filter(
   (action) =>
     !isAction(action, "Click") ||
@@ -137,7 +153,8 @@ export const visitor = weighted([
   [25, links],
   [15, inputs],
   [25, shares],
-  [20, searches],
+  [30, searches],
+  [5, findSearch],
   [8, keys],
   [4, review],
   [6, scroll],

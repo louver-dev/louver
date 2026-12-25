@@ -5,11 +5,12 @@ import * as Schedule from "effect/Schedule";
 
 import type { openBrowser } from "./app.ts";
 
+const flagsAtWork = 8;
 const wholeWeight = 100_000;
 
 /**
- * Somebody else who works on the flags of the first project. Every two seconds they save another
- * share for a flag, until the caller interrupts them.
+ * Somebody else who works on the first flags of the first project. Twice a second they save another
+ * share for one of them, until the caller interrupts them.
  */
 export const workBeside = Effect.fnUntraced(function* ({
   rpc,
@@ -26,7 +27,11 @@ export const workBeside = Effect.fnUntraced(function* ({
 
   const save = Effect.gen(function* () {
     const { id: environmentId } = yield* Random.choice(environments);
-    const { id: flagId, variants } = yield* Random.choice(flags);
+
+    const { id: flagId, variants } = yield* Random.choice(
+      Arr.take(flags, flagsAtWork)
+    );
+
     const weight = yield* Random.nextIntBetween(0, wholeWeight);
     const place = { environmentId, flagId, projectId };
     const { config, revision } = yield* rpc("flags.getConfig", place);
@@ -46,5 +51,5 @@ export const workBeside = Effect.fnUntraced(function* ({
     });
   });
 
-  yield* save.pipe(Effect.ignore, Effect.repeat(Schedule.spaced("2 seconds")));
+  yield* save.pipe(Effect.ignore, Effect.repeat(Schedule.spaced("500 millis")));
 });
