@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 
-import { FindAddress } from "../../src/assistants/find-address.ts";
+import { FindAddress } from "../../src/components/copy/find-address.ts";
 import { openApp } from "./browser.ts";
 
 /** Opens the page of the assistants, for a browser that is at its address. */

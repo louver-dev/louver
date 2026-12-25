@@ -5,9 +5,9 @@ import * as Mount from "effect/ui/Mount";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { copyTexts } from "../../components/copy/copy-texts.ts";
+import { FindAddress } from "../../components/copy/find-address.ts";
 import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { FindAddress } from "../find-address.ts";
 
 const Message = UiSchema.TaggedEnum({
   FoundAddress: { address: Schema.String },
@@ -56,7 +56,7 @@ export const ConnectAssistant = Html.component({
         html.div
           .class("grid gap-4 rounded-lg border border-line bg-panel p-4")
           .onMount(
-            FindAddress().pipe(
+            FindAddress({ path: "/louver/mcp" }).pipe(
               Mount.map((found) => Message.FoundAddress({ address: found }))
             )
           )
