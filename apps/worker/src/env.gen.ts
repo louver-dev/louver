@@ -36,8 +36,8 @@ export const config = Config.all({
   "AUTH_SECRET": redactErrors(Config.map(Config.String("AUTH_SECRET"), Redacted.make), "AUTH_SECRET"),
   /**
    * The request header that contains the IP address of the client, for example `x-real-ip`.
-   * Your proxy must set it on every request. Without it, all clients share one
-   * limit of three sign-ins in ten seconds.
+   * Your proxy must set it on every request, to one address. Without it, all clients
+   * share one limit of three sign-ins in ten seconds.
    */
   "CLIENT_IP_HEADER": Config.option(Config.String("CLIENT_IP_HEADER")),
   /**
