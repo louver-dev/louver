@@ -31,8 +31,9 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
 | `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `spec/flag-drafts.spock` describes the life of a draft. |
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
+| `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
 | `src/components` | Parts that several topics use |
-| `src/texts` | English and German. The flag list and its forms have their own files in `src/texts/flags`. |
+| `src/texts` | English and German. Each part of the flag pages has a folder of its own. |
 | `src/server` | Page rendering, assets and security headers |
 
 Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/README.md), texts from [`@louver/i18n`](../../packages/i18n/README.md).
@@ -130,7 +131,7 @@ You do not need more than that for the other cases:
 | The app does not start, or crashes as a whole | A page with "Reload page" that works without the app |
 | The server cannot render the page | The same page with the status 500. The cause is in the log only. |
 
-For something else that a user looks up by its address and that does not exist, such as a flag, return `NotFoundPage(html, { props: { size: "page" } })`.
+For something else that a user looks up by its address and that does not exist, such as a segment, return `NotFoundPage(html, { props: { size: "page" } })`. The page of a flag shows `MissingFlag` instead, which looks the same and leads back to the list.
 
 The page that works without the app is part of every answer, in a `<template>`. The script in `index.html` shows it, so check that file when you change how the app starts.
 
