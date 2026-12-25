@@ -98,10 +98,7 @@ export const inEffectCode = disable({
     "unicorn/no-array-method-this-argument",
     "unicorn/throw-new-error",
   ],
-  "Forbids the modules for RPC, SQL and HTTP": [
-    "effecttsgo/api-stability-leak",
-    "effecttsgo/unstable-api-usage",
-  ],
+  "Is for packages that promise a stability": ["effecttsgo/api-stability-leak"],
   "Knows only the test functions of Vitest": ["sonarjs/no-empty-test-file"],
   "Reports the inferred results of effects": [
     "typescript/prefer-readonly-parameter-types",
