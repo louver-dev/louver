@@ -8,7 +8,6 @@ import { Form } from "@louver/ui/form";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
@@ -19,10 +18,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Texts } from "../../i18n.ts";
-import { rightsIn } from "../../projects/can-edit.ts";
-import { ListMembers } from "../../projects/queries/list-members.ts";
 import { changeLayer } from "../../session/change-layer.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
 
 const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: {} });
@@ -58,13 +54,6 @@ const DeleteFlagNoDeps = Html.component({
     flag: FlagOverviewSchema,
     isOpen: Schema.Boolean,
   }),
-  queries: {
-    members: {
-      args: ({ props }) => ({ projectId: props.flag.projectId }),
-      query: ListMembers,
-    },
-    user: { args: () => ({}), query: GetCurrentUser },
-  },
   reads: { i18n: Texts },
 }).make({
   init: start,
@@ -101,18 +90,6 @@ const DeleteFlagNoDeps = Html.component({
   view: (html, { hasTried, refusal, typed }) => {
     const { environments, flag, isOpen } = html.props;
     const { i18n } = html.reads;
-    const { members, user } = html.queries;
-
-    const isForAdmins = user.pipe(
-      AsyncResult.value,
-      Option.exists((known) =>
-        Arr.some(
-          environments,
-          (environment) =>
-            rightsIn(environment, known, members) === "adminsOnly"
-        )
-      )
-    );
 
     const isWrong = hasTried && Str.trim(typed) !== flag.key;
 
@@ -123,28 +100,8 @@ const DeleteFlagNoDeps = Html.component({
       )
     );
 
-    const dialog = {
-      isOpen,
-      onToggle: () => Message.Closed(),
-      title: i18n.text("deleteFlag.title", { name: flag.name }),
-    };
-
-    if (isForAdmins) {
-      return Dialog(html, {
-        ...dialog,
-        children: (close) => [
-          DialogActions(html).children(
-            Button(html, { element: close }).children(
-              i18n.text("question.cancel")
-            )
-          ),
-        ],
-        description: refusalText(i18n, "deleteFlag.adminsOnly", environments),
-      });
-    }
-
     return Dialog(html, {
-      ...dialog,
+      isOpen,
       children: (close) => [
         Arr.isReadonlyArrayNonEmpty(activeIn) &&
           html.p.class("mt-3 text-pretty").children(
@@ -200,12 +157,14 @@ const DeleteFlagNoDeps = Html.component({
         }),
       ],
       description: i18n.text("deleteFlag.lead"),
+      onToggle: () => Message.Closed(),
+      title: i18n.text("deleteFlag.title", { name: flag.name }),
     });
   },
 });
 
 /**
- * Asks for the key of a flag and then deletes it everywhere, or says that only an admin can. Keep it on the page after `Deleted`
+ * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `Deleted`
  * and while the flag goes out of the live list, because a component that goes away cannot tell you
  * how its request ended.
  */

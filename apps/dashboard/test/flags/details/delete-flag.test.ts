@@ -43,24 +43,41 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout), {
   );
 });
 
-const forAdmins = { ...withNewCheckout, isForAdmins: true, user: jonas };
+const forAdmins = { ...withNewCheckout, isForAdmins: true };
 
-layer(browserAt(flagPage, forAdmins))(
+layer(browserAt(flagPage, { ...forAdmins, user: jonas }))(
   "a flag that only admins delete",
   (it) => {
-    it.effect("says so instead of asking for the key", () =>
+    it.effect("has no button for it for an editor", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(role("button", { name: "Edit details" })).toExist();
+
+        yield* app.expect(role("button", { name: "Delete" })).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt(flagPage, forAdmins))(
+  "a flag that somebody deletes just after they lost their role",
+  (it) => {
+    it.effect("stays, and the dialog says why", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
         yield* app.click(role("button", { name: "Delete" }));
 
-        yield* app
-          .expect(role("dialog"))
-          .toHaveText(/Only admins can delete .* in Production\./u);
+        yield* app.type(key, "flag-1");
 
-        yield* app.expect(key).toBeAbsent();
+        yield* app.submit(key);
 
-        yield* app.expect(role("button", { name: "Delete flag" })).toBeAbsent();
+        yield* eventually(
+          app
+            .expect(role("alert").pipe(Locator.inside(role("dialog"))))
+            .toHaveText(/Only admins can delete .* in Production\./u)
+        );
       })
     );
   }

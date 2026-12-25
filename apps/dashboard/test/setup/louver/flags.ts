@@ -57,7 +57,7 @@ export const listCalls = RpcGroup.make(
     payload: { ...FlagDetailsSchema.fields, key, projectId },
     success: ProjectFlagSchema,
   }),
-  Rpc.make("flags.delete", { payload: FlagRefSchema }),
+  Rpc.make("flags.delete", { error: Forbidden, payload: FlagRefSchema }),
   Rpc.make("flags.update", {
     error: Schema.Union([
       Forbidden,
@@ -104,7 +104,7 @@ const isRivalNeeded = (
 ) => flag.revision === 1 && expectedRevision === 1;
 
 export interface ListStart {
-  /** Whether only admins can change flags in production. */
+  /** Whether only admins can change flags in production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
   /** Who lost the role in the project a moment ago, so the list of members still has them. */
   readonly leaver?: UserId;
@@ -143,10 +143,12 @@ export const listHandlers = (
       return created;
     }),
     "flags.delete": ({ flagId }) =>
-      SubscriptionRef.update(
-        flags,
-        Arr.filter(({ id }) => id !== flagId)
-      ),
+      isForAdmins
+        ? Effect.fail(new Forbidden({ needs: "admin" }))
+        : SubscriptionRef.update(
+            flags,
+            Arr.filter(({ id }) => id !== flagId)
+          ),
     "flags.update": Effect.fnUntraced(function* ({
       expectedRevision,
       flagId,

@@ -13,7 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { SubPage } from "../../components/page.ts";
 import { revisionIn } from "../../domain/serving.ts";
 import { Texts } from "../../i18n.ts";
-import { canEdit, peopleIn } from "../../projects/can-edit.ts";
+import { canDelete, canEdit, peopleIn } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
@@ -93,11 +93,12 @@ export const FlagView = Html.component({
                 maintainers: peopleIn(people, html.queries.members),
               },
             }),
-            Button(html, {
-              isDanger: true,
-              onPress: Message.PressedDelete(),
-              variant: "quiet",
-            }).children(i18n.text("deleteFlag.open")),
+            canDelete(environments, user, html.queries.members) &&
+              Button(html, {
+                isDanger: true,
+                onPress: Message.PressedDelete(),
+                variant: "quiet",
+              }).children(i18n.text("deleteFlag.open")),
           ]
         : undefined,
       back: {
