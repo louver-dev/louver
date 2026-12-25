@@ -1,15 +1,21 @@
 import { assert, it } from "@effect/vitest";
+import type { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import { Flag, Flags } from "@louver/effect";
 import { Management, actAs } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Record from "effect/Record";
 
+import { switchesIn } from "../../src/flag/switch.ts";
 import { App, awaitValue, color, createColor, shop } from "../setup/shop.ts";
 
 const checkout = Flag.boolean("checkout", { default: true });
 
 const writers = 20;
+
+const fromMissingSetting = (option: string) =>
+  Record.fromEntries([[option, undefined]]);
 
 const keys = Arr.makeBy(400, (index) => `user-${index}`);
 
@@ -19,7 +25,7 @@ const usersWithCheckout = Effect.filter(
   { concurrency: 1 }
 );
 
-const configOf = Effect.fnUntraced(function* (key: string) {
+const refOf = Effect.fnUntraced(function* (key: string) {
   const { environmentByKey, flags } = yield* Management;
   const ref = yield* environmentByKey(shop);
   const all = yield* flags.list(ref.projectId);
@@ -29,8 +35,34 @@ const configOf = Effect.fnUntraced(function* (key: string) {
     (flag) => flag.key === key
   ).pipe(Effect.fromOption);
 
-  return yield* flags.getConfig({ ...ref, flagId });
+  return { ...ref, flagId };
 });
+
+const configOf = Effect.fnUntraced(function* (key: string) {
+  const { flags } = yield* Management;
+
+  return yield* flags.getConfig(yield* refOf(key));
+});
+
+const changeByHand = Effect.fnUntraced(function* (
+  change: Partial<typeof FlagConfigSchema.Type>
+) {
+  const { flags } = yield* Management;
+  const ref = yield* refOf(checkout.key);
+  const { config, revision } = yield* flags.getConfig(ref);
+
+  return yield* flags.saveConfig({
+    ...ref,
+    config: { ...config, ...change },
+    expectedRevision: revision,
+  });
+});
+
+const ruleByHand = {
+  conditions: [],
+  id: "by-hand",
+  serve: { type: "variant", variant: "off" },
+} as const;
 
 it.live("a flag that does not exist is created and serves its new value", () =>
   Effect.gen(function* () {
@@ -80,14 +112,16 @@ it.live("a part of the users gets a flag, and keeps it when more do", () =>
   }).pipe(Effect.provide(App))
 );
 
-it.live("only the users in the list get a flag without a percentage", () =>
-  Effect.gen(function* () {
-    yield* Management.turnOn(checkout, { users: ["user-1"] });
+it.live.each([{ users: ["user-1"] }, { users: [] }])(
+  "only the users in the list get a flag without a percentage: $users",
+  ({ users }) =>
+    Effect.gen(function* () {
+      yield* Management.turnOn(checkout, { users });
 
-    yield* awaitValue(Flags.changes(checkout), false);
+      yield* awaitValue(Flags.changes(checkout), false);
 
-    assert.deepStrictEqual(yield* usersWithCheckout, ["user-1"]);
-  }).pipe(Effect.provide(App))
+      assert.deepStrictEqual(yield* usersWithCheckout, users);
+    }).pipe(Effect.provide(App))
 );
 
 it.live("a flag that is new in Louver keeps its default value", () =>
@@ -159,7 +193,102 @@ it.live("calls at the same time all succeed", () =>
   }).pipe(Effect.provide(App))
 );
 
+it.effect.each<{
+  readonly change: Partial<typeof FlagConfigSchema.Type>;
+  readonly name: string;
+}>([
+  { change: { rules: [ruleByHand] }, name: "a rule" },
+  {
+    change: { targets: [{ keys: ["ada"], kind: "user", variant: "off" }] },
+    name: "a user who gets `false`",
+  },
+  {
+    change: { targets: [{ keys: ["acme"], kind: "company", variant: "on" }] },
+    name: "a company that gets `true`",
+  },
+  {
+    change: {
+      fallthrough: {
+        kind: "company",
+        split: [{ variant: "on", weight: 100_000 }],
+        type: "rollout",
+      },
+    },
+    name: "a percentage of the companies",
+  },
+])("$name stays until the caller asks to replace it", ({ change }) =>
+  Effect.gen(function* () {
+    yield* Management.turnOff(checkout);
+
+    const { config: before } = yield* changeByHand(change);
+
+    const failure = yield* Effect.flip(
+      Management.turnOn(checkout, { percent: 10 })
+    );
+
+    const { config: after } = yield* configOf(checkout.key);
+
+    yield* Management.turnOn(checkout, { replace: true });
+
+    const { config: replaced } = yield* configOf(checkout.key);
+
+    assert.strictEqual(failure._tag, "RulesWouldBeLost");
+
+    assert.include(failure.message, checkout.key);
+
+    assert.deepStrictEqual(after, before);
+
+    assert.deepStrictEqual(replaced, {
+      fallthrough: { type: "variant", variant: "on" },
+      offVariant: "off",
+      on: true,
+      rules: [],
+      targets: [],
+    });
+  }).pipe(Effect.provide(App))
+);
+
+it.effect("a rule stays that somebody saves at the same moment", () =>
+  Effect.gen(function* () {
+    const { environmentByKey, flags } = yield* Management;
+
+    yield* Management.turnOff(checkout);
+
+    const saveRule = yield* changeByHand({ rules: [ruleByHand] }).pipe(
+      Effect.orDie,
+      Effect.provideService(Management, yield* Management),
+      Effect.cached
+    );
+
+    const { turnOn } = switchesIn(
+      {
+        ...flags,
+        saveConfig: (input) =>
+          Effect.andThen(saveRule, flags.saveConfig(input)),
+      },
+      environmentByKey(shop)
+    );
+
+    const failure = yield* Effect.flip(turnOn(checkout));
+    const { config } = yield* configOf(checkout.key);
+
+    assert.strictEqual(failure._tag, "RulesWouldBeLost");
+
+    assert.deepStrictEqual(config.rules, [ruleByHand]);
+  }).pipe(Effect.provide(App))
+);
+
 it.effect.each([
+  {
+    flag: checkout,
+    options: fromMissingSetting("percent"),
+    reason: "SchemaError",
+  },
+  {
+    flag: checkout,
+    options: fromMissingSetting("users"),
+    reason: "SchemaError",
+  },
   { flag: checkout, options: { percent: 101 }, reason: "SchemaError" },
   { flag: checkout, options: { percent: Number.NaN }, reason: "SchemaError" },
   { flag: checkout, options: { users: [""] }, reason: "SchemaError" },

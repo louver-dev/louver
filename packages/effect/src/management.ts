@@ -21,6 +21,8 @@ import {
 } from "./project/environment-by-key.ts";
 import { sdkKeysIn } from "./sdk/create-key.ts";
 
+export type { RulesWouldBeLost } from "./flag/foreign-rules.ts";
+
 export type { NotBoolean, TurnOnOptions } from "./flag/switch.ts";
 
 /** The role of a user in each project, by the id of the project. `"everything"` is for an owner. */
@@ -53,7 +55,7 @@ export const actAs = ({
 export class Management extends Context.Service<
   Management,
   {
-    /** Turns a flag on for everyone, or for a part of the users. It replaces the targets and rules of the flag. If the flag does not exist, it creates the flag. */
+    /** Turns a flag on for everyone, or for a part of the users. If the flag does not exist, it creates the flag. If somebody else set rules or exceptions for the flag, it fails with `RulesWouldBeLost`. */
     readonly turnOn: ReturnType<typeof switchesIn>["turnOn"];
     /** Turns a flag off, so everyone gets `false`. If the flag does not exist, it creates the flag. */
     readonly turnOff: ReturnType<typeof switchesIn>["turnOff"];
@@ -74,7 +76,7 @@ export class Management extends Context.Service<
   }
 >()("@louver/effect/management") {
   /**
-   * Turns a flag on for everyone, or for a part of the users. If the flag does not exist, it creates the flag.
+   * Turns a flag on for everyone, or for a part of the users. If the flag does not exist, it creates the flag. If somebody else set rules or exceptions for the flag, it fails with `RulesWouldBeLost`.
    *
    * @param flag - A flag from `Flag.boolean`.
    * @param options - Who gets `true`.

@@ -58,9 +58,12 @@ Now 10 percent of the users get `true`, and `ada` always gets `true`. If the fla
 | `Management.turnOn(flag, { percent: 10 })` | 10 percent of the users |
 | `Management.turnOn(flag, { users: ["ada"] })` | Only `ada` |
 | `Management.turnOn(flag, { percent: 10, users: ["ada"] })` | `ada` and 10 percent of the users |
+| `Management.turnOn(flag, { users: [] })` | Nobody |
 | `Management.turnOff(flag)` | Nobody |
 
-A percentage needs a user with a key. Without one, the flag is `false`. If you raise the percentage, the users in it keep `true`. Each call replaces the last one, so pass `users` again if you still need them.
+A percentage below 100 needs a user with a key. Without one, the flag is `false`. `Management.turnOn(flag)` and 100 percent also cover a user without a key. If you raise the percentage, the users in it keep `true`. With an empty list of `users` and no percentage, nobody gets `true`. An option that is `undefined`, for example from a missing setting, is an error.
+
+Each call replaces the last one, so pass `users` again if you still need them. If somebody set rules or exceptions for the flag in another way, for example with an assistant, `turnOn` fails with `RulesWouldBeLost` and changes nothing. Change the flag there, or pass `replace: true` to delete them.
 
 Running apps get a change without a restart. With SQLite, a change from another process can take up to 30 seconds. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
 
