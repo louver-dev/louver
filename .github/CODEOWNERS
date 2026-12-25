@@ -5,4 +5,5 @@
 /.semguard/ @ueberBrot
 /lint*.config.ts @ueberBrot
 /semguard.toml @ueberBrot
+/tsconfig*.json @ueberBrot
 /vite.config.ts @ueberBrot

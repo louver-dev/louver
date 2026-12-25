@@ -109,6 +109,7 @@ export default defineConfig({
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       "**/.semguard/**",
+      "**/apps/dashboard/{client-files.ts,index.html}",
       "**/apps/{dashboard,worker}/{src/**,.env.schema}",
       "**/infra/docker/**",
       "**/packages/{i18n,ui}/src/**",
