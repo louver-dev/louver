@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
+import { canUndo } from "../../flag-config/draft-edit.ts";
 import { changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
@@ -87,7 +88,7 @@ export const DraftBar = <M>(
           onPress: options.onDiscard,
           variant: "quiet",
         }).children(i18n.text("draft.discard")),
-        Arr.isReadonlyArrayNonEmpty(draft.past) &&
+        canUndo(draft) &&
           Button(html, { onPress: options.onUndo, variant: "quiet" }).children(
             i18n.text("draft.undo")
           ),

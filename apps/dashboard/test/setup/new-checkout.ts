@@ -1,5 +1,8 @@
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import * as Effect from "effect/Effect";
+import * as Router from "effect/ui/Router";
 
+import { AppRoute } from "../../src/routes.ts";
 import { savedByJonas, untouched } from "./flag-configs.ts";
 import { jonas, kiosk } from "./kiosk.ts";
 import type { Start } from "./louver.ts";
@@ -33,6 +36,16 @@ const revisions = savedByJonas([{ ...untouched, on: true }, released]);
 
 /** The address of the flag "New checkout". */
 export const flagPage = "/projects/kiosk/flags/flag-1";
+
+/** Opens the history of "New checkout" without a page load, like a link. */
+export const goToHistory = Effect.flatMap(Router.Router, (router) =>
+  router.push(
+    AppRoute.Flag({
+      params: { flagKey: flagOf(1).key, projectKey: kiosk.key },
+      search: { view: "history" },
+    })
+  )
+);
 
 /** Lena is signed in, and Jonas released "New checkout" in two steps. */
 export const withNewCheckout: Start = {

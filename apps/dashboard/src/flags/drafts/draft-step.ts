@@ -8,6 +8,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { ConfigEdit, EditedFlagSchema } from "../../flag-config/config-edit.ts";
 import {
+  canUndo,
   editDraft,
   putOnTop,
   undoDraft,
@@ -207,6 +208,11 @@ export const stepEntry = (
 
   return settled(next);
 };
+
+/** Whether a person can do the same step again, so that its button stays. */
+export const canRepeat = ({ draft }: DraftEntry, step: typeof DraftStep.Type) =>
+  DraftStep.guards.Undone(step) &&
+  Option.exists(draft, (known) => canUndo(undoDraft(known)));
 
 /** Starts to save the draft, or nothing while it is not finished, already on its way or outdated. */
 export const startSave = (entry: DraftEntry) =>

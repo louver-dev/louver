@@ -22,7 +22,7 @@ import { segmentNameOf } from "../../projects/name-of.ts";
 import { changeWords } from "../change-words.ts";
 import { DraftBar } from "./draft-bar.ts";
 import { DraftEntrySchema, Outcome } from "./draft-entry.ts";
-import { DraftStep } from "./draft-step.ts";
+import { DraftStep, canRepeat } from "./draft-step.ts";
 import { Drafts, DraftsMessage } from "./drafts.ts";
 import { OutcomeBar } from "./outcome-bar.ts";
 import { OutdatedDraft } from "./outdated-draft.ts";
@@ -114,7 +114,7 @@ export const DraftDock = Html.component({
         })
       );
 
-      return DraftStep.guards.Undone(step) ? next : next.run(focusDock);
+      return canRepeat(state.props.entry, step) ? next : next.run(focusDock);
     },
     ToggledReview: (state, { isOpen }) => state.evolve({ isReviewing: isOpen }),
   },

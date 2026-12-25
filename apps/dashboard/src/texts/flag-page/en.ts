@@ -18,7 +18,6 @@ export const flagPageTextsEn = {
       servers: "Servers only",
       tags: "Tags",
     },
-    loading: "Loading",
     missing: {
       lead: "Someone deleted it, or the address is wrong.",
       title: "This flag does not exist",

@@ -5,65 +5,62 @@ import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
+import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { revisionIn } from "../../domain/serving.ts";
 import { Texts } from "../../i18n.ts";
-import { GetConfig } from "../queries/get-config.ts";
+import { RunLoadConfig } from "./run-load-config.ts";
 
 const Events = UiSchema.TaggedEnum({ Took: { config: FlagConfigSchema } });
 
 const Message = UiSchema.TaggedEnum({
+  Failed: {},
   Loaded: { config: FlagConfigSchema },
   PressedEnvironment: { id: EnvironmentIdSchema },
 });
 
-/** Puts the saved configuration of another environment into the draft. */
-export const TakeFrom = Html.component({
+const TakeFromNoDeps = Html.component({
   events: Events,
   message: Message,
-  model: Schema.Struct({ source: Schema.optionalKey(EnvironmentIdSchema) }),
+  model: Schema.Struct({
+    hasFailed: Schema.Boolean,
+    source: Schema.Option(EnvironmentIdSchema),
+  }),
   name: "TakeFrom",
   props: Schema.Struct({
-    /** The other environments of the project. */
     environments: Schema.Array(EnvironmentSchema),
     flag: FlagOverviewSchema,
   }),
-  queries: {
-    source: {
-      args: ({ model: { source }, props: { flag } }) =>
-        source === undefined
-          ? undefined
-          : {
-              environmentId: source,
-              flagId: flag.id,
-              projectId: flag.projectId,
-              revision: revisionIn(flag, source),
-            },
-      onChange: (result) =>
-        result.waiting
-          ? undefined
-          : AsyncResult.value(result).pipe(
-              Option.map(({ config }) => Message.Loaded({ config })),
-              Option.getOrUndefined
-            ),
-      query: GetConfig,
-    },
-  },
   reads: { i18n: Texts },
 }).make({
-  init: () => ({}),
+  init: () => ({ hasFailed: false, source: Option.none() }),
   update: {
-    Loaded: (state, { config }) => state.set({}).emit(Events.Took({ config })),
-    PressedEnvironment: (state, { id }) => state.set({ source: id }),
+    Failed: (state) => state.evolve({ hasFailed: true }),
+    Loaded: (state, { config }) => state.emit(Events.Took({ config })),
+    PressedEnvironment: (state, { id }) => {
+      const { flag } = state.props;
+
+      return state.set({ hasFailed: false, source: Option.some(id) }).run(
+        RunLoadConfig.make({
+          environmentId: id,
+          flagId: flag.id,
+          projectId: flag.projectId,
+        }).pipe(
+          Command.match({
+            onFailure: () => Message.Failed(),
+            onSuccess: ({ config }) => Message.Loaded({ config }),
+          })
+        )
+      );
+    },
   },
-  view: (html, { source }) => {
+  view: (html, { hasFailed, source }) => {
     const { environments } = html.props;
     const { i18n } = html.reads;
-    const { source: loaded } = html.queries;
+    const isLoading = html.isRunning(RunLoadConfig);
 
     return html.div
       .attrs({ "aria-label": i18n.text("draft.takeFrom"), role: "group" })
@@ -74,7 +71,7 @@ export const TakeFrom = Html.component({
           .children(i18n.text("draft.takeFrom")),
         Arr.map(environments, ({ id, name }) =>
           Button(html, {
-            busy: source === id && loaded.waiting,
+            busy: isLoading && Option.contains(source, id),
             onPress: Message.PressedEnvironment({ id }),
             variant: "quiet",
           })
@@ -84,11 +81,12 @@ export const TakeFrom = Html.component({
         html.p
           .attr("role", "alert")
           .class("text-danger")
-          .children(
-            AsyncResult.isFailure(loaded) &&
-              !loaded.waiting &&
-              i18n.text("draft.takeFromFailed")
-          )
+          .children(hasFailed && i18n.text("draft.takeFromFailed"))
       );
   },
 });
+
+/** Puts the saved configuration of another environment into the draft. `environments` are the other ones of the project. */
+export const TakeFrom = TakeFromNoDeps.pipe(
+  Component.provide(RunLoadConfig.live)
+);

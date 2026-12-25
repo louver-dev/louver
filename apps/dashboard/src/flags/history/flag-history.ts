@@ -11,6 +11,8 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { PageState } from "../../components/page-state/page-state.ts";
 import { startConfig } from "../../flag-config/start-config.ts";
 import { Texts } from "../../i18n.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
@@ -25,7 +27,10 @@ const Events = UiSchema.TaggedEnum({
 const Message = UiSchema.TaggedEnum({
   PressedMore: {},
   PressedRestore: { config: FlagConfigSchema },
+  PressedRetry: {},
 });
+
+const RetryHistory = loadAgain(ListRevisions, ListSegments);
 
 /**
  * Who changed what in an environment, the newest change first. `revision` is the one in use.
@@ -68,6 +73,7 @@ export const FlagHistory = Html.component({
     PressedMore: (state) => state.loadMore("revisions"),
     PressedRestore: (state, { config }) =>
       state.emit(Events.Restored({ config })),
+    PressedRetry: (state) => state.run(RetryHistory.make()),
   },
   view: (html) => {
     const { canEdit, environment, flag, people, revision } = html.props;
@@ -86,60 +92,57 @@ export const FlagHistory = Html.component({
         );
     }
 
-    const loaded = AsyncResult.value(revisions);
+    const page = AsyncResult.value(revisions).pipe(
+      Option.map(({ items, more }) => {
+        const isComplete = Predicate.isTagged(more, "End");
+        const shown = isComplete ? items : Arr.dropRight(items, 1);
 
-    if (Option.isNone(loaded)) {
-      return html.p
-        .attr("role", "status")
-        .class("text-soft")
-        .children(
-          i18n.text(
-            AsyncResult.isFailure(revisions) ? "history.failed" : "flag.loading"
-          )
-        );
-    }
+        return html.section
+          .attr("aria-label", i18n.text("flag.view.history"))
+          .children(
+            html.ol.children(
+              Arr.map(shown, (item, index) =>
+                RevisionEntry(html, {
+                  flag,
+                  i18n,
+                  before: Arr.get(items, index + 1).pipe(
+                    Option.map(({ config }) => config),
+                    Option.getOrElse(() => startConfig(flag.defaultVariants))
+                  ),
+                  isCurrent: index === 0,
+                  onRestore:
+                    canEdit && index > 0
+                      ? Message.PressedRestore({ config: item.config })
+                      : undefined,
+                  personOf: nameOf(people, i18n),
+                  revision: item,
+                  segmentName: segmentNameOf(
+                    AsyncResult.value(segments).pipe(Option.getOrElse(() => []))
+                  ),
+                })
+              )
+            ),
+            !isComplete &&
+              html.div.class("mt-4 flex flex-wrap items-center gap-3").children(
+                Button(html, {
+                  busy: Predicate.isTagged(more, "Loading"),
+                  onPress: Message.PressedMore(),
+                }).children(i18n.text("history.more")),
+                Predicate.isTagged(more, "Failed") &&
+                  html.p
+                    .attr("role", "alert")
+                    .class("text-danger")
+                    .children(i18n.text("history.failed"))
+              )
+          );
+      }),
+      Option.getOrUndefined
+    );
 
-    const { items, more } = loaded.value;
-    const isComplete = Predicate.isTagged(more, "End");
-    const shown = isComplete ? items : Arr.dropRight(items, 1);
-
-    return html.section
-      .attr("aria-label", i18n.text("flag.view.history"))
-      .children(
-        html.ol.children(
-          Arr.map(shown, (item, index) =>
-            RevisionEntry(html, {
-              flag,
-              i18n,
-              before: Arr.get(items, index + 1).pipe(
-                Option.map(({ config }) => config),
-                Option.getOrElse(() => startConfig(flag.defaultVariants))
-              ),
-              isCurrent: index === 0,
-              onRestore:
-                canEdit && index > 0
-                  ? Message.PressedRestore({ config: item.config })
-                  : undefined,
-              personOf: nameOf(people, i18n),
-              revision: item,
-              segmentName: segmentNameOf(
-                AsyncResult.value(segments).pipe(Option.getOrElse(() => []))
-              ),
-            })
-          )
-        ),
-        !isComplete &&
-          html.div.class("mt-4 flex flex-wrap items-center gap-3").children(
-            Button(html, {
-              busy: Predicate.isTagged(more, "Loading"),
-              onPress: Message.PressedMore(),
-            }).children(i18n.text("history.more")),
-            Predicate.isTagged(more, "Failed") &&
-              html.p
-                .attr("role", "alert")
-                .class("text-danger")
-                .children(i18n.text("history.failed"))
-          )
-      );
+    return PageState(html, {
+      onEmit: { Retried: () => Message.PressedRetry() },
+      props: { size: "page", status: loadStatus(revisions) },
+      slots: { page },
+    });
   },
 });

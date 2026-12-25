@@ -23,7 +23,6 @@ export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
       servers: "Nur Server",
       tags: "Themen",
     },
-    loading: "Lädt",
     missing: {
       lead: "Jemand hat es gelöscht, oder die Adresse stimmt nicht.",
       title: "Dieses Flag gibt es nicht",

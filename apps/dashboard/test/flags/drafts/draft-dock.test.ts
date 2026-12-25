@@ -88,6 +88,20 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
     })
   );
 
+  it.effect("keeps the focus near after an undo of the only change", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(flagSwitch);
+
+      yield* app.click(button("Undo"));
+
+      yield* app.expect(button("Undo")).toBeAbsent();
+
+      yield* app.expect(role("region", { name: "Your draft" })).toBeFocused();
+    })
+  );
+
   it.effect("has a mark in the list, and asks before the sign-out", () =>
     Effect.gen(function* () {
       const app = yield* openApp;

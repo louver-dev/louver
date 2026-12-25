@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 
 import { editConfig, fieldOf } from "./config-edit.ts";
 import type { ConfigEdit, EditedFlagSchema } from "./config-edit.ts";
-import { draftOf } from "./draft.ts";
+import { changesIn, draftOf } from "./draft.ts";
 import type { Draft } from "./draft.ts";
 import { rebase } from "./rebase.ts";
 
@@ -31,6 +31,10 @@ export const editDraft = (
     past: isSameField ? draft.past : [...draft.past, draft.config],
   } satisfies Draft;
 };
+
+/** Whether there is a change left that a person can take back. */
+export const canUndo = (draft: Draft) =>
+  Arr.isReadonlyArrayNonEmpty(draft.past) && changesIn(draft).isChanged;
 
 /** Takes the last change back. */
 export const undoDraft = (draft: Draft) =>
