@@ -5,10 +5,11 @@ import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "./field-problem.ts";
+import { isBlank } from "./written-text.ts";
 
 const validation = Validation.make({
   name: {
-    isEmpty: (name: string) => Str.isEmpty(Str.trim(name)),
+    isEmpty: isBlank,
     required: "nameMissing",
   },
 });

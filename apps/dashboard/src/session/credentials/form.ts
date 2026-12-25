@@ -1,14 +1,13 @@
 import { passwordLength } from "@louver/contracts/user/credentials";
-import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
+import { isBlank, isEmail } from "../../components/form/written-text.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { CredentialsSchema, PurposeSchema, fieldsOf } from "./fields.ts";
 import type { Field } from "./fields.ts";
@@ -21,11 +20,6 @@ const requiredFor =
   (field: Field, problem: Problem) =>
   ({ purpose }: { readonly purpose: Purpose }) =>
     Arr.contains<Field>(fieldsOf[purpose], field) && problem;
-
-const isBlank = (text: string) => Str.isEmpty(Str.trim(text));
-
-const isEmail = (text: string) =>
-  Option.isSome(Schema.decodeOption(EmailSchema)(text));
 
 const missingCharacters = (password: Redacted.Redacted) =>
   passwordLength.minimum - password.pipe(Redacted.value, Str.length);
