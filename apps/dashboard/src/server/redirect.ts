@@ -8,15 +8,29 @@ import { AppRoute, isPublic, pageAfterSignIn } from "../routes.ts";
 const isAskedByAssistant = (url: string) =>
   new URL(url, "http://localhost").searchParams.has("sig");
 
+const wholeAddress = (next: string) => {
+  const { pathname, search } = new URL(next, "http://localhost");
+
+  return `${pathname}${search}`;
+};
+
+const addressAfterSignIn = (next = "/") => {
+  const page = pageAfterSignIn(next);
+
+  return AppRoute.guards.Consent(page)
+    ? wholeAddress(next)
+    : AppRoute.print(page);
+};
+
 /**
- * The page that a visitor gets instead of the page of `url`: the sign-in for a page that needs
+ * The address that a visitor gets instead of `url`: the sign-in for a page that needs
  * a user, and the flags of the first project for the start page. An assistant sends its user to
  * the sign-in, so that page stays also with a session.
  */
 export const redirectOf = Effect.fnUntraced(
   function* (route: typeof AppRoute.Type, url: string) {
     if (isPublic(route) && !AppRoute.guards.SignIn(route)) {
-      return Option.none<typeof AppRoute.Type>();
+      return Option.none<string>();
     }
 
     const louver = yield* LouverClient;
@@ -28,13 +42,13 @@ export const redirectOf = Effect.fnUntraced(
 
     if (AppRoute.guards.SignIn(route)) {
       return isSignedIn && !isAskedByAssistant(url)
-        ? Option.some(pageAfterSignIn(route.search.next))
+        ? Option.some(addressAfterSignIn(route.search.next))
         : Option.none();
     }
 
     if (!isSignedIn) {
       return Option.some(
-        AppRoute.SignIn({
+        AppRoute.SignIn.href({
           search: AppRoute.guards.Home(route) ? {} : { next: url },
         })
       );
@@ -47,11 +61,13 @@ export const redirectOf = Effect.fnUntraced(
     const projects = yield* louver["projects.list"]();
 
     return Arr.head(projects).pipe(
-      Option.map(({ key }) => AppRoute.Flags({ params: { projectKey: key } }))
+      Option.map(({ key }) =>
+        AppRoute.Flags.href({ params: { projectKey: key } })
+      )
     );
   },
   Effect.tapCause((cause) =>
     Effect.logError("The dashboard cannot read who is signed in", cause)
   ),
-  Effect.orElseSucceed(() => Option.none<typeof AppRoute.Type>())
+  Effect.orElseSucceed(() => Option.none<string>())
 );

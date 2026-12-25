@@ -30,14 +30,11 @@ const notFound = HttpServerResponse.empty({
   status: HttpStatus.fromLiteral("NotFound"),
 });
 
-const redirectTo = (
-  route: typeof AppRoute.Type,
-  status: "Found" | "MovedPermanently"
-) =>
+const redirectTo = (address: string, status: "Found" | "MovedPermanently") =>
   HttpServerResponse.empty({
     headers: {
       "cache-control": "private, no-store",
-      location: AppRoute.print(route),
+      location: address,
     },
     status: HttpStatus.fromLiteral(status),
   });
@@ -51,11 +48,11 @@ const answerPage = Effect.fnUntraced(function* (template: string) {
   );
 
   if (redirected) {
-    return redirectTo(route, "MovedPermanently");
+    return redirectTo(AppRoute.print(route), "MovedPermanently");
   }
 
   if (invalid.length > 0) {
-    return redirectTo(route, "Found");
+    return redirectTo(AppRoute.print(route), "Found");
   }
 
   const redirect = yield* redirectOf(route, request.url);

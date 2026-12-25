@@ -14,6 +14,7 @@ const client = {
 /** The part after the `?` of a request that the server signed. */
 export const signedQuery = `${new URLSearchParams({
   client_id: client.client_id,
+  code_challenge: "a",
   redirect_uri: "http://127.0.0.1:33418/callback",
   scope: "mcp offline_access",
 }).toString()}&sig=a`;

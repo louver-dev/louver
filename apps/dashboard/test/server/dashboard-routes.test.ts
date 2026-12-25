@@ -5,7 +5,9 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 
+import { AppRoute } from "../../src/routes.ts";
 import { dashboardRoutes } from "../../src/server/dashboard-routes.ts";
+import { signedQuery } from "../setup/consent.ts";
 import { lena } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
 
@@ -64,6 +66,20 @@ describe("the dashboard on the server", () => {
       location: "/projects/kiosk/segments",
       path: "/sign-in?next=/projects/kiosk/segments",
       title: "leads a user past the sign-in",
+    },
+    {
+      headers: signedIn,
+      location: `/consent?${signedQuery}`,
+      path: AppRoute.SignIn.href({
+        search: { next: `/consent?${signedQuery}` },
+      }),
+      title: "leads a user past the sign-in with the whole signed request",
+    },
+    {
+      headers: signedIn,
+      location: "/",
+      path: "/sign-in?next=//example.com/consent?sig=a",
+      title: "never leads to a consent page of another origin",
     },
     {
       headers: signedIn,
