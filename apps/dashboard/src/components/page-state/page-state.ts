@@ -239,7 +239,7 @@ export const PageState = Definition.make({
         html.div
           .ref(Content)
           .attr("tabindex", "-1")
-          .class("outline-none")
+          .class("outline-none", isWaiting(phase) && "[&_.state-page]:hidden")
           .children(html.slots.page),
         phase !== "gone" &&
           StateFrame(html, {
