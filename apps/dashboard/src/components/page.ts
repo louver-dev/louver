@@ -54,7 +54,7 @@ export const Page = <
           search !== undefined &&
             html.div
               .class(
-                "ms-auto w-full max-w-85 min-w-45 max-tablet:-order-1 max-tablet:max-w-none max-tablet:border-b max-tablet:border-line max-tablet:bg-rail max-tablet:px-4 max-tablet:pb-3"
+                "ms-auto max-w-85 min-w-45 flex-1 max-tablet:-order-1 max-tablet:ms-0 max-tablet:flex-none max-tablet:max-w-none max-tablet:border-b max-tablet:border-line max-tablet:bg-rail max-tablet:px-4 max-tablet:pb-3"
               )
               .children(search)
         ),
