@@ -11,6 +11,7 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import type { WideEvent } from "evlog";
 import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
@@ -70,18 +71,22 @@ const App = HttpRouter.serve(
   Layer.provideMerge(Logs.layer)
 );
 
-const answerTo = Effect.fnUntraced(function* (path: string, payload: string) {
+const send = Effect.fnUntraced(function* (path: string, body: string) {
   const client = yield* HttpClient.HttpClient;
 
   const { text } = yield* HttpClientRequest.post(path).pipe(
-    HttpClientRequest.bodyText(
-      `{"_tag":"Request","headers":[],"id":"1","payload":${payload},"tag":"crash"}\n`
-    ),
+    HttpClientRequest.bodyText(body),
     client.execute
   );
 
   return yield* text;
 });
+
+const answerTo = (path: string, payload: string) =>
+  send(
+    path,
+    `{"_tag":"Request","headers":[],"id":"1","payload":${payload},"tag":"crash"}\n`
+  );
 
 it.layer(App)((test) => {
   test.effect("hides why a call crashed", () =>
@@ -99,6 +104,23 @@ it.layer(App)((test) => {
   test.effect("says what is wrong with a payload", () =>
     Effect.gen(function* () {
       assert.include(yield* answerTo("/rpc", '{"times":"many"}'), "times");
+    })
+  );
+
+  test.effect("says how many calls a request can have", () =>
+    Effect.gen(function* () {
+      const line = '{"_tag":"Ping"}\n';
+
+      assert.deepStrictEqual(
+        [
+          yield* send("/live", Str.repeat(line, 2)),
+          yield* send("/rpc", Str.repeat(line, 101)),
+        ],
+        [
+          "Send at most 1 call in one request.",
+          "Send at most 100 calls in one request.",
+        ]
+      );
     })
   );
 

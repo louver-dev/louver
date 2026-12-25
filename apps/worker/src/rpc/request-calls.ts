@@ -36,7 +36,7 @@ export const limitCalls = (maxCalls: number) =>
 
       if (lines.length > maxCalls) {
         return HttpServerResponse.text(
-          `Send at most ${maxCalls} calls in one request.`,
+          `Send at most ${maxCalls} ${maxCalls === 1 ? "call" : "calls"} in one request.`,
           { status: HttpStatus.fromLiteral("PayloadTooLarge") }
         );
       }
