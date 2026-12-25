@@ -30,6 +30,40 @@
       "role": "viewer"
     }
   ],
+  "segments": [
+    {
+      "key": "kiosk-team",
+      "name": "Kiosk team",
+      "description": "Everybody who works at Kiosk and tries new things first.",
+      "environments": ["production", "staging"],
+      "included": [],
+      "excluded": [],
+      "rules": {
+        "employer": ["Kiosk"]
+      }
+    },
+    {
+      "key": "regular-customers",
+      "name": "Regular customers",
+      "description": "People who order often, and a few that the support chose.",
+      "environments": ["production"],
+      "included": ["mira", "cem", "ida"],
+      "excluded": ["test-account"],
+      "rules": {
+        "plan": ["plus", "family"],
+        "club": ["gold"]
+      }
+    },
+    {
+      "key": "press",
+      "name": "Press",
+      "description": "",
+      "environments": [],
+      "included": [],
+      "excluded": [],
+      "rules": {}
+    }
+  ],
   "flags": [
     {
       "key": "welcome-banner",
@@ -93,6 +127,7 @@
       "maintainer": "tomasz@kiosk.example",
       "serves": {
         "production": {
+          "segment": "kiosk-team",
           "shares": {
             "on": 1.5,
             "off": 98.5
@@ -176,6 +211,7 @@
       "maintainer": "lena@kiosk.example",
       "serves": {
         "production": {
+          "segment": "regular-customers",
           "shares": {
             "off": 100
           },
@@ -254,6 +290,7 @@
       "maintainer": "tomasz@kiosk.example",
       "serves": {
         "production": {
+          "segment": "kiosk-team",
           "shares": {
             "on": 7,
             "off": 93

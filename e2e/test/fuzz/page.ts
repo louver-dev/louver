@@ -6,8 +6,8 @@ const environmentLinks =
 const environmentOf = (address: string) =>
   new URL(address).searchParams.get("env") ?? "";
 
-const flagOf = (address: string) =>
-  /\/flags\/[^/?#]+/u.exec(new URL(address).pathname)?.[0] ?? "";
+const subjectOf = (address: string) =>
+  /\/(?:flags|segments)\/[^/?#]+/u.exec(new URL(address).pathname)?.[0] ?? "";
 
 const numberIn = (text = "") => Number(/\d+/u.exec(text)?.[0] ?? 0);
 
@@ -67,7 +67,7 @@ export const addressed = extract(({ window }) => {
   };
 });
 
-/** What the page shows for them. A page without a search or environments has empty lists. */
+/** What the page shows for them. A page without a search, environments or filters has empty lists. */
 export const shown = extract(({ document }) => {
   const links = [
     ...document.querySelectorAll<HTMLAnchorElement>(environmentLinks),
@@ -83,13 +83,13 @@ export const shown = extract(({ document }) => {
       numberIn(menu.querySelector('b[aria-hidden="true"]')?.textContent)
     ),
     queries: Array.from(
-      document.querySelectorAll<HTMLInputElement>("#flag-search"),
+      document.querySelectorAll<HTMLInputElement>('input[type="search"]'),
       ({ value }) => value
     ),
   };
 });
 
-/** The places on the page that say whether they have a draft: a flag in an environment. */
+/** The places on the page that say whether they have a draft: a flag or a segment in an environment. */
 export const places = extract(({ document }) => {
   const [shownEnvironment = ""] = Array.from(
     document.querySelectorAll<HTMLAnchorElement>(
@@ -99,12 +99,12 @@ export const places = extract(({ document }) => {
   );
 
   const links = document.querySelectorAll<HTMLAnchorElement>(
-    `:is(th a, ${environmentLinks})[href*="/flags/"]`
+    `:is(th a, ${environmentLinks}):is([href*="/flags/"], [href*="/segments/"])`
   );
 
   return Array.from(links, (link) => {
     const tags = (link.closest("th") ?? link).querySelectorAll("span");
-    const flag = flagOf(link.href);
+    const subject = subjectOf(link.href);
 
     const environment = [environmentOf(link.href), shownEnvironment].find(
       (key) => key !== ""
@@ -112,14 +112,14 @@ export const places = extract(({ document }) => {
 
     return {
       hasDraft: [...tags].some((tag) => isDraftName(tag.textContent)),
-      place: `${flag} ${environment}`,
+      place: `${subject} ${environment}`,
     };
   });
 });
 
-/** The flag and the environment on the page, and how often somebody saved it. */
+/** The flag or the segment and the environment on the page, and how often somebody saved it. */
 export const opened = extract(({ document, window }) => {
-  const flag = flagOf(window.location.href);
+  const subject = subjectOf(window.location.href);
 
   const environment = document.querySelector<HTMLAnchorElement>(
     `${environmentLinks}[aria-current="true"]`
@@ -133,9 +133,9 @@ export const opened = extract(({ document, window }) => {
     isAsking:
       document.querySelector('[role="alertdialog"], [role="dialog"]') !== null,
     place:
-      flag === "" || environment === null
+      subject === "" || environment === null
         ? ""
-        : `${flag} ${environmentOf(environment.href)}`,
+        : `${subject} ${environmentOf(environment.href)}`,
     revision: history === null ? -1 : numberIn(history.textContent),
   };
 });
@@ -151,7 +151,9 @@ export const focused = extract(({ document }) => {
     isNumber:
       activeElement instanceof HTMLInputElement &&
       ["decimal", "numeric"].includes(activeElement.inputMode),
-    isSearch: activeElement?.id === "flag-search",
+    isSearch:
+      activeElement instanceof HTMLInputElement &&
+      activeElement.type === "search",
   };
 });
 

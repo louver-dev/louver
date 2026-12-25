@@ -26,9 +26,14 @@ const traces = `${folder}/../../node_modules/.bombadil`;
 
 const pages = {
   assistants: "/assistants",
+  "audit-log": "/projects/kiosk/audit-log",
   flag: "/projects/kiosk/flags/new-checkout",
   flags: "/projects/kiosk/flags",
   profile: "/profile",
+  segment: "/projects/kiosk/segments/regular-customers",
+  segments: "/projects/kiosk/segments",
+  settings: "/projects/kiosk/settings",
+  users: "/users",
 };
 
 const windows = {

@@ -2,6 +2,7 @@ import { FlagDetailsSchema } from "@louver/contracts/flag/flag";
 import { nobody } from "@louver/contracts/flag/maintainer";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
+import { SegmentDetailsSchema } from "@louver/contracts/segment/segment";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -21,6 +22,7 @@ const ServedSchema = Schema.Struct({
   hasRules: Schema.optionalKey(Schema.Boolean),
   hasTargets: Schema.optionalKey(Schema.Boolean),
   isOff: Schema.optionalKey(Schema.Boolean),
+  segment: Schema.optionalKey(EntityKeySchema),
   shares: Schema.Record(Schema.String, Schema.Finite),
 });
 
@@ -43,6 +45,16 @@ const decode = Schema.decodeUnknownEffect(
         role: ProjectRoleSchema,
       })
     ),
+    segments: Schema.Array(
+      Schema.Struct({
+        ...named,
+        ...SegmentDetailsSchema.fields,
+        environments: Schema.Array(EntityKeySchema),
+        excluded: Schema.Array(Schema.String),
+        included: Schema.Array(Schema.String),
+        rules: Schema.Record(Schema.String, Schema.Array(Schema.String)),
+      })
+    ),
   })
 );
 
@@ -55,6 +67,7 @@ const configOf = (
     hasRules = false,
     hasTargets = false,
     isOff = false,
+    segment,
     shares,
   }: typeof ServedSchema.Type,
   { off, on }: { readonly off: string; readonly on: string }
@@ -70,37 +83,76 @@ const configOf = (
     fallthrough: { split, kind: "user", type: "rollout" } as const,
     offVariant: off,
     on: !isOff,
-    rules: hasRules
-      ? [
-          {
-            conditions: [
-              {
-                attribute: "country",
-                kind: "user",
-                negate: false,
-                test: { operator: "in", values: ["DE", "AT"] },
-                type: "attribute",
-              } as const,
-            ],
-            id: "region",
-            serve: serveOn,
-          },
-        ]
-      : [],
+    rules: [
+      ...(hasRules
+        ? [
+            {
+              conditions: [
+                {
+                  attribute: "country",
+                  kind: "user",
+                  negate: false,
+                  test: { operator: "in", values: ["DE", "AT"] },
+                  type: "attribute",
+                } as const,
+              ],
+              id: "region",
+              serve: serveOn,
+            },
+          ]
+        : []),
+      ...(segment === undefined
+        ? []
+        : [
+            {
+              conditions: [
+                { segment, negate: false, type: "segment" } as const,
+              ],
+              id: "segment",
+              serve: serveOn,
+            },
+          ]),
+    ],
     targets: hasTargets ? [{ keys: ["mira"], kind: "user", variant: on }] : [],
   };
 };
 
+const keysOf = (keys: readonly string[]) =>
+  Arr.isReadonlyArrayNonEmpty(keys) ? [{ keys, kind: "user" }] : [];
+
+const membersOf = ({
+  excluded,
+  included,
+  rules,
+}: Pick<
+  Effect.Success<ReturnType<typeof decode>>["segments"][number],
+  "excluded" | "included" | "rules"
+>) => ({
+  excluded: keysOf(excluded),
+  included: keysOf(included),
+  rules: Arr.map(Record.toEntries(rules), ([attribute, values]) => ({
+    conditions: [
+      {
+        attribute,
+        kind: "user",
+        negate: false,
+        test: { operator: "in", values },
+        type: "attribute",
+      } as const,
+    ],
+  })),
+});
+
 /**
  * Fills a new installation with its first user and the project of the shop Kiosk with its
- * environments, people and flags. The flags show every state, and some of them have no maintainer,
- * no tag, or a long name.
+ * environments, people, segments and flags. The flags show every state, and some of them have no
+ * maintainer, no tag, or a long name. One segment is empty, and no flag uses it.
  */
 export const addExample = Effect.fnUntraced(function* (
   app: Effect.Success<ReturnType<typeof startApp>>
 ) {
   const { rpc } = yield* setUpOwner(app);
-  const { environments, flags, people } = yield* decode(shop);
+  const { environments, flags, people, segments } = yield* decode(shop);
 
   const { id: projectId } = yield* rpc("projects.create", {
     key: EntityKeySchema.make("kiosk"),
@@ -121,6 +173,36 @@ export const addExample = Effect.fnUntraced(function* (
       yield* rpc("members.set", { projectId, role, userId: user.id });
 
       return user;
+    }),
+    { concurrency: 1 }
+  );
+
+  yield* Effect.forEach(
+    segments,
+    Effect.fnUntraced(function* ({
+      environments: keys,
+      excluded,
+      included,
+      rules,
+      ...details
+    }) {
+      const { id: segmentId } = yield* rpc("segments.create", {
+        ...details,
+        projectId,
+      });
+
+      yield* Effect.forEach(
+        Arr.filter(created, ({ key }) => Arr.contains(keys, key)),
+        ({ id: environmentId }) =>
+          rpc("segments.saveConfig", {
+            environmentId,
+            projectId,
+            segmentId,
+            config: membersOf({ excluded, included, rules }),
+            expectedRevision: 0,
+          }),
+        { concurrency: 1 }
+      );
     }),
     { concurrency: 1 }
   );

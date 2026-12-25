@@ -115,5 +115,7 @@ test("an owner creates a second project and goes back with the menu", async ({
 
   await expect(page).toHaveURL("/projects/kiosk/segments");
 
-  await expect(page.getByRole("heading", { name: "Segments" })).toBeFocused();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Segments" })
+  ).toBeFocused();
 });

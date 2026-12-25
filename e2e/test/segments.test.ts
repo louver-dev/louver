@@ -51,6 +51,10 @@ test("a segment decides who gets a flag, and cannot be deleted while it does", a
 
     await button(page, "Add rule for a segment").click();
 
+    await page
+      .getByRole("combobox", { exact: true, name: "Segment" })
+      .selectOption("Beta testers");
+
     await save(page);
 
     await page.getByRole("textbox", { name: "Person" }).fill("ann");

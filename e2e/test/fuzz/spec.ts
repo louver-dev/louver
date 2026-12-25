@@ -91,6 +91,7 @@ export const theAddressHasTheSearch = always(followsTheSearch);
 
 const showsFilters = () =>
   shown.current.queries.length === 0 ||
+  shown.current.filters.length === 0 ||
   addressed.current.filters.join(" ") === shown.current.filters.join(" ");
 
 export const theAddressHasTheFilters = always(

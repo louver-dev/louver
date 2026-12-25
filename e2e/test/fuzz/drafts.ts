@@ -111,8 +111,8 @@ const hasDroppedDraft = () => {
 
 /**
  * Compares the drafts on the page with those that it showed before. A draft may end only through a
- * press or a text on the page of its flag, or while Louver saves it. The browser asks a person
- * first who loads the page again, goes back to a page from before that, or opens a link with
+ * press or a text on the page of its flag or segment, or while Louver saves it. The browser asks a
+ * person first who loads the page again, goes back to a page from before that, or opens a link with
  * Control and Enter, so all drafts may end then.
  */
 export const hasLostDraft = () => {
@@ -129,7 +129,7 @@ export const hasLostDraft = () => {
   return hasDroppedDraft() || hasLeft;
 };
 
-/** Whether the page of a flag shows an older revision than it did before. */
+/** Whether the page of a flag or a segment shows an older revision than it did before. */
 export const isOlderThanBefore = () => {
   const { place, revision } = opened.current;
 
