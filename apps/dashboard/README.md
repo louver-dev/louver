@@ -85,6 +85,35 @@ For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags
 
 To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`.
 
+## Pages that are late, broken or missing
+
+Show the data of a page inside `PageState`. It draws the window while the data loads, says what went wrong, and has the button "Try again":
+
+```ts
+const Retry = loadAgain(ListReports);
+
+return PageState(html, {
+  onEmit: { Retried: () => Message.PressedRetry() },
+  props: { size: "page", status: loadStatus(html.queries.reports) },
+  slots: { page },
+});
+```
+
+Leave `page` empty until the data is there, and run `Retry.make()` on `PressedRetry`. `loadStatus` takes all queries that the page cannot do without. It keeps a lost connection apart from an error of the server, because the two have different texts. `src/pages/projects/flags.ts` is a full example.
+
+You do not need more than that for the other cases:
+
+| What happens | What people see |
+| --- | --- |
+| The address does not exist, or the project is not for this user | `NotFoundPage`, with the status 404 |
+| A page beside the navigation crashes | The navigation, and the same window with "Try again", which builds the page again |
+| The app does not start, or crashes as a whole | A page with "Reload page" that works without the app |
+| The server cannot render the page | The same page with the status 500. The cause is in the log only. |
+
+For something else that a user looks up by its address and that does not exist, such as a flag, return `NotFoundPage(html, { props: { size: "page" } })`.
+
+The page that works without the app is part of every answer, in a `<template>`. The script in `index.html` shows it, so check that file when you change how the app starts.
+
 ## Search, filters and sort
 
 The address of the flag list holds the search, the filters, the sort order and the environment, for example `/projects/kiosk/flags?query=cart&state=off&tag=Checkout`. A link to it shows the same flags, and the back button takes the last filter away. To lead to a filtered list from another page, print the address with `AppRoute.Flags.href({ params, search })`.

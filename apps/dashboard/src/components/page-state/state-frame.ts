@@ -40,7 +40,7 @@ export const StateFrame = <M, C extends View.Children<M>>(
       .class("state-window")
       .children(Louver(html, { props: { size, state } })),
     html.div
-      .class("state-text max-w-108 px-6 pt-22 pb-10 max-tablet:px-4")
+      .class("state-text px-6 pt-22 pb-10 max-tablet:px-4")
       .children(children)
   );
 };

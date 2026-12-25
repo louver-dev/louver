@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 
 /** What happens when the user gets the "not found" page. The server answers with the status 404. */
 export const MissingPage = Context.Reference<Effect.Effect<void>>(
-  "@louver/dashboard/components/page-state/missing-page/MissingPage",
+  "@louver/dashboard/components/placeholder/missing-page/MissingPage",
   { defaultValue: () => Effect.void }
 );
 
