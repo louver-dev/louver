@@ -11,13 +11,16 @@ import type {
   SegmentRevisionSchema,
 } from "@louver/contracts/segment/config";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type {
   ProjectSegmentSchema,
   SegmentDetailsSchema,
-  SegmentInUse,
   SegmentRefSchema,
 } from "@louver/contracts/segment/segment";
-import { SegmentNotFound } from "@louver/contracts/segment/segment";
+import {
+  SegmentInUse,
+  SegmentNotFound,
+} from "@louver/contracts/segment/segment";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import * as Context from "effect/Context";
@@ -31,7 +34,8 @@ import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
 import { SegmentConfigs } from "./configs.ts";
-import { segmentUseCheck } from "./uses.ts";
+import { segmentOverviewReader } from "./overview.ts";
+import { segmentUsesReader } from "./uses.ts";
 
 type ProjectSegment = typeof ProjectSegmentSchema.Type;
 
@@ -50,6 +54,13 @@ export class Segments extends Context.Service<
     readonly list: (
       projectId: ProjectId
     ) => Effect.Effect<readonly ProjectSegment[], ProjectNotFound>;
+    /** Returns every segment with who is in it in each environment, and the flags that use it. Do not call it in a transaction of your app, because a change at the same time can then mix old and new segments. */
+    readonly overview: (
+      projectId: ProjectId
+    ) => Effect.Effect<
+      readonly (typeof SegmentOverviewSchema.Type)[],
+      ProjectNotFound
+    >;
     readonly get: (
       segment: SegmentRef
     ) => Effect.Effect<ProjectSegment, SegmentMissing>;
@@ -97,7 +108,8 @@ export class Segments extends Context.Service<
         yield* ProjectRows;
 
       const configs = yield* SegmentConfigs;
-      const requireUnused = yield* segmentUseCheck;
+      const readOverview = yield* segmentOverviewReader;
+      const readUses = yield* segmentUsesReader;
       const { segments } = db.tables;
 
       const isSegment = ({ projectId, segmentId }: SegmentRef) =>
@@ -124,6 +136,10 @@ export class Segments extends Context.Service<
               .where(eq(segments.projectId, projectId))
               .orderBy(segments.id)
           )
+        ),
+
+        overview: Effect.fn("Segments.overview")((projectId) =>
+          Effect.andThen(requireVisible(projectId), readOverview(projectId))
         ),
 
         get: Effect.fn("Segments.get")(
@@ -188,16 +204,20 @@ export class Segments extends Context.Service<
             ref.projectId,
             "editor",
             Effect.gen(function* () {
-              const segment = yield* find(ref);
+              const { key } = yield* find(ref);
+              const usesOf = yield* readUses(ref.projectId);
+              const uses = usesOf(key);
 
-              yield* requireUnused(segment);
+              if (uses.length > 0) {
+                return yield* new SegmentInUse({ uses });
+              }
 
               yield* db.delete(segments).where(isSegment(ref));
 
               yield* changeServed(ref.projectId);
 
-              yield* audit.record(
-                events["segment.deleted"].make({ ...ref, key: segment.key })
+              return yield* audit.record(
+                events["segment.deleted"].make({ ...ref, key })
               );
             })
           )

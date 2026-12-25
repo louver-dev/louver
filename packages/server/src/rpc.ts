@@ -56,6 +56,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "segments.getConfig": segments.getConfig,
       "segments.history": segments.history,
       "segments.list": ({ projectId }) => segments.list(projectId),
+      "segments.overview": ({ projectId }) => segments.overview(projectId),
       "segments.saveConfig": segments.saveConfig,
       "segments.update": segments.update,
     });

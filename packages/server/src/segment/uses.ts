@@ -1,32 +1,28 @@
-import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import { SegmentInUse } from "@louver/contracts/segment/segment";
+import type { ProjectId } from "@louver/contracts/id";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Struct from "effect/Struct";
 
 import { isCurrentRevision } from "../ruleset/current-config.ts";
 
-const usesSegment = ({ rules }: FlagConfig, key: string) =>
-  Arr.some(rules, ({ conditions }) =>
-    Arr.some(
-      conditions,
-      (condition) => condition.type === "segment" && condition.segment === key
+const segmentsIn = ({ rules }: FlagConfig) =>
+  new Set(
+    Arr.flatMap(rules, ({ conditions }) =>
+      Arr.flatMap(conditions, (condition) =>
+        condition.type === "segment" ? [condition.segment] : []
+      )
     )
   );
 
-/** Creates a check that fails if the current configuration of a flag uses the segment. */
-export const segmentUseCheck = Effect.gen(function* () {
+/** Reads the current rules of all flags in a project. The result is a function that finds the flags that use the segment with a key. */
+export const segmentUsesReader = Effect.gen(function* () {
   const { select, tables } = yield* Database;
   const { flagConfigs, flagRevisions, flags } = tables;
 
-  return Effect.fnUntraced(function* ({
-    key,
-    projectId,
-  }: Pick<typeof ProjectSegmentSchema.Type, "key" | "projectId">) {
-    const configs = yield* select({
+  return Effect.fnUntraced(function* (projectId: ProjectId) {
+    const rows = yield* select({
       config: flagRevisions.config,
       environmentId: flagConfigs.environmentId,
       flagId: flagConfigs.flagId,
@@ -37,12 +33,14 @@ export const segmentUseCheck = Effect.gen(function* () {
       .where(eq(flags.projectId, projectId))
       .orderBy(flagConfigs.flagId, flagConfigs.environmentId);
 
-    const uses = Arr.filter(configs, ({ config }) => usesSegment(config, key));
+    const flagsWithSegments = Arr.map(rows, ({ config, ...use }) => ({
+      segments: segmentsIn(config),
+      use,
+    }));
 
-    return yield* uses.length === 0
-      ? Effect.void
-      : new SegmentInUse({
-          uses: Arr.map(uses, Struct.pick(["environmentId", "flagId"])),
-        });
+    return (key: string) =>
+      Arr.flatMap(flagsWithSegments, ({ segments, use }) =>
+        segments.has(key) ? [use] : []
+      );
   });
 });

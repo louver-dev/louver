@@ -10,6 +10,7 @@ import {
   SegmentConfigRefSchema,
   SegmentRevisionSchema,
 } from "@louver/contracts/segment/config";
+import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import {
   ProjectSegmentSchema,
   SegmentDetailsSchema,
@@ -31,6 +32,11 @@ export const segments = RpcGroup.make(
     error: ProjectNotFound,
     payload: projectRef,
     success: Schema.Array(ProjectSegmentSchema),
+  }),
+  Rpc.make("overview", {
+    error: ProjectNotFound,
+    payload: projectRef,
+    success: Schema.Array(SegmentOverviewSchema),
   }),
   Rpc.make("get", {
     error: Schema.Union(segmentMissing),

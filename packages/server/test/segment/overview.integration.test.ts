@@ -1,0 +1,194 @@
+import { assert } from "@effect/vitest";
+import type { Segment } from "@louver/core/ruleset/segment";
+import { Database } from "@louver/db/database";
+import { Actor } from "@louver/server/actor";
+import { Flags } from "@louver/server/flags";
+import { Segments } from "@louver/server/segments";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+
+import { onEachDatabase } from "../setup/databases.ts";
+import {
+  Services,
+  createProject,
+  createShop,
+  named,
+  serving,
+  servingSegment,
+  testers,
+  withMembers,
+} from "../setup/shop.ts";
+
+const config = {
+  excluded: [{ keys: ["eve"], kind: "user" }],
+  included: [
+    { keys: ["ada", "bob"], kind: "user" },
+    { keys: ["kiosk"], kind: "company" },
+  ],
+  rules: [
+    {
+      conditions: [
+        {
+          attribute: "plan",
+          kind: "user",
+          negate: false,
+          test: { operator: "in", values: ["beta"] },
+          type: "attribute",
+        },
+      ],
+    },
+  ],
+} satisfies Segment;
+
+const createTesters = Effect.gen(function* () {
+  const segments = yield* Segments;
+  const shop = yield* createShop;
+  const { inProduction, projectId } = shop;
+  const segment = yield* segments.create({ ...testers, projectId });
+
+  return {
+    ...shop,
+    segmentInProduction: {
+      environmentId: inProduction.environmentId,
+      segmentId: segment.id,
+      projectId,
+    },
+    segment,
+  };
+});
+
+onEachDatabase(Services, (it) => {
+  it.effect("counts who is in a segment and names the flags that use it", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const segments = yield* Segments;
+
+      const other = yield* createTesters;
+
+      const { inProduction, inStaging, projectId, segment, ...created } =
+        yield* createTesters;
+
+      const unused = yield* segments.create({
+        ...testers,
+        ...named("unused"),
+        projectId,
+      });
+
+      const startedAt = yield* DateTime.nowAsDate;
+
+      yield* segments
+        .saveConfig({
+          ...created.segmentInProduction,
+          config,
+          expectedRevision: 0,
+        })
+        .pipe(Effect.provideService(Actor, "ann"));
+
+      yield* Effect.forEach(
+        [inStaging, other.inProduction],
+        (ref) =>
+          flags.saveConfig({
+            ...ref,
+            config: servingSegment("testers"),
+            expectedRevision: 0,
+          }),
+        { concurrency: 1 }
+      );
+
+      const overview = yield* segments.overview(projectId);
+      const lastChange = overview[0]?.environments[0]?.lastChange;
+
+      const unconfigured = ({ environmentId }: typeof inProduction) => ({
+        environmentId,
+        excluded: 0,
+        included: 0,
+        revision: 0,
+        rules: 0,
+      });
+
+      assert.deepStrictEqual(overview, [
+        {
+          ...segment,
+          environments: [
+            {
+              environmentId: inProduction.environmentId,
+              excluded: 1,
+              included: 3,
+              lastChange: {
+                actorId: "ann",
+                createdAt: lastChange?.createdAt ?? startedAt,
+              },
+              revision: 1,
+              rules: 1,
+            },
+            unconfigured(inStaging),
+          ],
+          uses: [
+            {
+              environmentId: inStaging.environmentId,
+              flagId: inStaging.flagId,
+            },
+          ],
+        },
+        {
+          ...unused,
+          environments: [unconfigured(inProduction), unconfigured(inStaging)],
+          uses: [],
+        },
+      ]);
+
+      assert.isAtLeast(Number(lastChange?.createdAt), Number(startedAt));
+    })
+  );
+
+  it.effect("a project can have no segments", () =>
+    Effect.gen(function* () {
+      const segments = yield* Segments;
+      const { id: projectId } = yield* createProject;
+
+      assert.deepStrictEqual(yield* segments.overview(projectId), []);
+    })
+  );
+
+  it.effect("the members and the uses are always from the same state", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const segments = yield* Segments;
+      const { transaction } = yield* Database;
+
+      const { inProduction, projectId, segmentInProduction } =
+        yield* createTesters;
+
+      const changeBoth = Effect.gen(function* () {
+        const { revision } = yield* flags.getConfig(inProduction);
+        const isUsed = revision % 2 === 0;
+
+        yield* flags.saveConfig({
+          ...inProduction,
+          config: isUsed ? servingSegment("testers") : serving("on"),
+          expectedRevision: revision,
+        });
+
+        yield* segments.saveConfig({
+          ...segmentInProduction,
+          config: isUsed ? withMembers("ada") : withMembers(),
+          expectedRevision: revision,
+        });
+      }).pipe(transaction);
+
+      const read = Effect.gen(function* () {
+        const [row] = yield* segments.overview(projectId);
+        const production = row?.environments[0];
+
+        assert.strictEqual(production?.included, row?.uses.length);
+
+        return production?.revision ?? 0;
+      });
+
+      yield* Effect.raceFirst(
+        Effect.forever(changeBoth),
+        Effect.repeat(read, { until: (changes) => changes >= 20 })
+      );
+    })
+  );
+});
