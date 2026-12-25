@@ -473,8 +473,12 @@
 }
 
 @media (forced-colors: active) {
-  .louver > :is(.louver-room, .louver-sky, .louver-side, .louver-shade),
-  .louver > :is(.louver-spill, .louver-pull) {
+  .louver-room,
+  .louver-sky,
+  .louver-side,
+  .louver-shade,
+  .louver-spill,
+  .louver-pull {
     display: none;
   }
 

@@ -314,8 +314,7 @@
       --tilt: 14deg;
     }
 
-    :hover + &,
-    &:has(+ :hover) {
+    :hover + & {
       --tilt: 6deg;
     }
   }
@@ -331,6 +330,14 @@
       transform 340ms cubic-bezier(0.4, 0, 0.1, 1)
         calc(80ms * var(--index) / var(--blades)),
       opacity 140ms linear 300ms;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (width >= 53.8125rem) {
+  @scope (.entrance-blades) {
+    :has(+ :hover) {
+      --tilt: 6deg;
+    }
   }
 }
 
