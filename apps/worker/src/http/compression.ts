@@ -11,6 +11,18 @@ import * as Str from "effect/String";
 const isCompressible = (type: string) =>
   /^(?:image\/svg|text\/(?:css|javascript))/u.test(type);
 
+const accepts = (accepted: string, encoding: string) =>
+  Arr.some(Str.split(accepted, ","), (offer) => {
+    const [name, ...parameters] = Arr.map(Str.split(offer, ";"), (part) =>
+      Str.trim(part)
+    );
+
+    return (
+      name === encoding &&
+      !Arr.some(parameters, (parameter) => /^q=0(?:\.0*)?$/u.test(parameter))
+    );
+  });
+
 /**
  * Compresses scripts, styles and icons with Brotli or gzip, if the browser accepts it. workerd
  * compresses a body itself when the response names the encoding.
@@ -32,8 +44,8 @@ export const Compression = HttpRouter.middleware(
       const encoding = Fn.pipe(
         Headers.get(headers, "accept-encoding"),
         Option.flatMap((accepted) =>
-          Arr.head(
-            Arr.intersection(["br", "gzip"], Str.split(accepted, /[\s,;]+/u))
+          Arr.findFirst(["br", "gzip"], (name) =>
+            accepts(Str.toLowerCase(accepted), name)
           )
         ),
         Option.match({
@@ -44,7 +56,13 @@ export const Compression = HttpRouter.middleware(
 
       return HttpServerResponse.setHeaders(response, {
         ...encoding,
-        vary: "accept-encoding",
+        vary: Arr.join(
+          [
+            ...Option.toArray(Headers.get(response.headers, "vary")),
+            "accept-encoding",
+          ],
+          ", "
+        ),
       });
     }),
   { global: true }
