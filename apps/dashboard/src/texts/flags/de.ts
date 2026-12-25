@@ -88,6 +88,11 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       title: "Filter und Sortierung",
     },
     group: "Nach Stand gruppieren",
+    missingEnvironment: {
+      lead: "In diesem Projekt gibt es keine Umgebung „{{key}}“. Jemand hat sie gelöscht, oder die Adresse stimmt nicht.",
+      open: "{{name}} zeigen",
+      title: "Diese Umgebung gibt es nicht",
+    },
     noEnvironment: {
       lead: "Ein Flag hat in jeder Umgebung einen eigenen Stand, zum Beispiel in Staging und Produktion.",
       open: "Zu den Einstellungen",

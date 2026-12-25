@@ -215,6 +215,10 @@ describe("the dashboard on the server", () => {
       path: "/projects/kiosk/flags/unknown",
       title: "a flag that is not there",
     },
+    {
+      path: "/projects/kiosk/flags?env=unknown",
+      title: "an environment that is not there",
+    },
     { path: "/users", title: "the users for somebody who is not an owner" },
   ])("does not find $title, and keeps the navigation", ({ path }) =>
     Effect.gen(function* () {

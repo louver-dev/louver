@@ -1,4 +1,5 @@
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { UserSchema } from "@louver/contracts/user/user";
@@ -11,12 +12,22 @@ import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
+import { MissingEnvironment } from "../../flags/components/missing-environment.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
 import type { Translator } from "../../i18n.ts";
+import { environmentAt } from "../../projects/environment-at.ts";
 import { AppRoute } from "../../routes.ts";
 import { LateFlagAt } from "./flag.ts";
 
 const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
+
+const hrefIn = (route: typeof FlagsRoute.Type, env: EntityKey) =>
+  FlagsRoute.match(route, {
+    Flag: ({ params, search }) =>
+      AppRoute.Flag.href({ params, search: { ...search, env } }),
+    Flags: ({ params, search }) =>
+      AppRoute.Flags.href({ params, search: { ...search, env } }),
+  });
 
 /** What stands in `FlagsPage` when its data is there. */
 export const FlagsContent = <M, R>(
@@ -37,13 +48,23 @@ export const FlagsContent = <M, R>(
 ) => {
   const { environments, flags, guard, i18n, now, people, route } = options;
 
-  const environment = Arr.findFirst(
-    environments,
-    ({ key }) => key === route.search.env
-  ).pipe(Option.orElse(() => Arr.head(environments)));
+  if (!Arr.isReadonlyArrayNonEmpty(environments)) {
+    return NoEnvironment(html, { i18n, project: options.project });
+  }
+
+  const { env } = route.search;
+  const environment = environmentAt(environments, env);
 
   if (Option.isNone(environment)) {
-    return NoEnvironment(html, { i18n, project: options.project });
+    const { key, name } = Arr.headNonEmpty(environments);
+
+    return MissingEnvironment(html, {
+      props: {
+        environmentKey: env ?? key,
+        href: hrefIn(route, key),
+        otherName: name,
+      },
+    });
   }
 
   const shared = {

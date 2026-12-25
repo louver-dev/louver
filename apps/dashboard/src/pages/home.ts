@@ -7,8 +7,14 @@ import * as Router from "effect/ui/Router";
 
 import { Page } from "../components/page.ts";
 import { Texts } from "../i18n.ts";
+import type { Translator } from "../i18n.ts";
 import { CreateProject } from "../projects/components/create-project.ts";
 import { AppRoute } from "../routes.ts";
+
+const titleOf = (
+  i18n: Translator,
+  { canCreate }: { readonly canCreate: boolean }
+) => i18n.text(canCreate ? "createProject.title" : "createProject.none");
 
 /** Leads to the flags of the first project. An installation without a project starts here. */
 export const HomePage = Html.component({
@@ -21,7 +27,7 @@ export const HomePage = Html.component({
   }),
   reads: { i18n: Texts },
 }).make({
-  head: ({ reads }) => [Head.title(reads.i18n.text("createProject.title"))],
+  head: ({ props, reads }) => [Head.title(titleOf(reads.i18n, props))],
   init: (state) =>
     state.props.firstProjectKey === undefined
       ? {}
@@ -50,9 +56,7 @@ export const HomePage = Html.component({
               ),
             canCreate && CreateProject(html, {}),
           ],
-          title: i18n.text(
-            canCreate ? "createProject.title" : "createProject.none"
-          ),
+          title: titleOf(i18n, html.props),
         })
       : html.div();
   },

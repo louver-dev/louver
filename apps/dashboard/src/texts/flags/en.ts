@@ -85,6 +85,11 @@ export const flagTextsEn = {
       title: "Filter and sort",
     },
     group: "Group by state",
+    missingEnvironment: {
+      lead: "This project has no environment “{{key}}”. Somebody deleted it, or the address is wrong.",
+      open: "Show {{name}}",
+      title: "This environment does not exist",
+    },
     noEnvironment: {
       lead: "A flag has a state in each environment, such as staging or production.",
       open: "Go to settings",
