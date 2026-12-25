@@ -11,7 +11,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { divideInHalves, typeShare } from "./editable/serve-edit.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { TargetSchema, withTarget, withoutTarget } from "./targets.ts";
+import { TargetSchema, withTarget, withoutTarget } from "./targets/targets.ts";
 
 type EditableRule = EditableConfig["rules"][number];
 

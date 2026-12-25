@@ -10,7 +10,7 @@ import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { serveFields } from "../../flag-config/editable/broken-fields.ts";
 import { gapOfServe } from "../../flag-config/editable/serve.ts";
 import type { EditableServe } from "../../flag-config/editable/serve.ts";
-import { isKind } from "../../flag-config/targets.ts";
+import { isKind } from "../../flag-config/targets/targets.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";

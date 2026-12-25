@@ -19,7 +19,7 @@ import {
   startSave,
   stepEntry,
 } from "../../src/flag-config/drafts/draft-step.ts";
-import { editedFlag } from "./flag-config.ts";
+import { editedFlag } from "../setup/flag-config.ts";
 
 export type Version = typeof CurrentConfigSchema.Type;
 

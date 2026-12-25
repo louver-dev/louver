@@ -2,7 +2,7 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { KeyList } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
 
-import { idOfTarget } from "./targets.ts";
+import { idOfTarget } from "./targets/targets.ts";
 
 /** What has a row of its own, before the one for everybody else. */
 export interface ListedRows {

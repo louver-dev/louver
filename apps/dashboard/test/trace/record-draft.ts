@@ -6,8 +6,8 @@ import * as Record from "effect/Record";
 import { changesIn } from "../../src/flag-config/draft.ts";
 import type { Draft } from "../../src/flag-config/draft.ts";
 import { Outcome } from "../../src/flag-config/drafts/draft-entry.ts";
-import { actions, begin, hasRuleOn } from "../setup/draft-world.ts";
-import type { Version, World } from "../setup/draft-world.ts";
+import { actions, begin, hasRuleOn } from "./draft-world.ts";
+import type { Version, World } from "./draft-world.ts";
 import { recordWorld } from "./record-world.ts";
 
 const partsOf = (config: FlagConfig) => [

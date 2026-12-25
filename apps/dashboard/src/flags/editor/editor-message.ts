@@ -7,7 +7,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftSchema } from "../../flag-config/draft.ts";
 import { EditableConditionSchema } from "../../flag-config/editable/condition.ts";
-import { TargetSchema } from "../../flag-config/targets.ts";
+import { TargetSchema } from "../../flag-config/targets/targets.ts";
 
 /** What a person can do in the editor. A `field` is the name of an input, unique in the editor. */
 export const EditorMessage = UiSchema.TaggedEnum({

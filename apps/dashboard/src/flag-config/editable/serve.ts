@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 
 import { readShare, wholeWeight } from "../../domain/share.ts";
 import type { Split } from "../shares.ts";
-import { isKind } from "../targets.ts";
+import { isKind } from "../targets/targets.ts";
 
 const SplitSchema = Schema.Array(
   Schema.Struct({ variant: Schema.String, weight: Schema.Natural })

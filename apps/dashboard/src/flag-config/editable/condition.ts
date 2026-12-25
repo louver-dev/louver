@@ -15,7 +15,7 @@ import {
   writeTexts,
   writeValues,
 } from "../../domain/written-values.ts";
-import { isKind } from "../targets.ts";
+import { isKind } from "../targets/targets.ts";
 
 /** A condition with its values as a person writes them, so it can also be unfinished. */
 export const EditableConditionSchema = Schema.Union([

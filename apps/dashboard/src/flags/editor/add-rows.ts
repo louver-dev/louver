@@ -6,8 +6,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
-import { isKind } from "../../flag-config/targets.ts";
-import type { TargetSchema } from "../../flag-config/targets.ts";
+import { isKind } from "../../flag-config/targets/targets.ts";
+import type { TargetSchema } from "../../flag-config/targets/targets.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";

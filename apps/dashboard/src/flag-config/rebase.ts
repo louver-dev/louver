@@ -9,7 +9,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { finishServe, isSameServe } from "./editable/serve.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { idOfTarget, targetsOf } from "./targets.ts";
+import { idOfTarget, targetsOf } from "./targets/targets.ts";
 
 type Rule = EditableConfig["rules"][number];
 
