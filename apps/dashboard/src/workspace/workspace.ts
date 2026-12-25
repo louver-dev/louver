@@ -9,20 +9,22 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { guardedPage } from "../components/page-state/guarded-page.ts";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
-import { JumpSearch } from "../flags/components/jump-search.ts";
 import { Drafts } from "../flags/drafts/drafts.ts";
 import { RunSaveConfig } from "../flags/drafts/run-save-config.ts";
-import { LastList } from "../flags/last-list.ts";
+import { Visits } from "../flags/visits.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { guardedPage } from "./guarded-page.ts";
+import { LateJumpSearch, prefetchPages } from "./late-pages.ts";
 import { Queries } from "./queries.ts";
 import { Shell } from "./shell.ts";
 import { WorkspacePage } from "./workspace-page.ts";
+
+const hasOwnSearch = AppRoute.isAnyOf(["Flags", "Home"]);
 
 const Message = UiSchema.TaggedEnum({
   Crashed: { key: Schema.String },
@@ -54,6 +56,7 @@ const WorkspaceNoDeps = Html.component({
   },
 }).make({
   init: () => ({ attempt: 0, crashedKey: "" }),
+  subscriptions: () => [prefetchPages],
   update: {
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LostSession: (state) =>
@@ -100,7 +103,9 @@ const WorkspaceNoDeps = Html.component({
       slots: {
         page: [
           project !== undefined &&
-            JumpSearch(html, {
+            !hasOwnSearch(route) &&
+            LateJumpSearch(html, {
+              fallback: () => html.div(),
               key: `jump#${attempt}`,
               props: { project, route },
             }),
@@ -118,7 +123,6 @@ const WorkspaceNoDeps = Html.component({
                   hasCrashed,
                   key,
                   onCrash: Message.Crashed({ key }),
-                  onRetry: Message.Retried(),
                 }),
             },
           }),
@@ -131,5 +135,5 @@ const WorkspaceNoDeps = Html.component({
 /** The navigation and the page beside it, for a signed-in user. It leads to the sign-in when the session is over. */
 export const Workspace = Component.provide(WorkspaceNoDeps, [
   Drafts,
-  { props: ({ route }) => ({ route }), provider: LastList },
+  { props: ({ route }) => ({ route }), provider: Visits },
 ]).pipe(Component.provide([Queries, RunSaveConfig.live]));

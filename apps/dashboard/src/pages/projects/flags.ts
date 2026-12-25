@@ -10,12 +10,12 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { ConnectionNotice } from "../../components/connection-notice.ts";
+import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
 import { CreateFlag } from "../../flags/details/create-flag.ts";
-import { FlagAt, flagOfRoute } from "../../flags/flag-view/flag-at.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { Texts } from "../../i18n.ts";
@@ -23,8 +23,10 @@ import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
+import { LateFlagAt } from "./flag.ts";
 
 const Message = UiSchema.TaggedEnum({
+  Crashed: { key: Schema.String },
   LostAccess: {},
   PressedRetry: {},
 });
@@ -43,7 +45,10 @@ export const FlagsPage = Html.component({
       }),
   }),
   message: Message,
-  model: Schema.Struct({}),
+  model: Schema.Struct({
+    attempt: Schema.Natural,
+    crashedKey: Schema.String,
+  }),
   name: "FlagsPage",
   props: Schema.Struct({
     project: ProjectSchema,
@@ -65,31 +70,32 @@ export const FlagsPage = Html.component({
   },
   reads: { i18n: Texts },
 }).make({
-  head: ({ props: { route }, queries, reads: { i18n } }) => [
+  head: ({ props: { route }, reads: { i18n } }) => [
     Head.title(
-      FlagsRoute.match(route, {
-        Flag: (one) =>
-          queries.flags.pipe(
-            AsyncResult.value,
-            Option.flatMap((flags) => flagOfRoute(flags, one)),
-            Option.match({
-              onNone: () => i18n.text("flag.title"),
-              onSome: ({ name }) => name,
-            })
-          ),
-        Flags: () => i18n.text("flags.title"),
-      })
+      i18n.text(AppRoute.guards.Flag(route) ? "flag.title" : "flags.title")
     ),
   ],
-  init: () => ({}),
+  init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
+    Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LostAccess: (state) => state.run(CheckAccess.make()),
-    PressedRetry: (state) => state.run(Retry.make()),
+    PressedRetry: (state) =>
+      state.evolve({ attempt: (attempt) => attempt + 1 }).run(Retry.make()),
   },
-  view: (html) => {
+  view: (html, { attempt, crashedKey }) => {
     const { project, route, user } = html.props;
     const { environments, flags, now, people } = html.queries;
     const { i18n } = html.reads;
+
+    const flagKey = AppRoute.guards.Flag(route) ? route.params.flagKey : "";
+    const pageKey = `${flagKey}#${attempt}`;
+    const hasCrashed = pageKey === crashedKey;
+
+    const guard = {
+      hasCrashed,
+      key: pageKey,
+      onCrash: Message.Crashed({ key: pageKey }),
+    };
 
     const page = Option.all({
       environments: AsyncResult.value(environments),
@@ -117,15 +123,22 @@ export const FlagsPage = Html.component({
         return html.div.children(
           FlagsRoute.match(route, {
             Flag: (one) =>
-              FlagAt(html, {
-                key: one.params.flagKey,
-                props: { ...shared, flags: known.flags, route: one },
-              }),
+              guardedPage(
+                html,
+                LateFlagAt(html, {
+                  props: { ...shared, flags: known.flags, route: one },
+                }),
+                guard
+              ),
             Flags: (list) =>
-              FlagList(html, {
-                props: { ...shared, flags: known.flags, route: list },
-                slots: { create: html.div.children(html.children.create()) },
-              }),
+              guardedPage(
+                html,
+                FlagList(html, {
+                  props: { ...shared, flags: known.flags, route: list },
+                  slots: { create: html.div.children(html.children.create()) },
+                }),
+                guard
+              ),
           }),
           ConnectionNotice(html, { i18n, isLost: flags.waiting })
         );
@@ -135,7 +148,10 @@ export const FlagsPage = Html.component({
 
     return PageState(html, {
       onEmit: { Retried: () => Message.PressedRetry() },
-      props: { size: "page", status: loadStatus(environments, flags, now) },
+      props: {
+        size: "page",
+        status: hasCrashed ? "unknown" : loadStatus(environments, flags, now),
+      },
       slots: { page },
     });
   },

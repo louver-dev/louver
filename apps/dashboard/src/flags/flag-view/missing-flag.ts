@@ -8,19 +8,19 @@ import { StateFrame } from "../../components/page-state/state-frame.ts";
 import { reportMissingPage } from "../../components/placeholder/missing-page.ts";
 import { Texts } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
-import { LastList, listHref } from "../last-list.ts";
+import { Visits, listHref } from "../visits.ts";
 
 const MissingFlagNoDeps = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
   name: "MissingFlag",
   props: Schema.Struct({ route: AppRoute.subset(["Flag"]) }),
-  reads: { i18n: Texts, lastList: LastList },
+  reads: { i18n: Texts, visits: Visits },
 }).make({
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {
-    const { i18n, lastList } = html.reads;
+    const { i18n, visits } = html.reads;
     const { params, search } = html.props.route;
 
     return StateFrame(html, {
@@ -28,7 +28,7 @@ const MissingFlagNoDeps = Html.component({
         Notice(html, {
           action: [
             LinkButton(html, {
-              href: listHref(lastList, {
+              href: listHref(visits, {
                 env: search.env,
                 projectKey: params.projectKey,
               }),

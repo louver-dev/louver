@@ -48,6 +48,8 @@ test("a new installation gets its first user and project, and keeps language and
   });
 
   await test.step("sign out", async () => {
+    await expect(page.getByRole("heading", { name: "Flags" })).toBeVisible();
+
     await page.getByRole("button", { name: "Lena Hofmann" }).click();
 
     await page.getByRole("menuitem", { name: "Sign out" }).click();

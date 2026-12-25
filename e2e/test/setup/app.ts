@@ -104,7 +104,14 @@ export const test = base.extend<{
         const text = message.text();
         const isProblem = ["error", "warning"].includes(message.type());
 
-        if (isProblem && !Str.startsWith("Failed to load resource")(text)) {
+        const isFromTest = Str.includes("debugger eval code")(text);
+
+        const isMissingFile =
+          /(?:^Failed to load resource|"Loading failed for the module)/u.test(
+            text
+          );
+
+        if (isProblem && !isFromTest && !isMissingFile) {
           problems.push(text);
         }
       });

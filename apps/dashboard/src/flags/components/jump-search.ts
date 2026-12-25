@@ -22,6 +22,7 @@ import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute, WorkspaceRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
+import { Visits } from "../visits.ts";
 import { JumpResult } from "./jump-result.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -46,20 +47,15 @@ const flagOf = (route: typeof WorkspaceRoute.Type) =>
 const environmentOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route) ? Struct.pick(route.search, ["env"]) : {};
 
-const isAway = AppRoute.isAnyOf(["Flags", "Home"]);
-
 /**
  * The search beside every page but the flag list. It leads to a flag. Before a person types, it
  * offers the flags that they opened last and the ones that changed last.
- *
- * Keep it on the list, too, where it shows nothing: it remembers which flags were open.
  */
 export const JumpSearch = Html.component({
   message: Message,
   model: Schema.Struct({
     isOpen: Schema.Boolean,
     isUsed: Schema.Boolean,
-    opened: Schema.Array(EntityKeySchema),
     query: Schema.String,
   }),
   name: "JumpSearch",
@@ -80,39 +76,26 @@ export const JumpSearch = Html.component({
       query: ListPeople,
     },
   },
-  reads: { i18n: Texts },
+  reads: { i18n: Texts, visits: Visits },
 }).make({
-  init: ({ props }) => ({
-    isOpen: false,
-    isUsed: false,
-    opened: Option.toArray(flagOf(props.route)),
-    query: "",
-  }),
+  init: () => ({ isOpen: false, isUsed: false, query: "" }),
   onPropsChange: (props, previous) =>
     AppRoute.printPath(props.route) === AppRoute.printPath(previous.route)
       ? undefined
       : Message.ChangedPage(),
-  subscriptions: ({ props }) => [
-    !isAway(props.route) &&
-      HtmlSubscription.shortcuts([
-        { key: "/", message: Message.PressedShortcut() },
-        {
-          key: "k",
-          message: Message.PressedShortcut(),
-          mod: true,
-          whileTyping: true,
-        },
-      ]),
+  subscriptions: () => [
+    HtmlSubscription.shortcuts([
+      { key: "/", message: Message.PressedShortcut() },
+      {
+        key: "k",
+        message: Message.PressedShortcut(),
+        mod: true,
+        whileTyping: true,
+      },
+    ]),
   ],
   update: {
-    ChangedPage: (state) =>
-      state.evolve({
-        isOpen: false,
-        isUsed: false,
-        opened: (opened) =>
-          Arr.dedupe([...Option.toArray(flagOf(state.props.route)), ...opened]),
-        query: "",
-      }),
+    ChangedPage: () => ({ isOpen: false, isUsed: false, query: "" }),
     Picked: (state, { value }) => {
       const { project, route } = state.props;
       const params = { projectKey: project.key };
@@ -143,15 +126,11 @@ export const JumpSearch = Html.component({
     Toggled: (state, { isOpen }) => state.evolve({ isOpen, isUsed: true }),
     Typed: (state, { query }) => state.evolve({ query }),
   },
-  view: (html, { isOpen, opened, query }) => {
-    const { i18n } = html.reads;
+  view: (html, { isOpen, query }) => {
+    const { i18n, visits } = html.reads;
     const { flags, environments, people } = html.queries;
     const { route } = html.props;
     const current = flagOf(route);
-
-    if (isAway(route)) {
-      return html.div.class("hidden");
-    }
 
     const loaded = Option.all({
       environment: AsyncResult.value(environments).pipe(
@@ -165,11 +144,11 @@ export const JumpSearch = Html.component({
       onSome: ({ environment, flags: known }) =>
         jumpList({
           current,
-          opened,
           query,
           environmentId: environment.id,
           flags: known,
           language: i18n.language,
+          opened: visits.flags,
           nameOf: nameOf(
             AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
             i18n

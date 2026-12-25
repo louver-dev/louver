@@ -1,4 +1,7 @@
 import { SaveCookie } from "@louver/i18n/save-cookie";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
@@ -9,19 +12,35 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { brokenFallback } from "../components/page-state/broken-app.ts";
+import { lateComponent } from "../components/page-state/late-component.ts";
 import { Theme, ThemeSchema, themeHead } from "../components/theme.ts";
 import { PreferencesSchema, Texts } from "../i18n.ts";
-import { ConsentPage } from "../pages/consent.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
-import { SetPasswordPage } from "../pages/set-password.ts";
-import { SignInPage } from "../pages/sign-in.ts";
 import {
   AppRoute,
   WorkspaceRoute,
   pageAfterSignIn,
   preferencesAddress,
 } from "../routes.ts";
-import { Workspace } from "./workspace.ts";
+import { NextPage } from "../session/credentials/next-page.ts";
+import { loadPage } from "./late-pages.ts";
+
+const ConsentPage = lateComponent(
+  "ConsentPage",
+  () => import("../pages/consent.ts")
+);
+
+const SetPasswordPage = lateComponent(
+  "SetPasswordPage",
+  () => import("../pages/set-password.ts")
+);
+
+const SignInPage = lateComponent(
+  "SignInPage",
+  () => import("../pages/sign-in.ts")
+);
+
+const Workspace = lateComponent("Workspace", () => import("./workspace.ts"));
 
 const Message = UiSchema.TaggedEnum({
   Admitted: {},
@@ -30,6 +49,25 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const isWorkspace = Schema.is(WorkspaceRoute);
+
+const nextAddress = (route: typeof AppRoute.Type) =>
+  AppRoute.guards.SignIn(route) ? route.search.next : undefined;
+
+const loadNextPage = Effect.map(Router.Router, ({ location }) =>
+  Effect.suspend(() => {
+    const route = AppRoute.resolve(location().url).pipe(
+      Option.match({
+        onNone: () => AppRoute.Home(),
+        onSome: ({ route: current }) => pageAfterSignIn(nextAddress(current)),
+      })
+    );
+
+    return Effect.all(
+      [Effect.promise(() => Workspace.preload()), loadPage(route)],
+      { concurrency: "unbounded", discard: true }
+    );
+  })
+);
 
 const Pages = Html.component({
   message: Message,
@@ -51,12 +89,7 @@ const Pages = Html.component({
   ],
   update: {
     Admitted: (state) => {
-      const { route } = state.model;
-
-      const next = AppRoute.guards.SignIn(route)
-        ? route.search.next
-        : undefined;
-
+      const next = nextAddress(state.model.route);
       const page = pageAfterSignIn(next);
 
       return next !== undefined && AppRoute.guards.Consent(page)
@@ -119,4 +152,9 @@ const AppNoDeps = Html.component({
 export const App = Component.provide(AppNoDeps, [
   { props: ({ visitor }) => visitor, provider: Texts },
   { props: ({ visitor }) => ({ theme: visitor.theme }), provider: Theme },
-]).pipe(Component.provide(SaveCookie.layer(preferencesAddress)));
+]).pipe(
+  Component.provide([
+    SaveCookie.layer(preferencesAddress),
+    Layer.effect(NextPage, loadNextPage),
+  ])
+);

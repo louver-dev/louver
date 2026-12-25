@@ -52,10 +52,20 @@ export const browserAt = (url: string, louver: Start = {}) =>
     })
   );
 
+const loadCode = Effect.promise(() =>
+  Promise.all([
+    import("../../src/pages/assistants.ts"),
+    import("../../src/pages/projects/flag.ts"),
+    import("../../src/pages/projects/flags.ts"),
+    import("../../src/workspace/workspace.ts"),
+  ])
+);
+
 const visitor = { language: "en", theme: "system", timeZone: "UTC" } as const;
 
 /** Opens the dashboard at the address of the browser. */
-export const openApp = Router.props(AppRoute).pipe(
+export const openApp = loadCode.pipe(
+  Effect.andThen(Router.props(AppRoute)),
   Effect.flatMap(({ route }) => HtmlPlay.make(App, { route, visitor }))
 );
 

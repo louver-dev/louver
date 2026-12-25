@@ -19,6 +19,7 @@ import { AppRoute } from "../routes.ts";
 import { App } from "../workspace/app.ts";
 import { renderBrokenPage } from "./broken-page.ts";
 import { noncePlaceholder } from "./nonce-placeholder.ts";
+import { preloadCode } from "./preload-code.ts";
 
 const visitorOf = ({
   cookies,
@@ -64,7 +65,7 @@ export const pagesOf = Effect.fnUntraced(function* (template: string) {
     { concurrency: 1 }
   );
 
-  const bareTemplate = Str.replace(template, scripts, "");
+  const bareTemplate = preloadCode(Str.replace(template, scripts, ""), {});
 
   const render = Effect.fnUntraced(function* (options: {
     readonly nonce: string;
@@ -104,9 +105,11 @@ export const pagesOf = Effect.fnUntraced(function* (template: string) {
     const statusOfPage = (yield* Ref.get(isMissing)) ? "NotFound" : "Ok";
 
     return {
-      html: HtmlServer.document(templates[visitor.language], rendered, {
-        noncePlaceholder,
-      }),
+      html: HtmlServer.document(
+        preloadCode(templates[visitor.language], rendered.state),
+        rendered,
+        { noncePlaceholder }
+      ),
       status: isBroken ? "InternalServerError" : statusOfPage,
     } as const;
   });

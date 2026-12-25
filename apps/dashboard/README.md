@@ -67,8 +67,28 @@ Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/RE
 
 4. Show it for its route in `src/workspace/workspace-page.ts`. The type check fails until you do.
 5. For a link in the navigation, add it to `src/workspace/navigation.ts`.
+6. If the page adds more than about 5 kB to the download, load its code on its own, as below.
 
 A page that is not public leads signed-out visitors to the sign-in, and back after it.
+
+## Load the code of a page on its own
+
+A visitor gets the code of the page that they open, not of all pages. Make a page lazy in `src/workspace/late-pages.ts`, and import it from there:
+
+```ts
+export const LateReportsPage = lateComponent(
+  "ReportsPage",
+  () => import("../pages/reports.ts")
+);
+```
+
+The server puts links to the code into the HTML, so that the browser loads everything at once.
+
+Add the page to `lateTags` and `codeOf` in the same file. Its code then loads as soon as a person points at a link to it. No other file may import the page itself, except for its types.
+
+When you update Louver, the old files are gone. A tab that still runs the old version loads the page again, once, when it needs one of them.
+
+`apps/worker/test/installation/dashboard.integration.test.ts` fails when the sign-in or the flag list needs much more code than now. Before you raise its limit, check what the new code is for.
 
 ## Read and change data
 
@@ -132,7 +152,7 @@ You do not need more than that for the other cases:
 | What happens | What people see |
 | --- | --- |
 | The address does not exist, or the project is not for this user | `NotFoundPage`, with the status 404 |
-| A page beside the navigation crashes | The navigation, and the same window with "Try again", which builds the page again |
+| A page beside the navigation crashes, or its code does not load | The navigation, and the same window with "Try again", which builds the page again |
 | The app does not start, or crashes as a whole | A page with "Reload page" that works without the app |
 | The server cannot render the page | The same page with the status 500. The cause is in the log only. |
 

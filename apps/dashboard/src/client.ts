@@ -12,6 +12,8 @@ import {
   BrokenApp,
   brokenFallback,
 } from "./components/page-state/broken-app.ts";
+import { RenewApp } from "./components/page-state/guarded-page.ts";
+import { renewApp } from "./components/page-state/renew-app.ts";
 import { AppRoute } from "./routes.ts";
 import { App } from "./workspace/app.ts";
 
@@ -26,26 +28,38 @@ const reportBroken = Effect.sync(() => {
   globalThis.dispatchEvent(new Event("louver:broken"));
 });
 
+const reportReady = Effect.sync(() => {
+  globalThis.dispatchEvent(new Event("louver:ready"));
+});
+
 const Dashboard = Effect.gen(function* () {
   const container = yield* elementOf("#app");
   const { textContent } = yield* elementOf("#state");
   const state = yield* Schema.decodeEffect(StateSchema)(textContent);
   const basePath = yield* elementOf('meta[name="base-path"]');
 
-  return HtmlHydrate.hydrate(
+  return HtmlHydrate.hydrateEffect(
     App,
     HtmlHydrate.decodeProps(App, state),
     container,
     state,
     { fallback: (failure, html) => brokenFallback(html)(failure) }
   ).pipe(
+    Effect.flatMap(({ adopted }) =>
+      adopted.pipe(Effect.andThen(reportReady), Effect.forkScoped)
+    ),
+    Layer.effectDiscard,
     Layer.provide([
       BrowserRouter.layer({
         base: `${basePath.getAttribute("content")}/`,
         routes: AppRoute,
       }),
       FetchHttpClient.layer,
-      Layer.succeed(BrokenApp, reportBroken),
+      RenewApp.pipe(
+        Effect.map((renew) => Effect.andThen(reportBroken, renew)),
+        Layer.effect(BrokenApp),
+        Layer.provideMerge(renewApp)
+      ),
     ])
   );
 }).pipe(
@@ -53,8 +67,4 @@ const Dashboard = Effect.gen(function* () {
   Layer.tapCause(() => reportBroken)
 );
 
-const reportReady = Effect.sync(() =>
-  globalThis.dispatchEvent(new Event("louver:ready"))
-);
-
-ManagedRuntime.make(Dashboard).runFork(reportReady);
+ManagedRuntime.make(Dashboard).runFork(Effect.void);

@@ -2,16 +2,15 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 
-import { AssistantsPage } from "../pages/assistants.ts";
 import { HomePage } from "../pages/home.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
 import { ProfilePage } from "../pages/profile.ts";
 import { AuditLogPage } from "../pages/projects/audit-log.ts";
-import { FlagsPage } from "../pages/projects/flags.ts";
 import { SegmentsPage } from "../pages/projects/segments.ts";
 import { SettingsPage } from "../pages/projects/settings.ts";
 import { UsersPage } from "../pages/users.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
+import { LateAssistantsPage, LateFlagsPage } from "./late-pages.ts";
 
 export interface WorkspacePageOptions {
   readonly project: typeof ProjectSchema.Type | undefined;
@@ -44,10 +43,10 @@ export const WorkspacePage = <M>(
   ) =>
     project === undefined
       ? missing
-      : FlagsPage(html, { key, props: { project, user, route: at } });
+      : LateFlagsPage(html, { key, props: { project, user, route: at } });
 
   return WorkspaceRoute.match(route, {
-    Assistants: () => AssistantsPage(html, { key }),
+    Assistants: () => LateAssistantsPage(html, { key }),
     AuditLog: () => AuditLogPage(html, { key }),
     Flag: flags,
     Flags: flags,

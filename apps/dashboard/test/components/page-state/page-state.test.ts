@@ -4,6 +4,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
+import * as TestHost from "effect/ui/testing/TestHost";
 
 import {
   browserAt,
@@ -93,6 +94,8 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
       yield* app.click(retry);
 
       yield* goToSignIn;
+
+      yield* TestHost.settle;
 
       yield* TestClock.adjust("11 seconds");
 

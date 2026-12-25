@@ -6,6 +6,7 @@ import { TabLinks } from "@louver/ui/tab-links";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
+import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -18,7 +19,7 @@ import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
 import { EditDetails } from "../details/edit-details.ts";
 import { Drafts, hasDraft } from "../drafts/drafts.ts";
-import { LastList, listHref } from "../last-list.ts";
+import { Visits, listHref } from "../visits.ts";
 import { EnvironmentTabs } from "./environment-tabs.ts";
 import { FlagInEnvironment } from "./flag-in-environment.ts";
 import { FlagPartSchema, partOf, partSearch } from "./flag-part.ts";
@@ -54,8 +55,9 @@ export const FlagView = Html.component({
       query: ListMembers,
     },
   },
-  reads: { drafts: Drafts, i18n: Texts, lastList: LastList },
+  reads: { drafts: Drafts, i18n: Texts, visits: Visits },
 }).make({
+  head: ({ props }) => [Head.title(props.flag.name)],
   init: () => ({}),
   update: {
     PressedDelete: (state) => state.emit(Events.PressedDelete()),
@@ -64,7 +66,7 @@ export const FlagView = Html.component({
     const { environment, environments, flag, now, people } = html.props;
     const { route, tags, user } = html.props;
 
-    const { drafts, i18n, lastList } = html.reads;
+    const { drafts, i18n, visits } = html.reads;
     const { params, search } = route;
     const part = partOf(search);
 
@@ -92,7 +94,7 @@ export const FlagView = Html.component({
           ]
         : undefined,
       back: {
-        href: listHref(lastList, {
+        href: listHref(visits, {
           env: search.env,
           projectKey: params.projectKey,
         }),

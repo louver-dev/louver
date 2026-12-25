@@ -23,8 +23,7 @@ const Message = UiSchema.TaggedEnum({
   PressedDelete: { flag: FlagOverviewSchema },
 });
 
-/** The flag that an address names, if the project has it. */
-export const flagOfRoute = (
+const flagOfRoute = (
   flags: Flags,
   { params: { flagKey } }: ReturnType<typeof AppRoute.Flag>
 ) => Arr.findFirst(flags, ({ key }) => key === flagKey);

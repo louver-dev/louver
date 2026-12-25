@@ -1,6 +1,7 @@
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -14,6 +15,7 @@ import { IsSetUp } from "../queries/is-set-up.ts";
 import { Session } from "../services/session.ts";
 import { CredentialsSchema } from "./fields.ts";
 import { CredentialsMessage } from "./messages.ts";
+import { NextPage } from "./next-page.ts";
 
 type Credentials = typeof CredentialsSchema.Type;
 
@@ -33,6 +35,7 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const louver = yield* LouverClient;
+      const loadNextPage = yield* NextPage;
       const router = yield* Router.Router;
       const session = yield* Session;
 
@@ -42,11 +45,15 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
       }: Credentials) {
         const [, query = ""] = Str.split(router.location().url, "?");
 
+        const nextPage = yield* Effect.forkChild(loadNextPage);
+
         const href = yield* session.signIn({
           email: yield* decodeEmail(email),
           password,
           query,
         });
+
+        yield* Fiber.join(nextPage);
 
         return CredentialsMessage.Succeeded({ href });
       });

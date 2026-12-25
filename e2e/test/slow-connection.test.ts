@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { Request, Route } from "@playwright/test";
+import type { Request } from "@playwright/test";
 
 import { test } from "./setup/app.ts";
 
@@ -9,10 +9,14 @@ test("a form that is sent before the scripts are there is not lost", async ({
   installation,
   page,
 }) => {
-  const scripts = Promise.withResolvers<Route>();
+  const code = Promise.withResolvers<undefined>();
   const styles = page.waitForEvent("requestfinished", isStyles);
 
-  await page.route("**/assets/*.js", scripts.resolve);
+  await page.route("**/assets/*.js", async (route) => {
+    await code.promise;
+
+    await route.continue();
+  });
 
   await page.goto("/", { waitUntil: "commit" });
 
@@ -30,9 +34,7 @@ test("a form that is sent before the scripts are there is not lost", async ({
 
   await page.getByRole("button", { name: "Create account" }).click();
 
-  const script = await scripts.promise;
-
-  await script.continue();
+  code.resolve(undefined);
 
   await expect(
     page.getByRole("heading", { name: "Create your first project" })

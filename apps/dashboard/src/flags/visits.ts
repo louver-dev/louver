@@ -1,5 +1,6 @@
 import { EntityKeySchema } from "@louver/contracts/key";
 import type { EntityKey } from "@louver/contracts/key";
+import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
@@ -17,6 +18,11 @@ const LastListSchema = Schema.Option(
   })
 );
 
+const VisitsSchema = Schema.Struct({
+  flags: Schema.Array(EntityKeySchema),
+  list: LastListSchema,
+});
+
 const listAt = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flags(route)
     ? Option.some({
@@ -25,27 +31,42 @@ const listAt = (route: typeof WorkspaceRoute.Type) =>
       })
     : Option.none();
 
-/** Remembers the flag list as a person saw it last, with its search and filters. */
-export const LastList = Component.define({
+const flagAt = (route: typeof WorkspaceRoute.Type) =>
+  AppRoute.guards.Flag(route) ? [route.params.flagKey] : [];
+
+/**
+ * Remembers where a person was: the flag `list` as they saw it last, with its search and filters, and
+ * the keys of the `flags` that they opened, the last one first.
+ */
+export const Visits = Component.define({
   message: Message,
-  model: LastListSchema,
-  name: "LastList",
+  model: VisitsSchema,
+  name: "Visits",
   props: Schema.Struct({ route: WorkspaceRoute }),
   restore: false,
   shares: { value: ({ model }) => model },
 }).make({
-  init: ({ props }) => listAt(props.route),
+  init: ({ props }) => ({
+    flags: flagAt(props.route),
+    list: listAt(props.route),
+  }),
   onPropsChange: (props, previous) =>
     props.route === previous.route ? undefined : Message.ChangedRoute(),
   update: {
-    ChangedRoute: (state) =>
-      Option.orElse(listAt(state.props.route), () => state.model),
+    ChangedRoute: (state) => {
+      const { route } = state.props;
+
+      return state.evolve({
+        flags: (flags) => Arr.dedupe([...flagAt(route), ...flags]),
+        list: (list) => Option.orElse(listAt(route), () => list),
+      });
+    },
   },
 });
 
 /** The address that leads from a flag back to the list as it was, in the environment `env`. */
 export const listHref = (
-  last: typeof LastListSchema.Type,
+  { list: last }: typeof VisitsSchema.Type,
   options: {
     readonly env?: EntityKey | undefined;
     readonly projectKey: EntityKey;

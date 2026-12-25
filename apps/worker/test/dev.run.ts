@@ -36,7 +36,7 @@ const buildWorker = Effect.promise(() =>
         transform: {
           filter: { id: /dashboard\/src\/server\/client-files\.ts$/u },
           handler: Str.replace(
-            /(?<=\.js":\{"isBase64":false,"text":")/u,
+            /(?<="index-[\w-]+\.js":\{"isBase64":false,"text":")/u,
             "import '/@vite/client';"
           ),
         },
