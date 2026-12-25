@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
@@ -13,6 +14,7 @@ import {
   callback,
   signedQuery,
 } from "../../setup/louver/consent.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const allow = HtmlLocator.role("button", { name: "Allow" });
 const refuse = HtmlLocator.role("button", { name: "Refuse" });
@@ -114,6 +116,36 @@ layer(visit(brokenQuery), { buildPerTest: true })(
           .toHaveText("Louver does not answer. Try again in a moment.");
 
         yield* app.expect(allow).toBeEnabled();
+      })
+    );
+  }
+);
+
+layer(visit(signedQuery), { buildPerTest: true })(
+  "a request that cannot load",
+  (it) => {
+    it.effect.each([
+      {
+        mood: "broken",
+        reason: "An error happened on the server. It is not your fault.",
+      },
+      {
+        mood: "busy",
+        reason: "Too many attempts. Wait a moment, then try again.",
+      },
+      {
+        mood: "gone",
+        reason: "Louver does not answer. Check your connection.",
+      },
+    ] as const)("says why when the server is $mood", ({ mood, reason }) =>
+      Effect.gen(function* () {
+        const server = yield* ServerMood;
+
+        yield* Ref.set(server, mood);
+
+        const app = yield* openApp;
+
+        yield* app.expect(HtmlLocator.role("status")).toHaveText(reason);
       })
     );
   }

@@ -37,6 +37,7 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
           Effect.as("changed" as const),
           Effect.catchTags({
             Rejected: () => Effect.succeed("currentWrong" as const),
+            ServerBroken: () => Effect.succeed("unavailable" as const),
             TooManyAttempts: () => Effect.succeed("tooManyAttempts" as const),
             Unauthorized: () => Effect.andThen(report, Effect.interrupt),
             Unreachable: () => Effect.succeed("unavailable" as const),

@@ -4,6 +4,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
@@ -11,6 +12,7 @@ import * as Str from "effect/String";
 
 export type Mood =
   | "broken"
+  | "busy"
   | "deaf"
   | "forgetful"
   | "gone"
@@ -20,7 +22,7 @@ export type Mood =
   | "strange"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -89,6 +91,17 @@ const answers = {
         new Response('{"_tag":"Defect","defect":"The database is gone"}\n')
       )
     ),
+  busy: ({ request, response }) =>
+    Str.includes("/louver/auth/")(request.url)
+      ? Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            new Response(undefined, {
+              status: HttpStatus.fromLiteral("TooManyRequests"),
+            })
+          )
+        )
+      : response,
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
   forgetful: ({ mood, request, response }) => {

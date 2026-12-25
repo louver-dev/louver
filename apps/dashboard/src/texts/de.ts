@@ -238,6 +238,7 @@ export const de: Translation<typeof en> = {
     token: "Token",
   },
   unavailable: {
+    busy: "Zu viele Versuche. Warte kurz und versuch es dann noch einmal.",
     connection: "Louver antwortet nicht. Prüf deine Verbindung.",
     failedAgain: "Auch der Versuch um {{time}} hat nicht geklappt.",
     late: "Das dauert länger als sonst.",

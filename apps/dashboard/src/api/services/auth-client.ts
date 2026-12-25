@@ -4,27 +4,48 @@ import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
+import type * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 import { Rejected } from "../../domain/session/rejected.ts";
+import { ServerBroken } from "../../domain/session/server-broken.ts";
 import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
 import { Unreachable } from "../../domain/session/unreachable.ts";
 
 /** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. */
 export const AuthFailure = Schema.Union([
   Rejected,
+  ServerBroken,
   TooManyAttempts,
   Unauthorized,
   Unreachable,
 ]);
 
 const isFailure = Schema.is(AuthFailure);
+
+const failureOf = (
+  cause:
+    | HttpClientError.HttpClientError
+    | Schema.SchemaError
+    | typeof AuthFailure.Type
+) => {
+  if (isFailure(cause)) {
+    return cause;
+  }
+
+  return Predicate.isTagged(cause, "HttpClientError") &&
+    Predicate.isTagged(cause.reason, "TransportError")
+    ? new Unreachable()
+    : new ServerBroken();
+};
+
 const usualWaitSeconds = 10;
 
 const waitOf = ({ headers }: HttpClientResponse.HttpClientResponse) =>
@@ -79,9 +100,7 @@ export class AuthClient extends Context.Service<
           client.execute,
           Effect.flatMap(requireSuccess),
           Effect.flatMap(HttpClientResponse.schemaBodyJson(success)),
-          Effect.mapError((cause) =>
-            isFailure(cause) ? cause : new Unreachable()
-          )
+          Effect.mapError(failureOf)
         );
 
       return {

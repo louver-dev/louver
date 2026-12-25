@@ -2,6 +2,7 @@ import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -13,9 +14,10 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 /**
  * Why a page cannot show. With `connection` the server did not answer, with `server` it said that
- * it has an error. `unknown` is every other error, also a page that crashed.
+ * it has an error, and with `busy` that it got too many attempts. `unknown` is every other error, also a page that crashed.
  */
 export const ProblemSchema = Schema.Literals([
+  "busy",
   "connection",
   "server",
   "unknown",
@@ -36,15 +38,13 @@ export type QueryResult = AsyncResult.AsyncResult<
 
 const isRpcError = Schema.is(UiRpc.UiRpcError);
 
-const problemOf = (error: { readonly _tag: string }) => {
-  const kind = isRpcError(error) ? error.kind : undefined;
-
-  if (kind === "TransportError") {
-    return "connection";
-  }
-
-  return kind === "StatusCodeError" ? "server" : "unknown";
-};
+const problemOf = (error: { readonly _tag: string }) =>
+  Match.value(isRpcError(error) ? error.kind : error._tag).pipe(
+    Match.whenOr("TransportError", "Unreachable", () => "connection" as const),
+    Match.whenOr("ServerBroken", "StatusCodeError", () => "server" as const),
+    Match.when("TooManyAttempts", () => "busy" as const),
+    Match.orElse(() => "unknown" as const)
+  );
 
 const statusOfCause = (cause: Cause.Cause<{ readonly _tag: string }>) =>
   Cause.findErrorOption(cause).pipe(

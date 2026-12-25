@@ -230,6 +230,7 @@ export const en = {
     token: "Token",
   },
   unavailable: {
+    busy: "Too many attempts. Wait a moment, then try again.",
     connection: "Louver does not answer. Check your connection.",
     failedAgain: "The attempt at {{time}} did not work either.",
     late: "This takes longer than usual.",

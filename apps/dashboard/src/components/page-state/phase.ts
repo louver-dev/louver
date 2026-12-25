@@ -21,6 +21,7 @@ export const isWaiting = Schema.is(
 );
 
 const start = {
+  busy: "failed",
   connection: "failed",
   loading: "loading",
   ready: "gone",
