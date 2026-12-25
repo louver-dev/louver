@@ -5,9 +5,9 @@ import {
   SegmentDetailsSchema,
 } from "@louver/contracts/segment/segment";
 import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import { TextAreaField, TextField } from "@louver/ui/field";
-import { Form, focusInvalid } from "@louver/ui/form";
+import { focusInvalid } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -19,11 +19,13 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as Validation from "effect/ui/Validation";
 
+import { DialogForm } from "../../components/form/dialog-form.ts";
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import {
   nameAndKeyRules,
   typeInto,
 } from "../../components/form/name-and-key.ts";
+import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -202,7 +204,7 @@ const SegmentDialogNoDeps = Html.component({
     const isNew = html.props.segment === undefined;
     const title = text(isNew ? "create.open" : "details.open");
 
-    const Typed = (field: typeof FieldSchema.Type) => ({
+    const fieldOf = (field: typeof FieldSchema.Type) => ({
       error: problemOf(fields[field]).pipe(
         Option.map((problem) =>
           problem === "keyTaken"
@@ -211,7 +213,6 @@ const SegmentDialogNoDeps = Html.component({
         ),
         Option.getOrUndefined
       ),
-      key: field,
       label: i18n.text(`createFlag.${field}`),
       onUpdate: (value: string) => Message.Changed({ field, value }),
       value: form.values[field],
@@ -221,59 +222,39 @@ const SegmentDialogNoDeps = Html.component({
       isOpen,
       title,
       children: (close) => [
-        Form(html, {
+        DialogForm(html, {
+          close,
+          i18n,
           children: [
-            html.div.class("grid gap-4", isSaving && "opacity-60").children(
-              TextField(html, {
-                ...Typed("name"),
-                element: html.input.attrs({
-                  autocomplete: "off",
-                  required: "",
-                }),
-              }),
-              isNew &&
-                TextField(html, {
-                  ...Typed("key"),
-                  element: html.input
-                    .attrs({
-                      autocapitalize: "none",
+            ...(isNew
+              ? NameAndKeyFields(html, {
+                  fieldOf,
+                  keyHint: i18n.text("createFlag.keyHint"),
+                })
+              : [
+                  TextField(html, {
+                    ...fieldOf("name"),
+                    element: html.input.attrs({
                       autocomplete: "off",
-                      autocorrect: "off",
                       required: "",
-                      spellcheck: "false",
-                    })
-                    .class("font-mono"),
-                  hint: i18n.text("createFlag.keyHint"),
-                }),
-              TextAreaField(html, {
-                ...Typed("description"),
-                hint: i18n.text("createFlag.optional"),
-              })
-            ),
-            Option.match(refusal, {
-              onNone: () => false,
-              onSome: (known) =>
-                html.p
-                  .attr("role", "alert")
-                  .class("text-danger")
-                  .children(whyRefused(i18n, known)),
+                    }),
+                    key: "name",
+                  }),
+                ]),
+            TextAreaField(html, {
+              ...fieldOf("description"),
+              hint: i18n.text("createFlag.optional"),
+              key: "description",
             }),
-            DialogActions(html).children(
-              Button(html, { element: close }).children(
-                i18n.text("question.cancel")
-              ),
-              Button(html, {
-                busy: isSaving,
-                type: "submit",
-                variant: "primary",
-              }).children(text(isNew ? "create.submit" : "details.submit"))
-            ),
           ],
-          element: html.form
-            .ref(FormElement)
-            .attr("novalidate", "")
-            .class("mt-4 grid gap-4"),
+          formRef: FormElement,
+          isBusy: isSaving,
           onSubmit: Message.Submitted(),
+          problem: refusal.pipe(
+            Option.map((known) => whyRefused(i18n, known)),
+            Option.getOrUndefined
+          ),
+          submit: text(isNew ? "create.submit" : "details.submit"),
         }),
       ],
       description: isNew ? text("create.lead") : undefined,

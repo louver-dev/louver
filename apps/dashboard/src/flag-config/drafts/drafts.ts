@@ -169,9 +169,21 @@ const LoadSegments = Command.make("LoadSegments", {}, () =>
 const markMissing = (
   drafts: typeof AllDraftsSchema.Type,
   shelf: string,
-  places: readonly DraftPlace[]
+  {
+    environmentIds,
+    ids,
+  }: {
+    readonly environmentIds: readonly string[];
+    readonly ids: readonly string[];
+  }
 ) => {
-  const known = HashSet.fromIterable(Arr.map(places, (place) => keyOf(place)));
+  const known = HashSet.fromIterable(
+    Arr.cartesianWith(
+      ids,
+      environmentIds,
+      (id, environmentId) => `${shelf}${id}/${environmentId}`
+    )
+  );
 
   return Rec.map(drafts, (entry, place) =>
     Str.startsWith(shelf)(place)
@@ -224,30 +236,16 @@ export const Drafts = Component.define({
     },
 
     ArrivedFlags: (state, { environmentIds, flagIds, projectId }) =>
-      markMissing(
-        state.model,
-        shelfOf(projectId, "flags"),
-        Arr.cartesianWith(flagIds, environmentIds, (flagId, environmentId) => ({
-          environmentId,
-          flagId,
-          projectId,
-        }))
-      ),
+      markMissing(state.model, shelfOf(projectId, "flags"), {
+        environmentIds,
+        ids: flagIds,
+      }),
 
     ArrivedSegments: (state, { environmentIds, projectId, segmentIds }) =>
-      markMissing(
-        state.model,
-        shelfOf(projectId, "segments"),
-        Arr.cartesianWith(
-          segmentIds,
-          environmentIds,
-          (segmentId, environmentId) => ({
-            environmentId,
-            projectId,
-            segmentId,
-          })
-        )
-      ),
+      markMissing(state.model, shelfOf(projectId, "segments"), {
+        environmentIds,
+        ids: segmentIds,
+      }),
 
     Forgot: () => Rec.empty(),
 

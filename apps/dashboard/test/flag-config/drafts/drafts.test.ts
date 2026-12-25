@@ -7,6 +7,8 @@ import {
   exploreDrafts,
   place,
   saveSwitchedOn,
+  segmentDraftAfter,
+  segmentPlace,
 } from "../../setup/draft-stories.ts";
 
 describe("the drafts of all flags", () => {
@@ -33,6 +35,41 @@ describe("the drafts of all flags", () => {
         isKept: false,
         isLost: false,
       });
+    }
+  );
+
+  it("of a segment are out of sight without their environment, and a list of flags does not touch them", () => {
+    const { environmentId, projectId, segmentId } = segmentPlace;
+
+    expect(
+      segmentDraftAfter((messages) =>
+        messages.ArrivedSegments({
+          projectId,
+          environmentIds: [],
+          segmentIds: [segmentId],
+        })
+      )
+    ).toStrictEqual({ isKept: false, isLost: true });
+
+    expect(
+      segmentDraftAfter((messages) =>
+        messages.ArrivedFlags({
+          environmentIds: [environmentId],
+          flagIds: [],
+          projectId,
+        })
+      )
+    ).toStrictEqual({ isKept: true, isLost: false });
+  });
+
+  it.each(["environmentId", "projectId", "segmentId"] as const)(
+    "of a segment are gone for good after the person deleted what their %s names",
+    (part) => {
+      expect(
+        segmentDraftAfter((messages) =>
+          messages.Lost({ id: segmentPlace[part] })
+        )
+      ).toStrictEqual({ isKept: false, isLost: false });
     }
   );
 

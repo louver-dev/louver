@@ -1,3 +1,4 @@
+import type { ProjectId } from "@louver/contracts/id";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
@@ -13,3 +14,10 @@ export class ListEnvironments extends UiRpc.QueryService<ListEnvironments>()(
     tag: "environments.list",
   }
 ) {}
+
+/** The `args` of `ListEnvironments` and of other queries for the project that a page shows. */
+export const ofProject = ({
+  props,
+}: {
+  readonly props: { readonly project: { readonly id: ProjectId } };
+}) => ({ projectId: props.project.id });

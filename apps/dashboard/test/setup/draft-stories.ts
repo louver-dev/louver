@@ -23,6 +23,7 @@ import {
 import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
 import { untouched } from "./flag-configs.ts";
 import { kiosk, production } from "./kiosk.ts";
+import { beta } from "./louver/segments.ts";
 import { flagOf } from "./overview.ts";
 
 const flag = flagOf(1);
@@ -139,9 +140,16 @@ export const saveSwitchedOn = () => {
   return Arr.map(story.pending, ({ command }) => command.args);
 };
 
-const whatIsLeft = (drafts: AllDrafts) => ({
+const whatIsLeft = (
+  drafts: AllDrafts,
+  shelf: "flags" | "segments" = "flags"
+) => ({
   isKept: hasDrafts(drafts),
-  isLost: hasLostDraft(drafts, { flagKey: flag.key, projectId: kiosk.id }),
+  isLost: hasLostDraft(drafts, {
+    flagKey: flag.key,
+    projectId: kiosk.id,
+    shelf,
+  }),
 });
 
 /** What is left of the draft of a person who turns the flag on, and after that loads each of these `lists`. Without `environmentIds`, the environment of the draft is there. */
@@ -172,4 +180,22 @@ export const draftsAfterDelete = (id: (typeof place)[keyof typeof place]) =>
   whatIsLeft(
     Story.start(Drafts, {}).send(switchOn).send(DraftsMessage.Lost({ id }))
       .current.model
+  );
+
+/** Where the draft of `segmentDraftAfter` belongs. */
+export const segmentPlace = {
+  environmentId: production.id,
+  projectId: kiosk.id,
+  segmentId: beta.id,
+};
+
+/** What is left of the draft of a person who changes a segment, after a page sends the message that `make` chooses. */
+export const segmentDraftAfter = (
+  make: (messages: typeof DraftsMessage) => typeof DraftsMessage.Type
+) =>
+  whatIsLeft(
+    Story.start(Drafts, {})
+      .send({ ...switchOn, place: segmentPlace })
+      .send(make(DraftsMessage)).current.model,
+    "segments"
   );

@@ -1,4 +1,3 @@
-import { TextField } from "@louver/ui/field";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -11,6 +10,7 @@ import {
   nameAndKeyRules,
   typeInto,
 } from "../../components/form/name-and-key.ts";
+import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
@@ -26,44 +26,39 @@ const FieldSchema = Schema.Literals(["key", "name"]);
 export type NameAndKeyField = typeof FieldSchema.Type;
 
 const StateSchema = Schema.Struct({
-  fields: validation.State,
+  form: validation.State,
   isKeyEdited: Schema.Boolean,
 });
 
+/** What the person has written, and whether the key is their own. */
 export type NameAndKeyState = typeof StateSchema.Type;
 
 /** The name and the key of something new. The key follows the name until the person writes their own. */
 export const NameAndKeyForm = {
   Field: FieldSchema,
   State: StateSchema,
-  change: (form: NameAndKeyState, field: NameAndKeyField, text: string) => {
-    const next = typeInto(
-      { form: form.fields, isKeyEdited: form.isKeyEdited },
-      { field, text, change: validation.change }
-    );
-
-    return { fields: next.form, isKeyEdited: next.isKeyEdited };
-  },
+  change: (state: NameAndKeyState, field: NameAndKeyField, text: string) =>
+    typeInto(state, { field, text, change: validation.change }),
   empty: () => ({
-    fields: validation.init({ key: "", name: "" }),
+    form: validation.init({ key: "", name: "" }),
     isKeyEdited: false,
   }),
   /** Marks the key after the server said that something else has it. */
-  refuseKey: ({ fields, isKeyEdited }: NameAndKeyState) => ({
-    fields: Fn.pipe(fields, validation.reject({ key: ["keyTaken"] })),
+  refuseKey: ({ form, isKeyEdited }: NameAndKeyState) => ({
+    form: Fn.pipe(form, validation.reject({ key: ["keyTaken"] })),
     isKeyEdited,
   }),
-  submit: ({ fields, isKeyEdited }: NameAndKeyState) => ({
-    fields: Fn.pipe(fields, validation.reject({ key: [] }), validation.submit),
+  submit: ({ form, isKeyEdited }: NameAndKeyState) => ({
+    form: Fn.pipe(form, validation.reject({ key: [] }), validation.submit),
     isKeyEdited,
   }),
   /** The name and the key to send, or nothing while one of them is wrong. */
-  value: ({ fields }: NameAndKeyState) =>
-    Option.flatMap(validation.validate(fields).value, decodeNameAndKey),
+  value: ({ form }: NameAndKeyState) =>
+    Option.flatMap(validation.validate(form).value, decodeNameAndKey),
 };
 
-/** The two fields of a `NameAndKeyForm`. */
-export const NameAndKeyFields = <M>(
+/** The two fields of a `NameAndKeyForm` for an environment. */
+export const EnvironmentFields = <M>(
   html: Html.H<M>,
   options: {
     readonly form: NameAndKeyState;
@@ -71,37 +66,20 @@ export const NameAndKeyFields = <M>(
     readonly onChange: (field: NameAndKeyField, text: string) => M;
   }
 ) => {
-  const { form, i18n, onChange } = options;
-  const texts = settingsTexts(i18n);
-  const { fields } = validation.validate(form.fields);
+  const { form } = options.form;
+  const texts = settingsTexts(options.i18n);
+  const { fields } = validation.validate(form);
 
-  const shared = (field: NameAndKeyField) => ({
-    error: problemOf(fields[field]).pipe(
-      Option.map((problem) => texts.text(`environments.${problem}`)),
-      Option.getOrUndefined
-    ),
-    key: field,
-    label: texts.text(`environments.${field}`),
-    onUpdate: (text: string) => onChange(field, text),
-    value: form.fields.values[field],
+  return NameAndKeyFields(html, {
+    fieldOf: (field) => ({
+      error: problemOf(fields[field]).pipe(
+        Option.map((problem) => texts.text(`environments.${problem}`)),
+        Option.getOrUndefined
+      ),
+      label: texts.text(`environments.${field}`),
+      onUpdate: (text) => options.onChange(field, text),
+      value: form.values[field],
+    }),
+    keyHint: texts.text("environments.keyHint"),
   });
-
-  return [
-    TextField(html, {
-      ...shared("name"),
-      element: html.input.attr("autocomplete", "off"),
-    }),
-    TextField(html, {
-      ...shared("key"),
-      element: html.input
-        .attrs({
-          autocapitalize: "none",
-          autocomplete: "off",
-          autocorrect: "off",
-          spellcheck: "false",
-        })
-        .class("font-mono"),
-      hint: texts.text("environments.keyHint"),
-    }),
-  ];
 };

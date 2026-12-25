@@ -16,7 +16,10 @@ import { CreateFlag } from "../../flags/details/create-flag.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
+import {
+  ListEnvironments,
+  ofProject,
+} from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -58,12 +61,12 @@ export const FlagsPage = Html.component({
   }),
   queries: {
     environments: {
-      args: ({ props }) => ({ projectId: props.project.id }),
+      args: ofProject,
       onChange: () => Message.Arrived(),
       query: ListEnvironments,
     },
     flags: {
-      args: ({ props }) => ({ projectId: props.project.id }),
+      args: ofProject,
       onChange: (result) =>
         whenRefused(() => Message.LostAccess())(result) ?? Message.Arrived(),
       query: WatchFlags,

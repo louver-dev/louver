@@ -1,6 +1,5 @@
 import { EntityKeySchema } from "@louver/contracts/key";
 import { Button } from "@louver/ui/button";
-import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
@@ -19,6 +18,7 @@ import {
   nameAndKeyRules,
   typeInto,
 } from "../../components/form/name-and-key.ts";
+import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
 import { AppRoute } from "../../routes.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { newProjectTexts } from "../../texts/areas/new-project/new-project-texts.ts";
@@ -142,36 +142,19 @@ const CreateProjectNoDeps = Html.component({
     const texts = newProjectTexts(i18n);
     const { fields } = validation.validate(form);
 
-    const errorOf = (field: "key" | "name") =>
-      problemOf(fields[field]).pipe(
-        Option.map((problem) => texts.text(problem)),
-        Option.getOrUndefined
-      );
-
     return Form(html, {
       children: [
-        TextField(html, {
-          element: html.input.attrs({ autocomplete: "off", required: "" }),
-          error: errorOf("name"),
-          key: "name",
-          label: texts.text("name"),
-          onUpdate: (value) => Message.Changed({ field: "name", value }),
-          value: form.values.name,
-        }),
-        TextField(html, {
-          element: html.input.attrs({
-            autocapitalize: "none",
-            autocomplete: "off",
-            autocorrect: "off",
-            required: "",
-            spellcheck: "false",
+        ...NameAndKeyFields(html, {
+          fieldOf: (field) => ({
+            error: problemOf(fields[field]).pipe(
+              Option.map((problem) => texts.text(problem)),
+              Option.getOrUndefined
+            ),
+            label: texts.text(field),
+            onUpdate: (value) => Message.Changed({ field, value }),
+            value: form.values[field],
           }),
-          error: errorOf("key"),
-          hint: texts.text("keyHint"),
-          key: "key",
-          label: texts.text("key"),
-          onUpdate: (value) => Message.Changed({ field: "key", value }),
-          value: form.values.key,
+          keyHint: texts.text("keyHint"),
         }),
         EnvironmentsField(html, {
           i18n,

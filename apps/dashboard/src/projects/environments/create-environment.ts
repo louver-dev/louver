@@ -24,7 +24,7 @@ import {
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
-import { NameAndKeyFields, NameAndKeyForm } from "./key-form.ts";
+import { EnvironmentFields, NameAndKeyForm } from "./key-form.ts";
 
 class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
   "environments/CreateEnvironment",
@@ -134,7 +134,7 @@ const CreateEnvironmentNoDeps = Html.component({
         DialogForm(html, {
           close,
           i18n,
-          children: NameAndKeyFields(html, {
+          children: EnvironmentFields(html, {
             form,
             i18n,
             onChange: (field, text) => Message.Changed({ field, text }),

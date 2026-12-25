@@ -170,7 +170,4 @@ export const de: Translation<typeof en> = {
     title: "Diese Seite lädt gerade nicht",
     unknown: "Da ist etwas schiefgegangen. An dir liegt es nicht.",
   },
-  upcoming: {
-    note: "Diese Seite ist noch nicht fertig. Sie zeigt später:",
-  },
 };

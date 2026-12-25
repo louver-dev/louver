@@ -16,7 +16,10 @@ import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, isRefused } from "../../projects/check-access.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
+import {
+  ListEnvironments,
+  ofProject,
+} from "../../projects/queries/list-environments.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { ListSegmentOverviews } from "../../projects/queries/list-segment-overviews.ts";
@@ -51,7 +54,7 @@ export const SegmentsPage = Html.component({
   }),
   queries: {
     environments: {
-      args: ({ props }) => ({ projectId: props.project.id }),
+      args: ofProject,
       onChange: () => Message.Arrived(),
       query: ListEnvironments,
     },
@@ -69,7 +72,7 @@ export const SegmentsPage = Html.component({
     now: { args: () => ({}), query: CurrentTime },
     people: { args: () => ({}), query: ListPeople },
     segments: {
-      args: ({ props }) => ({ projectId: props.project.id }),
+      args: ofProject,
       onChange: () => Message.Arrived(),
       query: ListSegmentOverviews,
     },

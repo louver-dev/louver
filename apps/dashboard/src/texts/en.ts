@@ -164,7 +164,4 @@ export const en = {
     title: "This page cannot load",
     unknown: "Something went wrong. It is not your fault.",
   },
-  upcoming: {
-    note: "This page is not ready yet. It will show:",
-  },
 } as const;
