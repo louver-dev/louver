@@ -19,7 +19,7 @@ export interface MenuItem<V extends string> {
 }
 
 const itemLook =
-  "flex min-h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 font-medium text-ink no-underline outline-none select-none data-highlighted:bg-press pointer-coarse:min-h-11";
+  "flex min-h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 font-medium text-ink no-underline outline-none select-none data-highlighted:bg-press data-highlighted:outline-hidden pointer-coarse:min-h-11";
 
 /**
  * A button that opens a list of actions and links. The caller stores `isOpen`.
@@ -78,7 +78,7 @@ export const Menu = <
             menu
               .popup(html.div)
               .class(
-                "min-w-[max(var(--anchor-width),13rem)] origin-(--transform-origin) rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none",
+                "min-w-[max(var(--anchor-width),13rem)] origin-(--transform-origin) rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
                 "transition-[opacity,transform] duration-140 ease-out data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:scale-100! motion-reduce:transition-opacity"
               )
               .children(
