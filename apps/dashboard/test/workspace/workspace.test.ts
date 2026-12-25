@@ -134,3 +134,28 @@ layer(browserAt("/old-bookmark", withNewCheckout), { buildPerTest: true })(
     );
   }
 );
+
+layer(browserAt("/users", withNewCheckout), { buildPerTest: true })(
+  "a page that opens after the end of the session",
+  (it) => {
+    it.effect.each(["/assistants", "/profile"])(
+      "leads from %s to the sign-in and back",
+      (address) =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const mood = yield* ServerMood;
+          const router = yield* Router.Router;
+
+          yield* Ref.set(mood, "forgetful");
+
+          yield* router.navigate(address);
+
+          yield* eventually(app.expect(button("Sign in")).toExist());
+
+          yield* signInAs(app, lena);
+
+          assert.strictEqual(router.location().url, address);
+        })
+    );
+  }
+);
