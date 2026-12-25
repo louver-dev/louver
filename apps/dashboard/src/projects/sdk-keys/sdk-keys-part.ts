@@ -26,6 +26,7 @@ const Message = UiSchema.TaggedEnum({
   Closed: {},
   Created: {},
   Deleted: { name: Schema.String },
+  Finished: {},
   PressedCreate: {},
   PressedRetry: {},
 });
@@ -74,6 +75,10 @@ const SdkKeysPartNoDeps = Html.component({
       state
         .evolve({ deleted: Option.some(name), dialog: "none" })
         .run(Reload.make())
+        .run(HtmlCommand.focus(Title, () => Component.noop)),
+    Finished: (state) =>
+      state
+        .evolve({ dialog: "none" })
         .run(HtmlCommand.focus(Title, () => Component.noop)),
     PressedCreate: (state) =>
       state.evolve({ deleted: Option.none(), dialog: "create" }),
@@ -127,6 +132,7 @@ const SdkKeysPartNoDeps = Html.component({
         onEmit: {
           Closed: () => Message.Closed(),
           Created: () => Message.Created(),
+          Finished: () => Message.Finished(),
         },
         props: { environment, isOpen: dialog === "create" },
       }),

@@ -29,7 +29,7 @@ import { RunCreateSdkKey } from "./run-create-sdk-key.ts";
 
 const KindSchema = SdkKeySchema.fields.kind;
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Created: {} });
+const Events = UiSchema.TaggedEnum({ Closed: {}, Created: {}, Finished: {} });
 
 const Message = UiSchema.TaggedEnum({
   Changed: { name: Schema.String },
@@ -74,7 +74,9 @@ const CreateSdkKeyNoDeps = Definition.make({
   update: {
     Changed: (state, { name }) => state.evolve({ form: NameForm.change(name) }),
     Closed: (state) =>
-      state.evolve({ secret: Option.none() }).emit(Events.Closed()),
+      state
+        .evolve({ secret: Option.none() })
+        .emit(state.model.isCreated ? Events.Finished() : Events.Closed()),
     Created: (state, { secret }) =>
       state
         .evolve({ isCreated: true, secret: Option.some(secret) })
@@ -166,7 +168,7 @@ const CreateSdkKeyNoDeps = Definition.make({
 
 /**
  * The form for a new SDK key of an environment. After that it shows the key once, and forgets it
- * when it closes. Open it on `Created`, because the person can close it while the server works.
+ * when it closes, which sends `Finished`. Open it on `Created`, because the person can close it while the server works.
  */
 export const CreateSdkKey = CreateSdkKeyNoDeps.pipe(
   Component.provide(changeLayer(RunCreateSdkKey, reloadSettings))

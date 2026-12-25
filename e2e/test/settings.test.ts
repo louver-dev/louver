@@ -1,0 +1,89 @@
+import { expect } from "@playwright/test";
+import * as HttpStatus from "effect/http/HttpStatus";
+
+import { shopTest as test } from "./setup/shop.ts";
+
+const ok = HttpStatus.fromLiteral("Ok");
+const unauthorized = HttpStatus.fromLiteral("Unauthorized");
+
+const readRules = async (address: string, sdkKey: string) => {
+  const abort = new AbortController();
+
+  const { status } = await fetch(`${address}/louver/sdk/rulesets`, {
+    headers: { authorization: `Bearer ${sdkKey}` },
+    signal: abort.signal,
+  });
+
+  abort.abort();
+
+  return status;
+};
+
+test("a new environment gets a key for an app, until somebody deletes the key", async ({
+  installation,
+  page,
+  shop,
+}) => {
+  await test.step("create the environment", async () => {
+    await page.getByRole("button", { name: "New environment" }).click();
+
+    await page.getByLabel("Name").fill("Preview");
+
+    await page.getByLabel("Name").press("Enter");
+
+    await page.getByRole("link", { name: "Go to the SDK keys" }).click();
+
+    await expect(page).toHaveURL(/env=preview/u);
+  });
+
+  const sdkKey = await test.step("create the key", async () => {
+    await page.getByRole("button", { name: "New SDK key" }).click();
+
+    await page.getByLabel("Name").fill("Checkout");
+
+    await page.getByLabel("Name").press("Enter");
+
+    await page.getByRole("button", { name: "Copy" }).click();
+
+    await expect(
+      page.getByRole("status").filter({ hasText: "Copied" })
+    ).toHaveCount(1);
+
+    return await page.getByLabel("SDK key", { exact: true }).inputValue();
+  });
+
+  expect(await readRules(installation.address, sdkKey)).toBe(ok);
+
+  await test.step("leave nothing of the key in the page", async () => {
+    await page.getByRole("button", { name: "Done" }).click();
+
+    await expect(page.getByRole("row", { name: "Checkout" })).toBeVisible();
+
+    await shop.openFlags();
+
+    await expect(page).toHaveURL(/\/flags/u);
+
+    await page.goBack();
+
+    await expect(page.getByRole("row", { name: "Checkout" })).toBeVisible();
+
+    expect(await page.content()).not.toContain(sdkKey);
+
+    expect(
+      await page.evaluate(() => JSON.stringify(history.state))
+    ).not.toContain(sdkKey);
+  });
+
+  await test.step("delete the key", async () => {
+    await page.getByRole("button", { name: "Delete: Checkout" }).click();
+
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+
+    await expect(page.getByRole("row", { name: "Checkout" })).toBeHidden();
+  });
+
+  expect(await readRules(installation.address, sdkKey)).toBe(unauthorized);
+});
