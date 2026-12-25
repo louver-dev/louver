@@ -13,6 +13,8 @@ import { CredentialsMessage } from "./messages.ts";
 export const CredentialsField = (
   html: Html.H<typeof CredentialsMessage.Type>,
   options: {
+    /** The id of a text that a screen reader has to read with the field. */
+    readonly describedBy: string | undefined;
     readonly field: Field;
     readonly form: Form;
     readonly i18n: Translator;
@@ -20,12 +22,16 @@ export const CredentialsField = (
     readonly isPasswordShown: boolean;
   }
 ) => {
-  const { field, form, i18n, isFirst, isPasswordShown } = options;
+  const { describedBy, field, form, i18n, isFirst, isPasswordShown } = options;
   const { values } = form;
   const kind = values.purpose === "sign-in" ? "current" : "new";
 
   const input = html.input
-    .attrs({ autofocus: isFirst ? "" : undefined, required: "" })
+    .attrs({
+      "aria-describedby": describedBy,
+      autofocus: isFirst ? "" : undefined,
+      required: "",
+    })
     .on("blur", CredentialsMessage.LeftField({ field }));
 
   const shared = {

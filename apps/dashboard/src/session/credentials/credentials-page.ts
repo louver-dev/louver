@@ -169,6 +169,8 @@ const announcementOf = (
   }[stage];
 };
 
+const noticeId = "sign-in-notice";
+
 const view = Definition.view((html, model) => {
   const { form, isShown, quarters, wait } = model;
   const { i18n } = html.reads;
@@ -185,7 +187,7 @@ const view = Definition.view((html, model) => {
         html.p.class("mt-3.5 text-soft").children(i18n.text("setup.lead")),
       notice !== undefined &&
         html.p
-          .attr("role", "status")
+          .attrs({ id: noticeId, role: "status" })
           .class("mt-3.5 text-soft")
           .children(
             {
@@ -200,6 +202,8 @@ const view = Definition.view((html, model) => {
               field,
               form,
               i18n,
+              describedBy:
+                index === 0 && notice !== undefined ? noticeId : undefined,
               isFirst: index === 0,
               isPasswordShown: isShown,
             })

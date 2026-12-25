@@ -66,6 +66,10 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
           )
           .toExist();
 
+        yield* app
+          .expect(HtmlLocator.label("Email"))
+          .toHaveAttribute("aria-describedby", "sign-in-notice");
+
         yield* signInAs(app, lena);
 
         yield* app.expect(currentDraft).toExist();
