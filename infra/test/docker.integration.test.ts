@@ -7,9 +7,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
-import * as Layer from "effect/Layer";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
@@ -29,35 +26,13 @@ import {
   password,
   setupCodeIn,
 } from "./setup/first-user.ts";
-import { Platform, outputOf, repository } from "./setup/repository.ts";
+import { Image, startContainer } from "./setup/image.ts";
+import { outputOf } from "./setup/repository.ts";
 
-const image = "louver:test";
 const port = 8080;
 
 const authSecret = Str.repeat("a", 32);
 const secret = `AUTH_SECRET=${authSecret}`;
-
-const Image = Layer.effectDiscard(
-  Effect.gen(function* () {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-    const exitCode = yield* spawner.exitCode(
-      ChildProcess.make(
-        "docker",
-        [
-          "build",
-          "--quiet",
-          "--file=infra/docker/Dockerfile",
-          `--tag=${image}`,
-          ".",
-        ],
-        { cwd: repository, stderr: "inherit" }
-      )
-    );
-
-    assert.strictEqual(exitCode, 0);
-  })
-).pipe(Layer.provideMerge(Platform));
 
 const host = "0.0.0.0";
 const Address = Schema.Struct({ port: Schema.Finite });
@@ -72,16 +47,12 @@ const start = Effect.fnUntraced(function* (
 
   const url = `http://localhost:${hostPort}`;
 
-  const container = yield* Effect.acquireRelease(
-    Effect.promise(() =>
-      new GenericContainer(image)
-        .withEnvironment({ APP_URL: url, ...environment })
-        .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
-        .withExposedPorts({ container: port, host: hostPort })
-        .withWaitStrategy(Wait.forHealthCheck())
-        .start()
-    ),
-    (running) => Effect.promise(() => running.stop())
+  const container = yield* startContainer(
+    new GenericContainer(yield* Image)
+      .withEnvironment({ APP_URL: url, ...environment })
+      .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
+      .withExposedPorts({ container: port, host: hostPort })
+      .withWaitStrategy(Wait.forHealthCheck())
   );
 
   return { container, url };
@@ -95,7 +66,7 @@ const dataOf = (
     container.exec(["find", "/data", "-mindepth", "1", ...conditions])
   ).pipe(Effect.map(({ output }) => output));
 
-withLayer(Image, {
+withLayer(Image.layer, {
   excludeTestServices: true,
   timeout: "10 minutes",
 })((it) => {
@@ -274,7 +245,7 @@ withLayer(Image, {
           "run",
           "--rm",
           ...Arr.map(env, (value) => `--env=${value}`),
-          image,
+          yield* Image,
         ]);
 
         assert.include(output, setting);

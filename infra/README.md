@@ -84,6 +84,32 @@ docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:
 vp run setup https://flags.example.com
 ```
 
+The proxy on the same computer needs only a few lines. For nginx, with your certificate:
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name flags.example.com;
+  ssl_certificate /etc/letsencrypt/live/flags.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/flags.example.com/privkey.pem;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header X-Real-IP $remote_addr;
+  }
+}
+```
+
+For Caddy, which gets a certificate itself:
+
+```caddyfile
+flags.example.com {
+  reverse_proxy 127.0.0.1:8080 {
+    header_up X-Real-IP {remote_host}
+  }
+}
+```
+
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `APP_URL` | `http://localhost:8080` | The address of the server in the browser. Sign-in works only there |

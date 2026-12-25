@@ -26,8 +26,13 @@ const findStrayTests = Effect.fnUntraced(function* (root: string) {
       `${file}.tsx`,
     ]);
 
+    const folders = Arr.filter(
+      [module, path.dirname(module)],
+      (folder) => folder !== path.join(root, workspace)
+    );
+
     const found = yield* Effect.forEach(
-      hasSrc ? modules : [module, ...modules],
+      hasSrc ? modules : [...folders, ...modules],
       (file) => fs.exists(file),
       { concurrency: "unbounded" }
     );
@@ -65,6 +70,8 @@ layer(NodeServices.layer)("tests", (it) => {
       const project = yield* writeProject({
         "infra/docker/Dockerfile": "",
         "infra/test/docker.integration.test.ts": "",
+        "infra/test/docker/proxy.integration.test.ts": "",
+        "infra/test/proxy.integration.test.ts": "",
         "packages/flags/src/flag/flags.ts": "",
         "packages/flags/src/provider.tsx": "",
         "packages/flags/test/flag.test.ts": "",
@@ -78,6 +85,7 @@ layer(NodeServices.layer)("tests", (it) => {
       const { strays } = yield* findStrayTests(project);
 
       assert.deepStrictEqual(strays, [
+        "infra/test/proxy.integration.test.ts",
         "packages/flags/test/flag.test.ts",
         "packages/flags/test/flag/history.test.ts",
         "packages/flags/test/flags.integration.test.ts",

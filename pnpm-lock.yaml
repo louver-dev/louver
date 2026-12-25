@@ -423,6 +423,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
+      '@louver/worker':
+        specifier: workspace:*
+        version: link:../apps/worker
       testcontainers:
         specifier: 12.2.3
         version: 12.2.3(bare-buffer@3.7.4)(supports-color@10.2.2)

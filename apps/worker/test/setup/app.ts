@@ -146,7 +146,10 @@ export const setUpOwner = Effect.fnUntraced(function* ({
   href,
   origin,
   setupCodes,
-}: Effect.Success<ReturnType<typeof startApp>>) {
+}: Pick<
+  Effect.Success<ReturnType<typeof startApp>>,
+  "href" | "origin" | "setupCodes"
+>) {
   const browser = yield* openBrowser(href, origin);
 
   yield* browser.client.get("/health");

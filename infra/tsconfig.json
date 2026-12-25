@@ -3,6 +3,9 @@
   "include": ["*.ts", "test"],
   "references": [
     {
+      "path": "../apps/worker"
+    },
+    {
       "path": "../packages/contracts"
     },
     {
