@@ -136,19 +136,37 @@ export const saveSwitchedOn = () => {
   return Arr.map(story.pending, ({ command }) => command.args);
 };
 
-/** What is left of the draft of a person who turns the flag on, and after that loads each of the `lists` of flags. */
+const whatIsLeft = (drafts: AllDrafts) => ({
+  isKept: hasDrafts(drafts),
+  isLost: hasLostDraft(drafts, { flagKey: flag.key, projectId: kiosk.id }),
+});
+
+/** What is left of the draft of a person who turns the flag on, and after that loads each of these `lists`. Without `environmentIds`, the environment of the draft is there. */
 export const draftsAfter = (
-  lists: readonly (readonly (typeof flag.id)[])[]
+  lists: readonly {
+    readonly environmentIds?: readonly (typeof production.id)[];
+    readonly flagIds: readonly (typeof flag.id)[];
+  }[]
 ) => {
   const { model } = Arr.reduce(
     lists,
     Story.start(Drafts, {}).send(switchOn),
-    (story, flagIds) =>
-      story.send(DraftsMessage.ArrivedFlags({ flagIds, projectId: kiosk.id }))
+    (story, { environmentIds = [production.id], flagIds }) =>
+      story.send(
+        DraftsMessage.ArrivedFlags({
+          environmentIds,
+          flagIds,
+          projectId: kiosk.id,
+        })
+      )
   ).current;
 
-  return {
-    isKept: hasDrafts(model),
-    isLost: hasLostDraft(model, { flagKey: flag.key, projectId: kiosk.id }),
-  };
+  return whatIsLeft(model);
 };
+
+/** What is left of that draft after the person deleted the flag, the environment or the project with this `id`. */
+export const draftsAfterDelete = (id: (typeof place)[keyof typeof place]) =>
+  whatIsLeft(
+    Story.start(Drafts, {}).send(switchOn).send(DraftsMessage.Lost({ id }))
+      .current.model
+  );

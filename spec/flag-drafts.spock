@@ -1,8 +1,8 @@
 // Somebody changes the config of a flag in the dashboard, while others save the same config.
 // The changes are a draft in the browser until the server has saved them. Without a connection
 // the page loads nothing, and a request or its answer can get lost. Somebody can also delete the
-// flag. The page hears of that from a list of all flags, and such a list can be old: a flag that is
-// new can be missing for a moment. The session can end at any time, and the person can leave the flags
+// flag or its environment. The page hears of that from the lists of all flags and environments, and
+// such a list can be old: a flag that is new can be missing for a moment. The session can end at any time, and the person can leave the flags
 // for the sign-in or for an address that does not exist, and come back.
 type Part;
 

@@ -61,7 +61,7 @@ export const FlagAt = Html.component({
       return Option.match(state.model.toDelete, {
         onNone: () => state.model,
         onSome: ({ id }) =>
-          state.send(Drafts, DraftsMessage.LostFlag({ flagId: id })).run(
+          state.send(Drafts, DraftsMessage.Lost({ id })).run(
             Router.push(
               AppRoute,
               AppRoute.Flags({

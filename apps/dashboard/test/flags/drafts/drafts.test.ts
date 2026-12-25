@@ -3,6 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   current,
   draftsAfter,
+  draftsAfterDelete,
   exploreDrafts,
   place,
   saveSwitchedOn,
@@ -13,14 +14,27 @@ describe("the drafts of all flags", () => {
     expect(exploreDrafts().states).toBeGreaterThan(1);
   });
 
-  it("come back when their flag was missing only on one list", () => {
-    expect(draftsAfter([[]])).toStrictEqual({ isKept: false, isLost: true });
+  it.each([
+    ["flag", { flagIds: [] }],
+    ["environment", { environmentIds: [], flagIds: [place.flagId] }],
+  ])("come back when their %s was missing only on one list", (_what, list) => {
+    expect(draftsAfter([list])).toStrictEqual({ isKept: false, isLost: true });
 
-    expect(draftsAfter([[], [place.flagId]])).toStrictEqual({
+    expect(draftsAfter([list, { flagIds: [place.flagId] }])).toStrictEqual({
       isKept: true,
       isLost: false,
     });
   });
+
+  it.each(["environmentId", "flagId", "projectId"] as const)(
+    "are gone for good after the person deleted what their %s names",
+    (part) => {
+      expect(draftsAfterDelete(place[part])).toStrictEqual({
+        isKept: false,
+        isLost: false,
+      });
+    }
+  );
 
   it("save the changes on top of the revision that the person saw", () => {
     expect(saveSwitchedOn()).toStrictEqual([

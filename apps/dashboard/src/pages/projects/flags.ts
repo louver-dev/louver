@@ -83,14 +83,18 @@ export const FlagsPage = Html.component({
     Arrived: (state) => {
       const { environments, flags } = state.queries;
 
-      const next = AsyncResult.value(flags).pipe(
+      const next = Option.all({
+        environments: AsyncResult.value(environments),
+        flags: AsyncResult.value(flags),
+      }).pipe(
         Option.match({
           onNone: () => state,
           onSome: (known) =>
             state.send(
               Drafts,
               DraftsMessage.ArrivedFlags({
-                flagIds: Arr.map(known, ({ id }) => id),
+                environmentIds: Arr.map(known.environments, ({ id }) => id),
+                flagIds: Arr.map(known.flags, ({ id }) => id),
                 projectId: state.props.project.id,
               })
             ),

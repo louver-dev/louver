@@ -4,6 +4,7 @@ import {
 } from "@louver/contracts/flag/config";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
@@ -34,9 +35,9 @@ import { warnBeforeLeaving } from "./warn-before-leaving.ts";
  * that the page has loaded.
  *
  * - `Answered`: the server has answered to a save.
- * - `ArrivedFlags`: the page has loaded all flags of a project. The drafts of all others are out of sight until their flag is on a list again.
+ * - `ArrivedFlags`: the page has loaded all flags and environments of a project. The drafts of all others are out of sight until their flag and their environment are on a list again.
  * - `Forgot`: throws all drafts away.
- * - `LostFlag`: throws the drafts of a flag away, because the person deleted it.
+ * - `Lost`: throws the drafts of a flag, an environment or a project away, because the person deleted it.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
@@ -47,11 +48,18 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     place: FlagConfigRefSchema,
   },
   ArrivedFlags: {
+    environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
     flagIds: Schema.Array(FlagConfigRefSchema.fields.flagId),
     projectId: FlagConfigRefSchema.fields.projectId,
   },
   Forgot: {},
-  LostFlag: { flagId: FlagConfigRefSchema.fields.flagId },
+  Lost: {
+    id: Schema.Union([
+      FlagConfigRefSchema.fields.environmentId,
+      FlagConfigRefSchema.fields.flagId,
+      FlagConfigRefSchema.fields.projectId,
+    ]),
+  },
   PressedSave: { place: FlagConfigRefSchema },
   Stepped: {
     current: CurrentConfigSchema,
@@ -63,6 +71,9 @@ export const DraftsMessage = UiSchema.TaggedEnum({
 
 const keyOf = ({ environmentId, flagId, projectId }: DraftPlace) =>
   `${projectId}/${flagId}/${environmentId}`;
+
+const isAbout = (place: string, id: string) =>
+  Arr.contains(Str.split(place, "/"), id);
 
 /** The draft of a place and what happened to the last one. */
 export const entryAt = (
@@ -133,7 +144,7 @@ export const Drafts = Component.define({
   name: "Drafts",
   restore: false,
   shares: {
-    receives: ["ArrivedFlags", "Forgot", "LostFlag", "PressedSave", "Stepped"],
+    receives: ["ArrivedFlags", "Forgot", "Lost", "PressedSave", "Stepped"],
     value: ({ model }) => model,
   },
 }).make({
@@ -152,25 +163,24 @@ export const Drafts = Component.define({
         : next;
     },
 
-    ArrivedFlags: (state, { flagIds, projectId }) =>
-      Rec.map(state.model, (entry, place) =>
-        Str.startsWith(`${projectId}/`)(place)
-          ? {
-              ...entry,
-              isMissing: !Arr.some(flagIds, (flagId) =>
-                Str.includes(`/${flagId}/`)(place)
-              ),
-            }
+    ArrivedFlags: (state, { environmentIds, flagIds, projectId }) => {
+      const known = HashSet.fromIterable(
+        Arr.cartesianWith(flagIds, environmentIds, (flagId, environmentId) =>
+          keyOf({ environmentId, flagId, projectId })
+        )
+      );
+
+      return Rec.map(state.model, (entry, place) =>
+        isAbout(place, projectId)
+          ? { ...entry, isMissing: !HashSet.has(known, place) }
           : entry
-      ),
+      );
+    },
 
     Forgot: () => Rec.empty(),
 
-    LostFlag: (state, { flagId }) =>
-      Rec.filter(
-        state.model,
-        (_entry, key) => !Str.includes(`/${flagId}/`)(key)
-      ),
+    Lost: (state, { id }) =>
+      Rec.filter(state.model, (_entry, place) => !isAbout(place, id)),
 
     PressedSave: (state, { place }) =>
       Option.match(startSave(entryAt(state.model, place)), {
