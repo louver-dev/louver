@@ -12,6 +12,7 @@ export const RefusalSchema = Schema.Literals([
   "forbidden",
   "invalid",
   "missing",
+  "signedOut",
   "unavailable",
 ]);
 

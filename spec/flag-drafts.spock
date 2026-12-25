@@ -2,7 +2,8 @@
 // The changes are a draft in the browser until the server has saved them. Without a connection
 // the page loads nothing, and a request or its answer can get lost. Somebody can also delete the
 // flag. The page hears of that from a list of all flags, and such a list can be old: a flag that is
-// new can be missing for a moment.
+// new can be missing for a moment. The session can end at any time, and the person can leave the flags
+// for the sign-in or for an address that does not exist, and come back.
 type Part;
 
 const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;
@@ -14,6 +15,8 @@ const KNOWS_ITS_OWN_SAVE: Bool;
 const ENDS_A_FAILURE_WITH_THE_DRAFT: Bool;
 const BRINGS_BACK_ON_TOP: Bool;
 const KEEPS_A_DRAFT_WITHOUT_ITS_FLAG: Bool;
+const KEEPS_DRAFTS_WHILE_THE_PERSON_IS_AWAY: Bool;
+const HEARS_THAT_THE_SESSION_IS_OVER: Bool;
 const LAST: Nat;
 
 // The value of each part, such as the switch or a rule.
@@ -39,6 +42,7 @@ type Answer =
     | Saved
     | RevisionConflict
     | FlagMissing
+    | SessionOver
 
 // What the page of the person knows.
 struct Page {
@@ -56,6 +60,10 @@ struct Page {
     known: Nat,
     // The last list had no such flag. The page does not show the flag, and says so.
     gone: Bool,
+    // Another page shows, such as the sign-in.
+    away: Bool,
+    // The page waits for a save, although the answer has come.
+    stuck: Bool,
     // A draft is gone, although the person can still need it.
     lost: Bool,
 }
@@ -256,11 +264,57 @@ impl Page {
         }
     }
 
+    fn shows_flag(self) -> Bool {
+        !self.gone && !self.away
+    }
+
+    fn knows_what_it_shows(self) -> Bool {
+        self.known == self.shown()
+    }
+
+    fn sends_only_what_it_knows(self) -> Bool {
+        (
+            match self.running {
+                Some(request) => request.expected <= self.known,
+                None => true,
+            }
+        )
+        && all request in self.unanswered {
+            request.expected <= self.known
+        }
+    }
+
+    fn brings_back_what_it_knows(self) -> Bool {
+        match self.discarded {
+            Some(draft) => self.running == None
+            && draft.base.revision <= self.known
+            && (self.loaded.revision < self.known ==> draft.base.revision == self.known),
+            None => true,
+        }
+    }
+
     fn shown(self) -> Nat {
         match self.draft {
             Some(draft) => draft.base.revision,
             None => self.loaded.revision,
         }
+    }
+}
+
+// Nobody hears an answer any more that the page has got in another way.
+fn show(state: State, page: Page) -> State {
+    State {
+        ..state,
+        page: page,
+        answer: if page.running == None { Waiting } else { state.answer },
+    }
+}
+
+fn write(state: State, request: Request) -> State {
+    State {
+        ..state,
+        saved: result_of(request),
+        overwrote: state.overwrote || state.page.known < state.saved.revision,
     }
 }
 
@@ -280,6 +334,8 @@ impl State {
                     failed: false,
                     known: 0,
                     gone: false,
+                    away: false,
+                    stuck: false,
                     lost: false,
                 },
             answer: Waiting,
@@ -310,7 +366,7 @@ impl State {
 
     // The page loads a list without the flag. The list can be older than the flag.
     action miss_flag(self) -> State {
-        require !self.page.gone;
+        require self.page.shows_flag();
         let next = Self {
             ..self,
             loading: None,
@@ -320,25 +376,65 @@ impl State {
             gone: true,
         };
         if KEEPS_A_DRAFT_WITHOUT_ITS_FLAG {
-            next.show(page)
+            show(next, page)
         } else {
-            next.show(Page {
-                ..page.forget(),
-                lost: page.lost || (page.has_unsaved() && !self.deleted),
-            })
+            show(
+                next,
+                Page {
+                    ..page.forget(),
+                    lost: page.lost || (page.has_unsaved() && !self.deleted),
+                }
+            )
         }
     }
 
     action find_flag(self) -> State {
-        require self.page.gone && !self.deleted;
-        self.show(Page {
+        require !self.page.away && self.page.gone && !self.deleted;
+        show(
+            self,
+            Page {
+                ..self.page,
+                gone: false,
+            }
+        )
+    }
+
+    action leave(self) -> State {
+        require !self.page.away;
+        let next = Self {
+            ..self,
+            loading: None,
+        };
+        let page = Page {
             ..self.page,
-            gone: false,
-        })
+            away: true,
+        };
+        if KEEPS_DRAFTS_WHILE_THE_PERSON_IS_AWAY {
+            show(next, page)
+        } else {
+            show(
+                next,
+                Page {
+                    ..page.forget(),
+                    lost: page.lost || page.has_unsaved(),
+                }
+            )
+        }
+    }
+
+    action come_back(self) -> State {
+        require self.page.away;
+        show(
+            self,
+            Page {
+                ..self.page,
+                away: false,
+            }
+        )
     }
 
     action start_load(self) -> State {
-        require !self.deleted && !self.page.gone;
+        require !self.deleted && self.page.shows_flag();
         require self.loading == None;
         Self {
             ..self,
@@ -358,9 +454,9 @@ impl State {
             loaded: version,
         };
         if KNOWS_ITS_OWN_SAVE && page.sent(version) {
-            next.show(page.has_saved(version).settle())
+            show(next, page.has_saved(version).settle())
         } else {
-            next.show(page.settle())
+            show(next, page.settle())
         }
     }
 
@@ -372,38 +468,29 @@ impl State {
         }
     }
 
-    // Nobody hears an answer any more that the page has got in another way.
-    fn show(self, page: Page) -> State {
-        Self {
-            ..self,
-            page: page,
-            answer: if page.running == None { Waiting } else { self.answer },
-        }
-    }
-
     action edit(self, part: Part) -> State {
-        require !self.page.gone;
+        require self.page.shows_flag();
         let draft = match self.page.draft {
             Some(draft) => draft,
             None => Draft { base: self.page.loaded, config: self.page.loaded.config },
         };
-        self.show(self.page.flip(draft, part))
+        show(self, self.page.flip(draft, part))
     }
 
     // Takes one edit back.
     action undo(self, part: Part) -> State {
-        require !self.page.gone;
+        require self.page.shows_flag();
         require let Some(draft) = self.page.draft;
-        self.show(self.page.flip(draft, part))
+        show(self, self.page.flip(draft, part))
     }
 
     // A save whose answer got lost can still be on its way when the person saves again.
     action save(self) -> State {
-        require !self.page.gone && self.page.running == None;
+        require self.page.shows_flag() && self.page.running == None;
         require let Some(draft) = self.page.draft;
         require is_unsaved(draft);
         require self.page.loaded.revision <= draft.base.revision;
-        self.show(self.page.wait_for(draft))
+        show(self, self.page.wait_for(draft))
     }
 
     action serve(self) -> State {
@@ -421,9 +508,18 @@ impl State {
             }
         } else {
             Self {
-                ..self.write(request),
+                ..write(self, request),
                 answer: Saved,
             }
+        }
+    }
+
+    // The session of the person is over. They can sign in again and come back.
+    action turn_away(self) -> State {
+        require self.answer == Waiting && self.page.running != None;
+        Self {
+            ..self,
+            answer: SessionOver,
         }
     }
 
@@ -432,44 +528,44 @@ impl State {
         require !self.deleted;
         let request = one_of(self.page.unanswered);
         require request.expected == self.saved.revision;
-        self.write(request)
-    }
-
-    fn write(self, request: Request) -> State {
-        Self {
-            ..self,
-            saved: result_of(request),
-            overwrote: self.overwrote || self.page.known < self.saved.revision,
-        }
+        write(self, request)
     }
 
     // The request or its answer gets lost, or takes too long.
     action give_up(self) -> State {
         require let Some(running) = self.page.running;
-        self.show(self.page.fail(self.page.unanswered | {running}))
+        show(self, self.page.fail(self.page.unanswered | {running}))
     }
 
     action receive(self) -> State {
         require let Some(request) = self.page.running;
         require self.answer != Waiting;
-        if self.answer != Saved {
-            self.show(self.page.fail(self.page.unanswered))
+        if self.answer == SessionOver && !HEARS_THAT_THE_SESSION_IS_OVER {
+            show(
+                self,
+                Page {
+                    ..self.page,
+                    stuck: true,
+                }
+            )
+        } else if self.answer != Saved {
+            show(self, self.page.fail(self.page.unanswered))
         } else if COMPARES_A_LATE_ANSWER {
-            self.show(self.page.has_saved(result_of(request)).settle())
+            show(self, self.page.has_saved(result_of(request)).settle())
         } else {
-            self.show(self.page.has_saved(result_of(request)))
+            show(self, self.page.has_saved(result_of(request)))
         }
     }
 
     action take_over(self) -> State {
-        require !self.page.gone && self.page.running == None;
+        require self.page.shows_flag() && self.page.running == None;
         require let Some(draft) = self.page.draft;
         require draft.base.revision < self.page.loaded.revision;
-        self.show(self.page.put_on_top(draft))
+        show(self, self.page.put_on_top(draft))
     }
 
     action discard(self) -> State {
-        require !self.page.gone && self.page.running == None;
+        require self.page.shows_flag() && self.page.running == None;
         require let Some(draft) = self.page.draft;
         require is_unsaved(draft);
         let next = Page {
@@ -482,21 +578,24 @@ impl State {
             discarded: Some(draft),
             failed: false,
         };
-        self.show(next.settle())
+        show(self, next.settle())
     }
 
     // Others can have saved since the person discarded the draft, and the page shows that.
     action bring_back(self) -> State {
-        require !self.page.gone;
+        require self.page.shows_flag();
         require let Some(draft) = self.page.discarded;
         if draft.base.revision < self.page.loaded.revision && BRINGS_BACK_ON_TOP {
-            self.show(self.page.put_on_top(draft))
+            show(self, self.page.put_on_top(draft))
         } else {
-            self.show(Page {
-                ..self.page,
-                draft: Some(draft),
-                discarded: None,
-            })
+            show(
+                self,
+                Page {
+                    ..self.page,
+                    draft: Some(draft),
+                    discarded: None,
+                }
+            )
         }
     }
 
@@ -506,11 +605,14 @@ impl State {
             self.others_delete(),
             self.miss_flag(),
             self.find_flag(),
+            self.leave(),
+            self.come_back(),
             self.start_load(),
             self.finish_load(),
             self.lose_load(),
             self.save(),
             self.serve(),
+            self.turn_away(),
             self.serve_unanswered(),
             self.give_up(),
             self.receive(),
@@ -522,6 +624,10 @@ impl State {
 
     fn loses_no_draft(self) -> Bool {
         !self.page.lost
+    }
+
+    fn waits_only_for_an_answer(self) -> Bool {
+        !self.page.stuck
     }
 
     fn overwrites_only_what_the_person_knows(self) -> Bool {
@@ -557,32 +663,10 @@ impl State {
         }
     }
 
-    fn knows_what_it_shows(self) -> Bool {
-        self.page.known == self.page.shown()
-    }
-
-    fn sends_only_what_it_knows(self) -> Bool {
-        (
-            match self.page.running {
-                Some(request) => request.expected <= self.page.known,
-                None => true,
-            }
-        )
-        && all request in self.page.unanswered {
-            request.expected <= self.page.known
-        }
-    }
-
-    fn brings_back_what_it_knows(self) -> Bool {
-        match self.page.discarded {
-            Some(draft) => self.page.running == None
-            && draft.base.revision <= self.page.known
-            && (
-                self.page.loaded.revision < self.page.known
-                ==> draft.base.revision == self.page.known
-            ),
-            None => true,
-        }
+    fn knows_what_it_uses(self) -> Bool {
+        self.page.knows_what_it_shows()
+        && self.page.sends_only_what_it_knows()
+        && self.page.brings_back_what_it_knows()
     }
 
     fn saves_what_it_sent(self) -> Bool {
@@ -652,21 +736,23 @@ model any_number {
     const ENDS_A_FAILURE_WITH_THE_DRAFT = true;
     const BRINGS_BACK_ON_TOP = true;
     const KEEPS_A_DRAFT_WITHOUT_ITS_FLAG = true;
+    const KEEPS_DRAFTS_WHILE_THE_PERSON_IS_AWAY = true;
+    const HEARS_THAT_THE_SESSION_IS_OVER = true;
     init = State::init;
     next = State::next;
     deadlock = false;
     invariants = [
         State::loses_no_draft,
+        State::waits_only_for_an_answer,
         State::overwrites_only_what_the_person_knows,
         State::never_goes_back,
     ];
     inductive = [
         State::loses_no_draft,
+        State::waits_only_for_an_answer,
         State::overwrites_only_what_the_person_knows,
         State::never_goes_back,
-        State::knows_what_it_shows,
-        State::sends_only_what_it_knows,
-        State::brings_back_what_it_knows,
+        State::knows_what_it_uses,
         State::saves_what_it_sent,
         State::loads_in_order,
         State::has_every_part,
@@ -679,6 +765,7 @@ model drafts {
     const LAST = 3;
     invariants = [
         State::loses_no_draft,
+        State::waits_only_for_an_answer,
         State::overwrites_only_what_the_person_knows,
         State::never_goes_back,
         State::hides_nothing_without_a_change,
@@ -742,4 +829,16 @@ model believes_an_old_list {
     ..drafts;
     const KEEPS_A_DRAFT_WITHOUT_ITS_FLAG = false;
     expect = invariant(State::loses_no_draft);
+}
+
+model loses_drafts_on_the_way_out {
+    ..drafts;
+    const KEEPS_DRAFTS_WHILE_THE_PERSON_IS_AWAY = false;
+    expect = invariant(State::loses_no_draft);
+}
+
+model waits_after_the_session_is_over {
+    ..drafts;
+    const HEARS_THAT_THE_SESSION_IS_OVER = false;
+    expect = invariant(State::waits_only_for_an_answer);
 }

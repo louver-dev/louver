@@ -115,6 +115,7 @@ const refusalOf = (error: { readonly _tag: string }) =>
       },
       () => "missing" as const
     ),
+    Match.when({ _tag: "Unauthorized" }, () => "signedOut" as const),
     Match.orElse(() => "unavailable" as const)
   );
 
@@ -124,7 +125,7 @@ const LoadConfig = Command.make("LoadConfig", {}, () =>
 
 /**
  * Keeps the drafts of all flags while the dashboard is open, and saves them. So a draft survives a
- * change of the page and a lost connection. The browser asks before the tab closes with a draft.
+ * change of the page, a lost connection and the end of the session. The browser asks before the tab closes with a draft.
  */
 export const Drafts = Component.define({
   message: DraftsMessage,

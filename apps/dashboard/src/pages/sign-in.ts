@@ -10,6 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LouverClient } from "../api/services/louver-client.ts";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
+import { NoticeSchema } from "../domain/session/notice.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
 
@@ -29,7 +30,7 @@ export const SignInPage = Html.component({
   message: Message,
   model: Schema.Struct({}),
   name: "SignInPage",
-  props: Schema.Struct({ isPasswordSaved: Schema.Boolean }),
+  props: Schema.Struct({ notice: Schema.optional(NoticeSchema) }),
   queries: { isSetUp: { args: () => ({}), query: IsSetUp } },
 })
   .make({
@@ -53,7 +54,7 @@ export const SignInPage = Html.component({
               SavedPassword: Fn.constUndefined,
             },
             props: {
-              isPasswordSaved: html.props.isPasswordSaved,
+              notice: html.props.notice,
               purpose: isDone ? "sign-in" : "setup",
             },
           })

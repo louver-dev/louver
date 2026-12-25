@@ -6,6 +6,7 @@ import * as Struct from "effect/Struct";
 import * as Route from "effect/ui/Route";
 
 import { ListSearchSchema } from "./domain/list-search.ts";
+import { NoticeSchema } from "./domain/session/notice.ts";
 
 const inProject = { params: { projectKey: EntityKeySchema } };
 
@@ -43,7 +44,7 @@ export const AppRoute = Route.union({
   SignIn: Route.make("/sign-in", {
     search: {
       next: Schema.optional(Schema.String),
-      notice: Schema.optional(Schema.Literal("password-saved")),
+      notice: Schema.optional(NoticeSchema),
     },
   }),
   Users: Route.make("/users"),

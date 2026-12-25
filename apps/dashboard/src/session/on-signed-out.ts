@@ -8,7 +8,7 @@ export const onSignedOut =
     result: AsyncResult.AsyncResult<A, E>
   ) =>
     AsyncResult.error(result).pipe(
-      Option.filter(({ _tag }) => _tag === "Unauthorized"),
+      Option.filter(({ _tag }) => _tag === "Unauthorized" && !result.waiting),
       Option.map(message),
       Option.getOrUndefined
     );

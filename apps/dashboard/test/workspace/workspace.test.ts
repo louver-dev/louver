@@ -1,0 +1,136 @@
+import { assert, layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { PageLoads, browserAt, eventually, openApp } from "../setup/browser.ts";
+import { jonas, lena } from "../setup/kiosk.ts";
+import { passphrase } from "../setup/louver.ts";
+import { ServerMood } from "../setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
+
+const { role } = HtmlLocator;
+
+const button = (name: string) => role("button", { name });
+const flagSwitch = role("switch", { name: "The flag is on" });
+const missingPage = role("heading", { name: "This page does not exist" });
+
+const currentDraft = Locator.text("Draft").pipe(
+  Locator.inside(role("navigation", { name: "Environment" }))
+);
+
+type OpenApp = Effect.Success<typeof openApp>;
+
+const saveWithoutSession = Effect.fnUntraced(function* (app: OpenApp) {
+  yield* app.click(flagSwitch);
+
+  yield* app.click(button("Review change"));
+
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "forgetful");
+
+  yield* app.click(button("Save in Production"));
+
+  yield* eventually(app.expect(button("Sign in")).toExist());
+});
+
+const signInAs = Effect.fnUntraced(function* (
+  app: OpenApp,
+  { email }: typeof lena
+) {
+  yield* app.type(HtmlLocator.label("Email"), email);
+
+  yield* app.type(HtmlLocator.label("Password"), passphrase);
+
+  yield* app.click(button("Sign in"));
+});
+
+layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
+  "a draft when the session ends",
+  (it) => {
+    it.effect("is still there after the sign-in, and can be saved", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* saveWithoutSession(app);
+
+        yield* app
+          .expect(
+            Locator.text(
+              "Your session is over. Sign in again to go on where you stopped."
+            )
+          )
+          .toExist();
+
+        yield* signInAs(app, lena);
+
+        yield* app.expect(currentDraft).toExist();
+
+        yield* app
+          .expect(
+            Locator.text(
+              "Not saved, because your session was over. Your draft is still here."
+            )
+          )
+          .toExist();
+
+        yield* app.click(button("Review change"));
+
+        yield* app.click(button("Save in Production"));
+
+        yield* app.expect(Locator.text("Saved in Production")).toExist();
+
+        assert.deepStrictEqual(loads.all(), []);
+      })
+    );
+
+    it.effect("is not for somebody else who signs in", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* saveWithoutSession(app);
+
+        yield* signInAs(app, jonas);
+
+        yield* eventually(
+          Effect.sync(() => {
+            assert.deepStrictEqual(loads.all(), [flagPage]);
+          })
+        );
+
+        yield* app.expect(currentDraft).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt("/old-bookmark", withNewCheckout), { buildPerTest: true })(
+  "a draft when the person leaves the workspace",
+  (it) => {
+    it.effect("is still there after Back and Forward", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* router.navigate(flagPage);
+
+        yield* app.click(flagSwitch);
+
+        yield* router.back;
+
+        yield* app.expect(missingPage).toExist();
+
+        yield* router.forward;
+
+        yield* app.expect(currentDraft).toExist();
+
+        yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
+      })
+    );
+  }
+);

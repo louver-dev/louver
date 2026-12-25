@@ -69,6 +69,7 @@ const editTo = (config: FlagConfig) => ({
 export interface World {
   readonly answer: Option.Option<typeof SaveAnswer.Type>;
   readonly entry: DraftEntry;
+  readonly isAway: boolean;
   readonly isDeleted: boolean;
   readonly loaded: Version;
   readonly loading: Option.Option<Version>;
@@ -80,6 +81,7 @@ export interface World {
 export const begin: World = {
   answer: Option.none(),
   entry: emptyEntry,
+  isAway: false,
   isDeleted: false,
   loaded: start,
   loading: Option.none(),
@@ -102,8 +104,12 @@ const withEntry = (world: World, entry: DraftEntry) =>
 const stepped = (world: World, step: typeof DraftStep.Type) =>
   withEntry(world, stepEntry(world.entry, step, world.loaded));
 
-const whenShown = <A>({ entry }: World, value: Option.Option<A>) =>
-  Option.filter(value, () => !entry.isMissing);
+const showsFlag = ({ entry, isAway }: World) => !entry.isMissing && !isAway;
+
+const canLoad = (world: World) => !world.isDeleted && showsFlag(world);
+
+const whenShown = <A>(world: World, value: Option.Option<A>) =>
+  Option.filter(value, () => showsFlag(world));
 
 const shownDraft = (world: World) => whenShown(world, world.entry.draft);
 
@@ -114,9 +120,8 @@ const configShown = ({ entry, loaded }: World) =>
   });
 
 const edit = (part: Part) => (world: World) =>
-  world.entry.isMissing
-    ? Option.none()
-    : Option.some(
+  showsFlag(world)
+    ? Option.some(
         stepped(
           world,
           DraftStep.Edited({
@@ -124,7 +129,8 @@ const edit = (part: Part) => (world: World) =>
             flag: editedFlag,
           })
         )
-      );
+      )
+    : Option.none();
 
 const canUndo = (part: Part) => (draft: Draft) =>
   Option.exists(
@@ -188,6 +194,8 @@ export const actions = {
       Option.filter(Outcome.guards.Discarded),
       Option.map(() => stepped(world, DraftStep.BroughtBack()))
     ),
+  comeBack: (world) =>
+    world.isAway ? Option.some({ ...world, isAway: false }) : Option.none(),
   discard: whenDraft(
     DraftStep.Discarded(),
     (draft) => changesIn(draft).isChanged
@@ -201,20 +209,24 @@ export const actions = {
   giveUp: (world) =>
     answered(world, SaveAnswer.Refused({ refusal: "unavailable" })),
   findFlag: (world) =>
-    world.entry.isMissing && !world.isDeleted
+    !world.isAway && world.entry.isMissing && !world.isDeleted
       ? Option.some(withEntry(world, { ...world.entry, isMissing: false }))
       : Option.none(),
+  leave: (world) =>
+    world.isAway
+      ? Option.none()
+      : Option.some({ ...world, isAway: true, loading: Option.none() }),
   loseLoad: (world) =>
     Option.map(world.loading, () => ({ ...world, loading: Option.none() })),
   missFlag: (world) =>
-    world.entry.isMissing
-      ? Option.none()
-      : Option.some(
+    showsFlag(world)
+      ? Option.some(
           withEntry(
             { ...world, loading: Option.none() },
             { ...world.entry, isMissing: true }
           )
-        ),
+        )
+      : Option.none(),
   othersDelete: (world) =>
     world.isDeleted
       ? Option.none()
@@ -262,13 +274,19 @@ export const actions = {
       (request) => ({ ...world, saved: written(request) })
     ),
   startLoad: (world) =>
-    !world.isDeleted && !world.entry.isMissing && Option.isNone(world.loading)
+    canLoad(world) && Option.isNone(world.loading)
       ? Option.some({ ...world, loading: Option.some(world.saved) })
       : Option.none(),
   takeOver: (world) =>
     whenDraft(DraftStep.TookOver(), (draft) => isOutdated(draft, world.loaded))(
       world
     ),
+  turnAway: (world) =>
+    Option.map(world.request, () => ({
+      ...world,
+      answer: Option.some(SaveAnswer.Refused({ refusal: "signedOut" })),
+      request: Option.none(),
+    })),
   undoRules: undo("rules"),
   undoSwitch: undo("switch"),
 } satisfies Record<string, (world: World) => Option.Option<World>>;

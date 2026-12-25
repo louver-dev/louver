@@ -12,13 +12,15 @@ import * as Str from "effect/String";
 export type Mood =
   | "broken"
   | "deaf"
+  | "forgetful"
   | "gone"
   | "late"
   | "mute"
+  | "silent"
   | "strange"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, `mute` when it does what the next call says and the answer gets lost, `strange` with answers for one section of a page that make no sense, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -39,8 +41,8 @@ const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
     ? new TextDecoder().decode(body.body)
     : "";
 
-const isForSection = (request: HttpClientRequest.HttpClientRequest) =>
-  /"(?:assistants\.list|flags\.evaluate|flags\.history)"/u.test(
+const makesNoSense = (request: HttpClientRequest.HttpClientRequest) =>
+  /"(?:assistants\.list|flags\.evaluate|flags\.history|flags\.saveConfig)"/u.test(
     textOf(request)
   );
 
@@ -58,6 +60,12 @@ const answered = (
 
 const failure =
   '{"_tag":"Failure","cause":[{"_tag":"Die","defect":"The database is gone"}]}';
+
+const refusal =
+  '{"_tag":"Failure","cause":[{"_tag":"Fail","error":{"_tag":"Unauthorized"}}]}';
+
+const isPublic = (request: HttpClientRequest.HttpClientRequest) =>
+  /"setup\.isDone"/u.test(textOf(request));
 
 const nonsense = '{"_tag":"Success","value":"strange"}';
 
@@ -83,6 +91,15 @@ const answers = {
     ),
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
+  forgetful: ({ mood, request, response }) => {
+    if (Str.includes("/auth/sign-in")(request.url)) {
+      return Effect.andThen(Ref.set(mood, "well"), response);
+    }
+
+    return isPublic(request)
+      ? response
+      : Effect.succeed(answered(request, refusal));
+  },
   gone: ({ request }) => lost(request),
   late: ({ response }) => Effect.delay(response, "10 seconds"),
   mute: ({ mood, request, response }) =>
@@ -92,8 +109,9 @@ const answers = {
           Effect.andThen(response),
           Effect.andThen(lost(request))
         ),
+  silent: () => Effect.never,
   strange: ({ request, response }) =>
-    isForSection(request)
+    makesNoSense(request)
       ? Effect.succeed(answered(request, nonsense))
       : response,
   well: ({ response }) => response,

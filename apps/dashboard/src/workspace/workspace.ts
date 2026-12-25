@@ -1,166 +1,143 @@
-import * as Arr from "effect/Array";
-import * as Num from "effect/Number";
+import { UserSchema } from "@louver/contracts/user/user";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import type * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
+import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedPage } from "../components/page-state/guarded-page.ts";
-import { loadAgain, loadStatus } from "../components/page-state/load.ts";
-import { PageState } from "../components/page-state/page-state.ts";
-import { Drafts } from "../flags/drafts/drafts.ts";
+import { SessionNews } from "../api/session-news.ts";
+import { brokenFallback } from "../components/page-state/broken-app.ts";
+import { loadAgain } from "../components/page-state/load.ts";
+import { Drafts, DraftsMessage } from "../flags/drafts/drafts.ts";
 import { RunSaveConfig } from "../flags/drafts/run-save-config.ts";
 import { Visits } from "../flags/visits.ts";
-import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
+import { AskUser } from "../session/ask-user.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { LateJumpSearch, loadOtherPages } from "./late-pages.ts";
 import { Queries } from "./queries.ts";
-import { Shell } from "./shell.ts";
-import { WorkspacePage } from "./workspace-page.ts";
-
-const hasOwnSearch = AppRoute.isAnyOf(["Flags", "Home"]);
-
-const projectOf = (
-  { params }: typeof WorkspaceRoute.Type,
-  projects: Query.Success<typeof ListProjects>
-) =>
-  Arr.findFirst(
-    projects,
-    ({ key }) => !("projectKey" in params) || key === params.projectKey
-  ).pipe(Option.getOrUndefined);
-
-const showsFlags = AppRoute.isAnyOf(["Flag", "Flags"]);
-
-const needsFlags = (
-  route: typeof WorkspaceRoute.Type,
-  project: ReturnType<typeof projectOf>
-) => project !== undefined && showsFlags(route);
+import { WorkspacePages } from "./workspace-pages.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Crashed: { key: Schema.String },
-  LoadedFlags: {},
-  LostSession: {},
-  Retried: {},
+  Arrived: { userId: UserSchema.fields.id },
+  LostSession: { isAsked: Schema.Boolean },
+  Refused: {},
+  Returned: {},
 });
 
-const Retry = loadAgain(GetCurrentUser, ListProjects);
+const CheckUser = loadAgain(GetCurrentUser);
+
+const hearRefused = Subscription.make(
+  "HearRefused",
+  Effect.map(SessionNews, ({ refused }) =>
+    Stream.map(refused, () => Message.Refused())
+  ).pipe(Stream.unwrap)
+);
 
 const WorkspaceNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
-    attempt: Schema.Natural,
-    crashedKey: Schema.String,
-    hasLoadedFlags: Schema.Boolean,
+    isSignedIn: Schema.Boolean,
+    userId: Schema.Option(UserSchema.fields.id),
   }),
   name: "Workspace",
-  props: Schema.Struct({ route: WorkspaceRoute }),
+  props: Schema.Struct({ route: Schema.optional(WorkspaceRoute) }),
   queries: {
-    projects: {
-      args: () => ({}),
-      onChange: onSignedOut(() => Message.LostSession()),
-      query: ListProjects,
-    },
     user: {
-      args: () => ({}),
-      onChange: onSignedOut(() => Message.LostSession()),
+      args: ({ props }) => (props.route === undefined ? undefined : {}),
+      onChange: (result) =>
+        AsyncResult.isSuccess(result) && !result.waiting
+          ? Message.Arrived({ userId: result.value.id })
+          : onSignedOut(() => Message.LostSession({ isAsked: false }))(result),
       query: GetCurrentUser,
     },
   },
 }).make({
-  init: () => ({ attempt: 0, crashedKey: "", hasLoadedFlags: false }),
-  subscriptions: () => [loadOtherPages],
+  init: () => ({ isSignedIn: true, userId: Option.none() }),
+  onPropsChange: (props, previous) =>
+    props.route !== undefined && previous.route === undefined
+      ? Message.Returned()
+      : undefined,
+  subscriptions: () => [hearRefused],
   update: {
-    Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
-    LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
-    LostSession: (state) =>
+    Arrived: (state, { userId }) => {
+      const { route } = state.props;
+
+      const isOther = Option.exists(
+        state.model.userId,
+        (known) => known !== userId
+      );
+
+      return isOther && route !== undefined
+        ? state
+            .evolve({ isSignedIn: false })
+            .send(Drafts, DraftsMessage.Forgot())
+            .run(
+              Router.Load.make({ href: AppRoute.print(route) }).pipe(
+                Command.asNoop
+              )
+            )
+        : { isSignedIn: true, userId: Option.some(userId) };
+    },
+    LostSession: (state, { isAsked }) => {
+      const { route } = state.props;
+
+      return route === undefined || !(isAsked || state.model.isSignedIn)
+        ? state.model
+        : state.evolve({ isSignedIn: false }).run(
+            Router.replace(
+              AppRoute,
+              AppRoute.SignIn({
+                search: { next: AppRoute.print(route), notice: "session-over" },
+              })
+            ).pipe(Command.asNoop)
+          );
+    },
+    Refused: (state) =>
+      state.queries.user.waiting || state.props.route === undefined
+        ? state.model
+        : state.run(CheckUser.make()),
+    Returned: (state) =>
       state.run(
-        Router.Load.make({
-          href: AppRoute.SignIn.href({
-            search: { next: AppRoute.print(state.props.route) },
-          }),
-        }).pipe(Command.asNoop)
+        AskUser.make().pipe(
+          Command.map((isSignedIn) =>
+            isSignedIn ? Component.noop : Message.LostSession({ isAsked: true })
+          )
+        )
       ),
-    Retried: (state) =>
-      state.evolve({ attempt: Num.increment }).run(Retry.make()),
   },
-  view: (html, { attempt, crashedKey, hasLoadedFlags }) => {
+  view: (html, { isSignedIn }) => {
     const { route } = html.props;
-    const { projects, user } = html.queries;
 
-    const data = Option.all({
-      projects: AsyncResult.value(projects),
-      user: AsyncResult.value(user),
-    }).pipe(
-      Option.map((loaded) => ({
-        project: projectOf(route, loaded.projects),
-        user: loaded.user,
-      }))
-    );
-
-    const project = Option.getOrUndefined(data)?.project;
-
-    const page = data.pipe(
-      Option.map((loaded) =>
-        WorkspacePage(html, {
-          ...loaded,
-          route,
-          onLoaded: Message.LoadedFlags(),
+    return html.div.children(
+      route !== undefined &&
+        WorkspacePages(html, {
+          fallback: brokenFallback(html),
+          props: { isSignedIn, route },
         })
-      ),
-      Option.getOrUndefined
     );
-
-    const status =
-      !hasLoadedFlags && needsFlags(route, project)
-        ? "loading"
-        : loadStatus(projects, user);
-
-    const key = `${page?.key}#${attempt}`;
-    const hasCrashed = key === crashedKey;
-
-    return Shell(html, {
-      props: { ...Option.getOrUndefined(data), route },
-      slots: {
-        page: [
-          project !== undefined &&
-            !hasOwnSearch(route) &&
-            LateJumpSearch(html, {
-              fallback: () => html.div(),
-              key: `jump#${attempt}`,
-              props: { project, route },
-            }),
-          PageState(html, {
-            key: "page",
-            onEmit: { Retried: () => Message.Retried() },
-            props: {
-              size: "page",
-              status: hasCrashed ? "unknown" : status,
-            },
-            slots: {
-              page:
-                page !== undefined &&
-                guardedPage(html, page, {
-                  hasCrashed,
-                  key,
-                  onCrash: Message.Crashed({ key }),
-                }),
-            },
-          }),
-        ],
-      },
-    });
   },
 });
 
-/** The navigation and the page beside it, for a signed-in user. It leads to the sign-in when the session is over. */
+/**
+ * The pages for a signed-in user. When the session is over, it leads to the sign-in and back.
+ *
+ * Keep it without a `route` while another page shows: it is empty then, and it keeps the drafts. If
+ * somebody else signs in, it opens the page again and forgets everything.
+ */
 export const Workspace = Component.provide(WorkspaceNoDeps, [
   Drafts,
   { props: ({ route }) => ({ route }), provider: Visits },
-]).pipe(Component.provide([Queries, RunSaveConfig.live]));
+]).pipe(
+  Component.provide([
+    AskUser.layer.pipe(Layer.provideMerge(Queries)),
+    RunSaveConfig.live,
+  ])
+);

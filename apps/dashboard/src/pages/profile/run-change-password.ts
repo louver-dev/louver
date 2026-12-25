@@ -4,9 +4,9 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Query from "effect/ui/Query";
 
+import { SessionNews } from "../../api/session-news.ts";
 import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { Session } from "../../session/services/session.ts";
 
 export const PasswordsSchema = Schema.Struct({
@@ -27,24 +27,21 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
   { args: PasswordsSchema, success: OutcomeSchema }
 ) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      Session,
-      ({ changePassword }) =>
-        (passwords) =>
-          changePassword(passwords).pipe(
-            Effect.andThen(Query.invalidate(ListAccessTokens, ListAssistants)),
-            Effect.as("changed" as const),
-            Effect.catchTags({
-              Rejected: () => Effect.succeed("currentWrong" as const),
-              TooManyAttempts: () => Effect.succeed("tooManyAttempts" as const),
-              Unauthorized: () =>
-                GetCurrentUser.pipe(
-                  Query.invalidate,
-                  Effect.andThen(Effect.interrupt)
-                ),
-              Unreachable: () => Effect.succeed("unavailable" as const),
-            })
-          )
-    )
+    Effect.gen(function* () {
+      const { changePassword } = yield* Session;
+      const { report } = yield* SessionNews;
+
+      return (passwords) =>
+        changePassword(passwords).pipe(
+          Effect.andThen(Query.invalidate(ListAccessTokens, ListAssistants)),
+          Effect.as("changed" as const),
+          Effect.catchTags({
+            Rejected: () => Effect.succeed("currentWrong" as const),
+            TooManyAttempts: () => Effect.succeed("tooManyAttempts" as const),
+            Unauthorized: () => Effect.andThen(report, Effect.interrupt),
+            Unreachable: () => Effect.succeed("unavailable" as const),
+          })
+        );
+    })
   ).pipe(Layer.provide(Session.layer));
 }

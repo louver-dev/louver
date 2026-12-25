@@ -35,6 +35,8 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
       invalid:
         "Louver nimmt das nicht an. Vielleicht gibt es eine Variante oder ein Segment nicht mehr.",
       missing: "Dieses Flag oder diese Umgebung gibt es nicht mehr.",
+      signedOut:
+        "Nicht gespeichert, denn deine Sitzung war abgelaufen. Dein Entwurf ist noch da.",
       unavailable:
         "Louver antwortet nicht. Dein Entwurf ist noch da. Versuch es gleich noch einmal.",
     },

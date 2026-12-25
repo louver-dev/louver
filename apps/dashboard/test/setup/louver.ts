@@ -22,7 +22,7 @@ import * as Struct from "effect/Struct";
 
 import { flagCalls, startFlags } from "./flag-configs.ts";
 import type { FlagsStart } from "./flag-configs.ts";
-import { kiosk, lena, projectCalls } from "./kiosk.ts";
+import { jonas, kiosk, lena, projectCalls } from "./kiosk.ts";
 import { accessCalls, startAccess } from "./louver/access.ts";
 import { consentRoutes, signedQuery } from "./louver/consent.ts";
 
@@ -47,9 +47,9 @@ const calls = RpcGroup.make(
   })
 ).merge(projectCalls);
 
-const isLena = Schema.is(
+const isRightSignIn = Schema.is(
   Schema.Struct({
-    email: Schema.Literal(lena.email),
+    email: Schema.Literals([jonas.email, lena.email]),
     password: Schema.Literal(passphrase),
   })
 );
@@ -86,7 +86,8 @@ const status = (name: "BadRequest" | "TooManyRequests" | "Unauthorized") =>
   HttpServerResponse.empty({ status: HttpStatus.fromLiteral(name) });
 
 /**
- * The routes of a server that knows Lena. Lena is who sends `sessionCookie`, and everybody after a sign-in.
+ * The routes of a server that knows Lena and Jonas. Lena is who sends `sessionCookie`, and everybody
+ * until Jonas signs in.
  * After two wrong passwords it asks for a wait.
  */
 export const louverRoutes = (start: Start = {}) =>
@@ -158,8 +159,12 @@ export const louverRoutes = (start: Start = {}) =>
     const signIn = Effect.gen(function* () {
       const credentials = yield* body;
 
-      if (!isLena(credentials)) {
+      if (!isRightSignIn(credentials)) {
         return yield* refuse;
+      }
+
+      if (credentials.email === jonas.email) {
+        yield* Ref.set(user, jonas);
       }
 
       yield* Ref.set(isSignedIn, true);

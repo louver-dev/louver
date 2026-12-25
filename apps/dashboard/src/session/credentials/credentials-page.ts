@@ -16,6 +16,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Entrance, StageSchema } from "../../components/entrance/entrance.ts";
+import { NoticeSchema } from "../../domain/session/notice.ts";
 import { Texts } from "../../i18n.ts";
 import type { Translator } from "../../i18n.ts";
 import { Session } from "../services/session.ts";
@@ -52,7 +53,7 @@ const Definition = Html.component({
   }),
   name: "CredentialsPage",
   props: Schema.Struct({
-    isPasswordSaved: Schema.optional(Schema.Boolean),
+    notice: Schema.optional(NoticeSchema),
     purpose: PurposeSchema,
   }),
   reads: { i18n: Texts },
@@ -172,7 +173,7 @@ const announcementOf = (
 const view = Definition.view((html, model) => {
   const { form, isShown, quarters, wait } = model;
   const { i18n } = html.reads;
-  const { isPasswordSaved = false, purpose } = html.props;
+  const { notice, purpose } = html.props;
   const { submit: submitText, title } = texts(i18n)[purpose];
 
   const isWaiting = wait.left > 0;
@@ -183,11 +184,16 @@ const view = Definition.view((html, model) => {
       html.h1.class("text-4xl font-bold tracking-[-0.03em]").children(title),
       purpose === "setup" &&
         html.p.class("mt-3.5 text-soft").children(i18n.text("setup.lead")),
-      isPasswordSaved &&
+      notice !== undefined &&
         html.p
           .attr("role", "status")
           .class("mt-3.5 text-soft")
-          .children(i18n.text("signIn.passwordSaved")),
+          .children(
+            {
+              "password-saved": i18n.text("signIn.passwordSaved"),
+              "session-over": i18n.text("signIn.sessionOver"),
+            }[notice]
+          ),
       Form(html, {
         children: [
           ...Arr.map(fieldsOf[purpose], (field, index) =>

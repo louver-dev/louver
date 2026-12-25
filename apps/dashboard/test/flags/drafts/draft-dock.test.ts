@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -87,6 +88,37 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* app.expect(button("Undo the save")).toExist();
     })
+  );
+
+  it.effect.each(["silent", "strange"] as const)(
+    "can be saved again when the server is %s",
+    (now) =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.click(flagSwitch);
+
+        yield* Ref.set(mood, now);
+
+        yield* saveDraft(app);
+
+        yield* TestClock.adjust("30 seconds");
+
+        yield* app
+          .expect(
+            Locator.text("Louver does not answer.", { exact: false }).pipe(
+              Locator.inside(dialog)
+            )
+          )
+          .toExist();
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(button("Save in Production"));
+
+        yield* app.expect(Locator.text("Saved in Production")).toExist();
+      })
   );
 
   it.effect("keeps the focus near after an undo of the only change", () =>

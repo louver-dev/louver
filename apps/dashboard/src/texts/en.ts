@@ -201,6 +201,8 @@ export const en = {
     done: "You can sign in again now.",
     forgotten: "Forgot your password? Ask an owner for a new link.",
     passwordSaved: "Your password is saved. Sign in with it now.",
+    sessionOver:
+      "Your session is over. Sign in again to go on where you stopped.",
     submit: "Sign in",
     title: "Sign in",
     wait_one: "1 second left",

@@ -16,6 +16,14 @@ describe("a step of a draft", () => {
       ...(["save", "serve", "receive", "startLoad", "finishLoad"] as const),
       ...(["othersSaveRules", "editSwitch", "startLoad"] as const),
       ...(["finishLoad", "takeOver", "discard", "bringBack"] as const),
+      ...([
+        "editRules",
+        "save",
+        "turnAway",
+        "receive",
+        "leave",
+        "comeBack",
+      ] as const),
       ...(["missFlag", "findFlag", "othersDelete", "missFlag"] as const)
     );
 
@@ -31,6 +39,18 @@ describe("a step of a draft", () => {
     const trace = recordByName(
       ...(["editRules", "save", "undoRules", "serve"] as const),
       ...(["startLoad", "finishLoad"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect("can save again after the sign-in", () => {
+    const trace = recordByName(
+      ...(["editRules", "save", "turnAway", "receive"] as const),
+      ...(["leave", "comeBack", "save", "serve"] as const),
+      ...(["receive", "startLoad", "finishLoad"] as const)
     );
 
     return Effect.promise(() =>

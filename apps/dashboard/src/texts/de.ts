@@ -209,6 +209,8 @@ export const de: Translation<typeof en> = {
     done: "Du kannst dich jetzt wieder anmelden.",
     forgotten: "Passwort vergessen? Bitte einen Owner um einen neuen Link.",
     passwordSaved: "Dein Passwort ist gespeichert. Melde dich jetzt damit an.",
+    sessionOver:
+      "Deine Sitzung ist abgelaufen. Melde dich wieder an, dann geht es dort weiter, wo du warst.",
     submit: "Anmelden",
     title: "Anmelden",
     wait_one: "Noch 1 Sekunde",

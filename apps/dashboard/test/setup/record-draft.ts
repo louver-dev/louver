@@ -39,6 +39,7 @@ const observe = (world: World) => {
     deleted: world.isDeleted,
     loading: loading.pipe(Option.map(versionOf), Option.getOrNull),
     page: {
+      away: world.isAway,
       discarded: outcome.pipe(
         Option.filter(Outcome.guards.Discarded),
         Option.map((discarded) => draftOf(discarded.draft)),
@@ -57,6 +58,7 @@ const observe = (world: World) => {
         Option.map(({ result }) => requestOf(result)),
         Option.getOrNull
       ),
+      stuck: false,
       unanswered: Arr.dedupe(
         Arr.map(unanswered, ({ result }) => requestOf(result))
       ),

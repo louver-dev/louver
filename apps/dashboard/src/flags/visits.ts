@@ -23,16 +23,20 @@ const VisitsSchema = Schema.Struct({
   list: LastListSchema,
 });
 
-const listAt = (route: typeof WorkspaceRoute.Type) =>
-  AppRoute.guards.Flags(route)
+type Route = typeof WorkspaceRoute.Type | undefined;
+
+const isFlag = Schema.is(AppRoute.subset(["Flag"]));
+const isFlags = Schema.is(AppRoute.subset(["Flags"]));
+
+const listAt = (route: Route) =>
+  isFlags(route)
     ? Option.some({
         projectKey: route.params.projectKey,
         search: route.search,
       })
     : Option.none();
 
-const flagAt = (route: typeof WorkspaceRoute.Type) =>
-  AppRoute.guards.Flag(route) ? [route.params.flagKey] : [];
+const flagAt = (route: Route) => (isFlag(route) ? [route.params.flagKey] : []);
 
 /**
  * Remembers where a person was: the flag `list` as they saw it last, with its search and filters, and
@@ -42,7 +46,7 @@ export const Visits = Component.define({
   message: Message,
   model: VisitsSchema,
   name: "Visits",
-  props: Schema.Struct({ route: WorkspaceRoute }),
+  props: Schema.Struct({ route: Schema.optional(WorkspaceRoute) }),
   restore: false,
   shares: { value: ({ model }) => model },
 }).make({

@@ -29,6 +29,8 @@ export const editorTextsEn = {
       invalid:
         "Louver does not accept this. Perhaps a variant or a segment does not exist any more.",
       missing: "This flag or this environment does not exist any more.",
+      signedOut:
+        "Not saved, because your session was over. Your draft is still here.",
       unavailable:
         "Louver does not answer. Your draft is still here. Try again in a moment.",
     },

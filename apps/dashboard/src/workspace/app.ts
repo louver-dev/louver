@@ -11,6 +11,7 @@ import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { sessionNews } from "../api/session-news.ts";
 import { brokenFallback } from "../components/page-state/broken-app.ts";
 import { lateComponent } from "../components/page-state/late-component.ts";
 import { Theme, ThemeSchema, themeHead } from "../components/theme.ts";
@@ -71,7 +72,11 @@ const loadNextPage = Effect.map(Router.Router, ({ location }) =>
 
 const Pages = Html.component({
   message: Message,
-  model: Schema.Struct({ isOpening: Schema.Boolean, route: AppRoute }),
+  model: Schema.Struct({
+    hasWorkspace: Schema.Boolean,
+    isOpening: Schema.Boolean,
+    route: AppRoute,
+  }),
   name: "Pages",
   props: Schema.Struct({ route: AppRoute }),
   reads: { i18n: Texts, theme: Theme },
@@ -81,7 +86,11 @@ const Pages = Html.component({
     HtmlHead.lang(i18n.language),
     ...themeHead(theme),
   ],
-  init: ({ props }) => ({ isOpening: false, route: props.route }),
+  init: ({ props: { route } }) => ({
+    route,
+    hasWorkspace: isWorkspace(route),
+    isOpening: false,
+  }),
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model.route, (route) =>
       Message.ChangedRoute({ route })
@@ -98,14 +107,22 @@ const Pages = Html.component({
             .evolve({ isOpening: true })
             .run(Router.replace(AppRoute, page).pipe(Command.asNoop));
     },
-    ChangedRoute: (state, { route }) => state.evolve({ route: () => route }),
+    ChangedRoute: (state, { route }) =>
+      state.evolve({
+        hasWorkspace: (hasWorkspace) => hasWorkspace || isWorkspace(route),
+        route: () => route,
+      }),
     Opened: (state) => state.evolve({ isOpening: false }),
   },
-  view: (html, { isOpening, route }) => {
+  view: (html, { hasWorkspace, isOpening, route }) => {
     const fallback = brokenFallback(html);
 
     return html.div.children(
-      isWorkspace(route) && Workspace(html, { fallback, props: { route } }),
+      hasWorkspace &&
+        Workspace(html, {
+          fallback,
+          props: { route: isWorkspace(route) ? route : undefined },
+        }),
       AppRoute.guards.Consent(route) &&
         ConsentPage(html, { fallback, props: route.search }),
       AppRoute.guards.NotFound(route) &&
@@ -119,9 +136,9 @@ const Pages = Html.component({
             Opened: () => Message.Opened(),
           },
           props: {
-            isPasswordSaved:
-              AppRoute.guards.SignIn(route) &&
-              route.search.notice === "password-saved",
+            notice: AppRoute.guards.SignIn(route)
+              ? route.search.notice
+              : undefined,
           },
         })
     );
@@ -156,5 +173,6 @@ export const App = Component.provide(AppNoDeps, [
   Component.provide([
     SaveCookie.layer(preferencesAddress),
     Layer.effect(NextPage, loadNextPage),
+    sessionNews,
   ])
 );

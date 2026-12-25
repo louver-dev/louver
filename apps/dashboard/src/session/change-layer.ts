@@ -3,10 +3,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
 import type * as Command from "effect/ui/Command";
-import * as Query from "effect/ui/Query";
 
 import { LouverClient } from "../api/services/louver-client.ts";
-import { GetCurrentUser } from "./queries/get-current-user.ts";
 
 /**
  * The layer for a change that only a signed-in user can make:
@@ -37,11 +35,7 @@ export const changeLayer = <
         change,
         (run) => (args: Args) =>
           run(args).pipe(
-            Effect.tapErrorTag("Unauthorized", () =>
-              Query.invalidate(GetCurrentUser).pipe(
-                Effect.andThen(Effect.interrupt)
-              )
-            )
+            Effect.tapErrorTag("Unauthorized", () => Effect.interrupt)
           )
       )
     )
