@@ -1,0 +1,140 @@
+import { owner } from "@louver/worker/test-app";
+import { expect } from "@playwright/test";
+import type { ConsoleMessage, Route } from "@playwright/test";
+
+import { shopTest as test } from "./setup/shop.ts";
+
+const scripts = "**/assets/*.js";
+const allFlags = "25 flags";
+
+const isCrash = (message: ConsoleMessage) =>
+  message.text().includes("/FlagsPage[/projects/kiosk/flags#0] failed");
+
+test("a user finds the way back from an address that does not exist", async ({
+  page,
+  shop: _shop,
+}) => {
+  const missing = page.getByRole("heading", {
+    name: "This page does not exist",
+  });
+
+  const unknownPage = await page.goto("/nowhere");
+
+  expect(unknownPage?.status()).toBe(404);
+
+  await expect(missing).toBeVisible();
+
+  const unknownProject = await page.goto("/projects/unknown/flags");
+
+  expect(unknownProject?.status()).toBe(404);
+
+  await expect(missing).toBeVisible();
+
+  await expect(page.getByRole("button", { name: owner.name })).toBeVisible();
+
+  await page.getByRole("link", { name: "Go to the start page" }).click();
+
+  await expect(page.getByText(allFlags)).toBeVisible();
+});
+
+test("a user tries again with the keyboard until the server is back", async ({
+  page,
+  shop: { openFlags, problem, retry },
+}) => {
+  await page.context().setOffline(true);
+
+  await openFlags();
+
+  await expect(problem).toBeVisible();
+
+  await retry.focus();
+
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByText(/^The attempt at .+ did not work/u)
+  ).toBeVisible();
+
+  await expect(retry).toBeFocused();
+
+  await page.context().setOffline(false);
+
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByText(allFlags)).toBeVisible();
+
+  await expect(problem).toBeHidden();
+});
+
+test("a user reads that the data is late, and then gets it", async ({
+  page,
+  shop: { openFlags },
+}) => {
+  const call = Promise.withResolvers<Route>();
+
+  await page.route("**/louver/live/", call.resolve, { times: 1 });
+
+  await openFlags();
+
+  await expect(page.getByText("This takes longer than usual.")).toBeVisible({
+    timeout: 12_000,
+  });
+
+  const route = await call.promise;
+
+  await route.continue();
+
+  await expect(page.getByText(allFlags)).toBeVisible();
+});
+
+test.describe("after an error of the browser app", () => {
+  test.use({ logsErrors: true });
+
+  test("a page keeps the navigation, and starts again", async ({
+    page,
+    shop: { damage, openFlags, problem, repair, retry },
+  }) => {
+    const crash = page.waitForEvent("console", isCrash);
+
+    await damage();
+
+    await openFlags();
+
+    await crash;
+
+    await expect(problem).toBeVisible();
+
+    await expect(
+      page.getByText("Something went wrong. It is not your fault.").first()
+    ).toBeVisible();
+
+    await expect(
+      page.getByRole("link", { exact: true, name: "Segments" })
+    ).toBeVisible();
+
+    await repair();
+
+    await retry.click();
+
+    await expect(page.getByText(allFlags)).toBeVisible();
+  });
+
+  test("a user reloads the page that did not start", async ({
+    page,
+    shop: { problem },
+  }) => {
+    await page.route(scripts, async (route) => {
+      await route.abort();
+    });
+
+    await page.reload();
+
+    await expect(problem).toBeFocused();
+
+    await page.unroute(scripts);
+
+    await page.getByRole("link", { name: "Reload page" }).click();
+
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  });
+});

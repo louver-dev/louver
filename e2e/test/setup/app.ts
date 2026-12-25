@@ -30,10 +30,11 @@ export interface Assistant {
   readonly signIn: string;
 }
 
-/** A test with a new installation of its own at the base URL. It fails if the browser logs a warning or an error. With `assistant`, it has an assistant that the user can connect. */
+/** A test with a new installation of its own at the base URL. It fails if the browser logs a warning or an error, except with `logsErrors`. With `assistant`, it has an assistant that the user can connect. */
 export const test = base.extend<{
   readonly assistant: Assistant;
   readonly installation: Installation;
+  readonly logsErrors: boolean;
 }>({
   assistant: async ({ installation, page }, use) => {
     const assistant = await openAssistant(installation.address).pipe(
@@ -89,7 +90,8 @@ export const test = base.extend<{
       });
     }).pipe(Effect.scoped, Effect.runPromise);
   },
-  page: async ({ page }, use) => {
+  logsErrors: [false, { option: true }],
+  page: async ({ logsErrors, page }, use) => {
     const problems: string[] = [];
 
     page.on("pageerror", (error) => {
@@ -107,6 +109,6 @@ export const test = base.extend<{
 
     await use(page);
 
-    expect(problems).toStrictEqual([]);
+    expect(logsErrors || problems).toStrictEqual(logsErrors || []);
   },
 });
