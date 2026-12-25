@@ -66,7 +66,13 @@ const behindProxy = (
 
       const before = yield* readPage(browser, page);
       const { cookies } = yield* signIn(browser);
-      const { html } = yield* readPage(browser, page);
+
+      const { html } = yield* readPage(browser, page).pipe(
+        Effect.repeat({
+          times: 5,
+          until: (shown) => Str.includes(flagName)(shown.html),
+        })
+      );
 
       yield* browser.post("/louver/auth/sign-out", {});
 

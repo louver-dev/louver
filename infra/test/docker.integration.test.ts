@@ -110,7 +110,7 @@ withLayer(Image.layer, {
           "",
         ]);
 
-        assert.strictEqual(codeAfterRestart, code);
+        assert.strictEqual(codeAfterRestart, code, log);
 
         assert.strictEqual(yield* connectAssistant(url, token), "louver");
 
