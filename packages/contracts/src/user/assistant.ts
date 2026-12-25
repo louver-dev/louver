@@ -7,7 +7,7 @@ export const AssistantIdSchema = Schema.String.check(
 /** An assistant, such as Claude Code, that acts as a user. A user who connects the same assistant on two computers sees it twice. */
 export const AssistantSchema = Schema.Struct({
   id: AssistantIdSchema,
-  /** The name that the assistant gives itself. Show the website with it, because anybody can choose any name. */
+  /** The name that the assistant gives itself. Show the website with it, because anybody can choose any name. It has no characters that change the direction of the text around it. */
   name: Schema.String,
   /** The website that describes the assistant, for example `claude.ai`. */
   website: Schema.String,

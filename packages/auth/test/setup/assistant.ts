@@ -23,14 +23,20 @@ export const description = {
 
 const website = { isDown: false };
 
-/** Every address that Louver fetches describes an assistant with that address. */
+const reversal = "\u202E";
+
+/** Every address that Louver fetches describes an assistant with that address. Its name tries to reverse the text around it. */
 export const AssistantWebsite = Layer.succeed(FetchHttpClient.Fetch, (input) =>
   Promise.resolve(
     website.isDown
       ? new Response(undefined, {
           status: HttpStatus.fromLiteral("ServiceUnavailable"),
         })
-      : Response.json({ ...description, client_id: new Request(input).url })
+      : Response.json({
+          ...description,
+          client_id: new Request(input).url,
+          client_name: `${reversal}${description.client_name}`,
+        })
   )
 );
 
