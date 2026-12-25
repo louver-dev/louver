@@ -2,6 +2,7 @@ import { settings, startApp } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import { addExample } from "@louver/worker/test-example";
 import { test as base, expect } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -30,7 +31,7 @@ export interface Assistant {
   readonly signIn: string;
 }
 
-/** A test with a new installation of its own at the base URL. It fails if the browser logs a warning or an error, except with `logsErrors`. With `assistant`, it has an assistant that the user can connect. */
+/** A test with a new installation of its own at the base URL. It fails if any page that it opens logs a warning or an error, except with `logsErrors`. With `assistant`, it has an assistant that the user can connect. */
 export const test = base.extend<{
   readonly assistant: Assistant;
   readonly installation: Installation;
@@ -91,23 +92,31 @@ export const test = base.extend<{
     }).pipe(Effect.scoped, Effect.runPromise);
   },
   logsErrors: [false, { option: true }],
-  page: async ({ logsErrors, page }, use) => {
+  page: async ({ browser, context, logsErrors, page }, use) => {
     const problems: string[] = [];
 
-    page.on("pageerror", (error) => {
-      problems.push(error.message);
-    });
+    const watch = (opened: Pick<BrowserContext, "on">) => {
+      opened.on("weberror", (problem) => {
+        problems.push(problem.error().message);
+      });
 
-    page.on("console", (message) => {
-      const text = message.text();
-      const isProblem = ["error", "warning"].includes(message.type());
+      opened.on("console", (message) => {
+        const text = message.text();
+        const isProblem = ["error", "warning"].includes(message.type());
 
-      if (isProblem && !Str.startsWith("Failed to load resource")(text)) {
-        problems.push(text);
-      }
-    });
+        if (isProblem && !Str.startsWith("Failed to load resource")(text)) {
+          problems.push(text);
+        }
+      });
+    };
+
+    watch(context);
+
+    browser.on("context", watch);
 
     await use(page);
+
+    browser.off("context", watch);
 
     expect(logsErrors || problems).toStrictEqual(logsErrors || []);
   },

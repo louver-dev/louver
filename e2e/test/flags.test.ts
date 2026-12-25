@@ -27,7 +27,7 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
 
   await page.goto(list);
 
-  await expect(page.getByText("25 flags")).toBeVisible();
+  await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
 
   const search = page.getByRole("searchbox", { name: "Search flags" });
 
@@ -52,7 +52,7 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
 
     await page.getByRole("button", { name: "Clear the search" }).click();
 
-    await expect(page.getByText("25 flags")).toBeVisible();
+    await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
   });
 
   await test.step("fill the width of a tablet with fewer columns", async () => {
