@@ -54,11 +54,15 @@ export const securityHeaders = Effect.fnUntraced(function* (
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",
+    "require-trusted-types-for 'script'",
   ];
 
   return {
     "content-security-policy": Arr.join(policy, "; "),
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "camera=(), geolocation=(), microphone=()",
     "referrer-policy": "same-origin",
     "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
   };
 });

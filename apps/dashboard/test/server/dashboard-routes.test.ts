@@ -194,6 +194,27 @@ describe("the dashboard on the server", () => {
     })
   );
 
+  it.effect("keeps other origins and unsafe HTML out of a page", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+      const { headers } = yield* fetchPage("/sign-in");
+
+      assert.strictEqual(headers.get("x-frame-options"), "DENY");
+
+      assert.strictEqual(
+        headers.get("cross-origin-resource-policy"),
+        "same-origin"
+      );
+
+      assert.include(headers.get("permissions-policy"), "camera=()");
+
+      assert.include(
+        headers.get("content-security-policy"),
+        "require-trusted-types-for 'script'"
+      );
+    })
+  );
+
   it.effect.each([
     { path: "/projects/unknown/flags", title: "a project that is not there" },
     { path: "/users", title: "the users for somebody who is not an owner" },
