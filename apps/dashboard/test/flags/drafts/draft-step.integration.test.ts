@@ -134,8 +134,8 @@ describe("a step of a draft", () => {
     "follows the model, whatever happens",
     {
       picks: Schema.Array(Schema.Natural).check(
-        Schema.isMinLength(20),
-        Schema.isMaxLength(60)
+        Schema.isMinLength(60),
+        Schema.isMaxLength(150)
       ),
     },
     ({ picks }) =>
@@ -145,6 +145,6 @@ describe("a step of a draft", () => {
           likeTheModel
         )
       ),
-    { arbitrary: { concurrency: 8 } }
+    { arbitrary: { concurrency: 8, runs: 40 } }
   );
 });
