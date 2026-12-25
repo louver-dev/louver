@@ -129,6 +129,66 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
     })
   );
 
+  it.effect("takes no more changes while the server creates the flag", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Gift cards");
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.click(submit);
+
+      yield* app.type(name, "Typed too late");
+
+      yield* app.expect(name).toHaveValue("Gift cards");
+
+      yield* app.submit(name);
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* eventually(
+        app
+          .expect(HtmlLocator.role("heading", { name: "Gift cards" }))
+          .toExist()
+      );
+    })
+  );
+
+  it.effect("can be sent again after the server did not answer", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Gift cards");
+
+      yield* Ref.set(mood, "silent");
+
+      yield* app.click(submit);
+
+      yield* TestClock.adjust("31 seconds");
+
+      yield* eventually(
+        app
+          .expect(alert)
+          .toHaveText("Louver does not answer. Try again in a moment.")
+      );
+
+      yield* Ref.set(mood, "well");
+
+      yield* app.type(name, "Gift vouchers");
+
+      yield* app.click(submit);
+
+      yield* eventually(app.expect(dialog).toBeAbsent());
+    })
+  );
+
   it.effect("shows at each field what the server refused", () =>
     Effect.gen(function* () {
       const app = yield* openApp;

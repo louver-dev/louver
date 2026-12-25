@@ -1,10 +1,13 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { kiosk, lena } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const alert = HtmlLocator.role("alert");
 const heading = (name: string) => HtmlLocator.role("heading", { name });
@@ -66,6 +69,33 @@ layer(browserAt("/", empty), { buildPerTest: true })(
         yield* app.type(name, "Bakery 2");
 
         yield* app.expect(key).toHaveValue("bakery-2");
+      })
+    );
+
+    it.effect("takes no more changes while the server creates it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.type(name, kiosk.name);
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(submit);
+
+        yield* app.type(name, "Typed too late");
+
+        yield* app.expect(name).toHaveValue(kiosk.name);
+
+        yield* app.submit(name);
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* Ref.set(mood, "well");
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* eventually(app.expect(heading("Flags")).toExist());
       })
     );
 

@@ -46,8 +46,17 @@ const start = () => ({
   created: Option.none(),
   form: FlagForm.empty(),
   isOpen: false,
+  isSaving: false,
   refusal: Option.none(),
 });
+
+const isLocked = ({
+  created,
+  isSaving,
+}: {
+  readonly created: Option.Option<string>;
+  readonly isSaving: boolean;
+}) => isSaving || Option.isSome(created);
 
 const CreateFlagNoDeps = Html.component({
   message: Message,
@@ -55,6 +64,7 @@ const CreateFlagNoDeps = Html.component({
     created: Schema.Option(EntityKeySchema),
     form: FlagForm.Schema,
     isOpen: Schema.Boolean,
+    isSaving: Schema.Boolean,
     refusal: Schema.Option(RefusalSchema),
   }),
   name: "CreateFlag",
@@ -76,19 +86,29 @@ const CreateFlagNoDeps = Html.component({
   update: {
     Created: (state, { key }) =>
       state.model.isOpen
-        ? state.evolve({ created: Option.some(key) })
+        ? state.evolve({ created: Option.some(key), isSaving: false })
         : state.set(start()),
     Edited: (state, { edit }) =>
-      state.evolve({ form: FlagForm.edit(edit) }).run(focusAfter(state, edit)),
+      isLocked(state.model)
+        ? state.model
+        : state
+            .evolve({ form: FlagForm.edit(edit) })
+            .run(focusAfter(state, edit)),
     Failed: (state, { refusal }) =>
-      state.evolve({ refusal: Option.some(refusal) }),
+      state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
     FoundInvalid: (state, { issues }) =>
       state
-        .evolve(refuseForm(state.model.form, issues))
+        .evolve({ ...refuseForm(state.model.form, issues), isSaving: false })
         .run(focusInvalid(FormElement)),
     FoundKeyTaken: (state) =>
-      state.evolve({ form: FlagForm.refuseKey }).run(focusInvalid(FormElement)),
+      state
+        .evolve({ form: FlagForm.refuseKey, isSaving: false })
+        .run(focusInvalid(FormElement)),
     Submitted: (state) => {
+      if (isLocked(state.model)) {
+        return state.model;
+      }
+
       const { projectId, user } = state.props;
       const form = FlagForm.submit(state.model.form);
       const next = state.evolve({ form, refusal: Option.none() });
@@ -97,7 +117,7 @@ const CreateFlagNoDeps = Html.component({
         Option.match({
           onNone: () => next,
           onSome: (details) =>
-            next.run(
+            next.evolve({ isSaving: true }).run(
               RunCreateFlag.make({
                 ...details,
                 maintainerId: user.id,
@@ -128,7 +148,8 @@ const CreateFlagNoDeps = Html.component({
         ? state.set({ ...start(), isOpen })
         : state.evolve({ isOpen, refusal: Option.none() }),
   },
-  view: (html, { created, form, isOpen, refusal }) => {
+  view: (html, { form, refusal, ...model }) => {
+    const { created, isOpen } = model;
     const { i18n } = html.reads;
 
     if (!canEdit(html.props.user, html.queries.members)) {
@@ -140,11 +161,15 @@ const CreateFlagNoDeps = Html.component({
       children: (close) => [
         Form(html, {
           children: [
-            ...FlagFields(html, {
-              form,
-              i18n,
-              onEdit: (edit) => Message.Edited({ edit }),
-            }),
+            html.div
+              .class("grid gap-4", isLocked(model) && "opacity-60")
+              .children(
+                FlagFields(html, {
+                  form,
+                  i18n,
+                  onEdit: (edit) => Message.Edited({ edit }),
+                })
+              ),
             Option.match(refusal, {
               onNone: () => false,
               onSome: (text) =>
@@ -169,7 +194,7 @@ const CreateFlagNoDeps = Html.component({
                 i18n.text("createFlag.cancel")
               ),
               Button(html, {
-                busy: html.isRunning(RunCreateFlag) || Option.isSome(created),
+                busy: isLocked(model),
                 type: "submit",
                 variant: "primary",
               }).children(i18n.text("createFlag.submit"))
@@ -196,7 +221,8 @@ const CreateFlagNoDeps = Html.component({
 
 /**
  * The button that opens the form for a new flag, and then the page of that flag. The new flag is
- * off everywhere, and `user` looks after it. People who can only read the project see nothing.
+ * off everywhere, and `user` looks after it. While the server creates the flag, the form takes no
+ * more changes, because they would get lost. People who can only read the project see nothing.
  */
 export const CreateFlag = CreateFlagNoDeps.pipe(
   Component.provide(RunCreateFlag.live)

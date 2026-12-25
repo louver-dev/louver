@@ -68,6 +68,7 @@ const CreateProjectNoDeps = Html.component({
   model: Schema.Struct({
     form: validation.State,
     isKeyEdited: Schema.Boolean,
+    isSaving: Schema.Boolean,
   }),
   name: "CreateProject",
   reads: { i18n: Texts },
@@ -75,9 +76,14 @@ const CreateProjectNoDeps = Html.component({
   init: () => ({
     form: validation.init({ key: "", name: "" }),
     isKeyEdited: false,
+    isSaving: false,
   }),
   update: {
     Changed: (state, { field, value }) => {
+      if (state.model.isSaving) {
+        return state.model;
+      }
+
       const { isKeyEdited, suggestedKey } = keyAfter(state.model, {
         field,
         text: value,
@@ -86,6 +92,7 @@ const CreateProjectNoDeps = Html.component({
       const form = validation.change(state.model.form, field, value);
 
       return {
+        ...state.model,
         isKeyEdited,
         form: Option.match(suggestedKey, {
           onNone: () => form,
@@ -93,12 +100,19 @@ const CreateProjectNoDeps = Html.component({
         }),
       };
     },
-    Created: (state) => state.model,
+    Created: (state) => state.evolve({ isSaving: false }),
     Failed: (state, { problem }) =>
       state
-        .evolve({ form: validation.reject({ key: [problem] }) })
+        .evolve({
+          form: validation.reject({ key: [problem] }),
+          isSaving: false,
+        })
         .run(focusInvalid(FormElement)),
     Submitted: (state) => {
+      if (state.model.isSaving) {
+        return state.model;
+      }
+
       const form = Fn.pipe(
         state.model.form,
         validation.reject({ key: [] }),
@@ -110,7 +124,7 @@ const CreateProjectNoDeps = Html.component({
         Option.match({
           onNone: () => state.evolve({ form: () => form }),
           onSome: (project) =>
-            state.evolve({ form: () => form }).run(
+            state.evolve({ form: () => form, isSaving: true }).run(
               RunCreateProject.make(project).pipe(
                 Command.match({
                   onFailure: (error) =>
@@ -123,7 +137,7 @@ const CreateProjectNoDeps = Html.component({
       );
     },
   },
-  view: (html, { form }) => {
+  view: (html, { form, isSaving }) => {
     const { i18n } = html.reads;
     const { fields } = validation.validate(form);
 
@@ -159,7 +173,7 @@ const CreateProjectNoDeps = Html.component({
           value: form.values.key,
         }),
         Button(html, {
-          busy: html.isRunning(RunCreateProject),
+          busy: isSaving,
           type: "submit",
           variant: "primary",
         })
