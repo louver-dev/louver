@@ -1,4 +1,5 @@
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Headers from "effect/http/Headers";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
@@ -38,11 +39,19 @@ const visitorOf = ({
   ),
 });
 
+const sparePage = (language: typeof LanguageSchema.Type) =>
+  renderBrokenPage({
+    language,
+    problem: "unknown",
+    theme: "system",
+    timeZone: "UTC",
+  }).pipe(Effect.map(({ html }) => html));
+
 const scripts = /<script\b[\s\S]*?<\/script>/gu;
 
 /**
- * Prepares the pages that go into `template`. Every page carries a spare page along, which the
- * browser shows if the browser app does not start or stops. Both functions use the language and the theme of the visitor.
+ * Prepares the pages that go into `template`. Every page carries a spare page along in each
+ * language, which the browser shows if the browser app does not start or stops. Both functions use the language and the theme of the visitor.
  *
  * `render` renders a page with its data. Data that is late loads in the browser. The status says if
  * the visitor gets the "not found" page, if the data of the page failed, so that the page says so
@@ -50,21 +59,15 @@ const scripts = /<script\b[\s\S]*?<\/script>/gu;
  * last error, without scripts.
  */
 export const pagesOf = Effect.fnUntraced(function* (template: string) {
-  const withSparePage = (language: typeof LanguageSchema.Type) =>
-    renderBrokenPage({
-      language,
-      problem: "unknown",
-      theme: "system",
-      timeZone: "UTC",
-    }).pipe(
-      Effect.map(({ html }) =>
-        Str.replace(template, "<!--broken-html-->", html)
-      )
-    );
-
-  const templates = yield* Effect.all(
-    { de: withSparePage("de"), en: withSparePage("en") },
+  const sparePages = yield* Effect.all(
+    { de: sparePage("de"), en: sparePage("en") },
     { concurrency: 1 }
+  );
+
+  const fullTemplate = Fn.pipe(
+    template,
+    Str.replace("<!--broken-de-->", sparePages.de),
+    Str.replace("<!--broken-en-->", sparePages.en)
   );
 
   const bareTemplate = preloadCode(Str.replace(template, scripts, ""), {});
@@ -112,7 +115,7 @@ export const pagesOf = Effect.fnUntraced(function* (template: string) {
 
     return {
       html: HtmlServer.document(
-        preloadCode(templates[visitor.language], rendered.state),
+        preloadCode(fullTemplate, rendered.state),
         rendered,
         { noncePlaceholder }
       ),

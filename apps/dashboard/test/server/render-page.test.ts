@@ -167,13 +167,18 @@ describe("the pages from the server", () => {
     })
   );
 
-  it.effect("carry a spare page along in the language of the visitor", () =>
+  it.effect("carry a spare page along in every language", () =>
     Effect.gen(function* () {
       const { page } = yield* read(louverRoutes(), "/sign-in", german);
 
       assert.match(
         page,
-        /<template id="broken">.*Seite neu laden.*<\/template>/su
+        /<template class="broken" lang="de">.*Seite neu laden.*<\/template>/su
+      );
+
+      assert.match(
+        page,
+        /<template class="broken" lang="en">.*Reload page.*<\/template>/su
       );
     })
   );

@@ -76,9 +76,9 @@ test("a user reads that the data is late, and then gets it", async ({
 
   await openFlags();
 
-  await expect(page.getByText("This takes longer than usual.")).toBeVisible({
-    timeout: 12_000,
-  });
+  await expect(
+    page.getByText("This takes longer than usual.").filter({ visible: true })
+  ).toHaveCount(1, { timeout: 12_000 });
 
   const route = await call.promise;
 
@@ -137,4 +137,23 @@ test.describe("after an error of the browser app", () => {
 
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   });
+});
+
+test("a page that stops says so in the language that the user has just chosen", async ({
+  page,
+  shop: _shop,
+}) => {
+  await page.goto("/profile");
+
+  await page.getByRole("button", { exact: true, name: "Deutsch" }).click();
+
+  await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
+
+  await page.evaluate(() => {
+    dispatchEvent(new Event("louver:broken"));
+  });
+
+  await expect(
+    page.getByRole("heading", { name: "Diese Seite lädt gerade nicht" })
+  ).toBeFocused();
 });

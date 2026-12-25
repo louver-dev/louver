@@ -33,7 +33,8 @@
         const showBroken = () => {
           started.abort();
 
-          const { content } = document.querySelector("#broken");
+          const { lang } = document.documentElement;
+          const { content } = document.querySelector(`.broken[lang="${lang}"]`);
 
           document.body.replaceChildren(content);
 
@@ -65,6 +66,7 @@
   </head>
   <body>
     <div id="app"><!--app-html--></div>
-    <template id="broken"><!--broken-html--></template>
+    <template class="broken" lang="de"><!--broken-de--></template>
+    <template class="broken" lang="en"><!--broken-en--></template>
   </body>
 </html>
