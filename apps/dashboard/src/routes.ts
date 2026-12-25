@@ -83,10 +83,28 @@ export const WorkspaceRoute = AppRoute.subset([
   "Users",
 ]);
 
-/** The page to show after a sign-in. An address that is not a page of the dashboard leads to the start page. */
-export const pageAfterSignIn = (next = "/") =>
-  AppRoute.resolve(next).pipe(
+const searchOf = (address: string) =>
+  /^[^#?]*(?<search>\?[^#]*)/u.exec(address)?.groups?.["search"] ?? "";
+
+/**
+ * Where a person goes after the sign-in, from the `next` in the address of the sign-in. The server
+ * and the browser both ask here. An address that is not a page of the dashboard leads to the start
+ * page.
+ *
+ * To open `page` with a page load, use `address`. It is always on this server, and for the consent
+ * it keeps everything that the assistant has signed.
+ */
+export const afterSignIn = (next = "/") => {
+  const page = AppRoute.resolve(next).pipe(
     Option.map(({ route }) => route),
     Option.filter((route) => !isPublic(route)),
     Option.getOrElse(() => AppRoute.Home())
   );
+
+  return {
+    address: AppRoute.guards.Consent(page)
+      ? `${AppRoute.printPath(page)}${searchOf(next)}`
+      : AppRoute.print(page),
+    page,
+  };
+};

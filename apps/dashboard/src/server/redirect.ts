@@ -3,24 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import { LouverClient } from "../api/services/louver-client.ts";
-import { AppRoute, isPublic, pageAfterSignIn } from "../routes.ts";
+import { AppRoute, afterSignIn, isPublic } from "../routes.ts";
 
 const isAskedByAssistant = (url: string) =>
   new URL(url, "http://localhost").searchParams.has("sig");
-
-const wholeAddress = (next: string) => {
-  const { pathname, search } = new URL(next, "http://localhost");
-
-  return `${pathname}${search}`;
-};
-
-const addressAfterSignIn = (next = "/") => {
-  const page = pageAfterSignIn(next);
-
-  return AppRoute.guards.Consent(page)
-    ? wholeAddress(next)
-    : AppRoute.print(page);
-};
 
 /**
  * The address that a visitor gets instead of `url`: the sign-in for a page that needs
@@ -42,7 +28,7 @@ export const redirectOf = Effect.fnUntraced(
 
     if (AppRoute.guards.SignIn(route)) {
       return isSignedIn && !isAskedByAssistant(url)
-        ? Option.some(addressAfterSignIn(route.search.next))
+        ? Option.some(afterSignIn(route.search.next).address)
         : Option.none();
     }
 

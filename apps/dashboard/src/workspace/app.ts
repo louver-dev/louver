@@ -20,7 +20,7 @@ import { NotFoundPage } from "../pages/not-found.ts";
 import {
   AppRoute,
   WorkspaceRoute,
-  pageAfterSignIn,
+  afterSignIn,
   preferencesAddress,
 } from "../routes.ts";
 import { NextPage } from "../session/credentials/next-page.ts";
@@ -59,7 +59,7 @@ const loadNextPage = Effect.map(Router.Router, ({ location }) =>
     const route = AppRoute.resolve(location().url).pipe(
       Option.match({
         onNone: () => AppRoute.Home(),
-        onSome: ({ route: current }) => pageAfterSignIn(nextAddress(current)),
+        onSome: ({ route: current }) => afterSignIn(nextAddress(current)).page,
       })
     );
 
@@ -98,11 +98,10 @@ const Pages = Html.component({
   ],
   update: {
     Admitted: (state) => {
-      const next = nextAddress(state.model.route);
-      const page = pageAfterSignIn(next);
+      const { address, page } = afterSignIn(nextAddress(state.model.route));
 
-      return next !== undefined && AppRoute.guards.Consent(page)
-        ? state.run(Router.Load.make({ href: next }).pipe(Command.asNoop))
+      return AppRoute.guards.Consent(page)
+        ? state.run(Router.Load.make({ href: address }).pipe(Command.asNoop))
         : state
             .evolve({ isOpening: true })
             .run(Router.replace(AppRoute, page).pipe(Command.asNoop));
