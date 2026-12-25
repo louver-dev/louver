@@ -1,8 +1,10 @@
 import type { Translation } from "@louver/i18n/i18n";
 
 import type { en } from "./en.ts";
+import { de as flagTexts } from "./flags/de.ts";
 
 export const de: Translation<typeof en> = {
+  ...flagTexts,
   account: {
     label: "Dein Konto",
     profile: "Profil",
@@ -79,22 +81,6 @@ export const de: Translation<typeof en> = {
     copy: "Kopieren",
     failed:
       "Dein Browser hat es nicht erlaubt. Der Text ist markiert, kopiere ihn mit der Tastatur.",
-  },
-  createFlag: {
-    cancel: "Abbrechen",
-    forbidden:
-      "Du kannst dieses Projekt nur lesen. Bitte einen Admin um eine höhere Rolle.",
-    invalid: "Louver hat diese Werte nicht angenommen.",
-    key: "Schlüssel",
-    keyHint: "später nicht mehr änderbar",
-    keyInvalid:
-      "Erlaubt sind Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche.",
-    keyMissing: "Gib einen Schlüssel ein.",
-    keyTaken: "Ein anderes Flag hat diesen Schlüssel schon.",
-    name: "Name",
-    nameMissing: "Gib einen Namen ein.",
-    open: "Neues Flag",
-    submit: "Flag anlegen",
   },
   createProject: {
     forbidden: "Nur Owner können ein Projekt anlegen.",
@@ -254,12 +240,6 @@ export const de: Translation<typeof en> = {
         "Regeln und Varianten je Umgebung\nPrüfen einer Änderung vor dem Speichern\nVerlauf jeder Änderung",
       lead: "Alles zu einem Flag.",
       title: "Flag",
-    },
-    flags: {
-      items:
-        "Alle Flags mit ihrem Stand je Umgebung\nSuche und Filter\nNeue Flags",
-      lead: "Alle Flags dieses Projekts.",
-      title: "Flags",
     },
     note: "Diese Seite ist noch nicht fertig. Sie zeigt später:",
     segments: {

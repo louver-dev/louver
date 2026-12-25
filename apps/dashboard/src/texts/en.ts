@@ -1,4 +1,7 @@
+import { en as flagTexts } from "./flags/en.ts";
+
 export const en = {
+  ...flagTexts,
   account: {
     label: "Your account",
     profile: "Profile",
@@ -71,21 +74,6 @@ export const en = {
     copy: "Copy",
     failed:
       "Your browser did not allow it. The text is selected, copy it with the keyboard.",
-  },
-  createFlag: {
-    cancel: "Cancel",
-    forbidden:
-      "You can only read this project. Ask an admin for a higher role.",
-    invalid: "Louver did not accept these values.",
-    key: "Key",
-    keyHint: "cannot change later",
-    keyInvalid: "Use letters, digits, dots, underscores and hyphens.",
-    keyMissing: "Enter a key.",
-    keyTaken: "Another flag has this key.",
-    name: "Name",
-    nameMissing: "Enter a name.",
-    open: "New flag",
-    submit: "Create flag",
   },
   createProject: {
     forbidden: "Only an owner can create a project.",
@@ -244,12 +232,6 @@ export const en = {
         "Rules and variants for each environment\nCheck of a change before you save it\nHistory of every change",
       lead: "Everything about one flag.",
       title: "Flag",
-    },
-    flags: {
-      items:
-        "All flags with their state in each environment\nSearch and filters\nNew flags",
-      lead: "All flags of this project.",
-      title: "Flags",
     },
     note: "This page is not ready yet. It will show:",
     segments: {

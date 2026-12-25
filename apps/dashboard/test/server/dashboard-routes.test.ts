@@ -10,6 +10,7 @@ import { dashboardRoutes } from "../../src/server/dashboard-routes.ts";
 import { signedQuery } from "../setup/consent.ts";
 import { lena } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
+import { flagOf } from "../setup/overview.ts";
 
 const startServer = Fn.flow(
   (louver: ReturnType<typeof louverRoutes>) =>
@@ -109,7 +110,9 @@ describe("the dashboard on the server", () => {
 
   it.effect("renders a page with its data, the language and the theme", () =>
     Effect.gen(function* () {
-      const fetchPage = yield* startServer(louverRoutes());
+      const fetchPage = yield* startServer(
+        louverRoutes({ flags: [flagOf(1)] })
+      );
 
       const response = yield* fetchPage("/projects/kiosk/flags", {
         cookie: `${sessionCookie}; louver.language=de; louver.theme=dark`,
@@ -126,6 +129,8 @@ describe("the dashboard on the server", () => {
       assert.include(page, "Projekt Kiosk");
 
       assert.include(page, "Lena Hofmann");
+
+      assert.include(page, 'href="/projects/kiosk/flags/flag-1"');
 
       assert.strictEqual(
         response.headers.get("cache-control"),

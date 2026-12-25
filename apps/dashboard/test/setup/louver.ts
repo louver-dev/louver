@@ -22,7 +22,7 @@ import * as Struct from "effect/Struct";
 
 import { accessCalls, startAccess } from "./access.ts";
 import { consentRoutes, signedQuery } from "./consent.ts";
-import { flagCalls, flagHandlers } from "./flags.ts";
+import { flagCalls, flagHandlers, liveRoute } from "./flags.ts";
 import { kiosk, lena, projectCalls } from "./kiosk.ts";
 
 export const passphrase = "correct horse battery";
@@ -71,6 +71,7 @@ const waitSeconds = 2;
 
 export interface Start {
   readonly access?: Parameters<typeof startAccess>[0];
+  readonly flags?: Parameters<typeof liveRoute>[0];
   readonly isSetUp?: boolean;
   readonly isSignedIn?: boolean;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
@@ -206,6 +207,7 @@ export const louverRoutes = (start: Start = {}) =>
       ),
       isSignedIn.pipe(Ref.get, consentRoutes),
       HttpRouter.add("POST", "/louver/auth/change-password", changePassword),
+      liveRoute(start.flags ?? []),
       HttpRouter.add("POST", "/louver/auth/reset-password", setPassword),
       HttpRouter.add("POST", "/louver/auth/sign-in/email", signIn),
       HttpRouter.add("POST", "/louver/auth/sign-out", signOut)

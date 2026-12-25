@@ -9,13 +9,7 @@ import type { Translator } from "../i18n.ts";
 import { Page } from "./page.ts";
 
 /** The pages that have a text about what they will show. */
-export type Area =
-  | "auditLog"
-  | "flag"
-  | "flags"
-  | "segments"
-  | "settings"
-  | "users";
+export type Area = "auditLog" | "flag" | "segments" | "settings" | "users";
 
 /** Says what a page will show, for a page that is not built yet. */
 export const Upcoming = <M>(
