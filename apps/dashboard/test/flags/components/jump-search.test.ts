@@ -2,8 +2,10 @@ import { describe, expect, layer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -65,35 +67,55 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
   );
 });
 
-layer(segments)("the search while the server is gone", (it) => {
+const closeWithProblem = Effect.gen(function* () {
+  const app = yield* openApp;
+  const mood = yield* ServerMood;
+
+  const problem = Locator.text(
+    "Louver does not answer. Check your connection."
+  );
+
+  yield* Ref.set(mood, "gone");
+
+  yield* app.click(search);
+
+  yield* eventually(app.expect(problem).toExist());
+
+  yield* Ref.set(mood, "well");
+
+  yield* app.keydown(search, "Escape");
+
+  yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
+
+  return app;
+});
+
+const findCheckout = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.type(search, "check");
+
+  yield* eventually(
+    app.expect(role("option")).toHaveText("Not configured: New checkoutflag-9")
+  );
+});
+
+layer(segments.pipe(Layer.provideMerge(TestGlobalEvents.layer)), {
+  buildPerTest: true,
+})("the search while the server is gone", (it) => {
   it.effect("says so, and loads again when it opens again", () =>
+    Effect.flatMap(closeWithProblem, findCheckout)
+  );
+
+  it.effect("loads again when the shortcut opens it", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-      const mood = yield* ServerMood;
+      const app = yield* closeWithProblem;
 
-      const problem = Locator.text(
-        "Louver does not answer. Check your connection."
-      );
+      yield* app.press("k", { ctrl: true });
 
-      yield* Ref.set(mood, "gone");
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "true");
 
-      yield* app.click(search);
-
-      yield* eventually(app.expect(problem).toExist());
-
-      yield* Ref.set(mood, "well");
-
-      yield* app.keydown(search, "Escape");
-
-      yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
-
-      yield* app.type(search, "check");
-
-      yield* eventually(
-        app
-          .expect(role("option"))
-          .toHaveText("Not configured: New checkoutflag-9")
-      );
+      yield* findCheckout(app);
     })
   );
 });

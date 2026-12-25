@@ -18,6 +18,7 @@ import {
   loadAgain,
   loadStatus,
 } from "../../components/page-state/load.ts";
+import type { QueryResult } from "../../components/page-state/load.ts";
 import { withoutFilters } from "../../domain/filters.ts";
 import { Texts } from "../../i18n.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
@@ -48,6 +49,12 @@ const focusInput = HtmlCommand.Focus.make({ ref: JumpInput }).pipe(
 const Retry = loadAgain(ListEnvironments, WatchFlags);
 
 const isProblem = Schema.is(ProblemSchema);
+
+const retryAfterProblem = ({
+  environments,
+  flags,
+}: Readonly<Record<"environments" | "flags", QueryResult>>) =>
+  isProblem(loadStatus(environments, flags)) ? [Retry.make()] : [];
 
 const flagOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route)
@@ -135,15 +142,13 @@ export const JumpSearch = Html.component({
       );
     },
     PressedShortcut: (state) =>
-      state.evolve({ isOpen: true, isUsed: true }).run(focusInput),
-    Toggled: (state, { isOpen }) => {
-      const { environments, flags } = state.queries;
-      const next = state.evolve({ isOpen, isUsed: true });
-
-      return isOpen && isProblem(loadStatus(environments, flags))
-        ? next.run(Retry.make())
-        : next;
-    },
+      state
+        .evolve({ isOpen: true, isUsed: true })
+        .run(focusInput, ...retryAfterProblem(state.queries)),
+    Toggled: (state, { isOpen }) =>
+      state
+        .evolve({ isOpen, isUsed: true })
+        .run(...(isOpen ? retryAfterProblem(state.queries) : [])),
     Typed: (state, { query }) => state.evolve({ query }),
   },
   view: (html, { isOpen, query }) => {
