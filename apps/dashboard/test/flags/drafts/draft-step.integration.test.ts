@@ -156,15 +156,14 @@ describe("a step of a draft", () => {
       base: anyConfig,
       edits: Schema.Array(AnyEditSchema),
       editsOfOthers: Schema.Array(EditOfOthersSchema),
+      isSaved: Schema.Boolean,
       sent: anyConfig,
     },
-    (steps) =>
+    ({ isSaved, ...steps }) =>
       Effect.sync(() => {
-        for (const isSaved of [true, false]) {
-          expect(
-            endOfSave(steps, { isAnswered: false, isSaved })
-          ).toStrictEqual(endOfSave(steps, { isAnswered: true, isSaved }));
-        }
+        expect(endOfSave(steps, { isAnswered: false, isSaved })).toStrictEqual(
+          endOfSave(steps, { isAnswered: true, isSaved })
+        );
       }),
     { arbitrary: { runs: 300 } }
   );

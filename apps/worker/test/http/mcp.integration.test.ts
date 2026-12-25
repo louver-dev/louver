@@ -8,11 +8,13 @@ import {
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
@@ -74,23 +76,36 @@ const ServerMetadata = Schema.Struct({
   token_endpoint: Schema.String,
 });
 
-it.layer(NodeHttpClient.layerUndici)((test) => {
+const openShop = Effect.gen(function* () {
+  const app = yield* startApp();
+  const { rpc } = yield* setUpOwner(app);
+
+  yield* rpc("projects.create", {
+    key: EntityKeySchema.make("shop"),
+    name: NameSchema.make("The shop"),
+  });
+
+  return { ...app, rpc };
+});
+
+class Shop extends Context.Service<Shop, Effect.Success<typeof openShop>>()(
+  "@louver/worker/test/http/mcp.integration.test/Shop"
+) {
+  static readonly layer = Layer.effect(this, openShop).pipe(
+    Layer.provideMerge(NodeHttpClient.layerUndici)
+  );
+}
+
+it.layer(Shop.layer)((test) => {
   test.effect("an assistant finds the sign-in and acts as the user", () =>
     Effect.gen(function* () {
-      const app = yield* startApp();
-      const { href } = app;
-      const { rpc } = yield* setUpOwner(app);
+      const { href } = yield* Shop;
       const { client: browser, post } = yield* openBrowser(href);
 
       const assistant = HttpClient.mapRequestInput(
         yield* HttpClient.HttpClient,
         HttpClientRequest.prependUrl(href)
       );
-
-      yield* rpc("projects.create", {
-        key: EntityKeySchema.make("shop"),
-        name: NameSchema.make("The shop"),
-      });
 
       const read = <S extends Schema.Constraint>(url: string, schema: S) =>
         assistant
@@ -165,15 +180,8 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
   test.effect("an assistant sees the projects of the user of its token", () =>
     Effect.gen(function* () {
-      const app = yield* startApp();
-      const { href, logs } = app;
-      const { rpc } = yield* setUpOwner(app);
+      const { href, logs, rpc } = yield* Shop;
       const client = yield* HttpClient.HttpClient;
-
-      yield* rpc("projects.create", {
-        key: EntityKeySchema.make("shop"),
-        name: NameSchema.make("The shop"),
-      });
 
       const { secret } = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
@@ -201,14 +209,8 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
   test.effect("an assistant makes nobody a maintainer who does not exist", () =>
     Effect.gen(function* () {
-      const app = yield* startApp();
-      const { rpc } = yield* setUpOwner(app);
+      const { href, rpc } = yield* Shop;
       const client = yield* HttpClient.HttpClient;
-
-      yield* rpc("projects.create", {
-        key: EntityKeySchema.make("shop"),
-        name: NameSchema.make("The shop"),
-      });
 
       const { secret } = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
@@ -216,7 +218,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       });
 
       const { text } = yield* client.execute(
-        callTool(app.href, secret, {
+        callTool(href, secret, {
           arguments: {
             key: "new-checkout",
             maintainerId: "ada",

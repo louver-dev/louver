@@ -3,8 +3,10 @@ import { assert, it } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Str from "effect/String";
 
@@ -34,10 +36,19 @@ const kilobytesOfCode = Effect.fnUntraced(function* (
   return Num.sumAll(sizes) / 1000;
 });
 
-it.layer(NodeHttpClient.layerUndici)((test) => {
+class NewApp extends Context.Service<
+  NewApp,
+  Effect.Success<ReturnType<typeof startApp>>
+>()("@louver/worker/test/installation/dashboard.integration.test/NewApp") {
+  static readonly layer = Layer.effect(this, startApp()).pipe(
+    Layer.provideMerge(NodeHttpClient.layerUndici)
+  );
+}
+
+it.layer(NewApp.layer)((test) => {
   test.effect("serves the dashboard with its scripts and styles", () =>
     Effect.gen(function* () {
-      const { href } = yield* startApp();
+      const { href } = yield* NewApp;
       const { client } = yield* openBrowser(href);
       const response = yield* client.get("/sign-in");
       const page = yield* response.text;
@@ -72,7 +83,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
   test.effect("saves a choice only for a page of its own origin", () =>
     Effect.gen(function* () {
-      const { href, origin } = yield* startApp();
+      const { href, origin } = yield* NewApp;
       const german = { name: "louver.language", value: "de" };
 
       const choose = Effect.fnUntraced(function* (sender: string) {
@@ -94,14 +105,18 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     })
   );
 
-  test.effect("loads little code for the first page", () =>
+  test.effect("loads little code for the sign-in", () =>
     Effect.gen(function* () {
-      const app = yield* startApp();
-      const visitor = yield* openBrowser(app.href);
+      const { href } = yield* NewApp;
+      const visitor = yield* openBrowser(href);
 
       assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 330);
+    })
+  );
 
-      const owner = yield* setUpOwner(app);
+  test.effect("loads little code for the flag list", () =>
+    Effect.gen(function* () {
+      const owner = yield* setUpOwner(yield* startApp());
 
       yield* owner.rpc("projects.create", {
         key: EntityKeySchema.make("kiosk"),
