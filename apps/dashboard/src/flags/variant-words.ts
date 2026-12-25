@@ -1,11 +1,21 @@
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 import { isOnAndOff } from "../domain/variants.ts";
 import type { WithVariants } from "../domain/variants.ts";
 import { wholeWeight } from "../flag-config/shares.ts";
 import type { Translator } from "../i18n.ts";
+
+const encodeJson = Schema.encodeOption(
+  Schema.fromJsonString(Schema.Json, { space: "  " })
+);
+
+/** The value of a variant as JSON, on several lines. */
+export const valueText = (value: Schema.Json) =>
+  Option.getOrElse(encodeJson(value), () => "");
 
 /** The name of a variant. A flag that only turns something on and off has "On" and "Off". */
 export const variantName = (

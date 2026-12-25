@@ -1,4 +1,5 @@
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { EditableConfig } from "../../flag-config/editable-config.ts";
@@ -12,6 +13,7 @@ export type EditorHtml = Html.H<typeof EditorMessage.Type>;
 /** What every part of the editor knows. */
 export interface EditorView {
   readonly config: EditableConfig;
+  readonly decidingRow: Option.Option<string>;
   readonly flag: typeof FlagOverviewSchema.Type;
   readonly i18n: Translator;
   readonly markOf: ReturnType<typeof ruleMarks>;

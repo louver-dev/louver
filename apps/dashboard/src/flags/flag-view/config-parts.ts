@@ -17,12 +17,10 @@ import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftStep } from "../../flag-config/draft.ts";
 import { Texts } from "../../i18n.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
-import { nameOf } from "../../projects/name-of.ts";
 import { AppRoute } from "../../routes.ts";
 import { DraftDock } from "../drafts/draft-dock.ts";
 import { Drafts, DraftsMessage, entryAt } from "../drafts/drafts.ts";
 import { FlagHistory } from "../history/flag-history.ts";
-import { FlagFacts } from "./flag-facts.ts";
 import { partOf, rulesRoute } from "./flag-part.ts";
 import { RightsNote } from "./rights-note.ts";
 import { RulesPart } from "./rules-part.ts";
@@ -34,7 +32,20 @@ const Message = UiSchema.TaggedEnum({
   ToggledRow: { row: Schema.String },
 });
 
-/** The rules, the variants or the history of a flag in an environment, with the draft of the person. */
+/** A flag in an environment, with everything that is loaded for it. */
+export const ConfigPropsSchema = Schema.Struct({
+  current: CurrentConfigSchema,
+  environment: EnvironmentSchema,
+  environments: Schema.Array(EnvironmentSchema),
+  flag: FlagOverviewSchema,
+  people: Schema.Array(UserSchema),
+  place: FlagConfigRefSchema,
+  rights: RightsSchema,
+  route: AppRoute.subset(["Flag"]),
+  segments: Schema.Array(ProjectSegmentSchema),
+});
+
+/** The rules, the variants or the history of a flag in an environment, with the draft of the person. The `aside` stands beside them, or below where there is little room. */
 export const ConfigParts = Html.component({
   message: Message,
   model: Schema.Struct({
@@ -43,17 +54,12 @@ export const ConfigParts = Html.component({
   }),
   name: "ConfigParts",
   props: Schema.Struct({
-    current: CurrentConfigSchema,
-    environment: EnvironmentSchema,
-    environments: Schema.Array(EnvironmentSchema),
-    flag: FlagOverviewSchema,
-    people: Schema.Array(UserSchema),
-    place: FlagConfigRefSchema,
-    rights: RightsSchema,
-    route: AppRoute.subset(["Flag"]),
-    segments: Schema.Array(ProjectSegmentSchema),
+    ...ConfigPropsSchema.fields,
+    /** The row that decided about the answer for a person, to light it up. */
+    decidingRow: Schema.Option(Schema.String),
   }),
   reads: { drafts: Drafts, i18n: Texts },
+  slots: ["aside"],
 }).make({
   init: () => ({ asked: { count: 0, rule: "" }, open: [] }),
   update: {
@@ -96,7 +102,7 @@ export const ConfigParts = Html.component({
     const { current, environment, flag, people, place, rights, route } =
       html.props;
 
-    const { environments, segments } = html.props;
+    const { decidingRow, environments, segments } = html.props;
     const { drafts, i18n } = html.reads;
     const entry = entryAt(drafts, place);
     const canEdit = rights === "edit";
@@ -121,6 +127,7 @@ export const ConfigParts = Html.component({
           asked,
           canEdit,
           current,
+          decidingRow,
           flag,
           i18n,
           open,
@@ -153,11 +160,9 @@ export const ConfigParts = Html.component({
           ),
           html.aside
             .class(
-              "wide:sticky wide:top-20 max-wide:max-w-140 max-wide:border-t max-wide:border-line max-wide:pt-4"
+              "wide:sticky wide:top-20 max-wide:max-w-140 max-wide:border-t max-wide:border-line max-wide:pt-5"
             )
-            .children(
-              FlagFacts(html, { flag, i18n, personOf: nameOf(people, i18n) })
-            )
+            .children(html.slots.aside)
         ),
       DraftDock(html, {
         onEmit: {

@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import type { EditableConfig } from "../../flag-config/editable-config.ts";
 import { RulesFrame, everybodyText } from "../rules/rules-frame.ts";
-import { Step } from "../rules/step.ts";
+import { Step, decides, everybodyRow } from "../rules/step.ts";
 import { variantName } from "../variant-words.ts";
 import { AddRows } from "./add-rows.ts";
 import { EditorMessage } from "./editor-message.ts";
@@ -16,8 +16,6 @@ import { RuleRows } from "./rule-rows.ts";
 import { ServeFields } from "./serve-fields.ts";
 import { Shares } from "./shares.ts";
 import { TargetRows } from "./target-rows.ts";
-
-const everybodyRow = "everybody";
 
 const edited = (edit: typeof ConfigEdit.Type) => EditorMessage.Edited({ edit });
 
@@ -54,7 +52,7 @@ const Suggestions = (html: EditorHtml, { config }: EditorView) => {
 };
 
 const Everybody = (html: EditorHtml, view: EditorView) => {
-  const { config, i18n, open } = view;
+  const { config, decidingRow, i18n, open } = view;
   const { fallthrough: serve } = config;
   const text = everybodyText(i18n, config);
   const place = Option.none<string>();
@@ -64,6 +62,7 @@ const Everybody = (html: EditorHtml, view: EditorView) => {
       below: Arr.contains(open, everybodyRow)
         ? [ServeFields(html, view, { place, serve })]
         : undefined,
+      decides: decides(i18n, decidingRow, everybodyRow),
       gets: [Shares(html, view, { place, serve })],
       getsLabel: text,
       key: everybodyRow,

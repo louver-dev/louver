@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { ConditionLine } from "../rules/condition-line.ts";
-import { Step } from "../rules/step.ts";
+import { Step, decides } from "../rules/step.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { RowToggle } from "./row-toggle.ts";
@@ -16,7 +16,7 @@ const namedValues = 8;
 
 /** The rules in their order, which a person can change with the pointer or with the keyboard. */
 export const RuleRows = (html: EditorHtml, view: EditorView) => {
-  const { config, i18n, markOf, open, segmentName } = view;
+  const { config, decidingRow, i18n, markOf, open, segmentName } = view;
   const { rules } = config;
   const ids = Arr.map(rules, ({ id }) => id);
 
@@ -49,6 +49,7 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
           below: Arr.contains(open, id)
             ? [RuleFields(html, view, { index, rule })]
             : undefined,
+          decides: decides(i18n, decidingRow, id),
           element: item(id),
           gets: [Shares(html, view, { place: Option.some(id), serve })],
           getsLabel: i18n.text("rules.serves", { place }),

@@ -76,6 +76,8 @@ export const EditorPropsSchema = Schema.Struct({
   /** The unfinished rule to complete. A new `count` asks for the same rule once more. */
   asked: Schema.Struct({ count: Schema.Natural, rule: Schema.String }),
   current: CurrentConfigSchema,
+  /** The row that decided about the answer for a person, to light it up. */
+  decidingRow: Schema.Option(Schema.String),
   draft: Schema.Option(DraftSchema),
   flag: FlagOverviewSchema,
   open: Schema.Array(Schema.String),

@@ -19,7 +19,7 @@ import { ListSegments } from "../../projects/queries/list-segments.ts";
 import { AppRoute } from "../../routes.ts";
 import { Drafts, DraftsMessage } from "../drafts/drafts.ts";
 import { GetConfig } from "../queries/get-config.ts";
-import { ConfigParts } from "./config-parts.ts";
+import { ConfigView } from "./config-view.ts";
 
 const Message = UiSchema.TaggedEnum({
   Arrived: { current: CurrentConfigSchema },
@@ -97,7 +97,7 @@ export const FlagInEnvironment = Html.component({
 
     const page = AsyncResult.value(config).pipe(
       Option.map((current) =>
-        ConfigParts(html, {
+        ConfigView(html, {
           props: {
             current,
             environment,

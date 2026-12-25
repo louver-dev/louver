@@ -1,20 +1,11 @@
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import type * as Html from "effect/ui/html/Html";
 
 import { tonedVariants } from "../../domain/variants.ts";
 import type { WithVariants } from "../../domain/variants.ts";
 import type { Translator } from "../../i18n.ts";
-import { variantName } from "../variant-words.ts";
-
-const encodeJson = Schema.encodeOption(
-  Schema.fromJsonString(Schema.Json, { space: "  " })
-);
-
-const writeJson = (value: Schema.Json) =>
-  Option.getOrElse(encodeJson(value), () => "");
+import { valueText, variantName } from "../variant-words.ts";
 
 const cell = "border-b border-line px-4 py-3 text-start align-top font-normal";
 
@@ -76,7 +67,7 @@ export const VariantsTable = <M>(
                       .class(
                         "block max-h-80 overflow-auto font-mono text-sm whitespace-pre-wrap wrap-anywhere"
                       )
-                      .children(writeJson(value))
+                      .children(valueText(value))
                   )
               )
             )

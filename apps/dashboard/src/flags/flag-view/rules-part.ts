@@ -23,6 +23,8 @@ export const RulesPart = <M>(
     readonly asked: { readonly count: number; readonly rule: string };
     readonly canEdit: boolean;
     readonly current: typeof CurrentConfigSchema.Type;
+    /** The row that decided about the answer for a person. */
+    readonly decidingRow: Option.Option<string>;
     readonly draft: Option.Option<Draft>;
     /** The other environments, to take their configuration over. */
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
@@ -34,11 +36,21 @@ export const RulesPart = <M>(
     readonly segments: readonly (typeof ProjectSegmentSchema.Type)[];
   }
 ) => {
-  const { asked, current, draft, environments, flag, i18n, open, segments } =
-    options;
+  const {
+    asked,
+    current,
+    decidingRow,
+    draft,
+    environments,
+    flag,
+    i18n,
+    open,
+    segments,
+  } = options;
 
   if (!options.canEdit) {
     return RulesPanel(html, {
+      decidingRow,
       flag,
       i18n,
       config: editable(current.config),
@@ -52,7 +64,7 @@ export const RulesPart = <M>(
         Edited: ({ edit }) => options.onEdit(edit),
         ToggledRow: ({ row }) => options.onToggle(row),
       },
-      props: { asked, current, draft, flag, open, segments },
+      props: { asked, current, decidingRow, draft, flag, open, segments },
     }),
     Arr.isReadonlyArrayNonEmpty(environments) &&
       TakeFrom(html, {

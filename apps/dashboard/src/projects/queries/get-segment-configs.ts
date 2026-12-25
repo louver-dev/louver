@@ -1,0 +1,49 @@
+import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { ManagementRpcs } from "@louver/rpc/management";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Query from "effect/ui/Query";
+import * as UiRpc from "effect/ui/UiRpc";
+
+import { LouverClient } from "../../api/services/louver-client.ts";
+
+const { error, success } = UiRpc.schemas({
+  group: ManagementRpcs,
+  tag: "segments.getConfig",
+});
+
+/** Who belongs to each of these segments in an environment. */
+export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(
+  "segments/GetSegmentConfigs",
+  {
+    error,
+    args: {
+      environmentId: EnvironmentIdSchema,
+      projectId: ProjectIdSchema,
+      segmentIds: Schema.Array(SegmentIdSchema),
+    },
+    staleTime: "1 minute",
+    success: Schema.Array(success),
+  }
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      LouverClient,
+      (client) =>
+        ({ environmentId, projectId, segmentIds }) =>
+          Effect.forEach(
+            segmentIds,
+            (segmentId) =>
+              UiRpc.wrap(
+                client["segments.getConfig"]({
+                  environmentId,
+                  projectId,
+                  segmentId,
+                })
+              ),
+            { concurrency: 4 }
+          )
+    )
+  );
+}

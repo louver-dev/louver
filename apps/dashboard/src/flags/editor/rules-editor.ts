@@ -191,7 +191,7 @@ export const RulesEditor = Html.component({
       state.evolve({ newTarget: Option.some(target) }),
   },
   view: (html, model) => {
-    const { draft, flag, open, segments } = html.props;
+    const { decidingRow, draft, flag, open, segments } = html.props;
     const { i18n } = html.reads;
 
     return EditorPanel(html, {
@@ -200,6 +200,7 @@ export const RulesEditor = Html.component({
       model,
       open,
       segments,
+      decidingRow,
       config: shown(html.props),
       markOf: Option.match(draft, {
         onNone: () => () => Option.none(),

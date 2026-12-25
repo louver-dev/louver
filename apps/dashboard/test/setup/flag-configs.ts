@@ -4,11 +4,18 @@ import {
   FlagRevisionSchema,
   RevisionConflict,
 } from "@louver/contracts/flag/config";
+import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
+import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
+import {
+  CurrentSegmentConfigSchema,
+  SegmentConfigRefSchema,
+} from "@louver/contracts/segment/config";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { evaluate } from "@louver/core/evaluate";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -30,6 +37,13 @@ import { flagOf, serves } from "./overview.ts";
 const pageSize = 20;
 
 export const flagCalls = RpcGroup.make(
+  Rpc.make("flags.evaluate", {
+    payload: {
+      ...FlagConfigRefSchema.fields,
+      context: EvaluationContextSchema,
+    },
+    success: ServedVariantSchema,
+  }),
   Rpc.make("flags.getConfig", {
     payload: FlagConfigRefSchema,
     success: CurrentConfigSchema,
@@ -49,6 +63,10 @@ export const flagCalls = RpcGroup.make(
       expectedRevision: Schema.Natural,
     },
     success: CurrentConfigSchema,
+  }),
+  Rpc.make("segments.getConfig", {
+    payload: SegmentConfigRefSchema,
+    success: CurrentSegmentConfigSchema,
   }),
   Rpc.make("segments.list", {
     payload: { projectId: ProjectIdSchema },
@@ -83,6 +101,24 @@ const segments = [
     createdAt: kiosk.createdAt,
   }),
 ];
+
+const betaTesters = {
+  excluded: [],
+  included: [{ keys: ["ben"], kind: "user" }],
+  rules: [
+    {
+      conditions: [
+        {
+          attribute: "plan",
+          kind: "organization",
+          negate: false,
+          test: { operator: "in" as const, values: ["beta"] },
+          type: "attribute" as const,
+        },
+      ],
+    },
+  ],
+};
 
 const servedNow = ({
   actorId,
@@ -154,15 +190,39 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
     return saved;
   });
 
+  const configOf = Effect.fnUntraced(function* (
+    ref: Parameters<typeof isFirst>[0]
+  ) {
+    const last = Arr.last(yield* Ref.get(revisions));
+
+    return Option.filter(last, () => isFirst(ref)).pipe(
+      Option.getOrElse(() => ({ config: untouched, revision: 0 }))
+    );
+  });
+
   const handlers = flagCalls.toLayer({
     ...listHandlers(flags),
-    "flags.getConfig": Effect.fnUntraced(function* (ref) {
-      const last = Arr.last(yield* Ref.get(revisions));
+    "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
+      const { config } = yield* configOf(ref);
+      const { variants } = flagOf(1);
 
-      return Option.filter(last, () => isFirst(ref)).pipe(
-        Option.getOrElse(() => ({ config: untouched, revision: 0 }))
+      const served = evaluate(
+        {
+          flags: {
+            asked: { ...config, clientSide: false, salt: "salt", variants },
+          },
+          segments: { beta: betaTesters },
+          version: 1,
+        },
+        "asked",
+        context
       );
+
+      return served.type === "served"
+        ? served
+        : yield* Effect.die(served.error);
     }),
+    "flags.getConfig": configOf,
     "flags.history": ({ before = Infinity }) =>
       Effect.gen(function* () {
         const all = yield* Ref.get(revisions);
@@ -193,6 +253,8 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
 
       return yield* save(lena.id, config);
     }),
+    "segments.getConfig": () =>
+      Effect.succeed({ config: betaTesters, revision: 1 }),
     "segments.list": () => Effect.succeed(segments),
   });
 

@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { Outcomes } from "../rules/outcomes.ts";
-import { Step } from "../rules/step.ts";
+import { Step, decides, targetRow } from "../rules/step.ts";
 import { TargetLine } from "../rules/target-line.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
@@ -13,12 +13,12 @@ import { RowToggle } from "./row-toggle.ts";
 
 /** The people and things with a variant of their own, each of which can be taken away. */
 export const TargetRows = (html: EditorHtml, view: EditorView) => {
-  const { config, flag, i18n, open } = view;
+  const { config, decidingRow, flag, i18n, open } = view;
   const { offVariant, targets } = config;
 
   return html.ul.children(
     Arr.map(targets, ({ keys, kind, variant }) => {
-      const row = `target ${kind} ${variant}`;
+      const row = targetRow({ kind, variant });
 
       return Step(html, {
         below: Arr.contains(open, row)
@@ -44,6 +44,7 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
               ),
             ]
           : undefined,
+        decides: decides(i18n, decidingRow, row),
         gets: [
           Outcomes(html, {
             flag,
