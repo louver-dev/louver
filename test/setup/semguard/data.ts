@@ -8,11 +8,18 @@ export const dataFixtures = {
       "packages/core/src/switch.ts": 'export const state = "off";\n',
       "packages/core/vite.config.ts":
         'export default { lint: { rules: { "no-eval": "off" } } };\n',
+      "packages/client/vite.config.ts":
+        'export default {\n  build: { assetsInlineLimit: 0 },\n  lint: { rules: {\n    eqeqeq: 0,\n    "no-alert": [0],\n    "no-empty": `off`,\n    "max-params": ["error", 0],\n    "no-magic-numbers": ["error", { ignore: [0], max: 0 }],\n    ...{ curly: 0 },\n  } },\n};\nexport const shared = { "no-var": 0 };\n',
     },
     findings: [
       "lint.config.ts:2",
       "lint.config.ts:3",
       "lint.config.ts:4",
+      "packages/client/vite.config.ts:4",
+      "packages/client/vite.config.ts:5",
+      "packages/client/vite.config.ts:6",
+      "packages/client/vite.config.ts:9",
+      "packages/client/vite.config.ts:12",
       "packages/core/vite.config.ts:1",
     ],
   },

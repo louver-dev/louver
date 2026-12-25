@@ -1,9 +1,26 @@
 % A config file turns a lint rule off with `disable({ "The reason": ["the-rule"] })` from `lint-presets.config.ts`, never with `"the-rule": "off"`.
 %
-% Before you turn a rule off, change the code or set an option of the rule.
+% Before you turn a rule off, change the code or set an option of the rule. The levels `"allow"`
+% and `0` also turn a rule off. A `0` counts only as the level of a rule: in an object called
+% `rules`, or under a name with `-` or `/`. Other settings can be `0`.
 % semguard-ignore: never
+off(Level) :-
+  ts:expr(Level, _, string, Text, _, _), matchesRegex(Text, "^(off|allow)$").
+off(Level) :-
+  ts:expr(Level, _, template, Text, _, _), matchesRegex(Text, "^(off|allow)$").
+rules(Object) :- ts:property(_, "rules", Object).
+rules(Object) :- rules(Outer), ts:spread(Outer, Object).
+setting(Value) :- rules(Object), ts:property(Object, _, Value).
+setting(Value) :- ts:property(_, Name, Value), matchesRegex(Name, "[-/]").
+zero(Level) :- ts:expr(Level, _, number, "0", _, _).
+off(Level) :- setting(Level), zero(Level).
+% `["error", 0]` is a rule that is on, with the option 0.
+after_another(Node) :- ts:parent(Node, List), ts:parent(Before, List), Before < Node.
+off(Level) :-
+  setting(List), ts:expr(List, _, array, _, _, _), ts:expr_node(List, ListNode),
+  zero(Level), ts:expr_node(Level, Node), ts:parent(Node, ListNode), !after_another(Node).
 found(File, Line) :-
-  ts:expr(_, _, string, Level, File, Line), matchesRegex(Level, "^(off|allow)$"),
+  off(Level), ts:expr(Level, _, _, _, File, Line),
   matchesRegex(File, "(^|/)[^/]+[.]config[.]ts$"),
   notMatchesRegex(File, "^lint-presets[.]config[.]ts$").
 found(File, Line)
