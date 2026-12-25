@@ -5,6 +5,9 @@
 // such a list can be old: a flag that is new can be missing for a moment. The session can end at any
 // time, and the person can leave the flags for the sign-in or for an address that does not exist,
 // and come back.
+//
+// The same holds for a segment and who belongs to it. Its page has a list of all segments, which loads
+// after each save and when the person comes back to the tab.
 type Part;
 
 const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;

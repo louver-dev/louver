@@ -1,6 +1,6 @@
 # @louver/dashboard
 
-The web app of Louver. Owners invite their team and create projects, and everybody manages feature flags with it. The settings of a project have its environments, SDK keys and members. The audit log says who changed what, in a project or in the whole installation. The page for segments only says what it will show. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
+The web app of Louver. Owners invite their team and create projects, and everybody manages feature flags and segments with it. The settings of a project have its environments, SDK keys and members. The audit log says who changed what, in a project or in the whole installation. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
 
 The [worker](../worker) serves it, so the dashboard has no server of its own.
 
@@ -27,9 +27,9 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/routes.ts` | All addresses. Print every link with it. |
 | `src/pages` | One file for each page, and a folder for the parts that only this page uses |
 | `src/workspace` | The app itself, the navigation with the menu of projects, and which page a route shows |
-| `src/assistants`, `src/flags`, `src/projects`, `src/session`, `src/users` | One folder for each topic, with its `queries` and its components |
+| `src/assistants`, `src/flags`, `src/projects`, `src/segments`, `src/session`, `src/users` | One folder for each topic, with its `queries` and its components |
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
-| `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `drafts` keeps and saves them. |
+| `src/flag-config` | Drafts of what a flag does, or who belongs to a segment, in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `drafts` keeps and saves them. |
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and what a person sees of their draft |
 | `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
 | `src/projects/environments`, `src/projects/sdk-keys`, `src/projects/members`, `src/projects/details` | The four parts of the settings of a project |
@@ -144,7 +144,7 @@ To hide a control from people who can only read, ask `canEdit` from `src/project
 
 ## Drafts
 
-A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
+A change to the rules of a flag, or to who belongs to a segment, is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
 
 A save can be slower than the live connection, its answer can get lost, the session can end, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flag-config/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
 
@@ -163,9 +163,11 @@ state.send(
 );
 ```
 
+A segment has the same drafts and the same editor. For both, it is a flag with two variants: its included keys and its rules get the one, its excluded keys the other. `src/flag-config/drafts/segment-config.ts` translates a saved segment into this form, and the draft back before the save. So a new way to change a draft works for flags and segments, and only the texts in `segmentOwner` from `src/segments/members/segment-owner.ts` are different.
+
 To put a mark on something that has a draft, name `drafts: Drafts` under `reads` and ask `hasDraft`.
 
-Send `ArrivedFlags` when the flags and environments of a project have arrived, and `Lost` after you delete a flag, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
+Send `ArrivedFlags` or `ArrivedSegments` when they and the environments of a project have arrived, and `Lost` after you delete a flag, a segment, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
 
 ## Pages that are late, broken or missing
 
@@ -196,7 +198,7 @@ You do not need more than that for the other cases:
 
 Give a part that people can do without, such as the check for one person, to `guardedSection`. It keeps a crash in the place of that part.
 
-For something else that a user looks up by its address and that does not exist, such as a segment, return `NotFoundPage(html, { props: { size: "page" } })`. The page of a flag shows `MissingFlag` instead, which looks the same and leads back to the list. An environment that the project does not have shows `MissingEnvironment`, with a link to the first one.
+For something else that a user looks up by its address and that does not exist, return `NotFoundPage(html, { props: { size: "page" } })`. The pages of a flag and of a segment show `MissingFlag` and `MissingSegment` instead, which look the same and lead back to the list. An environment that the project does not have shows `MissingEnvironment`, with a link to the first one.
 
 The page that works without the app is part of every answer, in a `<template>`. The script in `index.html` shows it, so check that file when you change how the app starts.
 
