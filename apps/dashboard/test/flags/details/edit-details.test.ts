@@ -8,9 +8,9 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { jonas, mira } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
-import { ServerMood } from "../../setup/server-mood.ts";
 
 const { label, role } = HtmlLocator;
 

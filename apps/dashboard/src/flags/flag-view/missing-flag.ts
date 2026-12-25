@@ -1,3 +1,4 @@
+import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { LinkButton } from "@louver/ui/button";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
@@ -8,20 +9,26 @@ import { StateFrame } from "../../components/page-state/state-frame.ts";
 import { reportMissingPage } from "../../components/placeholder/missing-page.ts";
 import { Texts } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
+import { Drafts, hasLostDraft } from "../drafts/drafts.ts";
 import { Visits, listHref } from "../visits.ts";
 
 const MissingFlagNoDeps = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
   name: "MissingFlag",
-  props: Schema.Struct({ route: AppRoute.subset(["Flag"]) }),
-  reads: { i18n: Texts, visits: Visits },
+  props: Schema.Struct({
+    projectId: EnvironmentSchema.fields.projectId,
+    route: AppRoute.subset(["Flag"]),
+  }),
+  reads: { drafts: Drafts, i18n: Texts, visits: Visits },
 }).make({
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {
-    const { i18n, visits } = html.reads;
-    const { params, search } = html.props.route;
+    const { drafts, i18n, visits } = html.reads;
+    const { projectId, route } = html.props;
+    const { params, search } = route;
+    const flag = { flagKey: params.flagKey, projectId };
 
     return StateFrame(html, {
       children: [
@@ -34,7 +41,11 @@ const MissingFlagNoDeps = Html.component({
               }),
             }).children(i18n.text("flag.missing.toList")),
           ],
-          lead: i18n.text("flag.missing.lead"),
+          lead: i18n.text(
+            hasLostDraft(drafts, flag)
+              ? "flag.missing.withDraft"
+              : "flag.missing.lead"
+          ),
           size: "page",
           title: i18n.text("flag.missing.title"),
         }),

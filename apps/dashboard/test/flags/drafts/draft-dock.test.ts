@@ -5,12 +5,13 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
+  deleteNewCheckout,
   flagPage,
   released,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
-import { ServerMood } from "../../setup/server-mood.ts";
 
 const { role } = HtmlLocator;
 
@@ -117,6 +118,34 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
       yield* app
         .expect(role("alertdialog", { name: "Sign out with unsaved changes?" }))
         .toExist();
+    })
+  );
+});
+
+layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
+  it.effect("is gone too, and the page says so", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(flagSwitch);
+
+      yield* deleteNewCheckout;
+
+      yield* eventually(
+        app
+          .expect(
+            Locator.text(
+              "Someone deleted it. Your unsaved changes to it are gone too."
+            )
+          )
+          .toExist()
+      );
+
+      yield* app.click(role("button", { name: "Lena Hofmann" }));
+
+      yield* app.click(role("menuitem", { name: "Sign out" }));
+
+      yield* app.expect(role("alertdialog")).toBeAbsent();
     })
   );
 });

@@ -4,13 +4,16 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { canUndo } from "../../flag-config/draft-edit.ts";
+import { canUndo, undoDraft } from "../../flag-config/draft-edit.ts";
 import { changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import type { changeWords } from "../change-words.ts";
 import { everybodyText } from "../condition-words.ts";
+
+/** Whether the button to undo is still there after the next undo. */
+export const canUndoTwice = (draft: Draft) => canUndo(undoDraft(draft));
 
 /** What a draft changes in one line, and what a person can do with it. */
 export const DraftBar = <M>(

@@ -13,7 +13,7 @@ import { ownClient } from "../../src/server/own-client.ts";
 import { App } from "../../src/workspace/app.ts";
 import { louverRoutes } from "./louver.ts";
 import type { Start } from "./louver.ts";
-import { moodyClient, serverMood } from "./server-mood.ts";
+import { moodyClient, serverMood } from "./louver/server-mood.ts";
 
 /** The addresses that the page opened with a full page load. */
 export class PageLoads extends Context.Service<

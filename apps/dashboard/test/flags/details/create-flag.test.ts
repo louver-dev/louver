@@ -8,7 +8,7 @@ import * as Locator from "effect/ui/testing/Locator";
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { refusedKey, takenKey } from "../../setup/flags.ts";
 import { jonas, mira } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/server-mood.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const alert = HtmlLocator.role("alert");
 const dialog = HtmlLocator.role("dialog", { name: "New flag" });

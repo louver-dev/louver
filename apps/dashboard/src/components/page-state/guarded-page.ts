@@ -17,6 +17,12 @@ const ReportCrash = Mount.make("ReportCrash", {}, (_element: HTMLElement) =>
   Effect.flatten(RenewApp)
 );
 
+export interface GuardOptions<M> {
+  readonly hasCrashed: boolean;
+  readonly key: string;
+  readonly onCrash: M;
+}
+
 /**
  * Keeps an error of a page inside the page. While the code of the page loads, the page state shows
  * in its place. `onCrash` says that the page stopped with an error, or that its code did not load.
@@ -25,11 +31,7 @@ const ReportCrash = Mount.make("ReportCrash", {}, (_element: HTMLElement) =>
 export const guardedPage = <M, R>(
   html: Html.H<M>,
   page: View.Child<M, R>,
-  options: {
-    readonly hasCrashed: boolean;
-    readonly key: string;
-    readonly onCrash: M;
-  }
+  options: GuardOptions<M>
 ) => {
   const { hasCrashed, key, onCrash } = options;
 

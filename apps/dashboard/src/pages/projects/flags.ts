@@ -1,3 +1,4 @@
+import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -9,13 +10,10 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { ConnectionNotice } from "../../components/connection-notice.ts";
-import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { FlagList } from "../../flags/components/flag-list.ts";
-import { NoEnvironment } from "../../flags/components/no-environment.ts";
 import { CreateFlag } from "../../flags/details/create-flag.ts";
+import { Drafts, DraftsMessage } from "../../flags/drafts/drafts.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { Texts } from "../../i18n.ts";
@@ -23,9 +21,10 @@ import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
-import { LateFlagAt } from "./flag.ts";
+import { FlagsContent } from "./flags-content.ts";
 
 const Message = UiSchema.TaggedEnum({
+  Arrived: { flagIds: Schema.Array(FlagOverviewSchema.fields.id) },
   Crashed: { key: Schema.String },
   LostAccess: {},
   PressedRetry: {},
@@ -62,7 +61,14 @@ export const FlagsPage = Html.component({
     },
     flags: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: whenRefused(() => Message.LostAccess()),
+      onChange: (result) =>
+        whenRefused(() => Message.LostAccess())(result) ??
+        AsyncResult.value(result).pipe(
+          Option.map((flags) =>
+            Message.Arrived({ flagIds: Arr.map(flags, ({ id }) => id) })
+          ),
+          Option.getOrUndefined
+        ),
       query: WatchFlags,
     },
     now: { args: () => ({}), query: CurrentTime },
@@ -77,6 +83,14 @@ export const FlagsPage = Html.component({
   ],
   init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
+    Arrived: (state, { flagIds }) =>
+      state.send(
+        Drafts,
+        DraftsMessage.ArrivedFlags({
+          flagIds,
+          projectId: state.props.project.id,
+        })
+      ),
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
@@ -102,47 +116,19 @@ export const FlagsPage = Html.component({
       flags: AsyncResult.value(flags),
       now: AsyncResult.value(now),
     }).pipe(
-      Option.map((known) => {
-        const environment = Arr.findFirst(
-          known.environments,
-          ({ key }) => key === route.search.env
-        ).pipe(Option.orElse(() => Arr.head(known.environments)));
-
-        if (Option.isNone(environment)) {
-          return NoEnvironment(html, { i18n, project });
-        }
-
-        const shared = {
-          environment: environment.value,
-          environments: known.environments,
-          now: known.now,
-          people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
+      Option.map((known) =>
+        FlagsContent(html, {
+          ...known,
+          guard,
+          i18n,
+          project,
+          route,
           user,
-        };
-
-        return html.div.children(
-          FlagsRoute.match(route, {
-            Flag: (one) =>
-              guardedPage(
-                html,
-                LateFlagAt(html, {
-                  props: { ...shared, flags: known.flags, route: one },
-                }),
-                guard
-              ),
-            Flags: (list) =>
-              guardedPage(
-                html,
-                FlagList(html, {
-                  props: { ...shared, flags: known.flags, route: list },
-                  slots: { create: html.div.children(html.children.create()) },
-                }),
-                guard
-              ),
-          }),
-          ConnectionNotice(html, { i18n, isLost: flags.waiting })
-        );
-      }),
+          create: [html.children.create()],
+          isLost: flags.waiting,
+          people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
+        })
+      ),
       Option.getOrUndefined
     );
 

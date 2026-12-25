@@ -3,9 +3,6 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
-import * as Str from "effect/String";
-import { createTrace } from "vitest-spock";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { changesIn, isOutdated } from "../../src/flag-config/draft.ts";
@@ -16,16 +13,17 @@ import {
   DraftStep,
   SaveAnswer,
   answerSave,
+  loseFlag,
   startSave,
   stepEntry,
 } from "../../src/flags/drafts/draft-step.ts";
 import { editedFlag } from "./flag-config.ts";
 
-type Version = typeof CurrentConfigSchema.Type;
+export type Version = typeof CurrentConfigSchema.Type;
 
 type Part = "rules" | "switch";
 
-interface Request {
+export interface Request {
   readonly config: FlagConfig;
   readonly expectedRevision: number;
 }
@@ -49,7 +47,8 @@ const start: Version = {
   revision: 0,
 };
 
-const hasRuleOn = ({ rules }: FlagConfig) => Equal.equals(rules, [rule(true)]);
+export const hasRuleOn = ({ rules }: FlagConfig) =>
+  Equal.equals(rules, [rule(true)]);
 
 const flip = {
   rules: (config: FlagConfig) => ({
@@ -67,9 +66,12 @@ const editTo = (config: FlagConfig) => ({
   switch: ConfigEdit.Switched({ isOn: !config.on }),
 });
 
-interface World {
+/** A person with a draft, the server, and what is on its way between them. */
+export interface World {
   readonly answer: Option.Option<typeof SaveAnswer.Type>;
   readonly entry: DraftEntry;
+  readonly isDeleted: boolean;
+  readonly isGone: boolean;
   readonly loaded: Version;
   readonly loading: Option.Option<Version>;
   readonly request: Option.Option<Request>;
@@ -77,65 +79,16 @@ interface World {
   readonly strays: readonly Request[];
 }
 
-const begin: World = {
+export const begin: World = {
   answer: Option.none(),
   entry: emptyEntry,
+  isDeleted: false,
+  isGone: false,
   loaded: start,
   loading: Option.none(),
   request: Option.none(),
   saved: start,
   strays: [],
-};
-
-const partsOf = (config: FlagConfig) => [
-  ["rules", hasRuleOn(config)],
-  ["switch", config.on],
-];
-
-const versionOf = ({ config, revision }: Version) => ({
-  config: partsOf(config),
-  revision,
-});
-
-const draftOf = (draft: Draft) => ({
-  base: versionOf(draft.base),
-  config: partsOf(changesIn(draft).finished),
-});
-
-const requestOf = ({ config, revision }: Version) => ({
-  config: partsOf(config),
-  expected: revision - 1,
-});
-
-const observe = ({ entry, loaded, loading, saved }: World) => {
-  const { draft, outcome, running, unanswered } = entry;
-
-  return {
-    loading: loading.pipe(Option.map(versionOf), Option.getOrNull),
-    page: {
-      discarded: outcome.pipe(
-        Option.filter(Outcome.guards.Discarded),
-        Option.map((discarded) => draftOf(discarded.draft)),
-        Option.getOrNull
-      ),
-      draft: draft.pipe(Option.map(draftOf), Option.getOrNull),
-      failed: Option.exists(outcome, Outcome.guards.Refused),
-      known: draft.pipe(
-        Option.map(({ base }) => base.revision),
-        Option.getOrElse(() => loaded.revision)
-      ),
-      loaded: versionOf(loaded),
-      lost: false,
-      running: running.pipe(
-        Option.map(({ result }) => requestOf(result)),
-        Option.getOrNull
-      ),
-      unanswered: Arr.dedupe(
-        Arr.map(unanswered, ({ result }) => requestOf(result))
-      ),
-    },
-    saved: versionOf(saved),
-  };
 };
 
 const withEntry = (world: World, entry: DraftEntry) =>
@@ -159,15 +112,17 @@ const configShown = ({ entry, loaded }: World) =>
   });
 
 const edit = (part: Part) => (world: World) =>
-  Option.some(
-    stepped(
-      world,
-      DraftStep.Edited({
-        edit: editTo(configShown(world))[part],
-        flag: editedFlag,
-      })
-    )
-  );
+  world.isGone
+    ? Option.none()
+    : Option.some(
+        stepped(
+          world,
+          DraftStep.Edited({
+            edit: editTo(configShown(world))[part],
+            flag: editedFlag,
+          })
+        )
+      );
 
 const canUndo = (part: Part) => (draft: Draft) =>
   Option.exists(
@@ -189,7 +144,9 @@ const undo = (part: Part) => (world: World) =>
   );
 
 const canWrite = (world: World, { expectedRevision }: Request) =>
-  expectedRevision === world.saved.revision && expectedRevision < lastRevision;
+  !world.isDeleted &&
+  expectedRevision === world.saved.revision &&
+  expectedRevision < lastRevision;
 
 const written = ({ config, expectedRevision }: Request) => ({
   config,
@@ -197,7 +154,7 @@ const written = ({ config, expectedRevision }: Request) => ({
 });
 
 const othersSave = (part: Part) => (world: World) =>
-  world.saved.revision < lastRevision
+  !world.isDeleted && world.saved.revision < lastRevision
     ? Option.some({
         ...world,
         saved: {
@@ -222,7 +179,8 @@ const whenDraft =
       Option.map(() => stepped(world, step))
     );
 
-const actions = {
+/** What can happen next. Each one is nothing when it cannot happen now. */
+export const actions = {
   bringBack: (world) =>
     world.entry.outcome.pipe(
       Option.filter(Outcome.guards.Discarded),
@@ -240,8 +198,21 @@ const actions = {
     ),
   giveUp: (world) =>
     answered(world, SaveAnswer.Refused({ refusal: "unavailable" })),
+  hearOfDelete: (world) =>
+    world.isDeleted && !world.isGone
+      ? Option.some(
+          withEntry(
+            { ...world, isGone: true, loading: Option.none() },
+            loseFlag(world.entry)
+          )
+        )
+      : Option.none(),
   loseLoad: (world) =>
     Option.map(world.loading, () => ({ ...world, loading: Option.none() })),
+  othersDelete: (world) =>
+    world.isDeleted
+      ? Option.none()
+      : Option.some({ ...world, isDeleted: true }),
   othersSaveRules: othersSave("rules"),
   othersSaveSwitch: othersSave("switch"),
   receive: (world) =>
@@ -268,7 +239,11 @@ const actions = {
             }
           : {
               ...next,
-              answer: Option.some(SaveAnswer.Refused({ refusal: "conflict" })),
+              answer: Option.some(
+                SaveAnswer.Refused({
+                  refusal: world.isDeleted ? "missing" : "conflict",
+                })
+              ),
             };
       })
     ),
@@ -278,7 +253,7 @@ const actions = {
       (request) => ({ ...world, saved: written(request) })
     ),
   startLoad: (world) =>
-    Option.isNone(world.loading)
+    !world.isDeleted && Option.isNone(world.loading)
       ? Option.some({ ...world, loading: Option.some(world.saved) })
       : Option.none(),
   takeOver: (world) =>
@@ -288,50 +263,3 @@ const actions = {
   undoRules: undo("rules"),
   undoSwitch: undo("switch"),
 } satisfies Record<string, (world: World) => Option.Option<World>>;
-
-const names = Record.keys(actions);
-
-const nameParts = /^(?<action>.+?)(?:_(?<part>rules|switch))?$/u;
-
-/** The name of a step in a trace. */
-export type Step = keyof typeof actions;
-
-const record = <A>(
-  steps: readonly A[],
-  pick: (step: A, possible: readonly Step[]) => Option.Option<Step>
-) => {
-  const trace = createTrace(observe(begin));
-
-  Arr.reduce(steps, begin, (world, step) => {
-    const possible = Arr.filter(names, (name) =>
-      Option.isSome(actions[name](world))
-    );
-
-    const name = Option.getOrThrow(pick(step, possible));
-    const next = Option.getOrThrow(actions[name](world));
-
-    const { action = "", part } =
-      nameParts.exec(Str.camelToSnake(name))?.groups ?? {};
-
-    trace.step(action, Arr.fromNullishOr(part), observe(next));
-
-    return next;
-  });
-
-  return trace;
-};
-
-/** Runs these steps in this order. */
-export const recordByName = (...steps: readonly Step[]) =>
-  record(steps, (name) => Option.some(name));
-
-/** Runs as many steps as there are `picks`. Each one picks from the steps that are possible then. */
-export const recordAnything = (picks: readonly number[]) =>
-  record(picks, (pick, possible) => Arr.get(possible, pick % possible.length));
-
-/** How a trace has to follow the model. */
-export const likeTheModel = {
-  maxStutters: 0,
-  model: "drafts",
-  requireFields: Record.keys(observe(begin)),
-};

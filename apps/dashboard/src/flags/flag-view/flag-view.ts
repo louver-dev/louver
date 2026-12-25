@@ -115,7 +115,11 @@ export const FlagView = Html.component({
             i18n,
             current: environment,
             hasDraft: (environmentId) =>
-              hasDraft(drafts, { environmentId, flagId: flag.id }),
+              hasDraft(drafts, {
+                environmentId,
+                flagId: flag.id,
+                projectId: flag.projectId,
+              }),
             hrefOf: (env) =>
               AppRoute.Flag.href({ params, search: { ...search, env } }),
           })

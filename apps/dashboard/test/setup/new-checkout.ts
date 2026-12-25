@@ -2,6 +2,7 @@ import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Router from "effect/ui/Router";
 
+import { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { savedByJonas, untouched } from "./flag-configs.ts";
 import { jonas, kiosk } from "./kiosk.ts";
@@ -67,3 +68,11 @@ export const withNewCheckout: Start = {
   isSignedIn: true,
   revisions,
 };
+
+/** Deletes the flag "New checkout" on the server, like somebody else in another browser. */
+export const deleteNewCheckout = LouverClient.pipe(
+  Effect.flatMap((client) =>
+    client["flags.delete"]({ flagId: flagOf(1).id, projectId: kiosk.id })
+  ),
+  Effect.provide(LouverClient.layer)
+);

@@ -1,6 +1,7 @@
 // Somebody changes the config of a flag in the dashboard, while others save the same config.
 // The changes are a draft in the browser until the server has saved them. Without a connection
-// the page loads nothing, and a request or its answer can get lost.
+// the page loads nothing, and a request or its answer can get lost. Somebody can also delete the
+// flag, which ends every draft of it.
 type Part;
 
 const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;
@@ -11,6 +12,7 @@ const COMPARES_A_LATE_ANSWER: Bool;
 const KNOWS_ITS_OWN_SAVE: Bool;
 const ENDS_A_FAILURE_WITH_THE_DRAFT: Bool;
 const BRINGS_BACK_ON_TOP: Bool;
+const TELLS_THAT_A_DRAFT_IS_GONE: Bool;
 const LAST: Nat;
 
 // The value of each part, such as the switch or a rule.
@@ -35,6 +37,7 @@ type Answer =
     | Waiting
     | Saved
     | RevisionConflict
+    | FlagMissing
 
 // What the page of the person knows.
 struct Page {
@@ -50,6 +53,11 @@ struct Page {
     failed: Bool,
     // The newest revision that the person has seen or saved.
     known: Nat,
+    // The page knows that the flag does not exist any more.
+    gone: Bool,
+    // The page says that a draft is gone with its flag.
+    told: Bool,
+    // A draft is gone, and nobody told the person.
     lost: Bool,
 }
 
@@ -60,6 +68,7 @@ struct State {
     page: Page,
     // What the server has answered to the save that the page waits for.
     answer: Answer,
+    deleted: Bool,
     overwrote: Bool,
 }
 
@@ -229,6 +238,29 @@ impl Page {
         }.settle()
     }
 
+    fn has_unsaved(self) -> Bool {
+        match self.draft {
+            Some(draft) => is_unsaved(draft),
+            None => false,
+        }
+    }
+
+    // Nothing is left that the page could show or save.
+    fn lose_flag(self) -> Page {
+        Self {
+            ..self,
+            draft: None,
+            discarded: None,
+            running: None,
+            unanswered: {},
+            failed: false,
+            known: self.loaded.revision,
+            gone: true,
+            told: TELLS_THAT_A_DRAFT_IS_GONE && self.has_unsaved(),
+            lost: self.lost || (self.has_unsaved() && !TELLS_THAT_A_DRAFT_IS_GONE),
+        }
+    }
+
     fn shown(self) -> Nat {
         match self.draft {
             Some(draft) => draft.base.revision,
@@ -252,14 +284,18 @@ impl State {
                     unanswered: {},
                     failed: false,
                     known: 0,
+                    gone: false,
+                    told: false,
                     lost: false,
                 },
             answer: Waiting,
+            deleted: false,
             overwrote: false,
         }
     }
 
     action others_save(self, part: Part) -> State {
+        require !self.deleted;
         Self {
             ..self,
             saved:
@@ -270,7 +306,25 @@ impl State {
         }
     }
 
+    action others_delete(self) -> State {
+        require !self.deleted;
+        Self {
+            ..self,
+            deleted: true,
+        }
+    }
+
+    action hear_of_delete(self) -> State {
+        require self.deleted && !self.page.gone;
+        let next = Self {
+            ..self,
+            loading: None,
+        };
+        next.show(self.page.lose_flag())
+    }
+
     action start_load(self) -> State {
+        require !self.deleted;
         require self.loading == None;
         Self {
             ..self,
@@ -314,6 +368,7 @@ impl State {
     }
 
     action edit(self, part: Part) -> State {
+        require !self.page.gone;
         let draft = match self.page.draft {
             Some(draft) => draft,
             None => Draft { base: self.page.loaded, config: self.page.loaded.config },
@@ -339,7 +394,12 @@ impl State {
     action serve(self) -> State {
         require self.answer == Waiting;
         require let Some(request) = self.page.running;
-        if request.expected != self.saved.revision {
+        if self.deleted {
+            Self {
+                ..self,
+                answer: FlagMissing,
+            }
+        } else if request.expected != self.saved.revision {
             Self {
                 ..self,
                 answer: RevisionConflict,
@@ -352,8 +412,9 @@ impl State {
         }
     }
 
-    // The server refuses it when somebody has saved in the meantime.
+    // The server refuses it when somebody has saved in the meantime, or deleted the flag.
     action serve_unanswered(self) -> State {
+        require !self.deleted;
         let request = one_of(self.page.unanswered);
         require request.expected == self.saved.revision;
         self.write(request)
@@ -376,7 +437,7 @@ impl State {
     action receive(self) -> State {
         require let Some(request) = self.page.running;
         require self.answer != Waiting;
-        if self.answer == RevisionConflict {
+        if self.answer != Saved {
             self.show(self.page.fail(self.page.unanswered))
         } else if COMPARES_A_LATE_ANSWER {
             self.show(self.page.has_saved(result_of(request)).settle())
@@ -426,6 +487,8 @@ impl State {
     action next(self) -> State {
         any {
             any part: Part { self.others_save(part), self.edit(part), self.undo(part), },
+            self.others_delete(),
+            self.hear_of_delete(),
             self.start_load(),
             self.finish_load(),
             self.lose_load(),
@@ -571,6 +634,7 @@ model any_number {
     const KNOWS_ITS_OWN_SAVE = true;
     const ENDS_A_FAILURE_WITH_THE_DRAFT = true;
     const BRINGS_BACK_ON_TOP = true;
+    const TELLS_THAT_A_DRAFT_IS_GONE = true;
     init = State::init;
     next = State::next;
     deadlock = false;
@@ -655,4 +719,10 @@ model brings_an_old_draft_back {
     ..drafts;
     const BRINGS_BACK_ON_TOP = false;
     expect = invariant(State::never_goes_back);
+}
+
+model ends_a_draft_silently_with_its_flag {
+    ..drafts;
+    const TELLS_THAT_A_DRAFT_IS_GONE = false;
+    expect = invariant(State::loses_no_draft);
 }

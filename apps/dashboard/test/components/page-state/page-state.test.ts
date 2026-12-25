@@ -12,8 +12,8 @@ import {
   goToSignIn,
   openApp,
 } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/server-mood.ts";
-import type { Mood } from "../../setup/server-mood.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
+import type { Mood } from "../../setup/louver/server-mood.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const problem = heading("This page cannot load");

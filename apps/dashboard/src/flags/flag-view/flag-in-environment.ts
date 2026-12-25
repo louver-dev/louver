@@ -87,6 +87,7 @@ export const FlagInEnvironment = Html.component({
         Drafts,
         DraftsMessage.Stepped({
           current,
+          flagKey: state.props.flag.key,
           place: placeOf(state.props),
           step: DraftStep.Looked(),
         })

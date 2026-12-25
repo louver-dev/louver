@@ -8,14 +8,18 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { ConfigEdit, EditedFlagSchema } from "../../flag-config/config-edit.ts";
 import {
-  canUndo,
   editDraft,
   putOnTop,
   undoDraft,
 } from "../../flag-config/draft-edit.ts";
 import { changesIn, draftOf, isOutdated } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
-import { Outcome, RefusalSchema, isUnsaved } from "./draft-entry.ts";
+import {
+  Outcome,
+  RefusalSchema,
+  emptyEntry,
+  isUnsaved,
+} from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
 
 type CurrentConfig = typeof CurrentConfigSchema.Type;
@@ -104,8 +108,8 @@ const onTopOfSaved = (draft: Draft, result: CurrentConfig) => {
 
 const saved = (entry: DraftEntry, { before, result }: Save) =>
   ({
+    ...entry,
     draft: Option.map(entry.draft, (draft) => onTopOfSaved(draft, result)),
-    newest: entry.newest,
     outcome: Option.some(Outcome.Saved({ before, revision: result.revision })),
     running: Option.none(),
     unanswered: [],
@@ -209,11 +213,6 @@ export const stepEntry = (
   return settled(next);
 };
 
-/** Whether a person can do the same step again, so that its button stays. */
-export const canRepeat = ({ draft }: DraftEntry, step: typeof DraftStep.Type) =>
-  DraftStep.guards.Undone(step) &&
-  Option.exists(draft, (known) => canUndo(undoDraft(known)));
-
 /** Starts to save the draft, or nothing while it is not finished, already on its way or outdated. */
 export const startSave = (entry: DraftEntry) =>
   entry.draft.pipe(
@@ -277,3 +276,11 @@ export const answerSave = (
         ),
     })
   );
+
+/** The entry after somebody deleted the flag. The draft is gone, and an answer to a save says nothing any more. */
+export const loseFlag = (entry: DraftEntry) =>
+  ({
+    ...emptyEntry,
+    flagKey: entry.flagKey,
+    isLost: entry.isLost || isUnsaved(entry),
+  }) satisfies DraftEntry;

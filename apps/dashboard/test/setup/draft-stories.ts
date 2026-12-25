@@ -33,7 +33,12 @@ export const place = {
 };
 
 const step = (next: typeof DraftStep.Type, on = current) =>
-  DraftsMessage.Stepped({ place, current: on, step: next });
+  DraftsMessage.Stepped({
+    place,
+    current: on,
+    flagKey: flag.key,
+    step: next,
+  });
 
 type AllDrafts = Parameters<typeof entryAt>[0];
 

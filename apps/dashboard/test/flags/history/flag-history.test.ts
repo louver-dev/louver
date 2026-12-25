@@ -4,12 +4,12 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   flagPage,
   goToHistory,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
-import { ServerMood } from "../../setup/server-mood.ts";
 
 const { role } = HtmlLocator;
 

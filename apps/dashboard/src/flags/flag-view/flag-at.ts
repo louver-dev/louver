@@ -82,7 +82,13 @@ export const FlagAt = Html.component({
     return html.div.children(
       Option.match(flagOfRoute(flags, props.route), {
         onNone: () =>
-          !isAsking && MissingFlag(html, { props: { route: props.route } }),
+          !isAsking &&
+          MissingFlag(html, {
+            props: {
+              projectId: props.environment.projectId,
+              route: props.route,
+            },
+          }),
         onSome: (flag) =>
           guardedSection(
             html,

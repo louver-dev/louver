@@ -2,6 +2,7 @@ import {
   CurrentConfigSchema,
   FlagConfigRefSchema,
 } from "@louver/contracts/flag/config";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -22,6 +23,7 @@ import {
   DraftStep,
   SaveAnswer,
   answerSave,
+  loseFlag,
   startSave,
   stepEntry,
 } from "./draft-step.ts";
@@ -33,6 +35,7 @@ import { warnBeforeLeaving } from "./warn-before-leaving.ts";
  * that the page has loaded.
  *
  * - `Answered`: the server has answered to a save.
+ * - `ArrivedFlags`: the page has loaded all flags of a project. The drafts of all others end, because somebody deleted their flags.
  * - `Forgot`: throws all drafts away.
  * - `LostFlag`: throws the drafts of a flag away that does not exist any more.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
@@ -44,18 +47,23 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     expectedRevision: Schema.Natural,
     place: FlagConfigRefSchema,
   },
+  ArrivedFlags: {
+    flagIds: Schema.Array(FlagConfigRefSchema.fields.flagId),
+    projectId: FlagConfigRefSchema.fields.projectId,
+  },
   Forgot: {},
   LostFlag: { flagId: FlagConfigRefSchema.fields.flagId },
   PressedSave: { place: FlagConfigRefSchema },
   Stepped: {
     current: CurrentConfigSchema,
+    flagKey: Schema.String,
     place: FlagConfigRefSchema,
     step: DraftStep,
   },
 });
 
-const keyOf = ({ environmentId, flagId }: DraftPlace) =>
-  `${flagId}/${environmentId}`;
+const keyOf = ({ environmentId, flagId, projectId }: DraftPlace) =>
+  `${projectId}/${flagId}/${environmentId}`;
 
 /** The draft of a place and what happened to the last one. */
 export const entryAt = (
@@ -78,6 +86,19 @@ export const hasDraft = (
 /** Whether there is a draft anywhere. */
 export const hasDrafts = (drafts: typeof AllDraftsSchema.Type) =>
   Rec.some(drafts, isUnsaved);
+
+/** Whether somebody deleted a flag for which the person had a draft. */
+export const hasLostDraft = (
+  drafts: typeof AllDraftsSchema.Type,
+  flag: { readonly flagKey: string; readonly projectId: string }
+) =>
+  Rec.some(
+    drafts,
+    ({ flagKey, isLost }, place) =>
+      isLost &&
+      flagKey === flag.flagKey &&
+      Str.startsWith(`${flag.projectId}/`)(place)
+  );
 
 const refusalOf = (error: { readonly _tag: string }) =>
   Match.value(error).pipe(
@@ -111,7 +132,7 @@ export const Drafts = Component.define({
   name: "Drafts",
   restore: false,
   shares: {
-    receives: ["Forgot", "LostFlag", "PressedSave", "Stepped"],
+    receives: ["ArrivedFlags", "Forgot", "LostFlag", "PressedSave", "Stepped"],
     value: ({ model }) => model,
   },
 }).make({
@@ -130,12 +151,20 @@ export const Drafts = Component.define({
         : next;
     },
 
+    ArrivedFlags: (state, { flagIds, projectId }) =>
+      Rec.map(state.model, (entry, place) =>
+        Str.startsWith(`${projectId}/`)(place) &&
+        !Arr.some(flagIds, (flagId) => Str.includes(`/${flagId}/`)(place))
+          ? loseFlag(entry)
+          : entry
+      ),
+
     Forgot: () => Rec.empty(),
 
     LostFlag: (state, { flagId }) =>
       Rec.filter(
         state.model,
-        (_entry, key) => !Str.startsWith(`${flagId}/`)(key)
+        (_entry, key) => !Str.includes(`/${flagId}/`)(key)
       ),
 
     PressedSave: (state, { place }) =>
@@ -161,7 +190,9 @@ export const Drafts = Component.define({
         },
       }),
 
-    Stepped: (state, { current, place, step }) =>
-      changeAt(state.model, place, (entry) => stepEntry(entry, step, current)),
+    Stepped: (state, { current, flagKey, place, step }) =>
+      changeAt(state.model, place, (entry) =>
+        stepEntry({ ...entry, flagKey }, step, current)
+      ),
   },
 });

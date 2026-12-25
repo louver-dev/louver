@@ -155,7 +155,11 @@ export const FlagList = Html.component({
                 personOf,
                 environmentName: environment.name,
                 hasDraft: (flagId) =>
-                  hasDraft(drafts, { flagId, environmentId: environment.id }),
+                  hasDraft(drafts, {
+                    flagId,
+                    environmentId: environment.id,
+                    projectId: environment.projectId,
+                  }),
                 hrefOf: (flagKey) =>
                   AppRoute.print(flagRoute({ ...params, flagKey, search })),
                 onSort: (column) =>

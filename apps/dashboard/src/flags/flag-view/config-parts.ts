@@ -75,6 +75,7 @@ export const ConfigParts = Html.component({
         DraftsMessage.Stepped({
           current,
           place,
+          flagKey: flag.key,
           step: DraftStep.Edited({ edit, flag }),
         })
       );

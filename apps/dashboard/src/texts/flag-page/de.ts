@@ -27,6 +27,8 @@ export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
       lead: "Jemand hat es gelöscht, oder die Adresse stimmt nicht.",
       title: "Dieses Flag gibt es nicht",
       toList: "Alle Flags zeigen",
+      withDraft:
+        "Jemand hat es gelöscht. Damit sind auch deine ungespeicherten Änderungen weg.",
     },
     notConfigured:
       "In <environment>{{environment}}</environment> noch nicht eingerichtet",

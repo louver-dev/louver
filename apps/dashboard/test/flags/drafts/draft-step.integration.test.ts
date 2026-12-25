@@ -6,7 +6,7 @@ import {
   likeTheModel,
   recordAnything,
   recordByName,
-} from "../../setup/draft-world.ts";
+} from "../../setup/record-draft.ts";
 
 describe("a step of a draft", () => {
   it.effect("follows the model, with every kind of step", () => {
@@ -15,7 +15,8 @@ describe("a step of a draft", () => {
       ...(["startLoad", "loseLoad", "giveUp", "serveUnanswered"] as const),
       ...(["save", "serve", "receive", "startLoad", "finishLoad"] as const),
       ...(["othersSaveRules", "editSwitch", "startLoad"] as const),
-      ...(["finishLoad", "takeOver", "discard", "bringBack"] as const)
+      ...(["finishLoad", "takeOver", "discard", "bringBack"] as const),
+      ...(["othersDelete", "hearOfDelete"] as const)
     );
 
     return Effect.promise(() =>
@@ -41,6 +42,17 @@ describe("a step of a draft", () => {
     const trace = recordByName(
       ...(["editRules", "save", "serve", "othersSaveRules"] as const),
       ...(["startLoad", "finishLoad", "receive"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect("ends a save when the flag is gone before the answer comes", () => {
+    const trace = recordByName(
+      ...(["editRules", "save", "othersDelete"] as const),
+      ...(["serve", "hearOfDelete"] as const)
     );
 
     return Effect.promise(() =>

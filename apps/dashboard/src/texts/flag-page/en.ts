@@ -22,6 +22,7 @@ export const flagPageTextsEn = {
       lead: "Someone deleted it, or the address is wrong.",
       title: "This flag does not exist",
       toList: "Show all flags",
+      withDraft: "Someone deleted it. Your unsaved changes to it are gone too.",
     },
     notConfigured:
       "Not configured in <environment>{{environment}}</environment> yet",
