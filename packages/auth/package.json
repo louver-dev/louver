@@ -14,14 +14,14 @@
     "./users": "./src/user/users.ts"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.31",
-    "@better-auth/mcp": "1.7.31",
-    "@better-auth/oauth-provider": "1.7.31",
+    "@better-auth/cimd": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "@better-auth/oauth-provider": "1.7.32",
     "@louver/contracts": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/rpc": "workspace:*",
     "@louver/server": "workspace:*",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
