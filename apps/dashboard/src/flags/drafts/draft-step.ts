@@ -76,7 +76,7 @@ const lookUnderOthers = (
         result.revision < newest.revision
     ),
     draft,
-    (known, { result }) => countSent(known, result)
+    (known, { result }) => countSent(known, result, newest)
   );
 
 const settledDraft = (

@@ -222,7 +222,16 @@ impl Page {
         }
     }
 
-    // The draft counts everything as a change that is different from what the page has sent, too.
+    fn can_have_changed(self, draft: Draft, part: Part) -> Bool {
+        exists request in self.unanswered {
+            request.expected == draft.base.revision
+            && part in request.config.keys()
+            && request.config[part] != draft.base.config[part]
+        }
+    }
+
+    // Nobody knows whether the server has saved what the page sent. Where that changed something,
+    // the draft counts from what the page has loaded.
     fn look_under_others(self, draft: Draft) -> Page {
         let next = Draft {
             ..draft,
@@ -231,12 +240,8 @@ impl Page {
                     revision: draft.base.revision + 1,
                     config:
                         {
-                            part -> if exists request in self.unanswered {
-                                request.expected == draft.base.revision
-                                && part in request.config.keys()
-                                && request.config[part] != draft.config[part]
-                            } {
-                                !draft.config[part]
+                            part -> if self.can_have_changed(draft, part) {
+                                self.loaded.config[part]
                             } else {
                                 draft.base.config[part]
                             } for part: Part

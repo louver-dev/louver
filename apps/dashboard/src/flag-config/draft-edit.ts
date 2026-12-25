@@ -7,7 +7,7 @@ import { editConfig, fieldOf } from "./config-edit.ts";
 import type { ConfigEdit, EditedFlagSchema } from "./config-edit.ts";
 import { changesIn, draftOf } from "./draft.ts";
 import type { Draft } from "./draft.ts";
-import { editable } from "./editable/config.ts";
+import { editable, finish } from "./editable/config.ts";
 import { rebase } from "./rebase.ts";
 
 /** Changes the draft. Everything that a person types into one field is one step for `undoDraft`. */
@@ -67,24 +67,31 @@ export const putOnTop = (
   }) satisfies Draft;
 
 /**
- * Compares a draft with `sent` as well, which the person sent and changed afterwards. Whatever is
- * different there counts as a change, so it is not lost when the server has saved `sent`.
+ * Moves a draft on after a save without an answer, on top of which others may have saved `current`.
+ * Nobody knows whether `sent` arrived, so the draft counts from `current` where `sent` changed
+ * something. If all of that is still in `current`, the draft is the same as after an answer.
  */
 export const countSent = (
   draft: Draft,
-  sent: typeof CurrentConfigSchema.Type
+  sent: typeof CurrentConfigSchema.Type,
+  current: typeof CurrentConfigSchema.Type
 ) => {
-  const mine = changesIn(draft).finished;
+  const { config: base } = draft.base;
 
-  const { finished } = changesIn(
-    putOnTop(
-      { ...draftOf({ ...sent, config: mine }), config: editable(sent.config) },
-      draft.base
-    )
-  );
+  const withoutSent = rebase({
+    base: sent.config,
+    mine: editable(base),
+    theirs: current.config,
+  });
+
+  const known = rebase({
+    base: finish(withoutSent, base),
+    mine: editable(current.config),
+    theirs: base,
+  });
 
   return {
     ...draft,
-    base: { config: finished, revision: sent.revision },
+    base: { config: finish(known, base), revision: sent.revision },
   } satisfies Draft;
 };

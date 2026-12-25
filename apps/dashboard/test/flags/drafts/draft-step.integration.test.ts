@@ -2,11 +2,13 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { AnyEditSchema, anyConfig } from "../../setup/flag-config.ts";
+import { EditOfOthersSchema, endOfSave } from "../../setup/save-draft.ts";
 import {
   likeTheModel,
   recordAnything,
   recordByName,
-} from "../../setup/record-draft.ts";
+} from "../../trace/record-draft.ts";
 
 describe("a step of a draft", () => {
   it.effect("follows the model, with every kind of step", () => {
@@ -146,5 +148,24 @@ describe("a step of a draft", () => {
         )
       ),
     { arbitrary: { concurrency: 8, runs: 40 } }
+  );
+
+  it.effect.prop(
+    "ends the same without an answer, whether the save arrived or not",
+    {
+      base: anyConfig,
+      edits: Schema.Array(AnyEditSchema),
+      editsOfOthers: Schema.Array(EditOfOthersSchema),
+      sent: anyConfig,
+    },
+    (steps) =>
+      Effect.sync(() => {
+        for (const isSaved of [true, false]) {
+          expect(
+            endOfSave(steps, { isAnswered: false, isSaved })
+          ).toStrictEqual(endOfSave(steps, { isAnswered: true, isSaved }));
+        }
+      }),
+    { arbitrary: { runs: 300 } }
   );
 });
