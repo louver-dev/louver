@@ -13,6 +13,7 @@ import {
 } from "@antithesishq/bombadil/browser/defaults/actions";
 
 import { hasLostDraft, isOlderThanBefore } from "./drafts.ts";
+import { isTooFast } from "./pace.ts";
 import {
   addressed,
   clock,
@@ -148,19 +149,24 @@ const buttons = presses.filter(
     !isAction(action, "Click") || action.Click.fingerprint.href === null
 );
 
+const canNavigate = () => !isTooFast();
+const canPress = () => opened.current.place !== "" || canNavigate();
+const pause = actions(() => ["Wait"]).when(isTooFast);
+
 export const visitor = weighted([
-  [50, buttons],
-  [25, links],
-  [15, inputs],
+  [50, buttons.when(canPress)],
+  [25, links.when(canNavigate)],
+  [15, inputs.when(canPress)],
   [25, shares],
-  [30, searches],
+  [30, searches.when(canNavigate)],
   [5, findSearch],
-  [8, keys],
+  [8, keys.when(canNavigate)],
   [4, review],
   [6, scroll],
   [4, hovers],
-  [5, back],
-  [4, forward],
+  [5, back.when(canNavigate)],
+  [4, forward.when(canNavigate)],
   [1, reload],
   [2, waitOnce],
+  [2, pause],
 ]);

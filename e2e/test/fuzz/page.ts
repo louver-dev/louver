@@ -155,8 +155,9 @@ export const focused = extract(({ document }) => {
   };
 });
 
-/** When the browser loaded the document, and when it was read. */
-export const clock = extract(({ window: { performance } }) => ({
+/** When the browser loaded the document, when it was read, and its address then. */
+export const clock = extract(({ window: { location, performance } }) => ({
   document: performance.timeOrigin,
+  href: location.href,
   now: performance.timeOrigin + performance.now(),
 })).setStateKeyBehavior("excluded");
