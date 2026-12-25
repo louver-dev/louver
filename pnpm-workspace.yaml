@@ -25,12 +25,12 @@ catalog:
   drizzle-orm: 1.0.0-rc.6
   effect: 4.2.2
   miniflare: 5.20261217.1
-  vite-plus: 1.11.1
+  vite-plus: 1.12.0
   vitest-spock: 0.20.0
 
 overrides:
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.77.0
-  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
 
 skills:
   dirs: []

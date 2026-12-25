@@ -25,8 +25,9 @@ export const projectsIn = (
     readonly projects: Query.Result<typeof ListProjects>;
   }
 ) => {
-  const named = Arr.flatMap(itemsOf(queries.entries), ({ event }) =>
-    "projectId" in event ? [event.projectId] : []
+  const named = queries.entries.pipe(
+    itemsOf,
+    Arr.flatMap(({ event }) => ("projectId" in event ? [event.projectId] : []))
   );
 
   return AsyncResult.value(queries.projects).pipe(

@@ -54,13 +54,16 @@ export const brokenFields = (
     ruleRow(id) === row
       ? [
           ...Arr.flatMap(conditions, (condition, index) =>
-            Arr.flatMap(Option.toArray(gapOf(condition)), (gap) => {
-              const part = partOfGap(gap);
+            gapOf(condition).pipe(
+              Option.toArray,
+              Arr.flatMap((gap) => {
+                const part = partOfGap(gap);
 
-              return part === undefined
-                ? []
-                : [conditionField({ index, rule: id }, part)];
-            })
+                return part === undefined
+                  ? []
+                  : [conditionField({ index, rule: id }, part)];
+              })
+            )
           ),
           ...brokenInServe(row, serve),
         ]
