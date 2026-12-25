@@ -6,7 +6,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 
 import { dashboardRoutes } from "../../src/server/dashboard-routes.ts";
-import { louverRoutes, sessionCookie } from "../setup/louver.ts";
+import { lena, louverRoutes, sessionCookie } from "../setup/louver.ts";
 
 const startServer = Fn.flow(
   (louver: ReturnType<typeof louverRoutes>) =>
@@ -132,6 +132,21 @@ describe("the dashboard on the server", () => {
       );
 
       assert.notStrictEqual(nonces[0], nonces[1]);
+    })
+  );
+
+  it.effect.each([
+    { path: "/projects/unknown/flags", title: "a project that is not there" },
+    { path: "/users", title: "the users for somebody who is not an owner" },
+  ])("does not find $title, and keeps the navigation", ({ path }) =>
+    Effect.gen(function* () {
+      const user = { ...lena, owner: false };
+      const fetchPage = yield* startServer(louverRoutes({ user }));
+      const response = yield* fetchPage(path, signedIn);
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));
+
+      assert.match(yield* Effect.promise(() => response.text()), /<nav\b/u);
     })
   );
 

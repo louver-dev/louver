@@ -1,15 +1,16 @@
 import { LinkButton } from "@louver/ui/button";
 import * as Schema from "effect/Schema";
+import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
 import { Entrance } from "../components/entrance/entrance.ts";
+import { reportMissingPage } from "../components/missing-page.ts";
 import { Notice } from "../components/notice.ts";
 import { Texts } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
 
-/** `isInWorkspace` keeps the navigation, for an address that exists but not for this user. */
-export const NotFoundPage = Html.component({
+const NotFoundPageNoDeps = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
   name: "NotFoundPage",
@@ -37,3 +38,11 @@ export const NotFoundPage = Html.component({
       : Entrance(html, { children: [notice], stage: "closed" });
   },
 });
+
+/**
+ * Says that the page does not exist, with the status 404. `isInWorkspace` keeps the navigation, for
+ * an address that exists but not for this user.
+ */
+export const NotFoundPage = NotFoundPageNoDeps.pipe(
+  Component.provide(reportMissingPage)
+);

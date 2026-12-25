@@ -64,18 +64,23 @@ const answerPage = Effect.fnUntraced(function* (template: string) {
   }
 
   const nonce = yield* randomBytes(nonceLength).pipe(Effect.map(Base64.encode));
-  const page = yield* renderPage({ nonce, request, route, template });
-  const headers = yield* securityHeaders(page, nonce);
 
-  return HttpServerResponse.text(page, {
+  const { html, isMissing } = yield* renderPage({
+    nonce,
+    request,
+    route,
+    template,
+  });
+
+  const headers = yield* securityHeaders(html, nonce);
+
+  return HttpServerResponse.text(html, {
     contentType: "text/html; charset=utf-8",
     headers: {
       "cache-control": "private, no-store",
       ...headers,
     },
-    status: HttpStatus.fromLiteral(
-      AppRoute.guards.NotFound(route) ? "NotFound" : "Ok"
-    ),
+    status: HttpStatus.fromLiteral(isMissing ? "NotFound" : "Ok"),
   });
 });
 

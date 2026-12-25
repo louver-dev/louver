@@ -4,11 +4,13 @@ import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
 import { App } from "../app.ts";
+import { MissingPage } from "../components/missing-page.ts";
 import { ThemeSchema, themeCookie } from "../components/theme.ts";
 import { preferencesOf } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
@@ -30,7 +32,10 @@ const visitorOf = ({
   ),
 });
 
-/** Renders a page with the data, the language and the theme of the visitor. Data that is late loads in the browser. */
+/**
+ * Renders a page with the data, the language and the theme of the visitor. Data that is late loads
+ * in the browser. `isMissing` says that the visitor gets the "not found" page.
+ */
 export const renderPage = Effect.fnUntraced(function* (options: {
   readonly nonce: string;
   readonly request: HttpServerRequest.HttpServerRequest;
@@ -43,11 +48,16 @@ export const renderPage = Effect.fnUntraced(function* (options: {
     Router.static({ routes: AppRoute, url: request.url })
   );
 
+  const isMissing = yield* Ref.make(false);
+
   const rendered = yield* HtmlServer.renderToHtml(
     App,
     { route, visitor: visitorOf(request) },
     { budget: "500 millis", includeProps: true, nonce }
-  ).pipe(Effect.provideContext(router));
+  ).pipe(
+    Effect.provideContext(router),
+    Effect.provideService(MissingPage, Ref.set(isMissing, true))
+  );
 
   yield* Effect.forEach(
     rendered.failures,
@@ -55,5 +65,8 @@ export const renderPage = Effect.fnUntraced(function* (options: {
     { concurrency: 1, discard: true }
   );
 
-  return HtmlServer.document(template, rendered, { noncePlaceholder });
+  return {
+    html: HtmlServer.document(template, rendered, { noncePlaceholder }),
+    isMissing: yield* Ref.get(isMissing),
+  };
 });
