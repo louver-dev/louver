@@ -84,7 +84,7 @@ export const LateReportsPage = lateComponent(
 
 The server puts links to the code into the HTML, so that the browser loads everything at once.
 
-Add the page to `lateTags` and `codeOf` in the same file. Its code then loads as soon as a person points at a link to it. No other file may import the page itself, except for its types.
+Add the page to `lateTags`, `codeOf` and `loadOtherPages` in the same file. Its code then loads in the background once the first page works, so the page opens at once. No other file may import the page itself, except for its types.
 
 When you update Louver, the old files are gone. A tab that still runs the old version loads the page again, once, when it needs one of them.
 

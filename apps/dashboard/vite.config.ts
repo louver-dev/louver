@@ -80,7 +80,20 @@ const preloadPages = {
 
 export default defineConfig({
   base: "./",
-  build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
+  build: {
+    assetsInlineLimit: 0,
+    modulePreload: { polyfill: false },
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "start", priority: 1, tags: ["$initial"] },
+            { minShareCount: 2, name: "shared" },
+          ],
+        },
+      },
+    },
+  },
   html: { cspNonce: noncePlaceholder },
   plugins: [tailwindcss(), preloadFont, preloadPages],
 });

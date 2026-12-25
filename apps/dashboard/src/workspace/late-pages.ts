@@ -1,6 +1,6 @@
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Router from "effect/ui/Router";
+import * as Stream from "effect/Stream";
+import * as Subscription from "effect/ui/Subscription";
 
 import { lateComponent } from "../components/page-state/late-component.ts";
 import { LateFlagAt } from "../pages/projects/flag.ts";
@@ -48,18 +48,12 @@ export const loadPage = Effect.fnUntraced(function* (
   }
 });
 
-const prefetch = (route: typeof LateRoute.Type) => {
-  Arr.forEach(codeOf(route), (load) => {
-    void load();
-  });
-
-  return [];
-};
-
-/** Loads the code of a page as soon as a person points at a link to it. */
-export const prefetchPages = Router.prefetch(LateRoute, {
-  Assistants: prefetch,
-  Flag: prefetch,
-  Flags: prefetch,
-  Home: prefetch,
-});
+/** Loads the code of the other pages in the background, once the first page works. So they open at once. */
+export const loadOtherPages = Subscription.make(
+  "LoadOtherPages",
+  Effect.forEach(
+    [LateFlagsPage, LateFlagAt, LateAssistantsPage, LateJumpSearch],
+    ({ preload }) => Effect.promise(preload),
+    { concurrency: 1, discard: true }
+  ).pipe(Stream.fromEffectDrain)
+);

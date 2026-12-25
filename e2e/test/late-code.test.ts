@@ -5,7 +5,6 @@ import { shopTest as test } from "./setup/shop.ts";
 
 const flagsCode = "**/assets/flags-*.js";
 
-const isScript = (request: Request) => request.resourceType() === "script";
 const isPageLoad = (request: Request) => request.resourceType() === "document";
 
 const removeFile = async (route: Route) => {
@@ -20,23 +19,20 @@ for (const { address, title } of [
   { address: "/assistants", title: "Assistants (MCP)" },
   { address: "/profile", title: "Profile" },
 ]) {
-  test(`${address} shows its content before its code, and keeps it`, async ({
+  test(`${address} shows its content before its code, and needs only the code that its HTML links to`, async ({
     page,
     shop: _shop,
   }) => {
-    const code = Promise.withResolvers<undefined>();
-    const requested: string[] = [];
-
-    page.on("request", (request) => {
-      if (isScript(request)) {
-        requested.push(new URL(request.url()).pathname);
-      }
-    });
+    const html = Promise.withResolvers<string>();
 
     await page.route("**/assets/*.js", async (route) => {
-      await code.promise;
+      const { pathname } = new URL(route.request().url());
 
-      await route.continue();
+      const linked = await html.promise;
+
+      if (linked.includes(pathname)) {
+        await route.continue();
+      }
     });
 
     await page.addInitScript(() => {
@@ -60,9 +56,7 @@ for (const { address, title } of [
       title
     );
 
-    code.resolve(undefined);
-
-    await page.waitForLoadState();
+    html.resolve((await response?.text()) ?? "");
 
     await expect(page.locator(".started")).toBeVisible();
 
@@ -71,12 +65,6 @@ for (const { address, title } of [
     await expect(page.locator('html[data-theme="dark"]')).toBeVisible();
 
     await expect(page.locator(".flashed")).toBeHidden();
-
-    const html = (await response?.text()) ?? "";
-
-    expect(requested.length).toBeGreaterThan(1);
-
-    expect(requested.filter((path) => !html.includes(path))).toStrictEqual([]);
   });
 }
 
@@ -87,9 +75,11 @@ test.describe("after an update of Louver", () => {
     page,
     shop: { openFlags },
   }) => {
-    const isLoadedAgain = page.waitForRequest(isPageLoad);
-
     await page.route(flagsCode, removeFile);
+
+    await page.reload();
+
+    const isLoadedAgain = page.waitForRequest(isPageLoad);
 
     await openFlags();
 
@@ -106,6 +96,10 @@ test.describe("after an update of Louver", () => {
   }) => {
     const pageLoads: string[] = [];
 
+    await page.route(flagsCode, removeFile);
+
+    await page.reload();
+
     page.on("request", (request) => {
       if (isPageLoad(request)) {
         pageLoads.push(request.url());
@@ -113,8 +107,6 @@ test.describe("after an update of Louver", () => {
     });
 
     const isLoadedAgain = page.waitForRequest(isPageLoad);
-
-    await page.route(flagsCode, removeFile);
 
     await openFlags();
 
@@ -140,15 +132,21 @@ test.describe("after an update of Louver", () => {
   });
 });
 
-test("a link loads the code of its page when a person points at it", async ({
+test("the code of the other pages comes once the first page works", async ({
   page,
-  shop: _shop,
+  shop: { openFlags },
 }) => {
-  const isLoading = page.waitForRequest(flagsCode);
+  await page.waitForFunction(() =>
+    performance
+      .getEntriesByType("resource")
+      .some(({ name }) => name.includes("/assets/flags-"))
+  );
 
-  await page.getByRole("link", { exact: true, name: "Flags" }).hover();
+  await page.route(flagsCode, async (route) => {
+    await route.abort();
+  });
 
-  const code = await isLoading;
+  await openFlags();
 
-  expect(code.method()).toBe("GET");
+  await expect(page.getByText("25 flags")).toBeVisible();
 });

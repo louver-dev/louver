@@ -20,7 +20,7 @@ import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { LateJumpSearch, prefetchPages } from "./late-pages.ts";
+import { LateJumpSearch, loadOtherPages } from "./late-pages.ts";
 import { Queries } from "./queries.ts";
 import { Shell } from "./shell.ts";
 import { WorkspacePage } from "./workspace-page.ts";
@@ -75,7 +75,7 @@ const WorkspaceNoDeps = Html.component({
   },
 }).make({
   init: () => ({ attempt: 0, crashedKey: "", hasLoadedFlags: false }),
-  subscriptions: () => [prefetchPages],
+  subscriptions: () => [loadOtherPages],
   update: {
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
