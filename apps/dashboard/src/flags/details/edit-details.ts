@@ -65,6 +65,11 @@ const ModelSchema = Schema.Struct({
   uses,
 });
 
+const newest = (
+  known: typeof FlagOverviewSchema.Type,
+  saved: typeof ProjectFlagSchema.Type
+) => (saved.revision > known.revision ? { ...known, ...saved } : known);
+
 const catchUp = (
   model: typeof ModelSchema.Type,
   flag: typeof FlagOverviewSchema.Type
@@ -154,14 +159,17 @@ const EditDetailsNoDeps = Html.component({
     Saved: (state, { flag }) => {
       const { base, isOpen, sent } = state.model;
 
-      if (!isOpen || Option.isNone(sent)) {
+      if (Option.isNone(sent)) {
         return state.model;
       }
 
-      const { isSaved, model } = catchUp(
-        state.model,
-        flag.revision > base.revision ? { ...base, ...flag } : base
-      );
+      const saved = newest(base, flag);
+
+      if (!isOpen) {
+        return state.set({ ...start(saved), isOpen });
+      }
+
+      const { isSaved, model } = catchUp(state.model, saved);
 
       const next = state.set({
         ...model,
@@ -219,10 +227,22 @@ const EditDetailsNoDeps = Html.component({
         })
       );
     },
-    Toggled: (state, { isOpen }) =>
-      isOpen
-        ? state.set({ ...start(state.props.flag), isOpen })
-        : state.evolve({ isOpen }),
+    Toggled: (state, { isOpen }) => {
+      if (!isOpen) {
+        return state.evolve({ isOpen });
+      }
+
+      const flag = newest(state.props.flag, state.model.base);
+      const { hasNews, isSaved, model } = catchUp(state.model, flag);
+
+      if (isSaved || Option.isNone(model.sent)) {
+        return state.set({ ...start(flag), isOpen });
+      }
+
+      const next = state.set({ ...model, isOpen });
+
+      return hasNews ? next.run(showNotes) : next;
+    },
   },
   view: (html, { uses: found, ...model }) => {
     const { base, contested, form, isOpen, isPartlySaved, refusal } = model;
@@ -279,8 +299,9 @@ const EditDetailsNoDeps = Html.component({
 /**
  * The button that opens the form for what is the same in every environment: the name, the tags,
  * the variants and so on. When somebody else saves meanwhile, the form keeps what the person
- * changed, takes over the rest, and says so. `tags` are the ones of the project, as suggestions, and `maintainers`
- * are the people who can look after the flag.
+ * changed, takes over the rest, and says so. A person who closes the form during a save finds it
+ * again as they left it, until the server has answered. `tags` are the ones of the project, as
+ * suggestions, and `maintainers` are the people who can look after the flag.
  */
 export const EditDetails = EditDetailsNoDeps.pipe(
   Component.provide(RunUpdateFlag.live)
