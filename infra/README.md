@@ -84,7 +84,7 @@ docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:
 vp run setup https://flags.example.com
 ```
 
-The proxy on the same computer needs only a few lines. For nginx, with your certificate:
+If your proxy runs on the same computer, this is enough for nginx, with your own certificate:
 
 ```nginx
 server {
@@ -100,7 +100,7 @@ server {
 }
 ```
 
-For Caddy, which gets a certificate itself:
+And for Caddy, which gets a certificate by itself:
 
 ```caddyfile
 flags.example.com {
