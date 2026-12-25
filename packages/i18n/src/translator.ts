@@ -5,7 +5,6 @@ import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Str from "effect/String";
 
-import { formatFor } from "./format.ts";
 import type { Format } from "./format.ts";
 import type { Elements, Parameters } from "./text-parts.ts";
 import type { TextKey, Texts } from "./texts.ts";
@@ -56,10 +55,17 @@ const draw = <A>(text: string, elements: Drawings<A>) =>
     Arr.filter((part) => part !== "")
   );
 
-/** Writes texts, dates and numbers in one language and one time zone. */
-export interface Translator<T extends Texts, L extends string> extends Format {
+/** Writes dates and numbers in one language and one time zone. */
+export interface Locale<L extends string> extends Format {
   readonly language: L;
+  readonly timeZone: string;
+}
 
+/** Writes texts, dates and numbers in one language and one time zone. */
+export interface Translator<
+  T extends Texts,
+  L extends string,
+> extends Locale<L> {
   /**
    * The text of a key as children of an element. `elements` draws each `<name>text</name>` and
    * each `<name/>` in it, so every language can put them where its grammar needs them.
@@ -75,24 +81,17 @@ export interface Translator<T extends Texts, L extends string> extends Format {
     key: K,
     ...values: Values<T, K>
   ) => string;
-
-  readonly timeZone: string;
 }
 
-export const translatorFor = <T extends Texts, L extends string>(options: {
-  readonly language: L;
-  readonly lookup: Lookup;
-  readonly timeZone: string;
-}) => {
-  const { language, lookup, timeZone } = options;
-
+export const translatorFor = <T extends Texts, L extends string>(
+  locale: Locale<L>,
+  lookup: Lookup
+) => {
   const translator: Translator<T, L> = {
-    ...formatFor(language, timeZone),
-    language,
+    ...locale,
     rich: (key, elements, ...[values]) =>
       draw(lookup(key, guarded(values ?? {})), elements),
     text: (key, ...[values]) => lookup(key, values),
-    timeZone,
   };
 
   return translator;

@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
 import * as I18n from "@louver/i18n/i18n";
 import { SaveCookie } from "@louver/i18n/save-cookie";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
@@ -11,7 +12,7 @@ import * as TestHost from "effect/ui/testing/TestHost";
 import * as UiSchema from "effect/ui/UiSchema";
 import { describe, expect, it } from "vite-plus/test";
 
-const { Message, preferencesOf, Provider, translator } = I18n.make({
+const { areaTexts, Message, preferencesOf, Provider, translator } = I18n.make({
   cookies: { language: "language", timeZone: "time-zone" },
   source: {
     language: "en",
@@ -70,6 +71,58 @@ describe("the texts", () => {
       " kommt zu ",
       { bold: "A <value/>" },
     ]);
+  });
+});
+
+const cartTexts = areaTexts({
+  source: {
+    items_one: "{{count}} item",
+    items_other: "{{count}} items",
+    terms: "Read the <link>terms</link> first.",
+    title: "Cart",
+  },
+  translations: {
+    de: {
+      items_one: "{{count}} Artikel",
+      items_other: "{{count}} Artikel",
+      terms: "Lies zuerst die <link>Bedingungen</link>.",
+      title: "Warenkorb",
+    },
+  },
+});
+
+const lateEvening = DateTime.toDateUtc(
+  DateTime.makeUnsafe("2026-12-25T23:30:00Z")
+);
+
+describe("the texts of an area", () => {
+  it("follow the language and the time zone of the main texts", () => {
+    const inBerlin = cartTexts(
+      translator({ language: "de", timeZone: "Europe/Berlin" })
+    );
+
+    expect(cartTexts(english).text("title")).toBe("Cart");
+    expect(inBerlin.text("title")).toBe("Warenkorb");
+    expect(inBerlin.date(lateEvening)).toBe("26.12.2026");
+  });
+
+  it("choose the plural and draw the elements", () => {
+    expect(cartTexts(english).text("items", { count: 1 })).toBe("1 item");
+    expect(cartTexts(english).text("items", { count: 3 })).toBe("3 items");
+
+    expect(
+      cartTexts(german).rich("terms", { link: (text) => ({ href: text }) })
+    ).toStrictEqual(["Lies zuerst die ", { href: "Bedingungen" }, "."]);
+  });
+
+  it("need a translation of every text", () => {
+    const unfinishedTexts = areaTexts({
+      source: { lead: "All your items.", title: "Cart" },
+      // @ts-expect-error -- The German lead is missing.
+      translations: { de: { title: "Warenkorb" } },
+    });
+
+    expect(unfinishedTexts(german).text("lead")).toBe("All your items.");
   });
 });
 

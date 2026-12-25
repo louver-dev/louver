@@ -11,9 +11,11 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { createInstance } from "i18next";
 
 import { acceptedLanguages } from "./accept-language.ts";
+import { formatFor } from "./format.ts";
 import { SaveCookie } from "./save-cookie.ts";
 import type { Texts, Translation } from "./texts.ts";
 import { translatorFor } from "./translator.ts";
+import type { Locale } from "./translator.ts";
 
 export type { Translation } from "./texts.ts";
 
@@ -42,18 +44,30 @@ export const make = <
   const languages = [source.language, ...Record.keys(translations)] as const;
   const LanguageSchema = Schema.Literals(languages);
 
-  const texts = createInstance(
-    {
-      fallbackLng: source.language,
-      initAsync: false,
-      interpolation: { escapeValue: false },
-      resources: {
-        [source.language]: { translation: source.texts },
-        ...Record.map(translations, (translation) => ({ translation })),
+  const areaTexts = <const A extends Texts>(area: {
+    readonly source: A;
+    readonly translations: Readonly<Record<L, Translation<A>>>;
+  }) => {
+    const texts = createInstance(
+      {
+        fallbackLng: source.language,
+        initAsync: false,
+        interpolation: { escapeValue: false },
+        resources: {
+          [source.language]: { translation: area.source },
+          ...Record.map(area.translations, (translation) => ({ translation })),
+        },
       },
-    },
-    Fn.constVoid
-  );
+      Fn.constVoid
+    );
+
+    return (locale: Locale<S | L>) =>
+      translatorFor<A, S | L>(locale, (key, values = {}) =>
+        texts.getFixedT(locale.language)(key, values)
+      );
+  };
+
+  const mainTexts = areaTexts({ source: source.texts, translations });
 
   const isLanguage = Schema.is(LanguageSchema);
 
@@ -62,12 +76,8 @@ export const make = <
     timeZone: Schema.String,
   });
 
-  const translator = (preferences: typeof PreferencesSchema.Type) =>
-    translatorFor<T, S | L>({
-      ...preferences,
-      lookup: (key, values = {}) =>
-        texts.getFixedT(preferences.language)(key, values),
-    });
+  const translator = ({ language, timeZone }: typeof PreferencesSchema.Type) =>
+    mainTexts({ ...formatFor(language, timeZone), language, timeZone });
 
   const Message = UiSchema.TaggedEnum({
     ChangedLanguage: { language: LanguageSchema },
@@ -138,6 +148,7 @@ export const make = <
     Message,
     PreferencesSchema,
     Provider,
+    areaTexts,
     preferencesOf,
     translator,
   };

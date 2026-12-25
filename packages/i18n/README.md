@@ -56,6 +56,31 @@ i18n.relativeTime(at, now); // 3 days ago
 
 `date`, `dateTime`, `list`, `either` and `number` work the same way. `exactPercent` keeps up to three decimals, and `percentNumber` leaves the sign out, for a field. Dates use the time zone of the visitor.
 
+## Texts of one area
+
+An app with many pages can keep the texts of an area out of its first download. `I18n.make` also returns `areaTexts` for this. Take it out next to `Provider`, and give it the texts of the area in all languages:
+
+```ts
+// texts/orders/orders-texts.ts
+import { areaTexts } from "../../i18n.ts";
+
+export const ordersTexts = areaTexts({
+  source: ordersEn,
+  translations: { de: ordersDe },
+});
+```
+
+Give the translator from `Provider` to `ordersTexts`. You get a translator for the texts of the area, in the same language and time zone:
+
+```ts
+const texts = ordersTexts(html.reads.i18n);
+
+texts.text("title"); // Orders
+texts.date(at); // Dec 25, 2026
+```
+
+Import `ordersTexts` only in the code of the area. The texts then load together with this code.
+
 ## Choose the language
 
 On the server, `preferencesOf({ acceptLanguage, cookies })` finds the language and the time zone of a request. The cookie wins over the `Accept-Language` header, and the header wins over the first language. Give the result to `Provider` as its props.
