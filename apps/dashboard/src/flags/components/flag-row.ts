@@ -5,20 +5,26 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { ListedFlag } from "../../domain/flag-list.ts";
+import { reasonsOf } from "../../domain/search.ts";
 import { isOnAndOff } from "../../domain/serving.ts";
 import type { Flag } from "../../domain/serving.ts";
 import type { Translator } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
+import { Hits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
 
 export interface FlagRowOptions {
   readonly i18n: Translator;
+  /** Enter in the search opens this flag. */
+  readonly isBest: boolean;
   /** A list without groups shows the state in each row. */
   readonly isGrouped: boolean;
   readonly listed: ListedFlag;
   readonly now: Date;
   readonly personOf: (userId: string | null) => string;
   readonly projectKey: EntityKey;
+  /** The search, to mark what it found. */
+  readonly query: string;
 }
 
 const cell =
@@ -84,9 +90,37 @@ const Shares = <M>(html: Html.H<M>, { i18n, listed }: FlagRowOptions) => {
   );
 };
 
+const reasonLooks = {
+  description: "",
+  maintainer: "hidden @max-[1000px]/list:block",
+  tag: "hidden @max-[1080px]/list:block",
+  variant: "",
+};
+
+const Reasons = <M>(
+  html: Html.H<M>,
+  { i18n, listed, query }: FlagRowOptions
+) => {
+  const names = {
+    description: "",
+    maintainer: `${i18n.text("flags.column.maintainer")} `,
+    tag: `${i18n.text("flags.column.tag")} `,
+    variant: `${i18n.text("flags.variantHit")} `,
+  };
+
+  return Arr.map(reasonsOf(listed, query), ({ kind, text }) =>
+    html.span
+      .key(kind)
+      .class("block text-sm text-pretty text-soft", reasonLooks[kind])
+      .children(names[kind], Hits(html, text, query))
+  );
+};
+
 /** A row of the flag list. The whole row leads to the flag. */
 export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
-  const { i18n, isGrouped, listed, now, personOf, projectKey } = options;
+  const { i18n, isBest, isGrouped, listed, now, personOf, projectKey, query } =
+    options;
+
   const { flag, maintainer, serving } = listed;
   const { changedAt, changedBy, shares, state } = serving;
 
@@ -98,7 +132,8 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
     .key(flag.id)
     .attr("role", "row")
     .class(
-      "relative hover:bg-sunk max-tablet:grid max-tablet:border-b max-tablet:border-line max-tablet:grid-cols-[minmax(0,1fr)_auto] max-tablet:gap-x-3 max-tablet:gap-y-1 max-tablet:px-4 max-tablet:py-3"
+      "relative hover:bg-sunk max-tablet:grid max-tablet:border-b max-tablet:border-line max-tablet:grid-cols-[minmax(0,1fr)_auto] max-tablet:gap-x-3 max-tablet:gap-y-1 max-tablet:px-4 max-tablet:py-3",
+      isBest && "group-has-[#flag-search:focus]/page:bg-sunk"
     )
     .children(
       html.th
@@ -123,16 +158,24 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
             .class(
               "me-1.5 font-semibold text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
             )
-            .children(flag.name),
+            .children(Hits(html, flag.name, query)),
           " ",
           html.span
             .class("inline-block max-w-full text-sm text-soft")
-            .children(flag.key)
+            .children(Hits(html, flag.key, query)),
+          isBest &&
+            html.kbd
+              .attr("aria-hidden", "true")
+              .class(
+                "ms-1.5 -my-0.5 hidden h-4.5 place-items-center rounded-sm border border-edge px-1.25 align-middle font-sans text-[0.6875rem] text-soft group-has-[#flag-search:focus]/page:inline-grid pointer-coarse:hidden!"
+              )
+              .children("Enter"),
+          Reasons(html, options)
         ),
       html.td
         .attr("role", "cell")
         .class(cell, quiet, "@max-[1080px]/list:hidden")
-        .children(Arr.join(flag.tags, ", ")),
+        .children(Hits(html, Arr.join(flag.tags, ", "), query)),
       html.td
         .attr("role", "cell")
         .class(cell)
@@ -157,7 +200,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
       html.td
         .attr("role", "cell")
         .class(cell, quiet, "@max-[1000px]/list:hidden")
-        .children(maintainer),
+        .children(Hits(html, maintainer, query)),
       html.td
         .attrs({
           role: "cell",

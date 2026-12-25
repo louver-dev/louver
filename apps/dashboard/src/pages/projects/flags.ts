@@ -1,5 +1,6 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -9,31 +10,28 @@ import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as Query from "effect/ui/Query";
-import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { Page } from "../../components/page.ts";
 import { Unavailable } from "../../components/placeholder/unavailable.ts";
-import { ListSearchSchema } from "../../domain/list-search.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
+import {
+  NoEnvironment,
+  NoFlags,
+} from "../../flags/components/flags-missing.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { Texts } from "../../i18n.ts";
+import { CheckAccess } from "../../projects/check-access.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
 import { AppRoute } from "../../routes.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arranged: { search: ListSearchSchema },
   LostAccess: {},
   PressedRetry: {},
 });
-
-const CheckAccess = Command.make("CheckAccess", {}, () =>
-  Query.invalidate(GetCurrentUser, ListProjects).pipe(Effect.as(Component.noop))
-);
 
 const Retry = Command.make("RetryFlags", {}, () =>
   Query.invalidate(ListEnvironments, WatchFlags).pipe(Effect.as(Component.noop))
@@ -72,12 +70,6 @@ export const FlagsPage = Html.component({
   head: ({ reads }) => [Head.title(reads.i18n.text("flags.title"))],
   init: () => ({}),
   update: {
-    Arranged: (state, { search }) =>
-      state.run(
-        Router.patchSearch(AppRoute, state.props.route, search, {
-          history: "push",
-        }).pipe(Command.asNoop)
-      ),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) => state.run(Retry.make()),
   },
@@ -87,13 +79,13 @@ export const FlagsPage = Html.component({
     const { i18n } = html.reads;
     const title = i18n.text("flags.title");
 
-    const known = Option.all({
+    const loaded = Option.all({
       environments: AsyncResult.value(environments),
       flags: AsyncResult.value(flags),
       now: AsyncResult.value(now),
     });
 
-    if (Option.isNone(known)) {
+    if (Option.isNone(loaded)) {
       return AsyncResult.isFailure(flags) || AsyncResult.isFailure(environments)
         ? html.div
             .class("mx-auto max-w-120 px-6 py-[18vh]")
@@ -103,15 +95,34 @@ export const FlagsPage = Html.component({
         : Page(html, { children: [], title });
     }
 
-    return FlagList(html, {
-      ...known.value,
-      i18n,
-      project,
-      route,
-      user,
-      isLost: flags.waiting,
-      onArrange: (search) => Message.Arranged({ search }),
-      people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
-    });
+    const { search } = route;
+    const known = loaded.value;
+
+    const environment = Arr.findFirst(
+      known.environments,
+      ({ key }) => key === search.env
+    ).pipe(Option.orElse(() => Arr.head(known.environments)));
+
+    if (Option.isNone(environment)) {
+      return NoEnvironment(html, { i18n, project });
+    }
+
+    return html.div.children(
+      known.flags.length === 0
+        ? NoFlags(html, { i18n, project, user })
+        : FlagList(html, {
+            props: {
+              ...known,
+              environment: environment.value,
+              people: AsyncResult.value(people).pipe(
+                Option.getOrElse(() => [])
+              ),
+              project,
+              route,
+              user,
+            },
+          }),
+      ConnectionNotice(html, { i18n, isLost: flags.waiting })
+    );
   },
 });

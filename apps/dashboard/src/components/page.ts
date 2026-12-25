@@ -7,42 +7,58 @@ import { PageHeading } from "./page-heading.ts";
  * A page beside the navigation: a bar with the title that stays in view, and the content below it.
  *
  * `bar` stands after the title. On a phone it takes the place of the title, which only screen
- * readers still read. With `isFlush` the content reaches both edges and sets its own distances.
+ * readers still read, and `search` has a row of its own above it. With `isFlush` the content reaches both edges and sets its own distances.
  */
 export const Page = <
   M,
   C extends View.Children<M>,
   B extends View.Children<M> = [],
+  S extends View.Children<M> = [],
 >(
   html: Html.H<M>,
   options: {
     readonly bar?: B | undefined;
     readonly children: C;
     readonly isFlush?: boolean | undefined;
+    /** Stands at the end of the bar. */
+    readonly search?: S | undefined;
     readonly title: string;
   }
 ) => {
-  const { bar, children, isFlush = false, title } = options;
+  const { bar, children, isFlush = false, search, title } = options;
   const hasBar = bar !== undefined;
 
-  return html.div.children(
-    html.header
-      .class(
-        "sticky top-0 z-1 flex h-15 items-center gap-5 border-b border-line bg-page px-[max(1.5rem,calc((100%-90rem)/2+1.5rem))] max-tablet:px-4",
-        !hasBar && "max-tablet:static",
-        isFlush && "tablet:border-transparent"
-      )
-      .children(
-        PageHeading(html)
-          .class(
-            "truncate text-xl font-bold tracking-[-0.02em]",
-            hasBar && "flex-none max-tablet:sr-only"
-          )
-          .children(title),
-        bar
-      ),
-    html.div
-      .class(isFlush ? "pb-20" : "px-6 pt-5 pb-20 max-tablet:px-4")
-      .children(children)
-  );
+  return html.div
+    .class("group/page", hasBar && "max-tablet:flex max-tablet:flex-col")
+    .children(
+      html.header
+        .class(
+          "sticky top-0 z-1 flex h-15 items-center gap-5 border-b border-line bg-page px-[max(1.5rem,calc((100%-90rem)/2+1.5rem))] max-tablet:px-4",
+          hasBar ? "max-tablet:contents" : "max-tablet:static",
+          isFlush && "tablet:border-transparent"
+        )
+        .children(
+          PageHeading(html)
+            .class(
+              "truncate text-xl font-bold tracking-[-0.02em]",
+              hasBar && "flex-none max-tablet:sr-only"
+            )
+            .children(title),
+          hasBar &&
+            html.div
+              .class(
+                "flex min-w-0 items-center gap-2 max-tablet:sticky max-tablet:top-0 max-tablet:z-1 max-tablet:h-15 max-tablet:justify-between max-tablet:border-b max-tablet:border-line max-tablet:bg-page max-tablet:px-4"
+              )
+              .children(bar),
+          search !== undefined &&
+            html.div
+              .class(
+                "ms-auto w-full max-w-85 min-w-45 max-tablet:-order-1 max-tablet:max-w-none max-tablet:border-b max-tablet:border-line max-tablet:bg-rail max-tablet:px-4 max-tablet:pb-3"
+              )
+              .children(search)
+        ),
+      html.div
+        .class(isFlush ? "pb-20" : "px-6 pt-5 pb-20 max-tablet:px-4")
+        .children(children)
+    );
 };

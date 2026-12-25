@@ -24,6 +24,10 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     submit: "Flag anlegen",
   },
   flags: {
+    beyond_one:
+      "{{count}} weiterer Treffer für „{{query}}“ außerhalb der Filter.",
+    beyond_other:
+      "{{count}} weitere Treffer für „{{query}}“ außerhalb der Filter.",
     caption: "Flags in {{environment}}",
     captionGrouped: "Flags in {{environment}}, gruppiert nach Stand",
     changedBy: "{{time}}, {{person}}",
@@ -36,13 +40,40 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     },
     count_one: "{{count}} Flag",
     count_other: "{{count}} Flags",
+    countOf_one: "{{shown}} von {{count}} Flag",
+    countOf_other: "{{shown}} von {{count}} Flags",
     environment: "Umgebung",
     exceptions: "einzelne Ausnahmen",
+    filter: {
+      active: "{{count}} aktiv",
+      clear: "Filter {{name}} entfernen",
+      nobody: "Niemand",
+      none: "Nichts gefunden",
+      open: "Filter",
+      reset: "Zurücksetzen",
+      search: "{{name}} suchen",
+      several: "{{count}} gewählt",
+      show_one: "{{count}} Flag zeigen",
+      show_other: "{{count}} Flags zeigen",
+      showNone: "Keine Treffer",
+      state: "Stand",
+      title: "Filter und Sortierung",
+    },
     group: "Nach Stand gruppieren",
     noEnvironment: {
       lead: "Ein Flag hat in jeder Umgebung einen eigenen Stand, zum Beispiel in Staging und Produktion.",
       open: "Zu den Einstellungen",
       title: "Noch keine Umgebung",
+    },
+    noHits: {
+      beyond_one: "„{{query}}“ passt zu {{count}} Flag außerhalb der Filter.",
+      beyond_other:
+        "„{{query}}“ passt zu {{count}} Flags außerhalb der Filter.",
+      clearFilters: "Filter entfernen",
+      filters: "In {{environment}} passt kein Flag zu diesen Filtern.",
+      search:
+        "Nichts in Name, Schlüssel, Beschreibung, Thema, Variante oder Verantwortlich passt zu „{{query}}“.",
+      title: "Kein Flag gefunden",
     },
     none: {
       lead: "Ein Flag schaltet einen Teil deiner App an und aus, ohne neue Version.",
@@ -50,6 +81,19 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     },
     rules_one: "{{count}} Regel",
     rules_other: "{{count}} Regeln",
+    search: "Flags suchen",
+    searchClear: "Suche leeren",
+    sort: {
+      best: "Beste Treffer zuerst",
+      changed: "Lange nicht geändert",
+      changedDown: "Zuletzt geändert",
+      group: "Nach Stand gruppiert",
+      label: "Sortierung",
+      name: "Name A bis Z",
+      nameDown: "Name Z bis A",
+      share: "Kleinster Anteil",
+      shareDown: "Größter Anteil",
+    },
     sortable: "Sortierbar",
     state: {
       new: "Nicht eingerichtet",
@@ -58,6 +102,7 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       partial: "Teilweise an",
     },
     title: "Flags",
+    variantHit: "Variante",
     variant: {
       off: "Aus",
       on: "An",

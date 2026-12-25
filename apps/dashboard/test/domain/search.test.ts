@@ -8,7 +8,7 @@ import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { rankOf } from "../../src/domain/search.ts";
+import { highlight, rankOf, reasonsOf } from "../../src/domain/search.ts";
 import { flagOf } from "../setup/overview.ts";
 
 const flagNamed = (
@@ -100,4 +100,40 @@ describe(rankOf, () => {
   ])("finds the flag with $query: $isHit", ({ isHit, query }) => {
     expect(finds(query)).toBe(isHit);
   });
+});
+
+describe(reasonsOf, () => {
+  it("names each place outside of the name and the key once", () => {
+    expect(reasonsOf(checkout, "new bill billing jonas four")).toStrictEqual([
+      { kind: "tag", text: "Billing" },
+      { kind: "maintainer", text: "Jonas Öztürk" },
+      { kind: "description", text: "One page instead of four" },
+    ]);
+  });
+});
+
+describe(highlight, () => {
+  it("marks the hits as they are written in the text", () => {
+    expect(highlight("Größte Straße", "strasse gro")).toStrictEqual([
+      { isHit: true, text: "Grö" },
+      { isHit: false, text: "ßte " },
+      { isHit: true, text: "Straße" },
+    ]);
+  });
+
+  it.effect.prop(
+    "keeps the text",
+    { query: Schema.String, text: Schema.String },
+    ({ query, text }) =>
+      Effect.sync(() => {
+        const parts = highlight(text, query);
+
+        expect(
+          Arr.join(
+            Arr.map(parts, (part) => part.text),
+            ""
+          )
+        ).toBe(text);
+      })
+  );
 });

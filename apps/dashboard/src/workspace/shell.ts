@@ -100,7 +100,7 @@ const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
         .children(home(html, "rail"), ...sidebar(true)),
       html.header
         .class(
-          "flex items-center justify-between border-b border-line bg-rail pe-4 desktop:hidden"
+          "flex items-center justify-between border-b border-line bg-rail pe-4 desktop:hidden max-tablet:has-[+main_search]:border-transparent"
         )
         .children(
           home(html, "bar"),

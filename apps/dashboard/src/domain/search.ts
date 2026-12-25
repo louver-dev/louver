@@ -96,3 +96,83 @@ export const rankOf = (query: string) => {
     );
   };
 };
+
+/** Whether a short text, such as an option of a filter, fits a search. */
+export const isMatch = (text: string, query: string) =>
+  every(wordsOf(query), has, [plain(text)]);
+
+/** Where the words of a search are that are neither in the name nor in the key of the flag. */
+export const reasonsOf = ({ flag, maintainer }: Searchable, query: string) => {
+  const title = [plain(flag.name), plain(flag.key)];
+
+  const places = [
+    ...Arr.map(flag.tags, (text) => ({ kind: "tag" as const, text })),
+    ...Arr.map(variantsOf(flag), (text) => ({
+      kind: "variant" as const,
+      text,
+    })),
+    { kind: "maintainer" as const, text: maintainer },
+    { kind: "description" as const, text: flag.description },
+  ];
+
+  return Arr.dedupeWith(
+    Arr.getSomes(
+      Arr.map(
+        Arr.filter(wordsOf(query), (word) => !has(title, word)),
+        (word) => Arr.findFirst(places, ({ text }) => has([plain(text)], word))
+      )
+    ),
+    (one, other) => one.kind === other.kind
+  );
+};
+
+/** Splits a text into the parts that a search found and the others, also where accents are typed in another way. */
+export const highlight = (text: string, query: string) => {
+  const characters = Arr.fromIterable(text);
+
+  const letters = Arr.flatMap(characters, (character, index) =>
+    Arr.map(Arr.fromIterable(plain(character)), (letter) => ({
+      index,
+      letter,
+    }))
+  );
+
+  const flat = Arr.join(
+    Arr.map(letters, ({ letter }) => letter),
+    ""
+  );
+
+  const hits = new Set(
+    Arr.flatMap(wordsOf(query), (word) =>
+      Arr.flatMap(placesOf(flat, word), (at) =>
+        Arr.map(letters.slice(at, at + word.length), ({ index }) => index)
+      )
+    )
+  );
+
+  return Fn.pipe(
+    Arr.map(characters, (character, index) => ({
+      isHit: hits.has(index),
+      text: character,
+    })),
+    Arr.chop((rest) => {
+      const [first] = rest;
+
+      const [same, others] = Arr.span(
+        rest,
+        ({ isHit }) => isHit === first.isHit
+      );
+
+      return [
+        {
+          isHit: first.isHit,
+          text: Arr.join(
+            Arr.map(same, (part) => part.text),
+            ""
+          ),
+        },
+        others,
+      ];
+    })
+  );
+};

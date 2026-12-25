@@ -39,14 +39,17 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | --- | --- |
 | `avatar` | `Avatar`: the initials of a person |
 | `brand` | `Brand`: the mark and the name of Louver |
-| `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton` |
+| `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton`, and `buttonLook` for a button of your own |
+| `choices` | `Choices`: options side by side, of which a person picks one or several, and `CheckList`: options below each other |
 | `copy-line` | `CopyLine`: a command, an address or a secret with a button that copies it |
 | `dialog` | `Dialog`: a form, a question or a secret over the page, and `DialogActions` for its buttons |
 | `drawer` | `Drawer`: a panel from the left for small screens |
 | `field` | `TextField`, `PasswordField`, `SelectField`, with label, hint and error |
+| `filter-menu` | `FilterMenu`: a button that opens the options of a filter and says which ones are picked |
 | `form` | `Form`, and `focusInvalid` for errors that the server finds |
 | `icon` | `Icon` and the names of all icons |
 | `menu` | `Menu`: a button with a list of actions and links |
+| `search-field` | `SearchField`: an input with a button that empties it |
 | `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
 | `share-bar` | `ShareBar`: a thin bar that shows how a whole is divided |
 | `switch-links` | `SwitchLinks`: links side by side that show the same page for something else |

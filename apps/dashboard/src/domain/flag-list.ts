@@ -5,6 +5,8 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
+import { FilterNameSchema } from "./filters.ts";
+import type { FilterName } from "./filters.ts";
 import { arrangementOf } from "./list-search.ts";
 import type { ListSearch } from "./list-search.ts";
 import type { Flags } from "./live-flags.ts";
@@ -19,23 +21,19 @@ export interface ListedFlag extends Searchable {
   readonly serving: Serving;
 }
 
-const filters = ["state", "tag", "maintainer"] as const;
-
-type Filter = (typeof filters)[number];
-
 const valuesOf = {
   maintainer: ({ flag }: ListedFlag) => [flag.maintainerId ?? ""],
   state: ({ serving }: ListedFlag) => [serving.state],
   tag: ({ flag }: ListedFlag) => flag.tags,
-} satisfies Record<Filter, (row: ListedFlag) => readonly string[]>;
+} satisfies Record<FilterName, (row: ListedFlag) => readonly string[]>;
 
-const readValues = (row: ListedFlag, filter: Filter) => {
+const readValues = (row: ListedFlag, filter: FilterName) => {
   const values: readonly string[] = valuesOf[filter](row);
 
   return values;
 };
 
-const fits = (row: ListedFlag, search: ListSearch, filter: Filter) => {
+const fits = (row: ListedFlag, search: ListSearch, filter: FilterName) => {
   const picked: readonly string[] = search[filter];
 
   return (
@@ -105,7 +103,7 @@ const orderOf = (
 };
 
 const optionsOf = (
-  filter: Filter,
+  filter: FilterName,
   options: {
     readonly rows: readonly ListedFlag[];
     readonly search: ListSearch;
@@ -119,7 +117,7 @@ const optionsOf = (
     rows,
     Arr.filter((row) =>
       Arr.every(
-        filters,
+        FilterNameSchema.literals,
         (other) => other === filter || fits(row, search, other)
       )
     ),
@@ -135,8 +133,10 @@ const optionsOf = (
 };
 
 /**
- * What the flag list shows for its address: the flags that fit the search and the filters, in
+ * What the flag list shows for its address: the flags that fit the search and the FilterNameSchema.literals, in
  * order and in groups, and the options of each filter with their counts.
+ *
+ * `best` is the key of the first flag that a search finds.
  *
  * Inside a filter one value is enough, and all filters have to fit. `beyond` counts the flags that
  * only the search finds. A list without groups has one group without a state.
@@ -170,7 +170,9 @@ export const listFlags = (options: {
   const shown = Fn.pipe(
     found,
     Arr.filter((row) =>
-      Arr.every(filters, (filter) => fits(row, search, filter))
+      Arr.every(FilterNameSchema.literals, (filter) =>
+        fits(row, search, filter)
+      )
     ),
     Arr.sortBy(orderOf(sort, names))
   );
@@ -191,10 +193,26 @@ export const listFlags = (options: {
     Arr.sortBy(names)
   );
 
-  const optionsIn = (filter: Filter, values: readonly string[]) =>
+  const optionsIn = (filter: FilterName, values: readonly string[]) =>
     optionsOf(filter, { rows: found, search, values });
 
+  const groups = isGrouped
+    ? Arr.filter(
+        Arr.map(FlagStateSchema.literals, (state) => ({
+          rows: Arr.filter(shown, ({ serving }) => serving.state === state),
+          state: Option.some(state),
+        })),
+        (group) => Arr.isArrayNonEmpty(group.rows)
+      )
+    : [{ rows: shown, state: Option.none() }];
+
   return {
+    best: isSearch(search.query)
+      ? Arr.head(groups).pipe(
+          Option.flatMap(({ rows: [first] }) => Option.fromUndefinedOr(first)),
+          Option.map(({ flag }) => flag.key)
+        )
+      : Option.none(),
     beyond: isSearch(search.query) ? found.length - shown.length : 0,
     count: shown.length,
     filters: {
@@ -202,15 +220,7 @@ export const listFlags = (options: {
       state: optionsIn("state", FlagStateSchema.literals),
       tag: optionsIn("tag", tags),
     },
-    groups: isGrouped
-      ? Arr.filter(
-          Arr.map(FlagStateSchema.literals, (state) => ({
-            rows: Arr.filter(shown, ({ serving }) => serving.state === state),
-            state: Option.some(state),
-          })),
-          (group) => Arr.isArrayNonEmpty(group.rows)
-        )
-      : [{ rows: shown, state: Option.none() }],
+    groups,
     isGrouped,
     sort,
   };

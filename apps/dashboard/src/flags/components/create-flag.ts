@@ -6,7 +6,6 @@ import { Dialog, DialogActions } from "@louver/ui/dialog";
 import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
-import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -18,6 +17,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Texts } from "../../i18n.ts";
+import { changeLayer } from "../../session/change-layer.ts";
 import { NewFlag } from "../new-flag.ts";
 
 class RunCreateFlag extends UiRpc.CommandService<RunCreateFlag>()(
@@ -181,5 +181,5 @@ const CreateFlagNoDeps = Html.component({
 
 /** The button that opens the form for a new flag. The new flag is off everywhere, and `userId` looks after it. */
 export const CreateFlag = CreateFlagNoDeps.pipe(
-  Component.provide(RunCreateFlag.layer.pipe(Layer.provide(LouverClient.layer)))
+  Component.provide(changeLayer(RunCreateFlag))
 );

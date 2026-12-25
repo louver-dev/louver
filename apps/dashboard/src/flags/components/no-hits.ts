@@ -1,0 +1,69 @@
+import { Button } from "@louver/ui/button";
+import * as Str from "effect/String";
+import type * as Html from "effect/ui/html/Html";
+
+import { Empty } from "../../components/placeholder/empty.ts";
+import { withoutFilters } from "../../domain/filters.ts";
+import type { ListSearch } from "../../domain/list-search.ts";
+import { isSearch } from "../../domain/search.ts";
+import type { Translator } from "../../i18n.ts";
+
+export interface NoHitsOptions<M> {
+  /** How many flags fit the search, but not the filters. */
+  readonly beyond: number;
+  readonly environmentName: string;
+  readonly i18n: Translator;
+  readonly onReset: (search: ListSearch) => M;
+  readonly search: ListSearch;
+}
+
+/** Takes the place of the table when no flag fits, and offers the way back that helps. */
+export const NoHits = <M>(html: Html.H<M>, options: NoHitsOptions<M>) => {
+  const { beyond, environmentName, i18n, onReset, search } = options;
+  const query = Str.trim(search.query);
+  const helpsSearch = beyond === 0 && isSearch(search.query);
+
+  const lead = helpsSearch
+    ? i18n.text("flags.noHits.search", { query })
+    : i18n.text("flags.noHits.filters", { environment: environmentName });
+
+  return Empty(html, {
+    action: [
+      Button(html, {
+        onPress: onReset({
+          ...search,
+          ...(helpsSearch ? { query: "" } : withoutFilters),
+        }),
+      }).children(
+        i18n.text(
+          helpsSearch ? "flags.searchClear" : "flags.noHits.clearFilters"
+        )
+      ),
+    ],
+    lead:
+      beyond > 0
+        ? i18n.text("flags.noHits.beyond", { count: beyond, query })
+        : lead,
+    title: i18n.text("flags.noHits.title"),
+  });
+};
+
+/** Says below the table how many more flags fit the search without the filters. */
+export const BeyondFilters = <M>(
+  html: Html.H<M>,
+  options: Pick<NoHitsOptions<M>, "beyond" | "i18n" | "onReset" | "search">
+) => {
+  const { beyond, i18n, onReset, search } = options;
+
+  return html.p.class("px-6 py-3.5 max-tablet:px-4").children(
+    i18n.text("flags.beyond", { count: beyond, query: Str.trim(search.query) }),
+    " ",
+    html.button
+      .attr("type", "button")
+      .class(
+        "font-semibold underline underline-offset-2 pointer-coarse:min-h-11"
+      )
+      .on("click", onReset({ ...search, ...withoutFilters }))
+      .children(i18n.text("flags.noHits.clearFilters"))
+  );
+};

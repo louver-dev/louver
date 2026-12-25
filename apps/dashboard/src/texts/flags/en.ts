@@ -19,6 +19,10 @@ export const flagTextsEn = {
     submit: "Create flag",
   },
   flags: {
+    beyond_one:
+      "{{count}} more result for “{{query}}” that the filters leave out.",
+    beyond_other:
+      "{{count}} more results for “{{query}}” that the filters leave out.",
     caption: "Flags in {{environment}}",
     captionGrouped: "Flags in {{environment}}, grouped by state",
     changedBy: "{{time}}, {{person}}",
@@ -31,13 +35,40 @@ export const flagTextsEn = {
     },
     count_one: "{{count}} flag",
     count_other: "{{count}} flags",
+    countOf_one: "{{shown}} of {{count}} flag",
+    countOf_other: "{{shown}} of {{count}} flags",
     environment: "Environment",
     exceptions: "individual exceptions",
+    filter: {
+      active: "{{count}} active",
+      clear: "Remove the filter {{name}}",
+      nobody: "Nobody",
+      none: "Nothing found",
+      open: "Filter",
+      reset: "Reset",
+      search: "Search {{name}}",
+      several: "{{count}} selected",
+      show_one: "Show {{count}} flag",
+      show_other: "Show {{count}} flags",
+      showNone: "No results",
+      state: "State",
+      title: "Filter and sort",
+    },
     group: "Group by state",
     noEnvironment: {
       lead: "A flag has a state in each environment, such as staging or production.",
       open: "Go to settings",
       title: "No environment yet",
+    },
+    noHits: {
+      beyond_one: "“{{query}}” fits {{count}} flag that the filters leave out.",
+      beyond_other:
+        "“{{query}}” fits {{count}} flags that the filters leave out.",
+      clearFilters: "Remove filters",
+      filters: "No flag in {{environment}} fits these filters.",
+      search:
+        "“{{query}}” is not in a name, key, description, tag, variant or maintainer.",
+      title: "No flag found",
     },
     none: {
       lead: "A flag turns a part of your app on and off without a new release.",
@@ -45,6 +76,19 @@ export const flagTextsEn = {
     },
     rules_one: "{{count}} rule",
     rules_other: "{{count}} rules",
+    search: "Search flags",
+    searchClear: "Clear the search",
+    sort: {
+      best: "Best results first",
+      changed: "Oldest change first",
+      changedDown: "Last change first",
+      group: "Grouped by state",
+      label: "Sort",
+      name: "Name from A to Z",
+      nameDown: "Name from Z to A",
+      share: "Smallest share first",
+      shareDown: "Largest share first",
+    },
     sortable: "Sortable",
     state: {
       new: "Not configured",
@@ -53,6 +97,7 @@ export const flagTextsEn = {
       partial: "Partly on",
     },
     title: "Flags",
+    variantHit: "Variant",
     variant: {
       off: "Off",
       on: "On",

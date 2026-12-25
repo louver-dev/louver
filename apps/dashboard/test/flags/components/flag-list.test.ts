@@ -1,9 +1,11 @@
-import { layer } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { nobody } from "@louver/contracts/flag/maintainer";
 import { NameSchema } from "@louver/contracts/text";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { staging } from "../../setup/kiosk.ts";
@@ -29,7 +31,11 @@ const flags = [
     maintainerId: UserIdSchema.make("someone-who-left"),
     name: NameSchema.make("New checkout"),
   }),
-  flagOf(2, { maintainerId: nobody, name: NameSchema.make("Apple Pay") }),
+  flagOf(2, {
+    maintainerId: nobody,
+    name: NameSchema.make("Apple Pay"),
+    tags: ["Billing"],
+  }),
 ];
 
 const { role } = HtmlLocator;
@@ -88,6 +94,127 @@ layer(flagsPage, { buildPerTest: true })("the flag list", (it) => {
       yield* app.expect(group).toExist();
 
       yield* app.expect(grouped).toHaveAttribute("aria-pressed", "true");
+    })
+  );
+});
+
+const search = role("searchbox", { name: "Search flags" });
+const checkout = role("link", { name: "New checkout" });
+
+const tagFilter = Locator.inside(
+  role("group", { name: "Filter" }),
+  role("button", { name: "Tag" })
+);
+
+const applePay = role("link", { name: "Apple Pay" });
+
+layer(flagsPage, { buildPerTest: true })("the search of the list", (it) => {
+  it.effect("keeps the text in the address, and opens the best flag", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.type(search, "bill");
+
+      yield* app.expect(checkout).toBeAbsent();
+
+      yield* app.expect(applePay).toExist();
+
+      yield* app.expect(Locator.text("1 of 2 flags")).toExist();
+
+      expect(router.location().url).toBe("/projects/kiosk/flags?query=bill");
+
+      yield* app.submit(search);
+
+      expect(router.location().url).toBe("/projects/kiosk/flags/flag-2");
+    })
+  );
+
+  it.effect("says that nothing fits, and shows all flags again", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(search, "segment");
+
+      yield* app.expect(role("heading", { name: "No flag found" })).toExist();
+
+      yield* app.click(
+        Locator.inside(
+          role("search"),
+          role("button", { name: "Clear the search" })
+        )
+      );
+
+      yield* app.expect(search).toHaveValue("");
+
+      yield* app.expect(checkout).toExist();
+    })
+  );
+});
+
+layer(flagsPage, { buildPerTest: true })("the filters of the list", (it) => {
+  it.effect("puts the picks into the address, and takes them back", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(tagFilter);
+
+      yield* app.click(role("checkbox", { name: "Billing 1" }));
+
+      yield* app.expect(checkout).toBeAbsent();
+
+      expect(router.location().url).toBe("/projects/kiosk/flags?tag=Billing");
+
+      yield* app.click(role("button", { name: "Remove the filter Tag" }));
+
+      yield* app.expect(checkout).toExist();
+
+      yield* app.expect(applePay).toExist();
+    })
+  );
+
+  it.effect("says how many results the filters leave out", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(tagFilter);
+
+      yield* app.click(role("checkbox", { name: "Billing 1" }));
+
+      yield* app.type(search, "checkout");
+
+      yield* app
+        .expect(
+          Locator.text("“checkout” fits 1 flag that the filters leave out.")
+        )
+        .toExist();
+
+      yield* app.click(role("button", { name: "Remove filters" }));
+
+      yield* app.expect(checkout).toExist();
+    })
+  );
+
+  it.effect("has them all in one sheet for a phone", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(role("button", { name: "Filter" }));
+
+      yield* app.click(role("checkbox", { name: "Nobody 1" }));
+
+      yield* app.change(HtmlLocator.label("Sort"), "name");
+
+      yield* app.click(role("button", { name: "Show 1 flag" }));
+
+      yield* app
+        .expect(role("columnheader", { name: "Name" }))
+        .toHaveAttribute("aria-sort", "ascending");
+
+      yield* app.expect(applePay).toExist();
+
+      yield* app.expect(checkout).toBeAbsent();
     })
   );
 });

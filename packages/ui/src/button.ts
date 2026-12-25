@@ -27,7 +27,12 @@ const iconLook = cn(
   press
 );
 
-const look = ({ isDanger, size = "normal", variant = "framed" }: Look) =>
+/** The classes of a button, for a control that draws its own button element. */
+export const buttonLook = ({
+  isDanger,
+  size = "normal",
+  variant = "framed",
+}: Look) =>
   cn(
     "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border px-3 font-semibold whitespace-nowrap no-underline pointer-coarse:min-h-11",
     size === "large" && "min-h-11.5 px-3.5 text-md",
@@ -60,13 +65,13 @@ export const Button = <M, R = never>(
       focusableWhenDisabled: true,
       type: options.type,
     },
-  }).class(look(options));
+  }).class(buttonLook(options));
 
 /** A link that looks like a button: `LinkButton(html, { href }).children("Open")`. */
 export const LinkButton = <M>(
   html: Html.H<M>,
   options: Look & { readonly href: string }
-) => html.a.attr("href", options.href).class(look(options));
+) => html.a.attr("href", options.href).class(buttonLook(options));
 
 /**
  * A button that shows only an icon. `label` is its name for screen readers and its tooltip.

@@ -74,7 +74,7 @@ const Head = <M>(
 
 export interface FlagTableOptions<M> extends Omit<
   FlagRowOptions,
-  "isGrouped" | "listed"
+  "isBest" | "isGrouped" | "listed"
 > {
   readonly environmentName: string;
   readonly list: ReturnType<typeof listFlags>;
@@ -139,7 +139,12 @@ export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
                   ),
             }),
             Arr.map(rows, (listed) =>
-              FlagRow(html, { ...options, isGrouped: list.isGrouped, listed })
+              FlagRow(html, {
+                ...options,
+                isBest: Option.contains(list.best, listed.flag.key),
+                isGrouped: list.isGrouped,
+                listed,
+              })
             )
           )
       )

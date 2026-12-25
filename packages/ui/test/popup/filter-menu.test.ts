@@ -1,0 +1,108 @@
+import { layer } from "@effect/vitest";
+import { FilterMenu } from "@louver/ui/filter-menu";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
+import * as Locator from "effect/ui/testing/Locator";
+import * as TestHost from "effect/ui/testing/TestHost";
+import * as UiSchema from "effect/ui/UiSchema";
+
+const Message = UiSchema.TaggedEnum({
+  Cleared: {},
+  Picked: { value: Schema.String },
+  Searched: { query: Schema.String },
+  Toggled: { isOpen: Schema.Boolean },
+});
+
+const fruits = ["Apple", "Pear"];
+
+const Fruits = Html.component({
+  message: Message,
+  model: Schema.Struct({
+    isOpen: Schema.Boolean,
+    picked: Schema.Array(Schema.String),
+    query: Schema.String,
+  }),
+  name: "Fruits",
+}).make({
+  init: () => ({ isOpen: false, picked: [], query: "" }),
+  update: {
+    Cleared: (state) => state.evolve({ picked: [] }),
+    Picked: (state, { value }) =>
+      state.evolve({ picked: (picked) => [...picked, value] }),
+    Searched: (state, { query }) => state.evolve({ query }),
+    Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
+  },
+  view: (html, { isOpen, picked, query }) =>
+    FilterMenu(html, {
+      isOpen,
+      clear: { label: "Remove the filter", onPress: Message.Cleared() },
+      items: Arr.map(Arr.filter(fruits, Str.includes(query)), (fruit) => ({
+        count: "3",
+        isPicked: Arr.contains(picked, fruit),
+        label: fruit,
+        value: fruit,
+      })),
+      key: "fruit",
+      label: "Fruit",
+      onPick: (value) => Message.Picked({ value }),
+      onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+      picked: Arr.isReadonlyArrayNonEmpty(picked)
+        ? { count: `${picked.length}`, text: Arr.join(picked, ", ") }
+        : undefined,
+      search: {
+        label: "Search fruits",
+        none: "Nothing found",
+        onUpdate: (text) => Message.Searched({ query: text }),
+        value: query,
+      },
+    }),
+});
+
+const { role } = HtmlLocator;
+const pear = role("checkbox", { name: "Pear 3" });
+const search = role("searchbox", { name: "Search fruits" });
+
+layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
+  it.effect("says what is picked on its button, and empties the filter", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Fruits, {});
+
+      yield* play.click(role("button", { name: "Fruit" }));
+
+      yield* play.click(pear);
+
+      yield* play.expect(pear).toBeChecked();
+
+      yield* play.expect(role("button", { name: "Fruit, Pear" })).toExist();
+
+      yield* play.click(role("button", { name: "Remove the filter" }));
+
+      yield* play.expect(role("button", { name: "Fruit" })).toExist();
+
+      yield* play.expect(pear).toBeChecked(false);
+    })
+  );
+
+  it.effect("says so when no option fits the search", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Fruits, {});
+
+      yield* play.click(role("button", { name: "Fruit" }));
+
+      yield* play.type(search, "Pe");
+
+      yield* play.expect(role("checkbox", { name: "Apple 3" })).toBeAbsent();
+
+      yield* play.expect(pear).toExist();
+
+      yield* play.type(search, "Plum");
+
+      yield* play.expect(Locator.text("Nothing found")).toExist();
+    })
+  );
+});
