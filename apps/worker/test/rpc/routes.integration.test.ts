@@ -1,5 +1,8 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
+import { expectedUserHeader } from "@louver/contracts/user/expected-user";
+import { EmailSchema } from "@louver/contracts/user/user";
 import { checkout, named, serving } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -7,10 +10,18 @@ import * as Fn from "effect/Function";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import { openBrowser, setUpOwner, signIn, startApp } from "../setup/app.ts";
+import {
+  openBrowser,
+  owner,
+  password,
+  setUpOwner,
+  signIn,
+  startApp,
+} from "../setup/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("rejects a page of another site", () =>
@@ -170,6 +181,52 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         yield* Queue.take(logs),
         /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"flags.watch"\}\]/u
       );
+    })
+  );
+
+  test.effect("does nothing for a page that shows somebody else", () =>
+    Effect.gen(function* () {
+      const installation = yield* startApp();
+      const browser = yield* setUpOwner(installation);
+      const { live, post, rpc } = browser;
+      const { id: shown } = yield* rpc("users.current", undefined);
+      const { id: projectId } = yield* rpc("projects.create", named("shop"));
+
+      const { link, user } = yield* rpc("users.create", {
+        email: EmailSchema.make("colleague@example.com"),
+        name: NameSchema.make("Colleague"),
+        owner: true,
+      });
+
+      yield* post("/louver/auth/reset-password", {
+        newPassword: Redacted.value(password),
+        token: Redacted.value(link.token),
+      });
+
+      yield* signIn(browser, user);
+
+      const headers = { [expectedUserHeader]: shown };
+
+      const saved = yield* rpc(
+        "users.rename",
+        { name: owner.name },
+        { headers }
+      ).pipe(Effect.flip);
+
+      const watched = yield* live(
+        "flags.watch",
+        { projectId },
+        { headers }
+      ).pipe(Stream.runDrain, Effect.flip);
+
+      const { status } = yield* post("/louver/auth/sign-out", {}, headers);
+
+      assert.deepStrictEqual(
+        [saved._tag, watched._tag, status],
+        ["Unauthorized", "Unauthorized", HttpStatus.fromLiteral("Unauthorized")]
+      );
+
+      assert.deepStrictEqual(yield* rpc("users.current", undefined), user);
     })
   );
 });

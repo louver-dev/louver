@@ -1,3 +1,4 @@
+import { expectedUserHeader } from "@louver/contracts/user/expected-user";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Secrets } from "@louver/server/secrets";
@@ -97,12 +98,13 @@ const decodeUser = Schema.decodeUnknownEffect(UserSchema);
 export class Auth extends Context.Service<
   Auth,
   {
+    /** Finds who is signed in. It fails if the headers name somebody else in `expectedUserHeader`. */
     readonly authenticate: (
       headers: EffectHeaders.Headers
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
     /** The address of the document that tells an assistant where to sign in. */
     readonly resourceMetadataUrl: string;
-    /** Runs the Better Auth endpoint at `path`, for example `/sign-in/email`. The path in the URL of the request has no effect. */
+    /** Runs the Better Auth endpoint at `path`, for example `/sign-in/email`. The path in the URL of the request has no effect. The answer is 401 if the request names somebody else in `expectedUserHeader`. */
     readonly handle: (
       path: Path
     ) => Effect.Effect<
@@ -119,38 +121,46 @@ export class Auth extends Context.Service<
         const auth = yield* betterAuthFor(config);
         const readRequest = yield* makeReadRequest(config);
 
+        const authenticate = Effect.fn("Auth.authenticate")(function* (
+          headers: EffectHeaders.Headers
+        ) {
+          if (isFromElsewhere({ headers }, config)) {
+            return yield* new Unauthorized();
+          }
+
+          const session = yield* Effect.promise(() =>
+            auth.api.getSession({
+              headers: new Headers({ cookie: headers["cookie"] ?? "" }),
+              query: { disableRefresh: true },
+            })
+          );
+
+          const expected = headers[expectedUserHeader] ?? session?.user.id;
+
+          return session === null || session.user.id !== expected
+            ? yield* new Unauthorized()
+            : yield* Effect.orDie(decodeUser(session.user));
+        });
+
         return {
+          authenticate,
           resourceMetadataUrl: new URL(resourceMetadataPath, config.baseUrl)
             .href,
-
-          authenticate: Effect.fn("Auth.authenticate")(function* (headers) {
-            if (isFromElsewhere({ headers }, config)) {
-              return yield* new Unauthorized();
-            }
-
-            const session = yield* Effect.promise(() =>
-              auth.api.getSession({
-                headers: new Headers({ cookie: headers["cookie"] ?? "" }),
-                query: { disableRefresh: true },
-              })
-            );
-
-            return session === null
-              ? yield* new Unauthorized()
-              : yield* Effect.orDie(decodeUser(session.user));
-          }),
 
           handle: Effect.fn("Auth.handle")(
             function* (path) {
               const request = yield* HttpServerRequest.HttpServerRequest;
 
-              if (
-                !Arr.contains(pathsWithoutCookies, path) &&
-                isFromElsewhere(request, config)
-              ) {
+              const hasCookies = !Arr.contains(pathsWithoutCookies, path);
+
+              if (hasCookies && isFromElsewhere(request, config)) {
                 return HttpServerResponse.empty({
                   status: HttpStatus.fromLiteral("Forbidden"),
                 });
+              }
+
+              if (hasCookies && expectedUserHeader in request.headers) {
+                yield* authenticate(request.headers);
               }
 
               const read = yield* readRequest(request, path);
@@ -160,6 +170,13 @@ export class Auth extends Context.Service<
               return HttpServerResponse.fromWeb(response);
             },
             Effect.provideService(HttpIncomingMessage.MaxBodySize, maxBodySize),
+            Effect.catchTag("Unauthorized", () =>
+              Effect.succeed(
+                HttpServerResponse.empty({
+                  status: HttpStatus.fromLiteral("Unauthorized"),
+                })
+              )
+            ),
             Effect.catch(HttpServerRespondable.toResponse)
           ),
         };

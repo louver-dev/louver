@@ -119,8 +119,12 @@ export const openBrowser = Effect.fnUntraced(function* (
     Effect.provide(servedAt("louver/live"))
   );
 
-  const post = (path: string, body: Schema.Json) =>
-    HttpClientRequest.post(path).pipe(
+  const post = (
+    path: string,
+    body: Schema.Json,
+    headers: Readonly<Record<string, string>> = {}
+  ) =>
+    HttpClientRequest.post(path, { headers }).pipe(
       HttpClientRequest.bodyJsonUnsafe(body),
       client.execute
     );
@@ -128,11 +132,12 @@ export const openBrowser = Effect.fnUntraced(function* (
   return { client, live, post, rpc };
 });
 
-export const signIn = ({
-  post,
-}: Pick<Effect.Success<ReturnType<typeof openBrowser>>, "post">) =>
+export const signIn = (
+  { post }: Pick<Effect.Success<ReturnType<typeof openBrowser>>, "post">,
+  { email }: { readonly email: string } = owner
+) =>
   post("/louver/auth/sign-in/email", {
-    email: owner.email,
+    email,
     password: Redacted.value(password),
   });
 
