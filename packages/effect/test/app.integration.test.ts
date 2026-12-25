@@ -7,6 +7,7 @@ import { Management } from "@louver/effect/management";
 import * as Louver from "@louver/effect/postgres";
 import * as Sqlite from "@louver/effect/sqlite/node";
 import * as Arr from "effect/Array";
+import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -233,6 +234,23 @@ it.live("a page only gets the values made for clients", () =>
 
     assert.deepStrictEqual(ofAda.flags, { color: "red" });
   }).pipe(Effect.provide(App))
+);
+
+it.effect.each([
+  { options: { project: "My Shop" }, setting: "project", value: "My Shop" },
+  { options: { environment: "" }, setting: "environment", value: "" },
+])("an app names the $setting that is not a key", (invalid) =>
+  Effect.gen(function* () {
+    const cause = yield* Sqlite.layer({
+      ...invalid.options,
+      file: ":memory:",
+    }).pipe(Layer.build, Effect.scoped, Effect.sandbox, Effect.flip);
+
+    assert.include(
+      Cause.pretty(cause),
+      `The ${invalid.setting} "${invalid.value}" is not valid. Use 1 to 128 letters, digits, dots, underscores or hyphens`
+    );
+  })
 );
 
 withLayer(PostgresDatabase.layer, {

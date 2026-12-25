@@ -6,6 +6,7 @@ import type { Projects } from "@louver/server/projects";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 /** The keys of a project and of one of its environments. */
 export interface EnvironmentKeys {
@@ -26,10 +27,26 @@ export const withDefaults = ({
   project = "default",
 }: Partial<EnvironmentKeys>) => ({ environment, project });
 
-const named = (key: string) => ({
-  key: EntityKeySchema.make(key),
-  name: NameSchema.make(key),
-});
+class InvalidKey extends Schema.TaggedError<
+  InvalidKey,
+  { readonly brand: unique symbol }
+>()("InvalidKey", {
+  setting: Schema.Literals(["environment", "project"]),
+  value: Schema.String,
+}) {
+  override get message() {
+    return `The ${this.setting} "${this.value}" is not valid. Use 1 to 128 letters, digits, dots, underscores or hyphens, and start with a letter or a digit`;
+  }
+}
+
+const decodeKey = Schema.decodeEffect(EntityKeySchema);
+
+const named = (setting: keyof EnvironmentKeys, value: string) =>
+  decodeKey(value).pipe(
+    Effect.mapError(() => new InvalidKey({ setting, value })),
+    Effect.orDie,
+    Effect.map((key) => ({ key, name: NameSchema.make(key) }))
+  );
 
 const findOrCreate = <Item extends { readonly key: string }, E, R>(
   list: Effect.Effect<readonly Item[], E, R>,
@@ -56,8 +73,8 @@ export const environmentByKeyIn = ({
 }) =>
   Effect.fn("environmentByKey")(
     function* (keys: EnvironmentKeys) {
-      const project = named(keys.project);
-      const environment = named(keys.environment);
+      const project = yield* named("project", keys.project);
+      const environment = yield* named("environment", keys.environment);
 
       const { id: projectId } = yield* findOrCreate(
         projects.list,
