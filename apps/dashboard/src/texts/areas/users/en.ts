@@ -1,7 +1,75 @@
 /** The texts for the people who can sign in. */
 export const usersTextsEn = {
-  items:
-    "Invite new users with a link\nCreate a link for a new password\nMake others owners\nRemove users",
+  actions: "Actions",
+  actionsFor: "Actions for {{name}}",
+  all: "All users",
   lead: "Everyone who can sign in to this installation. Only owners see this page.",
+  none: "Nobody can sign in yet.",
+  onlyOwner:
+    "{{name}} is the only owner. To remove this account or the owner rights, make somebody else an owner first.",
+  owner: "Owner",
+  perProject: "Set in each project",
+  person: "Person",
+  rights: "Rights",
+  since: "Since",
   title: "Users",
+  unchanged: "Nothing changed for {{name}}.",
+  you: "{{name}} (you)",
+  giveOwner: {
+    action: "Make owner",
+    done: "{{name}} is an owner now.",
+    question:
+      "An owner can change everything in all projects, and can invite and remove users.",
+    title: "Make {{name}} an owner?",
+  },
+  invite: {
+    emailMissing: "Enter an email.",
+    emailTaken: "Somebody with this email already has an account.",
+    invited: "{{name}} is invited.",
+    invitedOwner: "{{name}} is invited and sees all projects.",
+    lead: "You get a link for the person. Louver sends no email.",
+    members: "Members of {{project}}",
+    nameMissing: "Enter a name.",
+    nextStep:
+      "Next step: give {{name}} a role in a project. Until then, {{name}} sees no project.",
+    open: "Invite user",
+    ownerHint:
+      "can change everything in all projects, and can invite and remove users",
+    submit: "Create link",
+  },
+  link: {
+    action: "Link for a new password",
+    label: "Link",
+    onlyNow:
+      "Send it yourself, because Louver sends no email. You see it only now. It works once, until {{date}}.",
+    question:
+      "The old password works until {{name}} sets a new one with the link. Then all sessions and access tokens of {{name}} end, and all assistants are disconnected.",
+    ready: "Give this link to {{name}}",
+    title: "Create a link for {{name}}?",
+  },
+  problem: {
+    forbidden: "Only an owner can do this.",
+    gone: "This account does not exist any more.",
+    lastOwner: "This is the only owner now. Make somebody else an owner first.",
+    unavailable: "Louver does not answer. Try again in a moment.",
+  },
+  remove: {
+    action: "Remove",
+    done: "{{name}} is removed.",
+    ownQuestion:
+      "You are signed out at once, and your access tokens, assistants and roles are gone. What you changed stays in the history. Only an owner can invite you again.",
+    ownTitle: "Remove your own account?",
+    question:
+      "All sessions, access tokens, assistants and roles of {{name}} are gone at once. What {{name}} changed stays in the history.",
+    title: "Remove {{name}}?",
+  },
+  takeOwner: {
+    action: "Take owner rights away",
+    done: "{{name}} is not an owner any more.",
+    ownQuestion:
+      "You keep only your roles in projects, and you do not see this page any more. Only another owner can give the rights back to you.",
+    ownTitle: "Give up your owner rights?",
+    question: "{{name}} keeps only the roles in projects.",
+    title: "Take the owner rights away from {{name}}?",
+  },
 } as const;

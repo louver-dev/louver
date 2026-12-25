@@ -1,0 +1,240 @@
+import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
+import * as Component from "effect/ui/Component";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import * as Mount from "effect/ui/Mount";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { ListSection } from "../../components/list-section.ts";
+import { loadAgain } from "../../components/page-state/load.ts";
+import { oneOpen } from "../../components/page-state/one-open.ts";
+import { Question } from "../../components/question.ts";
+import { ListPeople } from "../../projects/queries/list-people.ts";
+import { ListProjects } from "../../projects/queries/list-projects.ts";
+import { usersTexts } from "../../texts/areas/users/users-texts.ts";
+import { Texts } from "../../texts/i18n.ts";
+import { ChangeUser } from "../changes/change-user.ts";
+import { changeNews, changeWords } from "../changes/change-words.ts";
+import {
+  Change,
+  ChangeProblemSchema,
+  PersonSchema,
+} from "../changes/change.ts";
+import { InviteUser } from "../invite/invite-user.ts";
+import { CreateLink } from "../password-link/create-link.ts";
+import { findPasswordPage } from "../password-link/find-password-page.ts";
+import { NextStep } from "./next-step.ts";
+import { UserTable } from "./user-table.ts";
+
+const Message = UiSchema.TaggedEnum({
+  Answered: { change: Change, problem: Schema.Option(ChangeProblemSchema) },
+  Asked: { change: Change },
+  AskedLink: { person: PersonSchema },
+  Confirmed: {},
+  FoundAddress: { address: Schema.String },
+  Invited: { isOwner: Schema.Boolean, name: Schema.String },
+  PressedRetry: {},
+  ToggledMenu: { isOpen: Schema.Boolean, userId: UserIdSchema },
+  ToggledQuestion: { isOpen: Schema.Boolean },
+});
+
+const Retry = loadAgain(ListPeople);
+const Title = Html.ref("UsersTitle", "h2");
+const isSame = Schema.toEquivalence(Change);
+
+const Definition = Html.component({
+  message: Message,
+  model: Schema.Struct({
+    address: Schema.String,
+    asked: Schema.Option(Change),
+    invited: Schema.Option(
+      Schema.Struct({ isOwner: Schema.Boolean, name: Schema.String })
+    ),
+    isAsking: Schema.Boolean,
+    link: Schema.Struct({
+      number: Schema.Natural,
+      person: Schema.Option(PersonSchema),
+    }),
+    news: Schema.Option(
+      Schema.Struct({
+        change: Change,
+        problem: Schema.Option(ChangeProblemSchema),
+      })
+    ),
+    openMenu: Schema.Option(UserIdSchema),
+    problem: Schema.Option(ChangeProblemSchema),
+  }),
+  name: "UsersOverview",
+  props: Schema.Struct({ user: UserSchema }),
+  queries: {
+    people: { args: () => ({}), query: ListPeople },
+    projects: { args: () => ({}), query: ListProjects },
+  },
+  reads: { i18n: Texts },
+});
+
+const UsersOverviewNoDeps = Definition.make({
+  init: () => ({
+    address: "",
+    asked: Option.none(),
+    invited: Option.none(),
+    isAsking: false,
+    link: { number: 0, person: Option.none() },
+    news: Option.none(),
+    openMenu: Option.none(),
+    problem: Option.none(),
+  }),
+  update: {
+    Answered: (state, { change, problem }) => {
+      const { asked, isAsking } = state.model;
+      const isAsked = Option.exists(asked, (other) => isSame(other, change));
+
+      if (Option.isSome(problem) && isAsked && isAsking) {
+        return state.evolve({ problem });
+      }
+
+      const informed = state.evolve({
+        isAsking: isAsking && !isAsked,
+        news: Option.some({ change, problem }),
+      });
+
+      return Option.isNone(problem) && (isAsked || !isAsking)
+        ? informed.run(HtmlCommand.focus(Title, () => Component.noop))
+        : informed;
+    },
+    Asked: (state, { change }) =>
+      state.evolve({
+        asked: Option.some(change),
+        invited: Option.none(),
+        isAsking: true,
+        news: Option.none(),
+        problem: Option.none(),
+      }),
+    AskedLink: (state, { person }) =>
+      state.evolve({
+        link: ({ number }) => ({
+          number: number + 1,
+          person: Option.some(person),
+        }),
+        news: Option.none(),
+      }),
+    Confirmed: (state) =>
+      Option.match(state.model.asked, {
+        onNone: () => state.model,
+        onSome: (change) =>
+          state.evolve({ problem: Option.none() }).run(
+            ChangeUser.make({
+              change,
+              isOwn: change.person.id === state.props.user.id,
+            }).pipe(
+              Command.map((problem) => Message.Answered({ change, problem }))
+            )
+          ),
+      }),
+    FoundAddress: (state, { address }) => state.evolve({ address }),
+    Invited: (state, invited) =>
+      state.evolve({ invited: Option.some(invited), news: Option.none() }),
+    PressedRetry: (state) => state.run(Retry.make()),
+    ToggledMenu: (state, { isOpen, userId }) =>
+      state.evolve({
+        openMenu: oneOpen(userId, isOpen),
+      }),
+    ToggledQuestion: (state, { isOpen }) => state.evolve({ isAsking: isOpen }),
+  },
+  view: (html, model) => {
+    const { address, asked, invited, isAsking, link, news } = model;
+    const { user } = html.props;
+    const { i18n } = html.reads;
+    const texts = usersTexts(i18n);
+    const { people, projects } = html.queries;
+
+    const isOwn = ({ person }: typeof Change.Type) => person.id === user.id;
+
+    return html.div
+      .onMount(
+        findPasswordPage.pipe(
+          Mount.map((found) => Message.FoundAddress({ address: found }))
+        )
+      )
+      .children(
+        html.div.attr("role", "status").children(
+          Option.match(invited, {
+            onNone: () => false,
+            onSome: (somebody) =>
+              NextStep(html, {
+                i18n,
+                projects,
+                invited: somebody,
+              }),
+          })
+        ),
+        ListSection(html, {
+          i18n,
+          action: [
+            InviteUser(html, {
+              onEmit: { Invited: (somebody) => Message.Invited(somebody) },
+              props: { address },
+            }),
+          ],
+          empty: texts.text("none"),
+          hasCount: true,
+          id: "all-users",
+          list: ({ items }) =>
+            UserTable(html, {
+              i18n,
+              items,
+              labelledBy: "all-users",
+              onPick: (action, { id, name }) => {
+                const person = { id, name };
+
+                return action === "Link"
+                  ? Message.AskedLink({ person })
+                  : Message.Asked({ change: Change[action]({ person }) });
+              },
+              onToggle: (userId, isOpen) =>
+                Message.ToggledMenu({ isOpen, userId }),
+              openId: Option.getOrUndefined(model.openMenu),
+              ownId: user.id,
+            }),
+          news: Option.map(news, ({ change, problem }) =>
+            changeNews(i18n, change, { isOwn: isOwn(change), problem })
+          ).pipe(Option.getOrUndefined),
+          onRetry: Message.PressedRetry(),
+          result: people,
+          title: texts.text("all"),
+          titleRef: Title,
+        }),
+        Option.match(link.person, {
+          onNone: () => false,
+          onSome: (person) =>
+            CreateLink(html, {
+              key: `${link.number}`,
+              props: { address, person },
+            }),
+        }),
+        Option.match(asked, {
+          onNone: () => false,
+          onSome: (change) =>
+            Question(html, {
+              ...changeWords(i18n, change, isOwn(change)),
+              i18n,
+              isBusy: html.isRunning(ChangeUser, { change }),
+              isOpen: isAsking,
+              onConfirm: Message.Confirmed(),
+              onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
+              problem: Option.map(model.problem, (reason) =>
+                texts.text(`problem.${reason}`)
+              ).pipe(Option.getOrUndefined),
+            }),
+        })
+      );
+  },
+});
+
+/** Everyone who can sign in to the installation, with everything that an owner does with their accounts. `user` is the signed-in owner. */
+export const UsersOverview = UsersOverviewNoDeps.pipe(
+  Component.provide(ChangeUser.layer)
+);

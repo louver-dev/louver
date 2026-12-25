@@ -13,6 +13,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { oneOpen } from "../components/page-state/one-open.ts";
 import { Question } from "../components/question.ts";
 import { SigningOut, SigningOutMessage } from "../flags/drafts/signing-out.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
@@ -206,10 +207,7 @@ const ShellNoDeps = Definition.make({
       state.evolve({ isDrawerOpen: isOpen, openMenu: Option.none() }),
     ToggledMenu: (state, { isOpen, menu }) =>
       state.evolve({
-        openMenu: (open) =>
-          isOpen
-            ? Option.some(menu)
-            : Option.filter(open, (other) => other !== menu),
+        openMenu: oneOpen(menu, isOpen),
       }),
     ToggledQuestion: (state, { isOpen }) => {
       if (isOpen) {

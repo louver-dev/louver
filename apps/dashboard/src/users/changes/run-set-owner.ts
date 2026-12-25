@@ -1,0 +1,10 @@
+import { UserRpcs } from "@louver/rpc/users";
+import * as UiRpc from "effect/ui/UiRpc";
+
+import { LouverClient } from "../../api/services/louver-client.ts";
+
+/** Makes a user an owner, or takes that away. */
+export class RunSetOwner extends UiRpc.CommandService<RunSetOwner>()(
+  "users/SetOwner",
+  { client: LouverClient, group: UserRpcs, tag: "users.setOwner" }
+) {}

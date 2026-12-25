@@ -16,9 +16,13 @@ export const Question = <M>(
     readonly hasFailed?: boolean | undefined;
     readonly i18n: Translator;
     readonly isBusy?: boolean | undefined;
+    /** Leave it out for a change that takes something away. */
+    readonly isDanger?: boolean | undefined;
     readonly isOpen: boolean;
     readonly onConfirm: M;
     readonly onToggle: (isOpen: boolean) => M;
+    /** Why the change did not work. For a server that does not answer, `hasFailed` is enough. */
+    readonly problem?: string | undefined;
     readonly text: string;
     readonly title: string;
   }
@@ -30,12 +34,15 @@ export const Question = <M>(
       html.p
         .attr("role", "alert")
         .class("text-danger not-empty:mt-3")
-        .children(options.hasFailed === true && i18n.text("form.unavailable")),
+        .children(
+          options.problem ??
+            (options.hasFailed === true && i18n.text("form.unavailable"))
+        ),
       DialogActions(html).children(
         Button(html, { element: close }).children(i18n.text("question.cancel")),
         Button(html, {
           busy: options.isBusy,
-          isDanger: true,
+          isDanger: options.isDanger ?? true,
           onPress: options.onConfirm,
         }).children(options.confirm)
       ),

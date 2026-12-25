@@ -60,7 +60,7 @@ export const WorkspacePage = <M>(
         });
 
   return WorkspaceRoute.match(route, {
-    Assistants: () => Late.AssistantsPage(html, { key }),
+    Assistants: () => Late.AssistantsPage(html, { key, props: { user } }),
     AuditLog: () => Late.AuditLogPage(html, { key }),
     Flag: flags,
     Flags: flags,
@@ -78,6 +78,6 @@ export const WorkspacePage = <M>(
       }),
     Segments: () => Late.SegmentsPage(html, { key }),
     Settings: () => Late.SettingsPage(html, { key }),
-    Users: () => Late.UsersPage(html, { key }),
+    Users: () => Late.UsersPage(html, { key, props: { user } }),
   });
 };

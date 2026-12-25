@@ -4,8 +4,77 @@ import type { usersTextsEn } from "./en.ts";
 
 /** The texts for the people who can sign in. */
 export const usersTextsDe: Translation<typeof usersTextsEn> = {
-  items:
-    "Neue Nutzer über einen Link einladen\nLink für ein neues Passwort erstellen\nAndere zu Ownern machen\nNutzer entfernen",
+  actions: "Aktionen",
+  actionsFor: "Aktionen für {{name}}",
+  all: "Alle Nutzer",
   lead: "Alle, die sich bei dieser Installation anmelden können. Diese Seite sehen nur Owner.",
+  none: "Noch kann sich niemand anmelden.",
+  onlyOwner:
+    "{{name}} ist der einzige Owner. Mach zuerst jemand anderen zum Owner, wenn du dieses Konto oder die Owner-Rechte entfernen willst.",
+  owner: "Owner",
+  perProject: "Je Projekt vergeben",
+  person: "Person",
+  rights: "Rechte",
+  since: "Seit",
   title: "Nutzer",
+  unchanged: "Für {{name}} hat sich nichts geändert.",
+  you: "{{name}} (du)",
+  giveOwner: {
+    action: "Zum Owner machen",
+    done: "{{name}} ist jetzt Owner.",
+    question:
+      "Owner können in allen Projekten alles ändern sowie Nutzer einladen und entfernen.",
+    title: "{{name}} zum Owner machen?",
+  },
+  invite: {
+    emailMissing: "Gib eine E-Mail ein.",
+    emailTaken: "Mit dieser E-Mail gibt es schon ein Konto.",
+    invited: "{{name}} ist eingeladen.",
+    invitedOwner: "{{name}} ist eingeladen und sieht alle Projekte.",
+    lead: "Du bekommst einen Link für die Person. Louver verschickt keine E-Mails.",
+    members: "Mitglieder von {{project}}",
+    nameMissing: "Gib einen Namen ein.",
+    nextStep:
+      "Nächster Schritt: Gib {{name}} eine Rolle in einem Projekt. Bis dahin sieht {{name}} kein Projekt.",
+    open: "Nutzer einladen",
+    ownerHint:
+      "kann in allen Projekten alles ändern sowie Nutzer einladen und entfernen",
+    submit: "Link erstellen",
+  },
+  link: {
+    action: "Link für ein neues Passwort",
+    label: "Link",
+    onlyNow:
+      "Schick ihn selbst weiter, denn Louver verschickt keine E-Mails. Du siehst ihn nur jetzt. Er gilt einmal, bis {{date}}.",
+    question:
+      "Das alte Passwort gilt, bis {{name}} mit dem Link ein neues setzt. Dann enden alle Sitzungen und Tokens von {{name}}, und alle Assistenten werden getrennt.",
+    ready: "Gib {{name}} diesen Link",
+    title: "Link für {{name}} erstellen?",
+  },
+  problem: {
+    forbidden: "Das können nur Owner.",
+    gone: "Dieses Konto gibt es nicht mehr.",
+    lastOwner:
+      "Das ist inzwischen der einzige Owner. Mach zuerst jemand anderen zum Owner.",
+    unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
+  },
+  remove: {
+    action: "Entfernen",
+    done: "{{name}} ist entfernt.",
+    ownQuestion:
+      "Du wirst sofort abgemeldet, und deine Tokens, Assistenten und Rollen sind weg. Was du geändert hast, bleibt im Verlauf. Nur ein Owner kann dich wieder einladen.",
+    ownTitle: "Dein eigenes Konto entfernen?",
+    question:
+      "Alle Sitzungen, Tokens, Assistenten und Rollen von {{name}} sind sofort weg. Was {{name}} geändert hat, bleibt im Verlauf.",
+    title: "{{name}} entfernen?",
+  },
+  takeOwner: {
+    action: "Owner-Rechte entziehen",
+    done: "{{name}} ist kein Owner mehr.",
+    ownQuestion:
+      "Du behältst nur deine Rollen in Projekten und siehst diese Seite nicht mehr. Nur ein anderer Owner kann dir die Rechte zurückgeben.",
+    ownTitle: "Deine Owner-Rechte abgeben?",
+    question: "{{name}} behält nur die Rollen in Projekten.",
+    title: "{{name}} die Owner-Rechte entziehen?",
+  },
 };

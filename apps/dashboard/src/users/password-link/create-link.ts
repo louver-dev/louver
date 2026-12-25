@@ -1,0 +1,106 @@
+import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
+import { Button } from "@louver/ui/button";
+import { Dialog, DialogActions } from "@louver/ui/dialog";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
+import * as Component from "effect/ui/Component";
+import * as Html from "effect/ui/html/Html";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { changeLayer } from "../../session/change-layer.ts";
+import { usersTexts } from "../../texts/areas/users/users-texts.ts";
+import { Texts } from "../../texts/i18n.ts";
+import {
+  ChangeProblemSchema,
+  PersonSchema,
+  changeProblem,
+} from "../changes/change.ts";
+import { LinkShown, ShownLinkSchema, forget, shownLink } from "./link-shown.ts";
+import { RunCreateLink } from "./run-create-link.ts";
+
+const Message = UiSchema.TaggedEnum({
+  Confirmed: {},
+  Created: { link: PasswordLinkSchema },
+  Failed: { problem: ChangeProblemSchema },
+  Toggled: { isOpen: Schema.Boolean },
+});
+
+const CreateLinkNoDeps = Html.component({
+  message: Message,
+  model: Schema.Struct({
+    isOpen: Schema.Boolean,
+    link: Schema.Option(ShownLinkSchema),
+    problem: Schema.Option(ChangeProblemSchema),
+  }),
+  name: "CreateLink",
+  props: Schema.Struct({ address: Schema.String, person: PersonSchema }),
+  reads: { i18n: Texts },
+  restore: false,
+}).make({
+  init: () => ({ isOpen: true, link: Option.none(), problem: Option.none() }),
+  update: {
+    Confirmed: (state) =>
+      state.evolve({ problem: Option.none() }).run(
+        RunCreateLink.make({ userId: state.props.person.id }).pipe(
+          Command.match({
+            onFailure: (error) =>
+              Message.Failed({ problem: changeProblem(error) }),
+            onSuccess: (link) => Message.Created({ link }),
+          })
+        )
+      ),
+    Created: (state, { link }) =>
+      state.evolve({ isOpen: true, link: Option.some(shownLink(link)) }),
+    Failed: (state, { problem }) =>
+      state.evolve({ problem: Option.some(problem) }),
+    Toggled: (state, { isOpen }) =>
+      state.evolve({ isOpen, link: Option.map(forget) }),
+  },
+  view: (html, { isOpen, link, problem }) => {
+    const { address, person } = html.props;
+    const { i18n } = html.reads;
+    const texts = usersTexts(i18n);
+    const { name } = person;
+    const isReady = Option.isSome(link);
+
+    return Dialog(html, {
+      isOpen,
+      children: (close) =>
+        Option.match(link, {
+          onNone: () => [
+            html.p
+              .attr("role", "alert")
+              .class("text-danger not-empty:mt-3")
+              .children(
+                Option.map(problem, (reason) =>
+                  texts.text(`problem.${reason}`)
+                ).pipe(Option.getOrUndefined)
+              ),
+            DialogActions(html).children(
+              Button(html, { element: close }).children(
+                i18n.text("question.cancel")
+              ),
+              Button(html, {
+                busy: html.isRunning(RunCreateLink),
+                onPress: Message.Confirmed(),
+                variant: "primary",
+              }).children(texts.text("invite.submit"))
+            ),
+          ],
+          onSome: (shown) => [
+            LinkShown(html, { address, close, i18n, link: shown }),
+          ],
+        }),
+      description: isReady ? undefined : texts.text("link.question", { name }),
+      isLocked: isReady,
+      onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+      title: texts.text(isReady ? "link.ready" : "link.title", { name }),
+    });
+  },
+});
+
+/** Asks whether `person` should get a link for a new password, and then shows it once. */
+export const CreateLink = CreateLinkNoDeps.pipe(
+  Component.provide(changeLayer(RunCreateLink))
+);

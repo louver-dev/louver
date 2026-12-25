@@ -1,0 +1,117 @@
+import type { UserId, UserSchema } from "@louver/contracts/user/user";
+import { IconButton } from "@louver/ui/button";
+import { Menu } from "@louver/ui/menu";
+import type { MenuItem } from "@louver/ui/menu";
+import { Table } from "@louver/ui/table";
+import * as Arr from "effect/Array";
+import type * as Html from "effect/ui/html/Html";
+
+import { usersTexts } from "../../texts/areas/users/users-texts.ts";
+import type { Translator } from "../../texts/i18n.ts";
+
+/** What the menu of a user offers. */
+export type UserAction = "GiveOwner" | "Link" | "Remove" | "TakeOwner";
+
+/**
+ * Everyone who can sign in, each with a menu of actions. The last owner has no action that would
+ * leave the installation without one, and the text below the table says why. People change their
+ * own password in the profile, so their own menu has no link for it.
+ */
+export const UserTable = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly i18n: Translator;
+    readonly items: readonly (typeof UserSchema.Type)[];
+    readonly labelledBy: string;
+    readonly onPick: (
+      action: UserAction,
+      user: typeof UserSchema.Type
+    ) => M | undefined;
+    readonly onToggle: (userId: UserId, isOpen: boolean) => M;
+    /** Whose menu is open. */
+    readonly openId: UserId | undefined;
+    readonly ownId: UserId;
+  }
+) => {
+  const { i18n, items, labelledBy, onPick, onToggle, openId, ownId } = options;
+  const texts = usersTexts(i18n);
+  const owners = Arr.filter(items, ({ owner }) => owner);
+  const hasOneOwner = owners.length === 1;
+
+  const actionsOf = ({ id, owner }: typeof UserSchema.Type) => {
+    const link = { label: texts.text("link.action"), value: "Link" as const };
+
+    const ownership = owner
+      ? {
+          label: texts.text("takeOwner.action"),
+          value: "TakeOwner" as const,
+        }
+      : {
+          label: texts.text("giveOwner.action"),
+          value: "GiveOwner" as const,
+        };
+
+    const remove = {
+      isDanger: true,
+      label: texts.text("remove.action"),
+      separated: true,
+      value: "Remove" as const,
+    };
+
+    return [
+      ...(id === ownId ? [] : [link]),
+      ...(owner && hasOneOwner ? [] : [ownership, remove]),
+    ] satisfies readonly MenuItem<UserAction>[];
+  };
+
+  const menu = (user: typeof UserSchema.Type) => {
+    const actions = actionsOf(user);
+
+    return Arr.isReadonlyArrayNonEmpty(actions)
+      ? Menu(html, {
+          align: "end",
+          isOpen: user.id === openId,
+          items: actions,
+          key: user.id,
+          onPick: (action) => onPick(action, user),
+          onToggle: (isOpen) => onToggle(user.id, isOpen),
+          trigger: IconButton(html, {
+            icon: "more",
+            label: texts.text("actionsFor", { name: user.name }),
+          }),
+        })
+      : undefined;
+  };
+
+  return html.div.children(
+    Table(html, {
+      labelledBy,
+      actionColumn: texts.text("actions"),
+      columns: [
+        texts.text("person"),
+        texts.text("rights"),
+        texts.text("since"),
+      ],
+      rows: Arr.map(items, (user) => ({
+        action: menu(user),
+        cells: [
+          { text: texts.text(user.owner ? "owner" : "perProject") },
+          { text: i18n.date(user.createdAt) },
+        ],
+        key: user.id,
+        note: user.email,
+        title:
+          user.id === ownId
+            ? texts.text("you", { name: user.name })
+            : user.name,
+      })),
+    }),
+    hasOneOwner &&
+      Arr.map(owners, ({ id, name }) =>
+        html.p
+          .key(id)
+          .class("mt-3 max-w-[68ch] text-pretty text-soft")
+          .children(texts.text("onlyOwner", { name }))
+      )
+  );
+};
