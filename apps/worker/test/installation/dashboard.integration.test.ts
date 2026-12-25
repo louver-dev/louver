@@ -1,9 +1,38 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NameSchema } from "@louver/contracts/text";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Num from "effect/Number";
+import * as Str from "effect/String";
 
-import { openBrowser, startApp } from "../setup/app.ts";
+import { openBrowser, setUpOwner, startApp } from "../setup/app.ts";
+
+type Browser = Effect.Success<ReturnType<typeof openBrowser>>;
+
+const kilobytesOfCode = Effect.fnUntraced(function* (
+  { client }: Browser,
+  address: string
+) {
+  const response = yield* client.get(address);
+  const page = yield* response.text;
+  const links = Str.matchAll(/\/assets\/[^"]+\.js/gu)(page);
+  const files = Arr.dedupe(Arr.map([...links], ([file]) => file));
+
+  const sizes = yield* Effect.forEach(
+    files,
+    (file) =>
+      client.get(file, { headers: { "accept-encoding": "gzip" } }).pipe(
+        Effect.flatMap(({ arrayBuffer }) => arrayBuffer),
+        Effect.map(({ byteLength }) => byteLength)
+      ),
+    { concurrency: "unbounded" }
+  );
+
+  return Num.sumAll(sizes) / 1000;
+});
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("serves the dashboard with its scripts and styles", () =>
@@ -62,6 +91,27 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         isSaved: false,
         status: HttpStatus.fromLiteral("Forbidden"),
       });
+    })
+  );
+
+  test.effect("loads little code for the first page", () =>
+    Effect.gen(function* () {
+      const app = yield* startApp();
+      const visitor = yield* openBrowser(app.href);
+
+      assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 322);
+
+      const owner = yield* setUpOwner(app);
+
+      yield* owner.rpc("projects.create", {
+        key: EntityKeySchema.make("kiosk"),
+        name: NameSchema.make("Kiosk"),
+      });
+
+      assert.isBelow(
+        yield* kilobytesOfCode(owner, "/projects/kiosk/flags"),
+        425
+      );
     })
   );
 });
