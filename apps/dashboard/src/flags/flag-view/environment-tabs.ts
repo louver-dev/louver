@@ -39,7 +39,9 @@ export const EnvironmentTabs = <M>(
       return {
         children: [
           html.span
-            .class("flex items-center gap-1.75 font-semibold")
+            .class(
+              "flex items-center gap-x-1.75 gap-y-0.5 font-semibold max-tablet:flex-wrap"
+            )
             .children(
               html.span
                 .class("contents max-tablet:hidden")

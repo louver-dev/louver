@@ -6,8 +6,8 @@ import type { flagPageTextsEn } from "./en.ts";
 export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
   flag: {
     back: "Flags",
-    changed: "Geändert {{time}}",
-    changedBy: "Geändert {{time}} von <person>{{person}}</person>",
+    changed: "Letzte Änderung {{time}}",
+    changedBy: "Letzte Änderung {{time}} von <person>{{person}}</person>",
     copyKey: {
       copied: "Kopiert",
       copy: "Schlüssel kopieren",

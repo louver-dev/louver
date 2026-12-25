@@ -109,7 +109,7 @@ export const SubPage = <
               .children(title),
             actions !== undefined &&
               html.div
-                .class("flex flex-none flex-wrap gap-1.5")
+                .class("mb-1.5 flex flex-none flex-wrap gap-1.5")
                 .children(actions)
           ),
         children

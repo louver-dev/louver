@@ -226,7 +226,9 @@ export const PersonCheck = Html.component({
         ],
         element: html.form
           .attr("novalidate", "")
-          .class("mt-3 grid grid-cols-2 items-end gap-x-2 gap-y-3"),
+          .class(
+            "mt-3 grid grid-cols-2 items-end gap-x-2 gap-y-3 wrap-anywhere"
+          ),
         onSubmit: Message.Submitted({ typed: fields }),
       }),
       html.div.attr("role", "status").children(Answer())
