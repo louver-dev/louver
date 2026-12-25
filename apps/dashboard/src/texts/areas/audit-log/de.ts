@@ -50,7 +50,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   installation: {
     environment: {
       adminsOnlySet: {
-        off: "{{person}} lässt <project/> in <environment/> wieder alle Bearbeiter Flags ändern.",
+        off: "{{person}} lässt <project/> in <environment/> wieder alle Editoren Flags ändern.",
         on: "{{person}} lässt <project/> in <environment/> nur noch Admins Flags ändern.",
       },
       created: "{{person}} hat <project/> <theEnvironment/> angelegt.",
@@ -151,7 +151,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   project: {
     environment: {
       adminsOnlySet: {
-        off: "{{person}} lässt in <environment/> wieder alle Bearbeiter Flags ändern.",
+        off: "{{person}} lässt in <environment/> wieder alle Editoren Flags ändern.",
         on: "{{person}} lässt in <environment/> nur noch Admins Flags ändern.",
       },
       created: "{{person}} hat <theEnvironment/> angelegt.",
@@ -198,7 +198,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     },
   },
   removedPerson: "Entfernte Person",
-  role: { admin: "Admin", editor: "Bearbeiter", viewer: "Betrachter" },
+  role: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
   scope: {
     installation: "Ganze Installation",
     label: "Änderungen von",

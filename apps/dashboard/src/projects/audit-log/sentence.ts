@@ -73,42 +73,50 @@ const sentenceKey = (
   );
 };
 
-const searchOf = ({ environment }: Things, isSaved: boolean) => {
-  const search = Option.match(environment.key, {
+const searchOf = ({ environment }: Things) =>
+  Option.match(environment.key, {
     onNone: () => ({}),
     onSome: (env) => ({ env }),
   });
 
-  return isSaved ? { ...search, view: "history" as const } : search;
-};
-
 const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
   const { environment, flag, project, segment, user } = things;
-  const search = searchOf(things, "revision" in event);
+  const inEnvironment = searchOf(things);
 
-  const settings = ({ state }: Found) =>
+  const search =
+    "revision" in event
+      ? { ...inEnvironment, view: "history" as const }
+      : inEnvironment;
+
+  const settings = (
+    { state }: Found,
+    part: Omit<Parameters<typeof AppRoute.Settings.href>[0], "params">
+  ) =>
     project.key.pipe(
       Option.filter(() => state === "here"),
       Option.map((projectKey) =>
-        AppRoute.Settings.href({ params: { projectKey } })
+        AppRoute.Settings.href({ params: { projectKey }, ...part })
       )
     );
 
   const targets = {
     accessToken: Option.none,
     assistant: Option.none,
-    environment: () => settings(environment),
+    environment: () => settings(environment, {}),
     flag: () =>
       Option.map(
         Option.all({ flagKey: flag.key, projectKey: project.key }),
         (params) => AppRoute.Flag.href({ params, search })
       ),
-    member: () => settings(user),
+    member: () => settings(user, { search: { view: "members" } }),
     project: () =>
       Option.map(project.key, (projectKey) =>
         AppRoute.Flags.href({ params: { projectKey } })
       ),
-    sdkKey: () => settings(environment),
+    sdkKey: () =>
+      settings(environment, {
+        search: { ...inEnvironment, view: "sdk-keys" },
+      }),
     segment: () =>
       Option.map(
         Option.all({ projectKey: project.key, segmentKey: segment.key }),

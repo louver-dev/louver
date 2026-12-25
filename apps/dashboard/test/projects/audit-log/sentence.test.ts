@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import { AuditEventSchema } from "@louver/contracts/audit-event";
-import { EnvironmentIdSchema } from "@louver/contracts/id";
+import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import * as Arr from "effect/Array";
@@ -9,7 +9,14 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas, kiosk, lena, mira, production } from "../../setup/kiosk.ts";
+import {
+  jonas,
+  kiosk,
+  lena,
+  mira,
+  production,
+  staging,
+} from "../../setup/kiosk.ts";
 import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
 import { flagOf } from "../../setup/overview.ts";
 
@@ -75,6 +82,20 @@ const inKiosk = logOf([
     cases["member.set"].make({ projectId, role: "viewer", userId: mira.id }),
     { actorId: "someone-who-left" }
   ),
+  entryOf(
+    8,
+    cases["environment.renamed"].make({ projectId, environmentId: staging.id })
+  ),
+  entryOf(
+    9,
+    cases["sdkKey.created"].make({
+      projectId,
+      environmentId: production.id,
+      kind: "server",
+      lastCharacters: "Zm4Q",
+      sdkKeyId: SdkKeyIdSchema.make("019c0000-0000-7000-8000-000000000302"),
+    })
+  ),
 ]);
 
 const logAt = (search: string, log: ReturnType<typeof logOf>) =>
@@ -121,6 +142,21 @@ layer(logAt("", inKiosk), { buildPerTest: true })(
         yield* app
           .expect(role("link", { name: "Beta testers" }))
           .toHaveAttribute("href", "/projects/kiosk/segments/beta");
+
+        yield* app
+          .expect(role("link", { name: "Staging" }))
+          .toHaveAttribute("href", "/projects/kiosk/settings");
+
+        yield* app
+          .expect(role("link", { name: "Production" }))
+          .toHaveAttribute(
+            "href",
+            "/projects/kiosk/settings?env=production&view=sdk-keys"
+          );
+
+        yield* app
+          .expect(role("link", { name: "Mira Baumann" }))
+          .toHaveAttribute("href", "/projects/kiosk/settings?view=members");
 
         yield* app.expect(role("link", { name: "old-checkout" })).toBeAbsent();
 
