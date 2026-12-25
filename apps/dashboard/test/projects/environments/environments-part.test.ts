@@ -24,7 +24,7 @@ const openMenuItem = (name: string) =>
   Effect.gen(function* () {
     const app = yield* openApp;
 
-    yield* app.click(button("Actions: Staging"));
+    yield* app.click(button("Actions for Staging"));
 
     yield* app.click(role("menuitem", { name }));
 
@@ -196,7 +196,7 @@ layer(browserAt(url, { isSignedIn: true, user: jonas }))(
 
         yield* app.expect(button("New environment")).toBeAbsent();
 
-        yield* app.expect(button("Actions: Production")).toBeAbsent();
+        yield* app.expect(button("Actions for Production")).toBeAbsent();
       })
     );
   }

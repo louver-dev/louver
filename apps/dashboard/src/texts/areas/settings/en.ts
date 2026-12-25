@@ -1,6 +1,7 @@
 /** The texts of the settings of a project. */
 export const settingsTextsEn = {
   actions: "Actions",
+  actionsFor: "Actions for {{name}}",
   createdAt: "Created",
   delete: "Delete",
   deleted: "“{{name}}” is deleted.",

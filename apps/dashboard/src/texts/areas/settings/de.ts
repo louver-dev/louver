@@ -5,6 +5,7 @@ import type { settingsTextsEn } from "./en.ts";
 /** The texts of the settings of a project. */
 export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   actions: "Aktionen",
+  actionsFor: "Aktionen für {{name}}",
   createdAt: "Erstellt",
   delete: "Löschen",
   deleted: "„{{name}}“ ist gelöscht.",

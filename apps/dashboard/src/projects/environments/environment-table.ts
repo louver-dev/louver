@@ -43,7 +43,6 @@ export const EnvironmentTable = <M>(
 ) => {
   const { controls, i18n, items, labelledBy } = options;
   const texts = settingsTexts(i18n);
-  const actions = texts.text("actions");
 
   const adminsOnly = (environment: typeof EnvironmentSchema.Type) =>
     controls === undefined
@@ -67,7 +66,7 @@ export const EnvironmentTable = <M>(
 
   return Table(html, {
     labelledBy,
-    actionColumn: controls === undefined ? undefined : actions,
+    actionColumn: controls === undefined ? undefined : texts.text("actions"),
     columns: [
       texts.text("environments.environment"),
       texts.text("environments.adminsOnly"),
@@ -97,7 +96,10 @@ export const EnvironmentTable = <M>(
               onPick: (action) => controls.onPick(environment, action),
               onToggle: (isOpen) => controls.onToggleMenu(environment, isOpen),
               trigger: html.button
-                .attr("aria-label", `${actions}: ${environment.name}`)
+                .attr(
+                  "aria-label",
+                  texts.text("actionsFor", { name: environment.name })
+                )
                 .class(buttonLook({ variant: "quiet" }))
                 .children(Icon(html, "more")),
             }),
