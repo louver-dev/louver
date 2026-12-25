@@ -1,3 +1,4 @@
+import { NameSchema } from "@louver/contracts/text";
 import { UserSchema } from "@louver/contracts/user/user";
 import { UserRpcs } from "@louver/rpc/users";
 import { TextField } from "@louver/ui/field";
@@ -27,7 +28,7 @@ class RunRename extends UiRpc.CommandService<RunRename>()("session/Rename", {
 const Message = UiSchema.TaggedEnum({
   Changed: { name: Schema.String },
   Failed: {},
-  Renamed: {},
+  Renamed: { name: NameSchema },
   Submitted: {},
 });
 
@@ -52,7 +53,10 @@ const RenameNoDeps = Html.component({
         outcome: "none",
       }),
     Failed: (state) => state.evolve({ outcome: "failed" }),
-    Renamed: (state) => state.evolve({ outcome: "saved" }),
+    Renamed: (state, { name }) =>
+      Option.contains(NameForm.value(state.model.form), name)
+        ? state.evolve({ outcome: "saved" })
+        : state.model,
     Submitted: (state) => {
       const form = NameForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, outcome: "none" });
@@ -65,7 +69,7 @@ const RenameNoDeps = Html.component({
               RunRename.make({ name }).pipe(
                 Command.match({
                   onFailure: () => Message.Failed(),
-                  onSuccess: () => Message.Renamed(),
+                  onSuccess: () => Message.Renamed({ name }),
                 })
               )
             ),
