@@ -1,58 +1,81 @@
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Rec from "effect/Record";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Subscription from "effect/ui/Subscription";
 
 import { lateComponent } from "../components/page-state/late-component.ts";
 import { LateFlagAt } from "../pages/projects/flag.ts";
-import { AppRoute } from "../routes.ts";
+import { WorkspaceRoute } from "../routes.ts";
+import type { AppRoute } from "../routes.ts";
 
-export const LateAssistantsPage = lateComponent(
-  "AssistantsPage",
-  () => import("../pages/assistants.ts")
-);
+/** The parts of the workspace that load on their own. */
+export const Late = {
+  AssistantsPage: lateComponent(
+    "AssistantsPage",
+    () => import("../pages/assistants.ts")
+  ),
+  AuditLogPage: lateComponent(
+    "AuditLogPage",
+    () => import("../pages/projects/audit-log.ts")
+  ),
+  FlagsPage: lateComponent(
+    "FlagsPage",
+    () => import("../pages/projects/flags.ts")
+  ),
+  JumpSearch: lateComponent(
+    "JumpSearch",
+    () => import("../flags/components/jump-search.ts")
+  ),
+  SegmentsPage: lateComponent(
+    "SegmentsPage",
+    () => import("../pages/projects/segments.ts")
+  ),
+  SettingsPage: lateComponent(
+    "SettingsPage",
+    () => import("../pages/projects/settings.ts")
+  ),
+  UsersPage: lateComponent("UsersPage", () => import("../pages/users.ts")),
+};
 
-export const LateFlagsPage = lateComponent(
-  "FlagsPage",
-  () => import("../pages/projects/flags.ts")
-);
+const partsOf: Readonly<
+  Record<
+    (typeof WorkspaceRoute.Type)["_tag"],
+    readonly Pick<typeof Late.JumpSearch, "preload">[]
+  >
+> = {
+  Flags: [Late.FlagsPage],
+  Home: [Late.FlagsPage],
+  Flag: [Late.FlagsPage, LateFlagAt, Late.JumpSearch],
+  Assistants: [Late.AssistantsPage, Late.JumpSearch],
+  AuditLog: [Late.AuditLogPage, Late.JumpSearch],
+  Profile: [Late.JumpSearch],
+  Segments: [Late.SegmentsPage, Late.JumpSearch],
+  Settings: [Late.SettingsPage, Late.JumpSearch],
+  Users: [Late.UsersPage, Late.JumpSearch],
+};
 
-export const LateJumpSearch = lateComponent(
-  "JumpSearch",
-  () => import("../flags/components/jump-search.ts")
-);
-
-const lateTags = ["Assistants", "Flag", "Flags", "Home"] as const;
-const LateRoute = AppRoute.subset(lateTags);
-const isLate = AppRoute.isAnyOf(lateTags);
-
-const codeOf = LateRoute.match({
-  Assistants: () => [LateAssistantsPage.preload, LateJumpSearch.preload],
-  Flag: () => [
-    LateFlagsPage.preload,
-    LateFlagAt.preload,
-    LateJumpSearch.preload,
-  ],
-  Flags: () => [LateFlagsPage.preload],
-  Home: () => [LateFlagsPage.preload],
-});
+const isInWorkspace = Schema.is(WorkspaceRoute);
 
 /** Loads the code for the page at `route`, before the page shows. It never fails: a page without its code says so itself. */
 export const loadPage = Effect.fnUntraced(function* (
   route: typeof AppRoute.Type
 ) {
-  if (isLate(route)) {
-    yield* Effect.forEach(codeOf(route), (load) => Effect.promise(load), {
-      concurrency: "unbounded",
-      discard: true,
-    });
+  if (isInWorkspace(route)) {
+    yield* Effect.forEach(
+      partsOf[route._tag],
+      ({ preload }) => Effect.promise(preload),
+      { concurrency: "unbounded", discard: true }
+    );
   }
 });
 
-/** Loads the code of the other pages in the background, once the first page works. So they open at once. */
+/** Loads the code of the other pages in the background, one after the other, once the first page works. So they open at once. */
 export const loadOtherPages = Subscription.make(
   "LoadOtherPages",
   Effect.forEach(
-    [LateFlagsPage, LateFlagAt, LateAssistantsPage, LateJumpSearch],
+    Arr.dedupe(Arr.flatten(Rec.values(partsOf))),
     ({ preload }) => Effect.promise(preload),
     { concurrency: 1, discard: true }
   ).pipe(Stream.fromEffectDrain)

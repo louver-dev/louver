@@ -14,7 +14,7 @@ import { SigningOut, SigningOutMessage } from "../flags/drafts/signing-out.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { LateJumpSearch, loadOtherPages } from "./late-pages.ts";
+import { Late, loadOtherPages } from "./late-pages.ts";
 import { Shell } from "./shell.ts";
 import { WorkspacePage } from "./workspace-page.ts";
 
@@ -134,7 +134,7 @@ export const WorkspacePages = Html.component({
         page: [
           project !== undefined &&
             !hasOwnSearch(route) &&
-            LateJumpSearch(html, {
+            Late.JumpSearch(html, {
               fallback: () => html.div(),
               key: `jump#${attempt}`,
               props: { project, route },

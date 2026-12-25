@@ -5,12 +5,8 @@ import type * as Html from "effect/ui/html/Html";
 import { HomePage } from "../pages/home.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
 import { ProfilePage } from "../pages/profile.ts";
-import { AuditLogPage } from "../pages/projects/audit-log.ts";
-import { SegmentsPage } from "../pages/projects/segments.ts";
-import { SettingsPage } from "../pages/projects/settings.ts";
-import { UsersPage } from "../pages/users.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
-import { LateAssistantsPage, LateFlagsPage } from "./late-pages.ts";
+import { Late } from "./late-pages.ts";
 
 export interface WorkspacePageOptions<M> {
   readonly onLoaded: M;
@@ -46,15 +42,15 @@ export const WorkspacePage = <M>(
   ) =>
     project === undefined
       ? missing
-      : LateFlagsPage(html, {
+      : Late.FlagsPage(html, {
           key,
           onEmit: { Loaded: () => onLoaded },
           props: { project, user, route: at },
         });
 
   return WorkspaceRoute.match(route, {
-    Assistants: () => LateAssistantsPage(html, { key }),
-    AuditLog: () => AuditLogPage(html, { key }),
+    Assistants: () => Late.AssistantsPage(html, { key }),
+    AuditLog: () => Late.AuditLogPage(html, { key }),
     Flag: flags,
     Flags: flags,
     Home: () =>
@@ -68,8 +64,8 @@ export const WorkspacePage = <M>(
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },
       }),
-    Segments: () => SegmentsPage(html, { key }),
-    Settings: () => SettingsPage(html, { key }),
-    Users: () => UsersPage(html, { key }),
+    Segments: () => Late.SegmentsPage(html, { key }),
+    Settings: () => Late.SettingsPage(html, { key }),
+    Users: () => Late.UsersPage(html, { key }),
   });
 };
