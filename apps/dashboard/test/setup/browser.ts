@@ -55,10 +55,12 @@ export const browserAt = (url: string, louver: Start = {}) =>
 /** All code of the pages. A test that loads it first does not depend on how fast the computer is. */
 export const loadCode = Effect.promise(() =>
   Promise.all([
+    import("../../src/flags/components/jump-search.ts"),
     import("../../src/pages/assistants.ts"),
     import("../../src/pages/new-project.ts"),
     import("../../src/pages/projects/flag.ts"),
     import("../../src/pages/projects/flags.ts"),
+    import("../../src/pages/projects/segments.ts"),
     import("../../src/pages/users.ts"),
     import("../../src/workspace/workspace.ts"),
   ])
