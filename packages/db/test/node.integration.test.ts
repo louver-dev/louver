@@ -17,8 +17,10 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 import { migrateSqlite } from "../src/migrate.ts";
+import { migrations } from "../src/migrations/sqlite.gen.ts";
 import { scenarios } from "./scenarios.ts";
 import { startsTogetherAndAgain } from "./scenarios/starts.ts";
+import { keepsRowsOfFirstRelease, sqliteRows } from "./scenarios/upgrade.ts";
 import { first, sqliteMigrations } from "./setup/sqlite-migrations.ts";
 
 const temporaryFile = Effect.gen(function* () {
@@ -100,11 +102,26 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
     })
   );
 
+  it.effect("starts on a database of the first release", () =>
+    Effect.gen(function* () {
+      const filename = yield* temporaryFile;
+
+      yield* keepsRowsOfFirstRelease({
+        migrate: migrateSqlite,
+        rows: sqliteRows,
+        start: layerFromFile(filename),
+        migrations,
+      }).pipe(
+        Effect.provide(SqliteClient.layer({ filename }), { local: true })
+      );
+    })
+  );
+
   it.effect("starts with many migrations wait for each other", () =>
     Effect.gen(function* () {
       const filename = yield* temporaryFile;
 
-      const migrations = Record.fromEntries(
+      const many = Record.fromEntries(
         Array.from({ length: 200 }, (_, index) => [
           `${index}_table`,
           `CREATE TABLE louver_${index} (id text)`,
@@ -112,7 +129,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
       );
 
       const start = Effect.flatMap(SqlClient.SqlClient, (sql) =>
-        migrateSqlite(sql, migrations)
+        migrateSqlite(sql, many)
       ).pipe(Effect.provide(SqliteClient.layer({ filename }), { local: true }));
 
       yield* Effect.all([start, start], {

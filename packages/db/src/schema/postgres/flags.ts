@@ -29,7 +29,7 @@ export const flags = snakeCase.table(
     key: key(),
     name: name(),
     description: text().$type<Description>().notNull(),
-    tags: json(TagsSchema),
+    tags: json(TagsSchema).default([]),
     maintainerId: text().$type<UserId>(),
     clientSide: boolean().notNull(),
     salt: text().notNull(),

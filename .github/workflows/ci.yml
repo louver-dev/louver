@@ -19,10 +19,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - &checkout
-        name: Check out the repository
+      # All branches, because the migrations are compared with those of main.
+      - name: Check out the repository and its history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       # A download is about as fast as the GitHub cache, and nobody can put a changed package into it.
       - &setup
@@ -60,7 +61,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - *checkout
+      - &checkout
+        name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - *setup
       - name: Test
         run: vp test run --project='!worker' --maxWorkers=2

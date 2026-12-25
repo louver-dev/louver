@@ -126,10 +126,41 @@ const findProblems = Effect.fnUntraced(function* (place: SchemaPlace) {
   ];
 });
 
+const findChangesOfPublished = Effect.gen(function* () {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  const exitCode = yield* spawner.exitCode(
+    ChildProcess.make(
+      "git",
+      [
+        "diff",
+        "--exit-code",
+        "--stat",
+        "--diff-filter=a",
+        "--merge-base",
+        "origin/main",
+        "--",
+        ...Arr.map(schemas, (place) => migrationsFolder(place)),
+      ],
+      { stderr: "inherit", stdout: "inherit" }
+    )
+  );
+
+  return exitCode === 0
+    ? []
+    : [
+        "Databases may have run the migrations of origin/main. Put them back as they were there, and add a new migration.",
+      ];
+});
+
 const check = Effect.gen(function* () {
-  const problems = (yield* Effect.forEach(schemas, findProblems, {
-    concurrency: "unbounded",
-  })).flat();
+  const problems = (yield* Effect.all(
+    [
+      findChangesOfPublished,
+      ...Arr.map(schemas, (place) => findProblems(place)),
+    ],
+    { concurrency: "unbounded" }
+  )).flat();
 
   yield* Effect.forEach(problems, (problem) => Console.error(problem), {
     concurrency: 1,

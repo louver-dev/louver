@@ -15,9 +15,11 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
 import { migratePostgres } from "../src/migrate.ts";
+import { migrations } from "../src/migrations/postgres.gen.ts";
 import { scenarios } from "./scenarios.ts";
 import { bumpVersion, createFlag, readVersion } from "./scenarios/flag.ts";
 import { startsTogetherAndAgain } from "./scenarios/starts.ts";
+import { keepsRowsOfFirstRelease, postgresRows } from "./scenarios/upgrade.ts";
 import { PostgresDatabase } from "./setup/postgres-database.ts";
 
 const HostClient = Layer.unwrap(
@@ -138,6 +140,19 @@ withLayer(EmbeddedDatabase, {
       );
 
       yield* layerFromUrl(url).pipe(startsTogetherAndAgain);
+    })
+  );
+
+  it.effect("starts on a database of the first release", () =>
+    Effect.gen(function* () {
+      const { url } = yield* PostgresDatabase.make;
+
+      yield* keepsRowsOfFirstRelease({
+        migrate: migratePostgres,
+        rows: postgresRows,
+        start: layerFromUrl(url),
+        migrations,
+      }).pipe(Effect.provide(PgClient.layer({ url }), { local: true }));
     })
   );
 
