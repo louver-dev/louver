@@ -122,6 +122,20 @@ describe(highlight, () => {
   });
 
   it.effect.prop(
+    "marks the word that was searched, whatever stands around it",
+    { after: Schema.String, before: Schema.String, word: WordSchema },
+    ({ after, before, word }) =>
+      Effect.sync(() => {
+        const hits = Arr.filter(
+          highlight(`${before} 🚩 ${word} ${after}`, word),
+          ({ isHit }) => isHit
+        );
+
+        expect(Arr.map(hits, ({ text }) => text)).toContain(word);
+      })
+  );
+
+  it.effect.prop(
     "keeps the text",
     { query: Schema.String, text: Schema.String },
     ({ query, text }) =>

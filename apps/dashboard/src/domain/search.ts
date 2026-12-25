@@ -130,22 +130,17 @@ export const reasonsOf = ({ flag, maintainer }: Searchable, query: string) => {
 export const highlight = (text: string, query: string) => {
   const characters = Arr.fromIterable(text);
 
-  const letters = Arr.flatMap(characters, (character, index) =>
-    Arr.map(Arr.fromIterable(plain(character)), (letter) => ({
-      index,
-      letter,
-    }))
-  );
+  const plainCharacters = Arr.map(characters, (character) => plain(character));
+  const flat = Arr.join(plainCharacters, "");
 
-  const flat = Arr.join(
-    Arr.map(letters, ({ letter }) => letter),
-    ""
+  const owners = Arr.flatMap(plainCharacters, ({ length }, index) =>
+    Array.from({ length }, () => index)
   );
 
   const hits = new Set(
     Arr.flatMap(wordsOf(query), (word) =>
       Arr.flatMap(placesOf(flat, word), (at) =>
-        Arr.map(letters.slice(at, at + word.length), ({ index }) => index)
+        owners.slice(at, at + word.length)
       )
     )
   );
