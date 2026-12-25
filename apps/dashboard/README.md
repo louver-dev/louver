@@ -10,7 +10,15 @@ The [worker](../worker) serves it, so the dashboard has no server of its own.
 vp run demo
 ```
 
-This builds the worker and starts it at <http://localhost:8930> with a project, two environments and three flags. Sign in as `owner@example.com` with the password `correct horse battery`. Each start has fresh data. After a change, stop it and start it again.
+This builds the worker and starts it at <http://localhost:8930> with a project, two environments and three flags. Sign in as `owner@example.com` with the password `correct horse battery`. Each start has fresh data.
+
+To work on the dashboard, use this instead:
+
+```sh
+vp run dev
+```
+
+It has the same data at <http://localhost:8931>. After each change of a source file, it builds and starts the worker again, and the browser loads the page again. You stay signed in, and your data stays until you stop it.
 
 ## Where things are
 

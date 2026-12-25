@@ -16,7 +16,7 @@
       "enablers": ["vite-plus"],
       "entryPoints": [
         "apps/worker/src/index.ts",
-        "apps/worker/test/demo.run.ts",
+        "apps/worker/test/{demo,dev}.run.ts",
         "infra/**/*.run.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
       ],

@@ -33,6 +33,7 @@ export default defineConfig({
         cache: false,
         command: [buildWorker, "vpx apps/worker/test/demo.run.ts"],
       },
+      dev: { cache: false, command: "vpx apps/worker/test/dev.run.ts" },
       docker: {
         cache: false,
         command: [
