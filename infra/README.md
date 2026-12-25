@@ -12,7 +12,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 - Connect and disconnect assistants
 - Change your name, your password, the language, and the light or dark look
 
-These pages are missing. Until they are there, use another way:
+These pages are missing:
 
 | Page | What you can do now |
 | --- | --- |
