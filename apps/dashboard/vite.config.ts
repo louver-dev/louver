@@ -36,12 +36,46 @@ type Bundle = NonNullable<IndexHtmlTransformContext["bundle"]>;
 
 const isComponent = (name: string) => /^[A-Z][a-z]\w{2,}$/u.test(name);
 
-const codeOf = (bundle: Bundle, file: string): readonly string[] => {
-  const output = bundle[file];
+const reachableFrom = (
+  found: readonly string[],
+  next: (id: string) => readonly string[]
+): readonly string[] => {
+  const added = Fn.pipe(
+    Arr.flatMap(found, (id) => next(id)),
+    Arr.dedupe,
+    Arr.difference(found)
+  );
 
-  return output?.type === "chunk" && !output.isEntry
-    ? [file, ...Arr.flatMap(output.imports, (next) => codeOf(bundle, next))]
-    : [];
+  return Arr.isReadonlyArrayEmpty(added)
+    ? found
+    : reachableFrom([...found, ...added], next);
+};
+
+const codeOf = (bundle: Bundle, file: string) => {
+  const next = (id: string) => {
+    const output = bundle[id];
+
+    return output?.type === "chunk" ? output.imports : [];
+  };
+
+  return Arr.filter(reachableFrom([file], next), (id) => {
+    const output = bundle[id];
+
+    return output?.type === "chunk" && !output.isEntry;
+  });
+};
+
+const signInPages = /\/pages\/(?:consent|set-password|sign-in)\.ts$/u;
+const flagListPages = /\/(?:pages\/projects\/flags|workspace\/workspace)\.ts$/u;
+
+const sharedFileFor = (users: readonly string[]) => {
+  const isForFlagList = Arr.some(users, (id) => flagListPages.test(id));
+
+  if (Arr.some(users, (id) => signInPages.test(id))) {
+    return isForFlagList ? "shared" : "shared-sign-in";
+  }
+
+  return isForFlagList ? "shared-workspace" : "shared-areas";
 };
 
 const preloadPages = {
@@ -55,7 +89,7 @@ const preloadPages = {
         Arr.flatMap(({ exports, fileName }) =>
           Arr.cartesian(
             Arr.filter(exports, (name) => isComponent(name)),
-            Arr.dedupe(codeOf(bundle, fileName))
+            codeOf(bundle, fileName)
           )
         ),
         Arr.groupBy(([, file]) => file),
@@ -88,7 +122,17 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "start", priority: 1, tags: ["$initial"] },
-            { minShareCount: 2, name: "shared" },
+            {
+              includeDependenciesRecursively: false,
+              minShareCount: 2,
+              name: (file, context) =>
+                sharedFileFor(
+                  reachableFrom(
+                    [file],
+                    (id) => context.getModuleInfo(id)?.importers ?? []
+                  )
+                ),
+            },
           ],
         },
       },
