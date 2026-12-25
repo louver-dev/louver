@@ -3,7 +3,11 @@ import { ProjectIdSchema } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import { ProjectNotFound } from "@louver/contracts/project/project";
+import {
+  InvalidProject,
+  NewProjectSchema,
+  ProjectNotFound,
+} from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -12,18 +16,27 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 
 import { Audit, events } from "../audit/audit.ts";
+import { issuesOf } from "../input/issues.ts";
 import { currentRoles, requireOwner } from "./access.ts";
+import { environmentAdder } from "./new-environment.ts";
 import { ProjectRows } from "./rows.ts";
+
+const decodeProject = Schema.decodeEffect(NewProjectSchema, { errors: "all" });
 
 export class Projects extends Context.Service<
   Projects,
   {
     readonly list: Effect.Effect<readonly (typeof ProjectSchema.Type)[]>;
+    /** Creates a project and its first `environments`, or nothing if one of them is not valid. */
     readonly create: (
-      input: Pick<typeof ProjectSchema.Type, "key" | "name">
-    ) => Effect.Effect<typeof ProjectSchema.Type, Forbidden | KeyTaken>;
+      input: typeof NewProjectSchema.Type
+    ) => Effect.Effect<
+      typeof ProjectSchema.Type,
+      Forbidden | InvalidProject | KeyTaken
+    >;
     readonly rename: (
       input: Pick<typeof ProjectSchema.Type, "name"> & {
         readonly projectId: ProjectId;
@@ -40,6 +53,7 @@ export class Projects extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
+      const addEnvironment = yield* environmentAdder;
       const { raiseVersions, writeProject } = yield* ProjectRows;
       const { projects } = db.tables;
 
@@ -54,8 +68,18 @@ export class Projects extends Context.Service<
         }).pipe(Effect.orDie, Effect.withSpan("Projects.list")),
 
         create: Effect.fn("Projects.create")(
-          function* ({ key, name }) {
+          function* (input) {
             yield* requireOwner;
+
+            const {
+              environments = [],
+              key,
+              name,
+            } = yield* decodeProject(input).pipe(
+              Effect.mapError(
+                (invalid) => new InvalidProject({ issues: issuesOf(invalid) })
+              )
+            );
 
             const uuid = yield* uuidV7();
 
@@ -70,6 +94,13 @@ export class Projects extends Context.Service<
 
             yield* audit.record(
               events["project.created"].make({ key, projectId: project.id })
+            );
+
+            yield* Effect.forEach(
+              environments,
+              (environment) =>
+                addEnvironment({ ...environment, projectId: project.id }),
+              { concurrency: 1, discard: true }
             );
 
             return project;

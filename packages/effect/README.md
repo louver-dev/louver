@@ -218,7 +218,7 @@ If more than one process serves your app, use Postgres. Each process then gets a
 | --- | --- | --- |
 | `project` | `"default"` | Separates the flags of apps that share a database |
 | `environment` | `"production"` | Separates environments, such as `staging` |
-| `audit` | `false` | Records each change in the table `louver_audit_events` |
+| `audit` | `false` | Records each change in the table `louver_audit_log` |
 | `waitAtMost` | `"5 seconds"` | The time that a start waits for the flags |
 
 ## Use flags with other values
@@ -380,6 +380,32 @@ const explain = Effect.gen(function* () {
 
 If the percentage of a rule needs a key that the context does not have, Louver skips the rule.
 
+## Create a project
+
+`Louver.layer` creates one project with one environment. To create another project, pass its `environments` too. Louver creates all of them or nothing:
+
+```ts
+// create-blog.ts
+import { Management } from "@louver/effect/management";
+import { Key, Name } from "@louver/effect/text";
+import * as Effect from "effect/Effect";
+
+export const createBlog = Effect.gen(function* () {
+  const { projects } = yield* Management;
+
+  return yield* projects.create({
+    environments: [
+      { key: Key.make("staging"), name: Name.make("Staging") },
+      { key: Key.make("production"), name: Name.make("Production") },
+    ],
+    key: Key.make("blog"),
+    name: Name.make("Blog"),
+  });
+});
+```
+
+If two environments have the same key, the call fails with `InvalidProject`. If another project has the key, it fails with `KeyTaken`.
+
 ## Limit who can change flags
 
 `Management` allows every call by default. If users of your app can change flags, add `actAs` with the id of the user and their role in each project:
@@ -422,7 +448,29 @@ const lastChanges = Effect.gen(function* () {
 
 You get the last 50 changes, the newest first. To get older changes, pass the `id` of the last one as `before`.
 
-Each change has a time, the `actorId` from `actAs`, and an `event`. For example, the event `flagConfig.saved` has the id of the flag and the environment.
+To select changes, add filters. A change must match every filter, and one value of a filter is enough:
+
+```ts
+const changesOfAda = Effect.gen(function* () {
+  const { auditLog } = yield* Management;
+
+  return yield* auditLog.ofProject({
+    actorIds: ["ada"],
+    projectId,
+    subjects: ["flag", "segment"],
+  });
+});
+```
+
+| Filter | Selects |
+| --- | --- |
+| `actorIds` | Changes by these users |
+| `environmentIds` | Changes in these environments |
+| `subjects` | Changes of a `project`, `environment`, `member`, `sdkKey`, `flag`, `segment`, `user`, `accessToken`, or `assistant` |
+
+A list can have up to 30 values. For the next page, pass the same filters again.
+
+Each change has a time, the `actorId` from `actAs`, and an `event`. For example, the event `flagConfig.saved` has the id of the environment, and the id and the `key` of the flag. You can still show the `key` after somebody deleted the flag.
 
 `auditLog.ofInstallation({})` returns the changes of all projects. If the user does not have the role `"everything"`, it fails with `Forbidden`.
 

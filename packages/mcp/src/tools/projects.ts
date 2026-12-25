@@ -3,6 +3,7 @@ import { Key, Name } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -42,9 +43,18 @@ const toolkit = Toolkit.make(
   }).annotateMerge(reads),
   Tool.make("create_project", {
     description:
-      "Creates an empty project. Use it only for a new app or product. Then create its environments with create_environment. Only an owner can create projects.",
+      "Creates a project with its first environments and no flags. Use it only for a new app or product. To add an environment later, use create_environment. Only an owner can create projects.",
     failure: Refused,
-    parameters: Schema.Struct({ key: newKey, name: newName }),
+    parameters: Schema.Struct({
+      environments: Schema.Struct({ key: newKey, name: newName })
+        .pipe(Schema.Array, Schema.optionalKey)
+        .annotateKey({
+          description:
+            'The environments to start with, for example [{"key": "staging"}, {"key": "production"}]. Each needs another key. Without them, the project has no environment.',
+        }),
+      key: newKey,
+      name: newName,
+    }),
     success: Named,
   }).annotateMerge(creates),
   Tool.make("create_environment", {
@@ -80,11 +90,19 @@ const handlers = toolkit.toLayer(
       }),
 
       create_project: Effect.fnUntraced(function* ({
+        environments: first = [],
         key,
         name = Name.make(key),
       }) {
         return yield* projects
-          .create({ key, name })
+          .create({
+            environments: Arr.map(first, (environment) => ({
+              name: Name.make(environment.key),
+              ...environment,
+            })),
+            key,
+            name,
+          })
           .pipe(Effect.mapError(refuse(key)));
       }),
 

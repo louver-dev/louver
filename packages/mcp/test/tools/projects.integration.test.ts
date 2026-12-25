@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
 import { App } from "../setup/app.ts";
@@ -39,6 +40,50 @@ it.live("an owner sets up a project, and an admin adds environments", () =>
             environments: [
               { adminsOnly: false, key: "staging", name: "staging" },
             ],
+          },
+        ],
+      },
+    });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("a new project starts with all its environments or not at all", () =>
+  Effect.gen(function* () {
+    const { call } = yield* connect("owner");
+
+    const create = (...keys: readonly string[]) =>
+      call("create_project", {
+        environments: Arr.map(keys, (key) => ({ key })),
+        key: "blog",
+      });
+
+    const refused = yield* create("staging", "staging");
+    const created = yield* create("staging", "production");
+
+    assert.deepStrictEqual(refused, {
+      refused:
+        'The input is not valid, so nothing was saved. Correct these fields and call the tool again:\n- environments.1.key: environment "staging" already exists',
+    });
+
+    assert.deepStrictEqual(created, { result: { key: "blog", name: "blog" } });
+
+    assert.deepStrictEqual(yield* call("list_projects"), {
+      result: {
+        projects: [
+          {
+            environments: [
+              { adminsOnly: false, key: "production", name: "production" },
+            ],
+            key: "shop",
+            name: "shop",
+          },
+          {
+            environments: [
+              { adminsOnly: false, key: "staging", name: "staging" },
+              { adminsOnly: false, key: "production", name: "production" },
+            ],
+            key: "blog",
+            name: "blog",
           },
         ],
       },

@@ -7,7 +7,10 @@ import type {
 import type { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
-import type { ProjectNotFound } from "@louver/contracts/project/project";
+import type {
+  InvalidProject,
+  ProjectNotFound,
+} from "@louver/contracts/project/project";
 import type { SegmentNotFound } from "@louver/contracts/segment/segment";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
@@ -26,6 +29,7 @@ export type ManagementError =
   | Forbidden
   | InvalidConfig
   | InvalidFlag
+  | InvalidProject
   | KeyTaken
   | ProjectNotFound
   | RevisionConflict
@@ -43,7 +47,7 @@ export const unknownKey = {
     `The project "${project}" has no segment with this key. Call list_segments to see its segments.`,
 };
 
-const invalid = ({ issues }: InvalidConfig | InvalidFlag) =>
+const invalid = ({ issues }: InvalidConfig | InvalidFlag | InvalidProject) =>
   Arr.join(
     [
       "The input is not valid, so nothing was saved. Correct these fields and call the tool again:",
@@ -65,7 +69,7 @@ const explain = (project: string) =>
         ? "Only an owner can do this. Ask an owner of this Louver installation to do it."
         : `This needs the role "${needs}" in the project "${project}", so nothing was changed. Ask an admin of the project for this role.`
     ),
-    Match.tag("InvalidConfig", "InvalidFlag", invalid),
+    Match.tag("InvalidConfig", "InvalidFlag", "InvalidProject", invalid),
     Match.tag(
       "KeyTaken",
       () =>

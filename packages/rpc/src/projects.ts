@@ -12,6 +12,8 @@ import {
   MemberSchema,
 } from "@louver/contracts/project/member";
 import {
+  InvalidProject,
+  NewProjectSchema,
   ProjectNotFound,
   ProjectSchema,
 } from "@louver/contracts/project/project";
@@ -27,8 +29,8 @@ const environmentMissing = [EnvironmentNotFound, ProjectNotFound];
 export const projects = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(ProjectSchema) }),
   Rpc.make("create", {
-    error: Schema.Union([Forbidden, KeyTaken]),
-    payload: Struct.pick(ProjectSchema.fields, ["key", "name"]),
+    error: Schema.Union([Forbidden, InvalidProject, KeyTaken]),
+    payload: NewProjectSchema.fields,
     success: ProjectSchema,
   }),
   Rpc.make("rename", {
