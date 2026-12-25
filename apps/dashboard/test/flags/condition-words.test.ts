@@ -38,7 +38,7 @@ const { operator } = EditableConditionSchema.members[0].fields;
 
 describe(conditionsText, () => {
   it.effect.prop(
-    "has a sentence in both languages for every condition",
+    "names the attribute or the segment of every condition in both languages",
     { condition: EditableConditionSchema },
     ({ condition }) =>
       Effect.sync(() => {
@@ -49,8 +49,6 @@ describe(conditionsText, () => {
 
         for (const sentence of inBoth(condition)) {
           assert.include(sentence, Str.trim(chosen));
-
-          assert.notMatch(sentence, /\{\{|operator\.|condition\./u);
         }
       })
   );
@@ -68,6 +66,8 @@ describe(conditionsText, () => {
       );
 
       expect(Arr.dedupe(sentences)).toHaveLength(2 * operator.literals.length);
+
+      expect(Arr.join(sentences, " ")).not.toMatch(/\{\{|operator\./u);
     }
   );
 
@@ -87,6 +87,15 @@ describe(conditionsText, () => {
     expect(conditionsText([{ ...beta, negate: true }], options(english))).toBe(
       "Segment is not beta"
     );
+  });
+
+  it("leaves a text alone that looks like a part of a translation", () => {
+    expect(
+      inBoth({ ...country, attribute: "{{values}}", text: "$t(flag.title)" })
+    ).toStrictEqual([
+      "{{values}} is $t(flag.title)",
+      "{{values}} ist $t(flag.title)",
+    ]);
   });
 
   it("puts a dot where something is missing", () => {
