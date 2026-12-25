@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+import { SecretSchema } from "../../domain/session/secret.ts";
+
 /** The fields of the form for each purpose, from top to bottom. */
 export const fieldsOf = {
   password: ["password"],
@@ -16,9 +18,9 @@ export type Field = typeof FieldSchema.Type;
 
 /** The content of the form. A field that the purpose does not have is empty. */
 export const CredentialsSchema = Schema.Struct({
-  code: Schema.Redacted(Schema.String),
+  code: SecretSchema,
   email: Schema.String,
   name: Schema.String,
-  password: Schema.Redacted(Schema.String),
+  password: SecretSchema,
   purpose: PurposeSchema,
 });

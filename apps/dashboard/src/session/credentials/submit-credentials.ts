@@ -17,14 +17,10 @@ import { CredentialsMessage } from "./messages.ts";
 
 type Credentials = typeof CredentialsSchema.Type;
 
-const SetupSchema = Schema.Struct({
-  ...CredentialsSchema.fields,
-  email: EmailSchema,
-  name: NameSchema,
-});
+const PersonSchema = Schema.Struct({ email: EmailSchema, name: NameSchema });
 
 const decodeEmail = Schema.decodeEffect(EmailSchema);
-const decodeSetup = Schema.decodeEffect(SetupSchema);
+const decodePerson = Schema.decodeEffect(PersonSchema);
 
 /**
  * Sends the form to the server. The address of the page has the token of a password link, and
@@ -57,8 +53,8 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
 
       const setUp = Effect.fnUntraced(
         function* (credentials: Credentials) {
-          const { code, email, name, password } =
-            yield* decodeSetup(credentials);
+          const { code, password } = credentials;
+          const { email, name } = yield* decodePerson(credentials);
 
           yield* louver["setup.run"]({ code, email, name, password });
 

@@ -157,6 +157,16 @@ describe("the dashboard on the server", () => {
     })
   );
 
+  it.effect("sends the form of the sign-in with an empty password", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+      const response = yield* fetchPage("/sign-in");
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.include(page, '"password":""');
+    })
+  );
+
   it.effect("runs only the scripts of the page, with a new nonce", () =>
     Effect.gen(function* () {
       const fetchPage = yield* startServer(louverRoutes());
