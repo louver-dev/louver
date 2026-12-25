@@ -1,0 +1,108 @@
+import { expect } from "@playwright/test";
+
+import { shopTest as test } from "./setup/shop.ts";
+
+const email = "nora@kiosk.example";
+const passphrase = "correct horse battery";
+
+test("an owner invites a person, who sets a password and sees a project after getting a role", async ({
+  browser,
+  installation,
+  page,
+  shop: _shop,
+}) => {
+  const link = await test.step("invite the person", async () => {
+    await page.getByRole("link", { name: "Users" }).click();
+
+    await page.getByRole("button", { name: "Invite user" }).click();
+
+    const dialog = page.getByRole("dialog");
+
+    await expect(dialog.getByLabel("Name")).toBeFocused();
+
+    await dialog.getByLabel("Name").fill("Nora Lind");
+
+    await dialog.getByLabel("Email").fill(email);
+
+    await dialog.getByRole("button", { name: "Create link" }).click();
+
+    await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
+
+    const address = await dialog.getByLabel("Link").inputValue();
+
+    await dialog.getByRole("button", { name: "Done" }).click();
+
+    await expect(
+      page.getByRole("link", { name: "Members of Kiosk" })
+    ).toHaveAttribute("href", "/projects/kiosk/settings?view=members");
+
+    expect(await page.content()).not.toContain(new URL(address).hash);
+
+    return address;
+  });
+
+  const context = await browser.newContext();
+
+  const visitor = await context.newPage();
+
+  await test.step("set the password and sign in", async () => {
+    await visitor.goto(link);
+
+    await visitor.getByLabel("New password").fill(passphrase);
+
+    await visitor.getByRole("button", { name: "Save password" }).click();
+
+    await visitor.getByLabel("Email").fill(email);
+
+    await visitor.getByLabel("Password", { exact: true }).fill(passphrase);
+
+    await visitor.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(
+      visitor.getByRole("heading", { name: "No project yet" })
+    ).toBeVisible();
+
+    await expect(visitor.getByRole("link", { name: "Users" })).toBeHidden();
+  });
+
+  await test.step("see the project with a role", async () => {
+    await installation.makeEditor(email);
+
+    await visitor.goto("/");
+
+    await expect(
+      visitor.getByRole("heading", { name: "Flags", exact: true })
+    ).toBeVisible();
+  });
+
+  await context.close();
+});
+
+test("an owner creates a second project and goes back with the menu", async ({
+  page,
+  shop: _shop,
+}) => {
+  await page.getByRole("button", { name: "Project Kiosk" }).click();
+
+  await page.getByRole("menuitem", { name: "New project" }).click();
+
+  await page.getByLabel("Name").fill("Bakery");
+
+  await expect(page.getByLabel("Key")).toHaveValue("bakery");
+
+  await page.getByRole("checkbox", { name: "Staging" }).uncheck();
+
+  await page.getByRole("button", { name: "Create project" }).click();
+
+  await expect(page).toHaveURL("/projects/bakery/flags");
+
+  await page.getByRole("link", { name: "Segments" }).click();
+
+  await page.getByRole("button", { name: "Project Bakery" }).click();
+
+  await page.getByRole("menuitem", { name: "Kiosk" }).click();
+
+  await expect(page).toHaveURL("/projects/kiosk/segments");
+
+  await expect(page.getByRole("heading", { name: "Segments" })).toBeFocused();
+});

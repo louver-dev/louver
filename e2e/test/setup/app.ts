@@ -1,8 +1,14 @@
-import { settings, startApp } from "@louver/worker/test-app";
+import {
+  openBrowser,
+  settings,
+  signIn,
+  startApp,
+} from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import { addExample } from "@louver/worker/test-example";
 import { test as base, expect } from "@playwright/test";
 import type { BrowserContext } from "@playwright/test";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -16,6 +22,8 @@ export interface Installation {
   /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. */
   readonly addShop: () => Promise<void>;
   readonly address: string;
+  /** Lets the owner make the user with this email an editor of every project. */
+  readonly makeEditor: (email: string) => Promise<void>;
   /** The code from the log that creates the first user. */
   readonly setupCode: string;
 }
@@ -80,12 +88,38 @@ export const test = base.extend<{
         Effect.provide(FetchHttpClient.layer)
       );
 
+      const makeEditor = Effect.fnUntraced(
+        function* (email: string) {
+          const browser = yield* openBrowser(app.href, app.origin);
+
+          yield* signIn(browser);
+
+          const projects = yield* browser.rpc("projects.list", undefined);
+          const users = yield* browser.rpc("users.list", undefined);
+
+          const { id: userId } = yield* Effect.fromOption(
+            Arr.findFirst(users, (user) => user.email === email)
+          );
+
+          for (const { id: projectId } of projects) {
+            yield* browser.rpc("members.set", {
+              projectId,
+              userId,
+              role: "editor",
+            });
+          }
+        },
+        Effect.scoped,
+        Effect.provide(FetchHttpClient.layer)
+      );
+
       yield* Effect.promise(async () => {
         await use({
           address,
           addShop: async () => {
             await Effect.runPromise(addShop);
           },
+          makeEditor: Fn.flow(makeEditor, Effect.runPromise),
           setupCode: Redacted.value(setupCode),
         });
       });
