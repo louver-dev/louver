@@ -153,8 +153,11 @@ You do not need more than that for the other cases:
 | --- | --- |
 | The address does not exist, or the project is not for this user | `NotFoundPage`, with the status 404 |
 | A page beside the navigation crashes, or its code does not load | The navigation, and the same window with "Try again", which builds the page again |
+| A part of a page crashes, such as the history | The rest of the page, and in its place what happened with "Try again" |
 | The app does not start, or crashes as a whole | A page with "Reload page" that works without the app |
 | The server cannot render the page | The same page with the status 500. The cause is in the log only. |
+
+Give a part that people can do without, such as the check for one person, to `guardedSection`. It keeps a crash in the place of that part.
 
 For something else that a user looks up by its address and that does not exist, such as a segment, return `NotFoundPage(html, { props: { size: "page" } })`. The page of a flag shows `MissingFlag` instead, which looks the same and leads back to the list.
 

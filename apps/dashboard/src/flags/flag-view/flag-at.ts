@@ -1,6 +1,7 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
@@ -10,6 +11,7 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import type { Flags } from "../../domain/live-flags.ts";
 import { AppRoute } from "../../routes.ts";
 import { DeleteFlag } from "../details/delete-flag.ts";
@@ -21,6 +23,7 @@ const Message = UiSchema.TaggedEnum({
   Closed: {},
   Deleted: {},
   PressedDelete: { flag: FlagOverviewSchema },
+  Retried: {},
 });
 
 const flagOfRoute = (
@@ -39,6 +42,7 @@ const tagsOf = (flags: Flags) =>
 export const FlagAt = Html.component({
   message: Message,
   model: Schema.Struct({
+    attempt: Schema.Natural,
     isAsking: Schema.Boolean,
     toDelete: Schema.Option(FlagOverviewSchema),
   }),
@@ -48,7 +52,7 @@ export const FlagAt = Html.component({
     flags: Schema.Array(FlagOverviewSchema),
   }),
 }).make({
-  init: () => ({ isAsking: false, toDelete: Option.none() }),
+  init: () => ({ attempt: 0, isAsking: false, toDelete: Option.none() }),
   update: {
     Closed: (state) => state.evolve({ isAsking: false }),
     Deleted: (state) => {
@@ -68,12 +72,11 @@ export const FlagAt = Html.component({
           ),
       });
     },
-    PressedDelete: (_state, { flag }) => ({
-      isAsking: true,
-      toDelete: Option.some(flag),
-    }),
+    PressedDelete: (state, { flag }) =>
+      state.evolve({ isAsking: true, toDelete: Option.some(flag) }),
+    Retried: (state) => state.evolve({ attempt: Num.increment }),
   },
-  view: (html, { isAsking, toDelete }) => {
+  view: (html, { attempt, isAsking, toDelete }) => {
     const { flags, ...props } = html.props;
 
     return html.div.children(
@@ -81,10 +84,14 @@ export const FlagAt = Html.component({
         onNone: () =>
           !isAsking && MissingFlag(html, { props: { route: props.route } }),
         onSome: (flag) =>
-          FlagView(html, {
-            onEmit: { PressedDelete: () => Message.PressedDelete({ flag }) },
-            props: { ...props, flag, tags: tagsOf(flags) },
-          }),
+          guardedSection(
+            html,
+            FlagView(html, {
+              onEmit: { PressedDelete: () => Message.PressedDelete({ flag }) },
+              props: { ...props, flag, tags: tagsOf(flags) },
+            }),
+            { attempt, onRetry: Message.Retried() }
+          ),
       }),
       Option.match(toDelete, {
         onNone: () => false,

@@ -7,12 +7,14 @@ import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
+import * as Num from "effect/Number";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { Texts } from "../../i18n.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
@@ -29,6 +31,7 @@ import { VariantsTable } from "./variants-table.ts";
 const Message = UiSchema.TaggedEnum({
   Edited: { edit: ConfigEdit },
   PressedComplete: { row: Schema.String },
+  Retried: {},
   ToggledRow: { row: Schema.String },
 });
 
@@ -49,6 +52,7 @@ export const ConfigPropsSchema = Schema.Struct({
 export const ConfigParts = Html.component({
   message: Message,
   model: Schema.Struct({
+    attempt: Schema.Natural,
     asked: Schema.Struct({ count: Schema.Natural, row: Schema.String }),
     open: Schema.Array(Schema.String),
   }),
@@ -61,7 +65,7 @@ export const ConfigParts = Html.component({
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["aside"],
 }).make({
-  init: () => ({ asked: { count: 0, row: "" }, open: [] }),
+  init: () => ({ attempt: 0, asked: { count: 0, row: "" }, open: [] }),
   update: {
     Edited: (state, { edit }) => {
       const { current, flag, place } = state.props;
@@ -91,6 +95,7 @@ export const ConfigParts = Html.component({
             )
           );
     },
+    Retried: (state) => state.evolve({ attempt: Num.increment }),
     ToggledRow: (state, { row }) =>
       state.evolve({
         open: (open) =>
@@ -99,7 +104,7 @@ export const ConfigParts = Html.component({
             : [...open, row],
       }),
   },
-  view: (html, { asked, open }) => {
+  view: (html, { asked, attempt, open }) => {
     const { current, environment, flag, people, place, rights, route } =
       html.props;
 
@@ -110,19 +115,23 @@ export const ConfigParts = Html.component({
 
     const parts = {
       history: () =>
-        FlagHistory(html, {
-          onEmit: {
-            Restored: ({ config }) =>
-              Message.Edited({ edit: ConfigEdit.Replaced({ config }) }),
-          },
-          props: {
-            canEdit,
-            environment,
-            flag,
-            people,
-            revision: current.revision,
-          },
-        }),
+        guardedSection(
+          html,
+          FlagHistory(html, {
+            onEmit: {
+              Restored: ({ config }) =>
+                Message.Edited({ edit: ConfigEdit.Replaced({ config }) }),
+            },
+            props: {
+              canEdit,
+              environment,
+              flag,
+              people,
+              revision: current.revision,
+            },
+          }),
+          { attempt, onRetry: Message.Retried() }
+        ),
       rules: () =>
         RulesPart(html, {
           asked,

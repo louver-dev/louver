@@ -2,12 +2,14 @@ import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { revisionIn } from "../../domain/serving.ts";
@@ -50,7 +52,7 @@ const placeOf = ({
 /** Loads what a flag serves in an environment, and tells the drafts about every new revision. */
 export const FlagInEnvironment = Html.component({
   message: Message,
-  model: Schema.Struct({}),
+  model: Schema.Struct({ attempt: Schema.Natural }),
   name: "FlagInEnvironment",
   props: PropsSchema,
   queries: {
@@ -78,7 +80,7 @@ export const FlagInEnvironment = Html.component({
     },
   },
 }).make({
-  init: () => ({}),
+  init: () => ({ attempt: 0 }),
   update: {
     Arrived: (state, { current }) =>
       state.send(
@@ -90,29 +92,34 @@ export const FlagInEnvironment = Html.component({
         })
       ),
     LostAccess: (state) => state.run(CheckAccess.make()),
-    PressedRetry: (state) => state.run(RetryConfig.make()),
+    PressedRetry: (state) =>
+      state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
   },
-  view: (html) => {
+  view: (html, { attempt }) => {
     const { environment, environments, flag, people, route, user } = html.props;
     const { config, members, segments } = html.queries;
 
     const page = AsyncResult.value(config).pipe(
       Option.map((current) =>
-        ConfigView(html, {
-          props: {
-            current,
-            environment,
-            environments,
-            flag,
-            people,
-            route,
-            place: placeOf(html.props),
-            rights: rightsIn(environment, user, members),
-            segments: AsyncResult.value(segments).pipe(
-              Option.getOrElse(() => [])
-            ),
-          },
-        })
+        guardedSection(
+          html,
+          ConfigView(html, {
+            props: {
+              current,
+              environment,
+              environments,
+              flag,
+              people,
+              route,
+              place: placeOf(html.props),
+              rights: rightsIn(environment, user, members),
+              segments: AsyncResult.value(segments).pipe(
+                Option.getOrElse(() => [])
+              ),
+            },
+          }),
+          { attempt, onRetry: Message.PressedRetry() }
+        )
       ),
       Option.getOrUndefined
     );

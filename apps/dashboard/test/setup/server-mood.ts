@@ -9,9 +9,16 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
-export type Mood = "broken" | "deaf" | "gone" | "late" | "mute" | "well";
+export type Mood =
+  | "broken"
+  | "deaf"
+  | "gone"
+  | "late"
+  | "mute"
+  | "strange"
+  | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, `mute` when it does what the next call says and the answer gets lost, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, `mute` when it does what the next call says and the answer gets lost, `strange` with answers for one section of a page that make no sense, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -21,25 +28,76 @@ export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
 export const serverMood = Layer.effect(ServerMood, Ref.make<Mood>("well"));
 
 const lost = (request: HttpClientRequest.HttpClientRequest) =>
-  new HttpClientError.HttpClientError({
-    reason: new HttpClientError.TransportError({ request }),
-  });
+  Effect.fail(
+    new HttpClientError.HttpClientError({
+      reason: new HttpClientError.TransportError({ request }),
+    })
+  );
 
 const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
   Predicate.isTagged(body, "Uint8Array")
     ? new TextDecoder().decode(body.body)
     : "";
 
-const failed = (request: HttpClientRequest.HttpClientRequest) => {
+const isForSection = (request: HttpClientRequest.HttpClientRequest) =>
+  /"(?:assistants\.list|flags\.evaluate|flags\.history)"/u.test(
+    textOf(request)
+  );
+
+const answered = (
+  request: HttpClientRequest.HttpClientRequest,
+  exit: string
+) => {
   const [id = ""] = /(?<="id":)[^,]+/u.exec(textOf(request)) ?? [];
 
   return HttpClientResponse.fromWeb(
     request,
-    new Response(
-      `{"_tag":"Exit","requestId":${id},"exit":{"_tag":"Failure","cause":[{"_tag":"Die","defect":"The database is gone"}]}}\n`
-    )
+    new Response(`{"_tag":"Exit","requestId":${id},"exit":${exit}}\n`)
   );
 };
+
+const failure =
+  '{"_tag":"Failure","cause":[{"_tag":"Die","defect":"The database is gone"}]}';
+
+const nonsense = '{"_tag":"Success","value":"strange"}';
+
+interface Call {
+  readonly mood: Ref.Ref<Mood>;
+  readonly request: HttpClientRequest.HttpClientRequest;
+  readonly response: Effect.Effect<
+    HttpClientResponse.HttpClientResponse,
+    HttpClientError.HttpClientError
+  >;
+}
+
+const isLive = ({ url }: HttpClientRequest.HttpClientRequest) =>
+  Str.includes("/live")(url);
+
+const answers = {
+  broken: ({ request }) =>
+    Effect.succeed(
+      HttpClientResponse.fromWeb(
+        request,
+        new Response('{"_tag":"Defect","defect":"The database is gone"}\n')
+      )
+    ),
+  deaf: ({ request, response }) =>
+    isLive(request) ? Effect.succeed(answered(request, failure)) : response,
+  gone: ({ request }) => lost(request),
+  late: ({ response }) => Effect.delay(response, "10 seconds"),
+  mute: ({ mood, request, response }) =>
+    isLive(request)
+      ? response
+      : Ref.set(mood, "well").pipe(
+          Effect.andThen(response),
+          Effect.andThen(lost(request))
+        ),
+  strange: ({ request, response }) =>
+    isForSection(request)
+      ? Effect.succeed(answered(request, nonsense))
+      : response,
+  well: ({ response }) => response,
+} satisfies Record<Mood, (call: Call) => Call["response"]>;
 
 /** Calls the server as it feels. */
 export const moodyClient = Effect.gen(function* () {
@@ -50,32 +108,7 @@ export const moodyClient = Effect.gen(function* () {
     Effect.fnUntraced(function* (response, request) {
       const now = yield* Ref.get(mood);
 
-      if (now === "gone") {
-        return yield* lost(request);
-      }
-
-      if (now === "broken") {
-        return HttpClientResponse.fromWeb(
-          request,
-          new Response('{"_tag":"Defect","defect":"The database is gone"}\n')
-        );
-      }
-
-      if (now === "deaf" && Str.includes("/live")(request.url)) {
-        return failed(request);
-      }
-
-      if (now === "mute" && !Str.includes("/live")(request.url)) {
-        yield* Ref.set(mood, "well");
-
-        yield* response;
-
-        return yield* lost(request);
-      }
-
-      return yield* now === "late"
-        ? Effect.delay(response, "10 seconds")
-        : response;
+      return yield* answers[now]({ mood, request, response });
     })
   );
 }).pipe(Layer.effect(HttpClient.HttpClient));

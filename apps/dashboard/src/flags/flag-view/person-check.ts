@@ -2,6 +2,7 @@ import {
   CurrentConfigSchema,
   FlagConfigRefSchema,
 } from "@louver/contracts/flag/config";
+import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
 import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
@@ -36,16 +37,18 @@ import {
   QuestionSchema,
   questionTo,
 } from "../queries/evaluate-flag.ts";
-import { CheckAnswer } from "./check-answer.ts";
+import { CheckAnswer, decidingRow } from "./check-answer.ts";
 
 type CheckField = typeof CheckFieldSchema.Type;
 
 const Events = UiSchema.TaggedEnum({
   Asked: { context: EvaluationContextSchema },
   Changed: {},
+  Decided: { row: Schema.Option(Schema.String) },
 });
 
 const Message = UiSchema.TaggedEnum({
+  Answered: { served: Schema.Option(ServedVariantSchema) },
   Submitted: { typed: Schema.Array(TypedFieldSchema) },
   Typed: { field: CheckFieldSchema, text: Schema.String },
 });
@@ -69,7 +72,8 @@ const missingText = (i18n: Translator, kind: string) =>
  * Asks what a flag serves to one person, and why. It offers every attribute that the rules use.
  *
  * The caller keeps the `question`: `Asked` has the context for the next one, and after `Changed`
- * the answer does not fit the fields any more.
+ * the answer does not fit the fields any more. `Decided` has the row of the rules that the answer
+ * comes from.
  */
 export const PersonCheck = Html.component({
   events: Events,
@@ -91,6 +95,8 @@ export const PersonCheck = Html.component({
     answer: {
       args: ({ props: { current, place, question } }) =>
         questionTo(place, current.revision, question),
+      onChange: (answer) =>
+        Message.Answered({ served: AsyncResult.value(answer) }),
       query: EvaluateFlag,
     },
     segmentConfigs: {
@@ -116,6 +122,19 @@ export const PersonCheck = Html.component({
 }).make({
   init: () => ({ hasTried: false, typed: [] }),
   update: {
+    Answered: (state, { served }) => {
+      const { current, question } = state.props;
+
+      return state.emit(
+        Events.Decided({
+          row: Option.all([question, served]).pipe(
+            Option.flatMap(([{ context }, answer]) =>
+              decidingRow({ context, config: current.config, served: answer })
+            )
+          ),
+        })
+      );
+    },
     Submitted: (state, { typed }) => {
       const next = state.evolve({ hasTried: true });
 
