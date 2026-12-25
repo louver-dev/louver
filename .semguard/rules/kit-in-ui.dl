@@ -1,0 +1,11 @@
+% Only `packages/ui` imports `effect/ui/kit`.
+%
+% `packages/ui` gives the headless components of the kit one look, one set of keys and one
+% motion. A page that uses the kit itself gets a control that looks and moves differently. Use
+% the block of `packages/ui`, or add the one that is missing there.
+% semguard-ignore: reason
+found(File, Line) :-
+  ts:import(File, _, Target, _, Line),
+  matchesRegex(Target, "^effect/ui/kit([#/]|$)"),
+  notStartsWith(File, "packages/ui/").
+found(File, Line)

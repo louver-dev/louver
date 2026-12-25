@@ -225,6 +225,21 @@ export const effectFixtures = {
       "packages/server/test/status/asserted-number.ts:4",
     ],
   },
+  "kit-in-ui": {
+    files: {
+      "apps/dashboard/src/pages/users.ts":
+        'import * as Menu from "effect/ui/kit/Menu";\nimport type { FormElement } from "effect/ui/kit/Form";\nimport { Dialog } from "effect/ui/kit";\n',
+      "apps/dashboard/src/pages/with-own-block.ts":
+        'import { Menu } from "@louver/ui/menu";\nimport * as Router from "effect/ui/Router";\n',
+      "packages/ui/src/select.ts":
+        'import * as KitSelect from "effect/ui/kit/Select";\n',
+    },
+    findings: [
+      "apps/dashboard/src/pages/users.ts:1",
+      "apps/dashboard/src/pages/users.ts:2",
+      "apps/dashboard/src/pages/users.ts:3",
+    ],
+  },
   "process-listener-released": {
     files: {
       "packages/server/src/listeners/kept.ts":
