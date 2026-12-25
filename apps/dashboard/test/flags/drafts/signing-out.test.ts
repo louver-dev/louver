@@ -121,6 +121,36 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
+    it.effect("asks about a draft from after the first try", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "fading");
+
+        yield* app.click(account);
+
+        yield* app.click(role("menuitem", { name: "Sign out" }));
+
+        yield* app.click(role("switch", { name: "The flag is on" }));
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(signOut.pipe(Locator.inside(failure)));
+
+        yield* app.expect(lossOfDrafts).toExist();
+
+        assert.deepStrictEqual(loads.all(), []);
+
+        yield* app.click(role("button", { name: "Sign out and lose drafts" }));
+
+        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
+      })
+    );
+
     it.effect("can be tried again after the server did not answer", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

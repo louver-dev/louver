@@ -15,7 +15,7 @@ const PlaceSchema = Schema.Literals(["menu", "page"]);
  *
  * - `Answered`: the server has ended the session, or it has not.
  * - `Closed`: the person wants to stay.
- * - `Confirmed`: the person signs out, also if they lose drafts.
+ * - `Confirmed`: the person signs out, also if they lose the drafts that the question was about.
  * - `Pressed`: the person wants to sign out, with the button at `place`.
  */
 export const SigningOutMessage = UiSchema.TaggedEnum({
@@ -31,7 +31,8 @@ const signOut = SignOut.make().pipe(
 
 /**
  * Ends the session and opens the sign-in. Every button for it sends `Pressed`. The workspace asks
- * the person first if they lose drafts, and says so if it did not work.
+ * the person first if they lose drafts, and says so if it did not work. If there is a new
+ * draft by then, the next try asks first.
  */
 export const SigningOut = Component.define({
   message: SigningOutMessage,
@@ -69,10 +70,17 @@ export const SigningOut = Component.define({
             )
         : state.evolve({ isRunning: false, stage: "failed" }),
     Closed: (state) => state.evolve({ stage: "idle" }),
-    Confirmed: (state) =>
-      state.model.isRunning
-        ? state.model
-        : state.evolve({ isRunning: true }).run(signOut),
+    Confirmed: (state) => {
+      const { isRunning, question } = state.model;
+
+      if (isRunning) {
+        return state.model;
+      }
+
+      return question === "failure" && hasDrafts(state.reads.drafts)
+        ? state.evolve({ question: "drafts", stage: "asking" })
+        : state.evolve({ isRunning: true }).run(signOut);
+    },
     Pressed: (state, { place }) => {
       if (state.model.isRunning) {
         return state.model;
