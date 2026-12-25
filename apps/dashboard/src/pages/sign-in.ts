@@ -3,14 +3,21 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../api/services/louver-client.ts";
+import {
+  RequestNotice,
+  focusNotice,
+} from "../assistants/consent/request-notice.ts";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
 import { NoticeSchema } from "../domain/session/notice.ts";
+import { Texts } from "../i18n.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
 
@@ -18,7 +25,10 @@ const Message = UiSchema.TaggedEnum({
   Admitted: {},
   Opened: {},
   Retried: {},
+  Returned: { href: Schema.String },
 });
+
+const opensAnApp = (href: string) => !/^(?:https?:|\/)/u.test(href);
 
 const Retry = loadAgain(IsSetUp);
 
@@ -28,20 +38,35 @@ const SignInEvents = UiSchema.TaggedEnum({ Admitted: {}, Opened: {} });
 export const SignInPage = Html.component({
   events: SignInEvents,
   message: Message,
-  model: Schema.Struct({}),
+  model: Schema.Struct({ isAtAssistant: Schema.Boolean }),
   name: "SignInPage",
   props: Schema.Struct({ notice: Schema.optional(NoticeSchema) }),
   queries: { isSetUp: { args: () => ({}), query: IsSetUp } },
+  reads: { i18n: Texts },
 })
   .make({
-    init: () => ({}),
+    init: () => ({ isAtAssistant: false }),
     update: {
       Admitted: (state) => state.emit(SignInEvents.Admitted()),
       Opened: (state) => state.emit(SignInEvents.Opened()),
       Retried: (state) => state.run(Retry.make()),
+      Returned: (state, { href }) => {
+        const next = state.run(Router.Load.make({ href }).pipe(Command.asNoop));
+
+        return opensAnApp(href)
+          ? next.evolve({ isAtAssistant: true }).run(focusNotice)
+          : next;
+      },
     },
-    view: (html) => {
+    view: (html, { isAtAssistant }) => {
       const { isSetUp } = html.queries;
+
+      if (isAtAssistant) {
+        return RequestNotice(html, {
+          i18n: html.reads.i18n,
+          outcome: "allowed",
+        });
+      }
 
       const page = AsyncResult.value(isSetUp).pipe(
         Option.map((isDone) =>
@@ -51,6 +76,7 @@ export const SignInPage = Html.component({
               Admitted: () => Message.Admitted(),
               LostLink: Fn.constUndefined,
               Opened: () => Message.Opened(),
+              Returned: ({ href }) => Message.Returned({ href }),
               SavedPassword: Fn.constUndefined,
             },
             props: {

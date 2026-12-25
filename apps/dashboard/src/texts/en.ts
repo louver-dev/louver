@@ -135,6 +135,7 @@ export const en = {
     passwordTooShort_other: "{{count}} characters are missing.",
     tooManyAttempts: "Too many attempts. Wait a moment, then try again.",
     unavailable: "Louver does not answer. Try again in a moment.",
+    waitIsOver: "You can try again now.",
     working: "Checking",
   },
   language: {
@@ -200,7 +201,6 @@ export const en = {
     title: "Set up Louver",
   },
   signIn: {
-    done: "You can sign in again now.",
     forgotten: "Forgot your password? Ask an owner for a new link.",
     passwordSaved: "Your password is saved. Sign in with it now.",
     sessionOver:

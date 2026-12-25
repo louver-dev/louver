@@ -92,7 +92,7 @@ layer(visit, { buildPerTest: true })("the sign-in", (it) => {
 
       yield* app
         .expect(HtmlLocator.role("status"))
-        .toHaveText("You can sign in again now.");
+        .toHaveText("You can try again now.");
 
       yield* app.expect(alert).toBeAbsent();
 
@@ -126,6 +126,31 @@ layer(browserAt(`/sign-in?${signedQuery}`), { buildPerTest: true })(
     );
   }
 );
+
+const appAddress = "cursor://anysphere.cursor-mcp/oauth/callback?code=a";
+
+layer(browserAt(`/sign-in?${signedQuery}`, { assistant: appAddress }), {
+  buildPerTest: true,
+})("the sign-in for an assistant that is an app", (it) => {
+  it.effect("opens the app, and says where to go on", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const loads = yield* PageLoads;
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(passwordField, passphrase);
+
+      yield* app.click(signIn);
+
+      assert.deepStrictEqual(loads.all(), [appAddress]);
+
+      yield* app.expect(heading("Access allowed")).toExist();
+
+      yield* app.expect(signIn).toBeAbsent();
+    })
+  );
+});
 
 const installation = browserAt("/sign-in", { isSetUp: false });
 

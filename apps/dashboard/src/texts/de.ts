@@ -143,6 +143,7 @@ export const de: Translation<typeof en> = {
     passwordTooShort_other: "Es fehlen noch {{count}} Zeichen.",
     tooManyAttempts: "Zu viele Versuche. Warte kurz, dann geht es weiter.",
     unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
+    waitIsOver: "Du kannst es jetzt noch einmal versuchen.",
     working: "Wird geprüft",
   },
   language: {
@@ -208,7 +209,6 @@ export const de: Translation<typeof en> = {
     title: "Louver einrichten",
   },
   signIn: {
-    done: "Du kannst dich jetzt wieder anmelden.",
     forgotten: "Passwort vergessen? Bitte einen Owner um einen neuen Link.",
     passwordSaved: "Dein Passwort ist gespeichert. Melde dich jetzt damit an.",
     sessionOver:

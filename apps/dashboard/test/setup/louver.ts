@@ -72,6 +72,8 @@ const waitSeconds = 2;
 
 export interface Start extends FlagsStart {
   readonly access?: Parameters<typeof startAccess>[0];
+  /** The address of the assistant that sent the user to the sign-in. */
+  readonly assistant?: string;
   readonly isSetUp?: boolean;
   readonly isSignedIn?: boolean;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
@@ -170,7 +172,7 @@ export const louverRoutes = (start: Start = {}) =>
       yield* Ref.set(isSignedIn, true);
 
       return yield* HttpServerResponse.json(
-        hasSignedQuery(credentials) ? { url: assistant } : {}
+        hasSignedQuery(credentials) ? { url: start.assistant ?? assistant } : {}
       );
     }).pipe(Effect.orDie);
 

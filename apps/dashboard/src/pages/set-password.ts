@@ -58,6 +58,7 @@ export const SetPasswordPage = Html.component({
             Admitted: Fn.constUndefined,
             LostLink: () => Message.LostLink(),
             Opened: Fn.constUndefined,
+            Returned: Fn.constUndefined,
             SavedPassword: () => Message.SavedPassword(),
           },
           props: { purpose: "password" },

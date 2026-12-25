@@ -5,12 +5,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -33,6 +31,7 @@ const CredentialsEvents = UiSchema.TaggedEnum({
   Admitted: {},
   LostLink: {},
   Opened: {},
+  Returned: { href: Schema.String },
   SavedPassword: {},
 });
 
@@ -94,7 +93,7 @@ const succeed = Definition.update("Succeeded", (state, { href }) => {
           )
         ),
     onSome: (address) =>
-      state.run(Router.Load.make({ href: address }).pipe(Command.asNoop)),
+      state.emit(CredentialsEvents.Returned({ href: address })),
   });
 });
 
@@ -166,7 +165,7 @@ const announcementOf = (
     checking: i18n.text("form.working"),
     closed: "",
     open: "",
-    rest: total > 0 ? i18n.text("signIn.done") : "",
+    rest: total > 0 ? i18n.text("form.waitIsOver") : "",
   }[stage];
 };
 
@@ -299,6 +298,7 @@ const CredentialsPageNoDeps = Definition.make({
  *
  * `Admitted` says that the user is signed in: show the next page under this one. `Opened` says that
  * this page is out of sight, and `LostLink` that the token of the link does not work any more.
+ * `Returned` says that the user signed in for an assistant, which waits at the address `href`.
  */
 export const CredentialsPage = CredentialsPageNoDeps.pipe(
   Component.provide(
