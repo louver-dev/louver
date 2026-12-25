@@ -1,12 +1,15 @@
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as Ref from "effect/Ref";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
-import type * as RpcServer from "effect/rpc/RpcServer";
-import { set } from "evlog/effect";
+import * as RpcServer from "effect/rpc/RpcServer";
+import { set, withLogger } from "evlog/effect";
 
 import { trackInRequest } from "./request-calls.ts";
 
@@ -41,27 +44,69 @@ export class LogRpc extends RpcMiddleware.Service<LogRpc>()(
   "@louver/worker/rpc/log-rpc/LogRpc"
 ) {}
 
-/** Adds the name, the outcome, and the duration of each call to the log entry of the request. */
+const FirstChunk = Context.Reference<Effect.Effect<void>>(
+  "@louver/worker/rpc/log-rpc/FirstChunk",
+  { defaultValue: () => Effect.void }
+);
+
+/** Lets `LogRpcLayer` log a stream when it sends its first elements, because the log entry of the request is complete when the response starts. */
+export const LogFirstChunk = RpcServer.Protocol.pipe(
+  Effect.map((protocol) =>
+    RpcServer.Protocol.of({
+      ...protocol,
+      send: (clientId, response, transferables) => {
+        const send = protocol.send(clientId, response, transferables);
+
+        return Predicate.isTagged(response, "Chunk")
+          ? Effect.flatten(FirstChunk).pipe(Effect.andThen(send))
+          : send;
+      },
+    })
+  ),
+  Layer.effect(RpcServer.Protocol)
+);
+
+/** Adds the name, the outcome, and the duration of each call to the log entry of the request. If a stream crashes after its first elements, it gets a log entry of its own. */
 export const LogRpcLayer = Layer.succeed(
   LogRpc,
   Effect.fnUntraced(
     function* (handler, { rpc }) {
       const startedAt = yield* Clock.monotonicTimeNanos;
+      const isLogged = yield* Ref.make(false);
 
-      return yield* Effect.onExit(handler, (exit) =>
-        Effect.gen(function* () {
-          const endedAt = yield* Clock.monotonicTimeNanos;
-          const elapsed = Duration.nanos(endedAt - startedAt);
-          const durationMs = Math.round(Duration.toMillis(elapsed));
+      const logOnce = Effect.fnUntraced(function* (
+        outcome: Readonly<Record<string, string>>
+      ) {
+        if (yield* Ref.getAndSet(isLogged, true)) {
+          return false;
+        }
 
-          yield* set({
-            rpcs: [{ ...outcomeOf(exit), durationMs, name: rpc._tag }],
-          });
+        const endedAt = yield* Clock.monotonicTimeNanos;
+        const elapsed = Duration.nanos(endedAt - startedAt);
+        const durationMs = Math.round(Duration.toMillis(elapsed));
 
-          if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {
-            yield* Effect.logError("The call failed", exit.cause);
-          }
-        })
+        yield* set({ rpcs: [{ ...outcome, durationMs, name: rpc._tag }] });
+
+        return true;
+      });
+
+      const logStream = Effect.asVoid(logOnce({ outcome: "streaming" }));
+
+      return yield* handler.pipe(
+        Effect.provideService(FirstChunk, logStream),
+        Effect.onExit((exit) =>
+          Effect.gen(function* () {
+            const isInRequest = yield* exit.pipe(outcomeOf, logOnce);
+
+            if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {
+              const logDefect = Effect.logError("The call failed", exit.cause);
+
+              yield* isInRequest
+                ? logDefect
+                : logDefect.pipe(withLogger(rpc._tag));
+            }
+          })
+        )
       );
     },
     (call) => trackInRequest(call)

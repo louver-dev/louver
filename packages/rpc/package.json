@@ -8,6 +8,7 @@
     "./app": "./src/app.ts",
     "./authenticated": "./src/authenticated.ts",
     "./current-user": "./src/current-user.ts",
+    "./live": "./src/live.ts",
     "./management": "./src/management.ts",
     "./users": "./src/users.ts"
   },

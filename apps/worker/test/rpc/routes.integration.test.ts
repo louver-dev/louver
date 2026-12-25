@@ -1,14 +1,16 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
+import { checkout, named, serving } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import { openBrowser, startApp } from "../setup/app.ts";
+import { openBrowser, setUpOwner, signIn, startApp } from "../setup/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("rejects a page of another site", () =>
@@ -107,6 +109,67 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       assert.include(log, '"failure":"UnknownTag"');
 
       assert.notInclude(log, "nope");
+    })
+  );
+
+  test.effect("sends a saved config to everybody who watches the project", () =>
+    Effect.gen(function* () {
+      const installation = yield* startApp();
+      const { href, logs } = installation;
+      const { rpc } = yield* setUpOwner(installation);
+      const { id: projectId } = yield* rpc("projects.create", named("shop"));
+      const other = yield* openBrowser(href);
+      const watch = other.live("flags.watch", { projectId });
+
+      const { id: environmentId } = yield* rpc("environments.create", {
+        ...named("production"),
+        projectId,
+      });
+
+      const { id: flagId } = yield* rpc("flags.create", {
+        ...checkout,
+        projectId,
+      });
+
+      const page = yield* openBrowser(href, "https://attacker.test");
+      const { status } = yield* page.post("/louver/live", {});
+      const refused = yield* watch.pipe(Stream.runDrain, Effect.flip);
+
+      yield* signIn(other);
+
+      yield* Queue.takeAll(logs);
+
+      const elements = yield* Stream.toQueue(watch, { capacity: "unbounded" });
+      const snapshot = yield* Queue.take(elements);
+
+      yield* rpc("flags.saveConfig", {
+        config: serving("beta"),
+        expectedRevision: 0,
+        environmentId,
+        flagId,
+        projectId,
+      });
+
+      const changed = yield* Queue.take(elements);
+
+      const seen = Arr.map([snapshot, changed], ({ _tag, flags }) => [
+        _tag,
+        ...Arr.map(flags, ({ environments }) => environments[0]?.on),
+      ]);
+
+      assert.strictEqual(status, HttpStatus.fromLiteral("Forbidden"));
+
+      assert.strictEqual(refused._tag, "Unauthorized");
+
+      assert.deepStrictEqual(seen, [
+        ["Snapshot", false],
+        ["Changed", true],
+      ]);
+
+      assert.match(
+        yield* Queue.take(logs),
+        /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"flags.watch"\}\]/u
+      );
     })
   );
 });

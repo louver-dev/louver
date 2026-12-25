@@ -1,8 +1,10 @@
+import { LiveRpcs } from "@louver/rpc/live";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Flags } from "./flag/flags.ts";
+import { LiveFlags } from "./flag/live.ts";
 import { AuditLog } from "./project/audit-log.ts";
 import { Environments } from "./project/environments.ts";
 import { Members } from "./project/members.ts";
@@ -69,3 +71,9 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     Segments.layer,
   ])
 );
+
+export const LiveHandlers = LiveRpcs.toLayer(
+  Effect.map(LiveFlags, ({ watch }) =>
+    LiveRpcs.of({ "flags.watch": ({ projectId }) => watch(projectId) })
+  )
+).pipe(Layer.provide(LiveFlags.layer));

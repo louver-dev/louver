@@ -2,6 +2,7 @@ import { description } from "@louver/auth/test-assistant";
 import { NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { AppRpcs } from "@louver/rpc/app";
+import { LiveRpcs } from "@louver/rpc/live";
 import * as Effect from "effect/Effect";
 import type * as Cookies from "effect/http/Cookies";
 import * as HttpClient from "effect/http/HttpClient";
@@ -94,15 +95,20 @@ export const openBrowser = Effect.fnUntraced(function* (
     HttpClientRequest.prependUrl(href)
   );
 
+  const servedAt = (path: string) =>
+    RpcClient.layerProtocolHttp({ url: `${href}${path}` }).pipe(
+      Layer.provide([
+        RpcSerialization.layerNdjson,
+        Layer.succeed(HttpClient.HttpClient, browser),
+      ])
+    );
+
   const rpc = yield* RpcClient.make(AppRpcs, { flatten: true }).pipe(
-    Effect.provide(
-      RpcClient.layerProtocolHttp({ url: `${href}louver/rpc` }).pipe(
-        Layer.provide([
-          RpcSerialization.layerNdjson,
-          Layer.succeed(HttpClient.HttpClient, browser),
-        ])
-      )
-    )
+    Effect.provide(servedAt("louver/rpc"))
+  );
+
+  const live = yield* RpcClient.make(LiveRpcs, { flatten: true }).pipe(
+    Effect.provide(servedAt("louver/live"))
   );
 
   const post = (path: string, body: Schema.Json) =>
@@ -111,8 +117,16 @@ export const openBrowser = Effect.fnUntraced(function* (
       client.execute
     );
 
-  return { client, post, rpc };
+  return { client, live, post, rpc };
 });
+
+export const signIn = ({
+  post,
+}: Pick<Effect.Success<ReturnType<typeof openBrowser>>, "post">) =>
+  post("/louver/auth/sign-in/email", {
+    email: owner.email,
+    password: Redacted.value(password),
+  });
 
 /** The first user of a new installation, signed in. */
 export const setUpOwner = Effect.fnUntraced(function* ({
@@ -127,10 +141,7 @@ export const setUpOwner = Effect.fnUntraced(function* ({
 
   yield* browser.rpc("setup.run", { ...owner, code, password });
 
-  yield* browser.post("/louver/auth/sign-in/email", {
-    email: owner.email,
-    password: Redacted.value(password),
-  });
+  yield* signIn(browser);
 
   return browser;
 });
