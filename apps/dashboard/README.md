@@ -1,6 +1,6 @@
 # @louver/dashboard
 
-The web app of Louver. Owners and their teams create projects and manage feature flags with it. The pages for settings, segments, the audit log and users only say what they will show. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
+The web app of Louver. Owners invite their team and create projects, and everybody manages feature flags with it. The pages for settings, segments and the audit log only say what they will show. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
 
 The [worker](../worker) serves it, so the dashboard has no server of its own.
 
@@ -26,8 +26,8 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | --- | --- |
 | `src/routes.ts` | All addresses. Print every link with it. |
 | `src/pages` | One file for each page, and a folder for the parts that only this page uses |
-| `src/workspace` | The app itself, the navigation, and which page a route shows |
-| `src/assistants`, `src/flags`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
+| `src/workspace` | The app itself, the navigation with the menu of projects, and which page a route shows |
+| `src/assistants`, `src/flags`, `src/projects`, `src/session`, `src/users` | One folder for each topic, with its `queries` and its components |
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
 | `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. |
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
@@ -74,8 +74,10 @@ Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/RE
    });
    ```
 
-4. Show it for its route in `src/workspace/workspace-page.ts`. The type check fails until you do.
-5. For a link in the navigation, add it to `src/workspace/navigation.ts`.
+   For a page with one section, `areaPage` from `src/components/page-state/area-page.ts` does all of this, as in `src/pages/users.ts`.
+
+4. Show it for its route in `src/workspace/workspace-page.ts`. The type check fails until you do. A page for owners only also goes into `isForOwners` there. Everybody else sees that the page does not exist.
+5. For a link in the navigation, add it to `src/workspace/navigation.ts`. The menu of projects then keeps the area when a person changes to another project.
 6. If the page adds more than about 5 kB to the download, load its code on its own, as below.
 
 A page that is not public leads signed-out visitors to the sign-in, and back after it.
@@ -130,7 +132,7 @@ All tabs of a browser share one session, so somebody else can sign in from anoth
 
 A call that has no answer after 30 seconds fails like a call without a connection. The limit is `answerLimit` in `src/api/answer-limit.ts`, and it holds for every call to `/louver/rpc` and `/louver/auth`, so a query or a change needs no limit of its own.
 
-Show a list that a query loads with `ListSection` from `src/components/list-section.ts`. It has the title with the number of items, a button, news about the last change, and what people see while the list loads, is empty or does not load. Draw the items with `Table` from `@louver/ui/table`. `src/assistants/components/access-overview.ts` has two of them. Ask with `Question` before something goes away, and show a new secret or link with `ShownOnce` from `src/components/copy/shown-once.ts`.
+Show a list that a query loads with `ListSection` from `src/components/list-section.ts`. It has the title with the number of items, a button, news about the last change, and what people see while the list loads, is empty or does not load. Draw the items with `Table` from `@louver/ui/table`. `src/assistants/components/access-overview.ts` has two of them. Ask with `Question` before something goes away, and show a new secret or link with `ShownOnce` from `src/components/copy/shown-once.ts`. For a link to Louver itself that people pass on, `FindAddress` from `src/components/copy/find-address.ts` gives the full address.
 
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 
