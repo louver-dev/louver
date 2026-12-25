@@ -56,7 +56,12 @@ const isLena = Schema.is(
   })
 );
 
-const isAssistant = Schema.is(Schema.Struct({ oauth_query: Schema.String }));
+/** The part after the `?` of a request that the server signed for an assistant. */
+export const signedQuery = "client_id=assistant&sig=a";
+
+const hasSignedQuery = Schema.is(
+  Schema.Struct({ oauth_query: Schema.Literal(signedQuery) })
+);
 
 const isRightLink = Schema.is(
   Schema.Struct({ token: Schema.Literal(linkToken) })
@@ -153,7 +158,7 @@ export const louverRoutes = (start: Start = {}) =>
       yield* Ref.set(isSignedIn, true);
 
       return yield* HttpServerResponse.json(
-        isAssistant(credentials) ? { url: assistant } : {}
+        hasSignedQuery(credentials) ? { url: assistant } : {}
       );
     }).pipe(Effect.orDie);
 

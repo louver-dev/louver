@@ -40,12 +40,12 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
         email,
         password,
       }: Credentials) {
-        const [, search = ""] = Str.split(router.location().url, "?");
+        const [, query = ""] = Str.split(router.location().url, "?");
 
         const href = yield* session.signIn({
           email: yield* decodeEmail(email),
           password,
-          search,
+          query,
         });
 
         return CredentialsMessage.Succeeded({ href });

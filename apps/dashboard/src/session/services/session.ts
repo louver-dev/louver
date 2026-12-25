@@ -13,7 +13,6 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 
 import { Rejected } from "../../domain/session/rejected.ts";
 import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
@@ -53,11 +52,11 @@ export class Session extends Context.Service<
       readonly token: Redacted.Redacted;
     }) => Effect.Effect<void, RequestError>;
 
-    /** Returns the address to open next if an assistant sent the user here. `search` is the search part of the page address. */
+    /** Returns the address to open next if an assistant sent the user here. `query` is the part of the page address after the `?`. */
     readonly signIn: (input: {
       readonly email: typeof EmailSchema.Type;
       readonly password: Redacted.Redacted;
-      readonly search: string;
+      readonly query: string;
     }) => Effect.Effect<
       Option.Option<string>,
       RequestError | Schema.SchemaError
@@ -86,12 +85,12 @@ export class Session extends Context.Service<
             token: Redacted.value(token),
           }).pipe(Effect.asVoid),
 
-        signIn: ({ email, password, search }) =>
+        signIn: ({ email, password, query }) =>
           post("/sign-in/email", {
             email,
             password: Redacted.value(password),
-            ...(new URLSearchParams(search).has("sig") && {
-              oauth_query: Str.slice(search, 1),
+            ...(new URLSearchParams(query).has("sig") && {
+              oauth_query: query,
             }),
           }).pipe(
             Effect.flatMap(HttpClientResponse.schemaBodyJson(SignedIn)),
