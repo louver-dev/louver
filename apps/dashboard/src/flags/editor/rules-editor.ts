@@ -90,7 +90,10 @@ export const RulesEditor = Html.component({
         left: (left) =>
           Arr.contains(brokenFields(shown(state.props), row), field)
             ? Arr.union(left, [field])
-            : Arr.filter(left, (known) => known !== field),
+            : Arr.filter(
+                left,
+                (known) => known === targetField || known !== field
+              ),
         next: (next) => (next === field ? "" : next),
       }),
 

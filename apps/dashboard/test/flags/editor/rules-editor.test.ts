@@ -151,6 +151,39 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
     })
   );
 
+  it.effect("says what a new exception needs until it has it", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const missing = Locator.text("Enter a key.");
+
+      const wrongKind = Locator.text(
+        "Enter a kind without spaces, such as user."
+      );
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.type(label("Kind"), "two words");
+
+      yield* app.submit(label("Key"));
+
+      yield* app.focus(label("Key"));
+
+      yield* app.focus(label("Kind"));
+
+      yield* app.focus(label("Key"));
+
+      yield* app.expect(missing).toExist();
+
+      yield* app.expect(wrongKind).toExist();
+
+      yield* app.type(label("Key"), "bob");
+
+      yield* app.expect(missing).toBeAbsent();
+
+      yield* app.expect(wrongKind).toExist();
+    })
+  );
+
   it.effect("opens the form for an exception again without the old error", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
