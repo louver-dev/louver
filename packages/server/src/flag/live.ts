@@ -2,6 +2,7 @@ import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import type { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -34,13 +35,23 @@ const changesBetween = (sent: Flags, latest: Flags) => {
   });
 };
 
+/** Fails when the session of the caller is over. By default, the caller has no session that can end. */
+export const CallerSession = Context.Reference<
+  Effect.Effect<void, Unauthorized>
+>("@louver/server/flag/live/CallerSession", {
+  defaultValue: () => Effect.void,
+});
+
 export class LiveFlags extends Context.Service<
   LiveFlags,
   {
-    /** Emits all flags of the project, and then what changes. Emits a `Changed` at least every 15 seconds, even if it is empty. Checks the role of the caller before each element. Ends after 5 minutes. */
+    /** Emits all flags of the project, and then what changes. Emits a `Changed` at least every 15 seconds, even if it is empty. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
     readonly watch: (
       projectId: ProjectId
-    ) => Stream.Stream<typeof LiveFlagsSchema.Type, ProjectNotFound>;
+    ) => Stream.Stream<
+      typeof LiveFlagsSchema.Type,
+      ProjectNotFound | Unauthorized
+    >;
   }
 >()("@louver/server/flag/live/LiveFlags") {
   static readonly layer = Layer.effect(
@@ -55,6 +66,7 @@ export class LiveFlags extends Context.Service<
         watch: (projectId) =>
           overviews(projectId).pipe(
             Stream.zipLatestWith(Stream.tick("15 seconds"), (flags) => flags),
+            Stream.tap(() => Effect.flatten(CallerSession)),
             Stream.tap(() => requireVisible(projectId)),
             Stream.mapAccum(
               () => Option.none<Flags>(),

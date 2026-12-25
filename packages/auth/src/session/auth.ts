@@ -104,7 +104,7 @@ export class Auth extends Context.Service<
     ) => Effect.Effect<typeof UserSchema.Type, Unauthorized>;
     /** The address of the document that tells an assistant where to sign in. */
     readonly resourceMetadataUrl: string;
-    /** Runs the Better Auth endpoint at `path`, for example `/sign-in/email`. The path in the URL of the request has no effect. The answer is 401 if the request names somebody else in `expectedUserHeader`. */
+    /** Runs the Better Auth endpoint at `path`, for example `/sign-in/email`. The path in the URL of the request has no effect. The answer is 401 if the request names somebody else in `expectedUserHeader`. A sign-in ends the session that the browser had before. */
     readonly handle: (
       path: Path
     ) => Effect.Effect<
@@ -142,6 +142,11 @@ export class Auth extends Context.Service<
             : yield* Effect.orDie(decodeUser(session.user));
         });
 
+        const endSession = ({ cookie = "" }: EffectHeaders.Headers) =>
+          Effect.promise(() =>
+            auth.api.signOut({ headers: new Headers({ cookie }) })
+          );
+
         return {
           authenticate,
           resourceMetadataUrl: new URL(resourceMetadataPath, config.baseUrl)
@@ -166,6 +171,10 @@ export class Auth extends Context.Service<
               const read = yield* readRequest(request, path);
 
               const response = yield* Effect.promise(() => auth.handler(read));
+
+              if (path === "/sign-in/email" && response.ok) {
+                yield* endSession(request.headers);
+              }
 
               return HttpServerResponse.fromWeb(response);
             },

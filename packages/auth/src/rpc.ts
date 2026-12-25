@@ -3,6 +3,7 @@ import { CurrentUser } from "@louver/rpc/current-user";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
+import { CallerSession } from "@louver/server/live-flags";
 import { RolesOf } from "@louver/server/maintainer";
 import { HoldUser } from "@louver/server/members";
 import * as Context from "effect/Context";
@@ -29,6 +30,7 @@ export const AuthenticatedLayer = Layer.effect(
           Context.make(CurrentUser, user).pipe(
             Context.add(Actor, user.id),
             Context.add(Access, { roles: rolesOf(user.id) }),
+            Context.add(CallerSession, Effect.asVoid(authenticate(headers))),
             Context.add(HoldUser, hold),
             Context.add(RolesOf, rolesOf)
           )

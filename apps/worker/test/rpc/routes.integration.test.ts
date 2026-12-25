@@ -6,6 +6,7 @@ import { EmailSchema } from "@louver/contracts/user/user";
 import { checkout, named, serving } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Fn from "effect/Function";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -22,6 +23,26 @@ import {
   signIn,
   startApp,
 } from "../setup/app.ts";
+
+type Browser = Effect.Success<ReturnType<typeof openBrowser>>;
+
+const inviteColleague = Effect.fnUntraced(function* (
+  rpc: Browser["rpc"],
+  { post }: Browser
+) {
+  const { link, user } = yield* rpc("users.create", {
+    email: EmailSchema.make("colleague@example.com"),
+    name: NameSchema.make("Colleague"),
+    owner: true,
+  });
+
+  yield* post("/louver/auth/reset-password", {
+    newPassword: Redacted.value(password),
+    token: Redacted.value(link.token),
+  });
+
+  return user;
+});
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("rejects a page of another site", () =>
@@ -192,16 +213,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       const { id: shown } = yield* rpc("users.current", undefined);
       const { id: projectId } = yield* rpc("projects.create", named("shop"));
 
-      const { link, user } = yield* rpc("users.create", {
-        email: EmailSchema.make("colleague@example.com"),
-        name: NameSchema.make("Colleague"),
-        owner: true,
-      });
-
-      yield* post("/louver/auth/reset-password", {
-        newPassword: Redacted.value(password),
-        token: Redacted.value(link.token),
-      });
+      const user = yield* inviteColleague(rpc, browser);
 
       yield* signIn(browser, user);
 
@@ -228,5 +240,43 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       assert.deepStrictEqual(yield* rpc("users.current", undefined), user);
     })
+  );
+
+  test.effect.each(["signs out", "signs in as somebody else"] as const)(
+    "sends nothing more to a page after its person %s",
+    (way) =>
+      Effect.gen(function* () {
+        const installation = yield* startApp();
+        const { rpc } = yield* setUpOwner(installation);
+        const { id: projectId } = yield* rpc("projects.create", named("shop"));
+        const browser = yield* openBrowser(installation.href);
+        const colleague = yield* inviteColleague(rpc, browser);
+
+        yield* signIn(browser);
+
+        const elements = yield* Queue.unbounded<string>();
+
+        const watching = yield* browser.live("flags.watch", { projectId }).pipe(
+          Stream.runForEach(({ _tag }) => Queue.offer(elements, _tag)),
+          Effect.flip,
+          Effect.forkScoped
+        );
+
+        const first = yield* Queue.take(elements);
+
+        yield* way === "signs out"
+          ? browser.post("/louver/auth/sign-out", {})
+          : signIn(browser, colleague);
+
+        yield* rpc("flags.create", { ...checkout, projectId });
+
+        const { _tag } = yield* Fiber.join(watching);
+
+        assert.strictEqual(first, "Snapshot");
+
+        assert.strictEqual(_tag, "Unauthorized");
+
+        assert.strictEqual(yield* Queue.size(elements), 0);
+      })
   );
 });
