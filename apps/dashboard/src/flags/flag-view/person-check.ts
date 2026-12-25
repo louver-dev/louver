@@ -29,6 +29,7 @@ import {
   keyAttribute,
   segmentsIn,
 } from "../../flag-config/check-fields.ts";
+import { withoutNobody } from "../../flag-config/editable/config.ts";
 import { Texts } from "../../i18n.ts";
 import type { Translator } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
@@ -173,6 +174,7 @@ export const PersonCheck = Html.component({
     const { current, flag, hasDraft, question, segments } = html.props;
     const { answer, segmentConfigs } = html.queries;
     const { i18n } = html.reads;
+    const config = withoutNobody(current.config);
 
     const known = AsyncResult.value(segmentConfigs).pipe(
       Option.getOrElse(() => [])
@@ -180,8 +182,8 @@ export const PersonCheck = Html.component({
 
     const fields = Arr.map(
       checkFields(
-        current.config,
-        Arr.map(known, ({ current: { config } }) => config)
+        config,
+        Arr.map(known, (segment) => segment.current.config)
       ),
       (field) => ({ ...field, text: textIn(typed, field) })
     );
@@ -231,7 +233,7 @@ export const PersonCheck = Html.component({
             hasDraft,
             i18n,
             served,
-            config: current.config,
+            config,
             segmentName: segmentNameOf(segments),
             segments: segmentsByKey(segments, known),
           }),

@@ -35,10 +35,18 @@ export type EditableConfig = typeof EditableConfigSchema.Type;
 
 type EditableRule = EditableConfig["rules"][number];
 
-/** Opens a saved configuration for changes. */
+/** Leaves out the exceptions for nobody, which the API accepts and which decide nothing. */
+export const withoutNobody = (config: FlagConfig) => ({
+  ...config,
+  targets: Arr.filter(config.targets, ({ keys }) =>
+    Arr.isReadonlyArrayNonEmpty(keys)
+  ),
+});
+
+/** Opens a saved configuration for changes, without the exceptions for nobody. */
 export const editable = (config: FlagConfig) =>
   ({
-    ...config,
+    ...withoutNobody(config),
     fallthrough: editServe(config.fallthrough),
     rules: Arr.map(config.rules, ({ conditions, id, serve }) => ({
       id,

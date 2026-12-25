@@ -149,6 +149,37 @@ layer(withConfig({ fallthrough: halfFor("user") }), { buildPerTest: true })(
   }
 );
 
+layer(
+  withConfig({
+    fallthrough: halfFor("user"),
+    targets: [
+      { keys: [], kind: "user", variant: "on" },
+      { keys: [], kind: "user", variant: "off" },
+      { keys: [], kind: "device", variant: "on" },
+    ],
+  })
+)("the check of a flag with exceptions for nobody", (it) => {
+  it.effect("does not ask for their kind and does not count them", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(label("device")).toBeAbsent();
+
+      yield* app.type(person, "ann");
+
+      yield* app.submit(person);
+
+      yield* app
+        .expect(
+          Locator.text(
+            "There are no rules, only the distribution for everyone."
+          )
+        )
+        .toExist();
+    })
+  );
+});
+
 layer(withConfig({ fallthrough: halfFor("organization") }), {
   buildPerTest: true,
 })("a flag that divides organizations", (it) => {

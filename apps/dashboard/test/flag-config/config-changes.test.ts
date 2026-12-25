@@ -248,6 +248,40 @@ describe(changesBetween, () => {
     ]);
   });
 
+  it("leaves out exceptions for nobody", () => {
+    const nobody = { keys: [], kind: "user", variant: "on" };
+    const alone = { ...config, rules: [], targets: [nobody] };
+    const kiosk = { keys: ["kiosk"], kind: "organization", variant: "off" };
+    const targets = [ann("on"), kiosk];
+
+    expect(changesBetween({ ...alone, targets: [] }, alone)).toStrictEqual([]);
+
+    expect(
+      changesBetween(alone, {
+        ...alone,
+        fallthrough: { type: "variant", variant: "on" },
+      })
+    ).toStrictEqual([
+      ConfigChange.ChangedFallthrough({
+        after: { type: "variant", variant: "on" },
+        before: { type: "variant", variant: "off" },
+        isAlone: true,
+      }),
+    ]);
+
+    expect(
+      changesBetween(
+        { ...config, targets: [nobody, ...targets] },
+        { ...config, targets: [...Arr.reverse(targets), nobody] }
+      )
+    ).toStrictEqual([
+      ConfigChange.ReorderedTargets({
+        after: Arr.reverse(targets),
+        before: targets,
+      }),
+    ]);
+  });
+
   it("puts targets with the same change together", () => {
     const targets = [
       { keys: ["dan", "cem", "eva"], kind: "user", variant: "on" },

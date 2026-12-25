@@ -10,6 +10,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { withoutNobody } from "./editable/config.ts";
 import { isSameServe } from "./editable/serve.ts";
 import { hasOnlyFallthrough } from "./rows.ts";
 import { idOfTarget, targetsOf } from "./targets.ts";
@@ -286,8 +287,7 @@ const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
     : changed;
 };
 
-/** What is different in `after`, in the order of the page: the switch, targets, rules, everybody else, and the variant for an off flag. */
-export const changesBetween = (before: FlagConfig, after: FlagConfig) => [
+const changesInParts = (before: FlagConfig, after: FlagConfig) => [
   ...ifDifferent(before.on, after.on, (values) =>
     ConfigChange.Switched({ isOn: values.after })
   ),
@@ -303,6 +303,10 @@ export const changesBetween = (before: FlagConfig, after: FlagConfig) => [
     ConfigChange.ChangedOffVariant(variants)
   ),
 ];
+
+/** What is different in `after`, in the order of the page: the switch, targets, rules, everybody else, and the variant for an off flag. Exceptions for nobody do not count. */
+export const changesBetween = (before: FlagConfig, after: FlagConfig) =>
+  changesInParts(withoutNobody(before), withoutNobody(after));
 
 /** Whether two configurations are the same for everybody who asks for the flag. */
 export const isSameConfig = (left: FlagConfig, right: FlagConfig) =>
