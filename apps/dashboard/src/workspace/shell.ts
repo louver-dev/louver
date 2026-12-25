@@ -4,6 +4,7 @@ import { Brand } from "@louver/ui/brand";
 import { IconButton } from "@louver/ui/button";
 import { Drawer } from "@louver/ui/drawer";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Component from "effect/ui/Component";
@@ -20,13 +21,15 @@ import { Texts } from "../texts/i18n.ts";
 import { Account, AccountButton } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 
+const MenuSchema = Schema.Literals(["account", "projects"]);
+
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
   ConfirmedSignOut: {},
   PressedSignOut: {},
   PressedSkip: {},
-  ToggledAccount: { isOpen: Schema.Boolean },
   ToggledDrawer: { isOpen: Schema.Boolean },
+  ToggledMenu: { isOpen: Schema.Boolean, menu: MenuSchema },
   ToggledQuestion: { isOpen: Schema.Boolean },
 });
 
@@ -37,12 +40,13 @@ const focusAccount = HtmlCommand.focus(AccountButton, () => Component.noop);
 const Definition = Html.component({
   message: Message,
   model: Schema.Struct({
-    isAccountOpen: Schema.Boolean,
     isDrawerOpen: Schema.Boolean,
+    openMenu: Schema.Option(MenuSchema),
   }),
   name: "Shell",
   props: Schema.Struct({
     project: Schema.optional(ProjectSchema),
+    projects: ProjectSchema.pipe(Schema.Array, Schema.optional),
     route: WorkspaceRoute,
     user: Schema.optional(UserSchema),
   }),
@@ -64,32 +68,43 @@ const home = Definition.fragment((html, place: "bar" | "drawer" | "rail") =>
     .children(Brand(html, { isRail: place === "rail" }))
 );
 
-const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
+const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
   const { i18n, signingOut } = html.reads;
   const isLosingDrafts = signingOut.question === "drafts";
-  const { project, route, user } = html.props;
+  const { project, projects = [], route, user } = html.props;
 
-  const sidebar = (isRail: boolean) =>
-    user === undefined
+  const sidebar = (isRail: boolean) => {
+    const isInSight = isDrawerOpen !== isRail;
+
+    const isOpenHere = (menu: typeof MenuSchema.Type) =>
+      isInSight && Option.contains(openMenu, menu);
+
+    return user === undefined
       ? []
       : [
           Navigation(html, {
             isOwner: user.owner,
+            isProjectsOpen: isOpenHere("projects"),
+            onToggleProjects: (isOpen) =>
+              Message.ToggledMenu({ isOpen, menu: "projects" }),
             i18n,
             isRail,
             project,
+            projects,
             route,
           }),
           Account(html, {
-            isInSight: isDrawerOpen !== isRail,
-            isOpen: isAccountOpen && isDrawerOpen !== isRail,
+            isOpen: isOpenHere("account"),
             onSignOut: Message.PressedSignOut(),
-            onToggle: (isOpen) => Message.ToggledAccount({ isOpen }),
+            onToggle: (isOpen) =>
+              Message.ToggledMenu({ isOpen, menu: "account" }),
             i18n,
+            isInSight,
             isRail,
             user,
           }),
         ];
+  };
 
   return html.div
     .class(
@@ -165,8 +180,8 @@ const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
 
 const ShellNoDeps = Definition.make({
   init: () => ({
-    isAccountOpen: false,
     isDrawerOpen: false,
+    openMenu: Option.none(),
   }),
   onPropsChange: (props, previous) =>
     AppRoute.print(props.route) === AppRoute.print(previous.route)
@@ -180,17 +195,22 @@ const ShellNoDeps = Definition.make({
   ],
   update: {
     ChangedPage: (state) =>
-      state.evolve({ isAccountOpen: false, isDrawerOpen: false }),
+      state.evolve({ isDrawerOpen: false, openMenu: Option.none() }),
     ConfirmedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.Confirmed()),
     PressedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.Pressed({ place: "menu" })),
     PressedSkip: (state) =>
       state.run(HtmlCommand.focus(Content, () => Component.noop)),
-    ToggledAccount: (state, { isOpen }) =>
-      state.evolve({ isAccountOpen: isOpen }),
     ToggledDrawer: (state, { isOpen }) =>
-      state.evolve({ isAccountOpen: false, isDrawerOpen: isOpen }),
+      state.evolve({ isDrawerOpen: isOpen, openMenu: Option.none() }),
+    ToggledMenu: (state, { isOpen, menu }) =>
+      state.evolve({
+        openMenu: (open) =>
+          isOpen
+            ? Option.some(menu)
+            : Option.filter(open, (other) => other !== menu),
+      }),
     ToggledQuestion: (state, { isOpen }) => {
       if (isOpen) {
         return state.model;
@@ -207,7 +227,7 @@ const ShellNoDeps = Definition.make({
 });
 
 /**
- * The navigation, the menu of the account and the page beside them. It keeps the session alive,
+ * The navigation with the menus of the projects and of the account, and the page beside them. It keeps the session alive,
  * and it signs out. Without a `user`, the navigation is empty.
  */
 export const Shell = Component.provide(ShellNoDeps, Session.layer);

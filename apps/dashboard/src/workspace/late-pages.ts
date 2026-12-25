@@ -28,6 +28,10 @@ export const Late = {
     "JumpSearch",
     () => import("../flags/components/jump-search.ts")
   ),
+  NewProjectPage: lateComponent(
+    "NewProjectPage",
+    () => import("../pages/new-project.ts")
+  ),
   SegmentsPage: lateComponent(
     "SegmentsPage",
     () => import("../pages/projects/segments.ts")
@@ -46,10 +50,11 @@ const partsOf: Readonly<
   >
 > = {
   Flags: [Late.FlagsPage],
-  Home: [Late.FlagsPage],
+  Home: [Late.FlagsPage, Late.NewProjectPage],
   Flag: [Late.FlagsPage, LateFlagAt, Late.JumpSearch],
   Assistants: [Late.AssistantsPage, Late.JumpSearch],
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
+  NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
   Settings: [Late.SettingsPage, Late.JumpSearch],

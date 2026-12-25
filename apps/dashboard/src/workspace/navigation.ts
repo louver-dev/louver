@@ -3,11 +3,15 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import { Icon } from "@louver/ui/icon";
 import type { IconName } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
+import type * as View from "effect/ui/View";
 
 import { AppRoute } from "../routes.ts";
 import type { WorkspaceRoute } from "../routes.ts";
 import type { Translator } from "../texts/i18n.ts";
+import { ProjectMenu } from "./project-menu.ts";
+import type { ProjectMenuOptions } from "./project-menu.ts";
 
 interface Place {
   readonly href: string;
@@ -16,21 +20,27 @@ interface Place {
   readonly label: string;
 }
 
-export interface NavigationOptions {
+export interface NavigationOptions<M> {
   readonly i18n: Translator;
+  /** Owners also manage the users and create projects. */
+  readonly isOwner: boolean;
+  readonly isProjectsOpen: boolean;
   /** Draws only the icons on a narrow window. Screen readers still read the names. */
   readonly isRail: boolean;
-  /** Owners also manage the users. */
-  readonly isOwner: boolean;
+  readonly onToggleProjects: ProjectMenuOptions<M>["onToggle"];
   /** Without a project, only the pages of the installation are left. */
   readonly project: typeof ProjectSchema.Type | undefined;
+  /** All projects of the user, for the menu that changes between them. */
+  readonly projects: readonly (typeof ProjectSchema.Type)[];
   readonly route: typeof WorkspaceRoute.Type;
 }
 
-const projectPlaces = (
-  { i18n, route }: NavigationOptions,
-  projectKey: EntityKey
-) =>
+type PlacesOptions = Pick<
+  NavigationOptions<unknown>,
+  "i18n" | "isOwner" | "route"
+>;
+
+const projectPlaces = ({ i18n, route }: PlacesOptions, projectKey: EntityKey) =>
   Arr.make<[Place, ...Place[]]>(
     {
       href: AppRoute.Flags.href({ params: { projectKey } }),
@@ -58,7 +68,7 @@ const projectPlaces = (
     }
   );
 
-const accessPlaces = ({ i18n, isOwner, route }: NavigationOptions) => {
+const accessPlaces = ({ i18n, isOwner, route }: PlacesOptions) => {
   const assistants: Place = {
     href: AppRoute.Assistants.href(),
     icon: "assistant",
@@ -76,12 +86,35 @@ const accessPlaces = ({ i18n, isOwner, route }: NavigationOptions) => {
   return isOwner ? [assistants, users] : [assistants];
 };
 
-/** The links to the pages of the project and of the installation. */
-export const Navigation = <M>(html: Html.H<M>, options: NavigationOptions) => {
-  const { i18n, isRail, project } = options;
+const hrefIn = (options: PlacesOptions, projectKey: EntityKey) => {
+  const places = projectPlaces(options, projectKey);
+
+  return Arr.findFirst(places, ({ isCurrent }) => isCurrent).pipe(
+    Option.getOrElse(() => Arr.headNonEmpty(places))
+  ).href;
+};
+
+/**
+ * The links to the pages of the project and of the installation. The name of the project is a menu
+ * that leads to the same area of another project, or to its flags from a page without a project.
+ */
+export const Navigation = <M>(
+  html: Html.H<M>,
+  options: NavigationOptions<M>
+) => {
+  const { i18n, isOwner, isRail, project, projects } = options;
   const hiddenOnRail = isRail && "max-wide:sr-only";
 
-  const group = (title: string, places: readonly Place[]) =>
+  const caption = (title: string) =>
+    html.p
+      .class("truncate px-3 py-1 text-sm text-soft", hiddenOnRail)
+      .children(title);
+
+  const group = <C extends View.Content<M>>(
+    title: string,
+    places: readonly Place[],
+    heading: C
+  ) =>
     html.div
       .key(title)
       .class(
@@ -90,9 +123,7 @@ export const Navigation = <M>(html: Html.H<M>, options: NavigationOptions) => {
           "max-wide:not-first:mt-3 max-wide:not-first:border-t max-wide:not-first:border-line max-wide:not-first:pt-3"
       )
       .children(
-        html.p
-          .class("truncate px-3 py-1 text-sm text-soft", hiddenOnRail)
-          .children(title),
+        heading,
         html.ul
           .attr("aria-label", title)
           .class("grid gap-0.5")
@@ -119,15 +150,34 @@ export const Navigation = <M>(html: Html.H<M>, options: NavigationOptions) => {
           )
       );
 
+  const projectGroup = (current: typeof ProjectSchema.Type) => {
+    const title = i18n.text("navigation.project", { name: current.name });
+
+    return group(
+      title,
+      projectPlaces(options, current.key),
+      isOwner || projects.length > 1
+        ? ProjectMenu(html, {
+            canCreate: isOwner,
+            hrefIn: (projectKey) => hrefIn(options, projectKey),
+            isOpen: options.isProjectsOpen,
+            onToggle: options.onToggleProjects,
+            project: current,
+            i18n,
+            isRail,
+            projects,
+          })
+        : caption(title)
+    );
+  };
+
+  const access = i18n.text("navigation.access");
+
   return html.nav
     .attr("aria-label", i18n.text("navigation.label"))
     .class("min-h-0 grow overflow-y-auto px-3 pt-1 pb-4")
     .children(
-      project !== undefined &&
-        group(
-          i18n.text("navigation.project", { name: project.name }),
-          projectPlaces(options, project.key)
-        ),
-      group(i18n.text("navigation.access"), accessPlaces(options))
+      project !== undefined && projectGroup(project),
+      group(access, accessPlaces(options), caption(access))
     );
 };

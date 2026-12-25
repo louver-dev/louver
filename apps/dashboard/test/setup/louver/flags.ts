@@ -15,7 +15,6 @@ import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { UserId } from "@louver/contracts/user/user";
-import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -28,15 +27,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import {
-  jonas,
-  lena,
-  members,
-  mira,
-  production,
-  staging,
-  tom,
-} from "../kiosk.ts";
+import { members, production, staging } from "../kiosk.ts";
 
 const { key, projectId } = ProjectFlagSchema.fields;
 
@@ -79,8 +70,7 @@ export const listCalls = RpcGroup.make(
   Rpc.make("members.list", {
     payload: { projectId },
     success: Schema.Array(MemberSchema),
-  }),
-  Rpc.make("users.list", { success: Schema.Array(UserSchema) })
+  })
 );
 
 const liveCalls = RpcGroup.make(
@@ -225,7 +215,6 @@ export const listHandlers = (
       return yield* change(details);
     }),
     "members.list": () => Effect.succeed(members),
-    "users.list": () => Effect.succeed([jonas, lena, mira, tom]),
   });
 
 /** Sends all flags at the start and after every change. */

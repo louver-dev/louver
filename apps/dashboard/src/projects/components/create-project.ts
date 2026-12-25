@@ -1,4 +1,4 @@
-import { ManagementRpcs } from "@louver/rpc/management";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
@@ -9,30 +9,23 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as UiRpc from "effect/ui/UiRpc";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as Validation from "effect/ui/Validation";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
   keyAfter,
   nameAndKeyRules,
 } from "../../components/form/name-and-key.ts";
+import { AppRoute } from "../../routes.ts";
 import { changeLayer } from "../../session/change-layer.ts";
+import { newProjectTexts } from "../../texts/areas/new-project/new-project-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { ListProjects } from "../queries/list-projects.ts";
-
-class RunCreateProject extends UiRpc.CommandService<RunCreateProject>()(
-  "projects/CreateProject",
-  {
-    client: LouverClient,
-    group: ManagementRpcs,
-    invalidates: () => [ListProjects],
-    tag: "projects.create",
-  }
-) {}
+import { environmentNames, environmentsNamed } from "../first-environments.ts";
+import { EnvironmentsField } from "./environments-field.ts";
+import { RunCreateProject } from "./run-create-project.ts";
 
 const ProblemSchema = Schema.Literals([
   "forbidden",
@@ -47,8 +40,9 @@ const problemOf = fieldProblem(ProblemSchema);
 
 const Message = UiSchema.TaggedEnum({
   Changed: { field: Schema.Literals(["key", "name"]), value: Schema.String },
-  Created: {},
+  Created: { projectKey: EntityKeySchema },
   Failed: { problem: ProblemSchema },
+  PickedEnvironments: { names: Schema.Array(Schema.String) },
   Submitted: {},
 });
 
@@ -66,6 +60,7 @@ const FormElement = Html.ref("CreateProjectForm", "form");
 const CreateProjectNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
+    environments: Schema.Array(Schema.String),
     form: validation.State,
     isKeyEdited: Schema.Boolean,
     isSaving: Schema.Boolean,
@@ -74,6 +69,7 @@ const CreateProjectNoDeps = Html.component({
   reads: { i18n: Texts },
 }).make({
   init: () => ({
+    environments: environmentNames,
     form: validation.init({ key: "", name: "" }),
     isKeyEdited: false,
     isSaving: false,
@@ -100,7 +96,15 @@ const CreateProjectNoDeps = Html.component({
         }),
       };
     },
-    Created: (state) => state.evolve({ isSaving: false }),
+    Created: (state, { projectKey }) =>
+      state
+        .set(state.model)
+        .run(
+          Router.replace(
+            AppRoute,
+            AppRoute.Flags({ params: { projectKey } })
+          ).pipe(Command.asNoop)
+        ),
     Failed: (state, { problem }) =>
       state
         .evolve({
@@ -108,6 +112,10 @@ const CreateProjectNoDeps = Html.component({
           isSaving: false,
         })
         .run(focusInvalid(FormElement)),
+    PickedEnvironments: (state, { names }) =>
+      state.model.isSaving
+        ? state.model
+        : state.evolve({ environments: names }),
     Submitted: (state) => {
       if (state.model.isSaving) {
         return state.model;
@@ -125,25 +133,30 @@ const CreateProjectNoDeps = Html.component({
           onNone: () => state.evolve({ form: () => form }),
           onSome: (project) =>
             state.evolve({ form: () => form, isSaving: true }).run(
-              RunCreateProject.make(project).pipe(
+              RunCreateProject.make({
+                ...project,
+                environments: environmentsNamed(state.model.environments),
+              }).pipe(
                 Command.match({
                   onFailure: (error) =>
                     Message.Failed({ problem: problemAfter(error._tag) }),
-                  onSuccess: () => Message.Created(),
-                })
+                  onSuccess: ({ key }) => Message.Created({ projectKey: key }),
+                }),
+                Command.afterRefetch("10 seconds")
               )
             ),
         })
       );
     },
   },
-  view: (html, { form, isSaving }) => {
+  view: (html, { environments, form, isSaving }) => {
     const { i18n } = html.reads;
+    const texts = newProjectTexts(i18n);
     const { fields } = validation.validate(form);
 
     const errorOf = (field: "key" | "name") =>
       problemOf(fields[field]).pipe(
-        Option.map((problem) => i18n.text(`createProject.${problem}`)),
+        Option.map((problem) => texts.text(problem)),
         Option.getOrUndefined
       );
 
@@ -153,7 +166,7 @@ const CreateProjectNoDeps = Html.component({
           element: html.input.attrs({ autocomplete: "off", required: "" }),
           error: errorOf("name"),
           key: "name",
-          label: i18n.text("createProject.name"),
+          label: texts.text("name"),
           onUpdate: (value) => Message.Changed({ field: "name", value }),
           value: form.values.name,
         }),
@@ -166,11 +179,16 @@ const CreateProjectNoDeps = Html.component({
             spellcheck: "false",
           }),
           error: errorOf("key"),
-          hint: i18n.text("createProject.keyHint"),
+          hint: texts.text("keyHint"),
           key: "key",
-          label: i18n.text("createProject.key"),
+          label: texts.text("key"),
           onUpdate: (value) => Message.Changed({ field: "key", value }),
           value: form.values.key,
+        }),
+        EnvironmentsField(html, {
+          i18n,
+          onPick: (names) => Message.PickedEnvironments({ names }),
+          picked: environments,
         }),
         Button(html, {
           busy: isSaving,
@@ -178,7 +196,7 @@ const CreateProjectNoDeps = Html.component({
           variant: "primary",
         })
           .class("justify-self-start")
-          .children(i18n.text("createProject.submit")),
+          .children(texts.text("submit")),
       ],
       element: html.form
         .ref(FormElement)
@@ -189,7 +207,7 @@ const CreateProjectNoDeps = Html.component({
   },
 });
 
-/** Creates a project. The list of projects then has it. */
+/** The form for a new project with its first environments. It then opens the flags of the project. */
 export const CreateProject = CreateProjectNoDeps.pipe(
   Component.provide(changeLayer(RunCreateProject))
 );

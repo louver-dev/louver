@@ -1,4 +1,4 @@
-import { layer } from "@effect/vitest";
+import { describe, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
@@ -26,20 +26,21 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
 const guest = { isSignedIn: true, user: { ...lena, owner: false } };
 
-layer(browserAt("/users", guest), { buildPerTest: true })(
-  "the users for others",
-  (it) => {
-    it.effect("does not exist", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+describe("a page for owners", () => {
+  for (const address of ["/new-project", "/users"]) {
+    layer(browserAt(address, guest), { buildPerTest: true })(address, (it) => {
+      it.effect("does not exist for others", () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
 
-        yield* app.expect(missing).toExist();
+          yield* app.expect(missing).toExist();
 
-        yield* app.expect(users).toBeAbsent();
-      })
-    );
+          yield* app.expect(users).toBeAbsent();
+        })
+      );
+    });
   }
-);
+});
 
 const unknown = browserAt("/projects/bakery/flags", { isSignedIn: true });
 

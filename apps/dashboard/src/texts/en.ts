@@ -4,7 +4,6 @@ import { detailsTextsEn } from "./details/en.ts";
 import { editorTextsEn } from "./editor/en.ts";
 import { flagPageTextsEn } from "./flag-page/en.ts";
 import { flagTextsEn } from "./flags/en.ts";
-import { projectsTextsEn } from "./projects/en.ts";
 
 export const en = {
   ...checkTextsEn,
@@ -13,7 +12,6 @@ export const en = {
   ...editorTextsEn,
   ...flagPageTextsEn,
   ...flagTextsEn,
-  ...projectsTextsEn,
   account: {
     label: "Your account",
     profile: "Profile",
@@ -78,11 +76,16 @@ export const en = {
     home: "Louver, all flags",
     label: "Sections",
     menu: "Menu",
+    newProject: "New project",
     project: "Project {{name}}",
     segments: "Segments",
     settings: "Settings",
     skip: "Skip to content",
     users: "Users",
+  },
+  noProject: {
+    text: "Ask an owner to add you to a project.",
+    title: "No project yet",
   },
   notFound: {
     lead: "The address is wrong, or you do not have access to the page.",

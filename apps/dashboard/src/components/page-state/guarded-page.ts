@@ -28,9 +28,9 @@ export interface GuardOptions<M> {
  * in its place. `onCrash` says that the page stopped with an error, or that its code did not load.
  * Then show the error yourself and set `hasCrashed`. A new `key` builds the page again.
  */
-export const guardedPage = <M, R>(
+export const guardedPage = <M, P extends View.Child<M, unknown>>(
   html: Html.H<M>,
-  page: View.Child<M, R>,
+  page: P,
   options: GuardOptions<M>
 ) => {
   const { hasCrashed, key, onCrash } = options;
@@ -50,5 +50,5 @@ export const guardedPage = <M, R>(
     },
     key,
     onFailure: () => onCrash,
-  } satisfies View.Child<M, R>;
+  } satisfies View.Child<M, unknown>;
 };

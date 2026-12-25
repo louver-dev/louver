@@ -1,0 +1,208 @@
+import { Forbidden } from "@louver/contracts/project/access";
+import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
+import { LastOwner } from "@louver/contracts/user/owner";
+import { Unauthorized } from "@louver/contracts/user/unauthorized";
+import {
+  EmailSchema,
+  EmailTaken,
+  UserIdSchema,
+  UserNotFound,
+  UserSchema,
+} from "@louver/contracts/user/user";
+import type { UserId } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
+import * as Rpc from "effect/rpc/Rpc";
+import * as RpcGroup from "effect/rpc/RpcGroup";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+
+import { jonas, lena, mira, tom } from "../kiosk.ts";
+
+/** The token of every link for a password. */
+export const linkToken = "token-of-the-link";
+
+const { name, owner } = UserSchema.fields;
+const userId = UserIdSchema;
+
+export const peopleCalls = RpcGroup.make(
+  Rpc.make("users.create", {
+    error: Schema.Union([EmailTaken, Forbidden, Unauthorized]),
+    payload: { email: EmailSchema, name, owner },
+    success: Schema.Struct({ link: PasswordLinkSchema, user: UserSchema }),
+  }),
+  Rpc.make("users.createPasswordLink", {
+    error: Schema.Union([Forbidden, Unauthorized, UserNotFound]),
+    payload: { userId },
+    success: PasswordLinkSchema,
+  }),
+  Rpc.make("users.current", { error: Unauthorized, success: UserSchema }),
+  Rpc.make("users.list", { success: Schema.Array(UserSchema) }),
+  Rpc.make("users.remove", {
+    error: Schema.Union([Forbidden, LastOwner, Unauthorized, UserNotFound]),
+    payload: { userId },
+  }),
+  Rpc.make("users.rename", {
+    error: Unauthorized,
+    payload: { name },
+    success: UserSchema,
+  }),
+  Rpc.make("users.setOwner", {
+    error: Schema.Union([Forbidden, LastOwner, Unauthorized, UserNotFound]),
+    payload: { owner, userId },
+    success: UserSchema,
+  })
+);
+
+export interface PeopleStart {
+  /** Who stopped being an owner a moment ago, so the list still has them as one. */
+  readonly formerOwner?: UserId;
+  /** Everyone who can sign in. */
+  readonly people?: readonly (typeof UserSchema.Type)[];
+  /** Who is signed in. */
+  readonly user?: typeof UserSchema.Type;
+}
+
+const everyone = [jonas, lena, mira, tom];
+
+/** Everyone who can sign in. `signedIn` gives the user of a request, or fails without a session. */
+export const startPeople = Effect.fnUntraced(function* (
+  { formerOwner, people = everyone, user = lena }: PeopleStart,
+  isSignedIn: (cookies?: string) => Effect.Effect<boolean>
+) {
+  const currentId = yield* Ref.make(user.id);
+
+  const all = yield* Ref.make(
+    Arr.map(people, (person) => (person.id === user.id ? user : person))
+  );
+
+  const find = Effect.fnUntraced(function* (id: UserId) {
+    return Arr.findFirst(yield* Ref.get(all), (person) => person.id === id);
+  });
+
+  const signedIn = Effect.fnUntraced(function* (cookies?: string) {
+    const current = yield* currentId.pipe(Ref.get, Effect.flatMap(find));
+
+    return Option.isSome(current) && (yield* isSignedIn(cookies))
+      ? current.value
+      : yield* new Unauthorized();
+  });
+
+  const asOwner = Effect.fnUntraced(function* (cookies?: string) {
+    const current = yield* signedIn(cookies);
+
+    return current.owner ? current : yield* new Forbidden({ needs: "owner" });
+  });
+
+  const change = Effect.fnUntraced(function* (
+    id: UserId,
+    next: (person: typeof UserSchema.Type) => typeof UserSchema.Type
+  ) {
+    yield* Ref.update(
+      all,
+      Arr.map((person) => (person.id === id ? next(person) : person))
+    );
+
+    return yield* Effect.fromOption(
+      yield* find(id),
+      () => new UserNotFound({ userId: id })
+    );
+  });
+
+  const known = (id: UserId) => change(id, Fn.identity);
+
+  const requireOtherOwner = Effect.fnUntraced(function* (id: UserId) {
+    const hasOther = Arr.some(
+      yield* Ref.get(all),
+      (person) => person.owner && person.id !== id
+    );
+
+    return hasOther ? undefined : yield* new LastOwner();
+  });
+
+  const link = DateTime.now.pipe(
+    Effect.map((now) => ({
+      expiresAt: now.pipe(DateTime.add({ days: 3 }), DateTime.toDateUtc),
+      token: Redacted.make(linkToken),
+    }))
+  );
+
+  const handlers = peopleCalls.toLayer({
+    "users.create": Effect.fnUntraced(function* (details, { headers }) {
+      yield* asOwner(headers["cookie"]);
+
+      const isTaken = Arr.some(
+        yield* Ref.get(all),
+        ({ email }) => email === details.email
+      );
+
+      if (isTaken) {
+        return yield* new EmailTaken();
+      }
+
+      const created = {
+        ...details,
+        createdAt: yield* DateTime.nowAsDate,
+        id: UserIdSchema.make("new"),
+      };
+
+      yield* Ref.update(all, Arr.append(created));
+
+      return { link: yield* link, user: created };
+    }),
+    "users.createPasswordLink": (payload, { headers }) =>
+      asOwner(headers["cookie"]).pipe(
+        Effect.andThen(known(payload.userId)),
+        Effect.andThen(link)
+      ),
+    "users.current": (_payload, { headers }) => signedIn(headers["cookie"]),
+    "users.list": () =>
+      Ref.get(all).pipe(
+        Effect.map(
+          Arr.map((person) =>
+            person.id === formerOwner ? { ...person, owner: true } : person
+          )
+        )
+      ),
+    "users.remove": Effect.fnUntraced(function* (payload, { headers }) {
+      yield* asOwner(headers["cookie"]);
+
+      yield* requireOtherOwner(payload.userId);
+
+      yield* known(payload.userId);
+
+      yield* Ref.update(
+        all,
+        Arr.filter(({ id }) => id !== payload.userId)
+      );
+    }),
+    "users.rename": Effect.fnUntraced(function* (next, { headers }) {
+      const { id } = yield* signedIn(headers["cookie"]);
+
+      return yield* Effect.orDie(change(id, Struct.assign(next)));
+    }),
+    "users.setOwner": Effect.fnUntraced(function* (payload, { headers }) {
+      yield* asOwner(headers["cookie"]);
+
+      if (!payload.owner) {
+        yield* requireOtherOwner(payload.userId);
+      }
+
+      return yield* change(
+        payload.userId,
+        Struct.assign({ owner: payload.owner })
+      );
+    }),
+  });
+
+  return {
+    handlers,
+    signedIn,
+    signInAs: ({ id }: typeof UserSchema.Type) => Ref.set(currentId, id),
+  };
+});

@@ -7,7 +7,6 @@ import { editorTextsDe } from "./editor/de.ts";
 import type { en } from "./en.ts";
 import { flagPageTextsDe } from "./flag-page/de.ts";
 import { flagTextsDe } from "./flags/de.ts";
-import { projectsTextsDe } from "./projects/de.ts";
 
 export const de: Translation<typeof en> = {
   ...checkTextsDe,
@@ -16,7 +15,6 @@ export const de: Translation<typeof en> = {
   ...editorTextsDe,
   ...flagPageTextsDe,
   ...flagTextsDe,
-  ...projectsTextsDe,
   account: {
     label: "Dein Konto",
     profile: "Profil",
@@ -81,11 +79,16 @@ export const de: Translation<typeof en> = {
     home: "Louver, alle Flags",
     label: "Bereiche",
     menu: "Menü",
+    newProject: "Neues Projekt",
     project: "Projekt {{name}}",
     segments: "Segmente",
     settings: "Einstellungen",
     skip: "Zum Inhalt",
     users: "Nutzer",
+  },
+  noProject: {
+    text: "Bitte einen Owner, dich in ein Projekt aufzunehmen.",
+    title: "Noch kein Projekt",
   },
   notFound: {
     lead: "Die Adresse stimmt nicht, oder du hast keinen Zugriff auf die Seite.",

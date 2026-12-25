@@ -8,6 +8,8 @@ import { ProfilePage } from "../pages/profile.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Late } from "./late-pages.ts";
 
+const isForOwners = AppRoute.isAnyOf(["NewProject", "Users"]);
+
 export interface WorkspacePageOptions<M> {
   readonly onLoaded: M;
   readonly onSignOut: M;
@@ -17,8 +19,8 @@ export interface WorkspacePageOptions<M> {
 }
 
 /**
- * The page of a route. `project` is the project of the route, or the first one for a route without
- * a project. Without it, the user has no access to the project, or it does not exist. A page with
+ * The page of a route. `project` is the project of the route, or the last one that the person saw for a
+ * route without a project. Without it, the user has no access to the project, or it does not exist. A page with
  * flags sends `onLoaded` when it has something to show, and the profile sends `onSignOut`.
  */
 export const WorkspacePage = <M>(
@@ -32,9 +34,18 @@ export const WorkspacePage = <M>(
 
   if (
     (project === undefined && "projectKey" in route.params) ||
-    (!user.owner && AppRoute.guards.Users(route))
+    (!user.owner && isForOwners(route))
   ) {
     return missing;
+  }
+
+  const isFirst = project === undefined;
+
+  const newProject = () =>
+    Late.NewProjectPage(html, { key, props: { isFirst } });
+
+  if (isFirst && user.owner && AppRoute.guards.Home(route)) {
+    return newProject();
   }
 
   const flags = (
@@ -56,8 +67,9 @@ export const WorkspacePage = <M>(
     Home: () =>
       HomePage(html, {
         key: project?.key ?? "",
-        props: { canCreate: user.owner, firstProjectKey: project?.key },
+        props: { projectKey: project?.key },
       }),
+    NewProject: newProject,
     Profile: () =>
       ProfilePage(html, {
         key,

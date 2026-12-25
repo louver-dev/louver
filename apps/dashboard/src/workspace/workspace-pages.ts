@@ -1,3 +1,5 @@
+import { EntityKeySchema } from "@louver/contracts/key";
+import type { EntityKey } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -20,14 +22,29 @@ import { WorkspacePage } from "./workspace-page.ts";
 
 const hasOwnSearch = AppRoute.isAnyOf(["Flags", "Home"]);
 
+const projectKeyOf = ({ params }: typeof WorkspaceRoute.Type) =>
+  "projectKey" in params ? Option.some(params.projectKey) : Option.none();
+
 const projectOf = (
-  { params }: typeof WorkspaceRoute.Type,
-  projects: Query.Success<typeof ListProjects>
-) =>
-  Arr.findFirst(
-    projects,
-    ({ key }) => !("projectKey" in params) || key === params.projectKey
-  ).pipe(Option.getOrUndefined);
+  projects: Query.Success<typeof ListProjects>,
+  at: {
+    readonly lastKey: Option.Option<EntityKey>;
+    readonly route: typeof WorkspaceRoute.Type;
+  }
+) => {
+  const withKey = Option.flatMap((wanted: EntityKey) =>
+    Arr.findFirst(projects, ({ key }) => key === wanted)
+  );
+
+  const ownKey = projectKeyOf(at.route);
+
+  return Option.isSome(ownKey)
+    ? withKey(ownKey).pipe(Option.getOrUndefined)
+    : withKey(at.lastKey).pipe(
+        Option.orElse(() => Arr.head(projects)),
+        Option.getOrUndefined
+      );
+};
 
 const showsFlags = AppRoute.isAnyOf(["Flag", "Flags"]);
 
@@ -38,6 +55,7 @@ const needsFlags = (
 
 const Message = UiSchema.TaggedEnum({
   Crashed: { key: Schema.String },
+  EnteredProject: { key: EntityKeySchema },
   LoadedFlags: {},
   PressedSignOut: {},
   Retried: {},
@@ -68,6 +86,7 @@ export const WorkspacePages = Html.component({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
     hasLoadedFlags: Schema.Boolean,
+    lastProjectKey: Schema.Option(EntityKeySchema),
   }),
   name: "WorkspacePages",
   props: Schema.Struct({ isSignedIn: Schema.Boolean, route: WorkspaceRoute }),
@@ -80,17 +99,32 @@ export const WorkspacePages = Html.component({
   },
   reads: { signingOut: SigningOut },
 }).make({
-  init: () => ({ attempt: 0, crashedKey: "", hasLoadedFlags: false }),
+  init: ({ props }) => ({
+    attempt: 0,
+    crashedKey: "",
+    hasLoadedFlags: false,
+    lastProjectKey: projectKeyOf(props.route),
+  }),
+  onPropsChange: (props, previous) => {
+    const next = projectKeyOf(props.route);
+
+    return Option.isSome(next) &&
+      next.value !== Option.getOrUndefined(projectKeyOf(previous.route))
+      ? Message.EnteredProject({ key: next.value })
+      : undefined;
+  },
   subscriptions: () => [loadOtherPages],
   update: {
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
+    EnteredProject: (state, { key }) =>
+      state.evolve({ lastProjectKey: Option.some(key) }),
     LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
     PressedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.Pressed({ place: "page" })),
     Retried: (state) =>
       state.evolve({ attempt: Num.increment }).run(Retry.make()),
   },
-  view: (html, { attempt, crashedKey, hasLoadedFlags }) => {
+  view: (html, { attempt, crashedKey, hasLoadedFlags, lastProjectKey }) => {
     const { isSignedIn, route } = html.props;
     const { projects } = html.queries;
 
@@ -101,8 +135,8 @@ export const WorkspacePages = Html.component({
       user: AsyncResult.value(user),
     }).pipe(
       Option.map((loaded) => ({
-        project: projectOf(route, loaded.projects),
-        user: loaded.user,
+        ...loaded,
+        project: projectOf(loaded.projects, { lastKey: lastProjectKey, route }),
       }))
     );
 

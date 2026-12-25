@@ -56,8 +56,10 @@ export const browserAt = (url: string, louver: Start = {}) =>
 export const loadCode = Effect.promise(() =>
   Promise.all([
     import("../../src/pages/assistants.ts"),
+    import("../../src/pages/new-project.ts"),
     import("../../src/pages/projects/flag.ts"),
     import("../../src/pages/projects/flags.ts"),
+    import("../../src/pages/users.ts"),
     import("../../src/workspace/workspace.ts"),
   ])
 );

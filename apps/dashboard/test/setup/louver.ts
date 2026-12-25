@@ -1,7 +1,5 @@
-import { KeyTaken } from "@louver/contracts/key";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import { SetupCodeSchema, WrongSetupCode } from "@louver/contracts/user/setup";
-import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -18,19 +16,20 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
 
 import { flagCalls, startFlags } from "./flag-configs.ts";
 import type { FlagsStart } from "./flag-configs.ts";
-import { jonas, kiosk, lena, projectCalls } from "./kiosk.ts";
+import { jonas, kiosk, lena } from "./kiosk.ts";
 import { accessCalls, startAccess } from "./louver/access.ts";
 import { consentRoutes, signedQuery } from "./louver/consent.ts";
+import { linkToken, peopleCalls, startPeople } from "./louver/people.ts";
+import type { PeopleStart } from "./louver/people.ts";
+import { projectCalls, startProjects } from "./louver/projects.ts";
 
 export const passphrase = "correct horse battery";
 export const sessionCookie = "session=lena";
 
 export const setupCode = "the code from the log";
-export const linkToken = "token-of-the-link";
 
 const calls = RpcGroup.make(
   Rpc.make("setup.isDone", { success: Schema.Boolean }),
@@ -38,14 +37,8 @@ const calls = RpcGroup.make(
     error: WrongSetupCode,
     payload: { code: SetupCodeSchema },
     success: UserSchema,
-  }),
-  Rpc.make("users.current", { error: Unauthorized, success: UserSchema }),
-  Rpc.make("users.rename", {
-    error: Unauthorized,
-    payload: Struct.pick(UserSchema.fields, ["name"]),
-    success: UserSchema,
   })
-).merge(projectCalls);
+);
 
 const isRightSignIn = Schema.is(
   Schema.Struct({
@@ -70,14 +63,13 @@ export const assistant = "https://assistant.example/callback";
 const attemptLimit = 2;
 const waitSeconds = 2;
 
-export interface Start extends FlagsStart {
+export interface Start extends FlagsStart, PeopleStart {
   readonly access?: Parameters<typeof startAccess>[0];
   /** The address of the assistant that sent the user to the sign-in. */
   readonly assistant?: string;
   readonly isSetUp?: boolean;
   readonly isSignedIn?: boolean;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
-  readonly user?: typeof UserSchema.Type;
 }
 
 const body = HttpServerRequest.HttpServerRequest.pipe(
@@ -98,35 +90,20 @@ export const louverRoutes = (start: Start = {}) =>
     const flags = yield* startFlags(start);
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
-    const projects = yield* Ref.make(start.projects ?? [kiosk]);
-    const user = yield* Ref.make(start.user ?? lena);
     const wrongAttempts = yield* Ref.make(0);
 
-    const currentUser = Effect.fnUntraced(function* (cookies?: string) {
-      const hasCookie = Str.includes(sessionCookie)(cookies ?? "");
+    const people = yield* startPeople(start, (cookies = "") =>
+      Str.includes(sessionCookie)(cookies)
+        ? Effect.succeed(true)
+        : Ref.get(isSignedIn)
+    );
 
-      return hasCookie || (yield* Ref.get(isSignedIn))
-        ? yield* Ref.get(user)
-        : yield* new Unauthorized();
-    });
+    const projects = yield* startProjects(
+      start.projects ?? [kiosk],
+      people.signedIn
+    );
 
     const handlers = calls.toLayer({
-      "projects.create": Effect.fnUntraced(function* (
-        { key, name },
-        { headers }
-      ) {
-        yield* currentUser(headers["cookie"]);
-
-        if (key === kiosk.key && name !== kiosk.name) {
-          return yield* new KeyTaken();
-        }
-
-        yield* Ref.set(projects, [kiosk]);
-
-        return kiosk;
-      }),
-      "projects.list": (_payload, { headers }) =>
-        Effect.andThen(currentUser(headers["cookie"]), Ref.get(projects)),
       "setup.isDone": () => Ref.get(isSetUp),
       "setup.run": Effect.fnUntraced(function* ({ code }) {
         if (Redacted.value(code) !== setupCode) {
@@ -135,15 +112,8 @@ export const louverRoutes = (start: Start = {}) =>
 
         yield* Ref.set(isSetUp, true);
 
-        return yield* Ref.get(user);
+        return start.user ?? lena;
       }),
-      "users.current": (_payload, { headers }) =>
-        currentUser(headers["cookie"]),
-      "users.rename": ({ name }, { headers }) =>
-        Effect.andThen(
-          currentUser(headers["cookie"]),
-          Ref.updateAndGet(user, Struct.assign({ name }))
-        ),
     });
 
     const refuse = Effect.gen(function* () {
@@ -166,7 +136,7 @@ export const louverRoutes = (start: Start = {}) =>
       }
 
       if (credentials.email === jonas.email) {
-        yield* Ref.set(user, jonas);
+        yield* people.signInAs(jonas);
       }
 
       yield* Ref.set(isSignedIn, true);
@@ -202,7 +172,7 @@ export const louverRoutes = (start: Start = {}) =>
 
     return Layer.mergeAll(
       RpcServer.layerHttp({
-        group: calls.merge(accessCalls, flagCalls),
+        group: calls.merge(accessCalls, flagCalls, peopleCalls, projectCalls),
         path: "/louver/rpc",
         protocol: "http",
       }).pipe(
@@ -210,6 +180,8 @@ export const louverRoutes = (start: Start = {}) =>
           handlers,
           access.handlers,
           flags.handlers,
+          people.handlers,
+          projects,
           RpcSerialization.layerNdjson,
         ])
       ),

@@ -6,10 +6,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { kiosk, lena } from "../../setup/kiosk.ts";
+import { bakery, kiosk, lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const alert = HtmlLocator.role("alert");
+const checkbox = (name: string) => HtmlLocator.role("checkbox", { name });
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const key = HtmlLocator.label("Key", { exact: false });
 const name = HtmlLocator.label("Name");
@@ -120,6 +121,42 @@ layer(browserAt("/", empty), { buildPerTest: true })(
     );
   }
 );
+
+const owner = browserAt("/new-project", { isSignedIn: true });
+
+layer(owner, { buildPerTest: true })("another project", (it) => {
+  it.effect("starts with the environments that the owner picked", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(heading("New project")).toExist();
+
+      yield* app.expect(checkbox("Staging")).toBeChecked();
+
+      yield* app.click(checkbox("Staging"));
+
+      yield* app.expect(checkbox("Staging")).toBeChecked(false);
+
+      yield* app.click(checkbox("Staging"));
+
+      yield* app.expect(checkbox("Staging")).toBeChecked();
+
+      yield* app.type(name, bakery.name);
+
+      yield* app.click(submit);
+
+      yield* app
+        .expect(HtmlLocator.role("button", { name: "Project Bakery" }))
+        .toExist();
+
+      yield* app.expect(heading("Flags")).toExist();
+
+      yield* app
+        .expect(HtmlLocator.role("button", { name: "New flag" }))
+        .toExist();
+    })
+  );
+});
 
 const guest = { ...empty, user: { ...lena, owner: false } };
 
