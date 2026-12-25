@@ -41,6 +41,7 @@ const Account = Html.component({
       PasswordField(html, {
         isShown,
         hideLabel: "Hide password",
+        hint: "at least 12 characters",
         key: "password",
         label: "Password",
         onShow: (shown) => Message.ToggledPassword({ isShown: shown }),
@@ -67,6 +68,8 @@ describe(TextField, () => {
         .type(name, "Mira")
         .expect(name)
         .toHaveValue("Mira")
+        .expect(name)
+        .toHaveAttribute("aria-invalid", "false")
         .expect(HtmlLocator.role("alert"))
         .toBeAbsent();
     })
@@ -74,6 +77,18 @@ describe(TextField, () => {
 });
 
 describe(PasswordField, () => {
+  it.effect("reads its hint after its name", () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Account, {});
+
+      scene
+        .expect(password)
+        .toHaveAccessibleName("Password")
+        .expect(password)
+        .toHaveAttribute("aria-describedby", /-description$/u);
+    })
+  );
+
   it.effect("shows and hides what is typed", () =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(Account, {});

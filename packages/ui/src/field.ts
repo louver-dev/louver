@@ -28,26 +28,33 @@ const Frame = <M, R, C extends View.Content<M, R>>(
   options: FieldOptions<M, R>,
   draw: (control: Control<M, R>) => C
 ) => {
+  const isInvalid = options.error !== undefined;
   const large = options.size === "large";
 
   const element: Control<M, R> = options.element ?? html.input;
 
   return KitField.Field(html, {
     key: options.key,
-    props: { invalid: options.error !== undefined },
+    props: { described: options.hint !== undefined, invalid: isInvalid },
     view: (field) =>
       field.root(html.div).children(
-        field
-          .label(html.label)
-          .class("mb-1.5 flex flex-wrap justify-between gap-x-3 font-semibold")
+        html.div
+          .class("mb-1.5 flex flex-wrap justify-between gap-x-3")
           .children(
-            options.label,
+            field
+              .label(html.label)
+              .class("font-semibold")
+              .children(options.label),
             options.hint !== undefined &&
-              html.span.class("font-normal text-soft").children(options.hint)
+              field
+                .description(html.span)
+                .class("text-soft")
+                .children(options.hint)
           ),
         draw(
           field
             .control(element)
+            .attr("aria-invalid", `${isInvalid}`)
             .class(
               cn(
                 "h-9 w-full rounded-md border border-field bg-panel px-2.5 pointer-coarse:h-11 pointer-coarse:text-md",
@@ -106,6 +113,7 @@ export const PasswordField = <M, R = never>(
         element: control
           .attrs({
             autocapitalize: "none",
+            autocorrect: "off",
             spellcheck: "false",
             type: options.isShown ? "text" : "password",
           })
