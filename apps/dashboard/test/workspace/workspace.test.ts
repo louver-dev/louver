@@ -163,3 +163,36 @@ layer(browserAt("/users", withNewCheckout), { buildPerTest: true })(
     );
   }
 );
+
+layer(browserAt("/users", withNewCheckout), { buildPerTest: true })(
+  "Back from the sign-in without a connection",
+  (it) => {
+    it.effect("leads to the sign-in again when the connection returns", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+        const router = yield* Router.Router;
+
+        yield* app.expect(role("heading", { name: "Users" })).toExist();
+
+        yield* Ref.set(mood, "forgetful");
+
+        yield* router.navigate("/assistants");
+
+        yield* eventually(app.expect(button("Sign in")).toExist());
+
+        yield* Ref.set(mood, "gone");
+
+        yield* router.back;
+
+        yield* app.expect(button("Try again")).toExist();
+
+        yield* Ref.set(mood, "forgetful");
+
+        yield* app.click(button("Try again"));
+
+        yield* eventually(app.expect(button("Sign in")).toExist());
+      })
+    );
+  }
+);

@@ -1,0 +1,409 @@
+// A tab of the dashboard shows the data of one person. The session is a cookie that all tabs of the
+// browser share: it can end at any time, and somebody else can sign in from another tab. The tab hears
+// of that when the server refuses a request. Then it asks who is signed in, and goes on from the
+// answer. The connection can get lost at any time, and the person can leave the workspace, for
+// example for the sign-in, and come back with Back and Forward.
+type Person;
+
+const NAMES_THE_PERSON: Bool;
+const HEARS_ONLY_REFUSED_REQUESTS: Bool;
+const BELIEVES_EVERY_ANSWER: Bool;
+const MOST: Nat;
+
+type Answer =
+    | Somebody(Person)
+    | Nobody
+    | Silence
+
+type Question =
+    | Unasked
+    | Asked
+    | Answered(Answer)
+
+type Stage =
+    | SignedIn
+    | Asking
+    // The server did not say who is signed in. The page says so, and the person can try again.
+    | Silent
+    // Nobody is signed in: the sign-in opens.
+    | Over
+    // Somebody else is signed in: the page loads again.
+    | Changed
+
+struct Tab {
+    stage: Stage,
+    person: Person,
+    // Whose draft the tab keeps.
+    draft: Option<Person>,
+    // Another page shows, such as the sign-in.
+    away: Bool,
+}
+
+struct State {
+    session: Option<Person>,
+    connected: Bool,
+    tab: Tab,
+    question: Question,
+    // The server has refused a request, and the tab has not heard of it yet.
+    refused: Bool,
+    // The last answer to the tab.
+    heard: Answer,
+    // How often the tab has asked since the last time that a person did something.
+    asked: Nat,
+    // The server did something for one person that another person asked for.
+    mixed_up: Bool,
+}
+
+impl Tab {
+    fn shows_person(self) -> Bool {
+        self.stage == SignedIn && !self.away
+    }
+
+    // Nothing but a new page changes these.
+    fn is_leaving(self) -> Bool {
+        self.stage == Over || self.stage == Changed
+    }
+
+    fn believe(self, answer: Answer) -> Tab {
+        match answer {
+            Somebody(person) => if person == self.person {
+                Self {
+                    ..self,
+                    stage: SignedIn,
+                }
+            } else {
+                Self {
+                    ..self,
+                    stage: Changed,
+                    draft: None,
+                }
+            },
+            Nobody => if self.stage == Silent && !BELIEVES_EVERY_ANSWER {
+                self
+            } else {
+                Self {
+                    ..self,
+                    stage: Over,
+                }
+            },
+            Silence => Self {
+                ..self,
+                stage: Silent,
+            },
+        }
+    }
+}
+
+impl State {
+    action init() -> State {
+        any person: Person {
+            State {
+                session: Some(person),
+                connected: true,
+                tab: Tab { stage: SignedIn, person: person, draft: None, away: false },
+                question: Unasked,
+                refused: false,
+                heard: Somebody(person),
+                asked: 0,
+                mixed_up: false,
+            },
+        }
+    }
+
+    fn answer(self) -> Answer {
+        if !self.connected {
+            Silence
+        } else {
+            match self.session {
+                Some(person) => Somebody(person),
+                None => Nobody,
+            }
+        }
+    }
+
+    fn reports(self, answer: Answer) -> Bool {
+        self.refused || (answer == Nobody && !HEARS_ONLY_REFUSED_REQUESTS)
+    }
+
+    fn ask(self) -> State {
+        Self {
+            ..self,
+            tab:
+                Tab {
+                    ..self.tab,
+                    stage:
+                        if self.tab.stage == Silent && !BELIEVES_EVERY_ANSWER {
+                            Silent
+                        } else {
+                            Asking
+                        },
+                },
+            question: Asked,
+            asked: self.asked + 1,
+        }
+    }
+
+    fn hear(self, answer: Answer) -> State {
+        Self {
+            ..self,
+            tab: self.tab.believe(answer),
+            heard: answer,
+        }
+    }
+
+    // In another tab.
+    action sign_in(self, person: Person) -> State {
+        require self.session != Some(person);
+        Self {
+            ..self,
+            session: Some(person),
+            asked: 0,
+        }
+    }
+
+    // In another tab, or because nobody used the session for a week.
+    action end_session(self) -> State {
+        require self.session != None;
+        Self {
+            ..self,
+            session: None,
+            asked: 0,
+        }
+    }
+
+    action lose_connection(self) -> State {
+        require self.connected;
+        Self {
+            ..self,
+            connected: false,
+            asked: 0,
+        }
+    }
+
+    action find_connection(self) -> State {
+        require !self.connected;
+        Self {
+            ..self,
+            connected: true,
+            asked: 0,
+        }
+    }
+
+    action edit(self) -> State {
+        require self.tab.shows_person() && self.tab.draft == None;
+        Self {
+            ..self,
+            tab:
+                Tab {
+                    ..self.tab,
+                    draft: Some(self.tab.person),
+                },
+            asked: 0,
+        }
+    }
+
+    // A page loads something or saves the draft.
+    action request(self) -> State {
+        require self.tab.shows_person() && self.connected;
+        let is_own = self.session == Some(self.tab.person);
+        let is_refused = self.session == None || (NAMES_THE_PERSON && !is_own);
+        Self {
+            ..self,
+            refused: self.refused || is_refused,
+            asked: 0,
+            mixed_up: self.mixed_up || (!is_refused && !is_own),
+        }
+    }
+
+    action hear_refusal(self) -> State {
+        require self.refused;
+        let next = Self {
+            ..self,
+            refused: false,
+        };
+        if self.tab.away || self.tab.is_leaving() { next } else { next.ask() }
+    }
+
+    action reply(self) -> State {
+        require self.question == Asked;
+        Self {
+            ..self,
+            question: Answered(self.answer()),
+            refused: self.reports(self.answer()),
+        }
+    }
+
+    // Nobody waits for the answer any more if another page shows.
+    action hear_reply(self) -> State {
+        require let Answered(answer) = self.question;
+        let next = Self {
+            ..self,
+            question: Unasked,
+        };
+        if self.tab.away || self.tab.is_leaving() { next } else { next.hear(answer) }
+    }
+
+    // The tab also loads the person again by itself from time to time, when the connection is back,
+    // and when the person tries again.
+    action refresh(self) -> State {
+        require !self.tab.away && self.connected;
+        require self.tab.stage == SignedIn || self.tab.stage == Silent;
+        Self {
+            ..self.hear(self.answer()),
+            refused: self.reports(self.answer()),
+        }
+    }
+
+    action open_sign_in(self) -> State {
+        require self.tab.stage == Over && !self.tab.away;
+        Self {
+            ..self,
+            tab:
+                Tab {
+                    ..self.tab,
+                    away: true,
+                },
+        }
+    }
+
+    action leave(self) -> State {
+        require !self.tab.away && self.tab.stage != Changed;
+        Self {
+            ..self,
+            tab:
+                Tab {
+                    ..self.tab,
+                    away: true,
+                },
+            asked: 0,
+        }
+    }
+
+    // With Back or Forward, or after the sign-in.
+    action come_back(self) -> State {
+        require self.tab.away;
+        Self {
+            ..self,
+            tab:
+                Tab {
+                    ..self.tab,
+                    away: false,
+                },
+            asked: 0,
+        }.ask()
+    }
+
+    // The person opens another page before the sign-in is there.
+    action move_on(self) -> State {
+        require self.tab.stage == Over && !self.tab.away;
+        Self {
+            ..self,
+            asked: 0,
+        }.ask()
+    }
+
+    // The new page starts with the person who is signed in. Without a session, the server leads to
+    // the sign-in.
+    action load_page(self) -> State {
+        require self.tab.stage == Changed && self.connected;
+        require let Some(person) = self.session;
+        Self {
+            ..self,
+            tab: Tab { stage: SignedIn, person: person, draft: None, away: false },
+            question: Unasked,
+            refused: false,
+            heard: Somebody(person),
+            asked: 0,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            any person: Person { self.sign_in(person), },
+            self.end_session(),
+            self.lose_connection(),
+            self.find_connection(),
+            self.edit(),
+            self.request(),
+            self.hear_refusal(),
+            self.reply(),
+            self.hear_reply(),
+            self.refresh(),
+            self.open_sign_in(),
+            self.leave(),
+            self.come_back(),
+            self.move_on(),
+            self.load_page(),
+        }
+    }
+
+    fn asks_only_a_few_times(self) -> Bool {
+        self.asked <= MOST
+    }
+
+    fn acts_only_for_the_person(self) -> Bool {
+        !self.mixed_up
+    }
+
+    fn keeps_only_own_drafts(self) -> Bool {
+        match self.tab.draft {
+            Some(person) => person == self.tab.person,
+            None => true,
+        }
+    }
+
+    fn waits_only_for_an_answer(self) -> Bool {
+        self.tab.stage == Asking && !self.tab.away ==> self.question != Unasked
+    }
+
+    // A tab whose session is over ends at the sign-in, and a tab of somebody else loads again.
+    fn follows_the_last_answer(self) -> Bool {
+        self.question == Unasked
+        && !self.tab.away
+        ==> match self.heard {
+            Somebody(person) => if person == self.tab.person {
+                self.tab.stage == SignedIn
+            } else {
+                self.tab.stage == Changed
+            },
+            Nobody => self.tab.stage == Over,
+            Silence => self.tab.stage == Silent,
+        }
+    }
+}
+
+model tab {
+    type Person = {ann, bob};
+    const NAMES_THE_PERSON = true;
+    const HEARS_ONLY_REFUSED_REQUESTS = true;
+    const BELIEVES_EVERY_ANSWER = true;
+    const MOST = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::asks_only_a_few_times,
+        State::acts_only_for_the_person,
+        State::keeps_only_own_drafts,
+        State::waits_only_for_an_answer,
+        State::follows_the_last_answer,
+    ];
+    symmetry = [Person];
+}
+
+model saves_for_somebody_else {
+    ..tab;
+    const NAMES_THE_PERSON = false;
+    expect = invariant(State::acts_only_for_the_person);
+}
+
+model asks_because_it_asked {
+    ..tab;
+    const HEARS_ONLY_REFUSED_REQUESTS = false;
+    expect = invariant(State::asks_only_a_few_times);
+}
+
+model stays_after_the_session_is_over {
+    ..tab;
+    const BELIEVES_EVERY_ANSWER = false;
+    expect = invariant(State::follows_the_last_answer);
+}

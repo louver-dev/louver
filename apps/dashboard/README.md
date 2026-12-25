@@ -106,6 +106,8 @@ If a command of your own calls the change, `invalidates` has no effect. Run `Que
 
 When the session is over, the server refuses the request and the client reports it to `SessionNews` in `src/api/session-news.ts`. The workspace then leads to the sign-in and back to the same page, without a page load. So a query or a change does not have to handle the end of the session.
 
+`hearNews` in `src/session/tab-session.ts` decides what the workspace does when it hears of its session: ask who is signed in, go on, open the sign-in, or load the page again for somebody else. It follows the model in `spec/tab-session.spock`: change the model first, and then the code.
+
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 
 To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`, and `canDelete` for what goes away in every environment. To let a person choose somebody who can see the project, offer `peopleIn` from the same file.

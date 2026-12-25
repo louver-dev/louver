@@ -32,6 +32,11 @@ const failedCall = (
 
 const isUnauthorized = Schema.is(Schema.TaggedStruct("Unauthorized", {}));
 
+const isQuestion = (
+  request: RpcMessage.FromClientEncoded
+): request is RpcMessage.RequestEncoded =>
+  Predicate.isTagged(request, "Request") && request.tag === "users.current";
+
 const isRefused = (response: RpcMessage.FromServerEncoded) =>
   Predicate.isTagged(response, "Exit") &&
   Predicate.isTagged(response.exit, "Failure") &&
@@ -56,20 +61,35 @@ const readable = (response: RpcMessage.FromServerEncoded) => {
 /**
  * Makes a call fail with the kind `StatusCodeError` when the server has an unexpected error, so that
  * a page can say it. Without this layer, the component that called stops and leaves an empty place.
- * It also reports to `SessionNews` when the session is over.
+ * It also reports to `SessionNews` when the session is over. Who asks for the signed-in user hears
+ * that from the answer, so `users.current` reports nothing.
  * Every client that uses it keeps its own connection.
  */
 export const ReadServerErrors = Effect.gen(function* () {
   const protocol = yield* RpcClient.Protocol;
   const { report } = yield* SessionNews;
+  const questions = new Set<string>();
 
   return RpcClient.Protocol.of({
     ...protocol,
     run: (clientId, receive) =>
-      protocol.run(clientId, (response) =>
-        receive(readable(response)).pipe(
-          Effect.andThen(isRefused(response) ? report : Effect.void)
-        )
-      ),
+      protocol.run(clientId, (response) => {
+        const isAnswer =
+          Predicate.isTagged(response, "Exit") &&
+          questions.delete(`${response.requestId}`);
+
+        return receive(readable(response)).pipe(
+          Effect.andThen(
+            isRefused(response) && !isAnswer ? report : Effect.void
+          )
+        );
+      }),
+    send: (clientId, request, transferables) => {
+      if (isQuestion(request)) {
+        questions.add(`${request.id}`);
+      }
+
+      return protocol.send(clientId, request, transferables);
+    },
   });
 }).pipe(Layer.effect(RpcClient.Protocol), Layer.fresh);

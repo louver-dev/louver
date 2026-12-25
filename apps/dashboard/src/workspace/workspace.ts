@@ -1,4 +1,4 @@
-import { UserSchema } from "@louver/contracts/user/user";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -7,10 +7,8 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
-import * as UiSchema from "effect/ui/UiSchema";
 
 import { brokenFallback } from "../components/page-state/broken-app.ts";
-import { loadAgain } from "../components/page-state/load.ts";
 import { Drafts, DraftsMessage } from "../flags/drafts/drafts.ts";
 import { SigningOut } from "../flags/drafts/signing-out.ts";
 import { Visits } from "../flags/visits.ts";
@@ -19,27 +17,22 @@ import { AskUser } from "../session/ask-user.ts";
 import { hearRefused } from "../session/hear-refused.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
+import {
+  Answer,
+  TabNews,
+  TabSessionSchema,
+  hearNews,
+  newTab,
+} from "../session/tab-session.ts";
 import { Commands } from "./commands.ts";
 import { Queries } from "./queries.ts";
 import { WorkspacePages } from "./workspace-pages.ts";
 
-const Message = UiSchema.TaggedEnum({
-  Arrived: { userId: UserSchema.fields.id },
-  LostSession: { isAsked: Schema.Boolean },
-  Refused: {},
-  Returned: {},
-});
-
-const CheckUser = loadAgain(GetCurrentUser);
-
-const refused = hearRefused(() => Message.Refused());
+const refused = hearRefused(() => TabNews.Refused());
 
 const WorkspaceNoDeps = Html.component({
-  message: Message,
-  model: Schema.Struct({
-    isSignedIn: Schema.Boolean,
-    userId: Schema.Option(UserSchema.fields.id),
-  }),
+  message: TabNews,
+  model: TabSessionSchema,
   name: "Workspace",
   props: Schema.Struct({ route: Schema.optional(WorkspaceRoute) }),
   queries: {
@@ -47,73 +40,65 @@ const WorkspaceNoDeps = Html.component({
       args: ({ props }) => (props.route === undefined ? undefined : {}),
       onChange: (result) =>
         AsyncResult.isSuccess(result) && !result.waiting
-          ? Message.Arrived({ userId: result.value.id })
-          : onSignedOut(() => Message.LostSession({ isAsked: false }))(result),
+          ? TabNews.Refreshed({
+              answer: Answer.Somebody({ userId: result.value.id }),
+            })
+          : onSignedOut(() => TabNews.Refreshed({ answer: Answer.Nobody() }))(
+              result
+            ),
       query: GetCurrentUser,
     },
   },
 }).make({
-  init: () => ({ isSignedIn: true, userId: Option.none() }),
+  init: () => newTab,
   onPropsChange: (props, previous) =>
-    props.route !== undefined && previous.route === undefined
-      ? Message.Returned()
-      : undefined,
+    props.route === undefined || Equal.equals(props.route, previous.route)
+      ? undefined
+      : TabNews.Moved({ isBack: previous.route === undefined }),
   subscriptions: () => [refused],
-  update: {
-    Arrived: (state, { userId }) => {
-      const { route } = state.props;
+  update: (state, news) => {
+    const { route } = state.props;
+    const heard = hearNews(state.model, news);
 
-      const isOther = Option.exists(
-        state.model.userId,
-        (known) => known !== userId
-      );
+    if (route === undefined || Option.isNone(heard)) {
+      return state.model;
+    }
 
-      return isOther && route !== undefined
-        ? state
-            .evolve({ isSignedIn: false })
-            .send(Drafts, DraftsMessage.Forgot())
-            .run(
-              Router.Load.make({ href: AppRoute.print(route) }).pipe(
-                Command.asNoop
-              )
-            )
-        : { isSignedIn: true, userId: Option.some(userId) };
-    },
-    LostSession: (state, { isAsked }) => {
-      const { route } = state.props;
+    const next = state.set(heard.value);
+    const address = AppRoute.print(route);
 
-      return route === undefined || !(isAsked || state.model.isSignedIn)
-        ? state.model
-        : state.evolve({ isSignedIn: false }).run(
-            Router.replace(
-              AppRoute,
-              AppRoute.SignIn({
-                search: { next: AppRoute.print(route), notice: "session-over" },
-              })
-            ).pipe(Command.asNoop)
-          );
-    },
-    Refused: (state) =>
-      state.queries.user.waiting || state.props.route === undefined
-        ? state.model
-        : state.run(CheckUser.make()),
-    Returned: (state) =>
-      state.run(
-        AskUser.make().pipe(
-          Command.map((isSignedIn) =>
-            isSignedIn ? Component.noop : Message.LostSession({ isAsked: true })
+    return {
+      asking: () =>
+        next.run(
+          AskUser.make().pipe(
+            Command.map((answer) => TabNews.Answered({ answer }))
           )
-        )
-      ),
+        ),
+      changed: () =>
+        next
+          .send(Drafts, DraftsMessage.Forgot())
+          .run(Router.Load.make({ href: address }).pipe(Command.asNoop)),
+      over: () =>
+        next.run(
+          Router.replace(
+            AppRoute,
+            AppRoute.SignIn({
+              search: { next: address, notice: "session-over" },
+            })
+          ).pipe(Command.asNoop)
+        ),
+      signedIn: () => next,
+      silent: () => next,
+    }[heard.value.stage]();
   },
-  view: (html, { isSignedIn }) => {
+  view: (html, { stage }) => {
     const { route } = html.props;
 
     return html.div.children(
       route !== undefined &&
         WorkspacePages(html, {
           fallback: brokenFallback(html),
-          props: { isSignedIn, route },
+          props: { isSignedIn: stage === "signedIn", route },
         })
     );
   },
