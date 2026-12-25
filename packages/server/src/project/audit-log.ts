@@ -1,5 +1,6 @@
 import { AuditEventSchema } from "@louver/contracts/audit-event";
 import type { AuditRecordSchema } from "@louver/contracts/audit-event";
+import { auditPageSize } from "@louver/contracts/audit-filter";
 import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
@@ -13,8 +14,6 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import { requireOwner, requireVisible } from "./access.ts";
-
-const pageSize = 50;
 
 const decodeEvent = Schema.decodeUnknownEffect(AuditEventSchema);
 
@@ -93,7 +92,7 @@ export class AuditLog extends Context.Service<
             )
           )
           .orderBy(...order)
-          .limit(pageSize);
+          .limit(auditPageSize);
 
         return yield* Effect.forEach(
           rows,

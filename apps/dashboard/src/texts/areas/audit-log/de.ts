@@ -4,8 +4,220 @@ import type { auditLogTextsEn } from "./en.ts";
 
 /** The texts of the audit log. */
 export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
-  items:
-    "Änderungen an Flags, Segmenten und Umgebungen\nNeue und gelöschte SDK-Keys\nVerbundene und getrennte Assistenten\nFilter nach Person, Umgebung und Art",
-  lead: "Wer hat wann was geändert.",
+  allEntries: "Das sind alle Änderungen.",
+  allHits: "Das sind alle Änderungen, die zu den Filtern passen.",
+  anywhere: {
+    accessToken: {
+      created: "{{person}} hat ein Token erstellt.",
+      deleted: "{{person}} hat ein Token gelöscht.",
+    },
+    assistant: {
+      connected: "{{person}} hat einen Assistenten verbunden.",
+      disconnected: "{{person}} hat einen Assistenten getrennt.",
+    },
+    project: {
+      created: "{{person}} hat <theProject/> angelegt.",
+      deleted: "{{person}} hat <theProject/> gelöscht.",
+      renamed: "{{person}} hat <theProject/> umbenannt.",
+    },
+    user: {
+      created: "{{person}} hat <user/> ein Konto angelegt.",
+      ownerSet: {
+        given: "{{person}} hat <user/> die Rolle Owner gegeben.",
+        taken: "{{person}} hat <user/> die Rolle Owner entzogen.",
+      },
+      passwordLinkCreated:
+        "{{person}} hat <user/> einen Link für ein neues Passwort erstellt.",
+      removed: "{{person}} hat eine Person aus dieser Installation entfernt.",
+      renamed: "{{person}} hat den Namen von <user/> geändert.",
+      renamedSelf: "{{person}} hat den eigenen Namen geändert.",
+    },
+  },
+  empty: {
+    lead: "Hier steht jede Änderung an Flags, Segmenten, Umgebungen, SDK-Keys und Mitgliedern, mit Person und Uhrzeit.",
+    title: "Noch keine Änderung",
+  },
+  entries: "Änderungen",
+  failed: "Die älteren Änderungen konnten nicht geladen werden.",
+  filter: {
+    about: "Thema",
+    env: "Umgebung",
+    full: "Ein Filter nimmt höchstens {{count}} Werte an.",
+    person: "Person",
+    show: "Änderungen zeigen",
+    title: "Filtern",
+  },
+  installation: {
+    environment: {
+      adminsOnlySet: {
+        off: "{{person}} lässt <project/> in <environment/> wieder alle Bearbeiter Flags ändern.",
+        on: "{{person}} lässt <project/> in <environment/> nur noch Admins Flags ändern.",
+      },
+      created: "{{person}} hat <project/> <theEnvironment/> angelegt.",
+      deleted: "{{person}} hat <project/> <theEnvironment/> gelöscht.",
+      renamed: "{{person}} hat <project/> <theEnvironment/> umbenannt.",
+    },
+    flag: {
+      created: "{{person}} hat <project/> <theFlag/> angelegt.",
+      deleted: "{{person}} hat <project/> <theFlag/> gelöscht.",
+      updated: "{{person}} hat <project/> die Angaben von <flag/> geändert.",
+    },
+    flagConfig: {
+      saved:
+        "{{person}} hat <project/> die Regeln von <flag/> in <environment/> geändert.",
+    },
+    member: {
+      removed: "{{person}} hat <user/> die Rolle <project/> entzogen.",
+      set: "{{person}} hat <user/> <project/> die Rolle <role/> gegeben.",
+    },
+    sdkKey: {
+      created: {
+        client:
+          "{{person}} hat <project/> den Client-SDK-Key <characters/> in <environment/> erstellt.",
+        server:
+          "{{person}} hat <project/> den Server-SDK-Key <characters/> in <environment/> erstellt.",
+        unknown:
+          "{{person}} hat <project/> einen SDK-Key in <environment/> erstellt.",
+      },
+      deleted: {
+        client:
+          "{{person}} hat <project/> den Client-SDK-Key <characters/> in <environment/> gelöscht.",
+        server:
+          "{{person}} hat <project/> den Server-SDK-Key <characters/> in <environment/> gelöscht.",
+        unknown:
+          "{{person}} hat <project/> einen SDK-Key in <environment/> gelöscht.",
+      },
+    },
+    segment: {
+      created: "{{person}} hat <project/> <theSegment/> angelegt.",
+      deleted: "{{person}} hat <project/> <theSegment/> gelöscht.",
+      updated: "{{person}} hat <project/> die Angaben von <segment/> geändert.",
+    },
+    segmentConfig: {
+      saved:
+        "{{person}} hat <project/> geändert, wer in <environment/> zu <segment/> gehört.",
+    },
+  },
+  lead: "Hier steht, wer wann was geändert hat. Was ein Assistent oder ein Token ändert, steht unter dem Namen der Person dahinter.",
+  more: "Ältere zeigen",
+  newer_one: "{{count}} neue Änderung zeigen",
+  newer_other: "{{count}} neue Änderungen zeigen",
+  newerShort_one: "{{count}} neue",
+  newerShort_other: "{{count}} neue",
+  noHits: {
+    lead: "Keine Änderung passt zu diesen Filtern.",
+    reset: "Filter entfernen",
+    title: "Keine Änderung gefunden",
+  },
+  part: {
+    environment: {
+      gone: "einer gelöschten Umgebung",
+      unknown: "einer Umgebung",
+    },
+    flag: { gone: "einem gelöschten Flag", unknown: "einem Flag" },
+    person: {
+      gone: "Eine entfernte Person",
+      nobody: "Der Server oder eine App",
+      unknown: "Eine Person",
+    },
+    project: {
+      gone: "in einem gelöschten Projekt",
+      named: "im Projekt <name/>",
+      unknown: "in einem Projekt",
+    },
+    segment: { gone: "einem gelöschten Segment", unknown: "einem Segment" },
+    theEnvironment: {
+      gone: "eine gelöschte Umgebung",
+      named: "die Umgebung <name/>",
+      unknown: "eine Umgebung",
+    },
+    theFlag: {
+      gone: "ein gelöschtes Flag",
+      named: "das Flag <name/>",
+      unknown: "ein Flag",
+    },
+    theProject: {
+      gone: "ein gelöschtes Projekt",
+      named: "das Projekt <name/>",
+      unknown: "ein Projekt",
+    },
+    theSegment: {
+      gone: "ein gelöschtes Segment",
+      named: "das Segment <name/>",
+      unknown: "ein Segment",
+    },
+    user: { gone: "einer entfernten Person", unknown: "einer Person" },
+  },
+  project: {
+    environment: {
+      adminsOnlySet: {
+        off: "{{person}} lässt in <environment/> wieder alle Bearbeiter Flags ändern.",
+        on: "{{person}} lässt in <environment/> nur noch Admins Flags ändern.",
+      },
+      created: "{{person}} hat <theEnvironment/> angelegt.",
+      deleted: "{{person}} hat <theEnvironment/> gelöscht.",
+      renamed: "{{person}} hat <theEnvironment/> umbenannt.",
+    },
+    flag: {
+      created: "{{person}} hat <theFlag/> angelegt.",
+      deleted: "{{person}} hat <theFlag/> gelöscht.",
+      updated: "{{person}} hat die Angaben von <flag/> geändert.",
+    },
+    flagConfig: {
+      saved:
+        "{{person}} hat die Regeln von <flag/> in <environment/> geändert.",
+    },
+    member: {
+      removed: "{{person}} hat <user/> die Rolle in diesem Projekt entzogen.",
+      set: "{{person}} hat <user/> in diesem Projekt die Rolle <role/> gegeben.",
+    },
+    sdkKey: {
+      created: {
+        client:
+          "{{person}} hat den Client-SDK-Key <characters/> in <environment/> erstellt.",
+        server:
+          "{{person}} hat den Server-SDK-Key <characters/> in <environment/> erstellt.",
+        unknown: "{{person}} hat einen SDK-Key in <environment/> erstellt.",
+      },
+      deleted: {
+        client:
+          "{{person}} hat den Client-SDK-Key <characters/> in <environment/> gelöscht.",
+        server:
+          "{{person}} hat den Server-SDK-Key <characters/> in <environment/> gelöscht.",
+        unknown: "{{person}} hat einen SDK-Key in <environment/> gelöscht.",
+      },
+    },
+    segment: {
+      created: "{{person}} hat <theSegment/> angelegt.",
+      deleted: "{{person}} hat <theSegment/> gelöscht.",
+      updated: "{{person}} hat die Angaben von <segment/> geändert.",
+    },
+    segmentConfig: {
+      saved:
+        "{{person}} hat geändert, wer in <environment/> zu <segment/> gehört.",
+    },
+  },
+  removedPerson: "Entfernte Person",
+  role: { admin: "Admin", editor: "Bearbeiter", viewer: "Betrachter" },
+  scope: {
+    installation: "Ganze Installation",
+    label: "Änderungen von",
+    project: "Dieses Projekt",
+  },
+  shown_one: "{{count}} Änderung zu sehen",
+  shown_other: "{{count}} Änderungen zu sehen",
+  subject: {
+    accessToken: "Tokens",
+    assistant: "Assistenten",
+    environment: "Umgebungen",
+    flag: "Flags",
+    member: "Mitglieder",
+    project: "Projekt",
+    sdkKey: "SDK-Keys",
+    segment: "Segmente",
+    user: "Nutzer",
+  },
   title: "Protokoll",
+  today: "Heute, {{day}}",
+  yesterday: "Gestern, {{day}}",
 };

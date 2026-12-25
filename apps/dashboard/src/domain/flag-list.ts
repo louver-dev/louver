@@ -51,7 +51,8 @@ const reached = ({ serving: { shares, state } }: ListedFlag) =>
         )
       );
 
-const nameOrder = (language: string) => {
+/** Sorts names as people of a language expect it. */
+export const nameOrder = (language: string) => {
   const collator = new Intl.Collator(language, {
     numeric: true,
     sensitivity: "base",

@@ -61,7 +61,13 @@ export const WorkspacePage = <M>(
 
   return WorkspaceRoute.match(route, {
     Assistants: () => Late.AssistantsPage(html, { key, props: { user } }),
-    AuditLog: () => Late.AuditLogPage(html, { key }),
+    AuditLog: (at) =>
+      project === undefined
+        ? missing
+        : Late.AuditLogPage(html, {
+            key,
+            props: { project, user, route: at },
+          }),
     Flag: flags,
     Flags: flags,
     Home: () =>
@@ -76,6 +82,7 @@ export const WorkspacePage = <M>(
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },
       }),
+    Segment: () => missing,
     Segments: () => Late.SegmentsPage(html, { key }),
     Settings: () => Late.SettingsPage(html, { key }),
     Users: () => Late.UsersPage(html, { key, props: { user } }),

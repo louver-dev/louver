@@ -56,6 +56,7 @@ const partsOf: Readonly<
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.JumpSearch],
+  Segment: [Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
   Settings: [Late.SettingsPage, Late.JumpSearch],
   Users: [Late.UsersPage, Late.JumpSearch],

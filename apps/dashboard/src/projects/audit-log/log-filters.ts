@@ -1,0 +1,167 @@
+import { AuditSubjectSchema } from "@louver/contracts/audit-event";
+import { maxFilterValues } from "@louver/contracts/audit-filter";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as Order from "effect/Order";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Query from "effect/ui/Query";
+
+import type { Facet } from "../../components/filters/filter-bar.ts";
+import { nameOrder } from "../../domain/flag-list.ts";
+import { LogFilterSchema } from "../../domain/log-search.ts";
+import type { LogFilter, LogSearch } from "../../domain/log-search.ts";
+import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
+import type { Translator } from "../../texts/i18n.ts";
+import type { ListEnvironments } from "../queries/list-environments.ts";
+import type { ListPeople } from "../queries/list-people.ts";
+
+const outsideProjects = ["user", "accessToken", "assistant"] as const;
+
+interface Named<A> {
+  readonly label: string;
+  readonly value: A;
+}
+
+const withPicked = <A extends string>(
+  known: readonly Named<A>[],
+  picked: readonly A[],
+  labelOf: (value: A) => string
+) => [
+  ...known,
+  ...Arr.flatMap(picked, (value) =>
+    Arr.some(known, (one) => one.value === value)
+      ? []
+      : [{ label: labelOf(value), value }]
+  ),
+];
+
+const toggledIn = <A extends string>(
+  picked: readonly A[],
+  options: readonly Named<A>[],
+  value: string
+) => {
+  const others = Arr.filter(picked, (other) => other !== value);
+
+  if (others.length < picked.length) {
+    return others;
+  }
+
+  const added = Arr.flatMap(options, (option) =>
+    option.value === value ? [option.value] : []
+  );
+
+  return Arr.take([...picked, ...added], maxFilterValues);
+};
+
+/** Whether a filter has as many values as the server takes. */
+export const isFull = (search: LogSearch) =>
+  Arr.some(
+    LogFilterSchema.literals,
+    (filter) => search[filter].length >= maxFilterValues
+  );
+
+/**
+ * The search that the page can show. Only an owner sees the whole installation, which has no filter
+ * for environments, because each one belongs to a project. A filter keeps as many values as the
+ * server takes.
+ */
+export const allowedSearch = (search: LogSearch, isOwner: boolean) => {
+  const isWhole = isOwner && search.scope === "installation";
+
+  const allowed: LogSearch = {
+    about: Arr.take(search.about, maxFilterValues),
+    env: isWhole ? [] : Arr.take(search.env, maxFilterValues),
+    person: Arr.take(search.person, maxFilterValues),
+    scope: isWhole ? "installation" : "project",
+  };
+
+  return allowed;
+};
+
+/** The filters of the log with the options that have loaded. `pick` gives the search after a press on an option. A picked value that nobody knows stays in the list, so the person can take it back. */
+export const logFilters = (options: {
+  readonly environments: Query.Result<typeof ListEnvironments>;
+  readonly i18n: Translator;
+  readonly people: Query.Result<typeof ListPeople>;
+  readonly search: LogSearch;
+}) => {
+  const { environments, i18n, people, search } = options;
+  const texts = auditLogTexts(i18n);
+  const isWhole = search.scope === "installation";
+
+  const subjects = Arr.flatMap(AuditSubjectSchema.literals, (value) =>
+    isWhole || !Arr.contains(outsideProjects, value)
+      ? [{ label: texts.text(`subject.${value}`), value }]
+      : []
+  );
+
+  const persons = AsyncResult.value(people).pipe(
+    Option.getOrElse(() => []),
+    Arr.map(({ id, name }) => ({ label: name, value: String(id) })),
+    Arr.sortBy(
+      Order.mapInput(
+        nameOrder(i18n.language),
+        ({ label }: Named<string>) => label
+      )
+    )
+  );
+
+  const named = {
+    about: withPicked(subjects, search.about, (value) =>
+      texts.text(`subject.${value}`)
+    ),
+    env: withPicked(
+      AsyncResult.value(environments).pipe(
+        Option.getOrElse(() => []),
+        Arr.map(({ key, name }) => ({ label: name, value: key }))
+      ),
+      search.env,
+      (key) => key
+    ),
+    person: withPicked(persons, search.person, () =>
+      texts.text("removedPerson")
+    ),
+  };
+
+  const facetOf = (filter: LogFilter) => {
+    const items = Arr.map(named[filter], ({ label, value }) => ({
+      isPicked: Arr.some(search[filter], (picked) => picked === value),
+      label,
+      value,
+    }));
+
+    const facet: Facet<LogFilter> = {
+      filter,
+      items,
+      name: texts.text(`filter.${filter}`),
+      picked: Arr.flatMap(items, ({ isPicked, label }) =>
+        isPicked ? [label] : []
+      ),
+    };
+
+    return facet;
+  };
+
+  const pick = (filter: LogFilter, value: string) => {
+    const picks = {
+      about: () => ({
+        ...search,
+        about: toggledIn(search.about, named.about, value),
+      }),
+      env: () => ({ ...search, env: toggledIn(search.env, named.env, value) }),
+      person: () => ({
+        ...search,
+        person: toggledIn(search.person, named.person, value),
+      }),
+    } satisfies Record<LogFilter, () => LogSearch>;
+
+    return picks[filter]();
+  };
+
+  return {
+    facets: isWhole
+      ? [facetOf("person"), facetOf("about")]
+      : Arr.map(LogFilterSchema.literals, (filter) => facetOf(filter)),
+    pick,
+  };
+};

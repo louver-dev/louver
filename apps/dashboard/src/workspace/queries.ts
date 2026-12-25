@@ -7,6 +7,8 @@ import { EvaluateFlag } from "../flags/queries/evaluate-flag.ts";
 import { GetConfig } from "../flags/queries/get-config.ts";
 import { ListRevisions } from "../flags/queries/list-revisions.ts";
 import { WatchFlags } from "../flags/queries/watch-flags.ts";
+import { ListEntries } from "../projects/audit-log/list-entries.ts";
+import { ListNames } from "../projects/audit-log/list-names.ts";
 import { GetSegmentConfigs } from "../projects/queries/get-segment-configs.ts";
 import { ListEnvironments } from "../projects/queries/list-environments.ts";
 import { ListMembers } from "../projects/queries/list-members.ts";
@@ -22,7 +24,9 @@ export const Queries = Layer.mergeAll(
   GetConfig.layer,
   GetCurrentUser.layer,
   GetSegmentConfigs.layer,
+  ListEntries.layer,
   ListEnvironments.layer,
+  ListNames.layer,
   ListMembers.layer,
   ListPeople.layer,
   ListProjects.layer,

@@ -6,6 +6,7 @@ import * as Struct from "effect/Struct";
 import * as Route from "effect/ui/Route";
 
 import { ListSearchSchema } from "./domain/list-search.ts";
+import { LogSearchSchema } from "./domain/log-search.ts";
 import { NoticeSchema } from "./domain/session/notice.ts";
 
 const inProject = { params: { projectKey: EntityKeySchema } };
@@ -16,7 +17,10 @@ export const preferencesAddress = "/louver/preferences";
 /** The pages of the dashboard. Print every link with it: `AppRoute.Flags.href({ params: { projectKey } })`. */
 export const AppRoute = Route.union({
   Assistants: Route.make("/assistants"),
-  AuditLog: Route.make("/projects/:projectKey/audit-log", inProject),
+  AuditLog: Route.make("/projects/:projectKey/audit-log", {
+    ...inProject,
+    search: LogSearchSchema.fields,
+  }),
   Consent: Route.make("/consent", {
     search: {
       client_id: Schema.optional(Schema.String),
@@ -39,6 +43,13 @@ export const AppRoute = Route.union({
   Home: Route.make("/"),
   NewProject: Route.make("/new-project"),
   Profile: Route.make("/profile"),
+  Segment: Route.make("/projects/:projectKey/segments/:segmentKey", {
+    params: { projectKey: EntityKeySchema, segmentKey: EntityKeySchema },
+    search: {
+      env: Schema.optionalKey(EntityKeySchema),
+      view: Schema.optionalKey(Schema.Literals(["history", "uses"])),
+    },
+  }),
   Segments: Route.make("/projects/:projectKey/segments", inProject),
   SetPassword: Route.make("/set-password"),
   Settings: Route.make("/projects/:projectKey/settings", inProject),
@@ -80,6 +91,7 @@ export const WorkspaceRoute = AppRoute.subset([
   "Home",
   "NewProject",
   "Profile",
+  "Segment",
   "Segments",
   "Settings",
   "Users",

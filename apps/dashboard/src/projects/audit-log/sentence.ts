@@ -1,0 +1,230 @@
+import { subjectOf } from "@louver/contracts/audit-event";
+import type {
+  AuditEventSchema,
+  AuditSubject,
+} from "@louver/contracts/audit-event";
+import * as Arr from "effect/Array";
+import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
+import * as Str from "effect/String";
+import type * as Html from "effect/ui/html/Html";
+
+import type { LogSearch } from "../../domain/log-search.ts";
+import { AppRoute } from "../../routes.ts";
+import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
+import type { auditLogTextsEn } from "../../texts/areas/audit-log/en.ts";
+import type { Translator } from "../../texts/i18n.ts";
+import type { AuditRecord, Directory, Found, Things } from "./directory.ts";
+
+type AuditEvent = typeof AuditEventSchema.Type;
+
+type LogTexts = ReturnType<typeof auditLogTexts>;
+
+type Phrase = Extract<
+  keyof typeof auditLogTextsEn.part,
+  "project" | `the${string}`
+>;
+
+type Thing = Exclude<keyof Things, "actor">;
+
+const sentenceKey = (
+  event: AuditEvent,
+  options: { readonly isSelf: boolean; readonly scope: LogSearch["scope"] }
+) => {
+  const { isSelf, scope } = options;
+
+  return Match.value(event).pipe(
+    Match.tag(
+      "accessToken.created",
+      "accessToken.deleted",
+      "assistant.connected",
+      "assistant.disconnected",
+      "project.created",
+      "project.deleted",
+      "project.renamed",
+      "user.created",
+      "user.passwordLinkCreated",
+      "user.removed",
+      ({ _tag }) => `anywhere.${_tag}` as const
+    ),
+    Match.tag("user.renamed", () =>
+      isSelf
+        ? ("anywhere.user.renamedSelf" as const)
+        : ("anywhere.user.renamed" as const)
+    ),
+    Match.tag(
+      "user.ownerSet",
+      ({ owner }) =>
+        `anywhere.user.ownerSet.${owner ? "given" : "taken"}` as const
+    ),
+    Match.tag(
+      "environment.adminsOnlySet",
+      ({ adminsOnly }) =>
+        `${scope}.environment.adminsOnlySet.${adminsOnly ? "on" : "off"}` as const
+    ),
+    Match.tag(
+      "sdkKey.created",
+      "sdkKey.deleted",
+      ({ _tag, kind, lastCharacters }) =>
+        `${scope}.${_tag}.${lastCharacters === undefined ? "unknown" : (kind ?? "unknown")}` as const
+    ),
+    Match.orElse(({ _tag }) => `${scope}.${_tag}` as const)
+  );
+};
+
+const searchOf = ({ environment }: Things, isSaved: boolean) => {
+  const search = Option.match(environment.key, {
+    onNone: () => ({}),
+    onSome: (env) => ({ env }),
+  });
+
+  return isSaved ? { ...search, view: "history" as const } : search;
+};
+
+const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
+  const { environment, flag, project, segment, user } = things;
+  const search = searchOf(things, "revision" in event);
+
+  const settings = ({ state }: Found) =>
+    project.key.pipe(
+      Option.filter(() => state === "here"),
+      Option.map((projectKey) =>
+        AppRoute.Settings.href({ params: { projectKey } })
+      )
+    );
+
+  const targets = {
+    accessToken: Option.none,
+    assistant: Option.none,
+    environment: () => settings(environment),
+    flag: () =>
+      Option.map(
+        Option.all({ flagKey: flag.key, projectKey: project.key }),
+        (params) => AppRoute.Flag.href({ params, search })
+      ),
+    member: () => settings(user),
+    project: () =>
+      Option.map(project.key, (projectKey) =>
+        AppRoute.Flags.href({ params: { projectKey } })
+      ),
+    sdkKey: () => settings(environment),
+    segment: () =>
+      Option.map(
+        Option.all({ projectKey: project.key, segmentKey: segment.key }),
+        (params) => AppRoute.Segment.href({ params, search })
+      ),
+    user: () =>
+      isOwner && user.state === "here"
+        ? Option.some(AppRoute.Users.href())
+        : Option.none(),
+  } satisfies Record<AuditSubject, () => Option.Option<string>>;
+
+  return targets[subjectOf(event)]();
+};
+
+const linkedThing = {
+  accessToken: "user",
+  assistant: "user",
+  environment: "environment",
+  flag: "flag",
+  member: "user",
+  project: "project",
+  sdkKey: "environment",
+  segment: "segment",
+  user: "user",
+} as const satisfies Record<AuditSubject, Thing>;
+
+const personIn = (texts: LogTexts, actorId: string | null, actor: Found) => {
+  if (actorId === null) {
+    return texts.text("part.person.nobody");
+  }
+
+  return Option.getOrElse(actor.name, () =>
+    texts.text(
+      actor.state === "gone" ? "part.person.gone" : "part.person.unknown"
+    )
+  );
+};
+
+/** Says in one sentence who changed what. The name of what it is about leads there, if it still exists. */
+export const sentenceOf = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly directory: Directory;
+    readonly entry: AuditRecord;
+    readonly i18n: Translator;
+    readonly isOwner: boolean;
+    readonly scope: LogSearch["scope"];
+  }
+) => {
+  const { directory, entry, i18n, isOwner, scope } = options;
+  const { actorId, event } = entry;
+  const texts = auditLogTexts(i18n);
+  const things = directory(entry);
+  const href = hrefOf(event, things, isOwner);
+  const linked = linkedThing[subjectOf(event)];
+  const isDeletion = Str.endsWith(".deleted")(event._tag);
+
+  const draw = (thing: Thing, name: string) => () => {
+    const text = html.bdi.class("font-semibold wrap-anywhere").children(name);
+
+    return href.pipe(
+      Option.filter(() => linked === thing),
+      Option.match({
+        onNone: () => text,
+        onSome: (address) =>
+          html.a
+            .attr("href", address)
+            .class(
+              "underline decoration-mark underline-offset-3 hover:decoration-ink"
+            )
+            .children(text),
+      })
+    );
+  };
+
+  const missing = (thing: Thing) =>
+    things[thing].state === "gone" && !isDeletion ? "gone" : "unknown";
+
+  const name = (thing: Exclude<Thing, "project">) => () => [
+    Option.match(things[thing].name, {
+      onNone: () => texts.text(`part.${thing}.${missing(thing)}`),
+      onSome: (known) => draw(thing, known)(),
+    }),
+  ];
+
+  const phrase = (role: Phrase, thing: Thing) => () =>
+    Option.match(things[thing].name, {
+      onNone: () => [texts.text(`part.${role}.${missing(thing)}`)],
+      onSome: (known) =>
+        texts.rich(`part.${role}.named`, {
+          name: draw(thing, known),
+        }),
+    });
+
+  const characters = "lastCharacters" in event ? event.lastCharacters : "";
+  const isSelf = "userId" in event && event.userId === actorId;
+
+  const parts = texts.rich(
+    sentenceKey(event, { isSelf, scope }),
+    {
+      characters: () => [
+        html.bdi.class("font-mono").children(`…${characters}`),
+      ],
+      environment: name("environment"),
+      flag: name("flag"),
+      project: phrase("project", "project"),
+      role: () => ("role" in event ? [texts.text(`role.${event.role}`)] : []),
+      segment: name("segment"),
+      theEnvironment: phrase("theEnvironment", "environment"),
+      theFlag: phrase("theFlag", "flag"),
+      theProject: phrase("theProject", "project"),
+      theSegment: phrase("theSegment", "segment"),
+      user: name("user"),
+    },
+    { person: personIn(texts, actorId, things.actor) }
+  );
+
+  return Arr.flatMap(parts, (one) => (Predicate.isString(one) ? [one] : one));
+};

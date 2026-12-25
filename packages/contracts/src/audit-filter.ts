@@ -4,7 +4,12 @@ import { AuditSubjectSchema } from "./audit-event.ts";
 import { EnvironmentIdSchema } from "./id.ts";
 import { isStorable } from "./text.ts";
 
-const maxFilterValues = 30;
+/** How many values each list of an `AuditFilterSchema` can have. */
+export const maxFilterValues = 30;
+
+/** How many entries a page of the audit log has. A shorter page is the last one. */
+export const auditPageSize = 50;
+
 const isShortList = Schema.isMaxLength(maxFilterValues);
 
 /** Selects entries of the audit log. An entry must match every list, and one value of a list is enough. A list that is missing or empty selects everything. Each list has at most 30 values. */

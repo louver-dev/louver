@@ -1,7 +1,212 @@
 /** The texts of the audit log. */
 export const auditLogTextsEn = {
-  items:
-    "Changes to flags, segments and environments\nNew and deleted SDK keys\nConnected and disconnected assistants\nFilters for person, environment and type",
-  lead: "Who changed what, and when.",
+  allEntries: "These are all changes.",
+  allHits: "These are all changes that fit the filters.",
+  anywhere: {
+    accessToken: {
+      created: "{{person}} created a token.",
+      deleted: "{{person}} deleted a token.",
+    },
+    assistant: {
+      connected: "{{person}} connected an assistant.",
+      disconnected: "{{person}} disconnected an assistant.",
+    },
+    project: {
+      created: "{{person}} created <theProject/>.",
+      deleted: "{{person}} deleted <theProject/>.",
+      renamed: "{{person}} renamed <theProject/>.",
+    },
+    user: {
+      created: "{{person}} created an account for <user/>.",
+      ownerSet: {
+        given: "{{person}} made <user/> an owner.",
+        taken: "{{person}} took the owner role from <user/>.",
+      },
+      passwordLinkCreated:
+        "{{person}} created a link for a new password for <user/>.",
+      removed: "{{person}} removed a person from this installation.",
+      renamed: "{{person}} changed the name of <user/>.",
+      renamedSelf: "{{person}} changed their own name.",
+    },
+  },
+  empty: {
+    lead: "Every change to flags, segments, environments, SDK keys and members will be here, with the person and the time.",
+    title: "No change yet",
+  },
+  entries: "Changes",
+  failed: "The older changes did not load.",
+  filter: {
+    about: "About",
+    env: "Environment",
+    full: "A filter takes {{count}} values at most.",
+    person: "Person",
+    show: "Show changes",
+    title: "Filter",
+  },
+  installation: {
+    environment: {
+      adminsOnlySet: {
+        off: "{{person}} let editors change flags in <environment/> <project/> again.",
+        on: "{{person}} limited changes in <environment/> <project/> to admins.",
+      },
+      created: "{{person}} created <theEnvironment/> <project/>.",
+      deleted: "{{person}} deleted <theEnvironment/> <project/>.",
+      renamed: "{{person}} renamed <theEnvironment/> <project/>.",
+    },
+    flag: {
+      created: "{{person}} created <theFlag/> <project/>.",
+      deleted: "{{person}} deleted <theFlag/> <project/>.",
+      updated: "{{person}} changed the details of <flag/> <project/>.",
+    },
+    flagConfig: {
+      saved:
+        "{{person}} changed the rules of <flag/> in <environment/> <project/>.",
+    },
+    member: {
+      removed: "{{person}} took away the role of <user/> <project/>.",
+      set: "{{person}} gave <user/> the role <role/> <project/>.",
+    },
+    sdkKey: {
+      created: {
+        client:
+          "{{person}} created the client SDK key <characters/> for <environment/> <project/>.",
+        server:
+          "{{person}} created the server SDK key <characters/> for <environment/> <project/>.",
+        unknown: "{{person}} created an SDK key for <environment/> <project/>.",
+      },
+      deleted: {
+        client:
+          "{{person}} deleted the client SDK key <characters/> for <environment/> <project/>.",
+        server:
+          "{{person}} deleted the server SDK key <characters/> for <environment/> <project/>.",
+        unknown: "{{person}} deleted an SDK key for <environment/> <project/>.",
+      },
+    },
+    segment: {
+      created: "{{person}} created <theSegment/> <project/>.",
+      deleted: "{{person}} deleted <theSegment/> <project/>.",
+      updated: "{{person}} changed the details of <segment/> <project/>.",
+    },
+    segmentConfig: {
+      saved:
+        "{{person}} changed who is in <segment/> in <environment/> <project/>.",
+    },
+  },
+  lead: "Who changed what, and when. What an assistant or a token changes is here under the name of its person.",
+  more: "Show older",
+  newer_one: "Show {{count}} new change",
+  newer_other: "Show {{count}} new changes",
+  newerShort_one: "{{count}} new",
+  newerShort_other: "{{count}} new",
+  noHits: {
+    lead: "No change fits these filters.",
+    reset: "Remove filters",
+    title: "No change found",
+  },
+  part: {
+    environment: { gone: "a deleted environment", unknown: "an environment" },
+    flag: { gone: "a deleted flag", unknown: "a flag" },
+    person: {
+      gone: "A removed person",
+      nobody: "The server or an app",
+      unknown: "A person",
+    },
+    project: {
+      gone: "in a deleted project",
+      named: "in the project <name/>",
+      unknown: "in a project",
+    },
+    segment: { gone: "a deleted segment", unknown: "a segment" },
+    theEnvironment: {
+      gone: "a deleted environment",
+      named: "the environment <name/>",
+      unknown: "an environment",
+    },
+    theFlag: {
+      gone: "a deleted flag",
+      named: "the flag <name/>",
+      unknown: "a flag",
+    },
+    theProject: {
+      gone: "a deleted project",
+      named: "the project <name/>",
+      unknown: "a project",
+    },
+    theSegment: {
+      gone: "a deleted segment",
+      named: "the segment <name/>",
+      unknown: "a segment",
+    },
+    user: { gone: "a removed person", unknown: "a person" },
+  },
+  project: {
+    environment: {
+      adminsOnlySet: {
+        off: "{{person}} let editors change flags in <environment/> again.",
+        on: "{{person}} limited changes in <environment/> to admins.",
+      },
+      created: "{{person}} created <theEnvironment/>.",
+      deleted: "{{person}} deleted <theEnvironment/>.",
+      renamed: "{{person}} renamed <theEnvironment/>.",
+    },
+    flag: {
+      created: "{{person}} created <theFlag/>.",
+      deleted: "{{person}} deleted <theFlag/>.",
+      updated: "{{person}} changed the details of <flag/>.",
+    },
+    flagConfig: {
+      saved: "{{person}} changed the rules of <flag/> in <environment/>.",
+    },
+    member: {
+      removed: "{{person}} took away the role of <user/> in this project.",
+      set: "{{person}} gave <user/> the role <role/> in this project.",
+    },
+    sdkKey: {
+      created: {
+        client:
+          "{{person}} created the client SDK key <characters/> for <environment/>.",
+        server:
+          "{{person}} created the server SDK key <characters/> for <environment/>.",
+        unknown: "{{person}} created an SDK key for <environment/>.",
+      },
+      deleted: {
+        client:
+          "{{person}} deleted the client SDK key <characters/> for <environment/>.",
+        server:
+          "{{person}} deleted the server SDK key <characters/> for <environment/>.",
+        unknown: "{{person}} deleted an SDK key for <environment/>.",
+      },
+    },
+    segment: {
+      created: "{{person}} created <theSegment/>.",
+      deleted: "{{person}} deleted <theSegment/>.",
+      updated: "{{person}} changed the details of <segment/>.",
+    },
+    segmentConfig: {
+      saved: "{{person}} changed who is in <segment/> in <environment/>.",
+    },
+  },
+  removedPerson: "Removed person",
+  role: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
+  scope: {
+    installation: "Whole installation",
+    label: "Changes of",
+    project: "This project",
+  },
+  shown_one: "{{count}} change shown",
+  shown_other: "{{count}} changes shown",
+  subject: {
+    accessToken: "Tokens",
+    assistant: "Assistants",
+    environment: "Environments",
+    flag: "Flags",
+    member: "Members",
+    project: "Project",
+    sdkKey: "SDK keys",
+    segment: "Segments",
+    user: "Users",
+  },
   title: "Audit log",
+  today: "Today, {{day}}",
+  yesterday: "Yesterday, {{day}}",
 } as const;
