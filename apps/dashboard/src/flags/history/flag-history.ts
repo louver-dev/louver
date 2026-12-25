@@ -28,12 +28,14 @@ const Events = UiSchema.TaggedEnum({
 
 const Message = UiSchema.TaggedEnum({
   LoadedMore: {},
+  MovedFocus: { isOnMore: Schema.Boolean },
   PressedMore: {},
   PressedRestore: { config: FlagConfigSchema },
   PressedRetry: {},
 });
 
 const FirstOlder = Html.ref("FirstOlder", "h3");
+const MoreButton = Html.ref("MoreButton", "button");
 
 const RetryHistory = loadAgain(ListRevisions, ListSegments);
 
@@ -47,7 +49,8 @@ export const FlagHistory = Html.component({
   model: Schema.Struct({
     /** The version that shows first after a press on "Show older ones". */
     firstOlder: Schema.optional(Schema.Natural),
-    isLoadingMore: Schema.Boolean,
+    /** Whether the button "Show older ones" has the focus, which it loses when it goes away. */
+    isOnMore: Schema.Boolean,
   }),
   name: "FlagHistory",
   props: Schema.Struct({
@@ -78,30 +81,32 @@ export const FlagHistory = Html.component({
   },
   reads: { i18n: Texts },
 }).make({
-  init: () => ({ isLoadingMore: false }),
+  init: () => ({ isOnMore: false }),
   update: {
     LoadedMore: (state) => {
       const isComplete = AsyncResult.value(state.queries.revisions).pipe(
         Option.exists(({ more }) => Predicate.isTagged(more, "End"))
       );
 
-      return state.model.isLoadingMore && isComplete
+      return state.model.isOnMore && isComplete
         ? state
-            .evolve({ isLoadingMore: false })
+            .evolve({ isOnMore: false })
             .run(HtmlCommand.focus(FirstOlder, () => Component.noop))
         : state.model;
     },
+    MovedFocus: (state, { isOnMore }) => state.evolve({ isOnMore }),
     PressedMore: (state) =>
       state
-        .set({
-          firstOlder: AsyncResult.value(state.queries.revisions).pipe(
-            Option.flatMap(({ items }) => Arr.last(items)),
-            Option.map(({ revision }) => revision),
-            Option.getOrUndefined
-          ),
-          isLoadingMore: true,
+        .evolve({
+          firstOlder: () =>
+            AsyncResult.value(state.queries.revisions).pipe(
+              Option.flatMap(({ items }) => Arr.last(items)),
+              Option.map(({ revision }) => revision),
+              Option.getOrUndefined
+            ),
         })
-        .loadMore("revisions"),
+        .loadMore("revisions")
+        .run(HtmlCommand.focus(MoreButton, () => Component.noop)),
     PressedRestore: (state, { config }) =>
       state.emit(Events.Restored({ config })),
     PressedRetry: (state) => state.run(RetryHistory.make()),
@@ -159,6 +164,10 @@ export const FlagHistory = Html.component({
               html.div.class("mt-4 flex flex-wrap items-center gap-3").children(
                 Button(html, {
                   busy: Predicate.isTagged(more, "Loading"),
+                  element: html.button
+                    .ref(MoreButton)
+                    .on("focus", Message.MovedFocus({ isOnMore: true }))
+                    .on("blur", Message.MovedFocus({ isOnMore: false })),
                   onPress: Message.PressedMore(),
                 }).children(i18n.text("history.more")),
                 Predicate.isTagged(more, "Failed") &&

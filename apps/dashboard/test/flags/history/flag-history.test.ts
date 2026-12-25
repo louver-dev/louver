@@ -2,6 +2,7 @@ import { layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
@@ -14,7 +15,7 @@ import {
 } from "../../setup/new-checkout.ts";
 import { flagOf, serves } from "../../setup/overview.ts";
 
-const { role } = HtmlLocator;
+const { label, role } = HtmlLocator;
 
 layer(browserAt(flagPage, withNewCheckout))("the history of a flag", (it) => {
   it.effect("loads when the person tries again", () =>
@@ -61,6 +62,30 @@ layer(longHistory, { buildPerTest: true })("a long history", (it) => {
       yield* eventually(app.expect(showOlder).toBeAbsent());
 
       yield* app.expect(role("heading", { name: "Version 6" })).toBeFocused();
+    })
+  );
+
+  it.effect("leaves the focus where the person types in the meantime", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const showOlder = role("button", { name: "Show older ones" });
+      const person = label("Person");
+
+      yield* eventually(app.expect(showOlder).toExist());
+
+      yield* Ref.set(yield* ServerMood, "late");
+
+      yield* app.click(showOlder);
+
+      yield* app.focus(person);
+
+      yield* app.type(person, "ann");
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* eventually(app.expect(showOlder).toBeAbsent());
+
+      yield* app.expect(person).toBeFocused();
     })
   );
 });
