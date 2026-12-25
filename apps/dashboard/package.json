@@ -5,7 +5,7 @@
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "src/client.ts"
+    "src/workspace/client.ts"
   ],
   "exports": {
     "./routes": {
