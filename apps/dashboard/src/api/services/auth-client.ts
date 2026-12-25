@@ -19,6 +19,7 @@ import { Rejected } from "../../domain/session/rejected.ts";
 import { ServerBroken } from "../../domain/session/server-broken.ts";
 import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
 import { Unreachable } from "../../domain/session/unreachable.ts";
+import { answerLimit } from "../answer-limit.ts";
 import { SessionNews } from "../session-news.ts";
 import { ShownUser, headersFor } from "../shown-user.ts";
 
@@ -109,6 +110,10 @@ export class AuthClient extends Context.Service<
           Effect.flatMap(requireSuccess),
           Effect.flatMap(HttpClientResponse.schemaBodyJson(success)),
           Effect.mapError(failureOf),
+          Effect.timeoutOrElse({
+            duration: answerLimit,
+            orElse: () => Effect.fail(new Unreachable()),
+          }),
           Effect.tapErrorTag("Unauthorized", () =>
             Option.isSome(user) ? report : Effect.void
           )

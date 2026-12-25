@@ -20,7 +20,7 @@ import { ListAccessTokens } from "../queries/list-access-tokens.ts";
 import { ListAssistants } from "../queries/list-assistants.ts";
 import { RemoveAccess } from "../removal/remove-access.ts";
 import { Subject } from "../removal/subject.ts";
-import { AccessSection, EmptyList } from "./access-section.ts";
+import { AccessSection, ListNote } from "./access-section.ts";
 import { AssistantTable } from "./assistant-table.ts";
 import { ConnectAssistant } from "./connect-assistant.ts";
 import { TokenTable } from "./token-table.ts";
@@ -165,6 +165,7 @@ const AccessOverviewNoDeps = Definition.make({
         ).pipe(Option.getOrUndefined),
         hasFailed: AsyncResult.isFailure(assistants),
         id: "connected-assistants",
+        isLoading: assistants.waiting,
         list: Option.map(connected, (list) =>
           Arr.isReadonlyArrayNonEmpty(list.items)
             ? AssistantTable(html, {
@@ -173,7 +174,7 @@ const AccessOverviewNoDeps = Definition.make({
                 labelledBy: "connected-assistants",
                 onAsk,
               })
-            : EmptyList(html, i18n.text("assistants.none"))
+            : ListNote(html, i18n.text("assistants.none"))
         ).pipe(Option.getOrUndefined),
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Assistant"),
@@ -192,6 +193,7 @@ const AccessOverviewNoDeps = Definition.make({
         action: [CreateToken(html, {})],
         hasFailed: AsyncResult.isFailure(tokens),
         id: "access-tokens",
+        isLoading: tokens.waiting,
         lead: i18n.text("tokens.lead"),
         list: Option.map(created, (list) =>
           Arr.isReadonlyArrayNonEmpty(list.items)
@@ -201,7 +203,7 @@ const AccessOverviewNoDeps = Definition.make({
                 labelledBy: "access-tokens",
                 onAsk,
               })
-            : EmptyList(html, i18n.text("tokens.none"))
+            : ListNote(html, i18n.text("tokens.none"))
         ).pipe(Option.getOrUndefined),
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Token"),

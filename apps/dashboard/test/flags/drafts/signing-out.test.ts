@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
@@ -85,6 +86,28 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         yield* app.click(role("menuitem", { name: "Sign out" }));
 
         yield* app.expect(failure).toExist();
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(signOut.pipe(Locator.inside(failure)));
+
+        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
+      })
+    );
+
+    it.effect("can be tried again after the server did not answer", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "silent");
+
+        yield* app.click(account);
+
+        yield* app.click(role("menuitem", { name: "Sign out" }));
+
+        yield* TestClock.adjust("31 seconds");
 
         yield* Ref.set(mood, "well");
 

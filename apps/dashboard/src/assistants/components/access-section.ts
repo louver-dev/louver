@@ -5,10 +5,33 @@ import type * as View from "effect/ui/View";
 
 import type { Translator } from "../../i18n.ts";
 
+const failure = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly i18n: Translator;
+    readonly isLoading: boolean;
+    readonly onRetry: M;
+  }
+) =>
+  html.div
+    .class(
+      "flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel p-4"
+    )
+    .children(
+      html.p
+        .attr("role", "alert")
+        .children(options.i18n.text("form.unavailable")),
+      Button(html, {
+        busy: options.isLoading,
+        onPress: options.onRetry,
+      }).children(options.i18n.text("unavailable.retry"))
+    );
+
 /**
  * One list on the page of the assistants: the title, news about the last change, and the list.
  *
- * Without a `list`, it says that the server does not answer if `hasFailed` is set.
+ * Without a `list`, it says that the list loads, or that the server does not answer if `hasFailed`
+ * is set.
  */
 export const AccessSection = <
   M,
@@ -22,6 +45,7 @@ export const AccessSection = <
     readonly hasFailed: boolean;
     readonly i18n: Translator;
     readonly id: string;
+    readonly isLoading: boolean;
     readonly lead?: string | undefined;
     readonly list: L | undefined;
     readonly news: string | undefined;
@@ -67,26 +91,15 @@ export const AccessSection = <
           ),
           ...(action ?? [])
         ),
-      list,
-      list === undefined &&
-        hasFailed &&
-        html.div
-          .class(
-            "flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel p-4"
-          )
-          .children(
-            html.p
-              .attr("role", "alert")
-              .children(i18n.text("form.unavailable")),
-            Button(html, { onPress: options.onRetry }).children(
-              i18n.text("unavailable.retry")
-            )
-          )
+      list ??
+        (hasFailed
+          ? failure(html, options)
+          : ListNote(html, i18n.text("unavailable.loading")))
     );
 };
 
-/** Says that a list is empty, in the place of the list. */
-export const EmptyList = <M>(html: Html.H<M>, text: string) =>
+/** A text in the place of a list that is empty or not there yet. */
+export const ListNote = <M>(html: Html.H<M>, text: string) =>
   html.p
     .class("rounded-lg border border-line bg-panel p-4 text-soft")
     .children(text);

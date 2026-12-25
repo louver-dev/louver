@@ -55,6 +55,26 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
     })
   );
 
+  it.effect("offers a retry when the server never answers", () =>
+    Effect.gen(function* () {
+      const { app, server } = yield* openWith("silent");
+
+      yield* app.expect(retry).toBeAbsent();
+
+      yield* TestClock.adjust("31 seconds");
+
+      yield* app
+        .expect(message)
+        .toHaveText("Louver does not answer. Check your connection.");
+
+      yield* Ref.set(server, "well");
+
+      yield* app.click(retry);
+
+      yield* app.expect(flags).toExist();
+    })
+  );
+
   it.effect("says when the last retry was, after it failed too", () =>
     Effect.gen(function* () {
       const { app } = yield* openWith("broken");

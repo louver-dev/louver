@@ -110,6 +110,8 @@ All tabs of a browser share one session, so somebody else can sign in from anoth
 
 `hearNews` in `src/session/tab-session.ts` decides what the workspace does when it hears of its session: ask who is signed in, go on, open the sign-in, or load the page again for somebody else. It follows the model in `spec/tab-session.spock`: change the model first, and then the code.
 
+A call that has no answer after 30 seconds fails like a call without a connection. The limit is `answerLimit` in `src/api/answer-limit.ts`, and it holds for every call to `/louver/rpc` and `/louver/auth`, so a query or a change needs no limit of its own.
+
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 
 To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`, and `canDelete` for what goes away in every environment. To let a person choose somebody who can see the project, offer `peopleIn` from the same file.

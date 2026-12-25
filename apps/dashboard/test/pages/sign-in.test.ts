@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
@@ -9,6 +10,7 @@ import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
 import { kiosk, lena } from "../setup/kiosk.ts";
 import { assistant, passphrase, setupCode } from "../setup/louver.ts";
 import { signedQuery } from "../setup/louver/consent.ts";
+import { ServerMood } from "../setup/louver/server-mood.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -99,6 +101,33 @@ layer(visit, { buildPerTest: true })("the sign-in", (it) => {
       yield* app.expect(email).toHaveValue(lena.email);
 
       yield* app.type(passwordField, passphrase);
+
+      yield* app.click(signIn);
+
+      yield* app.expect(heading("Segments")).toExist();
+    })
+  );
+
+  it.effect("can be sent again after the server did not answer", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(passwordField, passphrase);
+
+      yield* Ref.set(mood, "silent");
+
+      yield* app.click(signIn);
+
+      yield* TestClock.adjust("31 seconds");
+
+      yield* app
+        .expect(alert)
+        .toHaveText("Louver does not answer. Try again in a moment.");
+
+      yield* Ref.set(mood, "well");
 
       yield* app.click(signIn);
 
