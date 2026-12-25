@@ -17,7 +17,7 @@ const program = Effect.gen(function* () {
 ```
 
 > [!WARNING]
-> Louver is in development. It is not on npm, and it has no dashboard yet. It uses unstable parts of Effect, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app, so use fixed versions and back up your data.
+> Louver is in development. It is not on npm, and its dashboard cannot change flags yet. It uses unstable parts of Effect, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app, so use fixed versions and back up your data.
 
 ## Start here
 
@@ -43,6 +43,7 @@ You need [Vite+](https://viteplus.dev) and Docker.
 
 ```sh
 vp install
+vp run demo         # the server and its dashboard, with example data
 vp run test:changed # tests for the files that you changed
 vp run ready        # all checks and tests
 ```

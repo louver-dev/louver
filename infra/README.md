@@ -1,8 +1,8 @@
 # Louver server
 
-One server for the flags of all your apps, with users and roles. It brings its own database. Run it with Docker or on Cloudflare.
+One server for the flags of all your apps, with a dashboard, users and roles. It brings its own database. Run it with Docker or on Cloudflare.
 
-There is no dashboard yet. You manage flags with an AI assistant, such as Claude.
+In the dashboard, you create your user and your first project. It cannot change flags yet, so you manage them with an AI assistant, such as Claude.
 
 ## Start it with Docker
 
@@ -14,16 +14,16 @@ vp run docker
 docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data louver
 ```
 
-Then create your user and connect your assistant:
-
-```sh
-vp run setup
-```
-
-The command asks for a setup code. This code proves that the server is yours. Find it in the log:
+Then open <http://localhost:8080> and create your user. The page asks for a setup code. This code proves that the server is yours. Find it in the log:
 
 ```sh
 docker logs louver 2>&1 | grep "setup code"
+```
+
+To connect your assistant, run this command and sign in as your user:
+
+```sh
+vp run setup
 ```
 
 At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project shop with the environment production and a flag new-checkout."
@@ -94,11 +94,13 @@ cd ..
 
 Alchemy asks you to sign in to Cloudflare. The domain must belong to your account. Without `DOMAIN`, the server gets an address on `workers.dev`, and the command prints it.
 
-Then run `vp run setup https://flags.example.com`. When it asks for the setup code, open a second terminal and run this in the folder `infra`:
+Then open `https://flags.example.com` and create your user. To find the setup code, run this in the folder `infra`:
 
 ```sh
 vp exec alchemy logs --stage production | grep "setup code"
 ```
+
+To connect your assistant, run `vp run setup https://flags.example.com`.
 
 You can also set `MAX_TOKEN_DAYS`. Set it and `DOMAIN` on every deploy, because a deploy without them removes them.
 
