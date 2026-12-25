@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
@@ -14,12 +15,13 @@ import {
 } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
+import { SwitchedSection, switchTo } from "../../setup/switched-section.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const problem = heading("This page cannot load");
 const flags = heading("Flags");
 const retry = HtmlLocator.role("button", { name: "Try again" });
-const status = HtmlLocator.role("status");
+const message = HtmlLocator.role("status");
 const late = Locator.text("This takes longer than usual.");
 
 const busy = Locator.attr("aria-busy", "true");
@@ -40,7 +42,7 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
       const { app, server } = yield* openWith("gone");
 
       yield* app
-        .expect(status)
+        .expect(message)
         .toHaveText("Louver does not answer. Check your connection.");
 
       yield* Ref.set(server, "well");
@@ -58,7 +60,7 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
       const { app } = yield* openWith("broken");
 
       yield* app
-        .expect(status)
+        .expect(message)
         .toHaveText("An error happened on the server. It is not your fault.");
 
       yield* app.click(retry);
@@ -68,7 +70,7 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
       yield* TestClock.adjust("1 second");
 
       yield* app
-        .expect(status)
+        .expect(message)
         .toHaveText(/^The attempt at .+ did not work either\.$/u);
 
       yield* app.expect(retry).toHaveAttribute("aria-disabled", false);
@@ -81,7 +83,7 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
 
       yield* eventually(
         app
-          .expect(status)
+          .expect(message)
           .toHaveText("An error happened on the server. It is not your fault.")
       );
     })
@@ -111,11 +113,11 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
     Effect.gen(function* () {
       const { app } = yield* openWith("late");
 
-      yield* app.expect(status).toHaveText("");
+      yield* app.expect(message).toHaveText("");
 
       yield* TestClock.adjust("1 second");
 
-      yield* app.expect(status).toHaveText("Loading");
+      yield* app.expect(message).toHaveText("Loading");
 
       yield* TestClock.adjust("7 seconds");
 
@@ -135,3 +137,34 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
     })
   );
 });
+
+layer(signedIn, { buildPerTest: true })(
+  "a section that loads more than once",
+  (it) => {
+    it.effect(
+      "takes the focus only for the retry that the person asked for",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* HtmlPlay.make(SwitchedSection, {});
+
+          yield* app.click(retry);
+
+          yield* TestClock.adjust("1 second");
+
+          yield* app.click(switchTo("ready"));
+
+          yield* app.expect(retry).toBeAbsent();
+
+          for (const status of ["loading", "connection", "loading"] as const) {
+            yield* app.click(switchTo(status));
+          }
+
+          yield* app.click(switchTo("ready"));
+
+          yield* app.expect(retry).toBeAbsent();
+
+          yield* app.expect(switchTo("ready")).toBeFocused();
+        })
+    );
+  }
+);

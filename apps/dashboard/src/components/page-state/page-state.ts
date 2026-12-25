@@ -84,9 +84,9 @@ const changeStatus = Definition.update("ChangedStatus", (state) => {
     return changed;
   }
 
-  const opening = changed.run(
-    HtmlCommand.waitForAnimations(Frame, () => Message.Opened())
-  );
+  const opening = changed
+    .evolve({ hasPressed: false })
+    .run(HtmlCommand.waitForAnimations(Frame, () => Message.Opened()));
 
   return hasPressed
     ? opening.run(HtmlCommand.focus(Content, () => Component.noop))

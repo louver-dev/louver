@@ -29,9 +29,9 @@ import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { startConfig } from "../../src/flag-config/start-config.ts";
-import { listCalls, listHandlers, liveRoute } from "./flags.ts";
-import type { Flags, ListStart } from "./flags.ts";
 import { jonas, kiosk, lena, production } from "./kiosk.ts";
+import { listCalls, listHandlers, liveRoute } from "./louver/flags.ts";
+import type { Flags, ListStart } from "./louver/flags.ts";
 import { flagOf, serves } from "./overview.ts";
 
 const pageSize = 20;

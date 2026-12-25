@@ -6,8 +6,8 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { refusedKey, takenKey } from "../../setup/flags.ts";
 import { jonas, mira } from "../../setup/kiosk.ts";
+import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const alert = HtmlLocator.role("alert");

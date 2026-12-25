@@ -27,7 +27,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { jonas, lena, members, production, staging } from "./kiosk.ts";
+import { jonas, lena, members, production, staging } from "../kiosk.ts";
 
 const { key, projectId } = ProjectFlagSchema.fields;
 
