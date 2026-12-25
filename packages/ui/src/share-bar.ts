@@ -50,17 +50,19 @@ export const ShareBar = <M>(
       viewBox: "0 0 1 1",
     })
     .children(
-      Arr.map(Arr.zip(options.parts, starts), ([{ share, tone }, start]) =>
-        html.path
-          .key(`${start}`)
-          .class(fills[tone])
-          .attr("d", `M${start} 0h${share}v1H${start}z`)
+      Arr.map(
+        Arr.zip(options.parts, starts),
+        ([{ share, tone }, start], index) =>
+          html.path
+            .key(`part-${index}`)
+            .class(fills[tone])
+            .attr("d", `M${start} 0h${share}v1H${start}z`)
       ),
       Arr.map(
         Arr.filter(Arr.drop(starts, 1), (end) => end < 1),
-        (end) =>
+        (end, index) =>
           html.path
-            .key(`${end}`)
+            .key(`end-${index}`)
             .class(
               "stroke-page stroke-[1.5px] [vector-effect:non-scaling-stroke]"
             )
