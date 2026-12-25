@@ -19,7 +19,7 @@
     "eslint-plugin-jsdoc": "65.9.3",
     "eslint-plugin-sonarjs": "4.2.3",
     "eslint-plugin-tsdoc": "0.5.4",
-    "fallow": "3.59.1",
+    "fallow": "4.0.0",
     "modern-web-guidance": "1.0.5",
     "oxlint-plugin-react-doctor": "0.9.23",
     "semguard": "0.11.0",

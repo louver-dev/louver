@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "minimumVersion": "3.59.0",
+  "minimumVersion": "4.0.0",
   "includeEntryExports": true,
   "failOnParseError": true,
   "publicPackages": [
@@ -147,8 +147,12 @@
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.
   "duplication": {
-    "near": true,
-    "ignore": ["packages/{auth,db}/src/schema/{postgres,sqlite}/**"],
+    "ignoreSymlinks": false,
+    "tests": { "ignore": false },
+    "ignore": [
+      "packages/{auth,db}/src/schema/{postgres,sqlite}/**",
+      "**/*.test.*",
+    ],
   },
   "effect": { "schemaExportsAsTypes": true },
   "ignoreExports": [

@@ -101,7 +101,7 @@ export default defineConfig({
       "vp check --fix",
       () => "fallow --fail-on-findings --no-cache --quiet",
       () => "semguard check --no-server",
-      () => "vp test run test/mirror.test.ts",
+      () => "vp test run test/mirror.test.ts test/near-copies.test.ts",
     ],
   },
   test: {
