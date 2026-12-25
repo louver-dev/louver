@@ -11,15 +11,23 @@ import type { IconName } from "../icon.ts";
 export interface MenuItem<V extends string> {
   /** The address of an item that leads to a page. */
   readonly href?: string | undefined;
-  readonly icon: IconName;
+  /** If only some items have an icon, the labels still line up. */
+  readonly icon?: IconName | undefined;
+  /** Marks the one that is in use with a check mark, for screen readers too. */
+  readonly isCurrent?: boolean | undefined;
+  /** Marks an action that takes something away for good. */
+  readonly isDanger?: boolean | undefined;
   readonly label: string;
   /** Draws a line above the item. */
   readonly separated?: boolean | undefined;
   readonly value: V;
 }
 
+const signOf = <V extends string>({ icon, isCurrent }: MenuItem<V>) =>
+  isCurrent === true ? "check" : icon;
+
 const itemLook =
-  "flex min-h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 font-medium text-ink no-underline outline-none select-none data-highlighted:bg-press data-highlighted:outline-hidden pointer-coarse:min-h-11";
+  "flex min-h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 font-medium no-underline outline-none select-none data-highlighted:bg-press data-highlighted:outline-hidden pointer-coarse:min-h-11";
 
 /**
  * A button that opens a list of actions and links. The caller stores `isOpen`.
@@ -35,6 +43,8 @@ export const Menu = <
 >(
   html: Html.H<M>,
   options: {
+    /** The edge of the trigger that the menu lines up with. */
+    readonly align?: "end" | "start" | undefined;
     readonly heading?: C | undefined;
     readonly isOpen: boolean;
     readonly items: readonly MenuItem<V>[];
@@ -44,8 +54,18 @@ export const Menu = <
     readonly side?: "bottom" | "top" | undefined;
     readonly trigger: KitMenu.MenuTriggerElement<M, R>;
   }
-) =>
-  KitMenu.Menu(html, {
+) => {
+  const hasSigns = Arr.some(
+    options.items,
+    (item) => signOf(item) !== undefined
+  );
+
+  const signPlace = (sign: IconName | undefined) =>
+    sign === undefined
+      ? html.span.class("size-4.5 flex-none")
+      : Icon(html, sign);
+
+  return KitMenu.Menu(html, {
     key: options.key,
     onEmit: {
       Highlighted: Fn.constUndefined,
@@ -56,7 +76,7 @@ export const Menu = <
       Settled: Fn.constUndefined,
     },
     props: {
-      align: "start",
+      align: options.align ?? "start",
       items: options.items,
       open: options.isOpen,
       side: options.side ?? "bottom",
@@ -72,35 +92,48 @@ export const Menu = <
             menu
               .popup(html.div)
               .class(
-                "min-w-[max(var(--anchor-width),13rem)] origin-(--transform-origin) rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
+                "max-h-(--available-height) max-w-(--available-width) min-w-[max(var(--anchor-width),13rem)] origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
                 "transition-[opacity,scale] duration-140 ease-out data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:scale-100! motion-reduce:transition-opacity"
               )
               .children(
                 options.heading,
-                Arr.flatMap(
-                  options.items,
-                  ({ href, icon, label, separated, value }) => [
-                    separated === true &&
-                      menu
-                        .separator(html.div.key(`${value}-line`))
-                        .class("my-1.5 border-t border-line"),
+                Arr.flatMap(options.items, (item) => {
+                  const { href, isCurrent, isDanger, label, separated, value } =
+                    item;
+
+                  const element =
                     href === undefined
-                      ? menu
-                          .item({ element: html.div, value })
-                          .class(itemLook)
-                          .children(Icon(html, icon), label)
+                      ? menu.item({ element: html.div, value })
                       : menu
                           .linkItem({
                             closeOnClick: true,
                             element: html.a,
                             value,
                           })
-                          .attr("href", href)
-                          .class(itemLook)
-                          .children(Icon(html, icon), label),
-                  ]
-                )
+                          .attr("href", href);
+
+                  return [
+                    separated === true &&
+                      menu
+                        .separator(html.div.key(`${value}-line`))
+                        .class("my-1.5 border-t border-line"),
+                    element
+                      .attr(
+                        "aria-current",
+                        isCurrent === true ? "true" : undefined
+                      )
+                      .class(
+                        itemLook,
+                        isDanger === true ? "text-danger" : "text-ink"
+                      )
+                      .children(
+                        hasSigns && signPlace(signOf(item)),
+                        html.span.class("min-w-0 wrap-anywhere").children(label)
+                      ),
+                  ];
+                })
               )
           )
       ),
   });
+};

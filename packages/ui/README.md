@@ -52,7 +52,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `icon` | `Icon` and the names of all icons |
 | `louver` | `Louver`: the window with its blades for a page that is `missing`, `loading` or has an `error` |
 | `louver-mark` | `LouverMark`: the same three states as a small sign beside a text |
-| `menu` | `Menu`: a button with a list of actions and links |
+| `menu` | `Menu`: a button with a list of actions and links, which can mark the one in use |
 | `percent-input` | `PercentInput`: a small input for a percent, for a list of shares |
 | `search-field` | `SearchField`: an input with a button that empties it |
 | `search-menu` | `SearchMenu`: a search with its results in a list below the input |

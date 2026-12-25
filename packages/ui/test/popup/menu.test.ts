@@ -44,6 +44,26 @@ const Account = Html.component({
     ),
 });
 
+const Projects = Html.component({
+  message: Message,
+  model: Schema.Struct({}),
+  name: "Projects",
+}).make({
+  init: () => ({}),
+  update: (state) => state.model,
+  view: (html) =>
+    Menu(html, {
+      isOpen: true,
+      items: [
+        { isCurrent: true, label: "Kiosk", value: "kiosk" },
+        { label: "Bakery", value: "bakery" },
+      ],
+      onPick: (action) => Message.PickedAction({ action }),
+      onToggle: (isOpen) => Message.ToggledMenu({ isOpen }),
+      trigger: html.button.children("Projects"),
+    }),
+});
+
 const trigger = HtmlLocator.role("button", { name: "Mira" });
 const profile = HtmlLocator.role("menuitem", { name: "Profile" });
 const signOut = HtmlLocator.role("menuitem", { name: "Sign out" });
@@ -80,6 +100,20 @@ layer(TestHost.layer(), { buildPerTest: true })("Menu", (it) => {
       yield* play
         .expect(HtmlLocator.role("status"))
         .toHaveText("Picked nothing");
+    })
+  );
+
+  it.effect("says which item is in use", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Projects, {});
+
+      yield* play
+        .expect(HtmlLocator.role("menuitem", { name: "Kiosk" }))
+        .toHaveAttribute("aria-current", "true");
+
+      yield* play
+        .expect(HtmlLocator.role("menuitem", { name: "Bakery" }))
+        .toHaveAttribute("aria-current", false);
     })
   );
 });
