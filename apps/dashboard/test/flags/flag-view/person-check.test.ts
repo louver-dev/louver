@@ -238,15 +238,35 @@ layer(
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(role("button", { name: "Person is ann" }));
-
-      yield* app.expect(role("button", { name: "Remove bob" })).toBeAbsent();
-
       yield* app.type(person, "bob");
 
       yield* app.submit(person);
 
+      yield* app.expect(Locator.text("Person is bobDecides")).toExist();
+
       yield* app.expect(decides).toHaveCount(1);
+    })
+  );
+
+  it.effect("lights up nobody else after the exception is removed", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(role("button", { name: "Person is ann" }));
+
+      yield* app.click(role("button", { name: "Remove ann" }));
+
+      yield* app.expect(role("button", { name: "Remove bob" })).toBeAbsent();
+
+      yield* app.type(person, "ann");
+
+      yield* app.submit(person);
+
+      yield* app
+        .expect(Locator.text("There is an exception for ann."))
+        .toExist();
+
+      yield* app.expect(decides).toBeAbsent();
     })
   );
 });

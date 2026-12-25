@@ -3,14 +3,14 @@ import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { targetRows } from "../../flag-config/rows.ts";
+import { targetNames } from "../../flag-config/rows.ts";
 import { Outcomes } from "../rules/outcomes.ts";
 import { Step, decides } from "../rules/step.ts";
 import { TargetLine } from "../rules/target-line.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { buttonNames, nextButton } from "./next-focus.ts";
-import { RowToggle } from "./row-toggle.ts";
+import { RowToggle, isRowOpen } from "./row-toggle.ts";
 
 /** The people and things with a variant of their own, each of which can be taken away. */
 export const TargetRows = (html: EditorHtml, view: EditorView) => {
@@ -18,9 +18,12 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
   const { offVariant, targets } = config;
 
   return html.ul.children(
-    Arr.zipWith(targets, targetRows(targets), ({ keys, kind, variant }, row) =>
-      Step(html, {
-        below: Arr.contains(open, row)
+    Arr.map(targets, (target) => {
+      const { keys, kind, variant } = target;
+      const names = targetNames(target);
+
+      return Step(html, {
+        below: isRowOpen(open, names)
           ? [
               html.ul.class("flex flex-wrap gap-1.5").children(
                 Arr.map(keys, (key) =>
@@ -49,7 +52,7 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
               ),
             ]
           : undefined,
-        decides: decides(i18n, decidingRow, row),
+        decides: decides(i18n, decidingRow, names),
         gets: [
           Outcomes(html, {
             flag,
@@ -59,16 +62,16 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
           }),
         ],
         getsLabel: i18n.text("rules.gets"),
-        key: row,
+        key: names[0] ?? "",
         sign: [Icon(html, kind === "user" ? "person" : "segment")],
         who: [
           RowToggle(html, view, {
-            children: [TargetLine(html, { i18n, keys, kind })],
+            names,
+            children: [TargetLine(html, { i18n, target })],
             mark: Option.none(),
-            row,
           }),
         ],
-      })
-    )
+      });
+    })
   );
 };

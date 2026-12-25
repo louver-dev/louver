@@ -7,7 +7,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import type { WithVariants } from "../../domain/variants.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import { everybodyRow, ruleRow, targetRows } from "../../flag-config/rows.ts";
+import { everybodyRow, ruleRow, targetNames } from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import { StateIcon } from "../components/state-icon.ts";
 import { everybodyText } from "../condition-words.ts";
@@ -35,21 +35,22 @@ export const RulesPanel = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
   const { fallthrough, offVariant, on, rules, targets } = config;
   const everybody = everybodyText(i18n, config);
 
-  const verdictOn = (row: string) => decides(i18n, decidingRow, row);
+  const verdictOn = (...names: readonly string[]) =>
+    decides(i18n, decidingRow, names);
 
   const served = (serve: Serve) => [
     Outcomes(html, { flag, i18n, offVariant, serve }),
   ];
 
   const rows = html.ol.children(
-    Arr.zipWith(targets, targetRows(targets), ({ keys, kind, variant }, row) =>
+    Arr.map(targets, (target) =>
       Step(html, {
-        decides: verdictOn(row),
-        gets: served({ type: "variant", variant }),
+        decides: verdictOn(...targetNames(target)),
+        gets: served({ type: "variant", variant: target.variant }),
         getsLabel: i18n.text("rules.gets"),
-        key: row,
-        sign: [Icon(html, kind === "user" ? "person" : "segment")],
-        who: [TargetLine(html, { i18n, keys, kind })],
+        key: targetNames(target)[0] ?? "",
+        sign: [Icon(html, target.kind === "user" ? "person" : "segment")],
+        who: [TargetLine(html, { i18n, target })],
       })
     ),
     Arr.map(rules, ({ conditions, id, serve }, index) =>

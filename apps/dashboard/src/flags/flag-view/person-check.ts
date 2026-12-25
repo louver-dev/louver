@@ -136,13 +136,13 @@ export const PersonCheck = Html.component({
   init: () => ({ hasTried: false, typed: [] }),
   update: {
     Answered: (state, { served }) => {
-      const { current, question } = state.props;
+      const { question } = state.props;
 
       return state.emit(
         Events.Decided({
           row: Option.all([question, served]).pipe(
             Option.flatMap(([{ context }, answer]) =>
-              decidingRow({ context, config: current.config, served: answer })
+              decidingRow({ context, served: answer })
             )
           ),
         })

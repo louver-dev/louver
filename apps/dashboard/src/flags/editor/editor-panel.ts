@@ -65,14 +65,14 @@ const Everybody = (html: EditorHtml, view: EditorView) => {
       below: Arr.contains(open, row)
         ? [ServeFields(html, view, { place, row, serve })]
         : undefined,
-      decides: decides(i18n, decidingRow, row),
+      decides: decides(i18n, decidingRow, [row]),
       gets: [Shares(html, view, { place, row, serve })],
       getsLabel: text,
       key: row,
       sign: [],
       who: [
         RowToggle(html, view, {
-          row,
+          names: [row],
           children: [html.b.class("font-bold").children(text)],
           mark: markOf(place),
         }),

@@ -9,7 +9,7 @@ import {
   conditionField,
 } from "../../flag-config/editable/broken-fields.ts";
 import { editable } from "../../flag-config/editable/config.ts";
-import { rowsOf, ruleRow } from "../../flag-config/rows.ts";
+import { rowsOf, ruleRow, targetNames } from "../../flag-config/rows.ts";
 import { ruleMarks } from "../../flag-config/rule-marks.ts";
 import { isKind, withoutTarget } from "../../flag-config/targets.ts";
 import { Texts } from "../../i18n.ts";
@@ -24,6 +24,7 @@ import {
 } from "./editor-message.ts";
 import { EditorPanel } from "./editor-panel.ts";
 import { buttonNames, focusNextButton, focusNextInput } from "./next-focus.ts";
+import { isRowOpen } from "./row-toggle.ts";
 
 const emitEdit = (edit: typeof ConfigEdit.Type) =>
   EditorEvents.Edited({ edit });
@@ -76,7 +77,11 @@ export const RulesEditor = Html.component({
       state
         .evolve({ next: conditionField({ index: 0, rule: id }, "attribute") })
         .emit(emitEdit(ConfigEdit.AddedRule({ condition, id })))
-        .emit(EditorEvents.ToggledRow({ row: ruleRow(id) })),
+        .emit(
+          EditorEvents.ChangedOpen({
+            open: Arr.union(state.props.open, [ruleRow(id)]),
+          })
+        ),
 
     Edited: (state, { edit }) => state.emit(emitEdit(edit)),
 
@@ -133,28 +138,37 @@ export const RulesEditor = Html.component({
     },
 
     PressedRemoveTarget: (state, target) => {
+      const { open } = state.props;
       const { rules, targets } = shown(state.props);
 
-      const list = Arr.findFirstIndex(
+      const index = Arr.findFirstIndex(
         targets,
         ({ keys, kind }) =>
           kind === target.kind && Arr.contains(keys, target.key)
       ).pipe(Option.getOrElse(() => 0));
 
-      const keys = targets[list]?.keys ?? [];
+      const keys = targets[index]?.keys ?? [];
       const place = keys.indexOf(target.key);
       const neighbour = keys[place + 1] ?? keys[place - 1];
-
       const rows = rowsOf({ rules, targets: withoutTarget(targets, target) });
+      const names = targetNames({ keys, kind: target.kind });
 
       return state
         .evolve({
           next:
             neighbour === undefined
-              ? (rows[list] ?? "")
+              ? (rows[index] ?? "")
               : buttonNames.removeTarget({ ...target, key: neighbour }),
         })
         .emit(emitEdit(ConfigEdit.RemovedTarget(target)))
+        .emit(
+          EditorEvents.ChangedOpen({
+            open: Arr.difference(
+              isRowOpen(open, names) ? Arr.union(open, names) : open,
+              targetNames({ keys: [target.key], kind: target.kind })
+            ),
+          })
+        )
         .run(focusNextButton);
     },
 
@@ -176,8 +190,17 @@ export const RulesEditor = Html.component({
         },
       }),
 
-    ToggledRow: (state, { row }) =>
-      state.emit(EditorEvents.ToggledRow({ row })),
+    ToggledRow: (state, { names }) => {
+      const { open } = state.props;
+
+      return state.emit(
+        EditorEvents.ChangedOpen({
+          open: isRowOpen(open, names)
+            ? Arr.difference(open, names)
+            : Arr.union(open, names),
+        })
+      );
+    },
 
     ToggledTarget: (state) => {
       const { on: variant } = state.props.flag.defaultVariants;

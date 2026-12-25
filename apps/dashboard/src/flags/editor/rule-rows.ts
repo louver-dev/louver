@@ -51,7 +51,7 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
           below: Arr.contains(open, row)
             ? [RuleFields(html, view, { index, rule })]
             : undefined,
-          decides: decides(i18n, decidingRow, row),
+          decides: decides(i18n, decidingRow, [row]),
           element: item(id),
           gets: [Shares(html, view, { row, serve, place: Option.some(id) })],
           getsLabel: i18n.text("rules.serves", { place }),
@@ -59,7 +59,7 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
           sign: [handle(id, place)],
           who: [
             RowToggle(html, view, {
-              row,
+              names: [row],
               children: [
                 ConditionLine(html, {
                   conditions,

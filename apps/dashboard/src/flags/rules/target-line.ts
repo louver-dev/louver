@@ -1,3 +1,4 @@
+import type { KeyList } from "@louver/core/ruleset/segment";
 import type * as Html from "effect/ui/html/Html";
 
 import type { Translator } from "../../i18n.ts";
@@ -7,11 +8,13 @@ export const TargetLine = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
-    readonly keys: readonly string[];
-    readonly kind: string;
+    readonly target: KeyList;
   }
 ) => {
-  const { i18n, keys, kind } = options;
+  const {
+    i18n,
+    target: { keys, kind },
+  } = options;
 
   return html.span.children(
     html.bdi.children(kind === "user" ? i18n.text("rules.person") : kind),

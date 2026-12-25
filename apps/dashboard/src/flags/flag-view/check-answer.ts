@@ -18,7 +18,7 @@ import {
   everybodyRow,
   hasOnlyFallthrough,
   ruleRow,
-  targetRows,
+  targetNames,
 } from "../../flag-config/rows.ts";
 import type { Translator } from "../../i18n.ts";
 import { conditionsText } from "../condition-words.ts";
@@ -50,24 +50,15 @@ const whoAsks = (context: EvaluationContext) =>
 
 /** The row in the list of rules that decided about an answer. When the flag is off, no row did. */
 export const decidingRow = ({
-  config: { targets },
   context,
   served: { reason },
-}: Answered) =>
+}: Omit<Answered, "config">) =>
   Match.value(reason).pipe(
     Match.discriminators("type")({
       off: () => Option.none<string>(),
       rule: ({ rule }) => Option.some(ruleRow(rule)),
       target: ({ kind }) =>
-        Fn.pipe(
-          Arr.zip(targets, targetRows(targets)),
-          Arr.findFirst(
-            ([target]) =>
-              target.kind === kind &&
-              Arr.contains(target.keys, keyIn(context, kind))
-          ),
-          Option.map(([, row]) => row)
-        ),
+        Arr.head(targetNames({ kind, keys: [keyIn(context, kind)] })),
     }),
     Match.orElse(() => Option.some(everybodyRow))
   );

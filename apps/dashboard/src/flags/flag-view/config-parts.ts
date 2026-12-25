@@ -29,10 +29,10 @@ import { RulesPart } from "./rules-part.ts";
 import { VariantsTable } from "./variants-table.ts";
 
 const Message = UiSchema.TaggedEnum({
+  ChangedOpen: { open: Schema.Array(Schema.String) },
   Edited: { edit: ConfigEdit },
   PressedComplete: { row: Schema.String },
   Retried: {},
-  ToggledRow: { row: Schema.String },
 });
 
 /** A flag in an environment, with everything that is loaded for it. */
@@ -67,6 +67,7 @@ export const ConfigParts = Html.component({
 }).make({
   init: () => ({ attempt: 0, asked: { count: 0, row: "" }, open: [] }),
   update: {
+    ChangedOpen: (state, { open }) => state.evolve({ open }),
     Edited: (state, { edit }) => {
       const { current, flag, place } = state.props;
 
@@ -97,13 +98,6 @@ export const ConfigParts = Html.component({
           );
     },
     Retried: (state) => state.evolve({ attempt: Num.increment }),
-    ToggledRow: (state, { row }) =>
-      state.evolve({
-        open: (open) =>
-          Arr.contains(open, row)
-            ? Arr.filter(open, (known) => known !== row)
-            : [...open, row],
-      }),
   },
   view: (html, { asked, attempt, open }) => {
     const { current, environment, flag, people, place, rights, route } =
@@ -149,7 +143,7 @@ export const ConfigParts = Html.component({
             ({ id }) => id !== environment.id
           ),
           onEdit: (edit) => Message.Edited({ edit }),
-          onToggle: (row) => Message.ToggledRow({ row }),
+          onOpen: (rows) => Message.ChangedOpen({ open: rows }),
         }),
       variants: () =>
         VariantsTable(html, {

@@ -32,7 +32,8 @@ export const RulesPart = <M>(
     readonly flag: typeof FlagOverviewSchema.Type;
     readonly i18n: Translator;
     readonly onEdit: (edit: typeof ConfigEdit.Type) => M;
-    readonly onToggle: (row: string) => M;
+    /** The names of the rows whose fields are open now. */
+    readonly onOpen: (open: readonly string[]) => M;
     readonly open: readonly string[];
     readonly segments: readonly (typeof ProjectSegmentSchema.Type)[];
   }
@@ -63,7 +64,7 @@ export const RulesPart = <M>(
     RulesEditor(html, {
       onEmit: {
         Edited: ({ edit }) => options.onEdit(edit),
-        ToggledRow: ({ row }) => options.onToggle(row),
+        ChangedOpen: ({ open: names }) => options.onOpen(names),
       },
       props: { asked, current, decidingRow, draft, flag, open, segments },
     }),

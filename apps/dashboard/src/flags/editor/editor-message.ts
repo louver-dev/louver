@@ -26,7 +26,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
   PressedRemoveRule: { rule: Schema.String },
   PressedRemoveTarget: { key: Schema.String, kind: Schema.String },
   SubmittedTarget: {},
-  ToggledRow: { row: Schema.String },
+  ToggledRow: { names: Schema.Array(Schema.String) },
   ToggledTarget: {},
   TypedTarget: { target: TargetSchema },
 });
@@ -40,10 +40,10 @@ export const EditorModelSchema = Schema.Struct({
   next: Schema.String,
 });
 
-/** What the editor asks for. `Edited` is a change for the draft, and `ToggledRow` opens or closes the fields of a row. */
+/** What the editor asks for. `Edited` is a change for the draft, and `ChangedOpen` has the names of all rows whose fields are open now. */
 export const EditorEvents = UiSchema.TaggedEnum({
+  ChangedOpen: { open: Schema.Array(Schema.String) },
   Edited: { edit: ConfigEdit },
-  ToggledRow: { row: Schema.String },
 });
 
 export const EditorPropsSchema = Schema.Struct({
@@ -54,6 +54,7 @@ export const EditorPropsSchema = Schema.Struct({
   decidingRow: Schema.Option(Schema.String),
   draft: Schema.Option(DraftSchema),
   flag: FlagOverviewSchema,
+  /** The names of the rows whose fields are open. */
   open: Schema.Array(Schema.String),
   segments: Schema.Array(ProjectSegmentSchema),
 });

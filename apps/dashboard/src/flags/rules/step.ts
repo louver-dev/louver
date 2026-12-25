@@ -1,4 +1,5 @@
 import { Icon } from "@louver/ui/icon";
+import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
@@ -13,8 +14,11 @@ export const stepColumns =
 export const decides = (
   i18n: Translator,
   deciding: Option.Option<string>,
-  row: string
-) => (Option.contains(deciding, row) ? i18n.text("check.decides") : undefined);
+  names: readonly string[]
+) =>
+  Option.exists(deciding, (row) => Arr.contains(names, row))
+    ? i18n.text("check.decides")
+    : undefined;
 
 /** One row in the list of rules. Where there is little room, what people get stands below. */
 export const Step = <

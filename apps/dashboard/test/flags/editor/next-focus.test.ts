@@ -6,7 +6,7 @@ import { browserAt, openApp } from "../../setup/browser.ts";
 import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
-const { role } = HtmlLocator;
+const { label, role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
 
@@ -22,7 +22,7 @@ const config = {
   rules: [ruleFor("beta"), ruleFor("staff"), ruleFor("press")],
   targets: [
     { keys: ["ann", "bob"], kind: "user", variant: "on" },
-    { keys: ["acme"], kind: "organization", variant: "off" },
+    { keys: ["acme"], kind: "organization", variant: "on" },
   ],
 };
 
@@ -61,6 +61,26 @@ layer(signedIn, { buildPerTest: true })(
         yield* app.click(button("Remove bob"));
 
         yield* app.expect(button("organization is acme")).toBeFocused();
+      })
+    );
+
+    it.effect("stays in an open row when somebody joins it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("organization is acme"));
+
+        yield* app.click(button("Add exception"));
+
+        yield* app.type(label("Kind"), "organization");
+
+        yield* app.type(label("Key"), "umbrella");
+
+        yield* app.submit(label("Key"));
+
+        yield* app.click(button("Remove acme"));
+
+        yield* app.expect(button("Remove umbrella")).toBeFocused();
       })
     );
 

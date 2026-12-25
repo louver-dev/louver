@@ -1,5 +1,8 @@
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { KeyList } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
+
+import { idOfTarget } from "./targets.ts";
 
 /** What has a row of its own, before the one for everybody else. */
 export interface ListedRows {
@@ -13,20 +16,13 @@ export const everybodyRow = "everybody";
 /** The name of the row of a rule. */
 export const ruleRow = (id: string) => `rule ${id}`;
 
-/** The names of the rows with exceptions, one for each list in `targets`. Two lists can have the same kind and the same variant. */
-export const targetRows = (targets: FlagConfig["targets"]) =>
-  Arr.map(targets, ({ kind, variant }, index) => {
-    const earlier = Arr.filter(
-      Arr.take(targets, index),
-      (other) => other.kind === kind && other.variant === variant
-    );
-
-    return `target ${kind} ${variant} ${earlier.length}`;
-  });
+/** The names of a row with exceptions, one for each of them. So a row keeps a name while one is left, and no other row gets it. */
+export const targetNames = ({ keys, kind }: KeyList) =>
+  Arr.map(keys, (key) => `target ${idOfTarget({ key, kind })}`);
 
 /** The names of all rows in the order of the page. */
 export const rowsOf = ({ rules, targets }: ListedRows) => [
-  ...targetRows(targets),
+  ...Arr.flatMap(targets, (target) => Arr.take(targetNames(target), 1)),
   ...Arr.map(rules, ({ id }) => ruleRow(id)),
   everybodyRow,
 ];
