@@ -5,6 +5,7 @@ import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import * as BrowserRouter from "effect/ui/html/BrowserRouter";
 import * as HtmlHydrate from "effect/ui/html/HtmlHydrate";
 
@@ -15,6 +16,7 @@ import {
 import { RenewApp } from "./components/page-state/guarded-page.ts";
 import { renewApp } from "./components/page-state/renew-app.ts";
 import { AppRoute } from "./routes.ts";
+import { RightAddress } from "./session/right-address.ts";
 import { App } from "./workspace/app.ts";
 
 const StateSchema = Schema.fromJsonString(
@@ -32,10 +34,20 @@ const reportReady = Effect.sync(() => {
   globalThis.dispatchEvent(new Event("louver:ready"));
 });
 
+const rightAddress = (appOrigin: string) =>
+  Effect.sync(() => {
+    const { href, origin } = location;
+
+    return appOrigin === "" || appOrigin === origin
+      ? Option.none()
+      : Option.some(Str.replace(origin, appOrigin)(href));
+  });
+
 const Dashboard = Effect.gen(function* () {
   const container = yield* elementOf("#app");
   const { textContent } = yield* elementOf("#state");
   const state = yield* Schema.decodeEffect(StateSchema)(textContent);
+  const appOrigin = yield* elementOf('meta[name="app-origin"]');
   const basePath = yield* elementOf('meta[name="base-path"]');
 
   return HtmlHydrate.hydrateEffect(
@@ -56,6 +68,10 @@ const Dashboard = Effect.gen(function* () {
         routes: AppRoute,
       }),
       FetchHttpClient.layer,
+      Layer.succeed(
+        RightAddress,
+        rightAddress(appOrigin.getAttribute("content") ?? "")
+      ),
       RenewApp.pipe(
         Effect.map((renew) => Effect.andThen(reportBroken, renew)),
         Layer.effect(BrokenApp),

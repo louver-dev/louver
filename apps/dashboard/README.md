@@ -212,3 +212,5 @@ const Dashboard = dashboardRoutes({ basePath: "/tool" });
 ```
 
 Add this layer to the router that also serves `/louver/rpc` and `/louver/auth`, and add `dashboardClient()` from `@louver/dashboard/vite` to the plugins of its Vite config. One process can serve the dashboard at one base path only.
+
+If your server accepts a sign-in only from one address, pass that address as `appUrl`. A visitor who opens the sign-in at another address of the server, such as `127.0.0.1` instead of `localhost`, then gets a link to it.

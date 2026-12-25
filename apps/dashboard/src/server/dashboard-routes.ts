@@ -98,7 +98,7 @@ const answerPage = Effect.fnUntraced(function* (pages: Pages) {
 });
 
 /** Serves the pages and the files of the dashboard at `basePath`. */
-export const dashboardRoutes = (({ basePath }) =>
+export const dashboardRoutes = (({ appUrl, basePath }) =>
   HttpRouter.use(
     Effect.fnUntraced(function* (router) {
       const platform = yield* Effect.context<
@@ -113,6 +113,10 @@ export const dashboardRoutes = (({ basePath }) =>
         Str.replace(
           'name="base-path" content=""',
           `name="base-path" content="${basePath}"`
+        ),
+        Str.replace(
+          'name="app-origin" content=""',
+          `name="app-origin" content="${appUrl === undefined ? "" : new URL(appUrl).origin}"`
         )
       );
 

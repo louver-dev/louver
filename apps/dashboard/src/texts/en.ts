@@ -204,6 +204,8 @@ export const en = {
   },
   signIn: {
     forgotten: "Forgot your password? Ask an owner for a new link.",
+    otherAddress: "Louver has another address",
+    otherAddressLead: "Nobody can sign in here. Open this address instead:",
     passwordSaved: "Your password is saved. Sign in with it now.",
     sessionOver:
       "Your session is over. Sign in again to go on where you stopped.",

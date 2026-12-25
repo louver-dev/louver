@@ -20,6 +20,7 @@ import { NoticeSchema } from "../domain/session/notice.ts";
 import { Texts } from "../i18n.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
+import { AtRightAddress } from "../session/right-address.ts";
 
 const Message = UiSchema.TaggedEnum({
   Admitted: {},
@@ -88,10 +89,14 @@ export const SignInPage = Html.component({
         Option.getOrUndefined
       );
 
-      return PageState(html, {
-        onEmit: { Retried: () => Message.Retried() },
-        props: { size: "full", status: loadStatus(isSetUp) },
-        slots: { page },
+      return AtRightAddress(html, {
+        slots: {
+          page: PageState(html, {
+            onEmit: { Retried: () => Message.Retried() },
+            props: { size: "full", status: loadStatus(isSetUp) },
+            slots: { page },
+          }),
+        },
       });
     },
   })

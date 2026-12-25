@@ -86,7 +86,7 @@ vp run setup https://flags.example.com
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `APP_URL` | `http://localhost:8080` | The address of the server in the browser |
+| `APP_URL` | `http://localhost:8080` | The address of the server in the browser. Sign-in works only there |
 | `CLIENT_IP_HEADER` | None | The header in which your proxy sends the address of the client. Without it, all users share one limit for sign-ins |
 | `MAX_TOKEN_DAYS` | None | The number of days after which every access token expires, from 1 to 9999. It also applies to existing tokens, but not to OAuth |
 | `AUTH_SECRET` | Created on the first start | Signs the sessions. It has at least 32 characters. A new secret signs out all users |

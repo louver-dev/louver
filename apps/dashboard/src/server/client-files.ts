@@ -17,5 +17,5 @@ export interface ClientFiles {
 export const clientFiles: ClientFiles = {
   assets: {},
   template:
-    '<!doctype html><html><head><meta name="base-path" content=""></head><body><div id="app"><!--app-html--></div><template class="broken" lang="de"><!--broken-de--></template><template class="broken" lang="en"><!--broken-en--></template></body></html>',
+    '<!doctype html><html><head><meta name="app-origin" content=""><meta name="base-path" content=""></head><body><div id="app"><!--app-html--></div><template class="broken" lang="de"><!--broken-de--></template><template class="broken" lang="en"><!--broken-en--></template></body></html>',
 };

@@ -12,6 +12,7 @@ import { Notice } from "../components/notice.ts";
 import { Texts } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
+import { AtRightAddress } from "../session/right-address.ts";
 
 const Message = UiSchema.TaggedEnum({ LostLink: {}, SavedPassword: {} });
 
@@ -53,15 +54,19 @@ export const SetPasswordPage = Html.component({
           ],
           stage: "closed",
         })
-      : CredentialsPage(html, {
-          onEmit: {
-            Admitted: Fn.constUndefined,
-            LostLink: () => Message.LostLink(),
-            Opened: Fn.constUndefined,
-            Returned: Fn.constUndefined,
-            SavedPassword: () => Message.SavedPassword(),
+      : AtRightAddress(html, {
+          slots: {
+            page: CredentialsPage(html, {
+              onEmit: {
+                Admitted: Fn.constUndefined,
+                LostLink: () => Message.LostLink(),
+                Opened: Fn.constUndefined,
+                Returned: Fn.constUndefined,
+                SavedPassword: () => Message.SavedPassword(),
+              },
+              props: { purpose: "password" },
+            }),
           },
-          props: { purpose: "password" },
         });
   },
 });

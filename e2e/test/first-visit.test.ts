@@ -118,3 +118,18 @@ test("a new installation gets its first user and project, and keeps language and
     await expect(page.locator("body")).toHaveCSS("color-scheme", "dark");
   });
 });
+
+test("a person at another address of the server gets the right one", async ({
+  installation: { address },
+  page,
+}) => {
+  const { port } = new URL(address);
+
+  await page.goto(`http://127.0.0.1:${port}/sign-in?next=/profile`);
+
+  await page.getByRole("link", { name: address }).click();
+
+  await expect(page).toHaveURL(`${address}/sign-in?next=/profile`);
+
+  await expect(page.getByLabel("Code from the server log")).toBeVisible();
+});

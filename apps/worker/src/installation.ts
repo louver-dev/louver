@@ -65,6 +65,14 @@ const BodyLimit = Layer.succeed(
   ByteSize.mebibytes(1)
 );
 
+const Dashboard = Env.pipe(
+  Effect.map(({ APP_URL }) =>
+    dashboardRoutes({ appUrl: APP_URL, basePath: "" })
+  ),
+  Layer.unwrap,
+  Layer.provide(RequireAppOrigin)
+);
+
 /** All routes of an installation. They store their data in one Durable Object. */
 export const installation = (
   storage: DurableObjectStorage,
@@ -76,7 +84,7 @@ export const installation = (
     Health,
     McpRoutes,
     RpcRoutes,
-    dashboardRoutes({ basePath: "" }).pipe(Layer.provide(RequireAppOrigin)),
+    Dashboard,
     sdkApiLayer
   ).pipe(
     Layer.provide([AuthLayer, Members.layer, Users.layer]),

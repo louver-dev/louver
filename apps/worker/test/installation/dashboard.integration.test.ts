@@ -99,7 +99,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       const app = yield* startApp();
       const visitor = yield* openBrowser(app.href);
 
-      assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 375);
+      assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 377);
 
       const owner = yield* setUpOwner(app);
 

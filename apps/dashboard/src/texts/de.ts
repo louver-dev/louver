@@ -212,6 +212,9 @@ export const de: Translation<typeof en> = {
   },
   signIn: {
     forgotten: "Passwort vergessen? Bitte einen Owner um einen neuen Link.",
+    otherAddress: "Louver hat eine andere Adresse",
+    otherAddressLead:
+      "Hier kann sich niemand anmelden. Öffne stattdessen diese Adresse:",
     passwordSaved: "Dein Passwort ist gespeichert. Melde dich jetzt damit an.",
     sessionOver:
       "Deine Sitzung ist abgelaufen. Melde dich wieder an, dann geht es dort weiter, wo du warst.",
