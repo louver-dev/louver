@@ -7,6 +7,7 @@ import * as Input from "effect/ui/kit/Input";
 import type * as View from "effect/ui/View";
 
 import { IconButton } from "../button.ts";
+import { BusyRing } from "../choices/busy-ring.ts";
 import { pickFrom } from "../choices/pick-from.ts";
 import { Icon } from "../icon.ts";
 
@@ -178,10 +179,14 @@ export const PasswordField = <M, R = never>(
 
 /**
  * A choice from a short list, with the list of the system. The value is always one of `items`.
+ *
+ * For a choice that works at once, set `isBusy` while the change is on its way. A small ring then
+ * turns in place of the arrow, and the person can pick again.
  */
 export const SelectField = <M, V extends string>(
   html: Html.H<M>,
   options: FieldFrame & {
+    readonly isBusy?: boolean | undefined;
     readonly items: readonly { readonly label: string; readonly value: V }[];
     readonly onPick: (value: V) => M;
     readonly value: V;
@@ -190,7 +195,10 @@ export const SelectField = <M, V extends string>(
   Frame(html, options, (control) =>
     html.div.class("relative").children(
       control(html.select)
-        .attrs(validity(options))
+        .attrs({
+          ...validity(options),
+          "aria-busy": options.isBusy === true ? "true" : undefined,
+        })
         .class(cn(controlLook(options.size), "appearance-none pr-9"))
         .value(options.value)
         .on("change", ({ value }) =>
@@ -208,6 +216,10 @@ export const SelectField = <M, V extends string>(
         .class(
           "pointer-events-none absolute inset-y-0 right-2.5 grid place-items-center text-soft"
         )
-        .children(Icon(html, "down"))
+        .children(
+          options.isBusy === true
+            ? BusyRing(html).class("size-4")
+            : Icon(html, "down")
+        )
     )
   );

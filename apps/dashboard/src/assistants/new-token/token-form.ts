@@ -47,7 +47,7 @@ export const TokenForm = {
   Schema: TokenFormSchema,
   changeName: (form: TokenFormState, name: string) => ({
     ...form,
-    name: NameForm.change(form.name, name),
+    name: NameForm.change(name)(form.name),
   }),
   details: ({ lifetime, limit, name }: TokenFormState) =>
     Option.map(NameForm.value(name), (value) => ({

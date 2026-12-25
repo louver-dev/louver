@@ -1,0 +1,66 @@
+import * as Match from "effect/Match";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+import * as Command from "effect/ui/Command";
+import * as Query from "effect/ui/Query";
+
+import { loadAgain } from "../../components/page-state/load.ts";
+import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
+import type { Translator } from "../../texts/i18n.ts";
+import { ListEnvironments } from "../queries/list-environments.ts";
+import { ListMembers } from "../queries/list-members.ts";
+import { ListPeople } from "../queries/list-people.ts";
+import { ListProjects } from "../queries/list-projects.ts";
+
+/**
+ * Why the settings of a project did not change: the person may not do it, somebody else deleted
+ * the thing in the meantime, or the server did not answer.
+ */
+export const ChangeProblemSchema = Schema.Literals([
+  "forbidden",
+  "missing",
+  "unavailable",
+]);
+
+/** The problem behind an error of the server. */
+export const changeProblem = ({ _tag }: { readonly _tag: string }) =>
+  Match.value(_tag).pipe(
+    Match.when("Forbidden", () => "forbidden" as const),
+    Match.when(Str.endsWith("NotFound"), () => "missing" as const),
+    Match.orElse(() => "unavailable" as const)
+  );
+
+/** Turns the answer to a change into a message: `onProblem` says why the server refused it. */
+export const answer = <A, P, S>(options: {
+  readonly onProblem: (problem: typeof ChangeProblemSchema.Type) => P;
+  readonly onSuccess: (result: A) => S;
+}) =>
+  Command.match({
+    onFailure: (error: { readonly _tag: string }) =>
+      options.onProblem(changeProblem(error)),
+    onSuccess: options.onSuccess,
+  });
+
+/** The sentence that says why nothing changed. */
+export const whyUnchanged = (
+  i18n: Translator,
+  problem: typeof ChangeProblemSchema.Type
+) =>
+  problem === "unavailable"
+    ? i18n.text("form.unavailable")
+    : settingsTexts(i18n).text(`problem.${problem}`);
+
+const settings = [
+  GetCurrentUser,
+  ListEnvironments,
+  ListMembers,
+  ListPeople,
+  ListProjects,
+];
+
+/** Loads the settings again, and who may change them. */
+export const ReloadSettings = loadAgain(...settings);
+
+/** The same as `ReloadSettings`, for the `changeLayer` of a change that the server can refuse. */
+export const reloadSettings = Query.invalidate(...settings);

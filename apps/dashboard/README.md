@@ -1,6 +1,6 @@
 # @louver/dashboard
 
-The web app of Louver. Owners invite their team and create projects, and everybody manages feature flags with it. The audit log says who changed what, in a project or in the whole installation. The pages for settings and segments only say what they will show. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
+The web app of Louver. Owners invite their team and create projects, and everybody manages feature flags with it. The settings of a project have its environments, SDK keys and members. The audit log says who changed what, in a project or in the whole installation. The page for segments only says what it will show. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
 
 The [worker](../worker) serves it, so the dashboard has no server of its own.
 
@@ -32,6 +32,8 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. |
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
 | `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
+| `src/projects/environments`, `src/projects/sdk-keys`, `src/projects/members`, `src/projects/details` | The four parts of the settings of a project |
+| `src/projects/changes` | The changes of the settings that ask first |
 | `src/components` | Parts that several topics use |
 | `src/texts` | The main texts in English and German. Each part of the flag pages has a folder of its own. |
 | `src/texts/areas` | The texts of the other areas, such as the assistants. They load with the code of the area. |
@@ -124,6 +126,8 @@ Component.provide(changeLayer(RunCreateProject));
 
 If a command of your own calls the change, `invalidates` has no effect. Run `Query.invalidate` with the stale queries there, as in `src/assistants/removal/remove-access.ts`.
 
+If the server can refuse a change because the person lost their role, give `changeLayer` a second argument that loads the rights again. The settings of a project pass `reloadSettings` from `src/projects/changes/change-problem.ts`, and `problemText` there says why nothing changed.
+
 When the session is over, the server refuses the request and the client reports it to `SessionNews` in `src/api/session-news.ts`. The workspace then leads to the sign-in and back to the same page, without a page load. So a query or a change does not have to handle the end of the session.
 
 All tabs of a browser share one session, so somebody else can sign in from another tab. `FollowSession` in `src/api/follow-session.ts` and `AuthClient` name the person whose data the tab shows with every request, and the server refuses it when the session belongs to somebody else. The workspace then forgets the drafts and loads the page again. A page outside the workspace that shows data of the signed-in user needs `showUser` from `src/session/show-user.ts`.
@@ -132,11 +136,11 @@ All tabs of a browser share one session, so somebody else can sign in from anoth
 
 A call that has no answer after 30 seconds fails like a call without a connection. The limit is `answerLimit` in `src/api/answer-limit.ts`, and it holds for every call to `/louver/rpc` and `/louver/auth`, so a query or a change needs no limit of its own.
 
-Show a list that a query loads with `ListSection` from `src/components/list-section.ts`. It has the title with the number of items, a button, news about the last change, and what people see while the list loads, is empty or does not load. Draw the items with `Table` from `@louver/ui/table`. `src/assistants/components/access-overview.ts` has two of them. Ask with `Question` before something goes away, and show a new secret or link with `ShownOnce` from `src/components/copy/shown-once.ts`. For a link to Louver itself that people pass on, `FindAddress` from `src/components/copy/find-address.ts` gives the full address.
+Show a list that a query loads with `ListSection` from `src/components/list-section.ts`. It has the title with the number of items, a button, news about the last change, and what people see while the list loads, is empty or does not load. Draw the items with `Table` from `@louver/ui/table`. `src/assistants/components/access-overview.ts` has two of them. Give it `emptyAction` for the button that adds the first item. Ask with `Question` before something goes away, or with `KeyQuestion` from `src/components/form/key-question.ts` if it takes other things with it and nobody can get it back. Put a form into a `Dialog` with `DialogForm`, and show a new secret or link with `ShownOnce` from `src/components/copy/shown-once.ts`. For a link to Louver itself that people pass on, `FindAddress` from `src/components/copy/find-address.ts` gives the full address.
 
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 
-To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`, and `canDelete` for what goes away in every environment. To let a person choose somebody who can see the project, offer `peopleIn` from the same file.
+To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`, `canDelete` for what goes away in every environment, and `canManage` from `src/projects/can-manage.ts` for the settings of the project. To let a person choose somebody who can see the project, offer `peopleIn` from the same file.
 
 ## Drafts
 
@@ -160,6 +164,8 @@ state.send(
 ```
 
 To put a mark on something that has a draft, name `drafts: Drafts` under `reads` and ask `hasDraft`.
+
+Send `ArrivedFlags` when the flags and environments of a project have arrived, and `Lost` after you delete a flag, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
 
 ## Pages that are late, broken or missing
 
@@ -219,7 +225,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 );
 ```
 
-Add a call that your page needs to `test/setup/louver.ts`.
+Add a call that your page needs to `test/setup/louver.ts`. The calls for the settings of a project are in `test/setup/louver/settings.ts`.
 
 `vp run e2e` goes through the built app in Chromium, Firefox and WebKit. Keep it for what only a real browser can show. If the browsers are missing, run `vp exec --filter @louver/e2e playwright install`.
 

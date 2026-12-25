@@ -4,6 +4,7 @@ import { DialogActions } from "@louver/ui/dialog";
 import * as Option from "effect/Option";
 import type * as Redacted from "effect/Redacted";
 import type * as Html from "effect/ui/html/Html";
+import type * as View from "effect/ui/View";
 
 import type { Translator } from "../../texts/i18n.ts";
 import { copyTexts } from "./copy-texts.ts";
@@ -18,7 +19,7 @@ const hidden = "••••••••••••";
  * Forget the secret when the dialog closes. Without a `secret`, dots stand in its place while the
  * dialog goes away.
  */
-export const ShownOnce = <M>(
+export const ShownOnce = <M, U extends View.Children<M> = []>(
   html: Html.H<M>,
   options: {
     /** The part from `children` of the `Dialog`. */
@@ -29,9 +30,11 @@ export const ShownOnce = <M>(
     readonly id: string;
     readonly label: string;
     readonly secret: Option.Option<Redacted.Redacted>;
+    /** Stands below the hint, for what to do with the text. */
+    readonly usage?: U | undefined;
   }
 ) => {
-  const { close, hint, i18n, id, label, secret } = options;
+  const { close, hint, i18n, id, label, secret, usage } = options;
 
   return html.div.class("mt-4").children(
     CopyLine(html, {
@@ -44,6 +47,7 @@ export const ShownOnce = <M>(
         value: Option.getOrElse(secret, () => hidden),
       },
     }),
+    usage !== undefined && html.div.class("mt-4").children(usage),
     DialogActions(html).children(
       Button(html, { element: close, variant: "primary" }).children(
         i18n.text("copy.done")

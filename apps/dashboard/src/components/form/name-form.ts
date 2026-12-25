@@ -19,19 +19,27 @@ const decodeName = Schema.decodeOption(NameSchema);
 
 export type NameFormState = typeof validation.State.Type;
 
+const nameToSend = (form: NameFormState) =>
+  Option.flatMap(validation.validate(form).value, ({ name }) =>
+    decodeName(Str.trim(name))
+  );
+
 /** The field for a name that must not be empty. */
 export const NameForm = {
   State: validation.State,
-  change: (form: NameFormState, name: string) =>
+  change: (name: string) => (form: NameFormState) =>
     validation.change(form, "name", name),
   init: (name: string) => validation.init({ name }),
   /** What is wrong with the name, as soon as the user should see it. */
   problem: (form: NameFormState) =>
     problemOf(validation.validate(form).fields.name),
+  /** The form after the person sent it, so that it shows what is wrong, and the name to send if there is one. */
+  send: (form: NameFormState) => {
+    const sent = validation.submit(form);
+
+    return { form: sent, name: nameToSend(sent) };
+  },
   submit: validation.submit,
   /** The name without spaces around it. */
-  value: (form: NameFormState) =>
-    Option.flatMap(validation.validate(form).value, ({ name }) =>
-      decodeName(Str.trim(name))
-    ),
+  value: nameToSend,
 };

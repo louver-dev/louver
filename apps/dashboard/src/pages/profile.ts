@@ -8,11 +8,11 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { languageNames } from "../components/language-choice.ts";
+import { PagePart } from "../components/page-state/page-part.ts";
 import { Page } from "../components/page.ts";
 import { Theme, ThemeMessage, ThemeSchema } from "../components/theme/theme.ts";
 import { LanguageSchema, Texts, TextsMessage } from "../texts/i18n.ts";
 import { ChangePassword } from "./profile/change-password.ts";
-import { ProfilePart } from "./profile/profile-part.ts";
 import { Rename } from "./profile/rename.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -47,19 +47,19 @@ export const ProfilePage = Html.component({
 
     return Page(html, {
       children: [
-        ProfilePart(html, {
+        PagePart(html, {
           children: [Rename(html, { props: { user } })],
           id: "profile-name",
           lead: i18n.text("profile.nameLead"),
           title: i18n.text("profile.nameTitle"),
         }),
-        ProfilePart(html, {
+        PagePart(html, {
           children: [ChangePassword(html, { props: { user } })],
           id: "profile-password",
           lead: i18n.text("profile.passwordLead"),
           title: i18n.text("profile.passwordTitle"),
         }),
-        ProfilePart(html, {
+        PagePart(html, {
           children: [
             SegmentedControl(html, {
               items: Arr.map(["light", "dark", "system"] as const, (value) => ({
@@ -75,7 +75,7 @@ export const ProfilePage = Html.component({
           id: "profile-theme",
           title: i18n.text("profile.themeTitle"),
         }),
-        ProfilePart(html, {
+        PagePart(html, {
           children: [
             SegmentedControl(html, {
               items: Arr.map(LanguageSchema.literals, (value) => ({
@@ -92,7 +92,7 @@ export const ProfilePage = Html.component({
           id: "profile-language",
           title: i18n.text("language.label"),
         }),
-        ProfilePart(html, {
+        PagePart(html, {
           children: [
             Button(html, { onPress: Message.PressedSignOut() }).children(
               i18n.text("account.signOut")

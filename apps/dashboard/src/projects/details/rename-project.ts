@@ -1,0 +1,140 @@
+import { ProjectSchema } from "@louver/contracts/project/project";
+import { NameSchema } from "@louver/contracts/text";
+import { ManagementRpcs } from "@louver/rpc/management";
+import { Form } from "@louver/ui/form";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
+import * as Component from "effect/ui/Component";
+import * as Html from "effect/ui/html/Html";
+import * as UiRpc from "effect/ui/UiRpc";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { LouverClient } from "../../api/services/louver-client.ts";
+import { FormEnd } from "../../components/form/form-end.ts";
+import { NameForm } from "../../components/form/name-form.ts";
+import { changeLayer } from "../../session/change-layer.ts";
+import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
+import { Texts } from "../../texts/i18n.ts";
+import {
+  ChangeProblemSchema,
+  changeProblem,
+  reloadSettings,
+  whyUnchanged,
+} from "../changes/change-problem.ts";
+import { NameField } from "../changes/name-field.ts";
+import { ListProjects } from "../queries/list-projects.ts";
+
+class RunRenameProject extends UiRpc.CommandService<RunRenameProject>()(
+  "projects/RenameProject",
+  {
+    client: LouverClient,
+    group: ManagementRpcs,
+    invalidates: () => [ListProjects],
+    tag: "projects.rename",
+  }
+) {}
+
+const Outcome = UiSchema.TaggedEnum({
+  Failed: { problem: ChangeProblemSchema },
+  Saved: { name: NameSchema },
+});
+
+const Message = UiSchema.TaggedEnum({
+  Answered: { outcome: Outcome },
+  Changed: { name: Schema.String },
+  Submitted: {},
+});
+
+const RenameProjectNoDeps = Html.component({
+  message: Message,
+  model: Schema.Struct({
+    form: NameForm.State,
+    outcome: Schema.Option(Outcome),
+  }),
+  name: "RenameProject",
+  props: Schema.Struct({
+    labelledBy: Schema.String,
+    project: ProjectSchema,
+  }),
+  reads: { i18n: Texts },
+}).make({
+  init: ({ props }) => ({
+    form: NameForm.init(props.project.name),
+    outcome: Option.none(),
+  }),
+  update: {
+    Answered: (state, { outcome }) =>
+      state.evolve({ outcome: Option.some(outcome) }),
+    Changed: (state, { name }) =>
+      state.evolve({
+        form: NameForm.change(name),
+        outcome: Option.none(),
+      }),
+    Submitted: (state) => {
+      const { form, name: sent } = NameForm.send(state.model.form);
+      const next = state.evolve({ form: () => form, outcome: Option.none() });
+      const { id: projectId } = state.props.project;
+
+      return Option.match(sent, {
+        onNone: () => next,
+        onSome: (name) =>
+          next.run(
+            RunRenameProject.make({ name, projectId }).pipe(
+              Command.match({
+                onFailure: (error) =>
+                  Message.Answered({
+                    outcome: Outcome.Failed({ problem: changeProblem(error) }),
+                  }),
+                onSuccess: () =>
+                  Message.Answered({ outcome: Outcome.Saved({ name }) }),
+              })
+            )
+          ),
+      });
+    },
+  },
+  view: (html, { form, outcome }) => {
+    const { i18n } = html.reads;
+    const texts = settingsTexts(i18n);
+    const now = Option.getOrUndefined(outcome);
+
+    return Form(html, {
+      children: [
+        NameField(html, {
+          form,
+          i18n,
+          isLabelHidden: true,
+          onChange: (name) => Message.Changed({ name }),
+        }),
+        FormEnd(html, {
+          error:
+            now !== undefined && Outcome.guards.Failed(now)
+              ? whyUnchanged(i18n, now.problem)
+              : undefined,
+          isBusy: html.isRunning(RunRenameProject),
+          submit: texts.text("save"),
+          success:
+            now !== undefined &&
+            Outcome.guards.Saved(now) &&
+            Option.contains(NameForm.value(form), now.name)
+              ? texts.text("project.nameSaved")
+              : undefined,
+          variant: "primary",
+        }),
+      ],
+      element: html.form
+        .attrs({ "aria-labelledby": html.props.labelledBy, novalidate: "" })
+        .class("grid gap-4"),
+      onSubmit: Message.Submitted(),
+    });
+  },
+});
+
+/**
+ * The form for another name of a project. The navigation shows the new name as soon as it is saved.
+ * `labelledBy` is the id of the title that names the form.
+ */
+export const RenameProject = RenameProjectNoDeps.pipe(
+  Component.provide(changeLayer(RunRenameProject, reloadSettings))
+);

@@ -11,8 +11,6 @@ import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
-import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { UserId } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -27,7 +25,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { members, production, staging } from "../kiosk.ts";
+import { production } from "../kiosk.ts";
 
 const { key, projectId } = ProjectFlagSchema.fields;
 
@@ -63,14 +61,6 @@ export const listCalls = RpcGroup.make(
     },
     success: ProjectFlagSchema,
   }),
-  Rpc.make("environments.list", {
-    payload: { projectId },
-    success: Schema.Array(EnvironmentSchema),
-  }),
-  Rpc.make("members.list", {
-    payload: { projectId },
-    success: Schema.Array(MemberSchema),
-  }),
   Rpc.make("flags.list", {
     payload: { projectId },
     success: Schema.Array(ProjectFlagSchema),
@@ -97,14 +87,7 @@ const isRivalNeeded = (
   expectedRevision: number
 ) => flag.revision === 1 && expectedRevision === 1;
 
-const environmentsWhen = {
-  broken: () => Effect.die("The database is gone"),
-  missing: () => Effect.succeed([]),
-};
-
 export interface ListStart {
-  /** What is wrong with the environments. Without it there are Production and Staging. */
-  readonly environmentsAre?: keyof typeof environmentsWhen;
   /** Whether only admins can change flags in production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
   /** Who lost the role in the project a moment ago, so the list of members still has them. */
@@ -115,18 +98,9 @@ export interface ListStart {
 /** The handlers for the list of flags. A new flag goes into `flags`, and every variant of a flag is in use in production. */
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  {
-    environmentsAre,
-    isForAdmins = false,
-    leaver,
-    rivalDetails: rival,
-  }: ListStart
+  { isForAdmins = false, leaver, rivalDetails: rival }: ListStart
 ) =>
   listCalls.of({
-    "environments.list": () =>
-      environmentsAre === undefined
-        ? Effect.succeed([{ ...production, adminsOnly: isForAdmins }, staging])
-        : environmentsWhen[environmentsAre](),
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -219,7 +193,6 @@ export const listHandlers = (
 
       return yield* change(details);
     }),
-    "members.list": () => Effect.succeed(members),
   });
 
 /** Sends all flags at the start and after every change. */

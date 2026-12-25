@@ -1,0 +1,203 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { jonas } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
+
+const { label, role } = HtmlLocator;
+
+const url = "/projects/kiosk/settings";
+const button = (name: string) => role("button", { name });
+const inDialog = Locator.inside(role("dialog"));
+const row = (name: string) => role("row", { name: new RegExp(name, "u") });
+
+const adminsOnly = role("switch", {
+  name: "Only admins change flags in Production",
+});
+
+const openMenuItem = (name: string) =>
+  Effect.gen(function* () {
+    const app = yield* openApp;
+
+    yield* app.click(button("Actions: Staging"));
+
+    yield* app.click(role("menuitem", { name }));
+
+    return app;
+  });
+
+layer(browserAt(url, { environmentsAre: "missing", isSignedIn: true }))(
+  "a project without an environment",
+  (it) => {
+    it.effect("gets its first one, and leads to the flags", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("New environment"));
+
+        yield* app.type(label("Name"), "Live shop");
+
+        yield* app.click(button("Create environment"));
+
+        yield* app.expect(row("Live shop")).toHaveText(/live-shop/u);
+
+        yield* app
+          .expect(Locator.text(/^“Live shop” is ready\./u))
+          .toBeFocused();
+
+        yield* app
+          .expect(role("link", { name: "Go to the flags" }))
+          .toHaveAttribute("href", "/projects/kiosk/flags?env=live-shop");
+      })
+    );
+  }
+);
+
+layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
+  "the environments of a project",
+  (it) => {
+    it.effect(
+      "refuse a key that is taken, and keep what the person typed",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app.click(button("New environment"));
+
+          yield* app.type(label("Name"), "Staging");
+
+          yield* app.click(button("Create environment"));
+
+          yield* app
+            .expect(
+              Locator.text(
+                "Another environment of this project already has this key."
+              )
+            )
+            .toExist();
+
+          yield* app.expect(label("Name")).toHaveValue("Staging");
+        })
+    );
+
+    it.effect("switch at once, and back if the server does not answer", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.click(adminsOnly);
+
+        yield* app.expect(adminsOnly).toBeChecked();
+
+        yield* Ref.set(mood, "fading");
+
+        yield* app.click(adminsOnly);
+
+        yield* app.expect(adminsOnly).toBeChecked(false);
+
+        yield* app.expect(adminsOnly).toHaveAttribute("aria-busy", "true");
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(adminsOnly).toBeChecked();
+
+        yield* app
+          .expect(Locator.text(/^“Production” is unchanged\. Louver does not/u))
+          .toExist();
+      })
+    );
+
+    it.effect("get another name", () =>
+      Effect.gen(function* () {
+        const app = yield* openMenuItem("Rename");
+
+        yield* app.type(label("Name"), " ");
+
+        yield* app.click(button("Save name"));
+
+        yield* app.expect(Locator.text("Enter a name.")).toExist();
+
+        yield* app.type(label("Name"), "Rehearsal");
+
+        yield* app.click(button("Save name"));
+
+        yield* app.expect(row("Rehearsal")).toHaveText(/staging/u);
+
+        yield* app.expect(role("dialog")).toBeAbsent();
+      })
+    );
+
+    it.effect("go away after the person entered the key", () =>
+      Effect.gen(function* () {
+        const app = yield* openMenuItem("Delete");
+
+        yield* app.type(label("Enter staging to delete it"), "Staging");
+
+        yield* app.click(button("Delete environment"));
+
+        yield* app
+          .expect(Locator.text("This is not the key of the environment."))
+          .toExist();
+
+        yield* app.type(label("Enter staging to delete it"), "staging");
+
+        yield* app.click(button("Delete environment"));
+
+        yield* app.expect(row("Staging")).toBeAbsent();
+
+        yield* app.expect(Locator.text("“Staging” is deleted.")).toExist();
+
+        yield* app
+          .expect(role("heading", { name: "Environments" }))
+          .toBeFocused();
+      })
+    );
+  }
+);
+
+layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
+  "the environments for somebody who lost the role a moment ago",
+  (it) => {
+    it.effect("stay, and the dialog says why", () =>
+      Effect.gen(function* () {
+        const app = yield* openMenuItem("Delete");
+
+        yield* app.type(label("Enter staging to delete it"), "staging");
+
+        yield* app.click(button("Delete environment"));
+
+        yield* app
+          .expect(role("alert").pipe(inDialog))
+          .toHaveText("Only admins of the project and owners can change this.");
+      })
+    );
+  }
+);
+
+layer(browserAt(url, { isSignedIn: true, user: jonas }))(
+  "the environments for an editor",
+  (it) => {
+    it.effect("can only be read", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app
+          .expect(Locator.text(/^You can only read these settings\./u))
+          .toExist();
+
+        yield* app.expect(row("Production")).toHaveText(/No/u);
+
+        yield* app.expect(role("switch")).toBeAbsent();
+
+        yield* app.expect(button("New environment")).toBeAbsent();
+
+        yield* app.expect(button("Actions: Production")).toBeAbsent();
+      })
+    );
+  }
+);

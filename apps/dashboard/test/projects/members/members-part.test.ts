@@ -1,0 +1,167 @@
+import { layer } from "@effect/vitest";
+import { MemberSchema } from "@louver/contracts/project/member";
+import { UserIdSchema } from "@louver/contracts/user/user";
+import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
+import { expect } from "vite-plus/test";
+
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { jonas, kiosk, members, mira, tom } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
+
+const { label, role } = HtmlLocator;
+
+const url = "/projects/kiosk/settings?view=members";
+const button = (name: string) => role("button", { name });
+const row = (name: string) => role("row", { name: new RegExp(name, "u") });
+const roleOfMira = label("Role of Mira Baumann");
+const roleOfJonas = label("Role of Jonas Öztürk");
+
+const memberIs = (userId: string, as: "admin" | "viewer") =>
+  MemberSchema.make({
+    projectId: kiosk.id,
+    role: as,
+    userId: UserIdSchema.make(userId),
+  });
+
+const forAdmin = browserAt(url, {
+  isSignedIn: true,
+  members: [memberIs(jonas.id, "admin"), memberIs(mira.id, "viewer")],
+  user: jonas,
+});
+
+layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
+  "the members of a project",
+  (it) => {
+    it.effect("get a role at once, and the old one if the server fails", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.expect(row("Lena")).toHaveText(/Owner, can do everything/u);
+
+        yield* app.change(roleOfMira, "editor");
+
+        yield* app.expect(roleOfMira).toHaveValue("editor");
+
+        yield* Ref.set(mood, "fading");
+
+        yield* app.change(roleOfMira, "admin");
+
+        yield* app.expect(roleOfMira).toHaveValue("admin");
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(roleOfMira).toHaveValue("editor");
+
+        yield* app
+          .expect(Locator.text(/^“Mira Baumann” is unchanged\./u))
+          .toExist();
+      })
+    );
+
+    it.effect("get a new one, until nobody is left to add", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Add member"));
+
+        yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+
+        yield* app.expect(Locator.text("Choose a person.")).toExist();
+
+        yield* app.change(label("Person"), tom.id);
+
+        yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+
+        yield* app.expect(label("Role of Tom Keller")).toHaveValue("viewer");
+
+        yield* app.click(button("Add member"));
+
+        yield* app
+          .expect(role("link", { name: "Go to the users" }))
+          .toHaveAttribute("href", "/users");
+      })
+    );
+
+    it.effect("lose the project after a question", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Remove: Mira Baumann"));
+
+        yield* app.click(button("Remove"));
+
+        yield* app.expect(row("Mira")).toBeAbsent();
+
+        yield* app.expect(role("heading", { name: "Members" })).toBeFocused();
+      })
+    );
+  }
+);
+
+layer(
+  browserAt(url, {
+    isSignedIn: true,
+    members: [...members, memberIs("nobody", "viewer")],
+  })
+)("a member whose account is gone", (it) => {
+  it.effect("shows as a removed person, who can lose the role", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Remove: Removed person"));
+
+      yield* app.click(button("Remove"));
+
+      yield* app.expect(row("Removed person")).toBeAbsent();
+    })
+  );
+});
+
+layer(forAdmin, { buildPerTest: true })("an admin", (it) => {
+  it.effect("is asked before they lower their own role", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.change(roleOfJonas, "viewer");
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.expect(roleOfJonas).toHaveValue("admin");
+
+      yield* app.change(roleOfJonas, "viewer");
+
+      yield* app.click(button("Change my role"));
+
+      yield* app.expect(row("Jonas")).toHaveText(/\(you\).*Viewer/u);
+
+      yield* app
+        .expect(Locator.text(/^You can only read these settings\./u))
+        .toExist();
+
+      yield* app.expect(button("Add member")).toBeAbsent();
+
+      yield* app.expect(role("heading", { name: "Members" })).toBeFocused();
+    })
+  );
+
+  it.effect("gets to the start page after they left the project", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(button("Remove: Jonas Öztürk"));
+
+      yield* app.click(button("Leave project"));
+
+      yield* app.expect(row("Jonas")).toBeAbsent();
+
+      expect(router.location().url).toBe("/");
+    })
+  );
+});

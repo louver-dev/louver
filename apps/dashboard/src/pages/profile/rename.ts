@@ -49,7 +49,7 @@ const RenameNoDeps = Html.component({
   update: {
     Changed: (state, { name }) =>
       state.evolve({
-        form: (form) => NameForm.change(form, name),
+        form: NameForm.change(name),
         outcome: "none",
       }),
     Failed: (state) => state.evolve({ outcome: "failed" }),

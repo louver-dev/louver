@@ -1,8 +1,8 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-/** One topic of the profile: what it is about on the left, and its controls on the right. */
-export const ProfilePart = <M, C extends View.Children<M>>(
+/** One topic of a page with settings: what it is about on the left, and its controls on the right. */
+export const PagePart = <M, C extends View.Children<M>>(
   html: Html.H<M>,
   options: {
     readonly children: C;

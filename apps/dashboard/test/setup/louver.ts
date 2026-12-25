@@ -26,6 +26,8 @@ import { consentRoutes, empty, signedQuery } from "./louver/consent.ts";
 import { linkToken, peopleCalls, startPeople } from "./louver/people.ts";
 import type { PeopleStart } from "./louver/people.ts";
 import { projectCalls, startProjects } from "./louver/projects.ts";
+import { settingsCalls, startSettings } from "./louver/settings.ts";
+import type { SettingsStart } from "./louver/settings.ts";
 
 export const passphrase = "correct horse battery";
 export const sessionCookie = "session=lena";
@@ -64,7 +66,7 @@ export const assistant = "https://assistant.example/callback";
 const attemptLimit = 2;
 const waitSeconds = 2;
 
-export interface Start extends FlagsStart, PeopleStart {
+export interface Start extends FlagsStart, PeopleStart, SettingsStart {
   readonly access?: Parameters<typeof startAccess>[0];
   /** The address of the assistant that sent the user to the sign-in. */
   readonly assistant?: string;
@@ -90,6 +92,7 @@ export const louverRoutes = (start: Start = {}) =>
     const flags = yield* startFlags(start);
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
+    const settings = yield* startSettings(start);
     const wrongAttempts = yield* Ref.make(0);
 
     const people = yield* startPeople(start, (cookies = "") =>
@@ -98,10 +101,10 @@ export const louverRoutes = (start: Start = {}) =>
         : Ref.get(isSignedIn)
     );
 
-    const projects = yield* startProjects(
-      start.projects ?? [kiosk],
-      people.signedIn
-    );
+    const projects = yield* startProjects(start.projects ?? [kiosk], {
+      ...settings,
+      signedIn: people.signedIn,
+    });
 
     const handlers = calls.toLayer({
       "setup.isDone": () => Ref.get(isSetUp),
@@ -177,7 +180,8 @@ export const louverRoutes = (start: Start = {}) =>
           flagCalls,
           logCalls,
           peopleCalls,
-          projectCalls
+          projectCalls,
+          settingsCalls
         ),
         path: "/louver/rpc",
         protocol: "http",
@@ -189,6 +193,7 @@ export const louverRoutes = (start: Start = {}) =>
           logHandlers(start.log ?? logOf([])),
           people.handlers,
           projects,
+          settings.handlers,
           RpcSerialization.layerNdjson,
         ])
       ),

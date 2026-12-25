@@ -84,7 +84,13 @@ export const WorkspacePage = <M>(
       }),
     Segment: () => missing,
     Segments: () => Late.SegmentsPage(html, { key }),
-    Settings: () => Late.SettingsPage(html, { key }),
+    Settings: (at) =>
+      project === undefined
+        ? missing
+        : Late.SettingsPage(html, {
+            key,
+            props: { project, user, route: at },
+          }),
     Users: () => Late.UsersPage(html, { key, props: { user } }),
   });
 };

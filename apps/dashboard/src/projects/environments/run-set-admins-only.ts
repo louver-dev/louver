@@ -1,0 +1,24 @@
+import { ManagementRpcs } from "@louver/rpc/management";
+import * as UiRpc from "effect/ui/UiRpc";
+
+import { LouverClient } from "../../api/services/louver-client.ts";
+import { changeOne } from "../queries/change-one.ts";
+import { ListEnvironments } from "../queries/list-environments.ts";
+
+/** Says whether only admins change flags in an environment. The list shows it at once, and shows the old value again if the server refuses. */
+export class RunSetAdminsOnly extends UiRpc.CommandService<RunSetAdminsOnly>()(
+  "environments/SetAdminsOnly",
+  {
+    client: LouverClient,
+    group: ManagementRpcs,
+    optimistic: ({ adminsOnly, environmentId, projectId }) => [
+      ListEnvironments.patch({ projectId }, (environments) =>
+        changeOne(environments, ({ id }) => id === environmentId, {
+          adminsOnly,
+        })
+      ),
+    ],
+    runGroup: ["environmentId"],
+    tag: "environments.setAdminsOnly",
+  }
+) {}

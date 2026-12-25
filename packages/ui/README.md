@@ -54,12 +54,13 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `louver-mark` | `LouverMark`: the same three states as a small sign beside a text |
 | `menu` | `Menu`: a button with a list of actions and links, which can mark the one in use |
 | `percent-input` | `PercentInput`: a small input for a percent, for a list of shares |
+| `radio-list` | `RadioList`: options below each other, each with a hint, of which a person picks one |
 | `search-field` | `SearchField`: an input with a button that empties it |
 | `search-menu` | `SearchMenu`: a search with its results in a list below the input |
 | `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
 | `share-bar` | `ShareBar`: a thin bar that shows how a whole is divided, and `ShareSign` for the names of its parts |
 | `sortable-rows` | `SortableRows`: a list whose rows a person moves with the pointer or the keyboard |
-| `switch` | `Switch`: turns one thing on or off |
+| `switch` | `Switch`: turns one thing on or off, and shows while the change is on its way |
 | `switch-links` | `SwitchLinks`: links side by side that show the same page for something else |
 | `tab-links` | `TabLinks`: links in a row above the part of the page that they switch |
 | `table` | `Table`: a short table that becomes a list of cards when there is little room. A cell has a text or a control, and the title of a row can be a link |

@@ -52,7 +52,15 @@ export const AppRoute = Route.union({
   }),
   Segments: Route.make("/projects/:projectKey/segments", inProject),
   SetPassword: Route.make("/set-password"),
-  Settings: Route.make("/projects/:projectKey/settings", inProject),
+  Settings: Route.make("/projects/:projectKey/settings", {
+    ...inProject,
+    search: {
+      env: Schema.optionalKey(EntityKeySchema),
+      view: Schema.optionalKey(
+        Schema.Literals(["members", "project", "sdk-keys"])
+      ),
+    },
+  }),
   SignIn: Route.make("/sign-in", {
     search: {
       next: Schema.optional(Schema.String),

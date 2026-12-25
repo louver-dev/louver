@@ -20,10 +20,17 @@ const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
     }))
   );
 
-const note = <M>(html: Html.H<M>, text: string) =>
-  html.p
-    .class("rounded-lg border border-line bg-panel p-4 text-soft")
-    .children(text);
+const note = <M, C extends View.Children<M> = []>(
+  html: Html.H<M>,
+  text: string,
+  action?: C
+) =>
+  html.div
+    .class("rounded-lg border border-line bg-panel p-4")
+    .children(
+      html.p.class("max-w-[68ch] text-pretty text-soft").children(text),
+      action !== undefined && html.div.class("mt-3 flex").children(action)
+    );
 
 const failure = <M>(
   html: Html.H<M>,
@@ -61,13 +68,16 @@ export const ListSection = <
   E,
   L extends View.Content<M>,
   B extends View.Children<M> = [],
+  F extends View.Children<M> = [],
 >(
   html: Html.H<M>,
   options: {
     /** Stands at the end of the title, such as the button that adds something to the list. */
-    readonly action?: B;
+    readonly action?: B | undefined;
     /** What the section says when the list has no items. */
     readonly empty: string;
+    /** Stands below `empty`, such as the button that adds the first item. */
+    readonly emptyAction?: F | undefined;
     /** Shows the number of items beside the title. */
     readonly hasCount?: boolean;
     readonly i18n: Translator;
@@ -135,7 +145,7 @@ export const ListSection = <
         onSome: ({ items, now }) =>
           Arr.isReadonlyArrayNonEmpty(items)
             ? options.list({ items, now })
-            : note(html, empty),
+            : note(html, empty, options.emptyAction),
       })
     );
 };

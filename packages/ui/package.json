@@ -24,6 +24,7 @@
     "./louver-mark": "./src/louver/mark.ts",
     "./menu": "./src/popup/menu.ts",
     "./percent-input": "./src/fields/percent-input.ts",
+    "./radio-list": "./src/choices/radio-list.ts",
     "./search-field": "./src/fields/search-field.ts",
     "./search-menu": "./src/popup/search-menu.ts",
     "./segmented-control": "./src/choices/segmented-control.ts",

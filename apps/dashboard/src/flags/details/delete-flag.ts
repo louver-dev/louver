@@ -1,15 +1,10 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
-import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
-import { TextField } from "@louver/ui/field";
-import { Form } from "@louver/ui/form";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -17,6 +12,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { KeyQuestion } from "../../components/form/key-question.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
@@ -32,22 +28,15 @@ class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
+  Confirmed: {},
   Deleted: {},
   Failed: { refusal: RefusalSchema },
-  Submitted: {},
-  Typed: { text: Schema.String },
 });
-
-const start = () => ({ hasTried: false, refusal: Option.none(), typed: "" });
 
 const DeleteFlagNoDeps = Html.component({
   events: Events,
   message: Message,
-  model: Schema.Struct({
-    hasTried: Schema.Boolean,
-    refusal: Schema.Option(RefusalSchema),
-    typed: Schema.String,
-  }),
+  model: Schema.Struct({ refusal: Schema.Option(RefusalSchema) }),
   name: "DeleteFlag",
   props: Schema.Struct({
     environments: Schema.Array(EnvironmentSchema),
@@ -56,42 +45,37 @@ const DeleteFlagNoDeps = Html.component({
   }),
   reads: { i18n: Texts },
 }).make({
-  init: start,
+  init: () => ({ refusal: Option.none() }),
   update: {
-    Closed: (state) => state.set(start()).emit(Events.Closed()),
+    Closed: (state) =>
+      state.evolve({ refusal: Option.none() }).emit(Events.Closed()),
+    Confirmed: (state) => {
+      const { id: flagId, projectId } = state.props.flag;
+
+      return state.evolve({ refusal: Option.none() }).run(
+        RunDeleteFlag.make({ flagId, projectId }).pipe(
+          Command.match({
+            onFailure: (error) =>
+              Match.value(error).pipe(
+                Match.tag("FlagNotFound", () => Message.Deleted()),
+                Match.orElse((other) =>
+                  Message.Failed({
+                    refusal: refusalOf(other, "deleteFlag.adminsOnly"),
+                  })
+                )
+              ),
+            onSuccess: () => Message.Deleted(),
+          })
+        )
+      );
+    },
     Deleted: (state) => state.emit(Events.Deleted()),
     Failed: (state, { refusal }) =>
       state.evolve({ refusal: Option.some(refusal) }),
-    Submitted: (state) => {
-      const { id: flagId, key, projectId } = state.props.flag;
-      const next = state.evolve({ hasTried: true, refusal: Option.none() });
-
-      return Str.trim(state.model.typed) === key
-        ? next.run(
-            RunDeleteFlag.make({ flagId, projectId }).pipe(
-              Command.match({
-                onFailure: (error) =>
-                  Match.value(error).pipe(
-                    Match.tag("FlagNotFound", () => Message.Deleted()),
-                    Match.orElse((other) =>
-                      Message.Failed({
-                        refusal: refusalOf(other, "deleteFlag.adminsOnly"),
-                      })
-                    )
-                  ),
-                onSuccess: () => Message.Deleted(),
-              })
-            )
-          )
-        : next;
-    },
-    Typed: (state, { text }) => state.evolve({ hasTried: false, typed: text }),
   },
-  view: (html, { hasTried, refusal, typed }) => {
+  view: (html, { refusal }) => {
     const { environments, flag, isOpen } = html.props;
     const { i18n } = html.reads;
-
-    const isWrong = hasTried && Str.trim(typed) !== flag.key;
 
     const activeIn = Arr.filter(environments, ({ id }) =>
       Arr.some(
@@ -100,10 +84,28 @@ const DeleteFlagNoDeps = Html.component({
       )
     );
 
-    return Dialog(html, {
-      isOpen,
-      children: (close) => [
-        Arr.isReadonlyArrayNonEmpty(activeIn) &&
+    return KeyQuestion(html, {
+      onEmit: {
+        Closed: () => Message.Closed(),
+        Confirmed: () => Message.Confirmed(),
+      },
+      props: {
+        isOpen,
+        confirm: i18n.text("deleteFlag.confirm"),
+        isBusy: html.isRunning(RunDeleteFlag),
+        label: i18n.text("deleteFlag.key", { key: flag.key }),
+        lead: i18n.text("deleteFlag.lead"),
+        problem: refusal.pipe(
+          Option.map((text) => refusalText(i18n, text, environments)),
+          Option.getOrUndefined
+        ),
+        title: i18n.text("deleteFlag.title", { name: flag.name }),
+        wanted: flag.key,
+        wrong: i18n.text("deleteFlag.keyWrong"),
+      },
+      slots: {
+        note:
+          Arr.isReadonlyArrayNonEmpty(activeIn) &&
           html.p.class("mt-3 text-pretty").children(
             i18n.rich(
               "deleteFlag.isOn",
@@ -116,49 +118,7 @@ const DeleteFlagNoDeps = Html.component({
               }
             )
           ),
-        Form(html, {
-          children: [
-            TextField(html, {
-              element: html.input
-                .attrs({
-                  autocapitalize: "none",
-                  autocomplete: "off",
-                  autocorrect: "off",
-                  spellcheck: "false",
-                })
-                .class("font-mono"),
-              error: isWrong ? i18n.text("deleteFlag.keyWrong") : undefined,
-              key: "delete-key",
-              label: i18n.text("deleteFlag.key", { key: flag.key }),
-              onUpdate: (text) => Message.Typed({ text }),
-              value: typed,
-            }),
-            Option.match(refusal, {
-              onNone: () => false,
-              onSome: (text) =>
-                html.p
-                  .attr("role", "alert")
-                  .class("mt-3 text-danger")
-                  .children(refusalText(i18n, text, environments)),
-            }),
-            DialogActions(html).children(
-              Button(html, { element: close }).children(
-                i18n.text("question.cancel")
-              ),
-              Button(html, {
-                busy: html.isRunning(RunDeleteFlag),
-                isDanger: true,
-                type: "submit",
-              }).children(i18n.text("deleteFlag.confirm"))
-            ),
-          ],
-          element: html.form.attr("novalidate", "").class("mt-4"),
-          onSubmit: Message.Submitted(),
-        }),
-      ],
-      description: i18n.text("deleteFlag.lead"),
-      onToggle: () => Message.Closed(),
-      title: i18n.text("deleteFlag.title", { name: flag.name }),
+      },
     });
   },
 });
