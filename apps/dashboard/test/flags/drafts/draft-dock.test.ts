@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -9,6 +10,7 @@ import {
   released,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
+import { ServerMood } from "../../setup/server-mood.ts";
 
 const { role } = HtmlLocator;
 
@@ -64,6 +66,25 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
       yield* eventually(
         app.expect(role("link", { name: "History 4" })).toExist()
       );
+    })
+  );
+
+  it.effect("is saved although the answer to the save gets lost", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(flagSwitch);
+
+      yield* Ref.set(mood, "mute");
+
+      yield* saveDraft(app);
+
+      yield* eventually(
+        app.expect(Locator.text("Saved in Production")).toExist()
+      );
+
+      yield* app.expect(button("Undo the save")).toExist();
     })
   );
 

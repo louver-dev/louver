@@ -2,52 +2,56 @@ import {
   CurrentConfigSchema,
   FlagConfigRefSchema,
 } from "@louver/contracts/flag/config";
-import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DraftStep, changesIn } from "../../flag-config/draft.ts";
 import { GetConfig } from "../queries/get-config.ts";
 import { AllDraftsSchema } from "./all-drafts.ts";
 import type { DraftPlace } from "./all-drafts.ts";
-import {
-  Outcome,
-  RefusalSchema,
-  emptyEntry,
-  stepEntry,
-} from "./draft-entry.ts";
+import { emptyEntry, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
+import {
+  DraftStep,
+  SaveAnswer,
+  answerSave,
+  startSave,
+  stepEntry,
+} from "./draft-step.ts";
 import { RunSaveConfig } from "./run-save-config.ts";
 import { warnBeforeLeaving } from "./warn-before-leaving.ts";
 
 /**
- * What a page can ask for. `place` is an environment of a flag.
+ * What a page can ask for. `place` is an environment of a flag, and `current` is the newest revision
+ * that the page has loaded.
  *
- * - `Closed`: the person does not need to see the outcome any more.
+ * - `Answered`: the server has answered to a save.
  * - `Forgot`: throws all drafts away.
  * - `LostFlag`: throws the drafts of a flag away that does not exist any more.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
 export const DraftsMessage = UiSchema.TaggedEnum({
-  Closed: { place: FlagConfigRefSchema },
+  Answered: {
+    answer: SaveAnswer,
+    expectedRevision: Schema.Natural,
+    place: FlagConfigRefSchema,
+  },
   Forgot: {},
   LostFlag: { flagId: FlagConfigRefSchema.fields.flagId },
   PressedSave: { place: FlagConfigRefSchema },
-  Refused: { place: FlagConfigRefSchema, refusal: RefusalSchema },
-  Saved: {
-    before: FlagConfigSchema,
+  Stepped: {
+    current: CurrentConfigSchema,
     place: FlagConfigRefSchema,
-    result: CurrentConfigSchema,
+    step: DraftStep,
   },
-  Stepped: { place: FlagConfigRefSchema, step: DraftStep },
 });
 
 const keyOf = ({ environmentId, flagId }: DraftPlace) =>
@@ -65,9 +69,6 @@ const changeAt = (
   change: (entry: DraftEntry) => DraftEntry
 ) => Rec.set(drafts, keyOf(place), change(entryAt(drafts, place)));
 
-const isUnsaved = ({ draft }: DraftEntry) =>
-  Option.exists(draft, (known) => changesIn(known).isChanged);
-
 /** Whether the person changed something in this place and did not save it. */
 export const hasDraft = (
   drafts: typeof AllDraftsSchema.Type,
@@ -77,6 +78,24 @@ export const hasDraft = (
 /** Whether there is a draft anywhere. */
 export const hasDrafts = (drafts: typeof AllDraftsSchema.Type) =>
   Rec.some(drafts, isUnsaved);
+
+const refusalOf = (error: { readonly _tag: string }) =>
+  Match.value(error).pipe(
+    Match.when({ _tag: "RevisionConflict" }, () => "conflict" as const),
+    Match.when({ _tag: "Forbidden" }, () => "forbidden" as const),
+    Match.when({ _tag: "InvalidConfig" }, () => "invalid" as const),
+    Match.when(
+      {
+        _tag: Match.is(
+          "EnvironmentNotFound",
+          "FlagNotFound",
+          "ProjectNotFound"
+        ),
+      },
+      () => "missing" as const
+    ),
+    Match.orElse(() => "unavailable" as const)
+  );
 
 const LoadConfig = Command.make("LoadConfig", {}, () =>
   Query.invalidate(GetConfig).pipe(Effect.as(Component.noop))
@@ -92,18 +111,24 @@ export const Drafts = Component.define({
   name: "Drafts",
   restore: false,
   shares: {
-    receives: ["Closed", "Forgot", "LostFlag", "PressedSave", "Stepped"],
+    receives: ["Forgot", "LostFlag", "PressedSave", "Stepped"],
     value: ({ model }) => model,
   },
 }).make({
   init: () => Rec.empty(),
   subscriptions: ({ model }) => [hasDrafts(model) && warnBeforeLeaving],
   update: {
-    Closed: (state, { place }) =>
-      changeAt(state.model, place, (entry) => ({
-        ...entry,
-        outcome: Option.none(),
-      })),
+    Answered: (state, { answer, expectedRevision, place }) => {
+      const next = state.set(
+        changeAt(state.model, place, (entry) =>
+          answerSave(entry, expectedRevision, answer)
+        )
+      );
+
+      return SaveAnswer.guards.Refused(answer) && answer.refusal === "conflict"
+        ? next.run(LoadConfig.make())
+        : next;
+    },
 
     Forgot: () => Rec.empty(),
 
@@ -113,80 +138,30 @@ export const Drafts = Component.define({
         (_entry, key) => !Str.startsWith(`${flagId}/`)(key)
       ),
 
-    PressedSave: (state, { place }) => {
-      const { draft, isSaving } = entryAt(state.model, place);
+    PressedSave: (state, { place }) =>
+      Option.match(startSave(entryAt(state.model, place)), {
+        onNone: () => state.model,
+        onSome: ({ entry, request }) => {
+          const answered = (answer: typeof SaveAnswer.Type) =>
+            DraftsMessage.Answered({
+              answer,
+              place,
+              expectedRevision: request.expectedRevision,
+            });
 
-      if (isSaving || Option.isNone(draft)) {
-        return state.model;
-      }
+          return state.set(changeAt(state.model, place, () => entry)).run(
+            RunSaveConfig.make({ ...place, ...request }).pipe(
+              Command.match({
+                onFailure: (error) =>
+                  answered(SaveAnswer.Refused({ refusal: refusalOf(error) })),
+                onSuccess: (result) => answered(SaveAnswer.Saved({ result })),
+              })
+            )
+          );
+        },
+      }),
 
-      const { base } = draft.value;
-      const { finished, isChanged, unfinished } = changesIn(draft.value);
-
-      if (!isChanged || unfinished.length > 0) {
-        return state.model;
-      }
-
-      return state
-        .set(
-          changeAt(state.model, place, (entry) => ({
-            ...entry,
-            isSaving: true,
-            outcome: Option.none(),
-          }))
-        )
-        .run(
-          RunSaveConfig.make({
-            ...place,
-            config: finished,
-            expectedRevision: base.revision,
-          }).pipe(
-            Command.match({
-              onFailure: (error) =>
-                DraftsMessage.Refused({
-                  place,
-                  refusal: Match.value(error).pipe(
-                    Match.tag("RevisionConflict", () => "conflict" as const),
-                    Match.tag("Forbidden", () => "forbidden" as const),
-                    Match.tag("InvalidConfig", () => "invalid" as const),
-                    Match.tag(
-                      "EnvironmentNotFound",
-                      "FlagNotFound",
-                      "ProjectNotFound",
-                      () => "missing" as const
-                    ),
-                    Match.orElse(() => "unavailable" as const)
-                  ),
-                }),
-              onSuccess: (result) =>
-                DraftsMessage.Saved({ before: base.config, place, result }),
-            })
-          )
-        );
-    },
-
-    Refused: (state, { place, refusal }) => {
-      const next = state.set(
-        changeAt(state.model, place, (entry) => ({
-          ...entry,
-          isSaving: false,
-          outcome: Option.some(Outcome.Refused({ refusal })),
-        }))
-      );
-
-      return refusal === "conflict" ? next.run(LoadConfig.make()) : next;
-    },
-
-    Saved: (state, { before, place, result }) =>
-      changeAt(state.model, place, (entry) => ({
-        draft: stepEntry(entry, DraftStep.Saved({ result })).draft,
-        isSaving: false,
-        outcome: Option.some(
-          Outcome.Saved({ before, revision: result.revision })
-        ),
-      })),
-
-    Stepped: (state, { place, step }) =>
-      changeAt(state.model, place, (entry) => stepEntry(entry, step)),
+    Stepped: (state, { current, place, step }) =>
+      changeAt(state.model, place, (entry) => stepEntry(entry, step, current)),
   },
 });

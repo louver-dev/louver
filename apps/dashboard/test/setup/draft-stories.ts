@@ -3,10 +3,12 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as Story from "effect/ui/testing/Story";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { DraftStep, changesIn } from "../../src/flag-config/draft.ts";
+import { changesIn } from "../../src/flag-config/draft.ts";
+import { DraftStep, SaveAnswer } from "../../src/flags/drafts/draft-step.ts";
 import {
   Drafts,
   DraftsMessage,
@@ -30,8 +32,8 @@ export const place = {
   projectId: kiosk.id,
 };
 
-const step = (next: typeof DraftStep.Type) =>
-  DraftsMessage.Stepped({ place, step: next });
+const step = (next: typeof DraftStep.Type, on = current) =>
+  DraftsMessage.Stepped({ place, current: on, step: next });
 
 type AllDrafts = Parameters<typeof entryAt>[0];
 
@@ -43,16 +45,12 @@ const isSavedAs = (drafts: AllDrafts, config: FlagConfig) =>
 const canEndDraft = (drafts: AllDrafts) =>
   DraftsMessage.matchOrElse(
     {
-      Saved: ({ result }) => isSavedAs(drafts, result.config),
+      Answered: ({ answer }) =>
+        SaveAnswer.guards.Saved(answer) &&
+        isSavedAs(drafts, answer.result.config),
       Stepped: (message) =>
-        DraftStep.matchOrElse(
-          message.step,
-          {
-            Arrived: (arrived) => isSavedAs(drafts, arrived.current.config),
-            Discarded: () => true,
-          },
-          () => false
-        ),
+        DraftStep.guards.Discarded(message.step) ||
+        isSavedAs(drafts, message.current.config),
     },
     () => false
   );
@@ -66,15 +64,19 @@ const keepsDraft = ({
   hasDraft(after, place) ||
   canEndDraft(before)(message);
 
+const isSaveOn = (expectedRevision: number) =>
+  Schema.is(
+    Schema.Struct({ expectedRevision: Schema.Literal(expectedRevision) })
+  );
+
 const save = DraftsMessage.PressedSave({ place });
 
 const switchOn = step(
-  DraftStep.Edited({ current, flag, edit: ConfigEdit.Switched({ isOn: true }) })
+  DraftStep.Edited({ flag, edit: ConfigEdit.Switched({ isOn: true }) })
 );
 
 const pickOffVariant = step(
   DraftStep.Edited({
-    current,
     flag,
     edit: ConfigEdit.PickedOffVariant({ variant: "on" }),
   })
@@ -102,13 +104,19 @@ export const exploreDrafts = () =>
       ],
       depth: 5,
       invariant: ({ model, pending }) =>
-        entryAt(model, place).isSaving === (pending.length === 1),
+        Option.match(entryAt(model, place).running, {
+          onNone: () => true,
+          onSome: ({ result }) =>
+            Arr.filter(pending, ({ command }) =>
+              isSaveOn(result.revision - 1)(command.args)
+            ).length === 1,
+        }),
       messages: [
         switchOn,
         pickOffVariant,
         save,
-        step(DraftStep.Arrived({ current: newer })),
-        step(DraftStep.Discarded({ current })),
+        step(DraftStep.Looked(), newer),
+        step(DraftStep.Discarded()),
       ],
       transition: keepsDraft,
     }

@@ -14,11 +14,11 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { DraftStep } from "../../flag-config/draft.ts";
 import { Texts } from "../../i18n.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
 import { AppRoute } from "../../routes.ts";
 import { DraftDock } from "../drafts/draft-dock.ts";
+import { DraftStep } from "../drafts/draft-step.ts";
 import { Drafts, DraftsMessage, entryAt } from "../drafts/drafts.ts";
 import { FlagHistory } from "../history/flag-history.ts";
 import { partOf, rulesRoute } from "./flag-part.ts";
@@ -69,8 +69,9 @@ export const ConfigParts = Html.component({
       return state.send(
         Drafts,
         DraftsMessage.Stepped({
+          current,
           place,
-          step: DraftStep.Edited({ current, edit, flag }),
+          step: DraftStep.Edited({ edit, flag }),
         })
       );
     },

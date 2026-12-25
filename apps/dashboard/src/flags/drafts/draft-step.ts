@@ -1,0 +1,273 @@
+import { CurrentConfigSchema } from "@louver/contracts/flag/config";
+import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { isSameConfig } from "../../flag-config/config-changes.ts";
+import { ConfigEdit, EditedFlagSchema } from "../../flag-config/config-edit.ts";
+import {
+  editDraft,
+  putOnTop,
+  undoDraft,
+} from "../../flag-config/draft-edit.ts";
+import { changesIn, draftOf, isOutdated } from "../../flag-config/draft.ts";
+import type { Draft } from "../../flag-config/draft.ts";
+import { Outcome, RefusalSchema, isUnsaved } from "./draft-entry.ts";
+import type { DraftEntry } from "./draft-entry.ts";
+
+type CurrentConfig = typeof CurrentConfigSchema.Type;
+
+type Save = DraftEntry["unanswered"][number];
+
+/**
+ * What a page can do with a draft.
+ *
+ * - `BroughtBack`: the person wants the draft again that they discarded last.
+ * - `Closed`: the person does not need to see the outcome any more.
+ * - `Looked`: the page has loaded a revision.
+ * - `TookOver`: the person puts the draft on top of what somebody else saved.
+ */
+export const DraftStep = UiSchema.TaggedEnum({
+  BroughtBack: {},
+  Closed: {},
+  Discarded: {},
+  Edited: { edit: ConfigEdit, flag: EditedFlagSchema },
+  Looked: {},
+  TookOver: {},
+  Undone: {},
+});
+
+/** What the server says about a save. */
+export const SaveAnswer = UiSchema.TaggedEnum({
+  Refused: { refusal: RefusalSchema },
+  Saved: { result: CurrentConfigSchema },
+});
+
+const isNeeded = (draft: Draft, newest: CurrentConfig) => {
+  if (draft.base.revision >= newest.revision) {
+    return (
+      draft.base.revision > newest.revision ||
+      !Equal.equals(draft.config, draftOf(draft.base).config)
+    );
+  }
+
+  const { finished, isChanged, unfinished } = changesIn(draft);
+
+  return (
+    isChanged &&
+    (Arr.isReadonlyArrayNonEmpty(unfinished) ||
+      !isSameConfig(finished, newest.config))
+  );
+};
+
+const isStillTrue = (entry: DraftEntry, newest: CurrentConfig) =>
+  Outcome.matchOrElse(
+    {
+      Refused: () =>
+        isUnsaved(entry) &&
+        !Option.exists(entry.draft, (draft) => isOutdated(draft, newest)),
+      Saved: ({ revision }) => newest.revision <= revision,
+    },
+    () => true
+  );
+
+const settled = (entry: DraftEntry) =>
+  Option.match(entry.newest, {
+    onNone: () => entry,
+    onSome: (newest) => {
+      const next = {
+        ...entry,
+        draft: Option.isSome(entry.running)
+          ? entry.draft
+          : Option.filter(entry.draft, (draft) => isNeeded(draft, newest)),
+      } satisfies DraftEntry;
+
+      return {
+        ...next,
+        outcome: Option.filter(next.outcome, isStillTrue(next, newest)),
+      } satisfies DraftEntry;
+    },
+  });
+
+const onTopOfSaved = (draft: Draft, result: CurrentConfig) => {
+  if (!isOutdated(draft, result)) {
+    return draft;
+  }
+
+  const next = { ...draft, base: result, field: Option.none(), past: [] };
+
+  return changesIn(next).isChanged ? next : draftOf(result);
+};
+
+const saved = (entry: DraftEntry, { before, result }: Save) =>
+  ({
+    draft: Option.map(entry.draft, (draft) => onTopOfSaved(draft, result)),
+    newest: entry.newest,
+    outcome: Option.some(Outcome.Saved({ before, revision: result.revision })),
+    running: Option.none(),
+    unanswered: [],
+  }) satisfies DraftEntry;
+
+const looked = (entry: DraftEntry, current: CurrentConfig) => {
+  const next = {
+    ...entry,
+    newest: entry.newest.pipe(
+      Option.filter(({ revision }) => revision > current.revision),
+      Option.orElse(() => Option.some(current))
+    ),
+  } satisfies DraftEntry;
+
+  return Fn.pipe(
+    [...Option.toArray(entry.running), ...entry.unanswered],
+    Arr.findFirst(
+      ({ result }) =>
+        result.revision === current.revision &&
+        isSameConfig(result.config, current.config)
+    ),
+    Option.match({
+      onNone: () => next,
+      onSome: (own) => saved(next, own),
+    }),
+    settled
+  );
+};
+
+const withDraft = (entry: DraftEntry, draft: DraftEntry["draft"]) => ({
+  ...entry,
+  draft,
+  outcome: Option.none(),
+});
+
+const isLocked = DraftStep.isAnyOf(["Discarded", "TookOver"]);
+
+/**
+ * The entry after a step on a page that shows `current`. Nobody can discard a draft or take it over
+ * while the server saves it.
+ */
+export const stepEntry = (
+  before: DraftEntry,
+  step: typeof DraftStep.Type,
+  current: typeof CurrentConfigSchema.Type
+) => {
+  const entry = looked(before, current);
+  const { draft, outcome, running } = entry;
+  const newest = Option.getOrElse(entry.newest, () => current);
+
+  if (Option.isSome(running) && isLocked(step)) {
+    return entry;
+  }
+
+  const next = DraftStep.match(step, {
+    BroughtBack: () =>
+      outcome.pipe(
+        Option.filter(Outcome.guards.Discarded),
+        Option.match({
+          onNone: () => entry,
+          onSome: (discarded) =>
+            withDraft(
+              entry,
+              Option.some(
+                isOutdated(discarded.draft, newest)
+                  ? putOnTop(discarded.draft, newest)
+                  : discarded.draft
+              )
+            ),
+        })
+      ),
+    Closed: () => withDraft(entry, draft),
+    Discarded: () => ({
+      ...entry,
+      draft: Option.map(draft, ({ base }) => draftOf(base)),
+      outcome: draft.pipe(
+        Option.filter((known) => changesIn(known).isChanged),
+        Option.map((known) => Outcome.Discarded({ draft: known }))
+      ),
+    }),
+    Edited: ({ edit, flag }) =>
+      withDraft(
+        entry,
+        Option.some(
+          editDraft(
+            Option.getOrElse(draft, () => draftOf(newest)),
+            edit,
+            flag
+          )
+        )
+      ),
+    Looked: () => entry,
+    TookOver: () =>
+      withDraft(
+        entry,
+        Option.map(draft, (known) => putOnTop(known, newest))
+      ),
+    Undone: () => withDraft(entry, Option.map(draft, undoDraft)),
+  });
+
+  return settled(next);
+};
+
+/** Starts to save the draft, or nothing while it is not finished, already on its way or outdated. */
+export const startSave = (entry: DraftEntry) =>
+  entry.draft.pipe(
+    Option.filter(
+      (draft) =>
+        Option.isNone(entry.running) &&
+        !Option.exists(entry.newest, (newest) => isOutdated(draft, newest))
+    ),
+    Option.flatMap((draft) => {
+      const { finished, isChanged, unfinished } = changesIn(draft);
+
+      if (!isChanged || Arr.isReadonlyArrayNonEmpty(unfinished)) {
+        return Option.none();
+      }
+
+      const { config: before, revision } = draft.base;
+
+      return Option.some({
+        entry: {
+          ...entry,
+          outcome: Option.none(),
+          running: Option.some({
+            before,
+            result: { config: finished, revision: revision + 1 },
+          }),
+        } satisfies DraftEntry,
+        request: { config: finished, expectedRevision: revision },
+      });
+    })
+  );
+
+/**
+ * The entry after an answer to the save on top of `expectedRevision`. An answer says nothing new when
+ * the page has already loaded the revision that the save led to.
+ */
+export const answerSave = (
+  entry: DraftEntry,
+  expectedRevision: number,
+  answer: typeof SaveAnswer.Type
+) =>
+  entry.running.pipe(
+    Option.filter(({ result }) => result.revision === expectedRevision + 1),
+    Option.match({
+      onNone: () => entry,
+      onSome: (running) =>
+        settled(
+          SaveAnswer.match(answer, {
+            Refused: ({ refusal }) =>
+              ({
+                ...entry,
+                outcome: Option.some(Outcome.Refused({ refusal })),
+                running: Option.none(),
+                unanswered:
+                  refusal === "unavailable"
+                    ? [...entry.unanswered, running]
+                    : entry.unanswered,
+              }) satisfies DraftEntry,
+            Saved: ({ result }) =>
+              saved(entry, { before: running.before, result }),
+          })
+        ),
+    })
+  );

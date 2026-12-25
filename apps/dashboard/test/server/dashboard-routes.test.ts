@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 
 import { AppRoute } from "../../src/routes.ts";
-import { signedQuery } from "../setup/consent.ts";
 import { lena } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
+import { signedQuery } from "../setup/louver/consent.ts";
 import { flagOf } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 

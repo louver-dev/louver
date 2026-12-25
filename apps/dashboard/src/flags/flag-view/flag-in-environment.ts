@@ -11,12 +11,12 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { revisionIn } from "../../domain/serving.ts";
-import { DraftStep } from "../../flag-config/draft.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { ListSegments } from "../../projects/queries/list-segments.ts";
 import { AppRoute } from "../../routes.ts";
+import { DraftStep } from "../drafts/draft-step.ts";
 import { Drafts, DraftsMessage } from "../drafts/drafts.ts";
 import { GetConfig } from "../queries/get-config.ts";
 import { ConfigView } from "./config-view.ts";
@@ -84,8 +84,9 @@ export const FlagInEnvironment = Html.component({
       state.send(
         Drafts,
         DraftsMessage.Stepped({
+          current,
           place: placeOf(state.props),
-          step: DraftStep.Arrived({ current }),
+          step: DraftStep.Looked(),
         })
       ),
     LostAccess: (state) => state.run(CheckAccess.make()),

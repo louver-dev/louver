@@ -3,7 +3,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { DraftStep, stepDraft } from "../../src/flag-config/draft.ts";
+import { editDraft } from "../../src/flag-config/draft-edit.ts";
+import { draftOf } from "../../src/flag-config/draft.ts";
 import type { Draft } from "../../src/flag-config/draft.ts";
 import { ruleMarks } from "../../src/flag-config/rule-marks.ts";
 import { editedFlag } from "../setup/flag-config.ts";
@@ -38,11 +39,13 @@ const edits = [
 
 describe(ruleMarks, () => {
   it("marks what a draft did to each rule", () => {
-    const draft = Arr.reduce(edits, Option.none<Draft>(), (known, edit) =>
-      stepDraft(known, DraftStep.Edited({ current, edit, flag: editedFlag }))
-    );
+    const start: Draft = draftOf(current);
 
-    const markOf = ruleMarks(Option.getOrThrow(draft));
+    const markOf = ruleMarks(
+      Arr.reduce(edits, start, (known, edit) =>
+        editDraft(known, edit, editedFlag)
+      )
+    );
 
     expect(
       Arr.map(["r1", "r2", "r3", "r4", "new", "open"], (id) =>

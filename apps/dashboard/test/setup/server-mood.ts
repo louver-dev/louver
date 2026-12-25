@@ -9,9 +9,9 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
-export type Mood = "broken" | "deaf" | "gone" | "late" | "well";
+export type Mood = "broken" | "deaf" | "gone" | "late" | "mute" | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, `mute` when it does what the next call says and the answer gets lost, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -19,6 +19,11 @@ export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
 
 /** A server of its own, which feels well at first. */
 export const serverMood = Layer.effect(ServerMood, Ref.make<Mood>("well"));
+
+const lost = (request: HttpClientRequest.HttpClientRequest) =>
+  new HttpClientError.HttpClientError({
+    reason: new HttpClientError.TransportError({ request }),
+  });
 
 const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
   Predicate.isTagged(body, "Uint8Array")
@@ -46,9 +51,7 @@ export const moodyClient = Effect.gen(function* () {
       const now = yield* Ref.get(mood);
 
       if (now === "gone") {
-        return yield* new HttpClientError.HttpClientError({
-          reason: new HttpClientError.TransportError({ request }),
-        });
+        return yield* lost(request);
       }
 
       if (now === "broken") {
@@ -60,6 +63,14 @@ export const moodyClient = Effect.gen(function* () {
 
       if (now === "deaf" && Str.includes("/live")(request.url)) {
         return failed(request);
+      }
+
+      if (now === "mute" && !Str.includes("/live")(request.url)) {
+        yield* Ref.set(mood, "well");
+
+        yield* response;
+
+        return yield* lost(request);
       }
 
       return yield* now === "late"

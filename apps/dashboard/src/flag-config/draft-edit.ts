@@ -1,0 +1,56 @@
+import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
+import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as Option from "effect/Option";
+
+import { editConfig, fieldOf } from "./config-edit.ts";
+import type { ConfigEdit, EditedFlagSchema } from "./config-edit.ts";
+import { draftOf } from "./draft.ts";
+import type { Draft } from "./draft.ts";
+import { rebase } from "./rebase.ts";
+
+/** Changes the draft. Everything that a person types into one field is one step for `undoDraft`. */
+export const editDraft = (
+  draft: Draft,
+  edit: typeof ConfigEdit.Type,
+  flag: typeof EditedFlagSchema.Type
+) => {
+  const field = fieldOf(edit);
+  const isSameField = Option.isSome(field) && Equal.equals(field, draft.field);
+
+  return {
+    field,
+    base: draft.base,
+    config: editConfig(draft.config, edit, flag),
+    past: isSameField ? draft.past : [...draft.past, draft.config],
+  } satisfies Draft;
+};
+
+/** Takes the last change back. */
+export const undoDraft = (draft: Draft) =>
+  Arr.last(draft.past).pipe(
+    Option.map(
+      (config) =>
+        ({
+          config,
+          base: draft.base,
+          field: Option.none(),
+          past: Arr.dropRight(draft.past, 1),
+        }) satisfies Draft
+    ),
+    Option.getOrElse(() => draft)
+  );
+
+/** Puts the changes of a draft on top of `current`, which somebody else has saved. */
+export const putOnTop = (
+  { base, config }: Draft,
+  current: typeof CurrentConfigSchema.Type
+) =>
+  ({
+    ...draftOf(current),
+    config: rebase({
+      base: base.config,
+      mine: config,
+      theirs: current.config,
+    }),
+  }) satisfies Draft;

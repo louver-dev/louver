@@ -7,8 +7,12 @@ import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { brokenQuery, callback, signedQuery } from "../../setup/consent.ts";
 import { lena } from "../../setup/kiosk.ts";
+import {
+  brokenQuery,
+  callback,
+  signedQuery,
+} from "../../setup/louver/consent.ts";
 
 const allow = HtmlLocator.role("button", { name: "Allow" });
 const refuse = HtmlLocator.role("button", { name: "Refuse" });

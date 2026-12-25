@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { claudeTwice, releaseToken } from "../../setup/access.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { passphrase } from "../../setup/louver.ts";
+import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });

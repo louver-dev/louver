@@ -6,9 +6,9 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { claudeTwice, releaseToken } from "../../setup/access.ts";
 import { openAssistants } from "../../setup/assistants-page.ts";
 import { browserAt } from "../../setup/browser.ts";
+import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
   expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(

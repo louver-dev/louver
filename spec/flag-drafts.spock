@@ -6,6 +6,11 @@ type Part;
 const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES: Bool;
 const KEEPS_THE_BASE_OF_A_DRAFT: Bool;
 const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE: Bool;
+const KEEPS_WHAT_CHANGES_DURING_A_SAVE: Bool;
+const COMPARES_A_LATE_ANSWER: Bool;
+const KNOWS_ITS_OWN_SAVE: Bool;
+const ENDS_A_FAILURE_WITH_THE_DRAFT: Bool;
+const BRINGS_BACK_ON_TOP: Bool;
 const LAST: Nat;
 
 // The value of each part, such as the switch or a rule.
@@ -27,24 +32,35 @@ struct Request {
 }
 
 type Answer =
-    | Saved(Version)
+    | Waiting
+    | Saved
     | RevisionConflict
+
+// What the page of the person knows.
+struct Page {
+    loaded: Version,
+    draft: Option<Draft>,
+    // The person can bring this draft back.
+    discarded: Option<Draft>,
+    // The save that the page waits for. The person cannot discard or take over meanwhile.
+    running: Option<Request>,
+    // Saves whose answer never came. Each of them can still be on its way, or saved.
+    unanswered: Set<Request>,
+    // The page says that the draft is not saved.
+    failed: Bool,
+    // The newest revision that the person has seen or saved.
+    known: Nat,
+    lost: Bool,
+}
 
 struct State {
     // What the database has.
     saved: Version,
     loading: Option<Version>,
-    // What the page loaded last.
-    loaded: Version,
-    draft: Option<Draft>,
-    // The person waits for an answer and cannot discard or take over.
-    waiting: Bool,
-    request: Option<Request>,
-    answer: Option<Answer>,
-    // The newest revision that the person knows, because the page showed or saved it.
-    known: Nat,
+    page: Page,
+    // What the server has answered to the save that the page waits for.
+    answer: Answer,
     overwrote: Bool,
-    lost: Bool,
 }
 
 fn is_unsaved(draft: Draft) -> Bool {
@@ -61,20 +77,185 @@ fn on_top(draft: Draft, theirs: Version) -> Config {
     }
 }
 
+fn result_of(request: Request) -> Version {
+    Version { revision: request.expected + 1, config: request.config }
+}
+
+impl Page {
+    fn sent(self, version: Version) -> Bool {
+        (
+            match self.running {
+                Some(request) => result_of(request) == version,
+                None => false,
+            }
+        )
+        || exists request in self.unanswered {
+            result_of(request) == version
+        }
+    }
+
+    // The draft was saved as `version`. It stays until the page has loaded that revision.
+    fn has_saved(self, version: Version) -> Page {
+        Self {
+            ..self,
+            draft:
+                match self.draft {
+                    Some(draft) => if version.revision <= draft.base.revision {
+                        self.draft
+                    } else if KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES {
+                        Some(Draft {
+                            ..draft,
+                            base: version,
+                        })
+                    } else {
+                        None
+                    },
+                    None => None,
+                },
+            discarded: None,
+            running: None,
+            unanswered: {},
+            failed: false,
+        }.knows(version.revision)
+    }
+
+    // Ends every step: a draft without a change must not hide what the page has loaded.
+    fn settle(self) -> Page {
+        match self.draft {
+            None => Self {
+                ..self,
+                failed: false,
+            }.knows(self.loaded.revision),
+            Some(draft) => if self.running != None && KEEPS_WHAT_CHANGES_DURING_A_SAVE {
+                self
+            } else {
+                self.settle_draft(draft)
+            },
+        }
+    }
+
+    fn settle_draft(self, draft: Draft) -> Page {
+        if self.loaded.revision < draft.base.revision {
+            Self {
+                ..self,
+                failed: self.failed && is_unsaved(draft),
+            }
+        } else if !is_unsaved(draft) || draft.config == self.loaded.config {
+            self.drop_draft()
+        } else if self.loaded.revision == draft.base.revision {
+            self
+        } else {
+            self.hear_of_others(draft)
+        }
+    }
+
+    fn hear_of_others(self, draft: Draft) -> Page {
+        if !KEEPS_A_DRAFT_WHEN_OTHERS_SAVE {
+            Self {
+                ..self.drop_draft(),
+                lost: true,
+            }
+        } else if !KEEPS_THE_BASE_OF_A_DRAFT {
+            Self {
+                ..self,
+                draft:
+                    Some(Draft {
+                        ..draft,
+                        base: self.loaded,
+                    }),
+            }
+        } else {
+            Self {
+                ..self,
+                failed: false,
+            }
+        }
+    }
+
+    // During a save, the server can still save what the person has already taken back.
+    fn drop_draft(self) -> Page {
+        Self {
+            ..self,
+            draft: None,
+            failed: self.failed && !ENDS_A_FAILURE_WITH_THE_DRAFT,
+            lost: self.lost || self.running != None,
+        }.knows(self.loaded.revision)
+    }
+
+    fn knows(self, revision: Nat) -> Page {
+        Self {
+            ..self,
+            known: if self.known < revision { revision } else { self.known },
+        }
+    }
+
+    fn flip(self, draft: Draft, part: Part) -> Page {
+        Self {
+            ..self,
+            draft:
+                Some(Draft {
+                    ..draft,
+                    config: draft.config.update(part, !draft.config[part]),
+                }),
+            discarded: None,
+            failed: false,
+        }.settle()
+    }
+
+    fn put_on_top(self, draft: Draft) -> Page {
+        Self {
+            ..self,
+            draft: Some(Draft { base: self.loaded, config: on_top(draft, self.loaded) }),
+            discarded: None,
+            failed: false,
+        }.knows(self.loaded.revision).settle()
+    }
+
+    fn wait_for(self, draft: Draft) -> Page {
+        Self {
+            ..self,
+            discarded: None,
+            running: Some(Request { expected: draft.base.revision, config: draft.config }),
+            failed: false,
+        }
+    }
+
+    fn fail(self, unanswered: Set<Request>) -> Page {
+        Self {
+            ..self,
+            running: None,
+            unanswered: unanswered,
+            failed: true,
+        }.settle()
+    }
+
+    fn shown(self) -> Nat {
+        match self.draft {
+            Some(draft) => draft.base.revision,
+            None => self.loaded.revision,
+        }
+    }
+}
+
 impl State {
     action init() -> State {
         let start = Version { revision: 0, config: {part -> false for part: Part} };
         State {
             saved: start,
             loading: None,
-            loaded: start,
-            draft: None,
-            waiting: false,
-            request: None,
-            answer: None,
-            known: 0,
+            page:
+                Page {
+                    loaded: start,
+                    draft: None,
+                    discarded: None,
+                    running: None,
+                    unanswered: {},
+                    failed: false,
+                    known: 0,
+                    lost: false,
+                },
+            answer: Waiting,
             overwrote: false,
-            lost: false,
         }
     }
 
@@ -103,11 +284,15 @@ impl State {
         let next = Self {
             ..self,
             loading: None,
+        };
+        let page = Page {
+            ..self.page,
             loaded: version,
         };
-        match self.draft {
-            None => next.look(),
-            Some(draft) => next.settle(draft),
+        if KNOWS_ITS_OWN_SAVE && page.sent(version) {
+            next.show(page.has_saved(version).settle())
+        } else {
+            next.show(page.settle())
         }
     }
 
@@ -119,213 +304,144 @@ impl State {
         }
     }
 
-    // The page has loaded a revision while there is a draft.
-    fn settle(self, draft: Draft) -> State {
-        if self.loaded.revision < draft.base.revision {
-            self
-        } else if !is_unsaved(draft) || draft.config == self.loaded.config {
-            self.drop_draft()
-        } else if self.loaded.revision == draft.base.revision {
-            self
-        } else {
-            self.hear_of_others(draft)
-        }
-    }
-
-    fn hear_of_others(self, draft: Draft) -> State {
-        if !KEEPS_A_DRAFT_WHEN_OTHERS_SAVE {
-            Self {
-                ..self.drop_draft(),
-                lost: true,
-            }
-        } else if !KEEPS_THE_BASE_OF_A_DRAFT {
-            Self {
-                ..self,
-                draft:
-                    Some(Draft {
-                        ..draft,
-                        base: self.loaded,
-                    }),
-            }
-        } else {
-            self
-        }
-    }
-
-    fn drop_draft(self) -> State {
+    // Nobody hears an answer any more that the page has got in another way.
+    fn show(self, page: Page) -> State {
         Self {
             ..self,
-            draft: None,
-        }.look()
-    }
-
-    fn look(self) -> State {
-        self.knows(self.loaded.revision)
-    }
-
-    fn knows(self, revision: Nat) -> State {
-        Self {
-            ..self,
-            known: if self.known < revision { revision } else { self.known },
+            page: page,
+            answer: if page.running == None { Waiting } else { self.answer },
         }
     }
 
     action edit(self, part: Part) -> State {
-        let draft = match self.draft {
+        let draft = match self.page.draft {
             Some(draft) => draft,
-            None => Draft { base: self.loaded, config: self.loaded.config },
+            None => Draft { base: self.page.loaded, config: self.page.loaded.config },
         };
-        Self {
-            ..self,
-            draft:
-                Some(Draft {
-                    ..draft,
-                    config: draft.config.update(part, !draft.config[part]),
-                }),
-        }
+        self.show(self.page.flip(draft, part))
     }
 
+    // Takes one edit back.
+    action undo(self, part: Part) -> State {
+        require let Some(draft) = self.page.draft;
+        self.show(self.page.flip(draft, part))
+    }
+
+    // A save whose answer got lost can still be on its way when the person saves again.
     action save(self) -> State {
-        require !self.waiting && self.request == None;
-        require let Some(draft) = self.draft;
+        require self.page.running == None;
+        require let Some(draft) = self.page.draft;
         require is_unsaved(draft);
-        require self.loaded.revision <= draft.base.revision;
-        Self {
-            ..self,
-            waiting: true,
-            request: Some(Request { expected: draft.base.revision, config: draft.config }),
-        }
+        require self.page.loaded.revision <= draft.base.revision;
+        self.show(self.page.wait_for(draft))
     }
 
     action serve(self) -> State {
-        require let Some(request) = self.request;
+        require self.answer == Waiting;
+        require let Some(request) = self.page.running;
         if request.expected != self.saved.revision {
             Self {
                 ..self,
-                request: None,
-                answer: if self.waiting { Some(RevisionConflict) } else { None },
+                answer: RevisionConflict,
             }
         } else {
-            let saved = Version { revision: request.expected + 1, config: request.config };
             Self {
-                ..self,
-                request: None,
-                answer: if self.waiting { Some(Saved(saved)) } else { None },
-                saved: saved,
-                overwrote: self.overwrote || self.known < self.saved.revision,
+                ..self.write(request),
+                answer: Saved,
             }
         }
     }
 
-    action lose_request(self) -> State {
-        require self.request != None;
+    // The server refuses it when somebody has saved in the meantime.
+    action serve_unanswered(self) -> State {
+        let request = one_of(self.page.unanswered);
+        require request.expected == self.saved.revision;
+        self.write(request)
+    }
+
+    fn write(self, request: Request) -> State {
         Self {
             ..self,
-            request: None,
-            waiting: false,
+            saved: result_of(request),
+            overwrote: self.overwrote || self.page.known < self.saved.revision,
         }
     }
 
-    // The person leaves the page, or the answer gets lost.
+    // The request or its answer gets lost, or takes too long.
     action give_up(self) -> State {
-        require self.waiting;
-        Self {
-            ..self,
-            waiting: false,
-            answer: None,
-        }
+        require let Some(running) = self.page.running;
+        self.show(self.page.fail(self.page.unanswered | {running}))
     }
 
     action receive(self) -> State {
-        require let Some(answer) = self.answer;
-        let next = Self {
-            ..self,
-            waiting: false,
-            answer: None,
-        };
-        match answer {
-            RevisionConflict => next,
-            Saved(version) => next.keep_until_loaded(version),
-        }
-    }
-
-    fn keep_until_loaded(self, version: Version) -> State {
-        match self.draft {
-            None => self,
-            Some(draft) => Self {
-                ..self,
-                draft:
-                    if version.revision <= draft.base.revision {
-                        self.draft
-                    } else if KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES {
-                        Some(Draft {
-                            ..draft,
-                            base: version,
-                        })
-                    } else {
-                        None
-                    },
-            }.knows(version.revision),
+        require let Some(request) = self.page.running;
+        require self.answer != Waiting;
+        if self.answer == RevisionConflict {
+            self.show(self.page.fail(self.page.unanswered))
+        } else if COMPARES_A_LATE_ANSWER {
+            self.show(self.page.has_saved(result_of(request)).settle())
+        } else {
+            self.show(self.page.has_saved(result_of(request)))
         }
     }
 
     action take_over(self) -> State {
-        require !self.waiting;
-        require let Some(draft) = self.draft;
-        require draft.base.revision < self.loaded.revision;
-        let next = Draft { base: self.loaded, config: on_top(draft, self.loaded) };
-        if is_unsaved(next) {
-            Self {
-                ..self,
-                draft: Some(next),
-            }.look()
-        } else {
-            self.drop_draft()
-        }
+        require self.page.running == None;
+        require let Some(draft) = self.page.draft;
+        require draft.base.revision < self.page.loaded.revision;
+        self.show(self.page.put_on_top(draft))
     }
 
     action discard(self) -> State {
-        require !self.waiting;
-        require let Some(draft) = self.draft;
-        if self.loaded.revision < draft.base.revision {
-            Self {
-                ..self,
-                draft:
-                    Some(Draft {
-                        ..draft,
-                        config: draft.base.config,
-                    }),
-            }
+        require self.page.running == None;
+        require let Some(draft) = self.page.draft;
+        require is_unsaved(draft);
+        let next = Page {
+            ..self.page,
+            draft:
+                Some(Draft {
+                    ..draft,
+                    config: draft.base.config,
+                }),
+            discarded: Some(draft),
+            failed: false,
+        };
+        self.show(next.settle())
+    }
+
+    // Others can have saved since the person discarded the draft, and the page shows that.
+    action bring_back(self) -> State {
+        require let Some(draft) = self.page.discarded;
+        if draft.base.revision < self.page.loaded.revision && BRINGS_BACK_ON_TOP {
+            self.show(self.page.put_on_top(draft))
         } else {
-            self.drop_draft()
+            self.show(Page {
+                ..self.page,
+                draft: Some(draft),
+                discarded: None,
+            })
         }
     }
 
     action next(self) -> State {
         any {
-            any part: Part { self.others_save(part), self.edit(part), },
+            any part: Part { self.others_save(part), self.edit(part), self.undo(part), },
             self.start_load(),
             self.finish_load(),
             self.lose_load(),
             self.save(),
             self.serve(),
-            self.lose_request(),
+            self.serve_unanswered(),
             self.give_up(),
             self.receive(),
             self.take_over(),
             self.discard(),
-        }
-    }
-
-    fn shown(self) -> Nat {
-        match self.draft {
-            Some(draft) => draft.base.revision,
-            None => self.loaded.revision,
+            self.bring_back(),
         }
     }
 
     fn loses_no_draft(self) -> Bool {
-        !self.lost
+        !self.page.lost
     }
 
     fn overwrites_only_what_the_person_knows(self) -> Bool {
@@ -333,24 +449,74 @@ impl State {
     }
 
     fn never_goes_back(self) -> Bool {
-        self.known <= self.shown()
+        self.page.known <= self.page.shown()
     }
 
-    fn knows_what_it_shows(self) -> Bool {
-        self.known == self.shown()
-    }
-
-    fn sends_only_what_it_knows(self) -> Bool {
-        match self.request {
-            Some(request) => request.expected <= self.known,
+    fn hides_nothing_without_a_change(self) -> Bool {
+        match self.page.draft {
+            Some(draft) => is_unsaved(draft)
+            || self.page.running != None
+            || self.page.loaded.revision <= draft.base.revision,
             None => true,
         }
     }
 
+    fn knows_its_own_save(self) -> Bool {
+        match self.page.draft {
+            Some(draft) => draft.base.revision < self.page.loaded.revision
+            ==> !self.page.sent(self.page.loaded),
+            None => true,
+        }
+    }
+
+    fn says_failed_only_for_a_draft(self) -> Bool {
+        self.page.failed
+        ==> match self.page.draft {
+            Some(draft) => is_unsaved(draft) && self.page.loaded.revision <= draft.base.revision,
+            None => false,
+        }
+    }
+
+    fn knows_what_it_shows(self) -> Bool {
+        self.page.known == self.page.shown()
+    }
+
+    fn sends_only_what_it_knows(self) -> Bool {
+        (
+            match self.page.running {
+                Some(request) => request.expected <= self.page.known,
+                None => true,
+            }
+        )
+        && all request in self.page.unanswered {
+            request.expected <= self.page.known
+        }
+    }
+
+    fn brings_back_what_it_knows(self) -> Bool {
+        match self.page.discarded {
+            Some(draft) => self.page.running == None
+            && draft.base.revision <= self.page.known
+            && (
+                self.page.loaded.revision < self.page.known
+                ==> draft.base.revision == self.page.known
+            ),
+            None => true,
+        }
+    }
+
+    fn saves_what_it_sent(self) -> Bool {
+        match self.page.running {
+            Some(request) => self.page.draft != None
+            && (self.answer == Saved ==> request.expected < self.saved.revision),
+            None => self.answer == Waiting,
+        }
+    }
+
     fn loads_in_order(self) -> Bool {
-        self.loaded.revision <= self.saved.revision
+        self.page.loaded.revision <= self.saved.revision
         && match self.loading {
-            Some(version) => self.loaded.revision <= version.revision
+            Some(version) => self.page.loaded.revision <= version.revision
             && version.revision <= self.saved.revision,
             None => true,
         }
@@ -359,7 +525,7 @@ impl State {
     fn has_every_part(self) -> Bool {
         all part: Part {
             part in self.saved.config.keys()
-            && part in self.loaded.config.keys()
+            && part in self.page.loaded.config.keys()
             && (
                 match self.loading {
                     Some(version) => part in version.config.keys(),
@@ -367,29 +533,31 @@ impl State {
                 }
             )
             && (
-                match self.draft {
+                match self.page.draft {
                     Some(draft) => part in draft.config.keys() && part in draft.base.config.keys(),
                     None => true,
                 }
             )
             && (
-                match self.request {
-                    Some(request) => part in request.config.keys(),
+                match self.page.discarded {
+                    Some(draft) => part in draft.config.keys() && part in draft.base.config.keys(),
                     None => true,
                 }
             )
             && (
-                match self.answer {
-                    Some(Saved(version)) => part in version.config.keys(),
-                    Some(RevisionConflict) => true,
+                match self.page.running {
+                    Some(request) => part in request.config.keys(),
                     None => true,
                 }
             )
+            && all request in self.page.unanswered {
+                part in request.config.keys()
+            }
         }
     }
 
     fn is_small(self) -> Bool {
-        self.saved.revision <= LAST
+        self.saved.revision <= LAST && self.page.unanswered.len() <= 2
     }
 }
 
@@ -398,6 +566,11 @@ model any_number {
     const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES = true;
     const KEEPS_THE_BASE_OF_A_DRAFT = true;
     const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE = true;
+    const KEEPS_WHAT_CHANGES_DURING_A_SAVE = true;
+    const COMPARES_A_LATE_ANSWER = true;
+    const KNOWS_ITS_OWN_SAVE = true;
+    const ENDS_A_FAILURE_WITH_THE_DRAFT = true;
+    const BRINGS_BACK_ON_TOP = true;
     init = State::init;
     next = State::next;
     deadlock = false;
@@ -412,6 +585,8 @@ model any_number {
         State::never_goes_back,
         State::knows_what_it_shows,
         State::sends_only_what_it_knows,
+        State::brings_back_what_it_knows,
+        State::saves_what_it_sent,
         State::loads_in_order,
         State::has_every_part,
     ];
@@ -420,32 +595,64 @@ model any_number {
 model drafts {
     ..any_number;
     type Part = {rules, switch};
-    const LAST = 4;
-    constraints = [State::is_small];
-    hidden = [
-        State::serve,
-        State::start_load,
+    const LAST = 3;
+    invariants = [
+        State::loses_no_draft,
+        State::overwrites_only_what_the_person_knows,
+        State::never_goes_back,
+        State::hides_nothing_without_a_change,
+        State::knows_its_own_save,
+        State::says_failed_only_for_a_draft,
     ];
+    inductive = [];
+    constraints = [State::is_small];
     symmetry = [Part];
 }
 
 model drops_a_draft_with_the_answer {
     ..drafts;
     const KEEPS_A_SAVED_DRAFT_UNTIL_IT_ARRIVES = false;
-    inductive = [];
     expect = invariant(State::never_goes_back);
 }
 
 model moves_a_draft_silently {
     ..drafts;
     const KEEPS_THE_BASE_OF_A_DRAFT = false;
-    inductive = [];
     expect = invariant(State::overwrites_only_what_the_person_knows);
 }
 
 model drops_a_draft_when_others_save {
     ..drafts;
     const KEEPS_A_DRAFT_WHEN_OTHERS_SAVE = false;
-    inductive = [];
     expect = invariant(State::loses_no_draft);
+}
+
+model forgets_an_undo_during_a_save {
+    ..drafts;
+    const KEEPS_WHAT_CHANGES_DURING_A_SAVE = false;
+    expect = invariant(State::loses_no_draft);
+}
+
+model goes_back_with_a_late_answer {
+    ..drafts;
+    const COMPARES_A_LATE_ANSWER = false;
+    expect = invariant(State::hides_nothing_without_a_change);
+}
+
+model takes_its_own_save_for_one_of_others {
+    ..drafts;
+    const KNOWS_ITS_OWN_SAVE = false;
+    expect = invariant(State::knows_its_own_save);
+}
+
+model says_failed_without_a_draft {
+    ..drafts;
+    const ENDS_A_FAILURE_WITH_THE_DRAFT = false;
+    expect = invariant(State::says_failed_only_for_a_draft);
+}
+
+model brings_an_old_draft_back {
+    ..drafts;
+    const BRINGS_BACK_ON_TOP = false;
+    expect = invariant(State::never_goes_back);
 }

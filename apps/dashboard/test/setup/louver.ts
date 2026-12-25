@@ -20,11 +20,11 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { accessCalls, startAccess } from "./access.ts";
-import { consentRoutes, signedQuery } from "./consent.ts";
 import { flagCalls, startFlags } from "./flag-configs.ts";
 import type { FlagsStart } from "./flag-configs.ts";
 import { kiosk, lena, projectCalls } from "./kiosk.ts";
+import { accessCalls, startAccess } from "./louver/access.ts";
+import { consentRoutes, signedQuery } from "./louver/consent.ts";
 
 export const passphrase = "correct horse battery";
 export const sessionCookie = "session=lena";

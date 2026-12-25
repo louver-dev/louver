@@ -1,0 +1,79 @@
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+import {
+  likeTheModel,
+  recordAnything,
+  recordByName,
+} from "../../setup/draft-world.ts";
+
+describe("a step of a draft", () => {
+  it.effect("follows the model, with every kind of step", () => {
+    const trace = recordByName(
+      ...(["editRules", "editSwitch", "undoSwitch", "save"] as const),
+      ...(["startLoad", "loseLoad", "giveUp", "serveUnanswered"] as const),
+      ...(["save", "serve", "receive", "startLoad", "finishLoad"] as const),
+      ...(["othersSaveRules", "editSwitch", "startLoad"] as const),
+      ...(["finishLoad", "takeOver", "discard", "bringBack"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", {
+        ...likeTheModel,
+        requireAllActions: true,
+      })
+    );
+  });
+
+  it.effect("keeps an undo when the revision is faster than the answer", () => {
+    const trace = recordByName(
+      ...(["editRules", "save", "undoRules", "serve"] as const),
+      ...(["startLoad", "finishLoad"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect("shows a newer revision after a late answer", () => {
+    const trace = recordByName(
+      ...(["editRules", "save", "serve", "othersSaveRules"] as const),
+      ...(["startLoad", "finishLoad", "receive"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect("brings a draft back on top of a newer revision", () => {
+    const trace = recordByName(
+      ...(["editRules", "discard", "othersSaveSwitch"] as const),
+      ...(["startLoad", "finishLoad", "bringBack"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect.prop(
+    "follows the model, whatever happens",
+    {
+      picks: Schema.Array(Schema.Natural).check(
+        Schema.isMinLength(20),
+        Schema.isMaxLength(60)
+      ),
+    },
+    ({ picks }) =>
+      Effect.promise(() =>
+        expect(recordAnything(picks)).toConformTo(
+          "spec/flag-drafts.spock",
+          likeTheModel
+        )
+      ),
+    { arbitrary: { concurrency: 8 } }
+  );
+});

@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { newSecret } from "../../setup/access.ts";
 import { openAssistants } from "../../setup/assistants-page.ts";
 import { browserAt } from "../../setup/browser.ts";
+import { newSecret } from "../../setup/louver/access.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const dialog = HtmlLocator.role("dialog");

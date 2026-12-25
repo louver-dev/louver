@@ -186,3 +186,7 @@ export const changesBetween = (before: FlagConfig, after: FlagConfig) => [
     ConfigChange.ChangedOffVariant(variants)
   ),
 ];
+
+/** Whether two configurations are the same for everybody who asks for the flag. */
+export const isSameConfig = (left: FlagConfig, right: FlagConfig) =>
+  Arr.isReadonlyArrayEmpty(changesBetween(left, right));

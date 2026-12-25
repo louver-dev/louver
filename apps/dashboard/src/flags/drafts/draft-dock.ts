@@ -16,12 +16,13 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { DraftStep, changesIn, isOutdated } from "../../flag-config/draft.ts";
+import { changesIn, isOutdated } from "../../flag-config/draft.ts";
 import { Texts } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
 import { changeWords } from "../change-words.ts";
 import { DraftBar } from "./draft-bar.ts";
 import { DraftEntrySchema, Outcome } from "./draft-entry.ts";
+import { DraftStep } from "./draft-step.ts";
 import { Drafts, DraftsMessage } from "./drafts.ts";
 import { OutcomeBar } from "./outcome-bar.ts";
 import { OutdatedDraft } from "./outdated-draft.ts";
@@ -37,7 +38,6 @@ const Events = UiSchema.TaggedEnum({
 
 const Message = UiSchema.TaggedEnum({
   EndedReview: {},
-  PressedClose: {},
   PressedComplete: { rule: Schema.String },
   PressedSave: {},
   Stepped: { step: DraftStep },
@@ -97,10 +97,6 @@ export const DraftDock = Html.component({
       state.model.isReviewing
         ? state.evolve({ isReviewing: false }).run(focusDock)
         : state.model,
-    PressedClose: (state) =>
-      state
-        .send(Drafts, DraftsMessage.Closed({ place: state.props.place }))
-        .run(focusDock),
     PressedComplete: (state, { rule }) =>
       state.emit(Events.PressedComplete({ rule })),
     PressedSave: (state) =>
@@ -111,7 +107,11 @@ export const DraftDock = Html.component({
     Stepped: (state, { step }) => {
       const next = state.send(
         Drafts,
-        DraftsMessage.Stepped({ place: state.props.place, step })
+        DraftsMessage.Stepped({
+          step,
+          current: state.props.current,
+          place: state.props.place,
+        })
       );
 
       return DraftStep.guards.Undone(step) ? next : next.run(focusDock);
@@ -123,7 +123,8 @@ export const DraftDock = Html.component({
       html.props;
 
     const { i18n } = html.reads;
-    const { draft, isSaving, outcome } = entry;
+    const { draft, outcome } = entry;
+    const isSaving = Option.isSome(entry.running);
 
     const problem = Option.flatMap(
       outcome,
@@ -161,21 +162,19 @@ export const DraftDock = Html.component({
             OutcomeBar(html, {
               environment,
               i18n,
-              onClose: Message.PressedClose(),
+              onClose: step(DraftStep.Closed()),
               onTakeBack: Outcome.matchOrElse(
                 {
-                  Discarded: (discarded) =>
-                    step(DraftStep.BroughtBack({ draft: discarded.draft })),
+                  Discarded: () => step(DraftStep.BroughtBack()),
                   Saved: ({ before }) =>
                     step(
                       DraftStep.Edited({
-                        current,
                         flag,
                         edit: ConfigEdit.Replaced({ config: before }),
                       })
                     ),
                 },
-                () => Message.PressedClose()
+                () => step(DraftStep.Closed())
               ),
               outcome: known,
             }),
@@ -184,8 +183,8 @@ export const DraftDock = Html.component({
         isOutdated(known, current)
           ? OutdatedDraft(html, {
               onEmit: {
-                Discarded: () => step(DraftStep.Discarded({ current })),
-                TookOver: () => step(DraftStep.TookOver({ current })),
+                Discarded: () => step(DraftStep.Discarded()),
+                TookOver: () => step(DraftStep.TookOver()),
               },
               props: {
                 base: known.base,
@@ -204,7 +203,7 @@ export const DraftDock = Html.component({
               words,
               canUndo: Arr.isReadonlyArrayNonEmpty(known.past),
               onComplete: (rule) => Message.PressedComplete({ rule }),
-              onDiscard: step(DraftStep.Discarded({ current })),
+              onDiscard: step(DraftStep.Discarded()),
               onReview: Message.ToggledReview({ isOpen: true }),
               onUndo: step(DraftStep.Undone()),
               unfinished: changesIn(known).unfinished,

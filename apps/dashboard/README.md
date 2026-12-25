@@ -29,7 +29,7 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/workspace` | The app itself, the navigation, and which page a route shows |
 | `src/assistants`, `src/flags`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
-| `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `spec/flag-drafts.spock` describes the life of a draft. |
+| `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. |
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
 | `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
 | `src/components` | Parts that several topics use |
@@ -92,14 +92,17 @@ To hide a control from people who can only read, ask `canEdit` from `src/project
 
 A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flags/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page and a lost connection. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out. Drafts are not on the server, and a reload of the page loses them.
 
-To change a draft from another place, send an edit:
+A save can be slower than the live connection, its answer can get lost, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flags/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
+
+To change a draft from another place, send an edit. `current` is the newest revision that the page has loaded:
 
 ```ts
 state.send(
   Drafts,
   DraftsMessage.Stepped({
+    current,
     place,
-    step: DraftStep.Edited({ current, edit, flag }),
+    step: DraftStep.Edited({ edit, flag }),
   })
 );
 ```
