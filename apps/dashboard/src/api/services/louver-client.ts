@@ -5,6 +5,8 @@ import * as RpcClient from "effect/rpc/RpcClient";
 import type * as RpcClientError from "effect/rpc/RpcClientError";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 
+import { ReadServerErrors } from "../server-errors.ts";
+
 /** Calls the server at `/louver/rpc`, from the browser and from a page that renders on the server. */
 export class LouverClient extends Context.Service<
   LouverClient,
@@ -13,6 +15,7 @@ export class LouverClient extends Context.Service<
   static readonly layer = AppRpcs.pipe(
     RpcClient.make,
     Layer.effect(this),
+    Layer.provide(ReadServerErrors),
     Layer.provide(RpcClient.layerProtocolHttp({ url: "/louver/rpc" })),
     Layer.provide(RpcSerialization.layerNdjson)
   );

@@ -2,7 +2,6 @@ import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
 import { PageHeading } from "./page-heading.ts";
-import type { SizeSchema } from "./page-state/state-frame.ts";
 
 const looks = {
   full: {
@@ -18,7 +17,7 @@ export const Notice = <M, C extends View.Children<M>>(
   options: {
     readonly action: C;
     readonly lead: string;
-    readonly size?: typeof SizeSchema.Type | undefined;
+    readonly size?: keyof typeof looks | undefined;
     readonly title: string;
   }
 ) => {

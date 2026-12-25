@@ -224,9 +224,14 @@ export const de: Translation<typeof en> = {
     token: "Token",
   },
   unavailable: {
-    lead: "Louver antwortet nicht. Prüf deine Verbindung.",
+    connection: "Louver antwortet nicht. Prüf deine Verbindung.",
+    failedAgain: "Auch der Versuch um {{time}} hat nicht geklappt.",
+    late: "Das dauert länger als sonst.",
+    loading: "Wird geladen",
     retry: "Noch einmal versuchen",
+    server: "Auf dem Server ist ein Fehler passiert. An dir liegt es nicht.",
     title: "Diese Seite lädt gerade nicht",
+    unknown: "Da ist etwas schiefgegangen. An dir liegt es nicht.",
   },
   upcoming: {
     auditLog: {

@@ -52,6 +52,14 @@
   overflow: hidden;
   pointer-events: none;
 
+  &[data-state="loading"] {
+    transition: opacity 400ms ease 300ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
   &[data-state="missing"] {
     --spill: light-dark(#fff3d6a8, #c98f5666);
   }
@@ -357,6 +365,48 @@
   stroke-linecap: round;
 }
 
+.louver-mark {
+  overflow: visible;
+
+  > path {
+    --at: 0;
+    --slip: 0deg;
+
+    transform: rotate(0deg);
+    transform-box: fill-box;
+    transform-origin: 0 100%;
+    transition:
+      transform 420ms var(--ease-drawer),
+      opacity 200ms ease;
+
+    &:nth-child(2) {
+      --at: 1;
+      --slip: 9deg;
+    }
+
+    &:nth-child(3) {
+      --at: 2;
+      --slip: 21deg;
+    }
+  }
+
+  &[data-state="missing"] > :nth-child(2) {
+    opacity: 0.16;
+  }
+
+  &[data-state="error"] > path {
+    transform: rotate(var(--slip));
+  }
+
+  &[data-state="loading"] > path {
+    animation: louver-blink 1200ms linear calc((var(--at) - 3) * 400ms) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: louver-breathe 2s ease-in-out infinite alternate;
+    }
+  }
+}
+
 @keyframes louver-walk {
   0% {
     opacity: 0;
@@ -374,6 +424,23 @@
   }
 }
 
+@keyframes louver-blink {
+  0% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+
+  16% {
+    opacity: 0.24;
+    animation-timing-function: ease-in-out;
+  }
+
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
 @keyframes louver-breathe {
   from {
     opacity: 0.35;
@@ -386,7 +453,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .louver-blade,
-  .louver-pull {
+  .louver-pull,
+  .louver-mark > path {
     transition: opacity 200ms ease;
   }
 

@@ -216,9 +216,14 @@ export const en = {
     token: "Token",
   },
   unavailable: {
-    lead: "Louver does not answer. Check your connection.",
+    connection: "Louver does not answer. Check your connection.",
+    failedAgain: "The attempt at {{time}} did not work either.",
+    late: "This takes longer than usual.",
+    loading: "Loading",
     retry: "Try again",
+    server: "An error happened on the server. It is not your fault.",
     title: "This page cannot load",
+    unknown: "Something went wrong. It is not your fault.",
   },
   upcoming: {
     auditLog: {

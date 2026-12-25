@@ -21,6 +21,13 @@
   isolation: isolate;
   min-height: 24rem;
   overflow: clip;
+
+  &[data-state="open"] {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    pointer-events: none;
+  }
 }
 
 .state-window {

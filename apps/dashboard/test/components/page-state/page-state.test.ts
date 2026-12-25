@@ -1,0 +1,110 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, goToSignIn, openApp } from "../../setup/browser.ts";
+import { ServerMood } from "../../setup/server-mood.ts";
+
+const heading = (name: string) => HtmlLocator.role("heading", { name });
+const problem = heading("This page cannot load");
+const flags = heading("Flags");
+const retry = HtmlLocator.role("button", { name: "Try again" });
+const status = HtmlLocator.role("status");
+const late = Locator.text("This takes longer than usual.");
+
+const signedIn = browserAt("/projects/kiosk/flags", { isSignedIn: true });
+
+const openWith = Effect.fnUntraced(function* (
+  mood: "broken" | "gone" | "late"
+) {
+  const server = yield* ServerMood;
+
+  yield* Ref.set(server, mood);
+
+  return { app: yield* openApp, server };
+});
+
+layer(signedIn, { buildPerTest: true })("PageState", (it) => {
+  it.effect("shows the page after a retry that works", () =>
+    Effect.gen(function* () {
+      const { app, server } = yield* openWith("gone");
+
+      yield* app
+        .expect(status)
+        .toHaveText("Louver does not answer. Check your connection.");
+
+      yield* Ref.set(server, "well");
+
+      yield* app.click(retry);
+
+      yield* app.expect(flags).toExist();
+
+      yield* app.expect(problem).toBeAbsent();
+    })
+  );
+
+  it.effect("says when the last retry was, after it failed too", () =>
+    Effect.gen(function* () {
+      const { app } = yield* openWith("broken");
+
+      yield* app
+        .expect(status)
+        .toHaveText("An error happened on the server. It is not your fault.");
+
+      yield* app.click(retry);
+
+      yield* app.expect(retry).toHaveAttribute("aria-disabled", "true");
+
+      yield* TestClock.adjust("1 second");
+
+      yield* app
+        .expect(status)
+        .toHaveText(/^The attempt at .+ did not work either\.$/u);
+
+      yield* app.expect(retry).toHaveAttribute("aria-disabled", false);
+    })
+  );
+
+  it.effect("lets the user leave during a retry", () =>
+    Effect.gen(function* () {
+      const { app, server } = yield* openWith("gone");
+
+      yield* Ref.set(server, "late");
+
+      yield* app.click(retry);
+
+      yield* goToSignIn;
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* app.expect(heading("Sign in")).toExist();
+
+      yield* app.expect(problem).toBeAbsent();
+    })
+  );
+
+  it.effect("says after a while that the data is late", () =>
+    Effect.gen(function* () {
+      const { app } = yield* openWith("late");
+
+      yield* app.expect(status).toHaveText("");
+
+      yield* TestClock.adjust("1 second");
+
+      yield* app.expect(status).toHaveText("Loading");
+
+      yield* TestClock.adjust("7 seconds");
+
+      yield* app.expect(late).toExist();
+
+      yield* TestClock.adjust("12 seconds");
+
+      yield* app.expect(flags).toExist();
+
+      yield* app.expect(late).toBeAbsent();
+    })
+  );
+});

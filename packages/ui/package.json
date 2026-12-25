@@ -19,6 +19,7 @@
     "./form": "./src/form.ts",
     "./icon": "./src/icon.ts",
     "./louver": "./src/louver/louver.ts",
+    "./louver-mark": "./src/louver/mark.ts",
     "./menu": "./src/popup/menu.ts",
     "./search-field": "./src/search-field.ts",
     "./search-menu": "./src/popup/search-menu.ts",

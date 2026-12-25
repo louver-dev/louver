@@ -1,0 +1,51 @@
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as HttpClientError from "effect/http/HttpClientError";
+import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcClientError from "effect/rpc/RpcClientError";
+import type * as RpcMessage from "effect/rpc/RpcMessage";
+import * as Schema from "effect/Schema";
+
+const FailedCallSchema = Schema.TaggedStruct("ClientProtocolError", {
+  error: RpcClientError.RpcClientError,
+  requestIds: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+});
+
+const failedCall = (calls: { readonly requestIds?: readonly string[] } = {}) =>
+  FailedCallSchema.make({
+    ...calls,
+    error: new RpcClientError.RpcClientError({
+      reason: new HttpClientError.HttpClientErrorSchema({
+        kind: "StatusCodeError",
+      }),
+    }),
+  });
+
+const readable = (response: RpcMessage.FromServerEncoded) => {
+  if (Predicate.isTagged(response, "Defect")) {
+    return failedCall();
+  }
+
+  return Predicate.isTagged(response, "Exit") &&
+    Predicate.isTagged(response.exit, "Failure") &&
+    Arr.some(response.exit.cause, Predicate.isTagged("Die"))
+    ? failedCall({ requestIds: [`${response.requestId}`] })
+    : response;
+};
+
+/**
+ * Makes a call fail with the kind `StatusCodeError` when the server has an unexpected error, so that
+ * a page can say it. Without this layer, the component that called stops and leaves an empty place.
+ */
+export const ReadServerErrors = RpcClient.Protocol.pipe(
+  Effect.map((protocol) =>
+    RpcClient.Protocol.of({
+      ...protocol,
+      run: (clientId, receive) =>
+        protocol.run(clientId, (response) => receive(readable(response))),
+    })
+  ),
+  Layer.effect(RpcClient.Protocol)
+);

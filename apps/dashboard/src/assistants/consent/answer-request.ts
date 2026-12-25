@@ -1,4 +1,3 @@
-import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -6,13 +5,13 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Entrance } from "../../components/entrance/entrance.ts";
 import { PageHeading } from "../../components/page-heading.ts";
-import { Unavailable } from "../../components/placeholder/unavailable.ts";
+import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { PageState } from "../../components/page-state/page-state.ts";
 import { ReloadPage } from "../../components/reload-page.ts";
 import { Texts } from "../../i18n.ts";
 import { onSignedOut } from "../../session/on-signed-out.ts";
@@ -25,9 +24,7 @@ import { AnswerMessage } from "./messages.ts";
 import { RequestNotice, focusNotice } from "./request-notice.ts";
 import { SendAnswer } from "./send-answer.ts";
 
-const Retry = Command.make("Retry", {}, () =>
-  Query.invalidate(GetApplicant, GetCurrentUser).pipe(Effect.as(Component.noop))
-);
+const Retry = loadAgain(GetApplicant, GetCurrentUser);
 
 const AnswerRequestNoDeps = Html.component({
   message: AnswerMessage,
@@ -86,49 +83,42 @@ const AnswerRequestNoDeps = Html.component({
       });
     }
 
-    return Option.all({
+    const page = Option.all({
       applicant: AsyncResult.value(applicant),
       user: AsyncResult.value(user),
     }).pipe(
-      Option.match({
-        onNone: () =>
-          Entrance(html, {
-            children: [
-              (AsyncResult.isFailure(applicant) ||
-                AsyncResult.isFailure(user)) &&
-                Unavailable(html, {
-                  i18n,
-                  onRetry: AnswerMessage.PressedRetry(),
-                }),
-            ],
-            stage: "closed",
-          }),
-        onSome: (known) => {
-          const isRunning = html.isRunning(SendAnswer);
+      Option.map((known) => {
+        const isRunning = html.isRunning(SendAnswer);
 
-          return Entrance(html, {
-            children: [
-              PageHeading(html)
-                .class("text-4xl font-bold tracking-[-0.03em] text-balance")
-                .children(i18n.text("consent.title")),
-              Applicant(html, { ...known, i18n, request: html.props }),
-              AnswerButtons(html, {
-                onEmit: {
-                  Answered: ({ isAllowed }) =>
-                    AnswerMessage.PressedAnswer({ isAllowed }),
-                },
-                props: { isSending: isRunning },
-              }),
-              html.p
-                .attr("role", "alert")
-                .class("min-h-7.5 pt-2.5 text-sm text-danger")
-                .children(hasFailed && i18n.text("form.unavailable")),
-            ],
-            stage: isRunning ? "checking" : "rest",
-          });
-        },
-      })
+        return Entrance(html, {
+          children: [
+            PageHeading(html)
+              .class("text-4xl font-bold tracking-[-0.03em] text-balance")
+              .children(i18n.text("consent.title")),
+            Applicant(html, { ...known, i18n, request: html.props }),
+            AnswerButtons(html, {
+              onEmit: {
+                Answered: ({ isAllowed }) =>
+                  AnswerMessage.PressedAnswer({ isAllowed }),
+              },
+              props: { isSending: isRunning },
+            }),
+            html.p
+              .attr("role", "alert")
+              .class("min-h-7.5 pt-2.5 text-sm text-danger")
+              .children(hasFailed && i18n.text("form.unavailable")),
+          ],
+          stage: isRunning ? "checking" : "rest",
+        });
+      }),
+      Option.getOrUndefined
     );
+
+    return PageState(html, {
+      onEmit: { Retried: () => AnswerMessage.PressedRetry() },
+      props: { size: "full", status: loadStatus(applicant, user) },
+      slots: { page },
+    });
   },
 });
 

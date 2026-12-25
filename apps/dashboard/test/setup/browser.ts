@@ -12,6 +12,7 @@ import { AppRoute } from "../../src/routes.ts";
 import { ownClient } from "../../src/server/own-client.ts";
 import { louverRoutes } from "./louver.ts";
 import type { Start } from "./louver.ts";
+import { moodyClient, serverMood } from "./server-mood.ts";
 
 /** The addresses that the page opened with a full page load. */
 export class PageLoads extends Context.Service<
@@ -38,10 +39,12 @@ export const browserAt = (url: string, louver: Start = {}) =>
       return Layer.mergeAll(
         Router.memory({ history, routes: AppRoute }),
         Layer.succeed(PageLoads, { all: history.loaded }),
-        client.pipe(
+        moodyClient.pipe(
+          Layer.provide(client),
           Layer.provide(
             louverRoutes(louver).pipe(Layer.provideMerge(HttpRouter.layer))
-          )
+          ),
+          Layer.provideMerge(serverMood)
         ),
         TestHost.layer()
       );
@@ -53,4 +56,9 @@ const visitor = { language: "en", theme: "system", timeZone: "UTC" } as const;
 /** Opens the dashboard at the address of the browser. */
 export const openApp = Router.props(AppRoute).pipe(
   Effect.flatMap(({ route }) => HtmlPlay.make(App, { route, visitor }))
+);
+
+/** Opens the page for a sign-in without a page load, like a link. */
+export const goToSignIn = Effect.flatMap(Router.Router, (router) =>
+  router.push(AppRoute.SignIn())
 );
