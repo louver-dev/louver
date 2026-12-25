@@ -1,25 +1,25 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
-import * as Router from "effect/ui/Router";
 
-import { AppRoute } from "../routes.ts";
 import { Session } from "./services/session.ts";
 
-/** Ends the session of this browser and opens the sign-in. */
+/** Ends the session of this browser. The result is `false` when the person is still signed in. */
 export class SignOut extends Command.Service<SignOut>()("session/SignOut", {
   args: {},
+  success: Schema.Boolean,
 }) {
   static readonly layer = this.toLayer(
-    Effect.gen(function* () {
-      const { load } = yield* Router.Router;
-      const { signOut } = yield* Session;
-
-      return () =>
-        signOut.pipe(
-          Effect.ignore,
-          Effect.andThen(load(AppRoute.SignIn.href()))
-        );
-    })
+    Effect.map(
+      Session,
+      ({ signOut }) =>
+        () =>
+          signOut.pipe(
+            Effect.as(true),
+            Effect.catchTag("Unauthorized", () => Effect.succeed(true)),
+            Effect.orElseSucceed(() => false)
+          )
+    )
   ).pipe(Layer.provide(Session.layer));
 }

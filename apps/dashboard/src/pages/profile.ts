@@ -3,8 +3,6 @@ import { Button } from "@louver/ui/button";
 import { SegmentedControl } from "@louver/ui/segmented-control";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
-import * as Command from "effect/ui/Command";
-import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -13,7 +11,6 @@ import { languageNames } from "../components/language-choice.ts";
 import { Page } from "../components/page.ts";
 import { Theme, ThemeMessage, ThemeSchema } from "../components/theme.ts";
 import { LanguageSchema, Texts, TextsMessage } from "../i18n.ts";
-import { SignOut } from "../session/sign-out.ts";
 import { ChangePassword } from "./profile/change-password.ts";
 import { ProfilePart } from "./profile/profile-part.ts";
 import { Rename } from "./profile/rename.ts";
@@ -24,7 +21,11 @@ const Message = UiSchema.TaggedEnum({
   PressedSignOut: {},
 });
 
-const ProfilePageNoDeps = Html.component({
+const ProfileEvents = UiSchema.TaggedEnum({ PressedSignOut: {} });
+
+/** The name, the password, the look and the language of the signed-in user. `PressedSignOut` says that the user wants to sign out. */
+export const ProfilePage = Html.component({
+  events: ProfileEvents,
   message: Message,
   model: Schema.Struct({}),
   name: "ProfilePage",
@@ -38,7 +39,7 @@ const ProfilePageNoDeps = Html.component({
       state.send(Texts, TextsMessage.ChangedLanguage({ language })),
     PickedTheme: (state, { theme }) =>
       state.send(Theme, ThemeMessage.ChoseTheme({ theme })),
-    PressedSignOut: (state) => state.run(SignOut.make().pipe(Command.asNoop)),
+    PressedSignOut: (state) => state.emit(ProfileEvents.PressedSignOut()),
   },
   view: (html) => {
     const { i18n, theme } = html.reads;
@@ -106,8 +107,3 @@ const ProfilePageNoDeps = Html.component({
     });
   },
 });
-
-/** The name, the password, the look and the language of the signed-in user. */
-export const ProfilePage = ProfilePageNoDeps.pipe(
-  Component.provide(SignOut.layer)
-);

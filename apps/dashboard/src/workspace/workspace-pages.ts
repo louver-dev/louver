@@ -10,6 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { guardedPage } from "../components/page-state/guarded-page.ts";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
+import { SigningOut, SigningOutMessage } from "../flags/drafts/signing-out.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
@@ -38,6 +39,7 @@ const needsFlags = (
 const Message = UiSchema.TaggedEnum({
   Crashed: { key: Schema.String },
   LoadedFlags: {},
+  PressedSignOut: {},
   Retried: {},
 });
 
@@ -76,12 +78,15 @@ export const WorkspacePages = Html.component({
       query: GetCurrentUser,
     },
   },
+  reads: { signingOut: SigningOut },
 }).make({
   init: () => ({ attempt: 0, crashedKey: "", hasLoadedFlags: false }),
   subscriptions: () => [loadOtherPages],
   update: {
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
+    PressedSignOut: (state) =>
+      state.send(SigningOut, SigningOutMessage.Pressed({ place: "page" })),
     Retried: (state) =>
       state.evolve({ attempt: Num.increment }).run(Retry.make()),
   },
@@ -109,6 +114,7 @@ export const WorkspacePages = Html.component({
           ...loaded,
           route,
           onLoaded: Message.LoadedFlags(),
+          onSignOut: Message.PressedSignOut(),
         })
       ),
       Option.getOrUndefined

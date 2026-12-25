@@ -19,6 +19,8 @@ export const de: Translation<typeof en> = {
     label: "Dein Konto",
     profile: "Profil",
     signOut: "Abmelden",
+    signOutFailed: "Das Abmelden hat nicht geklappt.",
+    stillSignedIn: "Du bist noch angemeldet",
   },
   assistants: {
     assistant: "Assistent",

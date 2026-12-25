@@ -110,7 +110,7 @@ To hide a control from people who can only read, ask `canEdit` from `src/project
 
 ## Drafts
 
-A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flags/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out. Drafts are not on the server, and a reload of the page loses them.
+A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flags/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flags/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
 
 A save can be slower than the live connection, its answer can get lost, the session can end, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flags/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
 

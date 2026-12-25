@@ -14,6 +14,7 @@ import { LateAssistantsPage, LateFlagsPage } from "./late-pages.ts";
 
 export interface WorkspacePageOptions<M> {
   readonly onLoaded: M;
+  readonly onSignOut: M;
   readonly project: typeof ProjectSchema.Type | undefined;
   readonly route: typeof WorkspaceRoute.Type;
   readonly user: typeof UserSchema.Type;
@@ -22,13 +23,13 @@ export interface WorkspacePageOptions<M> {
 /**
  * The page of a route. `project` is the project of the route, or the first one for a route without
  * a project. Without it, the user has no access to the project, or it does not exist. A page with
- * flags sends `onLoaded` when it has something to show.
+ * flags sends `onLoaded` when it has something to show, and the profile sends `onSignOut`.
  */
 export const WorkspacePage = <M>(
   html: Html.H<M>,
   options: WorkspacePageOptions<M>
 ) => {
-  const { onLoaded, project, route, user } = options;
+  const { onLoaded, onSignOut, project, route, user } = options;
   const key = AppRoute.printPath(route);
 
   const missing = NotFoundPage(html, { key, props: { size: "page" } });
@@ -61,7 +62,12 @@ export const WorkspacePage = <M>(
         key: project?.key ?? "",
         props: { canCreate: user.owner, firstProjectKey: project?.key },
       }),
-    Profile: () => ProfilePage(html, { key, props: { user } }),
+    Profile: () =>
+      ProfilePage(html, {
+        key,
+        onEmit: { PressedSignOut: () => onSignOut },
+        props: { user },
+      }),
     Segments: () => SegmentsPage(html, { key }),
     Settings: () => SettingsPage(html, { key }),
     Users: () => UsersPage(html, { key }),

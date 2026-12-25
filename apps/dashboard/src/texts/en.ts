@@ -16,6 +16,8 @@ export const en = {
     label: "Your account",
     profile: "Profile",
     signOut: "Sign out",
+    signOutFailed: "The sign-out did not work.",
+    stillSignedIn: "You are still signed in",
   },
   assistants: {
     assistant: "Assistant",

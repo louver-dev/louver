@@ -1,27 +1,25 @@
 import { UserSchema } from "@louver/contracts/user/user";
-import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
-import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SessionNews } from "../api/session-news.ts";
 import { brokenFallback } from "../components/page-state/broken-app.ts";
 import { loadAgain } from "../components/page-state/load.ts";
 import { Drafts, DraftsMessage } from "../flags/drafts/drafts.ts";
-import { RunSaveConfig } from "../flags/drafts/run-save-config.ts";
+import { SigningOut } from "../flags/drafts/signing-out.ts";
 import { Visits } from "../flags/visits.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { AskUser } from "../session/ask-user.ts";
+import { hearRefused } from "../session/hear-refused.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
+import { Commands } from "./commands.ts";
 import { Queries } from "./queries.ts";
 import { WorkspacePages } from "./workspace-pages.ts";
 
@@ -34,12 +32,7 @@ const Message = UiSchema.TaggedEnum({
 
 const CheckUser = loadAgain(GetCurrentUser);
 
-const hearRefused = Subscription.make(
-  "HearRefused",
-  Effect.map(SessionNews, ({ refused }) =>
-    Stream.map(refused, () => Message.Refused())
-  ).pipe(Stream.unwrap)
-);
+const refused = hearRefused(() => Message.Refused());
 
 const WorkspaceNoDeps = Html.component({
   message: Message,
@@ -65,7 +58,7 @@ const WorkspaceNoDeps = Html.component({
     props.route !== undefined && previous.route === undefined
       ? Message.Returned()
       : undefined,
-  subscriptions: () => [hearRefused],
+  subscriptions: () => [refused],
   update: {
     Arrived: (state, { userId }) => {
       const { route } = state.props;
@@ -134,10 +127,6 @@ const WorkspaceNoDeps = Html.component({
  */
 export const Workspace = Component.provide(WorkspaceNoDeps, [
   Drafts,
+  SigningOut,
   { props: ({ route }) => ({ route }), provider: Visits },
-]).pipe(
-  Component.provide([
-    AskUser.layer.pipe(Layer.provideMerge(Queries)),
-    RunSaveConfig.live,
-  ])
-);
+]).pipe(Component.provide(Commands.pipe(Layer.provideMerge(Queries))));
