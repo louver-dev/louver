@@ -47,6 +47,28 @@ layer(browserAt("/", empty), { buildPerTest: true })(
       })
     );
 
+    it.effect("suggests a key from the name until the person writes one", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.type(name, "Käse & Brot");
+
+        yield* app.expect(key).toHaveValue("kaese-brot");
+
+        yield* app.type(key, "shop");
+
+        yield* app.type(name, "Bakery");
+
+        yield* app.expect(key).toHaveValue("shop");
+
+        yield* app.type(key, "");
+
+        yield* app.type(name, "Bakery 2");
+
+        yield* app.expect(key).toHaveValue("bakery-2");
+      })
+    );
+
     it.effect("leads to the sign-in when the session is over", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

@@ -16,29 +16,12 @@ import * as Validation from "effect/ui/Validation";
 import { fieldProblem } from "../components/field-problem.ts";
 import {
   decodeNameAndKey,
+  keyAfter,
   nameAndKeyRules,
 } from "../components/name-and-key.ts";
 import { readTexts, writeTexts } from "../domain/written-values.ts";
 import { OwnVariants } from "./own-variants.ts";
 import type { ServedVariants } from "./own-variants.ts";
-
-const maxKeyLength = 128;
-
-const keyFromName = (name: string) =>
-  Fn.pipe(
-    name,
-    Str.toLowerCase,
-    Str.replaceAll("ä", "ae"),
-    Str.replaceAll("ö", "oe"),
-    Str.replaceAll("ü", "ue"),
-    Str.replaceAll("ß", "ss"),
-    Str.normalize("NFD"),
-    Str.replaceAll(/\p{Mark}/gu, ""),
-    Str.replaceAll(/[^a-z0-9]+/gu, "-"),
-    Str.replace(/^-/u, ""),
-    Str.takeLeft(maxKeyLength),
-    Str.replace(/-$/u, "")
-  );
 
 const isName: (name: string) => boolean = Schema.is(NameSchema);
 
@@ -115,18 +98,16 @@ const isOnAndOff = ({ defaultVariants, variants }: ServedVariants) =>
   Equal.equals(variants, onAndOff.variants);
 
 const type = (flag: FlagFormState, field: FlagFormField, text: string) => {
+  const { isKeyEdited, suggestedKey } = keyAfter(flag, { field, text });
   const fields = validation.change(flag.fields, field, text);
-
-  if (field === "key") {
-    return { ...flag, fields, isKeyEdited: Str.isNonEmpty(text) };
-  }
 
   return {
     ...flag,
-    fields:
-      field !== "name" || flag.isKeyEdited
-        ? fields
-        : validation.change(fields, "key", keyFromName(text)),
+    isKeyEdited,
+    fields: Option.match(suggestedKey, {
+      onNone: () => fields,
+      onSome: (key) => validation.change(fields, "key", key),
+    }),
   };
 };
 

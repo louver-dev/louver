@@ -17,6 +17,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 import { fieldProblem } from "../../components/field-problem.ts";
 import {
   decodeNameAndKey,
+  keyAfter,
   nameAndKeyRules,
 } from "../../components/name-and-key.ts";
 import { Texts } from "../../i18n.ts";
@@ -64,14 +65,34 @@ const FormElement = Html.ref("CreateProjectForm", "form");
 
 const CreateProjectNoDeps = Html.component({
   message: Message,
-  model: Schema.Struct({ form: validation.State }),
+  model: Schema.Struct({
+    form: validation.State,
+    isKeyEdited: Schema.Boolean,
+  }),
   name: "CreateProject",
   reads: { i18n: Texts },
 }).make({
-  init: () => ({ form: validation.init({ key: "", name: "" }) }),
+  init: () => ({
+    form: validation.init({ key: "", name: "" }),
+    isKeyEdited: false,
+  }),
   update: {
-    Changed: (state, { field, value }) =>
-      state.evolve({ form: validation.change(field, value) }),
+    Changed: (state, { field, value }) => {
+      const { isKeyEdited, suggestedKey } = keyAfter(state.model, {
+        field,
+        text: value,
+      });
+
+      const form = validation.change(state.model.form, field, value);
+
+      return {
+        isKeyEdited,
+        form: Option.match(suggestedKey, {
+          onNone: () => form,
+          onSome: (key) => validation.change(form, "key", key),
+        }),
+      };
+    },
     Created: (state) => state.model,
     Failed: (state, { problem }) =>
       state
@@ -87,9 +108,9 @@ const CreateProjectNoDeps = Html.component({
       return validation.validate(form).value.pipe(
         Option.flatMap(decodeNameAndKey),
         Option.match({
-          onNone: () => ({ form }),
+          onNone: () => state.evolve({ form: () => form }),
           onSome: (project) =>
-            state.set({ form }).run(
+            state.evolve({ form: () => form }).run(
               RunCreateProject.make(project).pipe(
                 Command.match({
                   onFailure: (error) =>
