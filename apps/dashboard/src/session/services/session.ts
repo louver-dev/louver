@@ -1,104 +1,77 @@
 import type { EmailSchema } from "@louver/contracts/user/user";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Headers from "effect/http/Headers";
-import * as HttpBody from "effect/http/HttpBody";
-import * as HttpClient from "effect/http/HttpClient";
-import type * as HttpClientError from "effect/http/HttpClientError";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
-import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
+import { AuthClient } from "../../api/services/auth-client.ts";
+import type { AuthFailure } from "../../api/services/auth-client.ts";
 import { Rejected } from "../../domain/session/rejected.ts";
-import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
 
-const usualWaitSeconds = 10;
 const SignedIn = Schema.Struct({ url: Schema.optional(Schema.String) });
 
-const waitOf = ({ headers }: HttpClientResponse.HttpClientResponse) =>
-  Headers.get(headers, "x-retry-after").pipe(
-    Option.flatMap(Num.parse),
-    Option.getOrElse(() => usualWaitSeconds)
-  );
-
-const requireSuccess = (response: HttpClientResponse.HttpClientResponse) =>
-  HttpClientResponse.matchStatus(response, {
-    [HttpStatus.fromLiteral("BadRequest")]: () => Effect.fail(new Rejected()),
-    [HttpStatus.fromLiteral("Unauthorized")]: () => Effect.fail(new Rejected()),
-    [HttpStatus.fromLiteral("TooManyRequests")]: () =>
-      Effect.fail(new TooManyAttempts({ seconds: waitOf(response) })),
-    orElse: HttpClientResponse.filterStatusOk,
-  });
-
-type RequestError =
-  | HttpClientError.HttpClientError
-  | Rejected
-  | TooManyAttempts;
-
-/** Signs in and out at `/louver/auth`. The browser keeps the session in a cookie that scripts cannot read. */
+/** Signs in and out. The browser keeps the session in a cookie that scripts cannot read. */
 export class Session extends Context.Service<
   Session,
   {
     /** Moves the end of the session. Without it, the user has to sign in again after a week. */
-    readonly extend: Effect.Effect<void, RequestError>;
+    readonly extend: Effect.Effect<void, typeof AuthFailure.Type>;
 
     readonly setPassword: (input: {
       readonly password: Redacted.Redacted;
       readonly token: Redacted.Redacted;
-    }) => Effect.Effect<void, RequestError>;
+    }) => Effect.Effect<void, typeof AuthFailure.Type>;
 
     /** Returns the address to open next if an assistant sent the user here. `query` is the part of the page address after the `?`. */
     readonly signIn: (input: {
       readonly email: typeof EmailSchema.Type;
       readonly password: Redacted.Redacted;
       readonly query: string;
-    }) => Effect.Effect<
-      Option.Option<string>,
-      RequestError | Schema.SchemaError
-    >;
+    }) => Effect.Effect<Option.Option<string>, typeof AuthFailure.Type>;
 
-    readonly signOut: Effect.Effect<void, RequestError>;
+    readonly signOut: Effect.Effect<void, typeof AuthFailure.Type>;
   }
 >()("@louver/dashboard/session/services/session") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const client = (yield* HttpClient.HttpClient).pipe(
-        HttpClient.mapRequest(HttpClientRequest.prependUrl("/louver/auth")),
-        HttpClient.transformResponse(Effect.flatMap(requireSuccess))
-      );
-
-      const post = (path: string, body: Schema.Json) =>
-        client.post(path, { body: HttpBody.jsonUnsafe(body) });
+      const { get, post } = yield* AuthClient;
 
       return {
-        extend: client.get("/get-session").pipe(Effect.asVoid),
+        extend: get("/get-session", { success: Schema.Unknown }).pipe(
+          Effect.asVoid
+        ),
 
         setPassword: ({ password, token }) =>
           post("/reset-password", {
-            newPassword: Redacted.value(password),
-            token: Redacted.value(token),
+            body: {
+              newPassword: Redacted.value(password),
+              token: Redacted.value(token),
+            },
+            success: Schema.Unknown,
           }).pipe(Effect.asVoid),
 
         signIn: ({ email, password, query }) =>
           post("/sign-in/email", {
-            email,
-            password: Redacted.value(password),
-            ...(new URLSearchParams(query).has("sig") && {
-              oauth_query: query,
-            }),
+            body: {
+              email,
+              password: Redacted.value(password),
+              ...(new URLSearchParams(query).has("sig") && {
+                oauth_query: query,
+              }),
+            },
+            success: SignedIn,
           }).pipe(
-            Effect.flatMap(HttpClientResponse.schemaBodyJson(SignedIn)),
-            Effect.map(({ url }) => Option.fromUndefinedOr(url))
+            Effect.map(({ url }) => Option.fromUndefinedOr(url)),
+            Effect.catchTag("Unauthorized", () => Effect.fail(new Rejected()))
           ),
 
-        signOut: post("/sign-out", {}).pipe(Effect.asVoid),
+        signOut: post("/sign-out", { body: {}, success: Schema.Unknown }).pipe(
+          Effect.asVoid
+        ),
       };
     })
-  );
+  ).pipe(Layer.provide(AuthClient.layer));
 }

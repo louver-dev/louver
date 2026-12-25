@@ -60,11 +60,13 @@ const Pages = Html.component({
         ? route.search.next
         : undefined;
 
-      return state
-        .evolve({ isOpening: true })
-        .run(
-          Router.replace(AppRoute, pageAfterSignIn(next)).pipe(Command.asNoop)
-        );
+      const page = pageAfterSignIn(next);
+
+      return next !== undefined && AppRoute.guards.Consent(page)
+        ? state.run(Router.Load.make({ href: next }).pipe(Command.asNoop))
+        : state
+            .evolve({ isOpening: true })
+            .run(Router.replace(AppRoute, page).pipe(Command.asNoop));
     },
     ChangedRoute: (state, { route }) => state.evolve({ route: () => route }),
     Opened: (state) => state.evolve({ isOpening: false }),
@@ -72,7 +74,8 @@ const Pages = Html.component({
   view: (html, { isOpening, route }) =>
     html.div.children(
       isWorkspace(route) && Workspace(html, { props: { route } }),
-      AppRoute.guards.Consent(route) && ConsentPage(html, {}),
+      AppRoute.guards.Consent(route) &&
+        ConsentPage(html, { props: route.search }),
       AppRoute.guards.NotFound(route) &&
         NotFoundPage(html, { props: { isInWorkspace: false } }),
       AppRoute.guards.SetPassword(route) && SetPasswordPage(html, {}),

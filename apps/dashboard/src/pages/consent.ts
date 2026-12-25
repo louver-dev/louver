@@ -2,30 +2,27 @@ import * as Schema from "effect/Schema";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
-import { Entrance } from "../components/entrance/entrance.ts";
-import { Upcoming } from "../components/upcoming.ts";
+import { AnswerRequest } from "../assistants/consent/answer-request.ts";
+import { RequestNotice } from "../assistants/consent/request-notice.ts";
 import { Texts } from "../i18n.ts";
+import { AppRoute } from "../routes.ts";
 
+/** Better Auth sends people here when an assistant asks for access. The address is the request of the assistant, with a signature of the server. */
 export const ConsentPage = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
   name: "ConsentPage",
+  props: AppRoute.cases.Consent.fields.search,
   reads: { i18n: Texts },
 }).make({
-  head: ({ reads }) => [Head.title(reads.i18n.text("upcoming.consent.title"))],
+  head: ({ reads }) => [Head.title(reads.i18n.text("consent.title"))],
   init: () => ({}),
   update: (state) => state.model,
   view: (html) => {
-    const { i18n } = html.reads;
+    const { client_id: clientId, sig, ...request } = html.props;
 
-    return Entrance(html, {
-      children: [
-        html.h1
-          .class("mb-3.5 text-4xl font-bold tracking-[-0.03em]")
-          .children(i18n.text("upcoming.consent.title")),
-        Upcoming(html, { area: "consent", i18n }),
-      ],
-      stage: "rest",
-    });
+    return clientId === undefined || sig === undefined
+      ? RequestNotice(html, { i18n: html.reads.i18n, outcome: "lost" })
+      : AnswerRequest(html, { props: { ...request, client_id: clientId } });
   },
 });

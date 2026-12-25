@@ -12,7 +12,6 @@ import { Page } from "./page.ts";
 export type Area =
   | "assistants"
   | "auditLog"
-  | "consent"
   | "flag"
   | "flags"
   | "profile"

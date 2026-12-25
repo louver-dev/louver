@@ -1,0 +1,103 @@
+import { Unauthorized } from "@louver/contracts/user/unauthorized";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Headers from "effect/http/Headers";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+
+import { Rejected } from "../../domain/session/rejected.ts";
+import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
+import { Unreachable } from "../../domain/session/unreachable.ts";
+
+/** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. */
+export const AuthFailure = Schema.Union([
+  Rejected,
+  TooManyAttempts,
+  Unauthorized,
+  Unreachable,
+]);
+
+const isFailure = Schema.is(AuthFailure);
+const usualWaitSeconds = 10;
+
+const waitOf = ({ headers }: HttpClientResponse.HttpClientResponse) =>
+  Headers.get(headers, "x-retry-after").pipe(
+    Option.flatMap(Num.parse),
+    Option.getOrElse(() => usualWaitSeconds)
+  );
+
+const requireSuccess = (response: HttpClientResponse.HttpClientResponse) =>
+  HttpClientResponse.matchStatus(response, {
+    [HttpStatus.fromLiteral("BadRequest")]: () => Effect.fail(new Rejected()),
+    [HttpStatus.fromLiteral("NotFound")]: () => Effect.fail(new Rejected()),
+    [HttpStatus.fromLiteral("TooManyRequests")]: () =>
+      Effect.fail(new TooManyAttempts({ seconds: waitOf(response) })),
+    [HttpStatus.fromLiteral("Unauthorized")]: () =>
+      Effect.fail(new Unauthorized()),
+    orElse: HttpClientResponse.filterStatusOk,
+  });
+
+/** Calls the server at `/louver/auth`, for everything about a session that needs a cookie. */
+export class AuthClient extends Context.Service<
+  AuthClient,
+  {
+    readonly get: <A>(
+      path: string,
+      options: {
+        readonly query?: Readonly<Record<string, string>>;
+        readonly success: Schema.Decoder<A>;
+      }
+    ) => Effect.Effect<A, typeof AuthFailure.Type>;
+
+    readonly post: <A>(
+      path: string,
+      options: {
+        readonly body: Schema.Json;
+        readonly success: Schema.Decoder<A>;
+      }
+    ) => Effect.Effect<A, typeof AuthFailure.Type>;
+  }
+>()("@louver/dashboard/api/services/auth-client/AuthClient") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const client = yield* HttpClient.HttpClient;
+
+      const call = <A>(
+        request: HttpClientRequest.HttpClientRequest,
+        success: Schema.Decoder<A>
+      ) =>
+        request.pipe(
+          HttpClientRequest.prependUrl("/louver/auth"),
+          client.execute,
+          Effect.flatMap(requireSuccess),
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(success)),
+          Effect.mapError((cause) =>
+            isFailure(cause) ? cause : new Unreachable()
+          )
+        );
+
+      return {
+        get: (path, { query = {}, success }) =>
+          call(
+            HttpClientRequest.get(
+              `${path}?${new URLSearchParams(query).toString()}`
+            ),
+            success
+          ),
+        post: (path, { body, success }) =>
+          call(
+            HttpClientRequest.post(path, { body: HttpBody.jsonUnsafe(body) }),
+            success
+          ),
+      };
+    })
+  );
+}

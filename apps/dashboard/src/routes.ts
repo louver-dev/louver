@@ -12,7 +12,14 @@ export const preferencesAddress = "/louver/preferences";
 export const AppRoute = Route.union({
   Assistants: Route.make("/assistants"),
   AuditLog: Route.make("/projects/:projectKey/audit-log", inProject),
-  Consent: Route.make("/consent"),
+  Consent: Route.make("/consent", {
+    search: {
+      client_id: Schema.optional(Schema.String),
+      redirect_uri: Schema.optional(Schema.String),
+      scope: Schema.optional(Schema.String),
+      sig: Schema.optional(Schema.String),
+    },
+  }),
   Flag: Route.make("/projects/:projectKey/flags/:flagKey", {
     params: { flagKey: EntityKeySchema, projectKey: EntityKeySchema },
   }),

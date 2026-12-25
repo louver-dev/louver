@@ -1,0 +1,72 @@
+import { Button } from "@louver/ui/button";
+import * as Effect from "effect/Effect";
+import * as Num from "effect/Number";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
+import * as Subscription from "effect/ui/Subscription";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { Texts } from "../../i18n.ts";
+
+const readyAfter = "500 millis";
+
+const Message = UiSchema.TaggedEnum({
+  BecameReady: {},
+  FocusedWindow: {},
+  Pressed: { isAllowed: Schema.Boolean },
+});
+
+const AnswerEvents = UiSchema.TaggedEnum({
+  Answered: { isAllowed: Schema.Boolean },
+});
+
+/**
+ * The buttons that refuse and allow access. They wait half a second each time the window gets the
+ * focus. Another website can close its own window between the two clicks of a double click, and
+ * without the wait the second click would allow the access.
+ */
+export const AnswerButtons = Html.component({
+  events: AnswerEvents,
+  message: Message,
+  model: Schema.Struct({ focuses: Schema.Natural, isReady: Schema.Boolean }),
+  name: "AnswerButtons",
+  props: Schema.Struct({ isSending: Schema.Boolean }),
+  reads: { i18n: Texts },
+}).make({
+  init: () => ({ focuses: 0, isReady: false }),
+  subscriptions: ({ model }) => [
+    HtmlSubscription.onWindow("focus", () => Message.FocusedWindow()),
+    !model.isReady &&
+      Subscription.make("Wait", model.focuses, () =>
+        Effect.sleep(readyAfter).pipe(
+          Effect.as(Message.BecameReady()),
+          Stream.fromEffect
+        )
+      ),
+  ],
+  update: {
+    BecameReady: (state) => state.evolve({ isReady: true }),
+    FocusedWindow: (state) =>
+      state.evolve({ focuses: Num.increment, isReady: false }),
+    Pressed: (state, answer) => state.emit(AnswerEvents.Answered(answer)),
+  },
+  view: (html, { isReady }) => {
+    const button = (isAllowed: boolean) =>
+      Button(html, {
+        busy: html.props.isSending || !isReady,
+        onPress: Message.Pressed({ isAllowed }),
+        size: "large",
+        variant: isAllowed ? "primary" : "framed",
+      })
+        .class("flex-1")
+        .children(
+          html.reads.i18n.text(isAllowed ? "consent.allow" : "consent.refuse")
+        );
+
+    return html.div
+      .class("mt-6 flex flex-wrap gap-2")
+      .children(button(false), button(true));
+  },
+});

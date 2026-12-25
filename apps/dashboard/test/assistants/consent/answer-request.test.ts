@@ -1,0 +1,166 @@
+import { assert, layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
+import { brokenQuery, callback, signedQuery } from "../../setup/consent.ts";
+import { lena } from "../../setup/kiosk.ts";
+
+const allow = HtmlLocator.role("button", { name: "Allow" });
+const refuse = HtmlLocator.role("button", { name: "Refuse" });
+const heading = (name: string) => HtmlLocator.role("heading", { name });
+const lost = heading("This request does not work any more");
+const text = (value: string) => Locator.text(value, { exact: false });
+
+const visit = (query: string, isSignedIn = true) =>
+  browserAt(`/consent?${query}`, { isSignedIn }).pipe(
+    Layer.provideMerge(TestGlobalEvents.layer)
+  );
+
+layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
+  it.effect("says who asks, in the words of the assistant", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(text("assistant.example")).toExist();
+
+      yield* app.expect(text("Claude Code")).toExist();
+
+      yield* app.expect(text("The assistant chose its name itself")).toExist();
+
+      yield* app.expect(text("a program on this device")).toExist();
+
+      yield* app.expect(text(lena.email)).toExist();
+    })
+  );
+
+  it.effect("goes back to the assistant with the access", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const loads = yield* PageLoads;
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* app.click(allow);
+
+      assert.deepStrictEqual(loads.all(), [callback.allowed]);
+
+      yield* app.expect(heading("Access allowed")).toExist();
+    })
+  );
+
+  it.effect("goes back to the assistant without access", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const loads = yield* PageLoads;
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* app.click(refuse);
+
+      assert.deepStrictEqual(loads.all(), [callback.refused]);
+
+      yield* app.expect(heading("Access refused")).toExist();
+    })
+  );
+
+  it.effect("ignores a press right after the window comes to the front", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const loads = yield* PageLoads;
+
+      yield* app.click(allow);
+
+      yield* app.expectIgnored();
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* TestGlobalEvents.fire("window", "focus");
+
+      yield* app.click(allow);
+
+      yield* app.expectIgnored();
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* app.click(allow);
+
+      assert.deepStrictEqual(loads.all(), [callback.allowed]);
+    })
+  );
+});
+
+layer(visit(brokenQuery), { buildPerTest: true })(
+  "an answer that does not arrive",
+  (it) => {
+    it.effect("can be sent again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* TestClock.adjust("500 millis");
+
+        yield* app.click(allow);
+
+        yield* app
+          .expect(HtmlLocator.role("alert"))
+          .toHaveText("Louver does not answer. Try again in a moment.");
+
+        yield* app.expect(allow).toBeEnabled();
+      })
+    );
+  }
+);
+
+layer(visit(`${signedQuery}b`), { buildPerTest: true })(
+  "a request with a wrong signature",
+  (it) => {
+    it.effect("gets no access", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* TestClock.adjust("500 millis");
+
+        yield* app.click(allow);
+
+        yield* app.expect(lost).toExist();
+
+        assert.deepStrictEqual(loads.all(), []);
+      })
+    );
+  }
+);
+
+layer(visit("client_id=https%3A%2F%2Fassistant.example%2Fclient.json"), {
+  buildPerTest: true,
+})("a request without a signature", (it) => {
+  it.effect("asks nothing", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(lost).toExist();
+
+      yield* app.expect(allow).toBeAbsent();
+    })
+  );
+});
+
+layer(visit(signedQuery, false), { buildPerTest: true })(
+  "a request after the session is over",
+  (it) => {
+    it.effect("loads the page again, which leads to the sign-in", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* app.expect(allow).toBeAbsent();
+
+        assert.include(loads.all(), `/consent?${signedQuery}`);
+      })
+    );
+  }
+);

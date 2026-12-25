@@ -6,13 +6,9 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { AppRoute } from "../../src/routes.ts";
 import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
+import { signedQuery } from "../setup/consent.ts";
 import { kiosk, lena } from "../setup/kiosk.ts";
-import {
-  assistant,
-  passphrase,
-  setupCode,
-  signedQuery,
-} from "../setup/louver.ts";
+import { assistant, passphrase, setupCode } from "../setup/louver.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });

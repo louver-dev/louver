@@ -21,6 +21,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
+import { consentRoutes, signedQuery } from "./consent.ts";
 import { flagCalls, flagHandlers } from "./flags.ts";
 import { kiosk, lena } from "./kiosk.ts";
 
@@ -55,9 +56,6 @@ const isLena = Schema.is(
     password: Schema.Literal(passphrase),
   })
 );
-
-/** The part after the `?` of a request that the server signed for an assistant. */
-export const signedQuery = "client_id=assistant&sig=a";
 
 const hasSignedQuery = Schema.is(
   Schema.Struct({ oauth_query: Schema.Literal(signedQuery) })
@@ -184,6 +182,7 @@ export const louverRoutes = (start: Start = {}) =>
       }).pipe(
         Layer.provide([handlers, flagHandlers, RpcSerialization.layerNdjson])
       ),
+      isSignedIn.pipe(Ref.get, consentRoutes),
       HttpRouter.add("POST", "/louver/auth/reset-password", setPassword),
       HttpRouter.add("POST", "/louver/auth/sign-in/email", signIn),
       HttpRouter.add("POST", "/louver/auth/sign-out", signOut)

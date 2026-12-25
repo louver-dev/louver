@@ -16,6 +16,7 @@ import { Unavailable } from "../components/unavailable.ts";
 import { Texts } from "../i18n.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
+import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
 import { Shell } from "./shell.ts";
 import { WorkspacePage } from "./workspace-page.ts";
@@ -26,15 +27,6 @@ const Retry = Command.make("Retry", {}, () =>
   Query.invalidate(GetCurrentUser, ListProjects).pipe(Effect.as(Component.noop))
 );
 
-const onUnauthorized = <A, E extends { readonly _tag: string }>(
-  result: AsyncResult.AsyncResult<A, E>
-) =>
-  AsyncResult.error(result).pipe(
-    Option.filter(({ _tag }) => _tag === "Unauthorized"),
-    Option.map(() => Message.LostSession()),
-    Option.getOrUndefined
-  );
-
 const WorkspaceNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({}),
@@ -43,12 +35,12 @@ const WorkspaceNoDeps = Html.component({
   queries: {
     projects: {
       args: () => ({}),
-      onChange: onUnauthorized,
+      onChange: onSignedOut(() => Message.LostSession()),
       query: ListProjects,
     },
     user: {
       args: () => ({}),
-      onChange: onUnauthorized,
+      onChange: onSignedOut(() => Message.LostSession()),
       query: GetCurrentUser,
     },
   },

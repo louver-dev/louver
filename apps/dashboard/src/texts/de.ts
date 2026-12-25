@@ -8,6 +8,37 @@ export const de: Translation<typeof en> = {
     profile: "Profil",
     signOut: "Abmelden",
   },
+  consent: {
+    account: "Dein Konto",
+    allow: "Erlauben",
+    allowed: "Zugriff erlaubt",
+    allowedLead:
+      "Geh zurück zu deinem Assistenten. Dieses Fenster kannst du schließen.",
+    app: "die App „{{name}}“",
+    caution:
+      "Erlaube es nur, wenn du das gerade selbst in deinem Assistenten gestartet hast.",
+    destination: "Führt zurück zu",
+    lead: "Ein Assistent möchte in Louver für dich arbeiten.",
+    lost: "Diese Anfrage gilt nicht mehr",
+    lostLead:
+      "Eine Anfrage gilt zehn Minuten. Verbinde den Assistenten noch einmal.",
+    name: "Nennt sich",
+    refuse: "Ablehnen",
+    refused: "Zugriff abgelehnt",
+    refusedLead:
+      "Der Assistent hat keinen Zugriff. Dieses Fenster kannst du schließen.",
+    rightToAct:
+      "Flags und Segmente lesen, ändern und löschen und Projekte anlegen, mit genau deinen Rechten",
+    rightToStay: "verbunden bleiben, bis du ihn trennst",
+    rightsTitle: "Wenn du es erlaubst, kann der Assistent",
+    thisDevice: "ein Programm auf diesem Gerät",
+    title: "Zugriff erlauben?",
+    toAssistants: "Meine Assistenten zeigen",
+    untilSignOut: "verbunden bleiben, bis du dich abmeldest",
+    unverified:
+      "Den Namen hat der Assistent selbst gewählt. Louver hat nicht geprüft, wer dahintersteht.",
+    website: "Website",
+  },
   createFlag: {
     cancel: "Abbrechen",
     forbidden:
@@ -132,12 +163,6 @@ export const de: Translation<typeof en> = {
         "Änderungen an Flags, Segmenten und Umgebungen\nNeue und gelöschte SDK-Keys\nVerbundene und getrennte Assistenten\nFilter nach Person, Umgebung und Art",
       lead: "Wer hat wann was geändert.",
       title: "Protokoll",
-    },
-    consent: {
-      items:
-        "Name und Adresse des Assistenten\nWas er darf\nErlauben und ablehnen",
-      lead: "Ein Assistent möchte auf Louver zugreifen.",
-      title: "Assistent verbinden",
     },
     flag: {
       items:

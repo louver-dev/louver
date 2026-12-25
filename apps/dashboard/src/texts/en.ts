@@ -4,6 +4,34 @@ export const en = {
     profile: "Profile",
     signOut: "Sign out",
   },
+  consent: {
+    account: "Your account",
+    allow: "Allow",
+    allowed: "Access allowed",
+    allowedLead: "Go back to your assistant. You can close this window.",
+    app: "the app “{{name}}”",
+    caution: "Allow it only if you have just started this in your assistant.",
+    destination: "Goes back to",
+    lead: "An assistant asks to work in Louver as you.",
+    lost: "This request does not work any more",
+    lostLead:
+      "A request works for ten minutes. Connect again in your assistant.",
+    name: "Calls itself",
+    refuse: "Refuse",
+    refused: "Access refused",
+    refusedLead: "The assistant has no access. You can close this window.",
+    rightToAct:
+      "read, change and delete flags and segments, and create projects, with exactly your rights",
+    rightToStay: "stay connected until you disconnect it",
+    rightsTitle: "If you allow it, the assistant can",
+    thisDevice: "a program on this device",
+    title: "Allow access?",
+    toAssistants: "Show my assistants",
+    untilSignOut: "stay connected until you sign out",
+    unverified:
+      "The assistant chose its name itself. Louver did not check who is behind it.",
+    website: "Website",
+  },
   createFlag: {
     cancel: "Cancel",
     forbidden:
@@ -126,12 +154,6 @@ export const en = {
         "Changes to flags, segments and environments\nNew and deleted SDK keys\nConnected and disconnected assistants\nFilters for person, environment and type",
       lead: "Who changed what, and when.",
       title: "Audit log",
-    },
-    consent: {
-      items:
-        "Name and address of the assistant\nWhat it may do\nAllow and deny",
-      lead: "An assistant asks for access to Louver.",
-      title: "Connect an assistant",
     },
     flag: {
       items:

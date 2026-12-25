@@ -1,0 +1,34 @@
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+import * as Command from "effect/ui/Command";
+import * as Router from "effect/ui/Router";
+
+import { Consent } from "../services/consent.ts";
+import { AnswerMessage } from "./messages.ts";
+
+/** Sends the answer of the user, with the request in the address of the page. */
+export class SendAnswer extends Command.Service<SendAnswer>()(
+  "assistants/SendAnswer",
+  { args: { isAllowed: Schema.Boolean }, success: AnswerMessage }
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const consent = yield* Consent;
+      const router = yield* Router.Router;
+
+      return ({ isAllowed }) => {
+        const [, query = ""] = Str.split(router.location().url, "?");
+
+        return consent.answer({ isAllowed, query }).pipe(
+          Effect.map((href) => AnswerMessage.Answered({ href, isAllowed })),
+          Effect.catchTags({
+            Rejected: () => Effect.succeed(AnswerMessage.LostRequest()),
+            Unauthorized: () => Effect.succeed(AnswerMessage.LostSession()),
+          }),
+          Effect.orElseSucceed(() => AnswerMessage.Failed())
+        );
+      };
+    })
+  );
+}
