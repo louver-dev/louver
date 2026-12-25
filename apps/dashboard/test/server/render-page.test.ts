@@ -1,10 +1,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Schema from "effect/Schema";
 
 import { lena } from "../setup/kiosk.ts";
@@ -30,6 +33,13 @@ const strangeRoutes = (strangeTag: string) =>
       );
     }).pipe(Effect.orDie)
   );
+
+const logTo = (lines: string[]) =>
+  Logger.layer([
+    Logger.map(Logger.formatJson, (line) => {
+      lines.push(line);
+    }),
+  ]);
 
 const german = {
   language: "de",
@@ -71,8 +81,10 @@ describe("the pages from the server", () => {
     "say in $language that an error happened $when",
     ({ strangeTag, ...visitor }) =>
       Effect.gen(function* () {
+        const lines: string[] = [];
+
         const { page, response } = yield* read(
-          strangeRoutes(strangeTag),
+          Layer.merge(strangeRoutes(strangeTag), logTo(lines)),
           "/projects/kiosk/flags",
           visitor
         );
@@ -84,7 +96,9 @@ describe("the pages from the server", () => {
 
         assert.include(page, `${visitor.title} · Louver`);
 
-        assert.notInclude(page, "strange");
+        assert.notInclude(page, "SchemaError");
+
+        assert.include(Arr.join(lines, ""), "SchemaError");
 
         assert.include(
           response.headers.get("content-security-policy"),

@@ -91,7 +91,10 @@ export const pagesOf = Effect.fnUntraced(function* (template: string) {
 
     yield* Effect.forEach(
       rendered.failures,
-      (failure) => Effect.logError("A part of a page did not render", failure),
+      ({ cause, path }) =>
+        Effect.logError("A part of a page did not render", cause).pipe(
+          Effect.annotateLogs({ part: path })
+        ),
       { concurrency: 1, discard: true }
     );
 
