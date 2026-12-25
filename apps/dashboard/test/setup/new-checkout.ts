@@ -77,6 +77,28 @@ export const deleteNewCheckout = LouverClient.pipe(
   Effect.provide(LouverClient.layer)
 );
 
+const {
+  id: flagId,
+  revision,
+  ...details
+} = flagOf(1, {
+  name: NameSchema.make("New checkout"),
+});
+
+/** Changes the description of "New checkout" on the server, like somebody else in another browser. */
+export const describeNewCheckout = (description: string) =>
+  LouverClient.pipe(
+    Effect.flatMap((client) =>
+      client["flags.update"]({
+        ...details,
+        description: DescriptionSchema.make(description),
+        expectedRevision: revision,
+        flagId,
+      })
+    ),
+    Effect.provide(LouverClient.layer)
+  );
+
 /** Turns "New checkout" off on the server, like a save that arrives there late. */
 export const turnOffNewCheckout = LouverClient.pipe(
   Effect.flatMap((client) =>
