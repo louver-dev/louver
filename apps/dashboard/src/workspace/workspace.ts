@@ -19,6 +19,7 @@ import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
+import { flagsOfRoute, isFirstLoad } from "./flags-of-route.ts";
 import { LateJumpSearch, prefetchPages } from "./late-pages.ts";
 import { Queries } from "./queries.ts";
 import { Shell } from "./shell.ts";
@@ -43,6 +44,7 @@ const WorkspaceNoDeps = Html.component({
   name: "Workspace",
   props: Schema.Struct({ route: WorkspaceRoute }),
   queries: {
+    ...flagsOfRoute,
     projects: {
       args: () => ({}),
       onChange: onSignedOut(() => Message.LostSession()),
@@ -72,7 +74,7 @@ const WorkspaceNoDeps = Html.component({
   },
   view: (html, { attempt, crashedKey }) => {
     const { route } = html.props;
-    const { projects, user } = html.queries;
+    const { environments, flags, projects, user } = html.queries;
     const { params } = route;
 
     const data = Option.all({
@@ -95,6 +97,10 @@ const WorkspaceNoDeps = Html.component({
       Option.getOrUndefined
     );
 
+    const status = isFirstLoad(environments, flags)
+      ? "loading"
+      : loadStatus(projects, user);
+
     const key = `${page?.key}#${attempt}`;
     const hasCrashed = key === crashedKey;
 
@@ -114,7 +120,7 @@ const WorkspaceNoDeps = Html.component({
             onEmit: { Retried: () => Message.Retried() },
             props: {
               size: "page",
-              status: hasCrashed ? "unknown" : loadStatus(projects, user),
+              status: hasCrashed ? "unknown" : status,
             },
             slots: {
               page:

@@ -119,7 +119,11 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
 
       yield* app.expect(late).toExist();
 
-      yield* TestClock.adjust("12 seconds");
+      yield* TestClock.adjust("4 seconds");
+
+      yield* app.expect(late).toExist();
+
+      yield* TestClock.adjust("8 seconds");
 
       yield* app.expect(flags).toExist();
 

@@ -22,6 +22,10 @@
   min-height: 24rem;
   overflow: clip;
 
+  [aria-busy="true"] > div & {
+    display: none;
+  }
+
   &[data-state="open"] {
     position: absolute;
     inset: 0 0 auto;
