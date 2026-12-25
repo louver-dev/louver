@@ -165,6 +165,7 @@
   height: 100%;
   transform: translateZ(5.4svh);
   transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 .entrance-blade {
@@ -177,6 +178,7 @@
   isolation: isolate;
   border-radius: 3px;
   background:
+    url("./grain.svg"),
     linear-gradient(
       90deg,
       #17140e63,
@@ -312,7 +314,8 @@
       --tilt: 14deg;
     }
 
-    :hover + & {
+    :hover + &,
+    &:has(+ :hover) {
       --tilt: 6deg;
     }
   }
