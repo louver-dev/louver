@@ -40,4 +40,28 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       assert.strictEqual(status, HttpStatus.fromLiteral("Ok"));
     })
   );
+
+  test.effect("saves a choice only for a page of its own origin", () =>
+    Effect.gen(function* () {
+      const { href, origin } = yield* startApp();
+      const german = { name: "louver.language", value: "de" };
+
+      const choose = Effect.fnUntraced(function* (sender: string) {
+        const { post } = yield* openBrowser(href, sender);
+        const { headers, status } = yield* post("/louver/preferences", german);
+
+        return { isSaved: "set-cookie" in headers, status };
+      });
+
+      assert.deepStrictEqual(yield* choose(origin), {
+        isSaved: true,
+        status: HttpStatus.fromLiteral("NoContent"),
+      });
+
+      assert.deepStrictEqual(yield* choose("https://attacker.example"), {
+        isSaved: false,
+        status: HttpStatus.fromLiteral("Forbidden"),
+      });
+    })
+  );
 });

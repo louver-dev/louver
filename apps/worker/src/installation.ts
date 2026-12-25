@@ -19,6 +19,7 @@ import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
 import { Env } from "./env.ts";
 import type { Bindings } from "./env.ts";
+import { RequireAppOrigin } from "./http/app-origin.ts";
 import { Compression } from "./http/compression.ts";
 import { Health } from "./http/health.ts";
 import { McpRoutes } from "./http/mcp.ts";
@@ -75,7 +76,7 @@ export const installation = (
     Health,
     McpRoutes,
     RpcRoutes,
-    dashboardRoutes({ basePath: "" }),
+    dashboardRoutes({ basePath: "" }).pipe(Layer.provide(RequireAppOrigin)),
     sdkApiLayer
   ).pipe(
     Layer.provide([AuthLayer, Members.layer, Users.layer]),
