@@ -10,7 +10,7 @@ import * as Mount from "effect/ui/Mount";
 import type * as View from "effect/ui/View";
 
 const popupLook = cn(
-  "flex max-h-full w-full max-w-140 scroll-pb-18 flex-col overflow-y-auto overscroll-contain rounded-xl bg-panel p-6 pb-0 shadow-lg ring ring-transparent outline-none dark:ring-edge",
+  "flex max-h-full w-full max-w-140 scroll-pb-18 flex-col overflow-y-auto overscroll-contain rounded-xl bg-panel p-6 pb-0 text-start shadow-lg ring ring-transparent outline-none dark:ring-edge",
   "transition-[opacity,scale,translate] duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-140 data-starting-style:scale-98 data-starting-style:opacity-0",
   "max-tablet:max-w-none max-tablet:rounded-b-none max-tablet:px-4 max-tablet:pt-5 max-tablet:duration-280 max-tablet:ease-drawer max-tablet:data-ending-style:duration-200",
   "max-tablet:data-ending-style:translate-y-full max-tablet:data-ending-style:scale-100 max-tablet:data-ending-style:opacity-100 max-tablet:data-starting-style:translate-y-full max-tablet:data-starting-style:scale-100 max-tablet:data-starting-style:opacity-100",
