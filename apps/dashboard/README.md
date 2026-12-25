@@ -33,7 +33,7 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
 | `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
 | `src/components` | Parts that several topics use |
-| `src/texts` | English and German. Each part of the flag pages has a folder of its own. |
+| `src/texts` | English and German. Each area, and each part of the flag pages, has a folder of its own. |
 | `src/server` | Page rendering, assets and security headers |
 
 Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/README.md), texts from [`@louver/i18n`](../../packages/i18n/README.md).
@@ -41,7 +41,7 @@ Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/RE
 ## Add a page
 
 1. Add the route to `AppRoute` in `src/routes.ts`. For a page beside the navigation, add its name to `WorkspaceRoute` too.
-2. Add the texts to `src/texts/en.ts` and `src/texts/de.ts`.
+2. Add the texts in a folder of their own, such as `src/texts/reports/en.ts` and `src/texts/reports/de.ts`, and put them into `src/texts/en.ts` and `src/texts/de.ts`.
 3. Write the page in `src/pages`. `Page` draws the bar with the title, and `head` sets the title of the window:
 
    ```ts
@@ -75,18 +75,27 @@ After a change of the page, `Page` puts the focus on its title. A link that show
 
 ## Load the code of a page on its own
 
-A visitor gets the code of the page that they open, not of all pages. Make a page lazy in `src/workspace/late-pages.ts`, and import it from there:
+A visitor gets the code of the page that they open, not of all pages. To make a page lazy, add it to `Late` in `src/workspace/late-pages.ts`:
 
 ```ts
-export const LateReportsPage = lateComponent(
+ReportsPage: lateComponent(
   "ReportsPage",
   () => import("../pages/reports.ts")
-);
+),
 ```
 
-The server puts links to the code into the HTML, so that the browser loads everything at once.
+In the same file, `partsOf` says what each route loads. Add the page there, and show it as `Late.ReportsPage` in `src/workspace/workspace-page.ts`. The server then puts links to its code into the HTML, so that the browser loads everything at once. For people who open another page first, the code loads in the background, one page after the other and the flags first, so the page opens at once. No other file may import the page itself, except for its types.
 
-Add the page to `lateTags`, `codeOf` and `loadOtherPages` in the same file. Its code then loads in the background once the first page works, so the page opens at once. No other file may import the page itself, except for its types.
+Code that several pages use goes into one of four files, which `vite.config.ts` chooses:
+
+| File | Who loads it |
+| --- | --- |
+| `shared` | The sign-in and all pages of the workspace |
+| `shared-sign-in` | The sign-in, the page for a new password, and the consent |
+| `shared-workspace` | All pages of the workspace, because the workspace itself or the flag list needs it |
+| `shared-areas` | Pages that need it. The flag list does not load it. |
+
+The texts of all pages are in the first file that every visitor loads, in both languages. Keep them short.
 
 When you update Louver, the old files are gone. A tab that still runs the old version loads the page again, once, when it needs one of them.
 
@@ -111,6 +120,8 @@ All tabs of a browser share one session, so somebody else can sign in from anoth
 `hearNews` in `src/session/tab-session.ts` decides what the workspace does when it hears of its session: ask who is signed in, go on, open the sign-in, or load the page again for somebody else. It follows the model in `spec/tab-session.spock`: change the model first, and then the code.
 
 A call that has no answer after 30 seconds fails like a call without a connection. The limit is `answerLimit` in `src/api/answer-limit.ts`, and it holds for every call to `/louver/rpc` and `/louver/auth`, so a query or a change needs no limit of its own.
+
+Show a list that a query loads with `ListSection` from `src/components/list-section.ts`. It has the title with the number of items, a button, news about the last change, and what people see while the list loads, is empty or does not load. Draw the items with `Table` from `@louver/ui/table`. `src/assistants/components/access-overview.ts` has two of them. Ask with `Question` before something goes away, and show a new secret or link with `ShownOnce` from `src/components/copy/shown-once.ts`.
 
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 

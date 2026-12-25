@@ -35,7 +35,7 @@ const Cell = <M, C extends View.Content<M>>(
             "@max-2xl:col-start-1 @max-2xl:flex @max-2xl:items-center @max-2xl:gap-2 @max-2xl:py-1 @max-2xl:before:flex-none @max-2xl:before:text-sm @max-2xl:before:text-soft @max-2xl:has-[li]:items-baseline"
           )
         )
-        .children(html.div.class("min-w-0").children(cell.content))
+        .children(html.div.class("grid min-w-0").children(cell.content))
     : element
         .class(
           cn(
@@ -97,7 +97,7 @@ export const Table = <
             html.tr.children(
               html.th
                 .attr("scope", "col")
-                .class(headingLook)
+                .class(cn(headingLook, "min-w-44"))
                 .children(titleColumn),
               Arr.map(cellColumns, (column) =>
                 html.th
