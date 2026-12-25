@@ -24,6 +24,7 @@ for (const { address, title } of [
     shop: _shop,
   }) => {
     const html = Promise.withResolvers<string>();
+    let loaded = "";
 
     await page.route("**/assets/*.js", async (route) => {
       const { pathname } = new URL(route.request().url());
@@ -47,7 +48,18 @@ for (const { address, title } of [
       });
     });
 
-    const response = await page.goto(address, { waitUntil: "commit" });
+    await expect(async () => {
+      const response = await page.goto(address, { waitUntil: "commit" });
+
+      const text = (await response?.text()) ?? "";
+
+      expect(
+        text,
+        "a busy server sends the page before its data"
+      ).not.toContain('aria-busy="true"');
+
+      loaded = text;
+    }).toPass();
 
     await page.waitForFunction(
       (text) =>
@@ -56,7 +68,7 @@ for (const { address, title } of [
       title
     );
 
-    html.resolve((await response?.text()) ?? "");
+    html.resolve(loaded);
 
     await expect(page.locator(".started")).toBeVisible();
 
