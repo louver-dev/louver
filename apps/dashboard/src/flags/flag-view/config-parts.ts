@@ -4,7 +4,6 @@ import {
 } from "@louver/contracts/flag/config";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
@@ -26,6 +25,7 @@ import { RightsSchema } from "../../projects/can-edit.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { DraftDock } from "../drafts/draft-dock.ts";
+import { EditorPropsSchema, OpenRows } from "../editor/editor-message.ts";
 import { FlagHistory } from "../history/flag-history.ts";
 import { partOf, rulesRoute } from "./flag-part.ts";
 import { RightsNote } from "./rights-note.ts";
@@ -49,7 +49,7 @@ export const ConfigPropsSchema = Schema.Struct({
   place: FlagConfigRefSchema,
   rights: RightsSchema,
   route: AppRoute.subset(["Flag"]),
-  segments: Schema.Array(ProjectSegmentSchema),
+  segments: EditorPropsSchema.fields.segments,
 });
 
 /** The rules, the variants or the history of a flag in an environment, with the draft of the person. The `aside` stands beside them, or below where there is little room. */
@@ -57,8 +57,7 @@ export const ConfigParts = Html.component({
   message: Message,
   model: Schema.Struct({
     attempt: Schema.Natural,
-    asked: Schema.Struct({ count: Schema.Natural, row: Schema.String }),
-    open: Schema.Array(Schema.String),
+    ...OpenRows.Schema.fields,
   }),
   name: "ConfigParts",
   props: Schema.Struct({
@@ -69,7 +68,7 @@ export const ConfigParts = Html.component({
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["aside"],
 }).make({
-  init: () => ({ attempt: 0, asked: { count: 0, row: "" }, open: [] }),
+  init: () => ({ attempt: 0, ...OpenRows.none }),
   update: {
     ChangedOpen: (state, { open }) => state.evolve({ open }),
     Edited: (state, { edit }) => {
@@ -88,10 +87,7 @@ export const ConfigParts = Html.component({
     PressedComplete: (state, { row }) => {
       const { search } = state.props.route;
 
-      const next = state.evolve({
-        asked: ({ count }) => ({ count: count + 1, row }),
-        open: (open) => Arr.union(open, [row]),
-      });
+      const next = state.evolve(OpenRows.ask(state.model, row));
 
       return partOf(search) === "rules"
         ? next
@@ -123,10 +119,12 @@ export const ConfigParts = Html.component({
             },
             props: {
               canEdit,
+              current,
               environment,
               flag,
               people,
-              revision: current.revision,
+              place,
+              segments,
             },
           }),
           { attempt, onRetry: Message.Retried() }
@@ -148,6 +146,7 @@ export const ConfigParts = Html.component({
           ),
           onEdit: (edit) => Message.Edited({ edit }),
           onOpen: (rows) => Message.ChangedOpen({ open: rows }),
+          scope: { env: environment.key, projectKey: route.params.projectKey },
         }),
       variants: () =>
         VariantsTable(html, {
@@ -164,7 +163,15 @@ export const ConfigParts = Html.component({
         )
         .children(
           html.div.children(
-            RightsNote(html, { environment, i18n, rights }),
+            RightsNote(html, {
+              adminsOnly: i18n.rich(
+                "flag.rights.adminsOnly",
+                { environment: (name) => html.bdi.children(name) },
+                { environment: environment.name }
+              ),
+              i18n,
+              rights,
+            }),
             parts[partOf(route.search)]()
           ),
           html.aside

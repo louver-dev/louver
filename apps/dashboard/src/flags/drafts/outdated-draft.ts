@@ -1,10 +1,4 @@
-import {
-  CurrentConfigSchema,
-  FlagConfigRefSchema,
-} from "@louver/contracts/flag/config";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import { UserSchema } from "@louver/contracts/user/user";
+import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -15,6 +9,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { changesBetween } from "../../flag-config/config-changes.ts";
+import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
@@ -30,18 +25,14 @@ export const OutdatedDraft = Html.component({
   model: Schema.Struct({}),
   name: "OutdatedDraft",
   props: Schema.Struct({
+    ...VersionPropsSchema.fields,
     base: CurrentConfigSchema,
-    current: CurrentConfigSchema,
-    flag: FlagOverviewSchema,
     isSaving: Schema.Boolean,
-    people: Schema.Array(UserSchema),
-    place: FlagConfigRefSchema,
-    segments: Schema.Array(ProjectSegmentSchema),
   }),
   queries: {
     revisions: {
       args: ({ props: { current, place } }) => ({
-        ...place,
+        place,
         revision: current.revision,
       }),
       query: ListRevisions,

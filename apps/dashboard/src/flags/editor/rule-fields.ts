@@ -34,6 +34,20 @@ export const segmentCondition = ({ segments }: Pick<EditorView, "segments">) =>
     return condition;
   });
 
+/** The button that deletes a rule. */
+export const RemoveRule = (
+  html: EditorHtml,
+  { i18n }: Pick<EditorView, "i18n">,
+  rule: string
+) =>
+  Button(html, {
+    isDanger: true,
+    onPress: EditorMessage.PressedRemoveRule({ rule }),
+    variant: "quiet",
+  })
+    .key("remove")
+    .children(i18n.text("editor.removeRule"));
+
 const Foot = (
   html: EditorHtml,
   view: EditorView,
@@ -61,13 +75,50 @@ const Foot = (
       })
         .key("down")
         .children(Icon(html, "down"), i18n.text("editor.moveDown")),
-    Button(html, {
-      isDanger: true,
-      onPress: EditorMessage.PressedRemoveRule({ rule: id }),
-      variant: "quiet",
-    })
-      .key("remove")
-      .children(i18n.text("editor.removeRule"))
+    RemoveRule(html, view, id)
+  );
+};
+
+/** The conditions of a rule, which can be more or fewer. */
+export const ConditionsPart = (
+  html: EditorHtml,
+  view: EditorView,
+  { conditions, id }: Pick<EditableConfig["rules"][number], "conditions" | "id">
+) => {
+  const { i18n } = view;
+
+  const add = (condition: EditableCondition) =>
+    EditorMessage.PressedAddCondition({
+      condition,
+      index: conditions.length,
+      rule: id,
+    });
+
+  return html.fieldset.class("grid min-w-0 gap-2.5").children(
+    html.legend
+      .class("mb-2 font-semibold")
+      .children(i18n.text("editor.conditions")),
+    html.ul
+      .class("grid gap-3")
+      .children(
+        Arr.map(conditions, (condition, at) =>
+          ConditionFields(html, view, { condition, index: at, rule: id })
+        )
+      ),
+    html.div.class("flex flex-wrap gap-1.5").children(
+      Button(html, {
+        element: nextButton(html, view, buttonNames.addCondition(id)),
+        onPress: add(emptyCondition),
+      }).children(Icon(html, "plus"), i18n.text("editor.addCondition")),
+      Option.match(segmentCondition(view), {
+        onNone: () => false,
+        onSome: (condition) =>
+          Button(html, { onPress: add(condition) }).children(
+            Icon(html, "plus"),
+            i18n.text("editor.addSegment")
+          ),
+      })
+    )
   );
 };
 
@@ -80,44 +131,11 @@ export const RuleFields = (
     readonly rule: EditableConfig["rules"][number];
   }
 ) => {
-  const { i18n } = view;
   const { index, rule } = options;
-  const { conditions, id, serve } = rule;
-
-  const add = (condition: EditableCondition) =>
-    EditorMessage.PressedAddCondition({
-      condition,
-      index: conditions.length,
-      rule: id,
-    });
+  const { id, serve } = rule;
 
   return html.div.class("grid gap-5").children(
-    html.fieldset.class("grid min-w-0 gap-2.5").children(
-      html.legend
-        .class("mb-2 font-semibold")
-        .children(i18n.text("editor.conditions")),
-      html.ul
-        .class("grid gap-3")
-        .children(
-          Arr.map(conditions, (condition, at) =>
-            ConditionFields(html, view, { condition, index: at, rule: id })
-          )
-        ),
-      html.div.class("flex flex-wrap gap-1.5").children(
-        Button(html, {
-          element: nextButton(html, view, buttonNames.addCondition(id)),
-          onPress: add(emptyCondition),
-        }).children(Icon(html, "plus"), i18n.text("editor.addCondition")),
-        Option.match(segmentCondition(view), {
-          onNone: () => false,
-          onSome: (condition) =>
-            Button(html, { onPress: add(condition) }).children(
-              Icon(html, "plus"),
-              i18n.text("editor.addSegment")
-            ),
-        })
-      )
-    ),
+    ConditionsPart(html, view, rule),
     ServeFields(html, view, {
       serve,
       place: Option.some(id),

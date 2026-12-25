@@ -5,13 +5,15 @@ import * as Order from "effect/Order";
 
 import type { WithVariants } from "../domain/variants.ts";
 import { ConfigChange } from "../flag-config/config-changes.ts";
+import { wordsOf } from "../flag-config/drafts/owner.ts";
+import type { Owner } from "../flag-config/drafts/owner.ts";
 import { editCondition } from "../flag-config/editable/condition.ts";
 import type { Translator } from "../texts/i18n.ts";
 import { conditionsText } from "./condition-words.ts";
 import { serveWords, variantName } from "./variant-words.ts";
 
 export interface ChangeWordsOptions {
-  readonly flag: WithVariants;
+  readonly flag: Pick<Owner, "words"> & WithVariants;
   readonly i18n: Translator;
   readonly segmentName: (key: string) => string;
 }
@@ -111,7 +113,8 @@ const targetsText = (
   { after, before, firstKinds, keys, kind }: Targets,
   options: ChangeWordsOptions
 ) => {
-  const { i18n } = options;
+  const { flag, i18n } = options;
+  const words = wordsOf(i18n, flag);
 
   const servedTo = (variant: string) =>
     targetText({ keys, kind, variant }, options);
@@ -120,20 +123,21 @@ const targetsText = (
     after: Option.map(after, servedTo),
     before: Option.map(before, servedTo),
     note: Option.map(
-      Option.liftPredicate(firstKinds, Arr.isReadonlyArrayNonEmpty),
+      Option.liftPredicate(
+        flag.words === undefined ? firstKinds : [],
+        Arr.isReadonlyArrayNonEmpty
+      ),
       (kinds) => i18n.text("change.firstKinds", { kinds: i18n.either(kinds) })
     ),
   };
 
   if (Option.isNone(before)) {
-    return { ...texts, title: i18n.text("change.addedTargets") };
+    return { ...texts, title: words.added };
   }
 
   return {
     ...texts,
-    title: i18n.text(
-      Option.isNone(after) ? "change.removedTargets" : "change.changedTargets"
-    ),
+    title: Option.isNone(after) ? words.removed : words.changed,
   };
 };
 

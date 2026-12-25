@@ -4,6 +4,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { excludedFirst } from "./membership.ts";
+
 /** Somebody, or something, that always gets the same variant. */
 export const TargetSchema = Schema.Struct({
   key: Schema.String,
@@ -101,6 +103,7 @@ export const withTarget = (
           index === at ? { ...list, keys: [...list.keys, key] } : list
         ),
     }),
-    withoutEmpty
+    withoutEmpty,
+    excludedFirst
   );
 };

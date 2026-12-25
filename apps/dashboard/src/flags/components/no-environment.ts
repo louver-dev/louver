@@ -7,19 +7,22 @@ import { Empty } from "../../components/placeholder/empty.ts";
 import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
-/** The page for a project without an environment. It leads to the settings. */
+/** The page for a project without an environment. It leads to the settings. `lead` says what needs one, and `title` is the one of the page. */
 export const NoEnvironment = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
+    readonly lead: string;
     readonly project: typeof ProjectSchema.Type;
+    readonly title: string;
   }
 ) => {
-  const { i18n, project } = options;
+  const { i18n, lead, project, title } = options;
 
   return Page(html, {
     children: [
       Empty(html, {
+        lead,
         action: [
           LinkButton(html, {
             href: AppRoute.Settings.href({
@@ -27,10 +30,9 @@ export const NoEnvironment = <M>(
             }),
           }).children(i18n.text("flags.noEnvironment.open")),
         ],
-        lead: i18n.text("flags.noEnvironment.lead"),
         title: i18n.text("flags.noEnvironment.title"),
       }),
     ],
-    title: i18n.text("flags.title"),
+    title,
   });
 };

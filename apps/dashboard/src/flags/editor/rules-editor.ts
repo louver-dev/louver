@@ -1,6 +1,7 @@
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
+import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
@@ -11,9 +12,11 @@ import {
 import { editable } from "../../flag-config/editable/config.ts";
 import { rowsOf, ruleRow, targetNames } from "../../flag-config/rows.ts";
 import { ruleMarks } from "../../flag-config/rule-marks.ts";
-import { isKind, withoutTarget } from "../../flag-config/targets/targets.ts";
+import { withoutTarget } from "../../flag-config/targets/targets.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
+import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { targetField } from "./add-rows.ts";
 import { CreateRule } from "./create-rule.ts";
 import {
@@ -23,6 +26,7 @@ import {
   EditorPropsSchema,
 } from "./editor-message.ts";
 import { EditorPanel } from "./editor-panel.ts";
+import type { EditorView } from "./editor-view.ts";
 import { buttonNames, focusNextButton, focusNextInput } from "./next-focus.ts";
 import { isRowOpen } from "./row-toggle.ts";
 
@@ -43,15 +47,15 @@ const fieldsToFill = (props: typeof EditorPropsSchema.Type) =>
 
 const isIn = (row: string) => Str.startsWith(`${row}/`);
 
-/** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. */
-export const RulesEditor = Html.component({
+/** Changes who gets what. It shows the draft, or the saved configuration without one, and keeps neither. A component from it draws its panel with `viewOf`. */
+export const EditorLogic = Component.define({
   events: EditorEvents,
   message: EditorMessage,
   model: EditorModelSchema,
   name: "RulesEditor",
   props: EditorPropsSchema,
   reads: { i18n: Texts },
-}).make({
+}).logic({
   init: ({ props }) => {
     const missing = fieldsToFill(props);
 
@@ -175,22 +179,17 @@ export const RulesEditor = Html.component({
         .run(focusNextButton);
     },
 
-    SubmittedTarget: (state) =>
-      Option.match(state.model.newTarget, {
-        onNone: () => state.model,
-        onSome: (target) => {
-          const key = Str.trim(target.key);
-
-          return Str.isEmpty(key) || !isKind(target.kind)
-            ? state.evolve({ left: Arr.append(targetField) })
-            : state
-                .evolve({
-                  newTarget: Option.none(),
-                  next: buttonNames.addTarget,
-                })
-                .emit(emitEdit(ConfigEdit.AddedTarget({ ...target, key })))
-                .run(focusNextButton);
-        },
+    SubmittedTarget: (state, { edit }) =>
+      Option.match(edit, {
+        onNone: () => state.evolve({ left: Arr.append(targetField) }),
+        onSome: (added) =>
+          state
+            .evolve({
+              newTarget: Option.none(),
+              next: buttonNames.addTarget,
+            })
+            .emit(emitEdit(added))
+            .run(focusNextButton),
       }),
 
     ToggledRow: (state, { names }) => {
@@ -225,23 +224,52 @@ export const RulesEditor = Html.component({
     TypedTarget: (state, { target }) =>
       state.evolve({ newTarget: Option.some(target) }),
   },
-  view: (html, model) => {
-    const { decidingRow, draft, flag, open, segments } = html.props;
-    const { i18n } = html.reads;
+});
 
-    return EditorPanel(html, {
-      flag,
-      i18n,
-      model,
-      open,
-      segments,
-      decidingRow,
-      config: shown(html.props),
-      markOf: Option.match(draft, {
-        onNone: () => () => Option.none(),
-        onSome: ruleMarks,
+const linksIn = ({
+  env,
+  projectKey,
+}: NonNullable<(typeof EditorPropsSchema.Type)["scope"]>) =>
+  ({
+    list: AppRoute.Segments.href({ params: { projectKey }, search: { env } }),
+    page: (segmentKey) =>
+      AppRoute.Segment.href({
+        params: { projectKey, segmentKey },
+        search: { env },
       }),
-      segmentName: segmentNameOf(segments),
-    });
-  },
+  }) satisfies EditorView["segmentLinks"];
+
+/** What the panel of an editor draws. */
+export const viewOf = (options: {
+  readonly i18n: Translator;
+  readonly model: EditorView["model"];
+  readonly props: typeof EditorPropsSchema.Type;
+}) => {
+  const { i18n, model, props } = options;
+  const { decidingRow, draft, flag, open, scope, segments } = props;
+
+  return {
+    flag,
+    i18n,
+    model,
+    open,
+    segments,
+    decidingRow,
+    config: shown(props),
+    markOf: Option.match(draft, {
+      onNone: () => () => Option.none(),
+      onSome: ruleMarks,
+    }),
+    segmentName: segmentNameOf(segments),
+    ...(scope && { segmentLinks: linksIn(scope) }),
+  } satisfies EditorView;
+};
+
+/** Changes who gets what from a flag. */
+export const RulesEditor = Html.component(EditorLogic).make({
+  view: (html, model) =>
+    EditorPanel(
+      html,
+      viewOf({ model, i18n: html.reads.i18n, props: html.props })
+    ),
 });

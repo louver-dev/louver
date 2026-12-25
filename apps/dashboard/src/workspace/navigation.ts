@@ -51,7 +51,7 @@ const projectPlaces = ({ i18n, route }: PlacesOptions, projectKey: EntityKey) =>
     {
       href: AppRoute.Segments.href({ params: { projectKey } }),
       icon: "segment",
-      isCurrent: AppRoute.guards.Segments(route),
+      isCurrent: AppRoute.isAnyOf(["Segments", "Segment"])(route),
       label: i18n.text("navigation.segments"),
     },
     {

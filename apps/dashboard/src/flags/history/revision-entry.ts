@@ -5,23 +5,19 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
-import type { WithVariants } from "../../domain/variants.ts";
 import { changesBetween } from "../../flag-config/config-changes.ts";
-import type { Translator } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
+import type { ChangeWordsOptions } from "../change-words.ts";
 import { ChangeList } from "./change-list.ts";
 
-export interface RevisionEntryOptions<M> {
+export interface RevisionEntryOptions<M> extends ChangeWordsOptions {
   /** The configuration before this one. */
   readonly before: FlagConfig;
-  readonly flag: WithVariants;
-  readonly i18n: Translator;
   readonly isCurrent: boolean;
   /** Puts this configuration into the draft. Without it there is no button. */
   readonly onRestore: M | undefined;
   readonly personOf: (userId: string | null) => string;
   readonly revision: typeof FlagRevisionSchema.Type;
-  readonly segmentName: (key: string) => string;
   readonly titleRef: Renderer.Ref<HTMLHeadingElement> | undefined;
 }
 

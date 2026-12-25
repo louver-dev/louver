@@ -1,7 +1,6 @@
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import * as Fn from "effect/Function";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -48,17 +47,25 @@ export const decodeNameAndKey = ({
 }) => decode({ key, name: Str.trim(name) });
 
 /**
- * What happens to the key when a person types into a field of a new thing. The key follows the name
- * until they write one of their own, and again after they clear it. Store `isKeyEdited`, and put
- * the `suggestedKey` into the form.
+ * Puts what a person types into the form for a new thing. The key follows the name until they write
+ * one of their own, and again after they clear it.
  */
-export const keyAfter = (
-  { isKeyEdited }: { readonly isKeyEdited: boolean },
-  { field, text }: { readonly field: string; readonly text: string }
-) => ({
-  isKeyEdited: field === "key" ? Str.isNonEmpty(text) : isKeyEdited,
-  suggestedKey:
-    field === "name" && !isKeyEdited
-      ? Option.some(keyFromName(text))
-      : Option.none(),
-});
+export const typeInto = <F, N extends string>(
+  { form, isKeyEdited }: { readonly form: F; readonly isKeyEdited: boolean },
+  options: {
+    /** Puts a text into one field, such as `change` of `Validation`. */
+    readonly change: (form: F, field: N | "key", text: string) => F;
+    readonly field: N | "key";
+    readonly text: string;
+  }
+) => {
+  const { change, field, text } = options;
+  const next = change(form, field, text);
+
+  return field === "name" && !isKeyEdited
+    ? { form: change(next, "key", keyFromName(text)), isKeyEdited }
+    : {
+        form: next,
+        isKeyEdited: field === "key" ? Str.isNonEmpty(text) : isKeyEdited,
+      };
+};

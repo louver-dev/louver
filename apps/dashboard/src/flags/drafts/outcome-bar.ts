@@ -4,6 +4,8 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import { Outcome } from "../../flag-config/drafts/draft-entry.ts";
+import { refusalText } from "../../flag-config/drafts/owner.ts";
+import type { Owner } from "../../flag-config/drafts/owner.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 /** Says what happened to a draft, with a way back. It stays until the person closes it or changes something. */
@@ -11,13 +13,14 @@ export const OutcomeBar = <M>(
   html: Html.H<M>,
   options: {
     readonly environment: typeof EnvironmentSchema.Type;
+    readonly flag: Pick<Owner, "words">;
     readonly i18n: Translator;
     readonly onClose: M;
     readonly onTakeBack: (outcome: typeof Outcome.Type) => M;
     readonly outcome: typeof Outcome.Type;
   }
 ) => {
-  const { environment, i18n, onClose, onTakeBack, outcome } = options;
+  const { environment, flag, i18n, onClose, onTakeBack, outcome } = options;
 
   const { action, text } = Outcome.match(outcome, {
     Discarded: () => ({
@@ -26,7 +29,7 @@ export const OutcomeBar = <M>(
     }),
     Refused: ({ refusal }) => ({
       action: Option.none<string>(),
-      text: [i18n.text(`draft.refused.${refusal}`)],
+      text: [refusalText(i18n, flag, refusal)],
     }),
     Saved: () => ({
       action: Option.some(i18n.text("draft.undoSave")),

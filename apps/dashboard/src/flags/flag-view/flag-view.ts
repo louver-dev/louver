@@ -23,7 +23,7 @@ import { Visits, listHref } from "../visits.ts";
 import { EnvironmentTabs } from "./environment-tabs.ts";
 import { FlagInEnvironment } from "./flag-in-environment.ts";
 import { FlagPartSchema, partOf, partSearch } from "./flag-part.ts";
-import { FlagSummary } from "./flag-summary.ts";
+import { FlagSummary, lastChangeIn } from "./flag-summary.ts";
 
 /** What the page of a flag shows. `tags` are the ones of the whole project. */
 export const FlagViewPropsSchema = Schema.Struct({
@@ -139,9 +139,10 @@ export const FlagView = Html.component({
       lead: [
         FlagSummary(html, {
           environment,
-          flag,
           i18n,
           now,
+          lastChange: lastChangeIn(flag, environment.id),
+          subject: flag,
           personOf: nameOf(people, i18n),
         }),
       ],

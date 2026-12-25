@@ -1,6 +1,7 @@
 import * as Layer from "effect/Layer";
 
 import { RunSaveConfig } from "../flag-config/drafts/run-save-config.ts";
+import { RunSaveSegment } from "../flag-config/drafts/run-save-segment.ts";
 import { AskUser } from "../session/ask-user.ts";
 import { SignOut } from "../session/sign-out.ts";
 
@@ -8,5 +9,6 @@ import { SignOut } from "../session/sign-out.ts";
 export const Commands = Layer.mergeAll(
   AskUser.layer,
   RunSaveConfig.live,
+  RunSaveSegment.live,
   SignOut.layer
 );

@@ -8,8 +8,8 @@ import * as Validation from "effect/ui/Validation";
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
-  keyAfter,
   nameAndKeyRules,
+  typeInto,
 } from "../../components/form/name-and-key.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -37,16 +37,12 @@ export const NameAndKeyForm = {
   Field: FieldSchema,
   State: StateSchema,
   change: (form: NameAndKeyState, field: NameAndKeyField, text: string) => {
-    const { isKeyEdited, suggestedKey } = keyAfter(form, { field, text });
-    const fields = validation.change(form.fields, field, text);
+    const next = typeInto(
+      { form: form.fields, isKeyEdited: form.isKeyEdited },
+      { field, text, change: validation.change }
+    );
 
-    return {
-      fields: Option.match(suggestedKey, {
-        onNone: () => fields,
-        onSome: (key) => validation.change(fields, "key", key),
-      }),
-      isKeyEdited,
-    };
+    return { fields: next.form, isKeyEdited: next.isKeyEdited };
   },
   empty: () => ({
     fields: validation.init({ key: "", name: "" }),

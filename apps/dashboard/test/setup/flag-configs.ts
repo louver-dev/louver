@@ -5,16 +5,7 @@ import {
   RevisionConflict,
 } from "@louver/contracts/flag/config";
 import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
-import { ProjectIdSchema } from "@louver/contracts/id";
-import { EntityKeySchema } from "@louver/contracts/key";
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import {
-  CurrentSegmentConfigSchema,
-  SegmentConfigRefSchema,
-} from "@louver/contracts/segment/config";
-import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { evaluate } from "@louver/core/evaluate";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
@@ -29,9 +20,12 @@ import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { startConfig } from "../../src/flag-config/start-config.ts";
-import { jonas, kiosk, lena, production } from "./kiosk.ts";
+import { jonas, lena, production } from "./kiosk.ts";
 import { listCalls, listHandlers, liveRoute } from "./louver/flags.ts";
 import type { Flags, ListStart } from "./louver/flags.ts";
+import { segmentCalls } from "./louver/segment-calls.ts";
+import { betaTesters, startSegments } from "./louver/segments.ts";
+import type { SegmentsStart } from "./louver/segments.ts";
 import { flagOf, serves } from "./overview.ts";
 
 const pageSize = 20;
@@ -63,16 +57,8 @@ export const flagCalls = RpcGroup.make(
       expectedRevision: Schema.Natural,
     },
     success: CurrentConfigSchema,
-  }),
-  Rpc.make("segments.getConfig", {
-    payload: SegmentConfigRefSchema,
-    success: CurrentSegmentConfigSchema,
-  }),
-  Rpc.make("segments.list", {
-    payload: { projectId: ProjectIdSchema },
-    success: Schema.Array(ProjectSegmentSchema),
   })
-).merge(listCalls);
+).merge(listCalls, segmentCalls);
 
 /** The configuration of a flag of `flagOf` that nobody has configured. */
 export const untouched = startConfig({ off: "off", on: "on" });
@@ -90,35 +76,6 @@ export const savedByJonas = (configs: readonly FlagConfig[]) =>
       revision: index + 1,
     })
   );
-
-const segments = [
-  ProjectSegmentSchema.make({
-    id: SegmentIdSchema.make("019c0000-0000-7000-8000-000000000301"),
-    projectId: kiosk.id,
-    key: EntityKeySchema.make("beta"),
-    name: NameSchema.make("Beta testers"),
-    description: DescriptionSchema.make(""),
-    createdAt: kiosk.createdAt,
-  }),
-];
-
-const betaTesters = {
-  excluded: [],
-  included: [{ keys: ["ben"], kind: "user" }],
-  rules: [
-    {
-      conditions: [
-        {
-          attribute: "plan",
-          kind: "organization",
-          negate: false,
-          test: { operator: "in" as const, values: ["beta"] },
-          type: "attribute" as const,
-        },
-      ],
-    },
-  ],
-};
 
 const servedNow = ({
   actorId,
@@ -142,7 +99,7 @@ const isFirst = ({
 }: Pick<typeof FlagConfigRefSchema.Type, "environmentId" | "flagId">) =>
   flagId === flagOf(1).id && environmentId === production.id;
 
-export interface FlagsStart extends ListStart {
+export interface FlagsStart extends ListStart, SegmentsStart {
   readonly flags?: Flags;
   /** What Jonas saves for the first flag in production a moment before the user saves for the first time. */
   readonly rival?: FlagConfig;
@@ -150,11 +107,12 @@ export interface FlagsStart extends ListStart {
   readonly revisions?: readonly (typeof FlagRevisionSchema.Type)[];
 }
 
-/** The flags of Kiosk with their configurations. */
+/** The flags and the segments of Kiosk with their configurations. */
 export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
   const flags = yield* SubscriptionRef.make(start.flags ?? []);
   const revisions = yield* Ref.make(start.revisions ?? []);
   const rival = yield* Ref.make(Option.fromUndefinedOr(start.rival));
+  const segments = yield* startSegments(start);
 
   const revisionNow = Effect.gen(function* () {
     const last = Arr.last(yield* Ref.get(revisions));
@@ -202,6 +160,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
 
   const handlers = flagCalls.toLayer({
     ...listHandlers(flags, start),
+    ...segments.handlers,
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
       const { config } = yield* configOf(ref);
       const { variants } = flagOf(1);
@@ -253,9 +212,6 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
 
       return yield* save(lena.id, config);
     }),
-    "segments.getConfig": () =>
-      Effect.succeed({ config: betaTesters, revision: 1 }),
-    "segments.list": () => Effect.succeed(segments),
   });
 
   return { handlers, live: liveRoute(flags) };

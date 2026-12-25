@@ -1,25 +1,13 @@
 import { ManagementRpcs } from "@louver/rpc/management";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { saveLayer } from "./save-layer.ts";
 
-/**
- * Saves the configuration of a flag in an environment. Every save ends with a result or an error,
- * also when the session is over or the answer makes no sense. So a draft never waits for ever.
- */
+/** Saves the configuration of a flag in an environment. It always ends with a result or an error. */
 export class RunSaveConfig extends UiRpc.CommandService<RunSaveConfig>()(
   "flags/SaveConfig",
   { client: LouverClient, group: ManagementRpcs, tag: "flags.saveConfig" }
 ) {
-  static readonly live = this.toLayer(
-    Effect.map(
-      this,
-      (save) => (config) =>
-        Effect.catchDefect(save(config), () =>
-          Effect.fail(new UiRpc.UiRpcError({ kind: "TransportError" }))
-        )
-    )
-  ).pipe(Layer.provide(this.layer), Layer.provide(LouverClient.layer));
+  static readonly live = saveLayer(this);
 }

@@ -11,15 +11,16 @@ import { ListProjects } from "./queries/list-projects.ts";
  */
 export const CheckAccess = loadAgain(GetCurrentUser, ListProjects);
 
-/**
- * For the `onChange` of a query: gives `message` when the server refused the request, and nothing
- * when it only could not be reached.
- */
+/** Whether the server refused the request of a query. If it could not be reached, that is not a refusal. */
+export const isRefused = (
+  result: AsyncResult.AsyncResult<unknown, { readonly _tag: string }>
+) =>
+  AsyncResult.error(result).pipe(
+    Option.exists(({ _tag }) => _tag !== "UiRpcError")
+  );
+
+/** For the `onChange` of a query: gives `message` when the server refused the request. */
 export const whenRefused =
   <M>(message: () => M) =>
-  (result: AsyncResult.AsyncResult<unknown, { readonly _tag: string }>) =>
-    AsyncResult.error(result).pipe(
-      Option.filter(({ _tag }) => _tag !== "UiRpcError"),
-      Option.map(message),
-      Option.getOrUndefined
-    );
+  (result: Parameters<typeof isRefused>[0]) =>
+    isRefused(result) ? message() : undefined;

@@ -2,6 +2,7 @@ import {
   CurrentConfigSchema,
   FlagConfigRefSchema,
 } from "@louver/contracts/flag/config";
+import { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
@@ -15,7 +16,9 @@ import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { AllDraftsSchema } from "./all-drafts.ts";
+import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
+import { ListSegmentOverviews } from "../../projects/queries/list-segment-overviews.ts";
+import { AllDraftsSchema, DraftPlaceSchema } from "./all-drafts.ts";
 import type { DraftPlace } from "./all-drafts.ts";
 import { emptyEntry, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
@@ -28,16 +31,19 @@ import {
 } from "./draft-step.ts";
 import { GetConfig } from "./get-config.ts";
 import { RunSaveConfig } from "./run-save-config.ts";
+import { RunSaveSegment } from "./run-save-segment.ts";
+import { segmentOfConfig } from "./segment-config.ts";
 import { warnBeforeLeaving } from "./warn-before-leaving.ts";
 
 /**
- * What a page can ask for. `place` is an environment of a flag, and `current` is the newest revision
- * that the page has loaded.
+ * What a page can ask for. `place` is an environment of a flag or of a segment, `flagKey` is the key
+ * of either, and `current` is the newest revision that the page has loaded.
  *
  * - `Answered`: the server has answered to a save.
  * - `ArrivedFlags`: the page has loaded all flags and environments of a project. The drafts of all others are out of sight until their flag and their environment are on a list again.
+ * - `ArrivedSegments`: the same for the segments of a project.
  * - `Forgot`: throws all drafts away.
- * - `Lost`: throws the drafts of a flag, an environment or a project away, because the person deleted it.
+ * - `Lost`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
@@ -45,12 +51,17 @@ export const DraftsMessage = UiSchema.TaggedEnum({
   Answered: {
     answer: SaveAnswer,
     expectedRevision: Schema.Natural,
-    place: FlagConfigRefSchema,
+    place: DraftPlaceSchema,
   },
   ArrivedFlags: {
     environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
     flagIds: Schema.Array(FlagConfigRefSchema.fields.flagId),
     projectId: FlagConfigRefSchema.fields.projectId,
+  },
+  ArrivedSegments: {
+    environmentIds: Schema.Array(SegmentConfigRefSchema.fields.environmentId),
+    projectId: SegmentConfigRefSchema.fields.projectId,
+    segmentIds: Schema.Array(SegmentConfigRefSchema.fields.segmentId),
   },
   Forgot: {},
   Lost: {
@@ -58,19 +69,25 @@ export const DraftsMessage = UiSchema.TaggedEnum({
       FlagConfigRefSchema.fields.environmentId,
       FlagConfigRefSchema.fields.flagId,
       FlagConfigRefSchema.fields.projectId,
+      SegmentConfigRefSchema.fields.segmentId,
     ]),
   },
-  PressedSave: { place: FlagConfigRefSchema },
+  PressedSave: { place: DraftPlaceSchema },
   Stepped: {
     current: CurrentConfigSchema,
     flagKey: Schema.String,
-    place: FlagConfigRefSchema,
+    place: DraftPlaceSchema,
     step: DraftStep,
   },
 });
 
-const keyOf = ({ environmentId, flagId, projectId }: DraftPlace) =>
-  `${projectId}/${flagId}/${environmentId}`;
+const shelfOf = (projectId: string, shelf: "flags" | "segments") =>
+  `${projectId}/${shelf}/`;
+
+const keyOf = (place: DraftPlace) =>
+  "flagId" in place
+    ? `${shelfOf(place.projectId, "flags")}${place.flagId}/${place.environmentId}`
+    : `${shelfOf(place.projectId, "segments")}${place.segmentId}/${place.environmentId}`;
 
 const isAbout = (place: string, id: string) =>
   Arr.contains(Str.split(place, "/"), id);
@@ -93,22 +110,30 @@ export const hasDraft = (
   place: DraftPlace
 ) => isUnsaved(entryAt(drafts, place));
 
-/** Whether there is a draft of any flag that still exists. */
+/** Whether there is a draft of any flag or segment that still exists. */
 export const hasDrafts = (drafts: typeof AllDraftsSchema.Type) =>
   Rec.some(drafts, (entry) => !entry.isMissing && isUnsaved(entry));
 
-/** Whether somebody deleted a flag for which the person had a draft. */
+/** Whether somebody deleted a flag for which the person had a draft, or a segment with `shelf: "segments"`. */
 export const hasLostDraft = (
   drafts: typeof AllDraftsSchema.Type,
-  flag: { readonly flagKey: string; readonly projectId: string }
+  {
+    flagKey,
+    projectId,
+    shelf = "flags",
+  }: {
+    readonly flagKey: string;
+    readonly projectId: string;
+    readonly shelf?: "flags" | "segments";
+  }
 ) =>
   Rec.some(
     drafts,
     (entry, place) =>
       entry.isMissing &&
       isUnsaved(entry) &&
-      entry.flagKey === flag.flagKey &&
-      Str.startsWith(`${flag.projectId}/`)(place)
+      entry.flagKey === flagKey &&
+      Str.startsWith(shelfOf(projectId, shelf))(place)
   );
 
 const refusalOf = (error: { readonly _tag: string }) =>
@@ -121,7 +146,8 @@ const refusalOf = (error: { readonly _tag: string }) =>
         _tag: Match.is(
           "EnvironmentNotFound",
           "FlagNotFound",
-          "ProjectNotFound"
+          "ProjectNotFound",
+          "SegmentNotFound"
         ),
       },
       () => "missing" as const
@@ -134,8 +160,28 @@ const LoadConfig = Command.make("LoadConfig", {}, () =>
   Query.invalidate(GetConfig).pipe(Effect.as(Component.noop))
 );
 
+const LoadSegments = Command.make("LoadSegments", {}, () =>
+  Query.invalidate(GetSegmentConfigs, ListSegmentOverviews).pipe(
+    Effect.as(Component.noop)
+  )
+);
+
+const markMissing = (
+  drafts: typeof AllDraftsSchema.Type,
+  shelf: string,
+  places: readonly DraftPlace[]
+) => {
+  const known = HashSet.fromIterable(Arr.map(places, (place) => keyOf(place)));
+
+  return Rec.map(drafts, (entry, place) =>
+    Str.startsWith(shelf)(place)
+      ? { ...entry, isMissing: !HashSet.has(known, place) }
+      : entry
+  );
+};
+
 /**
- * Keeps the drafts of all flags while the dashboard is open, and saves them. So a draft survives a
+ * Keeps the drafts of all flags and segments while the dashboard is open, and saves them. So a draft survives a
  * change of the page, a lost connection and the end of the session. The browser asks before the tab closes with a draft.
  */
 export const Drafts = Component.define({
@@ -144,7 +190,14 @@ export const Drafts = Component.define({
   name: "Drafts",
   restore: false,
   shares: {
-    receives: ["ArrivedFlags", "Forgot", "Lost", "PressedSave", "Stepped"],
+    receives: [
+      "ArrivedFlags",
+      "ArrivedSegments",
+      "Forgot",
+      "Lost",
+      "PressedSave",
+      "Stepped",
+    ],
     value: ({ model }) => model,
   },
 }).make({
@@ -158,24 +211,43 @@ export const Drafts = Component.define({
         )
       );
 
-      return SaveAnswer.guards.Refused(answer) && answer.refusal === "conflict"
-        ? next.run(LoadConfig.make())
-        : next;
+      const hasConflict =
+        SaveAnswer.guards.Refused(answer) && answer.refusal === "conflict";
+
+      if ("segmentId" in place) {
+        return hasConflict || SaveAnswer.guards.Saved(answer)
+          ? next.run(LoadSegments.make())
+          : next;
+      }
+
+      return hasConflict ? next.run(LoadConfig.make()) : next;
     },
 
-    ArrivedFlags: (state, { environmentIds, flagIds, projectId }) => {
-      const known = HashSet.fromIterable(
-        Arr.cartesianWith(flagIds, environmentIds, (flagId, environmentId) =>
-          keyOf({ environmentId, flagId, projectId })
+    ArrivedFlags: (state, { environmentIds, flagIds, projectId }) =>
+      markMissing(
+        state.model,
+        shelfOf(projectId, "flags"),
+        Arr.cartesianWith(flagIds, environmentIds, (flagId, environmentId) => ({
+          environmentId,
+          flagId,
+          projectId,
+        }))
+      ),
+
+    ArrivedSegments: (state, { environmentIds, projectId, segmentIds }) =>
+      markMissing(
+        state.model,
+        shelfOf(projectId, "segments"),
+        Arr.cartesianWith(
+          segmentIds,
+          environmentIds,
+          (segmentId, environmentId) => ({
+            environmentId,
+            projectId,
+            segmentId,
+          })
         )
-      );
-
-      return Rec.map(state.model, (entry, place) =>
-        isAbout(place, projectId)
-          ? { ...entry, isMissing: !HashSet.has(known, place) }
-          : entry
-      );
-    },
+      ),
 
     Forgot: () => Rec.empty(),
 
@@ -193,15 +265,38 @@ export const Drafts = Component.define({
               expectedRevision: request.expectedRevision,
             });
 
-          return state.set(changeAt(state.model, place, () => entry)).run(
-            RunSaveConfig.make({ ...place, ...request }).pipe(
-              Command.match({
-                onFailure: (error) =>
-                  answered(SaveAnswer.Refused({ refusal: refusalOf(error) })),
-                onSuccess: (result) => answered(SaveAnswer.Saved({ result })),
-              })
-            )
-          );
+          const next = state.set(changeAt(state.model, place, () => entry));
+
+          const onFailure = (error: { readonly _tag: string }) =>
+            answered(SaveAnswer.Refused({ refusal: refusalOf(error) }));
+
+          return "flagId" in place
+            ? next.run(
+                RunSaveConfig.make({ ...place, ...request }).pipe(
+                  Command.match({
+                    onFailure,
+                    onSuccess: (result) =>
+                      answered(SaveAnswer.Saved({ result })),
+                  })
+                )
+              )
+            : next.run(
+                RunSaveSegment.make({
+                  ...place,
+                  config: segmentOfConfig(request.config),
+                  expectedRevision: request.expectedRevision,
+                }).pipe(
+                  Command.match({
+                    onFailure,
+                    onSuccess: ({ revision }) =>
+                      answered(
+                        SaveAnswer.Saved({
+                          result: { config: request.config, revision },
+                        })
+                      ),
+                  })
+                )
+              );
         },
       }),
 

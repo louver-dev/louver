@@ -1,0 +1,118 @@
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import * as Arr from "effect/Array";
+import * as Num from "effect/Number";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import * as Command from "effect/ui/Command";
+import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { guardedSection } from "../../components/page-state/guarded-section.ts";
+import { PageState } from "../../components/page-state/page-state.ts";
+import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { AppRoute } from "../../routes.ts";
+import { DeleteSegment } from "../details/delete-segment.ts";
+import { MissingSegment } from "./missing-segment.ts";
+import { SegmentPropsSchema } from "./segment-props.ts";
+import { SegmentView } from "./segment-view.ts";
+
+const Message = UiSchema.TaggedEnum({
+  Closed: {},
+  Deleted: { segmentId: SegmentIdSchema },
+  PressedDelete: { segment: SegmentOverviewSchema },
+  Retried: {},
+});
+
+/** The segment that the address names, or a page that says that it does not exist. A person who deletes it gets back to the list. */
+export const SegmentAt = Html.component({
+  message: Message,
+  model: Schema.Struct({
+    attempt: Schema.Natural,
+    question: Schema.Option(
+      Schema.Struct({ isOpen: Schema.Boolean, segment: SegmentOverviewSchema })
+    ),
+  }),
+  name: "SegmentAt",
+  props: Schema.Struct({
+    ...Struct.omit(SegmentPropsSchema.fields, ["segment"]),
+    /** Whether newer `segments` are on their way. One that is not there yet may be new. */
+    isLoading: Schema.Boolean,
+    segments: Schema.Array(SegmentOverviewSchema),
+  }),
+}).make({
+  init: () => ({ attempt: 0, question: Option.none() }),
+  update: {
+    Closed: (state) =>
+      state.evolve({ question: Option.map(Struct.assign({ isOpen: false })) }),
+    Deleted: (state, { segmentId }) => {
+      const { params, search } = state.props.route;
+
+      return state.send(Drafts, DraftsMessage.Lost({ id: segmentId })).run(
+        Router.push(
+          AppRoute,
+          AppRoute.Segments({
+            params: Struct.pick(params, ["projectKey"]),
+            search: { ...Struct.pick(search, ["env"]), query: "" },
+          })
+        ).pipe(Command.asNoop)
+      );
+    },
+    PressedDelete: (state, { segment }) =>
+      state.evolve({ question: Option.some({ isOpen: true, segment }) }),
+    Retried: (state) => state.evolve({ attempt: Num.increment }),
+  },
+  view: (html, { attempt, question }) => {
+    const { isLoading, segments, ...props } = html.props;
+    const { environment, environments, flags, route } = props;
+
+    const segment = Arr.findFirst(
+      segments,
+      ({ key }) => key === route.params.segmentKey
+    );
+
+    const missing = () =>
+      isLoading
+        ? PageState(html, { props: { size: "page", status: "loading" } })
+        : MissingSegment(html, {
+            props: { route, projectId: environment.projectId },
+          });
+
+    return html.div.children(
+      Option.match(segment, {
+        onNone: () =>
+          !Option.exists(question, ({ isOpen }) => isOpen) && missing(),
+        onSome: (known) =>
+          guardedSection(
+            html,
+            SegmentView(html, {
+              onEmit: {
+                PressedDelete: () => Message.PressedDelete({ segment: known }),
+              },
+              props: { ...props, segment: known },
+            }),
+            { attempt, onRetry: Message.Retried() }
+          ),
+      }),
+      Option.match(question, {
+        onNone: () => false,
+        onSome: (asked) =>
+          DeleteSegment(html, {
+            onEmit: {
+              Closed: () => Message.Closed(),
+              Deleted: ({ segmentId }) => Message.Deleted({ segmentId }),
+            },
+            props: {
+              environments,
+              flags,
+              isOpen: asked.isOpen,
+              projectKey: route.params.projectKey,
+              segment: Option.getOrElse(segment, () => asked.segment),
+            },
+          }),
+      })
+    );
+  },
+});

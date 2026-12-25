@@ -16,8 +16,8 @@ import * as Validation from "effect/ui/Validation";
 import { fieldProblem } from "../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
-  keyAfter,
   nameAndKeyRules,
+  typeInto,
 } from "../components/form/name-and-key.ts";
 import { readTexts, writeTexts } from "../domain/written-values.ts";
 import { OwnVariants } from "./own-variants.ts";
@@ -99,17 +99,12 @@ const isOnAndOff = ({ defaultVariants, variants }: ServedVariants) =>
   Equal.equals(variants, onAndOff.variants);
 
 const type = (flag: FlagFormState, field: FlagFormField, text: string) => {
-  const { isKeyEdited, suggestedKey } = keyAfter(flag, { field, text });
-  const fields = validation.change(flag.fields, field, text);
+  const { form, isKeyEdited } = typeInto(
+    { form: flag.fields, isKeyEdited: flag.isKeyEdited },
+    { change: validation.change, field, text }
+  );
 
-  return {
-    ...flag,
-    isKeyEdited,
-    fields: Option.match(suggestedKey, {
-      onNone: () => fields,
-      onSome: (key) => validation.change(fields, "key", key),
-    }),
-  };
+  return { ...flag, fields: form, isKeyEdited };
 };
 
 const servedBy = ({ kind, variants }: FlagFormState) =>

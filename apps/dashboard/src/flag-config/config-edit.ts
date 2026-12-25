@@ -22,6 +22,11 @@ export const ConfigEdit = UiSchema.TaggedEnum({
   AddedCondition: { condition: EditableConditionSchema, rule: Schema.String },
   AddedRule: { condition: EditableConditionSchema, id: Schema.String },
   AddedTarget: TargetSchema.fields,
+  AddedTargets: {
+    keys: Schema.Array(Schema.String),
+    kind: Schema.String,
+    variant: Schema.String,
+  },
   ChangedCondition: {
     condition: EditableConditionSchema,
     index: Schema.Natural,
@@ -119,6 +124,12 @@ export const editConfig = (
     AddedTarget: (target) => ({
       ...config,
       targets: withTarget(config.targets, target),
+    }),
+    AddedTargets: ({ keys, kind, variant }) => ({
+      ...config,
+      targets: Arr.reduce(keys, config.targets, (targets, key) =>
+        withTarget(targets, { key, kind, variant })
+      ),
     }),
     ChangedCondition: ({ condition, index, rule }) =>
       mapRule(config, rule, (known) => ({

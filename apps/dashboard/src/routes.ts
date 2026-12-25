@@ -50,7 +50,13 @@ export const AppRoute = Route.union({
       view: Schema.optionalKey(Schema.Literals(["history", "uses"])),
     },
   }),
-  Segments: Route.make("/projects/:projectKey/segments", inProject),
+  Segments: Route.make("/projects/:projectKey/segments", {
+    ...inProject,
+    search: {
+      env: Schema.optionalKey(EntityKeySchema),
+      query: ListSearchSchema.fields.query,
+    },
+  }),
   SetPassword: Route.make("/set-password"),
   Settings: Route.make("/projects/:projectKey/settings", {
     ...inProject,

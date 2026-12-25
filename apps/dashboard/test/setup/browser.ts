@@ -64,6 +64,7 @@ export const loadCode = Effect.promise(() =>
     import("../../src/pages/projects/segments.ts"),
     import("../../src/pages/users.ts"),
     import("../../src/pages/projects/settings.ts"),
+    import("../../src/segments/page/segment-at.ts"),
     import("../../src/workspace/workspace.ts"),
   ])
 );

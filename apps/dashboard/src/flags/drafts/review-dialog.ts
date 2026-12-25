@@ -3,13 +3,14 @@ import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
+import type * as View from "effect/ui/View";
 
 import type { Translator } from "../../texts/i18n.ts";
 import type { changeWords } from "../change-words.ts";
 import { ChangeList } from "../history/change-list.ts";
 
 /** Shows what a draft changes before it is saved. `problem` says why the server did not save it. */
-export const ReviewDialog = <M>(
+export const ReviewDialog = <M, C extends View.Children<M>>(
   html: Html.H<M>,
   options: {
     readonly changes: readonly ReturnType<typeof changeWords>[];
@@ -17,6 +18,10 @@ export const ReviewDialog = <M>(
     readonly i18n: Translator;
     readonly isOpen: boolean;
     readonly isSaving: boolean;
+    /** What the changes mean for the people who get the flag. */
+    readonly lead: string;
+    /** Stands below the changes. */
+    readonly more: C;
     readonly onSave: M;
     readonly onToggle: (isOpen: boolean) => M;
     readonly problem: Option.Option<string>;
@@ -30,7 +35,7 @@ export const ReviewDialog = <M>(
     children: (close) => [
       html.div
         .class("mt-4 border-t border-line pt-4")
-        .children(ChangeList(html, { changes, i18n })),
+        .children(ChangeList(html, { changes, i18n }), options.more),
       adminsOnly &&
         html.p
           .class("mt-4 text-pretty text-soft")
@@ -56,7 +61,7 @@ export const ReviewDialog = <M>(
         }).children(i18n.text("draft.review.save", { environment: name }))
       ),
     ],
-    description: i18n.text("draft.review.lead"),
+    description: options.lead,
     key: "review",
     onToggle: options.onToggle,
     title: i18n.text("draft.review.title", { environment: name }),

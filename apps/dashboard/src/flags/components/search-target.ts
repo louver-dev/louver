@@ -11,7 +11,9 @@ export const searchTarget = (
   environments: readonly (typeof EnvironmentSchema.Type)[],
   route: typeof WorkspaceRoute.Type
 ) => {
-  const env = AppRoute.guards.Flag(route) ? route.search.env : undefined;
+  const env = AppRoute.isAnyOf(["Flag", "Segment", "Segments"])(route)
+    ? route.search.env
+    : undefined;
 
   const environment = environmentAt(environments, env).pipe(
     Option.orElse(() => Arr.head(environments))

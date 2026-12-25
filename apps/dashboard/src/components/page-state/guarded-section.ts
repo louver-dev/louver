@@ -1,10 +1,13 @@
 import { Button } from "@louver/ui/button";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import type * as View from "effect/ui/View";
 
 import { Texts } from "../../texts/i18n.ts";
+import type { LoadStatusSchema } from "./load.ts";
+import { PageState } from "./page-state.ts";
 
 const Retried = UiSchema.TaggedEnum({ Retried: {} });
 
@@ -52,3 +55,27 @@ export const guardedSection = <M, R>(
       SectionProblem(html, { onEmit: { Retried: () => options.onRetry } }),
     key: `${section.key}#${options.attempt}`,
   }) satisfies View.Child<M, R>;
+
+/**
+ * A guarded section whose data can be missing. Until `section` is there, the page state shows why,
+ * and `onRetry` has to load the data again too.
+ */
+export const LoadedSection = <M, R>(
+  html: Html.H<M>,
+  section: Option.Option<View.Child<M, R>>,
+  options: {
+    readonly attempt: number;
+    readonly onRetry: M;
+    readonly status: typeof LoadStatusSchema.Type;
+  }
+) =>
+  PageState(html, {
+    onEmit: { Retried: () => options.onRetry },
+    props: { size: "page", status: options.status },
+    slots: {
+      page: section.pipe(
+        Option.map((child) => guardedSection(html, child, options)),
+        Option.getOrUndefined
+      ),
+    },
+  });

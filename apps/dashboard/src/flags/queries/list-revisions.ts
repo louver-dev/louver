@@ -1,4 +1,3 @@
-import { FlagConfigRefSchema } from "@louver/contracts/flag/config";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -8,22 +7,30 @@ import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { DraftPlaceSchema } from "../../flag-config/drafts/all-drafts.ts";
+import { configOfSegment } from "../../flag-config/drafts/segment-config.ts";
 
-const { error, success } = UiRpc.schemas({
+const { error: flagError, success } = UiRpc.schemas({
   group: ManagementRpcs,
   tag: "flags.history",
 });
 
+const { error: segmentError } = UiRpc.schemas({
+  group: ManagementRpcs,
+  tag: "segments.history",
+});
+
 /**
- * The saved configurations of a flag in an environment, the newest first. Pass the `revision` that
- * `WatchFlags` knows, so that a new one loads by itself.
+ * The saved configurations of a flag or a segment in an environment, the newest first. Pass the
+ * newest `revision` that the page knows, so that a new one loads by itself. A segment has the shape
+ * of a flag, and its rules have only their places as names.
  */
 export class ListRevisions extends Query.InfiniteService<ListRevisions>()(
   "flags/ListRevisions",
   {
-    error,
-    args: { ...FlagConfigRefSchema.fields, revision: Schema.Natural },
+    args: { place: DraftPlaceSchema, revision: Schema.Natural },
     cursor: Schema.Natural,
+    error: Schema.Union([flagError, segmentError]),
     page: success,
     items: (page) => page,
     key: ({ revision }) => `${revision}`,
@@ -36,21 +43,24 @@ export class ListRevisions extends Query.InfiniteService<ListRevisions>()(
   }
 ) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      LouverClient,
-      (client) =>
-        ({ environmentId, flagId, projectId }, before) =>
-          UiRpc.wrap(
-            client["flags.history"]({
-              environmentId,
-              flagId,
-              projectId,
-              ...Option.match(before, {
-                onNone: () => ({}),
-                onSome: (revision) => ({ before: revision }),
-              }),
-            })
-          )
-    )
+    Effect.map(LouverClient, (client) => ({ place }, before) => {
+      const from = Option.match(before, {
+        onNone: () => ({}),
+        onSome: (revision) => ({ before: revision }),
+      });
+
+      return "flagId" in place
+        ? UiRpc.wrap(client["flags.history"]({ ...place, ...from }))
+        : UiRpc.wrap(client["segments.history"]({ ...place, ...from })).pipe(
+            Effect.map(
+              Arr.map(({ actorId, config, createdAt, revision }) => ({
+                actorId,
+                createdAt,
+                revision,
+                config: configOfSegment(config),
+              }))
+            )
+          );
+    })
   );
 }

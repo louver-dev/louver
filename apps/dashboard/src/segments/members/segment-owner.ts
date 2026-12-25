@@ -1,0 +1,32 @@
+import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+
+import type { Owner } from "../../flag-config/drafts/owner.ts";
+import { membership } from "../../flag-config/targets/membership.ts";
+import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
+import type { Translator } from "../../texts/i18n.ts";
+
+/** A segment as the owner of a draft. Its two variants say whether somebody is in it. */
+export const segmentOwner = (
+  i18n: Translator,
+  { key, projectId }: typeof SegmentOverviewSchema.Type
+) => {
+  const { text } = segmentsTexts(i18n);
+
+  return {
+    key,
+    projectId,
+    defaultVariants: { off: membership.excluded, on: membership.included },
+    variants: [
+      { id: membership.included, name: text("members.always"), value: true },
+      { id: membership.excluded, name: text("members.never"), value: false },
+    ],
+    words: {
+      added: text("changes.added"),
+      changed: text("changes.changed"),
+      invalid: text("members.invalid"),
+      missing: text("members.missing"),
+      removed: text("changes.removed"),
+      review: text("members.review"),
+    },
+  } satisfies Owner;
+};

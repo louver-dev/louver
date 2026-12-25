@@ -9,6 +9,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { finishServe, isSameServe } from "./editable/serve.ts";
 import type { EditableServe } from "./editable/serve.ts";
+import { inLists } from "./targets/membership.ts";
 import { idOfTarget, targetsOf } from "./targets/targets.ts";
 
 type Rule = EditableConfig["rules"][number];
@@ -133,26 +134,6 @@ const ruleOnTop = ({ base, mine, theirs }: Versions<Rule>) => ({
     isSameEdit
   ),
 });
-
-const inLists = (targets: ReturnType<typeof targetsOf>) =>
-  Arr.reduce(
-    targets,
-    Arr.empty<EditableConfig["targets"][number]>(),
-    (lists, { key, kind, variant }) => {
-      const last = Option.filter(
-        Arr.last(lists),
-        (list) => list.kind === kind && list.variant === variant
-      );
-
-      return Option.match(last, {
-        onNone: () => [...lists, { keys: [key], kind, variant }],
-        onSome: (list) => [
-          ...Arr.dropRight(lists, 1),
-          { ...list, keys: [...list.keys, key] },
-        ],
-      });
-    }
-  );
 
 const targetsOnTop = (versions: Versions<EditableConfig>) => {
   const { base, mine, theirs } = versions;

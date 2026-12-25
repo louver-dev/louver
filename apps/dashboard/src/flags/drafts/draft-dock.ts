@@ -1,11 +1,4 @@
-import {
-  CurrentConfigSchema,
-  FlagConfigRefSchema,
-} from "@louver/contracts/flag/config";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -23,6 +16,11 @@ import {
 } from "../../flag-config/drafts/draft-entry.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import {
+  VersionPropsSchema,
+  refusalText,
+  wordsOf,
+} from "../../flag-config/drafts/owner.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
@@ -48,13 +46,9 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const PropsSchema = Schema.Struct({
-  current: CurrentConfigSchema,
+  ...VersionPropsSchema.fields,
   entry: DraftEntrySchema,
   environment: EnvironmentSchema,
-  flag: FlagOverviewSchema,
-  people: Schema.Array(UserSchema),
-  place: FlagConfigRefSchema,
-  segments: Schema.Array(ProjectSegmentSchema),
 });
 
 const canReview = ({
@@ -69,7 +63,8 @@ const canReview = ({
 
 /**
  * Stands at the lower edge of the window while there is a draft. It says what the draft changes,
- * lets the person review and save it, and afterwards says how it went.
+ * lets the person review and save it, and afterwards says how it went. The review also shows what
+ * is in the slot `review`, below the changes.
  */
 export const DraftDock = Html.component({
   events: Events,
@@ -78,6 +73,7 @@ export const DraftDock = Html.component({
   name: "DraftDock",
   props: PropsSchema,
   reads: { i18n: Texts },
+  slots: ["review"],
 }).make({
   init: () => ({ isReviewing: false }),
   onPropsChange: (props, previous) =>
@@ -139,7 +135,7 @@ export const DraftDock = Html.component({
       Outcome.matchOrElse(
         {
           Refused: ({ refusal }) =>
-            Option.some(i18n.text(`draft.refused.${refusal}`)),
+            Option.some(refusalText(i18n, flag, refusal)),
         },
         () => Option.none<string>()
       )
@@ -169,6 +165,7 @@ export const DraftDock = Html.component({
           onSome: (known) =>
             OutcomeBar(html, {
               environment,
+              flag,
               i18n,
               onClose: step(DraftStep.Closed()),
               onTakeBack: Outcome.matchOrElse(
@@ -242,6 +239,8 @@ export const DraftDock = Html.component({
         isSaving,
         problem,
         changes: words,
+        lead: wordsOf(i18n, flag).review,
+        more: [html.slots.review],
         isOpen: isReviewing && canReview({ current, entry }),
         onSave: Message.PressedSave(),
         onToggle: (isOpen) => Message.ToggledReview({ isOpen }),

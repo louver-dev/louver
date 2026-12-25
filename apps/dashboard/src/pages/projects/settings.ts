@@ -10,7 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts, DraftsMessage } from "../../flags/drafts/drafts.ts";
+import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { canManage } from "../../projects/can-manage.ts";
 import { ReloadSettings } from "../../projects/changes/change-problem.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";

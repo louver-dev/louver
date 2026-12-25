@@ -1,10 +1,15 @@
-import type { VariantsSchema } from "@louver/contracts/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Predicate from "effect/Predicate";
+import type * as Schema from "effect/Schema";
 
 /** Whatever has variants, such as a flag. */
 export interface WithVariants {
-  readonly variants: typeof VariantsSchema.Type;
+  readonly variants: readonly {
+    readonly id: string;
+    /** What people read instead of the `id`. */
+    readonly name?: string;
+    readonly value: Schema.Json;
+  }[];
 }
 
 /** Whether a flag only turns something on and off, with one variant for each at most, and has no variants of its own. */

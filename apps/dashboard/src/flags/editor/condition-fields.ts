@@ -110,11 +110,44 @@ const AttributeFields = (
   ];
 };
 
-const SegmentFields = (
+const SegmentLinks = (
   html: EditorHtml,
   { i18n, segments }: EditorView,
+  {
+    links,
+    segment,
+  }: {
+    readonly links: NonNullable<EditorView["segmentLinks"]>;
+    readonly segment: string;
+  }
+) => {
+  const link = html.a.class(
+    "underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+  );
+
+  return html.p
+    .class("col-span-full flex flex-wrap gap-x-4 gap-y-1 wrap-anywhere")
+    .children(
+      Option.match(
+        Arr.findFirst(segments, ({ key }) => key === segment),
+        {
+          onNone: () => false,
+          onSome: ({ key, name }) =>
+            link
+              .attr("href", links.page(key))
+              .children(i18n.text("editor.openSegment", { name })),
+        }
+      ),
+      link.attr("href", links.list).children(i18n.text("editor.newSegment"))
+    );
+};
+
+const SegmentFields = (
+  html: EditorHtml,
+  view: EditorView,
   options: ConditionOptions<Segment>
 ) => {
+  const { i18n, segmentLinks: links, segments } = view;
   const { condition } = options;
   const { negate, segment } = condition;
   const isLabelHidden = options.index > 0;
@@ -145,6 +178,9 @@ const SegmentFields = (
       onPick: (key) => changeTo(options, { ...condition, segment: key }),
       value: segment,
     }),
+    ...(links === undefined
+      ? []
+      : [SegmentLinks(html, view, { links, segment })]),
   ];
 };
 

@@ -1,4 +1,4 @@
-import { Button } from "@louver/ui/button";
+import { Button, LinkButton } from "@louver/ui/button";
 import { SelectField, TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
@@ -6,8 +6,10 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
+import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { isKind } from "../../flag-config/targets/targets.ts";
 import type { TargetSchema } from "../../flag-config/targets/targets.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
@@ -19,10 +21,46 @@ export const targetField = "new-target";
 
 const inForm = (field: string) => ({ field, row: targetField });
 
+/** What the form for new targets asks for, and how a person opens it. */
+export interface TargetFormOptions {
+  /** The text of the button that opens the form and of the one that sends it. */
+  readonly add: string;
+  readonly hint: string;
+  readonly keyLabel: string;
+  /** What the field for the key says while it has none. */
+  readonly missing: string;
+  /** What a filled form changes, or nothing while it has no key. */
+  readonly toEdit: (
+    target: typeof TargetSchema.Type
+  ) => Option.Option<typeof ConfigEdit.Type>;
+  readonly variantLabel: string;
+}
+
+/** The form for one key with a variant of its own. */
+export const oneTarget = (i18n: Translator) =>
+  ({
+    add: i18n.text("editor.addTarget"),
+    hint: i18n.text("editor.targetHint"),
+    keyLabel: i18n.text("editor.targetKey"),
+    missing: i18n.text("editor.targetMissing"),
+    toEdit: (target) =>
+      Option.map(
+        Option.liftPredicate(Str.trim(target.key), Str.isNonEmpty),
+        (key) => ConfigEdit.AddedTarget({ ...target, key })
+      ),
+    variantLabel: i18n.text("editor.targetVariant"),
+  }) satisfies TargetFormOptions;
+
 const TargetForm = (
   html: EditorHtml,
   view: EditorView,
-  target: typeof TargetSchema.Type
+  {
+    form,
+    target,
+  }: {
+    readonly form: TargetFormOptions;
+    readonly target: typeof TargetSchema.Type;
+  }
 ) => {
   const { flag, i18n, model } = view;
   const { key, kind, variant } = target;
@@ -31,14 +69,15 @@ const TargetForm = (
     EditorMessage.TypedTarget({ target: { ...target, ...change } });
 
   const hasTried = Arr.contains(model.left, targetField);
-  const isMissing = hasTried && Str.isEmpty(Str.trim(key));
+  const edit = form.toEdit(target);
+  const isMissing = hasTried && Option.isNone(edit);
   const isKindWrong = hasTried && !isKind(kind);
 
   return Form(html, {
     children: [
       html.p
         .class("mb-3 max-w-[60ch] text-pretty text-soft")
-        .children(i18n.text("editor.targetHint")),
+        .children(form.hint),
       html.div
         .class(
           "grid grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 @max-2xl/rules:grid-cols-2"
@@ -59,9 +98,9 @@ const TargetForm = (
             element: nextInput(html, view, inForm(targetField)).class(
               "font-mono"
             ),
-            error: isMissing ? i18n.text("editor.targetMissing") : undefined,
+            error: isMissing ? form.missing : undefined,
             key: "target-key",
-            label: i18n.text("editor.targetKey"),
+            label: form.keyLabel,
             onUpdate: (value) => typed({ key: value }),
             value: key,
           }),
@@ -71,7 +110,7 @@ const TargetForm = (
               value: id,
             })),
             key: "target-variant",
-            label: i18n.text("editor.targetVariant"),
+            label: form.variantLabel,
             onPick: (value) => typed({ variant: value }),
             value: variant,
           })
@@ -80,19 +119,25 @@ const TargetForm = (
         .class("mt-3 flex flex-wrap gap-1.5")
         .children(
           Button(html, { type: "submit", variant: "primary" }).children(
-            i18n.text("editor.addTarget")
+            form.add
           ),
           Button(html, { onPress: EditorMessage.ToggledTarget() }).children(
             i18n.text("question.cancel")
           )
         ),
     ],
-    onSubmit: EditorMessage.SubmittedTarget(),
+    onSubmit: EditorMessage.SubmittedTarget({
+      edit: Option.filter(edit, () => isKind(kind)),
+    }),
   });
 };
 
-/** The end of the list, where a person adds a rule or an exception for one person. */
-export const AddRows = (html: EditorHtml, view: EditorView) => {
+/** The end of the list, where a person adds a rule, or a target with the `form`. */
+export const AddRows = (
+  html: EditorHtml,
+  view: EditorView,
+  form: TargetFormOptions
+) => {
   const { i18n, model } = view;
 
   return html.div.class("border-b border-line px-4 py-2.5").children(
@@ -106,7 +151,12 @@ export const AddRows = (html: EditorHtml, view: EditorView) => {
             variant: "quiet",
           }).children(Icon(html, "plus"), i18n.text("editor.addRule")),
           Option.match(segmentCondition(view), {
-            onNone: () => false,
+            onNone: () =>
+              view.segmentLinks !== undefined &&
+              LinkButton(html, {
+                href: view.segmentLinks.list,
+                variant: "quiet",
+              }).children(i18n.text("editor.newSegment")),
             onSome: (condition) =>
               Button(html, {
                 onPress: EditorMessage.PressedAddRule({ condition }),
@@ -120,9 +170,9 @@ export const AddRows = (html: EditorHtml, view: EditorView) => {
             element: nextButton(html, view, buttonNames.addTarget),
             onPress: EditorMessage.ToggledTarget(),
             variant: "quiet",
-          }).children(Icon(html, "plus"), i18n.text("editor.addTarget"))
+          }).children(Icon(html, "plus"), form.add)
         ),
-      onSome: (target) => TargetForm(html, view, target),
+      onSome: (target) => TargetForm(html, view, { form, target }),
     })
   );
 };

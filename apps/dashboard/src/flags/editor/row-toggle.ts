@@ -4,10 +4,14 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as View from "effect/ui/View";
 
+import { ruleRow } from "../../flag-config/rows.ts";
 import type { RuleMark } from "../../flag-config/rule-marks.ts";
+import { ConditionLine } from "../rules/condition-line.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { nextButton } from "./next-focus.ts";
+
+const namedValues = 8;
 
 /** Whether the row with these `names` shows its fields. */
 export const isRowOpen = (open: readonly string[], names: readonly string[]) =>
@@ -49,3 +53,22 @@ export const RowToggle = <C extends View.Children<typeof EditorMessage.Type>>(
         .children(Icon(html, "down"))
     );
 };
+
+/** The sentence of a rule, which opens its fields. */
+export const RuleToggle = (
+  html: EditorHtml,
+  view: EditorView,
+  { conditions, id }: EditorView["config"]["rules"][number]
+) =>
+  RowToggle(html, view, {
+    names: [ruleRow(id)],
+    children: [
+      ConditionLine(html, {
+        conditions,
+        i18n: view.i18n,
+        limit: namedValues,
+        segmentName: view.segmentName,
+      }),
+    ],
+    mark: view.markOf(Option.some(id)),
+  });

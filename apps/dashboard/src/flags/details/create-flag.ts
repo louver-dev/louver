@@ -15,7 +15,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { canEdit } from "../../projects/can-edit.ts";
-import { ListMembers } from "../../projects/queries/list-members.ts";
+import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
@@ -75,8 +75,7 @@ const CreateFlagNoDeps = Html.component({
   }),
   queries: {
     members: {
-      args: ({ props }) =>
-        props.user.owner ? undefined : { projectId: props.projectId },
+      args: ({ props }) => roleArgs(props.user, props.projectId),
       query: ListMembers,
     },
   },

@@ -9,16 +9,15 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
+import { LoadedSection } from "../../components/page-state/guarded-section.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
 import { revisionIn } from "../../domain/serving.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { GetConfig } from "../../flag-config/drafts/get-config.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
-import { ListMembers } from "../../projects/queries/list-members.ts";
+import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { ListSegments } from "../../projects/queries/list-segments.ts";
 import { AppRoute } from "../../routes.ts";
 import { ConfigView } from "./config-view.ts";
@@ -70,8 +69,7 @@ export const FlagInEnvironment = Html.component({
       query: GetConfig,
     },
     members: {
-      args: ({ props }) =>
-        props.user.owner ? undefined : { projectId: props.flag.projectId },
+      args: ({ props }) => roleArgs(props.user, props.flag.projectId),
       query: ListMembers,
     },
     segments: {
@@ -100,35 +98,30 @@ export const FlagInEnvironment = Html.component({
     const { environment, environments, flag, people, route, user } = html.props;
     const { config, members, segments } = html.queries;
 
-    const page = AsyncResult.value(config).pipe(
+    const view = AsyncResult.value(config).pipe(
       Option.map((current) =>
-        guardedSection(
-          html,
-          ConfigView(html, {
-            props: {
-              current,
-              environment,
-              environments,
-              flag,
-              people,
-              route,
-              place: placeOf(html.props),
-              rights: rightsIn(environment, user, members),
-              segments: AsyncResult.value(segments).pipe(
-                Option.getOrElse(() => [])
-              ),
-            },
-          }),
-          { attempt, onRetry: Message.PressedRetry() }
-        )
-      ),
-      Option.getOrUndefined
+        ConfigView(html, {
+          props: {
+            current,
+            environment,
+            environments,
+            flag,
+            people,
+            route,
+            place: placeOf(html.props),
+            rights: rightsIn(environment, user, members),
+            segments: AsyncResult.value(segments).pipe(
+              Option.getOrElse(() => [])
+            ),
+          },
+        })
+      )
     );
 
-    return PageState(html, {
-      onEmit: { Retried: () => Message.PressedRetry() },
-      props: { size: "page", status: loadStatus(config) },
-      slots: { page },
+    return LoadedSection(html, view, {
+      attempt,
+      onRetry: Message.PressedRetry(),
+      status: loadStatus(config),
     });
   },
 });

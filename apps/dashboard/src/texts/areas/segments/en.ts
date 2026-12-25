@@ -1,7 +1,96 @@
 /** The texts of the segments of a project. */
 export const segmentsTextsEn = {
-  items:
-    "All segments with name, key and size\nWho belongs to a segment, for each environment\nWhich flags use a segment\nHistory of every change",
-  lead: "Groups of people that you use again in rules.",
+  changes: {
+    added: "Added",
+    changed: "Changed",
+    removed: "Removed",
+  },
+  columns: {
+    changed: "Last change",
+    members: "Who is in it",
+    segment: "Segment",
+    uses: "Used by",
+  },
+  count_one: "{{count}} segment",
+  count_other: "{{count}} segments",
+  countOf_one: "{{shown}} of {{count}} segment",
+  countOf_other: "{{shown}} of {{count}} segments",
+  create: {
+    lead: "It is empty in every environment until you add somebody.",
+    open: "New segment",
+    submit: "Create segment",
+  },
+  delete: {
+    confirm: "Delete segment",
+    inUse: "Take it out of the rules of these flags first:",
+    inUseTitle: "{{name}} is still in use",
+    lead: "The segment goes away in every environment, with its members and its history. No flag uses it.",
+    open: "Delete",
+    title: "Delete {{name}}?",
+  },
+  details: {
+    keyTaken: "Another segment already has this key.",
+    open: "Edit details",
+    submit: "Save details",
+  },
+  history: {
+    empty:
+      "Nobody has added anyone in <environment>{{environment}}</environment> yet.",
+  },
+  list: {
+    heading: "Segments in {{environment}}",
+    noHits: "“{{query}}” is not in a name, key or description.",
+    noHitsTitle: "No segment found",
+    none: "A segment is a group that you use in the rules of many flags, such as “Beta testers” with the people who see new features first. When the group changes, every flag follows.",
+    noneTitle: "No segment yet",
+    search: "Search segments",
+    unused: "No flag",
+  },
+  members: {
+    add: "Add keys",
+    always: "In it",
+    invalid:
+      "Louver does not accept this. Perhaps a key or a condition is not allowed.",
+    keyHint:
+      "Use the keys that your app sends, such as the IDs of people, with commas between them. They come before all rules.",
+    keys: "Keys",
+    lead: "Louver looks from top to bottom. A key that is excluded is never in it, and a key that is included always is. For everybody else, one rule is enough if all of its conditions fit.",
+    missing: "This segment or this environment does not exist any more.",
+    missingKeys: "Enter at least one key.",
+    never: "Not in it",
+    review: "It applies at once to every flag that uses the segment here.",
+    status: "Membership",
+    title: "Who belongs to the segment",
+  },
+  missing: {
+    lead: "Somebody deleted it, or the address is wrong.",
+    title: "This segment does not exist",
+    toList: "Show all segments",
+    withDraft: "Somebody deleted it. Your unsaved changes to it are gone too.",
+  },
+  noEnvironment:
+    "A segment has its own members in each environment, such as staging or production.",
+  rights:
+    "Only admins can change segments in <environment>{{environment}}</environment>.",
+  size: {
+    empty: "empty",
+    excluded: "{{count}} excluded",
+    included: "{{count}} included",
+    rules_one: "{{count}} rule",
+    rules_other: "{{count}} rules",
+  },
   title: "Segments",
+  uses: {
+    active_one: "It changes who gets what from {{count}} active flag:",
+    active_other: "It changes who gets what from {{count}} active flags:",
+    activeNone: "No active flag uses the segment here.",
+    lead: "The rules of these flags ask for the segment.",
+    none: "No flag uses this segment. Add it as a condition in the rules of a flag.",
+  },
+  view: {
+    history: "History",
+    label: "Parts of the segment",
+    members: "Who belongs",
+    uses: "Used by",
+  },
 } as const;

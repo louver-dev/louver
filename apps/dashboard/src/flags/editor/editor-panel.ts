@@ -10,7 +10,7 @@ import { everybodyText } from "../condition-words.ts";
 import { RulesFrame } from "../rules/rules-frame.ts";
 import { Step, decides } from "../rules/step.ts";
 import { variantName } from "../variant-words.ts";
-import { AddRows } from "./add-rows.ts";
+import { AddRows, oneTarget } from "./add-rows.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { RowToggle } from "./row-toggle.ts";
@@ -21,7 +21,8 @@ import { TargetRows } from "./target-rows.ts";
 
 const edited = (edit: typeof ConfigEdit.Type) => EditorMessage.Edited({ edit });
 
-const Suggestions = (html: EditorHtml, { config }: EditorView) => {
+/** The kinds and attributes that the configuration already has, for the fields that ask for one. */
+export const Suggestions = (html: EditorHtml, { config }: EditorView) => {
   const conditions = Arr.flatMap(config.rules, (rule) =>
     Arr.filter(rule.conditions, (condition) => condition.type === "attribute")
   );
@@ -110,7 +111,7 @@ export const EditorPanel = (html: EditorHtml, view: EditorView) => {
       rows: [
         TargetRows(html, view),
         RuleRows(html, view),
-        AddRows(html, view),
+        AddRows(html, view, oneTarget(i18n)),
         Everybody(html, view),
       ],
       sign: [

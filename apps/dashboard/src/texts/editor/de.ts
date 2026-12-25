@@ -51,7 +51,7 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     saved: "In <environment>{{environment}}</environment> gespeichert",
     signOut: {
       confirm: "Abmelden und Entwürfe verlieren",
-      text: "Du hast Änderungen an Flags nicht gespeichert. Es gibt sie nur in diesem Tab.",
+      text: "Du hast Änderungen nicht gespeichert. Es gibt sie nur in diesem Tab.",
       title: "Mit offenen Entwürfen abmelden?",
     },
     takeFrom: "Stand übernehmen aus",
@@ -109,8 +109,10 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     },
     moveDown: "Nach unten",
     moveUp: "Nach oben",
+    newSegment: "Neues Segment",
     notInSegment: "ist nicht im Segment",
     oneVariant: "Eine Variante",
+    openSegment: "{{name}} öffnen",
     operator: "Vergleich",
     order: {
       cancelled: "Regel {{rule}} bleibt an Stelle {{place}}.",

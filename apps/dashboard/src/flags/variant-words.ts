@@ -23,16 +23,16 @@ export const variantName = (
   flag: WithVariants,
   id: string
 ) => {
-  if (!isOnAndOff(flag)) {
-    return id;
+  const { name = id, value } =
+    Arr.findFirst(flag.variants, (variant) => variant.id === id).pipe(
+      Option.getOrUndefined
+    ) ?? {};
+
+  if (name !== id || !isOnAndOff(flag)) {
+    return name;
   }
 
-  const isOn = Arr.some(
-    flag.variants,
-    (variant) => variant.id === id && variant.value === true
-  );
-
-  return i18n.text(isOn ? "flags.variant.on" : "flags.variant.off");
+  return i18n.text(value === true ? "flags.variant.on" : "flags.variant.off");
 };
 
 /**

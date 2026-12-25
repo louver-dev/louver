@@ -1,0 +1,92 @@
+import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import type { ProjectSchema } from "@louver/contracts/project/project";
+import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { UserSchema } from "@louver/contracts/user/user";
+import type * as Html from "effect/ui/html/Html";
+
+import { guardedPage } from "../../components/page-state/guarded-page.ts";
+import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
+import { NoEnvironment } from "../../flags/components/no-environment.ts";
+import type { RightsSchema } from "../../projects/can-edit.ts";
+import { InEnvironment } from "../../projects/components/in-environment.ts";
+import { AppRoute } from "../../routes.ts";
+import { SegmentList } from "../../segments/list/segment-list.ts";
+import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
+import type { Translator } from "../../texts/i18n.ts";
+import { LateSegmentAt } from "./segment.ts";
+
+const SegmentsRoute = AppRoute.subset(["Segments", "Segment"]);
+
+/** What stands in `SegmentsPage` when its data is there. */
+export const SegmentsContent = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly environments: readonly (typeof EnvironmentSchema.Type)[];
+    readonly flags: readonly (typeof FlagOverviewSchema.Type)[];
+    readonly guard: GuardOptions<M>;
+    readonly i18n: Translator;
+    /** Whether newer segments are on their way. */
+    readonly isLoading: boolean;
+    readonly now: Date;
+    readonly people: readonly (typeof UserSchema.Type)[];
+    readonly project: typeof ProjectSchema.Type;
+    /** What the person may do in at least one environment. */
+    readonly rights: typeof RightsSchema.Type;
+    readonly route: typeof SegmentsRoute.Type;
+    readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
+    readonly user: typeof UserSchema.Type;
+  }
+) => {
+  const { environments, guard, i18n, now, people, project } = options;
+  const { rights, route, segments } = options;
+  const { text } = segmentsTexts(i18n);
+
+  return InEnvironment(html, {
+    environments,
+    env: route.search.env,
+    hrefOf: (env) =>
+      SegmentsRoute.match(route, {
+        Segment: ({ params, search }) =>
+          AppRoute.Segment.href({ params, search: { ...search, env } }),
+        Segments: ({ params, search }) =>
+          AppRoute.Segments.href({ params, search: { ...search, env } }),
+      }),
+    none: () =>
+      NoEnvironment(html, {
+        i18n,
+        project,
+        lead: text("noEnvironment"),
+        title: text("title"),
+      }),
+    page: (environment) => {
+      const shared = {
+        environment,
+        environments,
+        now,
+        people,
+        rights,
+        segments,
+      };
+
+      const { flags, isLoading, user } = options;
+
+      return SegmentsRoute.match(route, {
+        Segment: (one) =>
+          guardedPage(
+            html,
+            LateSegmentAt(html, {
+              props: { ...shared, flags, isLoading, user, route: one },
+            }),
+            guard
+          ),
+        Segments: (list) =>
+          guardedPage(
+            html,
+            SegmentList(html, { props: { ...shared, route: list } }),
+            guard
+          ),
+      });
+    },
+  });
+};

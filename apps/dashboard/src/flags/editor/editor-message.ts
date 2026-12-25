@@ -1,15 +1,17 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftSchema } from "../../flag-config/draft.ts";
+import { OwnerSchema } from "../../flag-config/drafts/owner.ts";
 import { EditableConditionSchema } from "../../flag-config/editable/condition.ts";
 import { TargetSchema } from "../../flag-config/targets/targets.ts";
 
-/** What a person can do in the editor. A `field` is the name of an input, unique in the editor. */
+/** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. */
 export const EditorMessage = UiSchema.TaggedEnum({
   Asked: { row: Schema.String },
   CreatedRule: { condition: EditableConditionSchema, id: Schema.String },
@@ -25,7 +27,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
   PressedRemoveCondition: { index: Schema.Natural, rule: Schema.String },
   PressedRemoveRule: { rule: Schema.String },
   PressedRemoveTarget: { key: Schema.String, kind: Schema.String },
-  SubmittedTarget: {},
+  SubmittedTarget: { edit: Schema.Option(ConfigEdit) },
   ToggledRow: { names: Schema.Array(Schema.String) },
   ToggledTarget: {},
   TypedTarget: { target: TargetSchema },
@@ -46,15 +48,35 @@ export const EditorEvents = UiSchema.TaggedEnum({
   Edited: { edit: ConfigEdit },
 });
 
-export const EditorPropsSchema = Schema.Struct({
-  /** The row to complete. A new `count` asks for the same row once more. */
+const OpenRowsSchema = Schema.Struct({
   asked: Schema.Struct({ count: Schema.Natural, row: Schema.String }),
+  open: Schema.Array(Schema.String),
+});
+
+/**
+ * The rows of the editor whose fields are `open`, and the one that the person was `asked` to
+ * complete. A new `count` asks for the same row once more. The page around the editor keeps them.
+ */
+export const OpenRows = {
+  Schema: OpenRowsSchema,
+  /** Opens a row and asks the person to complete it. */
+  ask: ({ asked, open }: typeof OpenRowsSchema.Type, row: string) => ({
+    asked: { count: asked.count + 1, row },
+    open: Arr.union(open, [row]),
+  }),
+  none: { asked: { count: 0, row: "" }, open: [] },
+};
+
+export const EditorPropsSchema = Schema.Struct({
+  ...OpenRowsSchema.fields,
   current: CurrentConfigSchema,
   /** The row that decided about the answer for a person, to light it up. */
   decidingRow: Schema.Option(Schema.String),
   draft: Schema.Option(DraftSchema),
-  flag: FlagOverviewSchema,
-  /** The names of the rows whose fields are open. */
-  open: Schema.Array(Schema.String),
+  flag: OwnerSchema,
+  /** The project and the environment of a flag, for the links to its segments. */
+  scope: Schema.optionalKey(
+    Schema.Struct({ env: EntityKeySchema, projectKey: EntityKeySchema })
+  ),
   segments: Schema.Array(ProjectSegmentSchema),
 });

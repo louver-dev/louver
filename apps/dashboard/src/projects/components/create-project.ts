@@ -16,8 +16,8 @@ import * as Validation from "effect/ui/Validation";
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
-  keyAfter,
   nameAndKeyRules,
+  typeInto,
 } from "../../components/form/name-and-key.ts";
 import { AppRoute } from "../../routes.ts";
 import { changeLayer } from "../../session/change-layer.ts";
@@ -80,21 +80,9 @@ const CreateProjectNoDeps = Html.component({
         return state.model;
       }
 
-      const { isKeyEdited, suggestedKey } = keyAfter(state.model, {
-        field,
-        text: value,
-      });
-
-      const form = validation.change(state.model.form, field, value);
-
-      return {
-        ...state.model,
-        isKeyEdited,
-        form: Option.match(suggestedKey, {
-          onNone: () => form,
-          onSome: (key) => validation.change(form, "key", key),
-        }),
-      };
+      return state.evolve(
+        typeInto(state.model, { field, change: validation.change, text: value })
+      );
     },
     Created: (state, { projectKey }) =>
       state

@@ -1,0 +1,183 @@
+import { SegmentSchema } from "@louver/contracts/ruleset/segment";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
+import type { Segment } from "@louver/core/ruleset/segment";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
+import * as Schema from "effect/Schema";
+
+import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
+import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+import {
+  configOfSegment,
+  loadedSegment,
+  segmentOfConfig,
+} from "../../src/flag-config/drafts/segment-config.ts";
+import { finish } from "../../src/flag-config/editable/config.ts";
+import { rebase } from "../../src/flag-config/rebase.ts";
+import { membership } from "../../src/flag-config/targets/membership.ts";
+import { targetsOf } from "../../src/flag-config/targets/targets.ts";
+import type { AnyTargetEditSchema, PersonSchema } from "./flag-config.ts";
+import {
+  contextFor,
+  editAll,
+  editedFlag,
+  evaluateConfig,
+} from "./flag-config.ts";
+
+const ListsSchema = Schema.Array(
+  Schema.Struct({
+    keys: Schema.Array(Schema.Literals(["ann", "bob", "cem"])).check(
+      Schema.isMaxLength(3)
+    ),
+    kind: Schema.Literals(["organization", "user"]),
+  })
+).check(Schema.isMaxLength(4));
+
+const RuleSchema = SegmentSchema.fields.rules.value;
+
+export const AnySegmentSchema = Schema.Struct({
+  excluded: ListsSchema,
+  included: ListsSchema,
+  rules: Schema.Array(RuleSchema).check(Schema.isMaxLength(3)),
+});
+
+const isOn = (...asked: Parameters<typeof evaluateConfig>) => {
+  const evaluation = evaluateConfig(...asked);
+
+  return evaluation.type === "served" && evaluation.variant === "on";
+};
+
+const serve = (variant: string) =>
+  ({
+    type: "variant",
+    variant: variant === membership.included ? "on" : "off",
+  }) as const;
+
+const onFor = (segment: string) =>
+  ({
+    fallthrough: { type: "variant", variant: "off" },
+    offVariant: "off",
+    on: true,
+    rules: [
+      {
+        conditions: [{ segment, negate: false, type: "segment" }],
+        id: "r1",
+        serve: { type: "variant", variant: "on" },
+      },
+    ],
+    targets: [],
+  }) satisfies FlagConfig;
+
+const isMember = (segment: Segment, person: typeof PersonSchema.Type) =>
+  isOn(onFor("beta"), contextFor(configOfSegment(segment), person), {
+    beta: segment,
+  });
+
+const isIncluded = (config: FlagConfig, person: typeof PersonSchema.Type) =>
+  isOn(
+    {
+      fallthrough: serve(membership.excluded),
+      offVariant: serve(membership.excluded).variant,
+      on: config.on,
+      rules: Arr.map(config.rules, (rule) => ({
+        ...rule,
+        serve: serve(
+          rule.serve.type === "variant" ? rule.serve.variant : "none"
+        ),
+      })),
+      targets: Arr.map(config.targets, ({ keys, kind, variant }) => ({
+        keys,
+        kind,
+        variant: serve(variant).variant,
+      })),
+    },
+    contextFor(config, person)
+  );
+
+const planIs = (...plans: readonly string[]) => ({
+  conditions: [
+    {
+      attribute: "plan",
+      kind: "user",
+      negate: false,
+      test: { operator: "in", values: plans },
+      type: "attribute",
+    } as const,
+  ],
+});
+
+export const withPlans = (...plans: readonly string[]) =>
+  ({
+    excluded: [],
+    included: [],
+    rules: Arr.map(plans, (plan) => planIs(plan)),
+  }) satisfies Segment;
+
+export const namesIn = ({ config }: ReturnType<typeof loadedSegment>) =>
+  Arr.map(config.rules, ({ id }) => id);
+
+/** What a page gets when it loads a segment, after it has seen `newest`. */
+export const load = (
+  segment: Segment,
+  revision: number,
+  newest?: ReturnType<typeof loadedSegment>
+) =>
+  loadedSegment(
+    { config: segment, revision },
+    { ...emptyEntry, newest: Option.fromUndefinedOr(newest) }
+  );
+
+/** What the editor has after edits of the lists of a segment, put on top of what others saved. */
+export const editedOnTop = ({
+  base,
+  edits,
+  theirs,
+}: {
+  readonly base: Segment;
+  readonly edits: readonly (typeof AnyTargetEditSchema.Type)[];
+  readonly theirs: Segment;
+}) => {
+  const before = configOfSegment(base);
+
+  const mine = editAll(
+    before,
+    Arr.map(edits, (edit) =>
+      ConfigEdit.guards.AddedTarget(edit)
+        ? {
+            ...edit,
+            variant:
+              edit.variant === "on" ? membership.included : membership.excluded,
+          }
+        : edit
+    ),
+    {
+      ...editedFlag,
+      variants: Arr.map(Rec.values(membership), (id) => ({ id })),
+    }
+  );
+
+  return finish(
+    rebase({ mine, base: before, theirs: configOfSegment(theirs) }),
+    before
+  );
+};
+
+/** Whether a segment and the configuration that the editor has for it say the same about a person. */
+export const answersFor = (
+  config: FlagConfig,
+  person: typeof PersonSchema.Type
+) => {
+  const segment = segmentOfConfig(config);
+
+  return {
+    editor: {
+      isMember: isIncluded(config, person),
+      targets: targetsOf(config),
+    },
+    server: {
+      isMember: isMember(segment, person),
+      targets: targetsOf(configOfSegment(segment)),
+    },
+  };
+};

@@ -59,6 +59,13 @@ export const WorkspacePage = <M>(
           props: { project, user, route: at },
         });
 
+  const segments = (
+    at: ReturnType<typeof AppRoute.Segment | typeof AppRoute.Segments>
+  ) =>
+    project === undefined
+      ? missing
+      : Late.SegmentsPage(html, { key, props: { project, user, route: at } });
+
   return WorkspaceRoute.match(route, {
     Assistants: () => Late.AssistantsPage(html, { key, props: { user } }),
     AuditLog: (at) =>
@@ -82,8 +89,8 @@ export const WorkspacePage = <M>(
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },
       }),
-    Segment: () => missing,
-    Segments: () => Late.SegmentsPage(html, { key }),
+    Segment: segments,
+    Segments: segments,
     Settings: (at) =>
       project === undefined
         ? missing

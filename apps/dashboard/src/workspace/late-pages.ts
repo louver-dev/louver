@@ -7,6 +7,7 @@ import * as Subscription from "effect/ui/Subscription";
 
 import { lateComponent } from "../components/page-state/late-component.ts";
 import { LateFlagAt } from "../pages/projects/flag.ts";
+import { LateSegmentAt } from "../pages/projects/segment.ts";
 import { WorkspaceRoute } from "../routes.ts";
 import type { AppRoute } from "../routes.ts";
 
@@ -56,7 +57,7 @@ const partsOf: Readonly<
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.JumpSearch],
-  Segment: [Late.JumpSearch],
+  Segment: [Late.SegmentsPage, LateSegmentAt, Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
   Settings: [Late.SettingsPage, Late.JumpSearch],
   Users: [Late.UsersPage, Late.JumpSearch],

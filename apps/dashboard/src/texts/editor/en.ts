@@ -45,7 +45,7 @@ export const editorTextsEn = {
     saved: "Saved in <environment>{{environment}}</environment>",
     signOut: {
       confirm: "Sign out and lose drafts",
-      text: "There are changes to flags that you did not save. They are only in this tab.",
+      text: "There are changes that you did not save. They are only in this tab.",
       title: "Sign out with unsaved changes?",
     },
     takeFrom: "Take over from",
@@ -103,8 +103,10 @@ export const editorTextsEn = {
     },
     moveDown: "Move down",
     moveUp: "Move up",
+    newSegment: "New segment",
     notInSegment: "is not in the segment",
     oneVariant: "One variant",
+    openSegment: "Open {{name}}",
     operator: "Comparison",
     order: {
       cancelled: "Rule {{rule}} stays at place {{place}}.",

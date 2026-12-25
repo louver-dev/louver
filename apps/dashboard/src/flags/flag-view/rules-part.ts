@@ -1,5 +1,6 @@
 import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import * as Arr from "effect/Array";
@@ -35,6 +36,11 @@ export const RulesPart = <M>(
     /** The names of the rows whose fields are open now. */
     readonly onOpen: (open: readonly string[]) => M;
     readonly open: readonly string[];
+    /** The project and the environment, for the links to the segments. */
+    readonly scope: {
+      readonly env: EntityKey;
+      readonly projectKey: EntityKey;
+    };
     readonly segments: readonly (typeof ProjectSegmentSchema.Type)[];
   }
 ) => {
@@ -47,6 +53,7 @@ export const RulesPart = <M>(
     flag,
     i18n,
     open,
+    scope,
     segments,
   } = options;
 
@@ -66,7 +73,16 @@ export const RulesPart = <M>(
         Edited: ({ edit }) => options.onEdit(edit),
         ChangedOpen: ({ open: names }) => options.onOpen(names),
       },
-      props: { asked, current, decidingRow, draft, flag, open, segments },
+      props: {
+        asked,
+        current,
+        decidingRow,
+        draft,
+        flag,
+        open,
+        scope,
+        segments,
+      },
     }),
     Arr.isReadonlyArrayNonEmpty(environments) &&
       TakeFrom(html, {
