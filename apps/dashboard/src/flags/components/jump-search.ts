@@ -6,7 +6,6 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
@@ -24,9 +23,11 @@ import { AppRoute, WorkspaceRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 import { Visits } from "../visits.ts";
 import { JumpResult } from "./jump-result.ts";
+import { searchTarget } from "./search-target.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
+  Cleared: {},
   Picked: { value: Schema.String },
   PressedShortcut: {},
   Toggled: { isOpen: Schema.Boolean },
@@ -39,13 +40,14 @@ const isKey = Schema.is(EntityKeySchema);
 
 const JumpInput = Html.ref("JumpSearch", "input");
 
+const focusInput = HtmlCommand.Focus.make({ ref: JumpInput }).pipe(
+  Command.asNoop
+);
+
 const flagOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route)
     ? Option.some(route.params.flagKey)
     : Option.none();
-
-const environmentOf = (route: typeof WorkspaceRoute.Type) =>
-  AppRoute.guards.Flag(route) ? Struct.pick(route.search, ["env"]) : {};
 
 /**
  * The search beside every page but the flag list. It leads to a flag. Before a person types, it
@@ -96,10 +98,17 @@ export const JumpSearch = Html.component({
   ],
   update: {
     ChangedPage: () => ({ isOpen: false, isUsed: false, query: "" }),
+    Cleared: (state) => state.evolve({ query: "" }).run(focusInput),
     Picked: (state, { value }) => {
       const { project, route } = state.props;
       const params = { projectKey: project.key };
-      const search = environmentOf(route);
+
+      const { search } = searchTarget(
+        AsyncResult.value(state.queries.environments).pipe(
+          Option.getOrElse(() => [])
+        ),
+        route
+      );
 
       return state.evolve({ isOpen: false, query: "" }).run(
         Router.push(
@@ -120,9 +129,7 @@ export const JumpSearch = Html.component({
       );
     },
     PressedShortcut: (state) =>
-      state
-        .evolve({ isOpen: true, isUsed: true })
-        .run(HtmlCommand.Focus.make({ ref: JumpInput }).pipe(Command.asNoop)),
+      state.evolve({ isOpen: true, isUsed: true }).run(focusInput),
     Toggled: (state, { isOpen }) => state.evolve({ isOpen, isUsed: true }),
     Typed: (state, { query }) => state.evolve({ query }),
   },
@@ -134,7 +141,7 @@ export const JumpSearch = Html.component({
 
     const loaded = Option.all({
       environment: AsyncResult.value(environments).pipe(
-        Option.flatMap(Arr.head)
+        Option.flatMap((known) => searchTarget(known, route).environment)
       ),
       flags: AsyncResult.value(flags),
     });
@@ -192,7 +199,7 @@ export const JumpSearch = Html.component({
             SearchMenu(html, {
               clear: {
                 label: i18n.text("flags.searchClear"),
-                onPress: Message.Typed({ query: "" }),
+                onPress: Message.Cleared(),
               },
               closeLabel: i18n.text("jump.close"),
               element: html.input.ref(JumpInput).attrs({

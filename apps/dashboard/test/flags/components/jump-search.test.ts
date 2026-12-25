@@ -6,8 +6,9 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { flagOf } from "../../setup/overview.ts";
+import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { staging } from "../../setup/kiosk.ts";
+import { flagOf, serves } from "../../setup/overview.ts";
 
 const flags = Arr.append(
   Arr.makeBy(8, (index) => flagOf(index + 1)),
@@ -61,3 +62,59 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
     })
   );
 });
+
+const darkMode = flagOf(2, {
+  environments: [serves(), serves({ environmentId: staging.id, on: false })],
+  name: NameSchema.make("Dark mode"),
+});
+
+const inStaging = browserAt("/projects/kiosk/flags/flag-1?env=staging", {
+  flags: [flagOf(1), darkMode],
+  isSignedIn: true,
+});
+
+layer(inStaging, { buildPerTest: true })(
+  "the search beside a flag in Staging",
+  (it) => {
+    it.effect("shows the state in the environment that it leads to", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        const result = role("option").pipe(
+          Locator.inside(role("listbox", { name: "Go to a flag" }))
+        );
+
+        yield* app.click(search);
+
+        yield* app.type(search, "dark");
+
+        yield* eventually(
+          app.expect(result).toHaveText("Off: Dark modeflag-2")
+        );
+
+        yield* app.keydown(search, "Enter");
+
+        expect(router.location().url).toBe(
+          "/projects/kiosk/flags/flag-2?env=staging"
+        );
+      })
+    );
+
+    it.effect("goes on in the input after a press on the cross", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(search);
+
+        yield* app.type(search, "dark");
+
+        yield* app.click(role("button", { name: "Clear the search" }));
+
+        yield* app.expect(search).toHaveValue("");
+
+        yield* app.expect(search).toBeFocused();
+      })
+    );
+  }
+);
