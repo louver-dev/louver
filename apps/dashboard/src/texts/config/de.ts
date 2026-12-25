@@ -10,7 +10,6 @@ export const configTextsDe: Translation<typeof configTextsEn> = {
     changedConditions: "Regel {{place}}: für wen sie gilt",
     changedServe: "Regel {{place}}: was sie liefert",
     changedTargets: "Ausnahmen geändert",
-    fallthrough: "Alle anderen",
     movedRule: "Regel {{before}} an Stelle {{after}} verschoben",
     offVariant: "Wenn das Flag aus ist, bekommen alle",
     removedRule: "Regel {{place}} entfernt",

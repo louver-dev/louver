@@ -11,6 +11,7 @@ import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { isSameServe } from "./editable/serve.ts";
+import { hasOnlyFallthrough } from "./rows.ts";
 import { idOfTarget, targetsOf } from "./targets.ts";
 
 const PlacedRuleSchema = Schema.Struct({
@@ -39,7 +40,8 @@ export const ConfigChange = UiSchema.TaggedEnum({
     ...ConditionSchema.pipe(Schema.Array, change),
     place: Schema.Natural,
   },
-  ChangedFallthrough: change(ServeSchema),
+  /** With `isAlone`, there are no rules and no exceptions that someone else could get. */
+  ChangedFallthrough: { ...change(ServeSchema), isAlone: Schema.Boolean },
   ChangedOffVariant: change(Schema.String),
   ChangedServe: { ...change(ServeSchema), place: Schema.Natural },
   ChangedTargets: {
@@ -253,7 +255,10 @@ export const changesBetween = (before: FlagConfig, after: FlagConfig) => [
   ...changesOfTargets(before, after),
   ...changesOfRules(placed(before.rules), placed(after.rules)),
   ...ifServed(before.fallthrough, after.fallthrough, (serves) =>
-    ConfigChange.ChangedFallthrough(serves)
+    ConfigChange.ChangedFallthrough({
+      ...serves,
+      isAlone: hasOnlyFallthrough(after),
+    })
   ),
   ...ifDifferent(before.offVariant, after.offVariant, (variants) =>
     ConfigChange.ChangedOffVariant(variants)

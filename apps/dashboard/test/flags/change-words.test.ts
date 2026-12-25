@@ -78,6 +78,17 @@ describe(changeWords, () => {
     ]);
   });
 
+  it("speaks of everyone when there is nobody else", () => {
+    const alone = { ...before, rules: [], targets: [] };
+
+    const words = Arr.map(
+      changesBetween(alone, { ...alone, fallthrough: half }),
+      (change) => changeWords(change, options(english))
+    );
+
+    expect(Arr.map(words, ({ title }) => title)).toStrictEqual(["Everyone"]);
+  });
+
   it("says who a share is for when that changes", () => {
     const shared = { ...before, fallthrough: half };
     const after = { ...shared, fallthrough: { ...half, kind: "company" } };

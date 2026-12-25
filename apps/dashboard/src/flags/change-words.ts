@@ -150,8 +150,12 @@ export const changeWords = (
         conditionsOf(before, options),
         conditionsOf(after, options)
       ),
-    ChangedFallthrough: (serves) =>
-      servesText(i18n.text("change.fallthrough"), serves, options),
+    ChangedFallthrough: ({ isAlone, ...serves }) =>
+      servesText(
+        i18n.text(isAlone ? "rules.everyone" : "rules.everyoneElse"),
+        serves,
+        options
+      ),
     ChangedOffVariant: ({ after, before }) =>
       fromTo(
         i18n.text("change.offVariant"),
