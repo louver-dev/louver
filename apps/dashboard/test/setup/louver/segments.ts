@@ -1,6 +1,5 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
-import { Forbidden } from "@louver/contracts/project/access";
 import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
@@ -61,17 +60,18 @@ const segmentOf = (
     createdAt: kiosk.createdAt,
   });
 
-const beta = segmentOf(1, {
+/** The first segment, which everybody has at the start. */
+export const beta = segmentOf(1, {
   description: DescriptionSchema.make(""),
   key: EntityKeySchema.make("beta"),
   name: NameSchema.make("Beta testers"),
 });
 
 export interface SegmentsStart {
-  /** Whether the server refuses every change of a segment. */
-  readonly areSegmentsLocked?: boolean;
   /** What Jonas saves for the first segment in production a moment before the user saves for the first time. */
   readonly segmentRival?: Segment;
+  /** Flags that started to use the first segment a moment ago, so only the server knows of them. */
+  readonly newUses?: (typeof SegmentOverviewSchema.Type)["uses"];
   /** The flags that use the first segment. */
   readonly segmentUses?: (typeof SegmentOverviewSchema.Type)["uses"];
   /** Whether the project starts without the first segment. */
@@ -107,8 +107,8 @@ const overviewOf = ({ details, revisions, uses }: Known) => ({
 
 /** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. */
 export const startSegments = Effect.fnUntraced(function* ({
-  areSegmentsLocked = false,
   segmentRival,
+  newUses = [],
   segmentUses = [],
   withoutSegments = false,
 }: SegmentsStart) {
@@ -153,10 +153,6 @@ export const startSegments = Effect.fnUntraced(function* ({
       )
     );
 
-  const check = areSegmentsLocked
-    ? Effect.fail(new Forbidden({ needs: "admin" }))
-    : Effect.void;
-
   const save = Effect.fnUntraced(function* (
     actorId: string,
     segment: Known,
@@ -185,8 +181,6 @@ export const startSegments = Effect.fnUntraced(function* ({
         projectId: _projectId,
         ...details
       }) {
-        yield* check;
-
         const all = yield* Ref.get(segments);
 
         if (Arr.some(all, (other) => other.details.key === details.key)) {
@@ -203,9 +197,8 @@ export const startSegments = Effect.fnUntraced(function* ({
         return created;
       }),
       "segments.delete": Effect.fnUntraced(function* ({ segmentId }) {
-        yield* check;
-
-        const { uses } = yield* known(segmentId);
+        const segment = yield* known(segmentId);
+        const uses = [...segment.uses, ...newUses];
 
         if (Arr.isReadonlyArrayNonEmpty(uses)) {
           return yield* new SegmentInUse({ uses });
@@ -254,8 +247,6 @@ export const startSegments = Effect.fnUntraced(function* ({
         expectedRevision,
         segmentId,
       }) {
-        yield* check;
-
         const before = yield* known(segmentId);
         const faster = yield* Ref.getAndSet(rival, Option.none());
 
@@ -276,8 +267,6 @@ export const startSegments = Effect.fnUntraced(function* ({
         segmentId,
         ...details
       }) {
-        yield* check;
-
         const segment = yield* known(segmentId);
         const next = { ...segment.details, ...details };
 

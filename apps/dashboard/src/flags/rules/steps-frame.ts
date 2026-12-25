@@ -30,7 +30,9 @@ export const StepsFrame = <
 
   return html.section
     .attr("aria-label", label)
-    .class("@container/rules rounded-lg border border-line bg-panel")
+    .class(
+      "@container/rules rounded-lg border border-line bg-panel [&>:is(ol,ul):last-child>li:last-child]:border-b-0"
+    )
     .children(
       html.div
         .class("flex items-start gap-3 px-4 py-3.5")

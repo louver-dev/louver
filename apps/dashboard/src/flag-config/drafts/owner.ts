@@ -11,6 +11,7 @@ import type { RefusalSchema } from "./draft-entry.ts";
 const WordsSchema = Schema.Struct({
   added: Schema.String,
   changed: Schema.String,
+  gets: Schema.String,
   invalid: Schema.String,
   missing: Schema.String,
   removed: Schema.String,
@@ -53,6 +54,7 @@ export const wordsOf = (i18n: Translator, { words }: Pick<Owner, "words">) =>
   ({
     added: i18n.text("change.addedTargets"),
     changed: i18n.text("change.changedTargets"),
+    gets: i18n.text("rules.gets"),
     invalid: i18n.text("draft.refused.invalid"),
     missing: i18n.text("draft.refused.missing"),
     removed: i18n.text("change.removedTargets"),

@@ -3,6 +3,7 @@ import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
+import { wordsOf } from "../../flag-config/drafts/owner.ts";
 import { targetNames } from "../../flag-config/rows.ts";
 import { Outcomes } from "../rules/outcomes.ts";
 import { Step, decides } from "../rules/step.ts";
@@ -61,7 +62,7 @@ export const TargetRows = (html: EditorHtml, view: EditorView) => {
             serve: { type: "variant", variant },
           }),
         ],
-        getsLabel: i18n.text("rules.gets"),
+        getsLabel: wordsOf(i18n, flag).gets,
         key: names[0] ?? "",
         sign: [Icon(html, kind === "user" ? "person" : "segment")],
         who: [

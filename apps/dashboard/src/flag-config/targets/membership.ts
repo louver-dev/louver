@@ -2,10 +2,10 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-/** The variants of a segment: who belongs to it, and who never does. No flag has them, because they are no keys. */
+/** The variants of a segment: who belongs to it, and who never does. Their names are too odd for the variant of a flag. */
 export const membership = {
-  excluded: "not in the segment",
-  included: "in the segment",
+  excluded: "louver.segment.excluded",
+  included: "louver.segment.included",
 } as const;
 
 /** Puts who never belongs to a segment first, because Louver asks for them first. The targets of a flag stay in their order. */

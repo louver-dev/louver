@@ -1,0 +1,105 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { mira } from "../../setup/kiosk.ts";
+
+const { label, role } = HtmlLocator;
+
+const button = (name: string) => role("button", { name });
+const heading = (name: string) => role("heading", { name });
+const search = label("Search segments");
+const list = "/projects/kiosk/segments";
+const signedIn = { isSignedIn: true };
+
+layer(browserAt(list, signedIn), { buildPerTest: true })(
+  "the list of the segments",
+  (it) => {
+    it.effect(
+      "says who is in a segment in the environment of the address",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app
+            .expect(role("cell", { name: "1 included, 1 rule" }))
+            .toExist();
+        })
+    );
+
+    it.effect("finds segments, and shows all of them again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.type(search, "staff");
+
+        yield* app.expect(heading("No segment found")).toExist();
+
+        yield* app.click(
+          button("Clear the search").pipe(Locator.inside(role("search")))
+        );
+
+        yield* app.expect(role("link", { name: "Beta testers" })).toExist();
+
+        yield* app.expect(search).toBeFocused();
+      })
+    );
+
+    it.effect("creates a segment whose key is new, and opens its page", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("New segment"));
+
+        yield* app.type(label("Name"), "Beta");
+
+        yield* app.submit(label("Name"));
+
+        yield* app
+          .expect(Locator.text("Another segment already has this key."))
+          .toExist();
+
+        yield* app.type(label("Name"), "Staff");
+
+        yield* app.submit(label("Name"));
+
+        yield* app.expect(heading("Staff")).toExist();
+
+        yield* app.expect(heading("Who belongs to the segment")).toExist();
+      })
+    );
+  }
+);
+
+layer(browserAt(`${list}?env=staging`, signedIn))(
+  "the list of the segments in another environment",
+  (it) => {
+    it.effect("has the numbers of that environment", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(role("cell", { name: "empty" })).toExist();
+      })
+    );
+  }
+);
+
+const reader = { ...signedIn, user: mira, withoutSegments: true };
+
+layer(browserAt(list, reader))("a project without segments", (it) => {
+  it.effect("does not offer a new one to people who can only read", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(heading("No segment yet")).toExist();
+
+      yield* app.expect(button("New segment")).toBeAbsent();
+
+      yield* app
+        .expect(Locator.text("You can only read", { exact: false }))
+        .toExist();
+    })
+  );
+});

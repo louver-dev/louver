@@ -1,0 +1,219 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { jonas, production, staging } from "../../setup/kiosk.ts";
+import { withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagOf } from "../../setup/overview.ts";
+import { goToBeta, saveBeta } from "../../setup/segment-config.ts";
+
+const { label, role } = HtmlLocator;
+
+const button = (name: string) => role("button", { name });
+const heading = (name: string) => role("heading", { name });
+const review = role("dialog", { name: "Save in Production?" });
+const page = "/projects/kiosk/segments/beta";
+
+const addKeys = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  keys: string
+) {
+  yield* app.click(button("Add keys"));
+
+  yield* app.type(label("Keys"), keys);
+
+  yield* app.submit(label("Keys"));
+});
+
+const save = Effect.fnUntraced(function* (app: Effect.Success<typeof openApp>) {
+  yield* app.click(button("Review change"));
+
+  yield* app.click(button("Save in Production"));
+});
+
+const inUse = {
+  ...withNewCheckout,
+  segmentUses: [{ environmentId: production.id, flagId: flagOf(1).id }],
+};
+
+layer(browserAt(page, inUse), { buildPerTest: true })(
+  "the members of a segment",
+  (it) => {
+    it.effect("get several keys in one step", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* addKeys(app, "ann, bob");
+
+        yield* app.expect(button("Person is ben, ann, or bob")).toExist();
+
+        yield* app.click(button("Undo"));
+
+        yield* app.expect(button("Person is ben")).toExist();
+      })
+    );
+
+    it.effect("change after a review that names the active flags", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* addKeys(app, "ann");
+
+        yield* app.click(button("Review change"));
+
+        yield* app
+          .expect(
+            role("link", { name: "New checkout" }).pipe(Locator.inside(review))
+          )
+          .toExist();
+
+        yield* app.click(button("Save in Production"));
+
+        yield* app.expect(Locator.text("Saved in Production")).toExist();
+
+        yield* app.expect(role("link", { name: "History 2" })).toExist();
+      })
+    );
+
+    it.effect("go back to an older version through the draft", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* addKeys(app, "ann");
+
+        yield* save(app);
+
+        yield* goToBeta("history");
+
+        yield* app.click(button("Put version 1 into the draft"));
+
+        yield* goToBeta();
+
+        yield* app.expect(button("Person is ben")).toExist();
+
+        yield* app.expect(button("Review change")).toExist();
+      })
+    );
+  }
+);
+
+const theirs = {
+  excluded: [],
+  included: [{ keys: ["ben", "cem"], kind: "user" }],
+  rules: [],
+};
+
+layer(browserAt(page, inUse))("a segment that changes elsewhere", (it) => {
+  it.effect("shows its new members with the next answer of the server", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* saveBeta(theirs);
+
+      yield* app.click(button("Edit details"));
+
+      yield* app.type(label("Description", { exact: false }), "They try it.");
+
+      yield* app.click(button("Save details"));
+
+      yield* app.expect(Locator.text("They try it.")).toExist();
+
+      yield* app.expect(button("Person is ben or cem")).toExist();
+    })
+  );
+});
+
+const rival = { ...inUse, segmentRival: theirs };
+
+layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {
+  it.effect("keeps both changes", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* addKeys(app, "ann");
+
+      yield* save(app);
+
+      yield* eventually(
+        app
+          .expect(
+            role("heading", {
+              name: "In the meantime, Jonas Öztürk saved a change",
+            })
+          )
+          .toExist()
+      );
+
+      yield* app.click(button("Put mine on top"));
+
+      yield* app.expect(button("Person is ben, ann, or cem")).toExist();
+
+      yield* save(app);
+
+      yield* app.expect(Locator.text("Saved in Production")).toExist();
+    })
+  );
+});
+
+const forAdmins = { ...inUse, isForAdmins: true, user: jonas };
+
+layer(browserAt(page, forAdmins))("a segment that only admins change", (it) => {
+  it.effect("is there to read for an editor", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app
+        .expect(Locator.text("Only admins can change", { exact: false }))
+        .toExist();
+
+      yield* app.expect(Locator.text("ben")).toExist();
+
+      yield* app.expect(button("Add keys")).toBeAbsent();
+    })
+  );
+});
+
+layer(browserAt(page, withNewCheckout))("a segment to delete", (it) => {
+  it.effect("goes away, and the list shows instead", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Delete"));
+
+      yield* app.click(button("Delete segment"));
+
+      yield* app.expect(heading("No segment yet")).toExist();
+    })
+  );
+});
+
+const newUses = [{ environmentId: staging.id, flagId: flagOf(1).id }];
+
+layer(browserAt(page, { ...withNewCheckout, newUses }))(
+  "a segment that a flag started to use a moment ago",
+  (it) => {
+    it.effect("stays, and the dialog leads to the flag", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(heading("Beta testers is still in use")).toExist();
+
+        yield* app
+          .expect(
+            role("link", { name: "New checkout" }).pipe(
+              Locator.inside(role("alertdialog"))
+            )
+          )
+          .toHaveAttribute("href", "/projects/kiosk/flags/flag-1?env=staging");
+
+        yield* app.expect(button("Delete segment")).toBeAbsent();
+      })
+    );
+  }
+);

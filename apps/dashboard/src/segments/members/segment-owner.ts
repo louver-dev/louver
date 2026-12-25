@@ -23,6 +23,7 @@ export const segmentOwner = (
     words: {
       added: text("changes.added"),
       changed: text("changes.changed"),
+      gets: text("members.status"),
       invalid: text("members.invalid"),
       missing: text("members.missing"),
       removed: text("changes.removed"),

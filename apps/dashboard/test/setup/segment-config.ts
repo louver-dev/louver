@@ -2,10 +2,13 @@ import { SegmentSchema } from "@louver/contracts/ruleset/segment";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Segment } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Router from "effect/ui/Router";
 
+import { LouverClient } from "../../src/api/services/louver-client.ts";
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
 import {
@@ -17,6 +20,7 @@ import { finish } from "../../src/flag-config/editable/config.ts";
 import { rebase } from "../../src/flag-config/rebase.ts";
 import { membership } from "../../src/flag-config/targets/membership.ts";
 import { targetsOf } from "../../src/flag-config/targets/targets.ts";
+import { AppRoute } from "../../src/routes.ts";
 import type { AnyTargetEditSchema, PersonSchema } from "./flag-config.ts";
 import {
   contextFor,
@@ -24,6 +28,8 @@ import {
   editedFlag,
   evaluateConfig,
 } from "./flag-config.ts";
+import { kiosk, production } from "./kiosk.ts";
+import { beta } from "./louver/segments.ts";
 
 const ListsSchema = Schema.Array(
   Schema.Struct({
@@ -181,3 +187,32 @@ export const answersFor = (
     },
   };
 };
+
+/** Opens a part of the first segment without a page load, like a link. */
+export const goToBeta = (view?: "history") =>
+  Effect.flatMap(Router.Router, (router) =>
+    router.push(
+      AppRoute.Segment({
+        params: {
+          projectKey: kiosk.key,
+          segmentKey: beta.key,
+        },
+        search: view === undefined ? {} : { view },
+      })
+    )
+  );
+
+/** Saves who is in the first segment on the server, like somebody else in another browser. */
+export const saveBeta = (config: Segment) =>
+  LouverClient.pipe(
+    Effect.flatMap((client) =>
+      client["segments.saveConfig"]({
+        config,
+        environmentId: production.id,
+        expectedRevision: 1,
+        projectId: kiosk.id,
+        segmentId: beta.id,
+      })
+    ),
+    Effect.provide(LouverClient.layer)
+  );

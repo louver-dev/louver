@@ -6,6 +6,8 @@ import type * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { WithVariants } from "../../domain/variants.ts";
+import { wordsOf } from "../../flag-config/drafts/owner.ts";
+import type { Owner } from "../../flag-config/drafts/owner.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { everybodyRow, ruleRow, targetNames } from "../../flag-config/rows.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -24,7 +26,7 @@ export interface RulesPanelOptions {
   readonly config: EditableConfig;
   /** The row that decided about the answer for a person, to light it up. */
   readonly decidingRow: Option.Option<string>;
-  readonly flag: WithVariants;
+  readonly flag: WithVariants & Pick<Owner, "words">;
   readonly i18n: Translator;
   readonly segmentName: (key: string) => string;
 }
@@ -65,7 +67,7 @@ export const RuleSteps = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
       Step(html, {
         decides: verdictOn(...targetNames(target)),
         gets: served({ type: "variant", variant: target.variant }),
-        getsLabel: i18n.text("rules.gets"),
+        getsLabel: wordsOf(i18n, flag).gets,
         key: targetNames(target)[0] ?? "",
         sign: [Icon(html, target.kind === "user" ? "person" : "segment")],
         who: [TargetLine(html, { i18n, target })],
@@ -75,7 +77,9 @@ export const RuleSteps = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
       Step(html, {
         decides: verdictOn(ruleRow(id)),
         gets: served(serve),
-        getsLabel: i18n.text("rules.serves", { place: `${index + 1}` }),
+        getsLabel:
+          flag.words?.gets ??
+          i18n.text("rules.serves", { place: `${index + 1}` }),
         key: ruleRow(id),
         sign: [`${index + 1}`],
         who: [
