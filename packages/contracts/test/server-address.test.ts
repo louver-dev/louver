@@ -6,11 +6,15 @@ import * as Schema from "effect/Schema";
 
 it.effect.each([
   { address: "https://flags.example.com", isAllowed: true },
+  { address: "https://flags.example.com/", isAllowed: true },
   { address: "http://localhost:8080", isAllowed: true },
   { address: "http://127.0.0.1:8080", isAllowed: true },
   { address: "http://[::1]:8080", isAllowed: true },
   { address: "http://flags.localhost", isAllowed: true },
   { address: "http://flags.example.com", isAllowed: false },
+  { address: "https://example.com/flags", isAllowed: false },
+  { address: "https://example.com?flags", isAllowed: false },
+  { address: "https://mira:secret@example.com", isAllowed: false },
   { address: "http://127.0.0.1.example.com", isAllowed: false },
   { address: "http://localhost:80@example.com", isAllowed: false },
   { address: "http://example.com?x.localhost", isAllowed: false },
