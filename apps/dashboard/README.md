@@ -27,9 +27,10 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/routes.ts` | All addresses. Print every link with it. |
 | `src/pages` | One file for each page, and a folder for the parts that only this page uses |
 | `src/workspace` | The navigation, and which page a route shows |
-| `src/assistants`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
+| `src/assistants`, `src/flags`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
+| `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
 | `src/components` | Parts that several topics use |
-| `src/texts` | English and German |
+| `src/texts` | English and German. The flag list and its forms have their own files in `src/texts/flags`. |
 | `src/server` | Page rendering, assets and security headers |
 
 Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/README.md), texts from [`@louver/i18n`](../../packages/i18n/README.md).
@@ -79,6 +80,14 @@ Component.provide(changeLayer(RunCreateProject));
 If a command of your own calls the change, `invalidates` has no effect. Run `Query.invalidate` with the stale queries there, as in `src/assistants/removal/remove-access.ts`.
 
 When the session is over, the user then goes to the sign-in and back to the same page.
+
+For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
+
+To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`.
+
+## Search, filters and sort
+
+The address of the flag list holds the search, the filters, the sort order and the environment, for example `/projects/kiosk/flags?query=cart&state=off&tag=Checkout`. A link to it shows the same flags, and the back button takes the last filter away. To lead to a filtered list from another page, print the address with `AppRoute.Flags.href({ params, search })`.
 
 ## Test it
 

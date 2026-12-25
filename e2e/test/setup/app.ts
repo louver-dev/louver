@@ -1,5 +1,6 @@
 import { settings, startApp } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
+import { addExample } from "@louver/worker/test-example";
 import { test as base, expect } from "@playwright/test";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
@@ -11,6 +12,8 @@ import * as Str from "effect/String";
 const firstPort = 8940;
 
 export interface Installation {
+  /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. */
+  readonly addShop: () => Promise<void>;
   readonly address: string;
   /** The code from the log that creates the first user. */
   readonly setupCode: string;
@@ -59,10 +62,7 @@ export const test = base.extend<{
     const address = `http://localhost:${port}`;
 
     await Effect.gen(function* () {
-      const { setupCodes } = yield* startApp(
-        { ...settings, APP_URL: address },
-        { port }
-      );
+      const app = yield* startApp({ ...settings, APP_URL: address }, { port });
 
       yield* Effect.promise(async () => {
         const client = await playwright.request.newContext();
@@ -70,10 +70,22 @@ export const test = base.extend<{
         await client.get(`${address}/health`);
       });
 
-      const setupCode = yield* Queue.take(setupCodes);
+      const setupCode = yield* Queue.take(app.setupCodes);
+
+      const addShop = Queue.offer(app.setupCodes, setupCode).pipe(
+        Effect.andThen(addExample(app)),
+        Effect.scoped,
+        Effect.provide(FetchHttpClient.layer)
+      );
 
       yield* Effect.promise(async () => {
-        await use({ address, setupCode: Redacted.value(setupCode) });
+        await use({
+          address,
+          addShop: async () => {
+            await Effect.runPromise(addShop);
+          },
+          setupCode: Redacted.value(setupCode),
+        });
       });
     }).pipe(Effect.scoped, Effect.runPromise);
   },
