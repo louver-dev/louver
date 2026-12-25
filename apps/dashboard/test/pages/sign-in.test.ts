@@ -1,0 +1,164 @@
+import { assert, layer } from "@effect/vitest";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as TestClock from "effect/testing/TestClock";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+
+import { AppRoute } from "../../src/routes.ts";
+import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
+import {
+  assistant,
+  kiosk,
+  lena,
+  passphrase,
+  setupCode,
+} from "../setup/louver.ts";
+
+const alert = HtmlLocator.role("alert");
+const button = (name: string) => HtmlLocator.role("button", { name });
+const heading = (name: string) => HtmlLocator.role("heading", { name });
+const code = HtmlLocator.label("Code from the server log");
+const email = HtmlLocator.label("Email");
+const newPassword = HtmlLocator.label("New password", { exact: false });
+const passwordField = HtmlLocator.label("Password");
+const signIn = button("Sign in");
+
+const next = AppRoute.Segments.href({ params: { projectKey: kiosk.key } });
+
+const visit = browserAt(AppRoute.SignIn.href({ search: { next } }));
+
+layer(visit, { buildPerTest: true })("the sign-in", (it) => {
+  it.effect("goes on to the page that the user asked for", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(passwordField, passphrase);
+
+      yield* app.click(signIn);
+
+      yield* app.expect(heading("Segments")).toExist();
+
+      yield* app.expect(signIn).toBeAbsent();
+    })
+  );
+
+  it.effect("asks for what is missing", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(signIn);
+
+      yield* app.expect(alert).toHaveCount(2);
+
+      yield* app.type(email, "lena");
+
+      yield* app.type(passwordField, passphrase);
+
+      yield* app.click(signIn);
+
+      yield* app
+        .expect(alert)
+        .toHaveText("This email is not complete. Example: name@example.com");
+    })
+  );
+
+  it.effect("counts down after too many wrong passwords", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(passwordField, "a wrong password");
+
+      yield* app.click(signIn);
+
+      yield* app
+        .expect(alert)
+        .toHaveText("The email or the password is wrong.");
+
+      yield* app.click(signIn);
+
+      yield* app.click(signIn);
+
+      yield* app
+        .expect(alert)
+        .toHaveText("Too many attempts. Wait a moment, then try again.");
+
+      yield* app.expect(button("2 seconds left")).toExist();
+
+      yield* TestClock.adjust(Duration.seconds(1));
+
+      yield* app.expect(button("1 second left")).toExist();
+
+      yield* TestClock.adjust(Duration.seconds(1));
+
+      yield* app
+        .expect(HtmlLocator.role("status"))
+        .toHaveText("You can sign in again now.");
+
+      yield* app.expect(alert).toBeAbsent();
+
+      yield* app.expect(email).toHaveValue(lena.email);
+
+      yield* app.type(passwordField, passphrase);
+
+      yield* app.click(signIn);
+
+      yield* app.expect(heading("Segments")).toExist();
+    })
+  );
+});
+
+layer(browserAt("/sign-in?sig=a"), { buildPerTest: true })(
+  "the sign-in for an assistant",
+  (it) => {
+    it.effect("goes back to the assistant", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* app.type(email, lena.email);
+
+        yield* app.type(passwordField, passphrase);
+
+        yield* app.click(signIn);
+
+        assert.deepStrictEqual(loads.all(), [assistant]);
+      })
+    );
+  }
+);
+
+const installation = browserAt("/sign-in", { isSetUp: false });
+
+layer(installation, { buildPerTest: true })("a new installation", (it) => {
+  it.effect("creates the first user with the code from the log", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(code, "another code");
+
+      yield* app.type(HtmlLocator.label("Name"), lena.name);
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(newPassword, passphrase);
+
+      yield* app.click(button("Create account"));
+
+      yield* app
+        .expect(alert)
+        .toHaveText("Wrong code. The log shows the right one again.");
+
+      yield* app.expect(code).toHaveAttribute("aria-invalid", "true");
+
+      yield* app.type(code, setupCode);
+
+      yield* app.click(button("Create account"));
+
+      yield* app.expect(heading("Flags")).toExist();
+    })
+  );
+});

@@ -1,0 +1,56 @@
+import { EntityKeySchema } from "@louver/contracts/key";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Route from "effect/ui/Route";
+
+const inProject = { params: { projectKey: EntityKeySchema } };
+
+/** The pages of the dashboard. Print every link with it: `AppRoute.Flags.href({ params: { projectKey } })`. */
+export const AppRoute = Route.union({
+  Assistants: Route.make("/assistants"),
+  AuditLog: Route.make("/projects/:projectKey/audit-log", inProject),
+  Consent: Route.make("/consent"),
+  Flag: Route.make("/projects/:projectKey/flags/:flagKey", {
+    params: { flagKey: EntityKeySchema, projectKey: EntityKeySchema },
+  }),
+  Flags: Route.make("/projects/:projectKey/flags", inProject),
+  Home: Route.make("/"),
+  Profile: Route.make("/profile"),
+  Segments: Route.make("/projects/:projectKey/segments", inProject),
+  SetPassword: Route.make("/set-password"),
+  Settings: Route.make("/projects/:projectKey/settings", inProject),
+  SignIn: Route.make("/sign-in", {
+    search: {
+      next: Schema.optional(Schema.String),
+      notice: Schema.optional(Schema.Literal("password-saved")),
+    },
+  }),
+  Users: Route.make("/users"),
+  NotFound: Route.make("/*"),
+});
+
+/** Whether a page is for people who are not signed in. */
+export const isPublic = Schema.is(
+  AppRoute.subset(["NotFound", "SetPassword", "SignIn"])
+);
+
+/** The pages beside the navigation. The others fill the window. */
+export const WorkspaceRoute = AppRoute.subset([
+  "Assistants",
+  "AuditLog",
+  "Flag",
+  "Flags",
+  "Home",
+  "Profile",
+  "Segments",
+  "Settings",
+  "Users",
+]);
+
+/** The page to show after a sign-in. An address that is not a page of the dashboard leads to the start page. */
+export const pageAfterSignIn = (next = "/") =>
+  AppRoute.resolve(next).pipe(
+    Option.map(({ route }) => route),
+    Option.filter((route) => !isPublic(route)),
+    Option.getOrElse(() => AppRoute.Home())
+  );

@@ -1,0 +1,32 @@
+{
+  "name": "@louver/dashboard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "src/client.ts"
+  ],
+  "exports": {
+    "./routes": {
+      "types": "./types/routes.d.ts",
+      "default": "./src/server/dashboard-routes.ts"
+    },
+    "./vite": {
+      "types": "./types/vite.d.ts",
+      "default": "./client-files.ts"
+    }
+  },
+  "dependencies": {
+    "@louver/contracts": "workspace:*",
+    "@louver/i18n": "workspace:*",
+    "@louver/rpc": "workspace:*",
+    "@louver/ui": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "effect": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:"
+  }
+}

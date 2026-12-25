@@ -14,9 +14,11 @@
     { "path": "packages/core" },
     { "path": "packages/db" },
     { "path": "packages/effect" },
+    { "path": "packages/i18n" },
     { "path": "packages/mcp" },
     { "path": "packages/react" },
     { "path": "packages/rpc" },
-    { "path": "packages/server" }
+    { "path": "packages/server" },
+    { "path": "packages/ui" }
   ]
 }

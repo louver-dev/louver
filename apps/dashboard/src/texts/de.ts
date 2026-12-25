@@ -1,0 +1,163 @@
+import type { Translation } from "@louver/i18n/i18n";
+
+import type { en } from "./en.ts";
+
+export const de: Translation<typeof en> = {
+  account: {
+    label: "Dein Konto",
+    profile: "Profil",
+    signOut: "Abmelden",
+  },
+  createProject: {
+    forbidden: "Nur Owner können ein Projekt anlegen.",
+    key: "Schlüssel",
+    keyHint: "später nicht mehr änderbar",
+    keyInvalid:
+      "Erlaubt sind Buchstaben, Ziffern, Punkte, Unterstriche und Bindestriche.",
+    keyMissing: "Gib einen Schlüssel ein.",
+    keyTaken: "Ein anderes Projekt hat diesen Schlüssel schon.",
+    lead: "Ein Projekt enthält die Flags einer Anwendung, mit einem Stand je Umgebung.",
+    name: "Name",
+    nameMissing: "Gib einen Namen ein.",
+    none: "Noch kein Projekt",
+    submit: "Projekt anlegen",
+    title: "Lege dein erstes Projekt an",
+    unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
+    waiting: "Bitte einen Owner, dich in ein Projekt aufzunehmen.",
+  },
+  form: {
+    code: "Code aus dem Server-Log",
+    codeMissing: "Kopiere den Code aus dem Server-Log.",
+    codeWrong: "Falscher Code. Der richtige steht wieder im Log.",
+    credentialsWrong: "E-Mail oder Passwort stimmt nicht.",
+    email: "E-Mail",
+    emailInvalid: "Diese E-Mail ist unvollständig. Beispiel: name@example.com",
+    emailMissing: "Gib deine E-Mail ein.",
+    name: "Name",
+    nameMissing: "Gib deinen Namen ein.",
+    passwordMissing: "Gib dein Passwort ein.",
+    passwordTooShort_one: "Ein Zeichen fehlt noch.",
+    passwordTooShort_other: "Es fehlen noch {{count}} Zeichen.",
+    tooManyAttempts: "Zu viele Versuche. Warte kurz, dann geht es weiter.",
+    unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
+    working: "Wird geprüft",
+  },
+  language: {
+    label: "Sprache",
+  },
+  linkExpired: {
+    lead: "Der Link gilt drei Tage und nur einmal. Bitte einen Owner um einen neuen Link.",
+    title: "Dieser Link gilt nicht mehr",
+    toSignIn: "Zur Anmeldung",
+  },
+  navigation: {
+    access: "Zugang",
+    assistants: "Assistenten",
+    auditLog: "Protokoll",
+    closeMenu: "Menü schließen",
+    flags: "Flags",
+    home: "Louver, alle Flags",
+    label: "Bereiche",
+    menu: "Menü",
+    project: "Projekt {{name}}",
+    segments: "Segmente",
+    settings: "Einstellungen",
+    skip: "Zum Inhalt",
+    users: "Nutzer",
+  },
+  notFound: {
+    lead: "Die Adresse stimmt nicht, oder du hast keinen Zugriff auf die Seite.",
+    title: "Diese Seite gibt es nicht",
+    toStart: "Zur Startseite",
+  },
+  password: {
+    current: "Passwort",
+    hide: "Passwort verbergen",
+    new: "Neues Passwort",
+    newHint: "mindestens {{length}} Zeichen",
+    show: "Passwort anzeigen",
+  },
+  setPassword: {
+    submit: "Passwort speichern",
+    title: "Passwort setzen",
+  },
+  setup: {
+    lead: "Du legst das erste Konto an und wirst damit Owner.",
+    submit: "Konto anlegen",
+    title: "Louver einrichten",
+  },
+  signIn: {
+    done: "Du kannst dich jetzt wieder anmelden.",
+    forgotten: "Passwort vergessen? Bitte einen Owner um einen neuen Link.",
+    passwordSaved: "Dein Passwort ist gespeichert. Melde dich jetzt damit an.",
+    submit: "Anmelden",
+    title: "Anmelden",
+    wait_one: "Noch 1 Sekunde",
+    wait_other: "Noch {{count}} Sekunden",
+  },
+  theme: {
+    dark: "Dunkle Ansicht",
+    light: "Helle Ansicht",
+  },
+  unavailable: {
+    lead: "Louver antwortet nicht. Prüf deine Verbindung.",
+    retry: "Noch einmal versuchen",
+    title: "Diese Seite lädt gerade nicht",
+  },
+  upcoming: {
+    assistants: {
+      items:
+        "Adresse und Befehl zum Verbinden\nVerbundene Assistenten mit der letzten Nutzung\nZugriffstokens für Assistenten ohne Anmeldung",
+      lead: "Assistenten wie Claude lesen und ändern Flags mit deinen Rechten.",
+      title: "Assistenten (MCP)",
+    },
+    auditLog: {
+      items:
+        "Änderungen an Flags, Segmenten und Umgebungen\nNeue und gelöschte SDK-Keys\nVerbundene und getrennte Assistenten\nFilter nach Person, Umgebung und Art",
+      lead: "Wer hat wann was geändert.",
+      title: "Protokoll",
+    },
+    consent: {
+      items:
+        "Name und Adresse des Assistenten\nWas er darf\nErlauben und ablehnen",
+      lead: "Ein Assistent möchte auf Louver zugreifen.",
+      title: "Assistent verbinden",
+    },
+    flag: {
+      items:
+        "Regeln und Varianten je Umgebung\nPrüfen einer Änderung vor dem Speichern\nVerlauf jeder Änderung",
+      lead: "Alles zu einem Flag.",
+      title: "Flag",
+    },
+    flags: {
+      items:
+        "Alle Flags mit ihrem Stand je Umgebung\nSuche und Filter\nNeue Flags",
+      lead: "Alle Flags dieses Projekts.",
+      title: "Flags",
+    },
+    note: "Diese Seite ist noch nicht fertig. Sie zeigt später:",
+    profile: {
+      items: "Name und Passwort\nHell, dunkel oder wie im System",
+      lead: "Dein Konto in dieser Installation.",
+      title: "Profil",
+    },
+    segments: {
+      items:
+        "Alle Segmente mit Name, Schlüssel und Größe\nWer dazugehört, je Umgebung\nWelche Flags ein Segment nutzen\nVerlauf jeder Änderung",
+      lead: "Gruppen von Personen, die du in Regeln wiederverwendest.",
+      title: "Segmente",
+    },
+    settings: {
+      items:
+        "Umgebungen anlegen, umbenennen und auf Admins beschränken\nSDK-Keys je Umgebung\nMitglieder und ihre Rolle: lesen, bearbeiten, verwalten\nProjekt umbenennen oder löschen",
+      lead: "Alles, was dieses Projekt betrifft.",
+      title: "Einstellungen",
+    },
+    users: {
+      items:
+        "Neue Nutzer über einen Link einladen\nLink für ein neues Passwort erstellen\nAndere zu Ownern machen\nNutzer entfernen",
+      lead: "Alle, die sich bei dieser Installation anmelden können. Diese Seite sehen nur Owner.",
+      title: "Nutzer",
+    },
+  },
+};

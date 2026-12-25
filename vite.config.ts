@@ -6,7 +6,14 @@ import { ignorePatterns, lint } from "./lint.config.ts";
 
 export default defineConfig({
   lint,
-  fmt: { ...ultraciteFormat, ignorePatterns },
+  fmt: {
+    ...ultraciteFormat,
+    ignorePatterns,
+    sortTailwindcss: {
+      functions: ["cn"],
+      stylesheet: "packages/ui/src/styles.css",
+    },
+  },
   pack: {
     dts: { generator: "tsrs" },
     entry: [
@@ -91,8 +98,9 @@ export default defineConfig({
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       "**/.semguard/**",
-      "**/apps/worker/{src/**,.env.schema}",
+      "**/apps/{dashboard,worker}/{src/**,.env.schema}",
       "**/infra/docker/**",
+      "**/packages/{i18n,ui}/src/**",
       "**/semguard.toml",
       "**/spec/**",
     ],

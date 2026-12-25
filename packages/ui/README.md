@@ -1,0 +1,67 @@
+# @louver/ui
+
+The look of Louver: colors, type, icons, and controls that work with the keyboard and with screen readers. The controls are view functions for [Effect UI](https://effect.website).
+
+The package knows nothing about flags, routes or languages. Pass every text as an option.
+
+## Set up
+
+Import the styles once, in the main style sheet of the app. `@source` tells Tailwind where your own classes are.
+
+```css
+@import "@louver/ui/styles.css";
+
+@source ".";
+```
+
+The page follows the light or dark setting of the system. To choose one, set `data-theme="light"` or `data-theme="dark"` on `<html>`.
+
+## Use a control
+
+Each function takes the `html` builder of your view first, then its options. The state stays in your component.
+
+```ts
+import { Button } from "@louver/ui/button";
+import { TextField } from "@louver/ui/field";
+
+TextField(html, {
+  error: isMissing ? "Enter a name." : undefined,
+  key: "name",
+  label: "Name",
+  onUpdate: (value) => Message.ChangedName({ value }),
+  value: name,
+});
+
+Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
+```
+
+| Import   | What it has                                                 |
+| -------- | ----------------------------------------------------------- |
+| `avatar` | `Avatar`: the initials of a person                          |
+| `brand`  | `Brand`: the mark and the name of Louver                    |
+| `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton`         |
+| `drawer` | `Drawer`: a panel from the left for small screens           |
+| `field`  | `TextField`, `PasswordField`, with label, hint and error    |
+| `form`   | `Form`, and `focusInvalid` for errors that the server finds |
+| `icon`   | `Icon` and the names of all icons                           |
+| `menu`   | `Menu`: a button with a list of actions and links           |
+
+## Tailwind classes
+
+The theme replaces the colors, text sizes, corners, shadows and window widths of Tailwind. A class such as `text-red-500` does not exist.
+
+| Kind | Names |
+| --- | --- |
+| Surfaces | `page`, `panel`, `rail`, `sunk`, `press`, `scrim` |
+| Text | `ink`, `soft`, `danger` |
+| Lines | `line` between things, `edge` around things, `field` around inputs |
+| Main action | `primary`, `primary-hover`, `on-primary` |
+| Selected text | `sky` |
+| Text sizes | `sm` 13 px, `base` 14 px, `md` 16 px, `lg` 18 px, `xl` 20 px, `4xl` 34 px |
+| Window widths | `tablet` from 721 px, `desktop` from 861 px, `wide` from 1241 px |
+
+Each color has a light and a dark value, so you rarely need `dark:`.
+
+## Add a control
+
+Take the headless part from `effect/ui/kit` and give it its look here. Other packages cannot import the kit. Animate popups with transitions, and turn movement off with `motion-reduce:`.

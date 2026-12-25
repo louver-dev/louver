@@ -54,6 +54,11 @@
           "pattern": "packages/*/test/setup/durable-object.ts",
           "exports": ["Louver"],
         },
+        // The worker sees them through the declarations in `types`.
+        {
+          "pattern": "apps/dashboard/{client-files,src/server/dashboard-routes}.ts",
+          "exports": ["dashboardClient", "dashboardRoutes"],
+        },
         // The public API. Apps import it from npm.
         {
           "pattern": "packages/{client,effect,mcp,react}/src/{index,store,embedded,id,management,postgres,text}.ts",
@@ -89,6 +94,9 @@
       { "name": "mcp", "patterns": ["packages/mcp/**"] },
       { "name": "client", "patterns": ["packages/client/**"] },
       { "name": "react", "patterns": ["packages/react/**"] },
+      { "name": "ui", "patterns": ["packages/ui/**"] },
+      { "name": "i18n", "patterns": ["packages/i18n/**"] },
+      { "name": "dashboard", "patterns": ["apps/dashboard/**"] },
       { "name": "worker", "patterns": ["apps/worker/**"] },
       { "name": "infra", "patterns": ["infra/**"] },
     ],
@@ -111,6 +119,12 @@
       { "from": "mcp", "allow": ["core", "contracts", "effect"] },
       { "from": "client", "allow": ["core"] },
       { "from": "react", "allow": ["core", "client"] },
+      { "from": "ui", "allow": [] },
+      { "from": "i18n", "allow": [] },
+      {
+        "from": "dashboard",
+        "allow": ["contracts", "core", "i18n", "rpc", "ui"],
+      },
       {
         "from": "worker",
         "allow": [

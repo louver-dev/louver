@@ -1,0 +1,172 @@
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NameSchema } from "@louver/contracts/text";
+import { ManagementRpcs } from "@louver/rpc/management";
+import { Button } from "@louver/ui/button";
+import { TextField } from "@louver/ui/field";
+import { Form, focusInvalid } from "@louver/ui/form";
+import * as Fn from "effect/Function";
+import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+import * as Command from "effect/ui/Command";
+import * as Component from "effect/ui/Component";
+import * as Html from "effect/ui/html/Html";
+import * as UiRpc from "effect/ui/UiRpc";
+import * as UiSchema from "effect/ui/UiSchema";
+import * as Validation from "effect/ui/Validation";
+
+import { LouverClient } from "../../api/services/louver-client.ts";
+import { fieldProblem } from "../../components/field-problem.ts";
+import { Texts } from "../../i18n.ts";
+import { ListProjects } from "../queries/list-projects.ts";
+
+class RunCreateProject extends UiRpc.CommandService<RunCreateProject>()(
+  "projects/CreateProject",
+  {
+    client: LouverClient,
+    group: ManagementRpcs,
+    invalidates: () => [ListProjects],
+    tag: "projects.create",
+  }
+) {}
+
+const ProblemSchema = Schema.Literals([
+  "forbidden",
+  "keyInvalid",
+  "keyMissing",
+  "keyTaken",
+  "nameMissing",
+  "unavailable",
+]);
+
+const problemOf = fieldProblem(ProblemSchema);
+
+const Message = UiSchema.TaggedEnum({
+  Changed: { field: Schema.Literals(["key", "name"]), value: Schema.String },
+  Created: {},
+  Failed: { problem: ProblemSchema },
+  Submitted: {},
+});
+
+const validation = Validation.make({
+  key: {
+    required: "keyMissing",
+    rules: [[Schema.is(EntityKeySchema), "keyInvalid"]],
+  },
+  name: {
+    isEmpty: (name) => Str.isEmpty(Str.trim(name)),
+    required: "nameMissing",
+  },
+});
+
+const decodeProject = Schema.decodeOption(
+  Schema.Struct({ key: EntityKeySchema, name: NameSchema })
+);
+
+const problemAfter = (error: string) =>
+  Match.value(error).pipe(
+    Match.when("Forbidden", () => "forbidden" as const),
+    Match.when("KeyTaken", () => "keyTaken" as const),
+    Match.orElse(() => "unavailable" as const)
+  );
+
+const FormElement = Html.ref("CreateProjectForm", "form");
+
+const CreateProjectNoDeps = Html.component({
+  message: Message,
+  model: Schema.Struct({ form: validation.State }),
+  name: "CreateProject",
+  reads: { i18n: Texts },
+}).make({
+  init: () => ({ form: validation.init({ key: "", name: "" }) }),
+  update: {
+    Changed: (state, { field, value }) =>
+      state.evolve({ form: validation.change(field, value) }),
+    Created: (state) => state.model,
+    Failed: (state, { problem }) =>
+      state
+        .evolve({ form: validation.reject({ key: [problem] }) })
+        .run(focusInvalid(FormElement)),
+    Submitted: (state) => {
+      const form = Fn.pipe(
+        state.model.form,
+        validation.reject({ key: [] }),
+        validation.submit
+      );
+
+      return validation.validate(form).value.pipe(
+        Option.flatMap(decodeProject),
+        Option.match({
+          onNone: () => ({ form }),
+          onSome: (project) =>
+            state.set({ form }).run(
+              RunCreateProject.make(project).pipe(
+                Command.match({
+                  onFailure: (error) =>
+                    Message.Failed({ problem: problemAfter(error._tag) }),
+                  onSuccess: () => Message.Created(),
+                })
+              )
+            ),
+        })
+      );
+    },
+  },
+  view: (html, { form }) => {
+    const { i18n } = html.reads;
+    const { fields } = validation.validate(form);
+
+    const errorOf = (field: "key" | "name") =>
+      problemOf(fields[field]).pipe(
+        Option.map((problem) => i18n.text(`createProject.${problem}`)),
+        Option.getOrUndefined
+      );
+
+    return Form(html, {
+      children: [
+        TextField(html, {
+          element: html.input.attrs({ autocomplete: "off", autofocus: "" }),
+          error: errorOf("name"),
+          key: "name",
+          label: i18n.text("createProject.name"),
+          onUpdate: (value) => Message.Changed({ field: "name", value }),
+          value: form.values.name,
+        }),
+        TextField(html, {
+          element: html.input.attrs({
+            autocapitalize: "none",
+            autocomplete: "off",
+            spellcheck: "false",
+          }),
+          error: errorOf("key"),
+          hint: i18n.text("createProject.keyHint"),
+          key: "key",
+          label: i18n.text("createProject.key"),
+          onUpdate: (value) => Message.Changed({ field: "key", value }),
+          value: form.values.key,
+        }),
+        Button(html, {
+          busy: html.isRunning(RunCreateProject),
+          type: "submit",
+          variant: "primary",
+        })
+          .class("justify-self-start")
+          .children(i18n.text("createProject.submit")),
+      ],
+      element: html.form
+        .ref(FormElement)
+        .attr("novalidate", "")
+        .class("grid max-w-90 gap-4"),
+      onSubmit: Message.Submitted(),
+    });
+  },
+});
+
+/** Creates a project. The list of projects then has it. */
+export const CreateProject = CreateProjectNoDeps.pipe(
+  Component.provide(
+    RunCreateProject.layer.pipe(Layer.provide(LouverClient.layer))
+  )
+);

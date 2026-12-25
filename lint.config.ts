@@ -98,6 +98,15 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       ),
     },
     {
+      files: ["apps/dashboard/**", "packages/{i18n,ui}/**"],
+      rules: {
+        "sonarjs/function-name": [
+          "error",
+          { format: "^[_a-zA-Z][a-zA-Z0-9]*$" },
+        ],
+      },
+    },
+    {
       files: ["packages/react/**"],
       plugins: react.plugins,
       rules: {
@@ -169,6 +178,25 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }],
         "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
         ...inTests,
+      },
+    },
+    {
+      files: ["packages/{i18n,ui}/test/**"],
+      plugins: ["vitest"],
+      rules: {
+        "vitest/expect-expect": [
+          "error",
+          {
+            ...effectTests,
+            assertFunctionNames: [
+              "expect",
+              "assert",
+              "play.expect",
+              "scene.expect",
+              "scene.**.expect",
+            ],
+          },
+        ],
       },
     },
   ],

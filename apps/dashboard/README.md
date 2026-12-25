@@ -1,0 +1,100 @@
+# @louver/dashboard
+
+The web app of Louver. Owners and their teams manage projects and feature flags with it. It is built with [Effect UI](https://effect.website), renders on the server first, and gets its data from `/louver/rpc`.
+
+The [worker](../worker) serves it, so the dashboard has no server of its own.
+
+## Start it
+
+```sh
+vp run demo
+```
+
+This builds the worker and starts it at <http://localhost:8930> with a project, two environments and three flags. Sign in as `owner@example.com` with the password `correct horse battery`. Each start has fresh data. After a change, stop it and start it again.
+
+## Where things are
+
+| Folder | What it has |
+| --- | --- |
+| `src/routes.ts` | All addresses. Print every link with it. |
+| `src/pages` | One file for each page |
+| `src/workspace` | The navigation, and which page a route shows |
+| `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
+| `src/components` | Parts that several topics use |
+| `src/texts` | English and German |
+| `src/server` | Page rendering, assets and security headers |
+
+Colors, buttons and other controls come from [`@louver/ui`](../../packages/ui/README.md), texts from [`@louver/i18n`](../../packages/i18n/README.md).
+
+## Add a page
+
+1. Add the route to `AppRoute` in `src/routes.ts`. For a page beside the navigation, add its name to `WorkspaceRoute` too.
+2. Add the texts to `src/texts/en.ts` and `src/texts/de.ts`.
+3. Write the page in `src/pages`. `Page` draws the bar with the title, and `head` sets the title of the window:
+
+   ```ts
+   export const ReportsPage = Html.component({
+     message: Schema.Never,
+     model: Schema.Struct({}),
+     name: "ReportsPage",
+     reads: { i18n: Texts },
+   }).make({
+     head: ({ reads }) => [Head.title(reads.i18n.text("reports.title"))],
+     init: () => ({}),
+     update: (state) => state.model,
+     view: (html) => {
+       const { i18n } = html.reads;
+
+       return Page(html, {
+         children: [html.p.children(i18n.text("reports.lead"))],
+         title: i18n.text("reports.title"),
+       });
+     },
+   });
+   ```
+
+4. Show it for its route in `src/workspace/workspace-page.ts`. The type check fails until you do.
+5. For a link in the navigation, add it to `src/workspace/navigation.ts`.
+
+A page that is not public leads signed-out visitors to the sign-in, and back after it.
+
+## Read and change data
+
+Write a query as a `UiRpc.QueryService`, as in `src/projects/queries/list-projects.ts`. A component names it under `queries` and reads the result from `html.queries`. The server fills it in for the first page, and components that use the same query share one request.
+
+Write a change as a `UiRpc.CommandService`, as in `src/projects/components/create-project.ts`. List the queries that it makes stale under `invalidates`.
+
+## Test it
+
+`test/setup/browser.ts` opens the whole app at an address, against a server with one user and one project:
+
+```ts
+layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
+  "the users for an owner",
+  (it) => {
+    it.effect("opens", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app
+          .expect(HtmlLocator.role("heading", { name: "Users" }))
+          .toExist();
+      })
+    );
+  }
+);
+```
+
+Add a call that your page needs to `test/setup/louver.ts`.
+
+`vp run e2e` goes through the built app in Chromium, Firefox and WebKit. Keep it for what only a real browser can show. If the browsers are missing, run `vp exec --filter @louver/e2e playwright install`.
+
+## Serve it from another app
+
+```ts
+import { dashboardRoutes } from "@louver/dashboard/routes";
+
+const Dashboard = dashboardRoutes({ basePath: "/tool" });
+```
+
+Add this layer to the router that also serves `/louver/rpc` and `/louver/auth`, and add `dashboardClient()` from `@louver/dashboard/vite` to the plugins of its Vite config. One process can serve the dashboard at one base path only.

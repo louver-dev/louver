@@ -1,0 +1,59 @@
+import { SaveCookie } from "@louver/i18n/save-cookie";
+import * as Schema from "effect/Schema";
+import * as Component from "effect/ui/Component";
+import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
+import * as UiSchema from "effect/ui/UiSchema";
+
+/** The view that a user chose. `system` follows the setting of the device. */
+export const ThemeSchema = Schema.Literals(["dark", "light", "system"]);
+
+export const themeCookie = "louver.theme";
+
+export const ThemeMessage = UiSchema.TaggedEnum({
+  ChangedSystem: { isDark: Schema.Boolean },
+  ChoseTheme: { theme: ThemeSchema },
+  PressedOther: {},
+});
+
+/** Keeps the chosen view for all pages. `ChoseTheme` sets it, and `PressedOther` switches between light and dark. */
+export const Theme = Component.define({
+  message: ThemeMessage,
+  model: Schema.Struct({
+    isSystemDark: Schema.Boolean,
+    theme: ThemeSchema,
+  }),
+  name: "Theme",
+  props: Schema.Struct({ theme: ThemeSchema }),
+  restore: false,
+  shares: {
+    receives: ["ChoseTheme", "PressedOther"],
+    value: ({ model }) => model.theme,
+  },
+}).make({
+  init: ({ props }) => ({ isSystemDark: false, theme: props.theme }),
+  subscriptions: () => [
+    HtmlSubscription.onMediaQuery("(prefers-color-scheme: dark)", (isDark) =>
+      ThemeMessage.ChangedSystem({ isDark })
+    ),
+  ],
+  update: {
+    ChangedSystem: (state, { isDark }) =>
+      state.evolve({ isSystemDark: isDark }),
+
+    ChoseTheme: (state, { theme }) =>
+      state
+        .evolve({ theme })
+        .run(SaveCookie.make({ name: themeCookie, value: theme })),
+
+    PressedOther: (state) => {
+      const { isSystemDark, theme } = state.model;
+      const isDark = theme === "system" ? isSystemDark : theme === "dark";
+      const other = isDark ? "light" : "dark";
+      const next = isDark === isSystemDark ? other : "system";
+
+      return state
+        .evolve({ theme: next })
+        .run(SaveCookie.make({ name: themeCookie, value: next }));
+    },
+  },
+});

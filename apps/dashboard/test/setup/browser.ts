@@ -1,0 +1,56 @@
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as Layer from "effect/Layer";
+import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
+import * as Router from "effect/ui/Router";
+import * as TestHost from "effect/ui/testing/TestHost";
+
+import { App } from "../../src/app.ts";
+import { AppRoute } from "../../src/routes.ts";
+import { ownClient } from "../../src/server/own-client.ts";
+import { louverRoutes } from "./louver.ts";
+import type { Start } from "./louver.ts";
+
+/** The addresses that the page opened with a full page load. */
+export class PageLoads extends Context.Service<
+  PageLoads,
+  { readonly all: () => readonly string[] }
+>()("@louver/dashboard/test/setup/browser/PageLoads") {}
+
+const client = HttpRouter.HttpRouter.pipe(
+  Effect.map((router) =>
+    ownClient(
+      router,
+      HttpServerRequest.fromWeb(new Request("http://localhost/"))
+    )
+  ),
+  Layer.unwrap
+);
+
+/** A browser at `url`, and a server that starts as `louver` says. */
+export const browserAt = (url: string, louver: Start = {}) =>
+  Layer.unwrap(
+    Effect.sync(() => {
+      const history = Router.memoryHistory(url);
+
+      return Layer.mergeAll(
+        Router.memory({ history, routes: AppRoute }),
+        Layer.succeed(PageLoads, { all: history.loaded }),
+        client.pipe(
+          Layer.provide(
+            louverRoutes(louver).pipe(Layer.provideMerge(HttpRouter.layer))
+          )
+        ),
+        TestHost.layer()
+      );
+    })
+  );
+
+const visitor = { language: "en", theme: "system", timeZone: "UTC" } as const;
+
+/** Opens the dashboard at the address of the browser. */
+export const openApp = Router.props(AppRoute).pipe(
+  Effect.flatMap(({ route }) => HtmlPlay.make(App, { route, visitor }))
+);

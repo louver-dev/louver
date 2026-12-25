@@ -1,0 +1,159 @@
+import { assert, describe, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+
+import { dashboardRoutes } from "../../src/server/dashboard-routes.ts";
+import { louverRoutes, sessionCookie } from "../setup/louver.ts";
+
+const startServer = Fn.flow(
+  (louver: ReturnType<typeof louverRoutes>) =>
+    Effect.acquireRelease(
+      Effect.sync(() =>
+        HttpRouter.toWebHandler(
+          Layer.merge(dashboardRoutes({ basePath: "" }), louver),
+          { disableLogger: true }
+        )
+      ),
+      ({ dispose }) => Effect.promise(dispose)
+    ),
+  Effect.map(
+    ({ handler }) =>
+      (path: string, headers: Record<string, string> = {}) =>
+        Effect.promise(() =>
+          handler(new Request(`http://localhost${path}`, { headers }))
+        )
+  )
+);
+
+const signedIn = { cookie: sessionCookie };
+
+const nonceOf = (text: string, before: string) =>
+  new RegExp(`${before}(?<nonce>[^'"]+)`, "u").exec(text)?.groups?.["nonce"];
+
+describe("the dashboard on the server", () => {
+  it.effect.each([
+    {
+      headers: {},
+      location: "/sign-in?next=%2Fprojects%2Fkiosk%2Fflags%3Fq%3Da",
+      path: "/projects/kiosk/flags?q=a",
+      title: "leads a visitor to the sign-in, and back to the page",
+    },
+    {
+      headers: {},
+      location: "/sign-in",
+      path: "/",
+      title: "leads a visitor to the sign-in",
+    },
+    {
+      headers: signedIn,
+      location: "/projects/kiosk/flags",
+      path: "/",
+      title: "leads a user to the first project",
+    },
+    {
+      headers: signedIn,
+      location: "/projects/kiosk/segments",
+      path: "/sign-in?next=/projects/kiosk/segments",
+      title: "leads a user past the sign-in",
+    },
+    {
+      headers: signedIn,
+      location: "/",
+      path: "/sign-in?next=https://example.com",
+      title: "never leads to another origin",
+    },
+  ])("$title", ({ headers, location, path }) =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+      const response = yield* fetchPage(path, headers);
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("Found"));
+
+      assert.strictEqual(response.headers.get("location"), location);
+    })
+  );
+
+  it.effect("shows the sign-in to a user whom an assistant sent", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+      const response = yield* fetchPage("/sign-in?sig=a", signedIn);
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("Ok"));
+    })
+  );
+
+  it.effect("renders a page with its data, the language and the theme", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+
+      const response = yield* fetchPage("/projects/kiosk/flags", {
+        cookie: `${sessionCookie}; louver.language=de; louver.theme=dark`,
+      });
+
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.match(page, /<html[^>]* lang="de"/u);
+
+      assert.match(page, /<html[^>]* data-theme="dark"/u);
+
+      assert.include(page, "Projekt Kiosk");
+
+      assert.include(page, "Lena Hofmann");
+
+      assert.strictEqual(
+        response.headers.get("cache-control"),
+        "private, no-store"
+      );
+    })
+  );
+
+  it.effect("runs only the scripts of the page, with a new nonce", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+
+      const nonces = yield* Effect.forEach(
+        ["/sign-in", "/sign-in"],
+        Effect.fnUntraced(function* (path) {
+          const response = yield* fetchPage(path);
+          const page = yield* Effect.promise(() => response.text());
+          const policy = response.headers.get("content-security-policy") ?? "";
+          const nonce = nonceOf(policy, "script-src 'nonce-");
+
+          assert.isDefined(nonce);
+
+          assert.strictEqual(nonceOf(page, 'id="state" nonce="'), nonce);
+
+          return nonce;
+        }),
+        { concurrency: 1 }
+      );
+
+      assert.notStrictEqual(nonces[0], nonces[1]);
+    })
+  );
+
+  it.effect("answers other addresses with a page or a redirect", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+      const unknown = yield* fetchPage("/unknown");
+      const slash = yield* fetchPage("/profile/");
+      const asset = yield* fetchPage("/assets/unknown.js");
+
+      assert.strictEqual(unknown.status, HttpStatus.fromLiteral("NotFound"));
+
+      assert.include(unknown.headers.get("content-type"), "text/html");
+
+      assert.strictEqual(
+        slash.status,
+        HttpStatus.fromLiteral("MovedPermanently")
+      );
+
+      assert.strictEqual(slash.headers.get("location"), "/profile");
+
+      assert.strictEqual(asset.status, HttpStatus.fromLiteral("NotFound"));
+    })
+  );
+});

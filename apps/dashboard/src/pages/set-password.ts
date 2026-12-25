@@ -1,0 +1,66 @@
+import { LinkButton } from "@louver/ui/button";
+import * as Fn from "effect/Function";
+import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
+import * as Head from "effect/ui/Head";
+import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { Entrance } from "../components/entrance/entrance.ts";
+import { Notice } from "../components/notice.ts";
+import { Texts } from "../i18n.ts";
+import { AppRoute } from "../routes.ts";
+import { CredentialsPage } from "../session/credentials/credentials-page.ts";
+
+const Message = UiSchema.TaggedEnum({ LostLink: {}, SavedPassword: {} });
+
+/** Sets the first or a new password. The token of the link comes after the `#` of the address, so no server and no log sees it. */
+export const SetPasswordPage = Html.component({
+  message: Message,
+  model: Schema.Struct({ isLinkLost: Schema.Boolean }),
+  name: "SetPasswordPage",
+  reads: { i18n: Texts },
+}).make({
+  head: ({ model, reads }) =>
+    model.isLinkLost ? [Head.title(reads.i18n.text("linkExpired.title"))] : [],
+  init: () => ({ isLinkLost: false }),
+  update: {
+    LostLink: (state) => state.evolve({ isLinkLost: true }),
+    SavedPassword: (state) =>
+      state.run(
+        Router.replace(
+          AppRoute,
+          AppRoute.SignIn({ search: { notice: "password-saved" } })
+        ).pipe(Command.asNoop)
+      ),
+  },
+  view: (html, { isLinkLost }) => {
+    const { i18n } = html.reads;
+
+    return isLinkLost
+      ? Entrance(html, {
+          children: [
+            Notice(html, {
+              action: [
+                LinkButton(html, { href: AppRoute.SignIn.href() }).children(
+                  i18n.text("linkExpired.toSignIn")
+                ),
+              ],
+              lead: i18n.text("linkExpired.lead"),
+              title: i18n.text("linkExpired.title"),
+            }),
+          ],
+          stage: "closed",
+        })
+      : CredentialsPage(html, {
+          onEmit: {
+            Admitted: Fn.constUndefined,
+            LostLink: () => Message.LostLink(),
+            Opened: Fn.constUndefined,
+            SavedPassword: () => Message.SavedPassword(),
+          },
+          props: { purpose: "password" },
+        });
+  },
+});
