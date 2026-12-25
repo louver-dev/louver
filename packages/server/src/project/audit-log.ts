@@ -24,12 +24,12 @@ export class AuditLog extends Context.Service<
   {
     /** Returns one page of the changes in a project, newest first. For the next page, pass the `id` of the last record as `before`. An owner can also read the changes of a deleted project. */
     readonly ofProject: (input: {
-      readonly before?: string;
+      readonly before?: AuditRecord["id"];
       readonly projectId: ProjectId;
     }) => Effect.Effect<readonly AuditRecord[], ProjectNotFound>;
     /** Returns one page of all changes, also those of users and deleted projects. Only owners can read it. */
     readonly ofInstallation: (input: {
-      readonly before?: string;
+      readonly before?: AuditRecord["id"];
     }) => Effect.Effect<readonly AuditRecord[], Forbidden>;
   }
 >()("@louver/server/project/audit-log/AuditLog") {
@@ -43,7 +43,7 @@ export class AuditLog extends Context.Service<
         before,
         projectId,
       }: {
-        readonly before?: string | undefined;
+        readonly before?: AuditRecord["id"] | undefined;
         readonly projectId?: ProjectId;
       }) {
         const rows = yield* select({

@@ -6,6 +6,7 @@ import {
   ProjectIdSchema,
   SdkKeyIdSchema,
 } from "./id.ts";
+import { UuidSchema } from "./internal/uuid.ts";
 import { ProjectRoleSchema } from "./project/access.ts";
 import { SegmentIdSchema } from "./segment/id.ts";
 import { AccessTokenIdSchema } from "./user/access-token.ts";
@@ -57,9 +58,13 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "assistant.disconnected": assistant,
 });
 
+export const AuditRecordIdSchema = UuidSchema.pipe(
+  Schema.brand("AuditRecordId")
+);
+
 /** An entry of the audit log. */
 export const AuditRecordSchema = Schema.Struct({
-  id: Schema.String,
+  id: AuditRecordIdSchema,
   createdAt: Schema.Date,
   actorId: Schema.NullOr(Schema.String),
   event: AuditEventSchema,

@@ -1,4 +1,7 @@
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import {
+  AuditEventSchema,
+  AuditRecordIdSchema,
+} from "@louver/contracts/audit-event";
 import { Database } from "@louver/db/database";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -25,12 +28,14 @@ export const databaseAudit = Layer.effect(
     const record = Effect.fn("Audit.record")(function* (
       event: typeof AuditEventSchema.Type
     ) {
+      const uuid = yield* uuidV7();
+
       yield* insert(tables.auditEvents).values({
         actorId: yield* Actor,
         createdAt: yield* DateTime.nowAsDate,
         environmentId:
           "environmentId" in event ? event.environmentId : undefined,
-        id: yield* uuidV7(),
+        id: AuditRecordIdSchema.make(uuid),
         projectId: "projectId" in event ? event.projectId : undefined,
         event,
       });

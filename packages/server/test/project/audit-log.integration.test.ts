@@ -32,10 +32,10 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       yield* createProject;
 
       const first = yield* log.ofProject({ projectId });
-      const last = first.at(-1);
+      const { id: before } = yield* Effect.fromOption(Arr.last(first));
 
       const second = yield* log.ofProject({
-        before: last?.id ?? "",
+        before,
         projectId,
       });
 

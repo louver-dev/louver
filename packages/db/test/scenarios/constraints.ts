@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
 import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { count, eq } from "drizzle-orm";
 import * as Cause from "effect/Cause";
@@ -117,7 +118,7 @@ export const constraintScenarios = {
       yield* db.insert(auditEvents).values({
         createdAt: epoch,
         event: { type: "project.deleted" },
-        id: yield* newId,
+        id: AuditRecordIdSchema.make(yield* newId),
         projectId: project,
       });
 
