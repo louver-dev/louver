@@ -76,10 +76,20 @@ const booleanVariants = [
 const toolkit = Toolkit.make(
   Tool.make("list_flags", {
     description:
-      "Lists all flags of a project. Use it to find the key of a flag. To see in which environments a flag is on, call get_flag.",
+      "Lists all flags of a project, each with the environments in which it is on. Use it to find the key of a flag. To see who gets which variant, call get_flag.",
     failure: Refused,
     parameters: Schema.Struct({ project }),
-    success: Schema.Struct({ flags: Schema.Array(FlagDetails) }),
+    success: Schema.Struct({
+      flags: Schema.Array(
+        Schema.Struct({
+          ...FlagDetails.fields,
+          onIn: Schema.Array(Key).annotate({
+            description:
+              "The keys of the environments in which the flag is on. It is off in all others.",
+          }),
+        })
+      ),
+    }),
   }).annotateMerge(reads),
   Tool.make("create_flag", {
     description:
@@ -155,11 +165,30 @@ const handlers = toolkit.toLayer(
       list_flags: Effect.fnUntraced(function* (keys) {
         const { id: projectId } = yield* findProject(keys.project);
 
-        const all = yield* flags
-          .list(projectId)
-          .pipe(Effect.mapError(refuse(keys.project)));
+        const { known, overview } = yield* Effect.all(
+          {
+            overview: flags.overview(projectId),
+            known: environments.list(projectId),
+          },
+          { concurrency: 1 }
+        ).pipe(Effect.mapError(refuse(keys.project)));
 
-        return { flags: Arr.map(all, (found) => withVersion(found)) };
+        return {
+          flags: Arr.map(overview, ({ environments: places, ...found }) => {
+            const on = new Set(
+              Arr.flatMap(places, (place) =>
+                place.on ? [place.environmentId] : []
+              )
+            );
+
+            return {
+              ...withVersion(found),
+              onIn: Arr.flatMap(known, ({ id, key }) =>
+                on.has(id) ? [key] : []
+              ),
+            };
+          }),
+        };
       }),
 
       create_flag: Effect.fnUntraced(function* ({

@@ -55,7 +55,30 @@ it.live("an update changes only the fields that it names", () =>
     assert.deepStrictEqual(updated, { result: changed });
 
     assert.deepStrictEqual(yield* call("list_flags", { project: "shop" }), {
-      result: { flags: [changed] },
+      result: { flags: [{ ...changed, onIn: [] }] },
+    });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("the list says in which environments a flag is on", () =>
+  Effect.gen(function* () {
+    const { call } = yield* connect("admin");
+
+    yield* call("create_environment", { key: "staging", project: "shop" });
+
+    yield* call("create_flag", newCheckout);
+
+    yield* call("create_flag", { ...newCheckout, key: "search" });
+
+    yield* call("turn_flag", { ...ref, environment: "staging", on: true });
+
+    const list = yield* call("list_flags", { project: "shop" });
+
+    assert.deepNestedInclude(list, {
+      "result.flags[0].key": "new-checkout",
+      "result.flags[0].onIn": ["staging"],
+      "result.flags[1].key": "search",
+      "result.flags[1].onIn": [],
     });
   }).pipe(Effect.scoped, Effect.provide(App))
 );

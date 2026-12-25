@@ -5,15 +5,19 @@ import type {
 } from "@louver/contracts/flag/config";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import type {
+  FlagDetailsSchema,
   FlagRefSchema,
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/flag/flag";
-import { FlagDetailsSchema, FlagNotFound } from "@louver/contracts/flag/flag";
+import { FlagNotFound } from "@louver/contracts/flag/flag";
+import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import { FlagIdSchema } from "@louver/contracts/id";
-import type { InvalidConfig } from "@louver/contracts/invalid-input";
-import { InvalidFlag } from "@louver/contracts/invalid-input";
+import type {
+  InvalidConfig,
+  InvalidFlag,
+} from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
@@ -25,37 +29,20 @@ import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
 import { FlagConfigs } from "./configs.ts";
+import { decodeDetails, servesTheSame } from "./details.ts";
 import type { EvaluateFlag } from "./evaluator.ts";
 import { flagEvaluator } from "./evaluator.ts";
-import { issuesOf } from "./issues.ts";
+import { flagOverviewReader } from "./overview.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
   new Set(Arr.map(variants, ({ id }) => id));
-
-const servesTheSame = (
-  left: typeof FlagDetailsSchema.Type,
-  right: typeof FlagDetailsSchema.Type
-) =>
-  left.clientSide === right.clientSide &&
-  Equal.equals(left.variants, right.variants) &&
-  Equal.equals(left.defaultVariants, right.defaultVariants);
-
-const decodeFlag = Schema.decodeEffect(FlagDetailsSchema, { errors: "all" });
-
-const decodeDetails = (details: typeof FlagDetailsSchema.Type) =>
-  Effect.mapError(
-    decodeFlag(details),
-    (invalid) => new InvalidFlag({ issues: issuesOf(invalid) })
-  );
 
 type FlagMissing = FlagNotFound | ProjectNotFound;
 
@@ -74,6 +61,13 @@ export class Flags extends Context.Service<
       projectId: ProjectId
     ) => Effect.Effect<
       readonly (typeof ProjectFlagSchema.Type)[],
+      ProjectNotFound
+    >;
+    /** Returns every flag with what each environment serves. Do not call it in a transaction of your app, because a change at the same time can then mix old and new flags. */
+    readonly overview: (
+      projectId: ProjectId
+    ) => Effect.Effect<
+      readonly (typeof FlagOverviewSchema.Type)[],
       ProjectNotFound
     >;
     readonly get: (
@@ -130,6 +124,7 @@ export class Flags extends Context.Service<
 
       const configs = yield* FlagConfigs;
       const evaluate = yield* flagEvaluator;
+      const readOverview = yield* flagOverviewReader;
       const { flags } = db.tables;
 
       const columns = Struct.omit(getColumns(flags), ["salt"]);
@@ -156,6 +151,10 @@ export class Flags extends Context.Service<
               .where(eq(flags.projectId, projectId))
               .orderBy(flags.id)
           )
+        ),
+
+        overview: Effect.fn("Flags.overview")((projectId) =>
+          Effect.andThen(requireVisible(projectId), readOverview(projectId))
         ),
 
         get: Effect.fn("Flags.get")(

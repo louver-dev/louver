@@ -12,6 +12,7 @@ import {
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/flag/flag";
+import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
@@ -34,6 +35,11 @@ export const flags = RpcGroup.make(
     error: ProjectNotFound,
     payload: projectRef,
     success: Schema.Array(ProjectFlagSchema),
+  }),
+  Rpc.make("overview", {
+    error: ProjectNotFound,
+    payload: projectRef,
+    success: Schema.Array(FlagOverviewSchema),
   }),
   Rpc.make("get", {
     error: Schema.Union(flagMissing),
