@@ -1,4 +1,5 @@
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 
 import type { Serving } from "../domain/serving.ts";
 import { isOnAndOff } from "../domain/variants.ts";
@@ -8,12 +9,12 @@ import { variantName } from "./variant-words.ts";
 
 /**
  * What a flag serves in an environment, in a few words. A flag that serves several variants has
- * their `shares`, and everything else a `state`. `notes` come after that, such as "2 rules".
+ * their `shares`, and everything else a `state`. `notes` come after that, such as "by organization" or "2 rules".
  */
 export const servingWords = (
   i18n: Translator,
   flag: WithVariants,
-  { hasTargets, rules, shares, state }: Serving
+  { dividedBy, hasTargets, rules, shares, state }: Serving
 ) => {
   const active = Arr.filter(shares, ({ tone }) => tone !== "stone");
 
@@ -27,6 +28,10 @@ export const servingWords = (
 
   return {
     notes: [
+      ...dividedBy.pipe(
+        Option.map((kind) => i18n.text("flags.byKind", { kind })),
+        Option.toArray
+      ),
       ...(rules > 0 ? [i18n.text("flags.rules", { count: rules })] : []),
       ...(hasTargets ? [i18n.text("flags.exceptions")] : []),
     ],

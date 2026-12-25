@@ -4,9 +4,45 @@ import type * as View from "effect/ui/View";
 import type { WithVariants } from "../../domain/variants.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { hasOnlyFallthrough } from "../../flag-config/rows.ts";
+import { isKind } from "../../flag-config/targets.ts";
 import type { Translator } from "../../i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { stepColumns } from "./step.ts";
+
+const OnLead = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly config: EditableConfig;
+    readonly flag: WithVariants;
+    readonly i18n: Translator;
+  }
+) => {
+  const { config, flag, i18n } = options;
+  const { fallthrough, offVariant } = config;
+  const isAlone = hasOnlyFallthrough(config);
+
+  if (
+    fallthrough.type === "rollout" &&
+    fallthrough.kind !== "user" &&
+    isKind(fallthrough.kind)
+  ) {
+    return i18n.rich(
+      isAlone ? "rules.onLeadByKind" : "rules.onLeadElseByKind",
+      { variant: (name) => html.bdi.children(name) },
+      {
+        kind: fallthrough.kind,
+        variant: variantName(i18n, flag, offVariant),
+      }
+    );
+  }
+
+  const alone =
+    fallthrough.type === "variant"
+      ? "rules.onLeadPlain"
+      : "rules.onLeadDivided";
+
+  return i18n.text(isAlone ? alone : "rules.onLead");
+};
 
 /** The panel around the list of rules: whether the flag is on, and what everybody gets when it is off. */
 export const RulesFrame = <
@@ -28,16 +64,7 @@ export const RulesFrame = <
   }
 ) => {
   const { config, flag, i18n, off, rows, sign } = options;
-  const { fallthrough, offVariant, on } = config;
-
-  const onLeadPlain =
-    fallthrough.type === "variant"
-      ? "rules.onLeadPlain"
-      : "rules.onLeadDivided";
-
-  const onLead = i18n.text(
-    hasOnlyFallthrough(config) ? onLeadPlain : "rules.onLead"
-  );
+  const { offVariant, on } = config;
 
   const offLead = i18n.rich(
     "rules.offLead",
@@ -59,7 +86,7 @@ export const RulesFrame = <
               .children(i18n.text(on ? "rules.on" : "rules.off")),
             html.p
               .class("text-pretty text-soft")
-              .children(on ? onLead : offLead)
+              .children(on ? OnLead(html, { config, flag, i18n }) : offLead)
           )
         ),
       html.div

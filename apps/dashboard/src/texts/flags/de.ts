@@ -56,6 +56,7 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       "{{count}} weiterer Treffer für „{{query}}“ außerhalb der Filter.",
     beyond_other:
       "{{count}} weitere Treffer für „{{query}}“ außerhalb der Filter.",
+    byKind: "nach {{kind}}",
     caption: "Flags in {{environment}}",
     captionGrouped: "Flags in {{environment}}, gruppiert nach Stand",
     changedBy: "{{time}}, {{person}}",

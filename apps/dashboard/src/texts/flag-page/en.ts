@@ -67,8 +67,12 @@ export const flagPageTextsEn = {
     on: "The flag is on",
     onLead:
       "The rules apply from top to bottom. The first one that fits decides.",
+    onLeadByKind:
+      "There are no rules. These shares apply to everyone with a key for {{kind}}. Without one, people get <variant>{{variant}}</variant>.",
     onLeadDivided:
       "There are no rules. Everyone gets a variant by these shares.",
+    onLeadElseByKind:
+      "The rules apply from top to bottom. The first one that fits decides. If none fits, people without a key for {{kind}} get <variant>{{variant}}</variant>.",
     onLeadPlain: "Everyone gets the same, because there are no rules.",
     person: "Person",
     serves: "Rule {{place}} serves",

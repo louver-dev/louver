@@ -53,6 +53,7 @@ export const flagTextsEn = {
       "{{count}} more result for “{{query}}” that the filters leave out.",
     beyond_other:
       "{{count}} more results for “{{query}}” that the filters leave out.",
+    byKind: "by {{kind}}",
     caption: "Flags in {{environment}}",
     captionGrouped: "Flags in {{environment}}, grouped by state",
     changedBy: "{{time}}, {{person}}",

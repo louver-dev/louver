@@ -149,6 +149,24 @@ layer(withConfig({ fallthrough: halfFor("user") }), { buildPerTest: true })(
   }
 );
 
+layer(withConfig({ fallthrough: halfFor("organization") }), {
+  buildPerTest: true,
+})("a flag that divides organizations", (it) => {
+  it.effect("says what somebody without an organization gets", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app
+        .expect(
+          Locator.text(
+            "There are no rules. These shares apply to everyone with a key for organization. Without one, people get Off."
+          )
+        )
+        .toExist();
+    })
+  );
+});
+
 layer(
   withConfig({
     rules: [{ conditions: [], id: "r1", serve: halfFor("organization") }],
