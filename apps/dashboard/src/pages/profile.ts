@@ -10,7 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { languageNames } from "../components/language-choice.ts";
 import { Page } from "../components/page.ts";
 import { Theme, ThemeMessage, ThemeSchema } from "../components/theme/theme.ts";
-import { LanguageSchema, Texts, TextsMessage } from "../i18n.ts";
+import { LanguageSchema, Texts, TextsMessage } from "../texts/i18n.ts";
 import { ChangePassword } from "./profile/change-password.ts";
 import { ProfilePart } from "./profile/profile-part.ts";
 import { Rename } from "./profile/rename.ts";

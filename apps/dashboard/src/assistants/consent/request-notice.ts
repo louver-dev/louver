@@ -5,8 +5,8 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
 import { Entrance } from "../../components/entrance/entrance.ts";
 import { Notice } from "../../components/notice.ts";
-import type { Translator } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 const NoticeElement = Html.ref("RequestNotice", "div");
 

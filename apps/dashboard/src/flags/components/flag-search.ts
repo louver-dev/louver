@@ -10,8 +10,8 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Texts } from "../../i18n.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
+import { Texts } from "../../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   Cleared: {},

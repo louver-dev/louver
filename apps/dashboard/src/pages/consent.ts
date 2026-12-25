@@ -4,8 +4,8 @@ import * as Html from "effect/ui/html/Html";
 
 import { AnswerRequest } from "../assistants/consent/answer-request.ts";
 import { RequestNotice } from "../assistants/consent/request-notice.ts";
-import { Texts } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
+import { Texts } from "../texts/i18n.ts";
 
 /** Better Auth sends people here when an assistant asks for access. The address is the request of the assistant, with a signature of the server. */
 export const ConsentPage = Html.component({

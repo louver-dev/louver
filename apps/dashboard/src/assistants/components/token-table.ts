@@ -5,7 +5,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { Subject } from "../removal/subject.ts";
 
 /** The access tokens of the user, each with a button that asks to delete it. */

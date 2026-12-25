@@ -4,7 +4,7 @@ import { Dialog, DialogActions } from "@louver/ui/dialog";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { changeWords } from "../change-words.ts";
 import { ChangeList } from "../history/change-list.ts";
 

@@ -5,7 +5,7 @@ import * as Mount from "effect/ui/Mount";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { copyTexts } from "../../components/copy/copy-texts.ts";
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { FindAddress } from "../find-address.ts";
 
 const Message = UiSchema.TaggedEnum({

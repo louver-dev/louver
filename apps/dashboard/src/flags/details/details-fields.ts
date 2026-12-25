@@ -7,8 +7,8 @@ import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import type { Translator } from "../../i18n.ts";
 import { nameOf } from "../../projects/name-of.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { FlagForm, FlagFormState } from "../flag-form.ts";
 import { OthersNote, UsesNote } from "./details-notes.ts";
 import { FlagFields } from "./flag-fields.ts";

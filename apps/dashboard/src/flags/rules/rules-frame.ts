@@ -5,7 +5,7 @@ import type { WithVariants } from "../../domain/variants.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { hasOnlyFallthrough } from "../../flag-config/rows.ts";
 import { isKind } from "../../flag-config/targets.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { stepColumns } from "./step.ts";
 

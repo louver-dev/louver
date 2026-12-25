@@ -15,8 +15,8 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { changesBetween } from "../../flag-config/config-changes.ts";
-import { Texts } from "../../i18n.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
 import { ChangeList } from "../history/change-list.ts";
 import { ListRevisions } from "../queries/list-revisions.ts";

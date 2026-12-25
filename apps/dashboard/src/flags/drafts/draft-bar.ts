@@ -8,7 +8,7 @@ import { canUndo, undoDraft } from "../../flag-config/draft-edit.ts";
 import { changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { changeWords } from "../change-words.ts";
 import { everybodyText } from "../condition-words.ts";
 

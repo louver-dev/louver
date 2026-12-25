@@ -9,7 +9,7 @@ import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { CredentialsSchema, PurposeSchema, fieldsOf } from "./fields.ts";
 import type { Field } from "./fields.ts";
 import { ProblemSchema, problemText } from "./problems.ts";

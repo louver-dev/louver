@@ -15,11 +15,11 @@ import { CreateFlag } from "../../flags/details/create-flag.ts";
 import { Drafts, DraftsMessage } from "../../flags/drafts/drafts.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
-import { Texts } from "../../i18n.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { FlagsContent } from "./flags-content.ts";
 
 const Message = UiSchema.TaggedEnum({

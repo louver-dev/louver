@@ -7,7 +7,7 @@ import type * as Renderer from "effect/ui/Renderer";
 
 import type { WithVariants } from "../../domain/variants.ts";
 import { changesBetween } from "../../flag-config/config-changes.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
 import { ChangeList } from "./change-list.ts";
 

@@ -6,7 +6,7 @@ import * as Str from "effect/String";
 import { EditableConditionSchema } from "../../src/flag-config/editable/condition.ts";
 import type { EditableCondition } from "../../src/flag-config/editable/condition.ts";
 import { conditionsText } from "../../src/flags/condition-words.ts";
-import type { Translator } from "../../src/i18n.ts";
+import type { Translator } from "../../src/texts/i18n.ts";
 import { english, german } from "../setup/translators.ts";
 
 const options = (i18n: Translator) => ({

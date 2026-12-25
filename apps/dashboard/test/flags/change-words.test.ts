@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 
 import { changesBetween } from "../../src/flag-config/config-changes.ts";
 import { changeWords } from "../../src/flags/change-words.ts";
-import type { Translator } from "../../src/i18n.ts";
+import type { Translator } from "../../src/texts/i18n.ts";
 import { anyConfig } from "../setup/flag-config.ts";
 import { english, german } from "../setup/translators.ts";
 

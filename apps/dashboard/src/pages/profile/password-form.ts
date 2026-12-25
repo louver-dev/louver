@@ -9,7 +9,7 @@ import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 const missingCharacters = (password: Redacted.Redacted) =>
   passwordLength.minimum - password.pipe(Redacted.value, Str.length);

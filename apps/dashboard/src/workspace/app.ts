@@ -16,7 +16,6 @@ import { shownUser } from "../api/shown-user.ts";
 import { brokenFallback } from "../components/page-state/broken-app.ts";
 import { lateComponent } from "../components/page-state/late-component.ts";
 import { Theme, ThemeSchema, themeHead } from "../components/theme/theme.ts";
-import { PreferencesSchema, Texts } from "../i18n.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
 import {
   AppRoute,
@@ -25,6 +24,7 @@ import {
   preferencesAddress,
 } from "../routes.ts";
 import { NextPage } from "../session/credentials/next-page.ts";
+import { PreferencesSchema, Texts } from "../texts/i18n.ts";
 import { loadPage } from "./late-pages.ts";
 
 const ConsentPage = lateComponent(

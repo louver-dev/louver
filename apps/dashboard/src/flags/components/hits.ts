@@ -3,7 +3,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import { highlight, reasonsOf } from "../../domain/search.ts";
 import type { Searchable } from "../../domain/search.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 /** A text in which the words of the search are marked. */
 export const Hits = <M>(html: Html.H<M>, text: string, query: string) =>

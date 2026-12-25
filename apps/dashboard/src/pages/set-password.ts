@@ -9,10 +9,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { Entrance } from "../components/entrance/entrance.ts";
 import { Notice } from "../components/notice.ts";
-import { Texts } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { AtRightAddress } from "../session/right-address.ts";
+import { Texts } from "../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({ LostLink: {}, SavedPassword: {} });
 

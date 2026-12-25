@@ -4,7 +4,7 @@ import { SwitchLinks } from "@louver/ui/switch-links";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 
 /** Links that show the same page in another environment. `hrefOf` gives its address. */
 export const EnvironmentLinks = <M>(

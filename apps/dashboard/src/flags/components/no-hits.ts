@@ -8,7 +8,7 @@ import { Empty } from "../../components/placeholder/empty.ts";
 import { withoutFilters } from "../../domain/filters.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
 import { isSearch } from "../../domain/search.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 export interface NoHitsOptions<M> {
   /** How many flags fit the search, but not the filters. */

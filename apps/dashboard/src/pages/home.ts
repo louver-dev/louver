@@ -6,10 +6,10 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
 import { Page } from "../components/page.ts";
-import { Texts } from "../i18n.ts";
-import type { Translator } from "../i18n.ts";
 import { CreateProject } from "../projects/components/create-project.ts";
 import { AppRoute } from "../routes.ts";
+import { Texts } from "../texts/i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 
 const titleOf = (
   i18n: Translator,

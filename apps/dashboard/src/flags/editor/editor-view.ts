@@ -4,7 +4,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import type { ruleMarks } from "../../flag-config/rule-marks.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { EditorMessage, EditorModelSchema } from "./editor-message.ts";
 
 /** The builder for the parts of the editor. */

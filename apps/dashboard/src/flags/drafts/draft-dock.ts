@@ -17,8 +17,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { changesIn, isOutdated } from "../../flag-config/draft.ts";
-import { Texts } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { changeWords } from "../change-words.ts";
 import { DraftBar, canUndoTwice } from "./draft-bar.ts";
 import { DraftEntrySchema, Outcome } from "./draft-entry.ts";

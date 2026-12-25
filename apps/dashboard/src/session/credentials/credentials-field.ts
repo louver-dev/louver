@@ -3,7 +3,7 @@ import { PasswordField, TextField } from "@louver/ui/field";
 import * as Redacted from "effect/Redacted";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { Field } from "./fields.ts";
 import { CredentialsForm } from "./form.ts";
 import type { Form } from "./form.ts";

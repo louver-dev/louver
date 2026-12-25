@@ -6,7 +6,7 @@ import { FilterNameSchema } from "../../domain/filters.ts";
 import type { FilterName } from "../../domain/filters.ts";
 import type { listFlags } from "../../domain/flag-list.ts";
 import { FlagStateSchema } from "../../domain/serving.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { StateIcon } from "./state-icon.ts";
 
 const isState = Schema.is(FlagStateSchema);

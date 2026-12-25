@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import { wholeWeight } from "../domain/share.ts";
 import { isOnAndOff } from "../domain/variants.ts";
 import type { WithVariants } from "../domain/variants.ts";
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 
 const encodeJson = Schema.encodeOption(
   Schema.fromJsonString(Schema.Json, { space: "  " })

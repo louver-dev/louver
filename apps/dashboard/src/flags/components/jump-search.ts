@@ -20,10 +20,10 @@ import {
 } from "../../components/page-state/load.ts";
 import type { QueryResult } from "../../components/page-state/load.ts";
 import { withoutFilters } from "../../domain/filters.ts";
-import { Texts } from "../../i18n.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute, WorkspaceRoute, flagRoute } from "../../routes.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 import { Visits } from "../visits.ts";
 import { jumpResults } from "./jump-result.ts";

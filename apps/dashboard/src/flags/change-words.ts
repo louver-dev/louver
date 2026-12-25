@@ -6,7 +6,7 @@ import * as Order from "effect/Order";
 import type { WithVariants } from "../domain/variants.ts";
 import { ConfigChange } from "../flag-config/config-changes.ts";
 import { editCondition } from "../flag-config/editable/condition.ts";
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 import { conditionsText } from "./condition-words.ts";
 import { serveWords, variantName } from "./variant-words.ts";
 

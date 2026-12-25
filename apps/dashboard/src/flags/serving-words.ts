@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import type { Serving } from "../domain/serving.ts";
 import { isOnAndOff } from "../domain/variants.ts";
 import type { WithVariants } from "../domain/variants.ts";
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 import { variantName } from "./variant-words.ts";
 
 /**

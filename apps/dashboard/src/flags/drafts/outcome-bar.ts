@@ -3,7 +3,7 @@ import { Button, IconButton } from "@louver/ui/button";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { Outcome } from "./draft-entry.ts";
 
 /** Says what happened to a draft, with a way back. It stays until the person closes it or changes something. */

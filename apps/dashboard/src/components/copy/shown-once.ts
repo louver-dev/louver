@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import type * as Redacted from "effect/Redacted";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { copyTexts } from "./copy-texts.ts";
 
 const hidden = "••••••••••••";

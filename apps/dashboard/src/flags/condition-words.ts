@@ -7,7 +7,7 @@ import { readTexts, readValues, writeValue } from "../domain/written-values.ts";
 import type { EditableCondition } from "../flag-config/editable/condition.ts";
 import { hasOnlyFallthrough } from "../flag-config/rows.ts";
 import type { ListedRows } from "../flag-config/rows.ts";
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 
 const missing = "…";
 const orMissing = (text: string) => (Str.isEmpty(text) ? missing : text);

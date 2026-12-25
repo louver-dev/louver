@@ -17,10 +17,10 @@ import {
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
 import { NoticeSchema } from "../domain/session/notice.ts";
-import { Texts } from "../i18n.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
 import { AtRightAddress } from "../session/right-address.ts";
+import { Texts } from "../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   Admitted: {},

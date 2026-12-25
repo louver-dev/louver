@@ -12,8 +12,8 @@ import { editable } from "../../flag-config/editable/config.ts";
 import { rowsOf, ruleRow, targetNames } from "../../flag-config/rows.ts";
 import { ruleMarks } from "../../flag-config/rule-marks.ts";
 import { isKind, withoutTarget } from "../../flag-config/targets.ts";
-import { Texts } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { targetField } from "./add-rows.ts";
 import { CreateRule } from "./create-rule.ts";
 import {

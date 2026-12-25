@@ -4,7 +4,7 @@ import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { numberedNames } from "../numbered-names.ts";
 import { Subject } from "../removal/subject.ts";
 

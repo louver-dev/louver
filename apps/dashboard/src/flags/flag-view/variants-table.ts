@@ -4,7 +4,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import { tonedVariants } from "../../domain/variants.ts";
 import type { WithVariants } from "../../domain/variants.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { valueText, variantName } from "../variant-words.ts";
 
 const cell = "border-b border-line px-4 py-3 text-start align-top font-normal";

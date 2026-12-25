@@ -2,7 +2,7 @@ import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 
 /**
  * Asks before the user loses something. `confirm` is the text of the button that goes on.

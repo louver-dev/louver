@@ -6,8 +6,8 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
-import { Texts } from "../../i18n.ts";
 import { nameOf } from "../../projects/name-of.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { Drafts, hasDraft } from "../drafts/drafts.ts";
 import { QuestionSchema } from "../queries/evaluate-flag.ts";
 import { ConfigParts, ConfigPropsSchema } from "./config-parts.ts";

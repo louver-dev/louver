@@ -19,7 +19,7 @@ import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
 import { Question } from "../../components/question.ts";
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { PasswordFieldSchema, PasswordForm } from "./password-form.ts";
 import type { PasswordsSchema } from "./run-change-password.ts";
 import { OutcomeSchema, RunChangePassword } from "./run-change-password.ts";

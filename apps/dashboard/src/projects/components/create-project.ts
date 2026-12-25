@@ -20,8 +20,8 @@ import {
   keyAfter,
   nameAndKeyRules,
 } from "../../components/form/name-and-key.ts";
-import { Texts } from "../../i18n.ts";
 import { changeLayer } from "../../session/change-layer.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { ListProjects } from "../queries/list-projects.ts";
 
 class RunCreateProject extends UiRpc.CommandService<RunCreateProject>()(

@@ -8,7 +8,7 @@ import * as Str from "effect/String";
 import * as Html from "effect/ui/html/Html";
 
 import { readTexts, writeTexts } from "../../domain/written-values.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import type { FlagFormState } from "../flag-form.ts";
 

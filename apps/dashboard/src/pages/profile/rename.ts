@@ -14,9 +14,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
 import { NameForm } from "../../components/form/name-form.ts";
-import { Texts } from "../../i18n.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { Texts } from "../../texts/i18n.ts";
 
 class RunRename extends UiRpc.CommandService<RunRename>()("session/Rename", {
   client: LouverClient,

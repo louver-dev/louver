@@ -16,9 +16,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { startConfig } from "../../flag-config/start-config.ts";
-import { Texts } from "../../i18n.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
 import { ListSegments } from "../../projects/queries/list-segments.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { ListRevisions } from "../queries/list-revisions.ts";
 import { RevisionEntry } from "./revision-entry.ts";
 

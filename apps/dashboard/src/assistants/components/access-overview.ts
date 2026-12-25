@@ -11,7 +11,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListSection } from "../../components/list-section.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { Question } from "../../components/question.ts";
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { CreateToken } from "../new-token/create-token.ts";
 import { ListAccessTokens } from "../queries/list-access-tokens.ts";
 import { ListAssistants } from "../queries/list-assistants.ts";

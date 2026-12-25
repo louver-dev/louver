@@ -13,8 +13,8 @@ import { EntranceFrame } from "../components/entrance/entrance.ts";
 import { Notice } from "../components/notice.ts";
 import { ProblemSchema } from "../components/page-state/load.ts";
 import { ThemeSchema, themeHead } from "../components/theme/theme.ts";
-import { PreferencesSchema, translator } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
+import { PreferencesSchema, translator } from "../texts/i18n.ts";
 
 const BrokenPage = Html.component({
   message: Schema.Never,

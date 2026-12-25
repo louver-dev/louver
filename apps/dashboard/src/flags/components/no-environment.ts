@@ -4,8 +4,8 @@ import type * as Html from "effect/ui/html/Html";
 
 import { Page } from "../../components/page.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
-import type { Translator } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 /** The page for a project without an environment. It leads to the settings. */
 export const NoEnvironment = <M>(

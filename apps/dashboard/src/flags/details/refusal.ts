@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import type { FlagFormState } from "../flag-form.ts";
 

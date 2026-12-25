@@ -12,7 +12,7 @@ import { toggled, withoutFilters } from "../../domain/filters.ts";
 import { arrangementOf } from "../../domain/list-search.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
 import { isSearch } from "../../domain/search.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { facetsOf } from "./facets.ts";
 
 const orders = [

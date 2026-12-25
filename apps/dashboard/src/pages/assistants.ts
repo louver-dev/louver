@@ -7,7 +7,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { AccessOverview } from "../assistants/components/access-overview.ts";
 import { guardedSection } from "../components/page-state/guarded-section.ts";
 import { Page } from "../components/page.ts";
-import { Texts } from "../i18n.ts";
+import { Texts } from "../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({ Retried: {} });
 

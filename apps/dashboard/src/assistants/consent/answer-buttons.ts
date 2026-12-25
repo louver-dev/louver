@@ -8,7 +8,7 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 
 const readyAfter = "500 millis";
 

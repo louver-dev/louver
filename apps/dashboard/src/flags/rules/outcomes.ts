@@ -7,7 +7,7 @@ import { wholeWeight } from "../../domain/share.ts";
 import { tonedVariants } from "../../domain/variants.ts";
 import type { WithVariants } from "../../domain/variants.ts";
 import { weightsOf } from "../../flag-config/shares.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 
 /** What a rule serves: each variant with its share, or only the one that everybody gets. */

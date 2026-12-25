@@ -8,7 +8,7 @@ import type * as Html from "effect/ui/html/Html";
 import type { WithVariants } from "../../domain/variants.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { everybodyRow, ruleRow, targetNames } from "../../flag-config/rows.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { StateIcon } from "../components/state-icon.ts";
 import { everybodyText } from "../condition-words.ts";
 import { variantName } from "../variant-words.ts";

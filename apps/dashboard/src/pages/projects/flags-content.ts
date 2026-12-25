@@ -13,10 +13,10 @@ import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
-import type { Translator } from "../../i18n.ts";
 import { MissingEnvironment } from "../../projects/components/missing-environment.ts";
 import { environmentAt } from "../../projects/environment-at.ts";
 import { AppRoute } from "../../routes.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { LateFlagAt } from "./flag.ts";
 
 const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);

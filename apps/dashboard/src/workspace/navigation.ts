@@ -5,9 +5,9 @@ import type { IconName } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
 import type { WorkspaceRoute } from "../routes.ts";
+import type { Translator } from "../texts/i18n.ts";
 
 interface Place {
   readonly href: string;

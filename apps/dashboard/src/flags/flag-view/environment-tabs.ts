@@ -7,7 +7,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import { servingIn } from "../../domain/serving.ts";
 import type { Flag } from "../../domain/serving.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { StateIcon } from "../components/state-icon.ts";
 import { servingWords } from "../serving-words.ts";
 

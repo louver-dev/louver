@@ -17,8 +17,8 @@ import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
-import { Texts } from "../../i18n.ts";
 import { changeLayer } from "../../session/change-layer.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
 
 const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: {} });

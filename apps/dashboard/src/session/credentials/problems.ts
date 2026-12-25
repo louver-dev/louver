@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 /** What can be wrong with the form. */
 export const ProblemSchema = Schema.Literals([

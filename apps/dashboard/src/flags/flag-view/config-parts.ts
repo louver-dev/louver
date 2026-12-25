@@ -16,9 +16,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { Texts } from "../../i18n.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
 import { AppRoute } from "../../routes.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { DraftDock } from "../drafts/draft-dock.ts";
 import { DraftStep } from "../drafts/draft-step.ts";
 import { Drafts, DraftsMessage, entryAt } from "../drafts/drafts.ts";

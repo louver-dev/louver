@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { ApplicantSchema } from "../services/consent.ts";
 
 /** The parts of the page address that say what an assistant wants. */

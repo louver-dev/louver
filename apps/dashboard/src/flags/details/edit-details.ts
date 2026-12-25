@@ -16,7 +16,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { DetailsFields, showNotes } from "./details-fields.ts";
 import { focusAfter } from "./focus-after.ts";

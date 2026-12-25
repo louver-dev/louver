@@ -4,8 +4,8 @@ import * as Str from "effect/String";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
-import { Texts } from "../../i18n.ts";
-import type { Translator } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { Page } from "../page.ts";
 
 /** The pages that have a text about what they will show. */

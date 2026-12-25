@@ -10,8 +10,8 @@ import {
   StateFrame,
 } from "../components/page-state/state-frame.ts";
 import { reportMissingPage } from "../components/placeholder/missing-page.ts";
-import { Texts } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
+import { Texts } from "../texts/i18n.ts";
 
 const NotFoundPageNoDeps = Html.component({
   message: Schema.Never,

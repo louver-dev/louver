@@ -20,7 +20,7 @@ import {
   ruleRow,
   targetNames,
 } from "../../flag-config/rows.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { conditionsText } from "../condition-words.ts";
 import { valueText, variantName } from "../variant-words.ts";
 

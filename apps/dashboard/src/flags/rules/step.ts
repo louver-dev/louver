@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 /** The columns of the list of rules: the place, who it fits, and what they get. */
 export const stepColumns =

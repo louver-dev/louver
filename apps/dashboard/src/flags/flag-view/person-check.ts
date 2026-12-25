@@ -30,10 +30,10 @@ import {
   segmentsIn,
 } from "../../flag-config/check-fields.ts";
 import { withoutNobody } from "../../flag-config/editable/config.ts";
-import { Texts } from "../../i18n.ts";
-import type { Translator } from "../../i18n.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
 import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
+import { Texts } from "../../texts/i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import {
   EvaluateFlag,
   QuestionSchema,

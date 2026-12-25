@@ -4,7 +4,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import type * as View from "effect/ui/View";
 
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 
 const Retried = UiSchema.TaggedEnum({ Retried: {} });
 

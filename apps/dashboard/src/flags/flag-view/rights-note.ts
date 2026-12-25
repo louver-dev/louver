@@ -1,8 +1,8 @@
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
 import type { RightsSchema } from "../../projects/can-edit.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 /** Says why a person can only read the flag. It is empty for everybody else. */
 export const RightsNote = <M>(

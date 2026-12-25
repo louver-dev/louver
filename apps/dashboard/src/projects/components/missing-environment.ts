@@ -7,7 +7,7 @@ import * as Html from "effect/ui/html/Html";
 import { Notice } from "../../components/notice.ts";
 import { StateFrame } from "../../components/page-state/state-frame.ts";
 import { reportMissingPage } from "../../components/placeholder/missing-page.ts";
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 
 const MissingEnvironmentNoDeps = Html.component({
   message: Schema.Never,

@@ -1,7 +1,7 @@
 import type { KeyList } from "@louver/core/ruleset/segment";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 
 /** Who has a variant of their own, as a sentence: "Person is mira or jonas". */
 export const TargetLine = <M>(

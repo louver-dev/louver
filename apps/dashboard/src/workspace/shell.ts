@@ -14,9 +14,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { Question } from "../components/question.ts";
 import { SigningOut, SigningOutMessage } from "../flags/drafts/signing-out.ts";
-import { Texts } from "../i18n.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Session } from "../session/services/session.ts";
+import { Texts } from "../texts/i18n.ts";
 import { Account, AccountButton } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 

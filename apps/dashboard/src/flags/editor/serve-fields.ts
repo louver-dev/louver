@@ -11,7 +11,7 @@ import { serveFields } from "../../flag-config/editable/broken-fields.ts";
 import { gapOfServe } from "../../flag-config/editable/serve.ts";
 import type { EditableServe } from "../../flag-config/editable/serve.ts";
 import { isKind } from "../../flag-config/targets.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";

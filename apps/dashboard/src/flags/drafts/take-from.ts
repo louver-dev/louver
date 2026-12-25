@@ -17,7 +17,7 @@ import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { DraftSchema, changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { EditableConfigSchema } from "../../flag-config/editable/config.ts";
-import { Texts } from "../../i18n.ts";
+import { Texts } from "../../texts/i18n.ts";
 import { RunLoadConfig } from "./run-load-config.ts";
 
 const Group = Html.ref("TakeFrom", "div");

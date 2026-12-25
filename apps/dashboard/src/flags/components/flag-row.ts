@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { ListedFlag } from "../../domain/flag-list.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import { servingWords } from "../serving-words.ts";
 import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";

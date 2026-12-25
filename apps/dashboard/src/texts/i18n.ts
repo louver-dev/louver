@@ -1,8 +1,8 @@
 import * as I18n from "@louver/i18n/i18n";
 import type { Translator as I18nTranslator } from "@louver/i18n/translator";
 
-import { de } from "./texts/de.ts";
-import { en } from "./texts/en.ts";
+import { de } from "./de.ts";
+import { en } from "./en.ts";
 
 /** The cookies that keep the language and the time zone of a visitor. */
 export const preferenceCookies = {

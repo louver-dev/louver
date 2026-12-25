@@ -8,7 +8,7 @@ import { toggled, withoutFilters } from "../../domain/filters.ts";
 import type { FilterName } from "../../domain/filters.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
 import { isMatch } from "../../domain/search.ts";
-import type { Translator } from "../../i18n.ts";
+import type { Translator } from "../../texts/i18n.ts";
 import type { facetsOf } from "./facets.ts";
 
 const manyOptions = 8;

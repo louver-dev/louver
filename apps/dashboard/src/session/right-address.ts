@@ -9,7 +9,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { Entrance } from "../components/entrance/entrance.ts";
 import { Notice } from "../components/notice.ts";
-import { Texts } from "../i18n.ts";
+import { Texts } from "../texts/i18n.ts";
 
 /**
  * Finds this page at the address where people can sign in, for a browser that opened Louver at

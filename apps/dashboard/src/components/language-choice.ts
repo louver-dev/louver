@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LanguageSchema, Texts, TextsMessage } from "../i18n.ts";
+import { LanguageSchema, Texts, TextsMessage } from "../texts/i18n.ts";
 
 /** The name of each language in the language itself. */
 export const languageNames = { de: "Deutsch", en: "English" };
