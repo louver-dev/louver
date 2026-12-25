@@ -12,10 +12,16 @@ import { Rejected } from "../../domain/session/rejected.ts";
 
 const SignedIn = Schema.Struct({ url: Schema.optional(Schema.String) });
 
-/** Signs in and out. The browser keeps the session in a cookie that scripts cannot read. */
+/** Signs in and out, and changes the password. The browser keeps the session in a cookie that scripts cannot read. */
 export class Session extends Context.Service<
   Session,
   {
+    /** Fails with `Rejected` if `current` is wrong. It signs out the other browsers, disconnects all assistants and deletes all tokens of the user. */
+    readonly changePassword: (input: {
+      readonly current: Redacted.Redacted;
+      readonly next: Redacted.Redacted;
+    }) => Effect.Effect<void, typeof AuthFailure.Type>;
+
     /** Moves the end of the session. Without it, the user has to sign in again after a week. */
     readonly extend: Effect.Effect<void, typeof AuthFailure.Type>;
 
@@ -40,6 +46,16 @@ export class Session extends Context.Service<
       const { get, post } = yield* AuthClient;
 
       return {
+        changePassword: ({ current, next }) =>
+          post("/change-password", {
+            body: {
+              currentPassword: Redacted.value(current),
+              newPassword: Redacted.value(next),
+              revokeOtherSessions: true,
+            },
+            success: Schema.Unknown,
+          }).pipe(Effect.asVoid),
+
         extend: get("/get-session", { success: Schema.Unknown }).pipe(
           Effect.asVoid
         ),

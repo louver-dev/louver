@@ -89,12 +89,12 @@ test("a new installation gets its first user and project, and keeps language and
     const choose = async (name: string) => {
       const saved = page.waitForResponse("/louver/preferences");
 
-      await page.getByRole("button", { name }).click();
+      await page.getByRole("button", { name, exact: true }).click();
 
       await saved;
     };
 
-    await choose("Dark view");
+    await choose("Dark");
 
     await choose("Deutsch");
 

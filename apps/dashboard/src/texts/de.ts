@@ -8,6 +8,21 @@ export const de: Translation<typeof en> = {
     profile: "Profil",
     signOut: "Abmelden",
   },
+  changePassword: {
+    assistants_one: "Ein Assistent wird getrennt.",
+    assistants_other: "{{count}} Assistenten werden getrennt.",
+    changed: "Passwort geändert.",
+    current: "Aktuelles Passwort",
+    currentMissing: "Gib dein aktuelles Passwort ein.",
+    currentWrong: "Das ist nicht dein aktuelles Passwort.",
+    everything:
+      "Alle deine Assistenten werden getrennt und alle deine Tokens gelöscht.",
+    nextMissing: "Gib ein neues Passwort ein.",
+    question: "Passwort ändern?",
+    submit: "Passwort ändern",
+    tokens_one: "Ein Token wird gelöscht.",
+    tokens_other: "{{count}} Tokens werden gelöscht.",
+  },
   consent: {
     account: "Dein Konto",
     allow: "Erlauben",
@@ -124,6 +139,24 @@ export const de: Translation<typeof en> = {
     newHint: "mindestens {{length}} Zeichen",
     show: "Passwort anzeigen",
   },
+  profile: {
+    dark: "Dunkel",
+    light: "Hell",
+    nameLead: "Dein Name steht im Verlauf und im Protokoll.",
+    nameSaved: "Name gespeichert.",
+    nameTitle: "Name und Anmeldung",
+    passwordLead:
+      "Ein neues Passwort meldet dich in anderen Browsern ab, trennt alle Assistenten und löscht deine Tokens.",
+    passwordTitle: "Passwort",
+    saveName: "Name speichern",
+    signOutLead: "Beendet die Sitzung in diesem Browser.",
+    system: "System",
+    themeTitle: "Darstellung",
+    title: "Profil",
+  },
+  question: {
+    cancel: "Abbrechen",
+  },
   setPassword: {
     submit: "Passwort speichern",
     title: "Passwort setzen",
@@ -177,11 +210,6 @@ export const de: Translation<typeof en> = {
       title: "Flags",
     },
     note: "Diese Seite ist noch nicht fertig. Sie zeigt später:",
-    profile: {
-      items: "Name und Passwort\nHell, dunkel oder wie im System",
-      lead: "Dein Konto in dieser Installation.",
-      title: "Profil",
-    },
     segments: {
       items:
         "Alle Segmente mit Name, Schlüssel und Größe\nWer dazugehört, je Umgebung\nWelche Flags ein Segment nutzen\nVerlauf jeder Änderung",

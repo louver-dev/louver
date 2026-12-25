@@ -1,6 +1,5 @@
 import { KeyTaken } from "@louver/contracts/key";
-import { Forbidden } from "@louver/contracts/project/access";
-import { ProjectSchema } from "@louver/contracts/project/project";
+import type { ProjectSchema } from "@louver/contracts/project/project";
 import { SetupCodeSchema, WrongSetupCode } from "@louver/contracts/user/setup";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import { UserSchema } from "@louver/contracts/user/user";
@@ -21,9 +20,10 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
+import { accessCalls, startAccess } from "./access.ts";
 import { consentRoutes, signedQuery } from "./consent.ts";
 import { flagCalls, flagHandlers } from "./flags.ts";
-import { kiosk, lena } from "./kiosk.ts";
+import { kiosk, lena, projectCalls } from "./kiosk.ts";
 
 export const passphrase = "correct horse battery";
 export const sessionCookie = "session=lena";
@@ -32,23 +32,19 @@ export const setupCode = "the code from the log";
 export const linkToken = "token-of-the-link";
 
 const calls = RpcGroup.make(
-  Rpc.make("projects.create", {
-    error: Schema.Union([Forbidden, KeyTaken, Unauthorized]),
-    payload: Struct.pick(ProjectSchema.fields, ["key", "name"]),
-    success: ProjectSchema,
-  }),
-  Rpc.make("projects.list", {
-    error: Unauthorized,
-    success: Schema.Array(ProjectSchema),
-  }),
   Rpc.make("setup.isDone", { success: Schema.Boolean }),
   Rpc.make("setup.run", {
     error: WrongSetupCode,
     payload: { code: SetupCodeSchema },
     success: UserSchema,
   }),
-  Rpc.make("users.current", { error: Unauthorized, success: UserSchema })
-);
+  Rpc.make("users.current", { error: Unauthorized, success: UserSchema }),
+  Rpc.make("users.rename", {
+    error: Unauthorized,
+    payload: Struct.pick(UserSchema.fields, ["name"]),
+    success: UserSchema,
+  })
+).merge(projectCalls);
 
 const isLena = Schema.is(
   Schema.Struct({
@@ -61,6 +57,10 @@ const hasSignedQuery = Schema.is(
   Schema.Struct({ oauth_query: Schema.Literal(signedQuery) })
 );
 
+const isRightPassword = Schema.is(
+  Schema.Struct({ currentPassword: Schema.Literal(passphrase) })
+);
+
 const isRightLink = Schema.is(
   Schema.Struct({ token: Schema.Literal(linkToken) })
 );
@@ -70,6 +70,7 @@ const attemptLimit = 2;
 const waitSeconds = 2;
 
 export interface Start {
+  readonly access?: Parameters<typeof startAccess>[0];
   readonly isSetUp?: boolean;
   readonly isSignedIn?: boolean;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
@@ -89,17 +90,18 @@ const status = (name: "BadRequest" | "TooManyRequests" | "Unauthorized") =>
  */
 export const louverRoutes = (start: Start = {}) =>
   Effect.gen(function* () {
-    const { user = lena } = start;
+    const access = yield* startAccess(start.access ?? {});
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
     const projects = yield* Ref.make(start.projects ?? [kiosk]);
+    const user = yield* Ref.make(start.user ?? lena);
     const wrongAttempts = yield* Ref.make(0);
 
     const currentUser = Effect.fnUntraced(function* (cookies?: string) {
       const hasCookie = Str.includes(sessionCookie)(cookies ?? "");
 
       return hasCookie || (yield* Ref.get(isSignedIn))
-        ? user
+        ? yield* Ref.get(user)
         : yield* new Unauthorized();
     });
 
@@ -128,10 +130,15 @@ export const louverRoutes = (start: Start = {}) =>
 
         yield* Ref.set(isSetUp, true);
 
-        return user;
+        return yield* Ref.get(user);
       }),
       "users.current": (_payload, { headers }) =>
         currentUser(headers["cookie"]),
+      "users.rename": ({ name }, { headers }) =>
+        Effect.andThen(
+          currentUser(headers["cookie"]),
+          Ref.updateAndGet(user, Struct.assign({ name }))
+        ),
     });
 
     const refuse = Effect.gen(function* () {
@@ -174,15 +181,31 @@ export const louverRoutes = (start: Start = {}) =>
       Effect.orDie
     );
 
+    const changePassword = Effect.gen(function* () {
+      if (!isRightPassword(yield* body)) {
+        return status("BadRequest");
+      }
+
+      yield* access.endAll;
+
+      return yield* HttpServerResponse.json({});
+    }).pipe(Effect.orDie);
+
     return Layer.mergeAll(
       RpcServer.layerHttp({
-        group: calls.merge(flagCalls),
+        group: calls.merge(accessCalls, flagCalls),
         path: "/louver/rpc",
         protocol: "http",
       }).pipe(
-        Layer.provide([handlers, flagHandlers, RpcSerialization.layerNdjson])
+        Layer.provide([
+          handlers,
+          access.handlers,
+          flagHandlers,
+          RpcSerialization.layerNdjson,
+        ])
       ),
       isSignedIn.pipe(Ref.get, consentRoutes),
+      HttpRouter.add("POST", "/louver/auth/change-password", changePassword),
       HttpRouter.add("POST", "/louver/auth/reset-password", setPassword),
       HttpRouter.add("POST", "/louver/auth/sign-in/email", signIn),
       HttpRouter.add("POST", "/louver/auth/sign-out", signOut)

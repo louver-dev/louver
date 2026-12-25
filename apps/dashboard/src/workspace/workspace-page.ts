@@ -51,7 +51,7 @@ export const WorkspacePage = <M>(
         key: project?.key ?? "",
         props: { canCreate: user.owner, firstProjectKey: project?.key },
       }),
-    Profile: () => ProfilePage(html, { key }),
+    Profile: () => ProfilePage(html, { key, props: { user } }),
     Segments: () => SegmentsPage(html, { key }),
     Settings: () => SettingsPage(html, { key }),
     Users: () => UsersPage(html, { key }),

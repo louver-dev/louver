@@ -10,37 +10,22 @@ import * as Stream from "effect/Stream";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { Texts } from "../i18n.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Session } from "../session/services/session.ts";
+import { SignOut } from "../session/sign-out.ts";
 import { Account } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
   PressedSignOut: {},
-  SignedOut: {},
   ToggledAccount: { isOpen: Schema.Boolean },
   ToggledDrawer: { isOpen: Schema.Boolean },
 });
-
-class SignOut extends Command.Service<SignOut>()("session/SignOut", {
-  args: {},
-  success: Message,
-}) {
-  static readonly layer = this.toLayer(
-    Effect.map(
-      Session,
-      ({ signOut }) =>
-        () =>
-          signOut.pipe(Effect.ignore, Effect.as(Message.SignedOut()))
-    )
-  );
-}
 
 const Definition = Html.component({
   message: Message,
@@ -165,11 +150,7 @@ const ShellNoDeps = Definition.make({
   update: {
     ChangedPage: (state) =>
       state.evolve({ isAccountOpen: false, isDrawerOpen: false }),
-    PressedSignOut: (state) => state.run(SignOut.make()),
-    SignedOut: (state) =>
-      state.run(
-        Router.Load.make({ href: AppRoute.SignIn.href() }).pipe(Command.asNoop)
-      ),
+    PressedSignOut: (state) => state.run(SignOut.make().pipe(Command.asNoop)),
     ToggledAccount: (state, { isOpen }) =>
       state.evolve({ isAccountOpen: isOpen }),
     ToggledDrawer: (state, { isOpen }) =>
@@ -184,5 +165,5 @@ const ShellNoDeps = Definition.make({
  */
 export const Shell = Component.provide(
   ShellNoDeps,
-  SignOut.layer.pipe(Layer.provideMerge(Session.layer))
+  Layer.merge(Session.layer, SignOut.layer)
 );

@@ -6,7 +6,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LanguageSchema, Texts, TextsMessage } from "../i18n.ts";
 
-const names = { de: "Deutsch", en: "English" };
+/** The name of each language in the language itself. */
+export const languageNames = { de: "Deutsch", en: "English" };
 
 const Message = UiSchema.TaggedEnum({
   PressedLanguage: { language: LanguageSchema },
@@ -45,7 +46,7 @@ export const LanguageChoice = Html.component({
               "aria-pressed": `${language === html.reads.i18n.language}`,
               lang: language,
             })
-            .children(names[language])
+            .children(languageNames[language])
         )
       ),
 });

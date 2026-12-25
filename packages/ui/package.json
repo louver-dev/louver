@@ -16,6 +16,7 @@
     "./form": "./src/form.ts",
     "./icon": "./src/icon.ts",
     "./menu": "./src/menu.ts",
+    "./segmented-control": "./src/segmented-control.ts",
     "./styles.css": "./src/styles.css"
   },
   "dependencies": {

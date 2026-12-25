@@ -16,6 +16,8 @@ const variants = {
 };
 
 export interface Look {
+  /** Marks a button that takes something away for good. */
+  readonly isDanger?: boolean | undefined;
   readonly size?: "large" | "normal" | undefined;
   readonly variant?: keyof typeof variants | undefined;
 }
@@ -25,13 +27,14 @@ const iconLook = cn(
   press
 );
 
-const look = ({ size = "normal", variant = "framed" }: Look) =>
+const look = ({ isDanger, size = "normal", variant = "framed" }: Look) =>
   cn(
     "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border px-3 font-semibold whitespace-nowrap no-underline pointer-coarse:min-h-11",
     size === "large" && "min-h-11.5 px-3.5 text-md",
     "aria-disabled:opacity-75",
     press,
-    variants[variant]
+    variants[variant],
+    isDanger === true && "text-danger"
   );
 
 /**

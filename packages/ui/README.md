@@ -46,6 +46,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `form` | `Form`, and `focusInvalid` for errors that the server finds |
 | `icon` | `Icon` and the names of all icons |
 | `menu` | `Menu`: a button with a list of actions and links |
+| `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
 
 ## Tailwind classes
 

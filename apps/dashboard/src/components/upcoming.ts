@@ -14,7 +14,6 @@ export type Area =
   | "auditLog"
   | "flag"
   | "flags"
-  | "profile"
   | "segments"
   | "settings"
   | "users";

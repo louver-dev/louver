@@ -4,6 +4,21 @@ export const en = {
     profile: "Profile",
     signOut: "Sign out",
   },
+  changePassword: {
+    assistants_one: "One assistant is disconnected.",
+    assistants_other: "{{count}} assistants are disconnected.",
+    changed: "Password changed.",
+    current: "Current password",
+    currentMissing: "Enter your current password.",
+    currentWrong: "This is not your current password.",
+    everything:
+      "All your assistants are disconnected, and all your tokens are deleted.",
+    nextMissing: "Enter a new password.",
+    question: "Change password?",
+    submit: "Change password",
+    tokens_one: "One token is deleted.",
+    tokens_other: "{{count}} tokens are deleted.",
+  },
   consent: {
     account: "Your account",
     allow: "Allow",
@@ -115,6 +130,24 @@ export const en = {
     newHint: "at least {{length}} characters",
     show: "Show password",
   },
+  profile: {
+    dark: "Dark",
+    light: "Light",
+    nameLead: "Your name is in the history and in the audit log.",
+    nameSaved: "Name saved.",
+    nameTitle: "Name and sign-in",
+    passwordLead:
+      "A new password signs you out in other browsers, disconnects all assistants and deletes your tokens.",
+    passwordTitle: "Password",
+    saveName: "Save name",
+    signOutLead: "Ends the session in this browser.",
+    system: "System",
+    themeTitle: "Appearance",
+    title: "Profile",
+  },
+  question: {
+    cancel: "Cancel",
+  },
   setPassword: {
     submit: "Save password",
     title: "Set a password",
@@ -168,11 +201,6 @@ export const en = {
       title: "Flags",
     },
     note: "This page is not ready yet. It will show:",
-    profile: {
-      items: "Name and password\nLight, dark or the setting of the system",
-      lead: "Your account in this installation.",
-      title: "Profile",
-    },
     segments: {
       items:
         "All segments with name, key and size\nWho belongs to it, for each environment\nWhich flags use a segment\nHistory of every change",
