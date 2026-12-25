@@ -10,10 +10,15 @@ import * as Schema from "effect/Schema";
 
 const FailedCallSchema = Schema.TaggedStruct("ClientProtocolError", {
   error: RpcClientError.RpcClientError,
-  requestIds: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  requestIds: Schema.Union([Schema.String, Schema.Finite]).pipe(
+    Schema.Array,
+    Schema.optionalKey
+  ),
 });
 
-const failedCall = (calls: { readonly requestIds?: readonly string[] } = {}) =>
+const failedCall = (
+  calls: Pick<typeof FailedCallSchema.Type, "requestIds"> = {}
+) =>
   FailedCallSchema.make({
     ...calls,
     error: new RpcClientError.RpcClientError({
@@ -31,7 +36,7 @@ const readable = (response: RpcMessage.FromServerEncoded) => {
   return Predicate.isTagged(response, "Exit") &&
     Predicate.isTagged(response.exit, "Failure") &&
     Arr.some(response.exit.cause, Predicate.isTagged("Die"))
-    ? failedCall({ requestIds: [`${response.requestId}`] })
+    ? failedCall({ requestIds: [response.requestId] })
     : response;
 };
 

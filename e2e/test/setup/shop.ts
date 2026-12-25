@@ -17,11 +17,11 @@ export interface Shop {
 
 const live = "**/louver/live/";
 
-const askForProjects = async (route: Route) => {
+const askForEnvironments = async (route: Route) => {
   const call = route.request().postData() ?? "";
 
   await route.continue({
-    postData: Str.replace(call, "flags.watch", "projects.list"),
+    postData: Str.replace(call, "flags.watch", "environments.list"),
     url: Str.replace(route.request().url(), "/live/", "/rpc/"),
   });
 };
@@ -40,7 +40,7 @@ export const shopTest = test.extend<{ readonly shop: Shop }>({
 
     await use({
       damage: async () => {
-        await page.route(live, askForProjects);
+        await page.route(live, askForEnvironments);
       },
       openFlags: async () => {
         await page.getByRole("link", { exact: true, name: "Flags" }).click();

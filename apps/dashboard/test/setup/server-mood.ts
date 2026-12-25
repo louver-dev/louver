@@ -2,8 +2,10 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
@@ -17,6 +19,22 @@ export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
 
 /** A server of its own, which feels well at first. */
 export const serverMood = Layer.effect(ServerMood, Ref.make<Mood>("well"));
+
+const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
+  Predicate.isTagged(body, "Uint8Array")
+    ? new TextDecoder().decode(body.body)
+    : "";
+
+const failed = (request: HttpClientRequest.HttpClientRequest) => {
+  const [id = ""] = /(?<="id":)[^,]+/u.exec(textOf(request)) ?? [];
+
+  return HttpClientResponse.fromWeb(
+    request,
+    new Response(
+      `{"_tag":"Exit","requestId":${id},"exit":{"_tag":"Failure","cause":[{"_tag":"Die","defect":"The database is gone"}]}}\n`
+    )
+  );
+};
 
 /** Calls the server as it feels. */
 export const moodyClient = Effect.gen(function* () {
@@ -33,13 +51,15 @@ export const moodyClient = Effect.gen(function* () {
         });
       }
 
-      const isLive = Str.includes("/live")(request.url);
-
-      if (now === "broken" || (now === "deaf" && isLive)) {
+      if (now === "broken") {
         return HttpClientResponse.fromWeb(
           request,
           new Response('{"_tag":"Defect","defect":"The database is gone"}\n')
         );
+      }
+
+      if (now === "deaf" && Str.includes("/live")(request.url)) {
+        return failed(request);
       }
 
       return yield* now === "late"
