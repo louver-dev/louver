@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./test-app": "./test/setup/app.ts"
+    "./test-app": "./test/setup/app.ts",
+    "./test-assistant": "./test/setup/assistant.ts"
   },
   "scripts": {
     "typegen": "varlock codegen"

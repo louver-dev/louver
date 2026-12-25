@@ -1,6 +1,9 @@
 import { settings, startApp } from "@louver/worker/test-app";
+import { openAssistant } from "@louver/worker/test-assistant";
 import { test as base, expect } from "@playwright/test";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
@@ -13,8 +16,41 @@ export interface Installation {
   readonly setupCode: string;
 }
 
-/** A test with a new installation of its own at the base URL. It fails if the browser logs a warning or an error. */
-export const test = base.extend<{ readonly installation: Installation }>({
+export interface Assistant {
+  /** Calls Louver with `token` and returns the status of the response. */
+  readonly call: (token: Redacted.Redacted | string) => Promise<number>;
+  /** The addresses to which the browser goes after the answer of the user. */
+  readonly callback: string;
+  /** Gets an access token for the code in the address after the consent. */
+  readonly receiveToken: (landing: string) => Promise<Redacted.Redacted>;
+  /** The address that asks a user for access. */
+  readonly signIn: string;
+}
+
+/** A test with a new installation of its own at the base URL. It fails if the browser logs a warning or an error. With `assistant`, it has an assistant that the user can connect. */
+export const test = base.extend<{
+  readonly assistant: Assistant;
+  readonly installation: Installation;
+}>({
+  assistant: async ({ installation, page }, use) => {
+    const assistant = await openAssistant(installation.address).pipe(
+      Effect.provide(FetchHttpClient.layer),
+      Effect.runPromise
+    );
+
+    const callback = `${assistant.callback}*`;
+
+    await page.route(callback, async (route) => {
+      await route.fulfill({ body: "Back in the assistant" });
+    });
+
+    await use({
+      callback,
+      call: Fn.flow(assistant.call, Effect.runPromise),
+      receiveToken: Fn.flow(assistant.receiveToken, Effect.runPromise),
+      signIn: assistant.signIn,
+    });
+  },
   baseURL: async ({ installation }, use) => {
     await use(installation.address);
   },

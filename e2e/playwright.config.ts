@@ -5,7 +5,10 @@ export default defineConfig({
   outputDir: "node_modules/.playwright",
   testDir: "test",
   projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], permissions: ["clipboard-write"] },
+    },
     { name: "firefox", use: devices["Desktop Firefox"] },
     { name: "webkit", use: devices["Desktop Safari"] },
   ],
