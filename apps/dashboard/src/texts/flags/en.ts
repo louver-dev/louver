@@ -1,7 +1,7 @@
 /** The texts of the flag list, the search for a flag and the form for a new one. */
 export const flagTextsEn = {
   connection: {
-    lost: "Connection lost. Louver connects again, and the page may be out of date.",
+    lost: "Connection lost. Louver is connecting again. Until then, the page may be out of date.",
   },
   createFlag: {
     addVariant: "Add a variant",
@@ -14,11 +14,11 @@ export const flagTextsEn = {
       "You can only read this project. Ask an admin for a higher role.",
     invalid: "Louver did not accept these values.",
     key: "Key",
-    keyHint: "cannot change later",
+    keyHint: "cannot be changed later",
     keyInvalid:
       "Use letters, digits, dots, underscores and hyphens. Start with a letter or a digit.",
     keyMissing: "Enter a key.",
-    keyTaken: "Another flag has this key.",
+    keyTaken: "Another flag already has this key.",
     kind: {
       label: "What does the flag serve?",
       own: "Own variants",
@@ -44,7 +44,7 @@ export const flagTextsEn = {
     valueOf: "Value of variant {{number}}",
     valueTooDeep: "This value has too many levels.",
     variant: "Variant {{number}}",
-    variantTaken: "Another variant has this name.",
+    variantTaken: "Another variant already has this name.",
     variants: "Variants",
     variantsHint: 'Write each value as JSON: "blue", 42 or {"size": 3}.',
   },

@@ -100,7 +100,7 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       clearFilters: "Filter entfernen",
       filters: "In {{environment}} passt kein Flag zu diesen Filtern.",
       search:
-        "Nichts in Name, Schlüssel, Beschreibung, Thema, Variante oder Verantwortlich passt zu „{{query}}“.",
+        "„{{query}}“ steht bei keinem Flag im Namen, im Schlüssel, in der Beschreibung, bei den Themen, Varianten oder Verantwortlichen.",
       title: "Kein Flag gefunden",
     },
     none: {

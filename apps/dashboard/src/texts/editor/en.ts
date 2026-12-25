@@ -36,7 +36,7 @@ export const editorTextsEn = {
       admins:
         "Only admins can save in <environment>{{environment}}</environment>.",
       back: "Keep editing",
-      lead: "It works at once for everyone who reads the flag here.",
+      lead: "It applies at once to everyone who gets the flag here.",
       save: "Save in {{environment}}",
       title: "Save in {{environment}}?",
     },
@@ -120,7 +120,7 @@ export const editorTextsEn = {
     },
     switch: "The flag is on",
     targetHint:
-      "An exception comes before all rules. Use the key that your app sends, such as the id of a person.",
+      "An exception comes before all rules. Use the key that your app sends, such as the ID of a person.",
     targetKey: "Key",
     targetMissing: "Enter a key.",
     targetVariant: "Gets",

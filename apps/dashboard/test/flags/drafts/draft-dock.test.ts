@@ -135,7 +135,7 @@ layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
         app
           .expect(
             Locator.text(
-              "Someone deleted it. Your unsaved changes to it are gone too."
+              "Somebody deleted it. Your unsaved changes to it are gone too."
             )
           )
           .toExist()

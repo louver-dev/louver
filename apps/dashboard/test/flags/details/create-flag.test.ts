@@ -46,7 +46,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* app.expect(alert).toHaveText("Another flag has this key.");
+      yield* app.expect(alert).toHaveText("Another flag already has this key.");
 
       yield* app.type(key, "checkout-2027");
 
@@ -85,7 +85,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
       yield* app.expect(Locator.text(notJson)).toExist();
 
       yield* app
-        .expect(Locator.text("Another variant has this name."))
+        .expect(Locator.text("Another variant already has this name."))
         .toExist();
 
       yield* app.expect(Locator.text("Enter a value.")).toExist();

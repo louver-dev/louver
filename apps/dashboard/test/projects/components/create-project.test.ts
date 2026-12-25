@@ -35,7 +35,9 @@ layer(browserAt("/", empty), { buildPerTest: true })(
 
         yield* app.click(submit);
 
-        yield* app.expect(alert).toHaveText("Another project has this key.");
+        yield* app
+          .expect(alert)
+          .toHaveText("Another project already has this key.");
 
         yield* app.type(name, kiosk.name);
 

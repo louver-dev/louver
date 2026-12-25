@@ -113,7 +113,7 @@ export const de: Translation<typeof en> = {
     copy: "Token kopieren",
     done: "Fertig",
     forever: "Nie",
-    latest: "Am {{date}}, dem spätesten möglichen Tag",
+    latest: "Am {{date}}, dem letztmöglichen Tag",
     limited:
       "Diese Installation begrenzt, wie lange ein Token gilt. Die längste mögliche Zeit ist jetzt gewählt.",
     month: "In 30 Tagen",
@@ -198,7 +198,7 @@ export const de: Translation<typeof en> = {
   },
   setPassword: {
     submit: "Passwort speichern",
-    title: "Passwort setzen",
+    title: "Passwort festlegen",
   },
   setup: {
     lead: "Du legst das erste Konto an und wirst damit Owner.",

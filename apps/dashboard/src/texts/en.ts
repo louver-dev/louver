@@ -25,7 +25,7 @@ export const en = {
     connectedAt: "Connected",
     disconnect: "Disconnect",
     firstTime:
-      "The first time, Louver opens in your browser and asks whether you allow the access.",
+      "The first time, Louver opens in your browser and asks you to allow the access.",
     gone: "{{name}} is disconnected.",
     lastSeen: "Last active",
     lead: "An assistant such as Claude Code can read and change flags. It has exactly your rights.",
@@ -88,10 +88,10 @@ export const en = {
   createProject: {
     forbidden: "Only an owner can create a project.",
     key: "Key",
-    keyHint: "cannot change later",
+    keyHint: "cannot be changed later",
     keyInvalid: "Use letters, digits, dots, underscores and hyphens.",
     keyMissing: "Enter a key.",
-    keyTaken: "Another project has this key.",
+    keyTaken: "Another project already has this key.",
     lead: "A project holds the flags of one app, with a state for each environment.",
     name: "Name",
     nameMissing: "Enter a name.",
@@ -246,7 +246,7 @@ export const en = {
     note: "This page is not ready yet. It will show:",
     segments: {
       items:
-        "All segments with name, key and size\nWho belongs to it, for each environment\nWhich flags use a segment\nHistory of every change",
+        "All segments with name, key and size\nWho belongs to a segment, for each environment\nWhich flags use a segment\nHistory of every change",
       lead: "Groups of people that you use again in rules.",
       title: "Segments",
     },
@@ -258,7 +258,7 @@ export const en = {
     },
     users: {
       items:
-        "Invite new users with a link\nCreate a link for a new password\nMake others an owner\nRemove users",
+        "Invite new users with a link\nCreate a link for a new password\nMake others owners\nRemove users",
       lead: "Everyone who can sign in to this installation. Only owners see this page.",
       title: "Users",
     },
