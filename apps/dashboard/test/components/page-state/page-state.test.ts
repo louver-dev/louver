@@ -5,8 +5,14 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, goToSignIn, openApp } from "../../setup/browser.ts";
+import {
+  browserAt,
+  eventually,
+  goToSignIn,
+  openApp,
+} from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/server-mood.ts";
+import type { Mood } from "../../setup/server-mood.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const problem = heading("This page cannot load");
@@ -17,9 +23,7 @@ const late = Locator.text("This takes longer than usual.");
 
 const signedIn = browserAt("/projects/kiosk/flags", { isSignedIn: true });
 
-const openWith = Effect.fnUntraced(function* (
-  mood: "broken" | "gone" | "late"
-) {
+const openWith = Effect.fnUntraced(function* (mood: Mood) {
   const server = yield* ServerMood;
 
   yield* Ref.set(server, mood);
@@ -65,6 +69,18 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
         .toHaveText(/^The attempt at .+ did not work either\.$/u);
 
       yield* app.expect(retry).toHaveAttribute("aria-disabled", false);
+    })
+  );
+
+  it.effect("says that the server has an error with the live connection", () =>
+    Effect.gen(function* () {
+      const { app } = yield* openWith("deaf");
+
+      yield* eventually(
+        app
+          .expect(status)
+          .toHaveText("An error happened on the server. It is not your fault.")
+      );
     })
   );
 

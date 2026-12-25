@@ -5,10 +5,11 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
+import * as Str from "effect/String";
 
-export type Mood = "broken" | "gone" | "late" | "well";
+export type Mood = "broken" | "deaf" | "gone" | "late" | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `deaf` with an error only for the live connection, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -32,7 +33,9 @@ export const moodyClient = Effect.gen(function* () {
         });
       }
 
-      if (now === "broken") {
+      const isLive = Str.includes("/live")(request.url);
+
+      if (now === "broken" || (now === "deaf" && isLive)) {
         return HttpClientResponse.fromWeb(
           request,
           new Response('{"_tag":"Defect","defect":"The database is gone"}\n')

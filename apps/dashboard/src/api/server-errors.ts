@@ -38,6 +38,7 @@ const readable = (response: RpcMessage.FromServerEncoded) => {
 /**
  * Makes a call fail with the kind `StatusCodeError` when the server has an unexpected error, so that
  * a page can say it. Without this layer, the component that called stops and leaves an empty place.
+ * Every client that uses it keeps its own connection.
  */
 export const ReadServerErrors = RpcClient.Protocol.pipe(
   Effect.map((protocol) =>
@@ -47,5 +48,6 @@ export const ReadServerErrors = RpcClient.Protocol.pipe(
         protocol.run(clientId, (response) => receive(readable(response))),
     })
   ),
-  Layer.effect(RpcClient.Protocol)
+  Layer.effect(RpcClient.Protocol),
+  Layer.fresh
 );
