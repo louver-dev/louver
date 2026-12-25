@@ -8,7 +8,9 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
@@ -25,10 +27,13 @@ const Events = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
+  LoadedMore: {},
   PressedMore: {},
   PressedRestore: { config: FlagConfigSchema },
   PressedRetry: {},
 });
+
+const FirstOlder = Html.ref("FirstOlder", "h3");
 
 const RetryHistory = loadAgain(ListRevisions, ListSegments);
 
@@ -39,7 +44,11 @@ const RetryHistory = loadAgain(ListRevisions, ListSegments);
 export const FlagHistory = Html.component({
   events: Events,
   message: Message,
-  model: Schema.Struct({}),
+  model: Schema.Struct({
+    /** The version that shows first after a press on "Show older ones". */
+    firstOlder: Schema.optional(Schema.Natural),
+    isLoadingMore: Schema.Boolean,
+  }),
   name: "FlagHistory",
   props: Schema.Struct({
     canEdit: Schema.Boolean,
@@ -59,6 +68,7 @@ export const FlagHistory = Html.component({
               projectId: flag.projectId,
               revision,
             },
+      onChange: () => Message.LoadedMore(),
       query: ListRevisions,
     },
     segments: {
@@ -68,14 +78,35 @@ export const FlagHistory = Html.component({
   },
   reads: { i18n: Texts },
 }).make({
-  init: () => ({}),
+  init: () => ({ isLoadingMore: false }),
   update: {
-    PressedMore: (state) => state.loadMore("revisions"),
+    LoadedMore: (state) => {
+      const isComplete = AsyncResult.value(state.queries.revisions).pipe(
+        Option.exists(({ more }) => Predicate.isTagged(more, "End"))
+      );
+
+      return state.model.isLoadingMore && isComplete
+        ? state
+            .evolve({ isLoadingMore: false })
+            .run(HtmlCommand.focus(FirstOlder, () => Component.noop))
+        : state.model;
+    },
+    PressedMore: (state) =>
+      state
+        .set({
+          firstOlder: AsyncResult.value(state.queries.revisions).pipe(
+            Option.flatMap(({ items }) => Arr.last(items)),
+            Option.map(({ revision }) => revision),
+            Option.getOrUndefined
+          ),
+          isLoadingMore: true,
+        })
+        .loadMore("revisions"),
     PressedRestore: (state, { config }) =>
       state.emit(Events.Restored({ config })),
     PressedRetry: (state) => state.run(RetryHistory.make()),
   },
-  view: (html) => {
+  view: (html, { firstOlder }) => {
     const { canEdit, environment, flag, people, revision } = html.props;
     const { revisions, segments } = html.queries;
     const { i18n } = html.reads;
@@ -116,6 +147,8 @@ export const FlagHistory = Html.component({
                       : undefined,
                   personOf: nameOf(people, i18n),
                   revision: item,
+                  titleRef:
+                    item.revision === firstOlder ? FirstOlder : undefined,
                   segmentName: segmentNameOf(
                     AsyncResult.value(segments).pipe(Option.getOrElse(() => []))
                   ),
