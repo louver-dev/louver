@@ -1,6 +1,7 @@
 import { SaveCookie } from "@louver/i18n/save-cookie";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
+import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -57,3 +58,12 @@ export const Theme = Component.define({
     },
   },
 });
+
+/** The tags in the head of a page that make it light or dark from the start. */
+export const themeHead = (theme: typeof ThemeSchema.Type) => [
+  HtmlHead.meta({
+    content: theme === "system" ? "light dark" : theme,
+    name: "color-scheme",
+  }),
+  ...(theme === "system" ? [] : [HtmlHead.htmlData("data-theme", theme)]),
+];

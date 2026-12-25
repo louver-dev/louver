@@ -6,14 +6,18 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
 import { App } from "../app.ts";
+import { brokenMark } from "../components/page-state/broken-app.ts";
 import { MissingPage } from "../components/placeholder/missing-page.ts";
 import { ThemeSchema, themeCookie } from "../components/theme.ts";
 import { preferencesOf } from "../i18n.ts";
+import type { LanguageSchema } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
+import { renderBrokenPage } from "./broken-page.ts";
 import { noncePlaceholder } from "./nonce-placeholder.ts";
 
 const visitorOf = ({
@@ -32,41 +36,82 @@ const visitorOf = ({
   ),
 });
 
+const scripts = /<script\b[\s\S]*?<\/script>/gu;
+
 /**
- * Renders a page with the data, the language and the theme of the visitor. Data that is late loads
- * in the browser. `isMissing` says that the visitor gets the "not found" page.
+ * Prepares the pages that go into `template`. Every page carries a spare page along, which the
+ * browser shows if the browser app does not start or stops. Both functions use the language and the theme of the visitor.
+ *
+ * `render` renders a page with its data. Data that is late loads in the browser. The status says if
+ * the visitor gets the "not found" page, or that an error left nothing to show. `renderBroken`
+ * renders the page for that error, without scripts.
  */
-export const renderPage = Effect.fnUntraced(function* (options: {
-  readonly nonce: string;
-  readonly request: HttpServerRequest.HttpServerRequest;
-  readonly route: typeof AppRoute.Type;
-  readonly template: string;
-}) {
-  const { nonce, request, route, template } = options;
+export const pagesOf = Effect.fnUntraced(function* (template: string) {
+  const withSparePage = (language: typeof LanguageSchema.Type) =>
+    renderBrokenPage({
+      language,
+      problem: "unknown",
+      theme: "system",
+      timeZone: "UTC",
+    }).pipe(
+      Effect.map(({ html }) =>
+        Str.replace(template, "<!--broken-html-->", html)
+      )
+    );
 
-  const router = yield* Layer.build(
-    Router.static({ routes: AppRoute, url: request.url })
+  const templates = yield* Effect.all(
+    { de: withSparePage("de"), en: withSparePage("en") },
+    { concurrency: 1 }
   );
 
-  const isMissing = yield* Ref.make(false);
+  const bareTemplate = Str.replace(template, scripts, "");
 
-  const rendered = yield* HtmlServer.renderToHtml(
-    App,
-    { route, visitor: visitorOf(request) },
-    { budget: "500 millis", includeProps: true, nonce }
-  ).pipe(
-    Effect.provideContext(router),
-    Effect.provideService(MissingPage, Ref.set(isMissing, true))
-  );
+  const render = Effect.fnUntraced(function* (options: {
+    readonly nonce: string;
+    readonly request: HttpServerRequest.HttpServerRequest;
+    readonly route: typeof AppRoute.Type;
+  }) {
+    const { nonce, request, route } = options;
+    const visitor = visitorOf(request);
 
-  yield* Effect.forEach(
-    rendered.failures,
-    (failure) => Effect.logError("A part of a page did not render", failure),
-    { concurrency: 1, discard: true }
-  );
+    const router = yield* Layer.build(
+      Router.static({ routes: AppRoute, url: request.url })
+    );
 
-  return {
-    html: HtmlServer.document(template, rendered, { noncePlaceholder }),
-    isMissing: yield* Ref.get(isMissing),
-  };
+    const isMissing = yield* Ref.make(false);
+
+    const rendered = yield* HtmlServer.renderToHtml(
+      App,
+      { route, visitor },
+      { budget: "500 millis", includeProps: true, nonce }
+    ).pipe(
+      Effect.provideContext(router),
+      Effect.provideService(MissingPage, Ref.set(isMissing, true))
+    );
+
+    yield* Effect.forEach(
+      rendered.failures,
+      (failure) => Effect.logError("A part of a page did not render", failure),
+      { concurrency: 1, discard: true }
+    );
+
+    const isBroken =
+      rendered.model === undefined || Str.includes(brokenMark)(rendered.html);
+
+    const statusOfPage = (yield* Ref.get(isMissing)) ? "NotFound" : "Ok";
+
+    return {
+      html: HtmlServer.document(templates[visitor.language], rendered, {
+        noncePlaceholder,
+      }),
+      status: isBroken ? "InternalServerError" : statusOfPage,
+    } as const;
+  });
+
+  const renderBroken = (request: HttpServerRequest.HttpServerRequest) =>
+    renderBrokenPage({ ...visitorOf(request), problem: "server" }).pipe(
+      Effect.map((rendered) => HtmlServer.document(bareTemplate, rendered))
+    );
+
+  return { render, renderBroken };
 });

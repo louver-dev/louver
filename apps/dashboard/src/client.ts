@@ -9,6 +9,10 @@ import * as BrowserRouter from "effect/ui/html/BrowserRouter";
 import * as HtmlHydrate from "effect/ui/html/HtmlHydrate";
 
 import { App } from "./app.ts";
+import {
+  BrokenApp,
+  brokenFallback,
+} from "./components/page-state/broken-app.ts";
 import { AppRoute } from "./routes.ts";
 
 const StateSchema = Schema.fromJsonString(
@@ -17,6 +21,10 @@ const StateSchema = Schema.fromJsonString(
 
 const elementOf = (selector: string) =>
   Effect.fromOption(Option.fromNullishOr(document.querySelector(selector)));
+
+const reportBroken = Effect.sync(() => {
+  globalThis.dispatchEvent(new Event("louver:broken"));
+});
 
 const Dashboard = Effect.gen(function* () {
   const container = yield* elementOf("#app");
@@ -28,7 +36,8 @@ const Dashboard = Effect.gen(function* () {
     App,
     HtmlHydrate.decodeProps(App, state),
     container,
-    state
+    state,
+    { fallback: (failure, html) => brokenFallback(html)(failure) }
   ).pipe(
     Layer.provide([
       BrowserRouter.layer({
@@ -36,9 +45,13 @@ const Dashboard = Effect.gen(function* () {
         routes: AppRoute,
       }),
       FetchHttpClient.layer,
+      Layer.succeed(BrokenApp, reportBroken),
     ])
   );
-}).pipe(Layer.unwrap);
+}).pipe(
+  Layer.unwrap,
+  Layer.tapCause(() => reportBroken)
+);
 
 const reportReady = Effect.sync(() =>
   globalThis.dispatchEvent(new Event("louver:ready"))

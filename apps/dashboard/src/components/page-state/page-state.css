@@ -49,8 +49,6 @@
 }
 
 .state-text {
-  transition: opacity 130ms ease;
-
   @media (width < 53.8125rem) {
     max-width: none;
     padding-top: 11.5rem;

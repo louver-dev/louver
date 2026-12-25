@@ -97,7 +97,10 @@ const WorkspaceNoDeps = Html.component({
       slots: {
         page: [
           project !== undefined &&
-            JumpSearch(html, { key: "jump", props: { project, route } }),
+            JumpSearch(html, {
+              key: `jump#${attempt}`,
+              props: { project, route },
+            }),
           PageState(html, {
             key: "page",
             onEmit: { Retried: () => Message.Retried() },

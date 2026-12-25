@@ -1,0 +1,123 @@
+import { assert, describe, it } from "@effect/vitest";
+import { UserSchema } from "@louver/contracts/user/user";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Schema from "effect/Schema";
+
+import { lena } from "../setup/kiosk.ts";
+import { louverRoutes } from "../setup/louver.ts";
+import { startServer } from "../setup/server.ts";
+
+const encodeUser = Schema.encodeEffect(Schema.fromJsonString(UserSchema));
+
+const callOf = HttpServerRequest.schemaBodyJson(
+  Schema.Struct({ id: Schema.Finite, tag: Schema.String })
+);
+
+const strangeRoutes = (strangeTag: string) =>
+  HttpRouter.add(
+    "POST",
+    "/louver/rpc",
+    Effect.gen(function* () {
+      const { id, tag } = yield* callOf;
+      const value = tag === strangeTag ? '"strange"' : yield* encodeUser(lena);
+
+      return HttpServerResponse.text(
+        `{"_tag":"Exit","requestId":${id},"exit":{"_tag":"Success","value":${value}}}\n`
+      );
+    }).pipe(Effect.orDie)
+  );
+
+const german = {
+  language: "de",
+  theme: "dark",
+  title: "Diese Seite lädt gerade nicht",
+};
+
+const english = {
+  language: "en",
+  theme: "light",
+  title: "This page cannot load",
+};
+
+const read = Effect.fnUntraced(function* (
+  routes: Parameters<typeof startServer>[0],
+  path: string,
+  visitor: { readonly language: string; readonly theme: string }
+) {
+  const fetchPage = yield* startServer(routes);
+
+  const response = yield* fetchPage(path, {
+    cookie: `louver.language=${visitor.language}; louver.theme=${visitor.theme}`,
+  });
+
+  const page = yield* Effect.promise(() => response.text());
+
+  assert.include(page, ` lang="${visitor.language}"`);
+
+  assert.include(page, ` data-theme="${visitor.theme}"`);
+
+  return { page, response };
+});
+
+describe("the pages from the server", () => {
+  it.effect.each([
+    { ...german, strangeTag: "users.current", when: "before the page" },
+    { ...english, strangeTag: "projects.list", when: "in the page" },
+  ])(
+    "say in $language that an error happened $when",
+    ({ strangeTag, ...visitor }) =>
+      Effect.gen(function* () {
+        const { page, response } = yield* read(
+          strangeRoutes(strangeTag),
+          "/projects/kiosk/flags",
+          visitor
+        );
+
+        assert.strictEqual(
+          response.status,
+          HttpStatus.fromLiteral("InternalServerError")
+        );
+
+        assert.include(page, `${visitor.title} · Louver`);
+
+        assert.notInclude(page, "strange");
+
+        assert.include(
+          response.headers.get("content-security-policy"),
+          "script-src 'none'"
+        );
+      })
+  );
+
+  it.effect.each([
+    { ...german, title: "Diese Seite gibt es nicht" },
+    { ...english, title: "This page does not exist" },
+  ])("say in $language that a page does not exist", (visitor) =>
+    Effect.gen(function* () {
+      const { page, response } = yield* read(
+        louverRoutes(),
+        "/unknown",
+        visitor
+      );
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));
+
+      assert.include(page, `${visitor.title} · Louver`);
+    })
+  );
+
+  it.effect("carry a spare page along in the language of the visitor", () =>
+    Effect.gen(function* () {
+      const { page } = yield* read(louverRoutes(), "/sign-in", german);
+
+      assert.match(
+        page,
+        /<template id="broken">.*Seite neu laden.*<\/template>/su
+      );
+    })
+  );
+});

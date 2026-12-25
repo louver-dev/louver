@@ -220,6 +220,7 @@ export const en = {
     failedAgain: "The attempt at {{time}} did not work either.",
     late: "This takes longer than usual.",
     loading: "Loading",
+    reload: "Reload page",
     retry: "Try again",
     server: "An error happened on the server. It is not your fault.",
     title: "This page cannot load",

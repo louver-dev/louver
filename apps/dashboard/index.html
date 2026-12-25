@@ -26,9 +26,45 @@
         addEventListener("louver:ready", sendEarly, { once: true });
       }
     </script>
+    <script>
+      {
+        const started = new AbortController();
+
+        const showBroken = () => {
+          started.abort();
+
+          const { content } = document.querySelector("#broken");
+
+          document.body.replaceChildren(content);
+
+          const heading = document.querySelector("h1");
+
+          document.title = `${heading.textContent} · Louver`;
+          heading.focus();
+        };
+
+        const onError = ({ filename = "", target }) => {
+          if (target.type === "module" || filename.startsWith(origin)) {
+            showBroken();
+          }
+        };
+
+        addEventListener("louver:broken", showBroken, { once: true });
+
+        addEventListener("louver:ready", () => started.abort(), {
+          once: true,
+        });
+
+        addEventListener("error", onError, {
+          capture: true,
+          signal: started.signal,
+        });
+      }
+    </script>
     <script type="module" src="./src/client.ts"></script>
   </head>
   <body>
     <div id="app"><!--app-html--></div>
+    <template id="broken"><!--broken-html--></template>
   </body>
 </html>

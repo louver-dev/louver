@@ -17,6 +17,7 @@ export const {
   PreferencesSchema,
   preferencesOf,
   Provider: Texts,
+  translator,
 } = I18n.make({
   cookies: preferenceCookies,
   source: { language: "en", texts: en },

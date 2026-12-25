@@ -19,26 +19,33 @@ export const StageSchema = Schema.Literals([
 const bladeCount = 16;
 const blades = Arr.range(1, bladeCount);
 
-/**
- * The page around a form for people who are not in Louver yet: a large window with blades, and
- * paper over its left half.
- *
- * `quarters` is how much of the form is ready, from 0 to 4. Each quarter lets in more light. `lit`
- * is the part of the blades that are open a little, from 0 to 1, for a wait that comes to its end. The stage
- * `open` takes the page away. Render the next page under it. A `drawing` takes the place of the blades.
- */
-export const Entrance = <M, C extends View.Children<M>>(
+export interface EntranceOptions<M, C extends View.Children<M>> {
+  readonly children: C;
+  readonly drawing?: View.Child<M> | undefined;
+  readonly element?: Renderer.Ref<HTMLDivElement> | undefined;
+  readonly lit?: number | undefined;
+  readonly quarters?: number | undefined;
+  readonly stage: typeof StageSchema.Type;
+}
+
+/** The page of `Entrance` with a `footer` of your own, for a page that has to work without the browser app. */
+export const EntranceFrame = <
+  M,
+  C extends View.Children<M>,
+  F extends View.Children<M>,
+>(
   html: Html.H<M>,
-  options: {
-    readonly children: C;
-    readonly drawing?: View.Child<M> | undefined;
-    readonly element?: Renderer.Ref<HTMLDivElement> | undefined;
-    readonly lit?: number | undefined;
-    readonly quarters?: number | undefined;
-    readonly stage: typeof StageSchema.Type;
-  }
+  options: EntranceOptions<M, C> & { readonly footer: F }
 ) => {
-  const { children, drawing, element, lit = 0, quarters = 0, stage } = options;
+  const {
+    children,
+    drawing,
+    element,
+    footer,
+    lit = 0,
+    quarters = 0,
+    stage,
+  } = options;
 
   const root = html.div
     .class(
@@ -92,6 +99,23 @@ export const Entrance = <M, C extends View.Children<M>>(
       ),
     html.footer
       .class("entrance-content flex h-19 items-center gap-1 px-6")
-      .children(LanguageChoice(html, {}), ThemeSwitch(html, {}))
+      .children(footer)
   );
 };
+
+/**
+ * The page around a form for people who are not in Louver yet: a large window with blades, and
+ * paper over its left half.
+ *
+ * `quarters` is how much of the form is ready, from 0 to 4. Each quarter lets in more light. `lit`
+ * is the part of the blades that are open a little, from 0 to 1, for a wait that comes to its end. The stage
+ * `open` takes the page away. Render the next page under it. A `drawing` takes the place of the blades.
+ */
+export const Entrance = <M, C extends View.Children<M>>(
+  html: Html.H<M>,
+  options: EntranceOptions<M, C>
+) =>
+  EntranceFrame(html, {
+    ...options,
+    footer: [LanguageChoice(html, {}), ThemeSwitch(html, {})],
+  });

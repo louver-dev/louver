@@ -228,6 +228,7 @@ export const de: Translation<typeof en> = {
     failedAgain: "Auch der Versuch um {{time}} hat nicht geklappt.",
     late: "Das dauert länger als sonst.",
     loading: "Wird geladen",
+    reload: "Seite neu laden",
     retry: "Noch einmal versuchen",
     server: "Auf dem Server ist ein Fehler passiert. An dir liegt es nicht.",
     title: "Diese Seite lädt gerade nicht",

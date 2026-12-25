@@ -26,11 +26,11 @@ const stylesOf = (page: string) =>
 
 /**
  * Lets `page` load only the files of this origin, run only the scripts with `nonce`, and have only
- * the style attributes that the server wrote into it.
+ * the style attributes that the server wrote into it. Without a `nonce`, it runs no script.
  */
 export const securityHeaders = Effect.fnUntraced(function* (
   page: string,
-  nonce: string
+  nonce?: string
 ) {
   const { digest } = yield* Digest.Digest;
 
@@ -45,7 +45,9 @@ export const securityHeaders = Effect.fnUntraced(function* (
 
   const policy = [
     "default-src 'none'",
-    `script-src 'nonce-${nonce}' 'strict-dynamic'`,
+    nonce === undefined
+      ? "script-src 'none'"
+      : `script-src 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self'",
     `style-src-attr 'unsafe-hashes' ${Arr.join(hashes, " ")}`,
     "font-src 'self'",

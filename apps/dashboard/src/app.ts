@@ -8,7 +8,8 @@ import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Theme, ThemeSchema } from "./components/theme.ts";
+import { brokenFallback } from "./components/page-state/broken-app.ts";
+import { Theme, ThemeSchema, themeHead } from "./components/theme.ts";
 import { PreferencesSchema, Texts } from "./i18n.ts";
 import { ConsentPage } from "./pages/consent.ts";
 import { NotFoundPage } from "./pages/not-found.ts";
@@ -40,11 +41,7 @@ const Pages = Html.component({
   head: ({ reads: { i18n, theme } }) => [
     Head.titleTemplate((title) => `${title} · Louver`),
     HtmlHead.lang(i18n.language),
-    HtmlHead.meta({
-      content: theme === "system" ? "light dark" : theme,
-      name: "color-scheme",
-    }),
-    ...(theme === "system" ? [] : [HtmlHead.htmlData("data-theme", theme)]),
+    ...themeHead(theme),
   ],
   init: ({ props }) => ({ isOpening: false, route: props.route }),
   subscriptions: ({ model }) => [
@@ -71,16 +68,19 @@ const Pages = Html.component({
     ChangedRoute: (state, { route }) => state.evolve({ route: () => route }),
     Opened: (state) => state.evolve({ isOpening: false }),
   },
-  view: (html, { isOpening, route }) =>
-    html.div.children(
-      isWorkspace(route) && Workspace(html, { props: { route } }),
+  view: (html, { isOpening, route }) => {
+    const fallback = brokenFallback(html);
+
+    return html.div.children(
+      isWorkspace(route) && Workspace(html, { fallback, props: { route } }),
       AppRoute.guards.Consent(route) &&
-        ConsentPage(html, { props: route.search }),
+        ConsentPage(html, { fallback, props: route.search }),
       AppRoute.guards.NotFound(route) &&
-        NotFoundPage(html, { props: { size: "full" } }),
-      AppRoute.guards.SetPassword(route) && SetPasswordPage(html, {}),
+        NotFoundPage(html, { fallback, props: { size: "full" } }),
+      AppRoute.guards.SetPassword(route) && SetPasswordPage(html, { fallback }),
       (AppRoute.guards.SignIn(route) || isOpening) &&
         SignInPage(html, {
+          fallback,
           onEmit: {
             Admitted: () => Message.Admitted(),
             Opened: () => Message.Opened(),
@@ -91,7 +91,8 @@ const Pages = Html.component({
               route.search.notice === "password-saved",
           },
         })
-    ),
+    );
+  },
 });
 
 const VisitorSchema = Schema.Struct({
@@ -107,7 +108,11 @@ const AppNoDeps = Html.component({
 }).make({
   init: () => ({}),
   update: (state) => state.model,
-  view: (html) => Pages(html, { props: { route: html.props.route } }),
+  view: (html) =>
+    Pages(html, {
+      fallback: brokenFallback(html),
+      props: { route: html.props.route },
+    }),
 });
 
 /** The dashboard. The server and the browser render it with the same props. */
