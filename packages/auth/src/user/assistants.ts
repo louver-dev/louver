@@ -12,6 +12,8 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../auth-tables.ts";
@@ -23,6 +25,10 @@ export const assistantScope = "mcp";
 type Assistant = typeof AssistantSchema.Type;
 
 const withoutBidiControls = Str.replaceAll(/\p{Bidi_Control}/gu, "");
+
+const isVisible = Schema.is(
+  Schema.String.check(Schema.isPattern(/[\p{L}\p{N}\p{P}\p{S}]/u))
+);
 
 /** Manages the assistants that a user connected with OAuth. */
 export class Assistants extends Context.Service<
@@ -107,7 +113,11 @@ export class Assistants extends Context.Service<
                 connectedAt,
                 id: AssistantIdSchema.make(id),
                 lastSeenAt: lastSeenAt ?? connectedAt,
-                name: withoutBidiControls(name ?? host),
+                name: Option.fromNullOr(name).pipe(
+                  Option.map(withoutBidiControls),
+                  Option.filter(isVisible),
+                  Option.getOrElse(() => host)
+                ),
                 website: host,
               };
             }

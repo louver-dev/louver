@@ -13,6 +13,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
+import { AuthTables } from "../../src/auth-tables.ts";
 import { authorize, authorizeParameters, connect } from "../setup/assistant.ts";
 import {
   Services,
@@ -54,6 +55,25 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(yield* rpc("assistants.list", undefined), [first]);
     })
+  );
+
+  it.effect.each(["\u202E", " \u200B", ""])(
+    "an assistant with an invisible name has the name of its website (%#)",
+    (invisible) =>
+      Effect.gen(function* () {
+        const { update } = yield* Database;
+        const { oauthClients } = yield* AuthTables;
+        const { rpc } = yield* connectUser();
+        const rename = (name: string) => update(oauthClients).set({ name });
+
+        yield* rename(invisible);
+
+        const [connected] = yield* rpc("assistants.list", undefined);
+
+        yield* rename("The assistant");
+
+        assert.strictEqual(connected?.name, "assistant.test");
+      })
   );
 
   it.effect("a user sees an assistant that connected for one hour only", () =>
