@@ -1,6 +1,9 @@
 import type { ProjectId } from "@louver/contracts/id";
-import { CurrentSegmentConfigSchema } from "@louver/contracts/segment/config";
 import type { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
+import {
+  CurrentSegmentConfigSchema,
+  SegmentRevisionSchema,
+} from "@louver/contracts/segment/config";
 import type { SegmentInUse } from "@louver/contracts/segment/segment";
 import { Management } from "@louver/effect/management";
 import { Description, Key, Name } from "@louver/effect/text";
@@ -12,6 +15,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 import { findByKeyIn } from "../find-by-key.ts";
 import { Refused, refuse } from "../refused.ts";
@@ -20,12 +24,23 @@ import { withEnvironmentsIn } from "../with-environments.ts";
 import { SegmentConfig } from "./config.ts";
 import { environment, project, segment } from "./fields.ts";
 import { creates, reads, replaces } from "./hints.ts";
+import { before, readHistory } from "./history.ts";
 
 const SegmentDetails = Schema.Struct({
   key: Key,
   name: Name,
   description: Description,
 });
+
+const newDetails = Struct.map(
+  {
+    description: Description.annotateKey({
+      description: "Who belongs to the segment, for the people who see it.",
+    }),
+    name: Name.annotateKey({ description: "The name that people see." }),
+  },
+  Schema.optionalKey
+);
 
 const toolkit = Toolkit.make(
   Tool.make("list_segments", {
@@ -70,6 +85,13 @@ const toolkit = Toolkit.make(
     }),
     success: SegmentDetails,
   }).annotateMerge(creates),
+  Tool.make("update_segment", {
+    description:
+      'Changes the name or the description of a segment, in all environments at once. Fields that you leave out stay as they are. To change who is in the segment, use save_segment. This needs the role "editor".',
+    failure: Refused,
+    parameters: Schema.Struct({ ...newDetails, project, segment }),
+    success: SegmentDetails,
+  }).annotateMerge(replaces),
   Tool.make("save_segment", {
     description:
       'Replaces who is in a segment in one environment. All flags that use the segment change within seconds. First read the segment with get_segment, change only what you need, and pass all of it. This needs the role "editor", or "admin" if the environment has adminsOnly.',
@@ -86,6 +108,13 @@ const toolkit = Toolkit.make(
     }),
     success: Schema.Struct({ version: Version }),
   }).annotateMerge(replaces),
+  Tool.make("segment_history", {
+    description:
+      "Lists who was in a segment in one environment after each change, the newest first, at most 20 per call. Each entry has the time and the id of the user who saved it. Use it to find out who changed a segment, or to find old members to save again with save_segment.",
+    failure: Refused,
+    parameters: Schema.Struct({ before, environment, project, segment }),
+    success: Schema.Struct({ revisions: Schema.Array(SegmentRevisionSchema) }),
+  }).annotateMerge(reads),
   Tool.make("delete_segment", {
     description:
       'Deletes a segment and its history in all environments. Nobody can undo this. A segment that a flag still uses cannot be deleted. Ask the user before you call it. This needs the role "editor", or "admin" if an environment has adminsOnly.',
@@ -100,7 +129,7 @@ const handlers = toolkit.toLayer(
     const management = yield* Management;
     const { environments, flags, segments } = management;
 
-    const { findEnvironment, findProject, findSegment } =
+    const { findProject, findSegment, findSegmentConfig } =
       findByKeyIn(management);
 
     const withEnvironments = withEnvironmentsIn(environments);
@@ -169,14 +198,24 @@ const handlers = toolkit.toLayer(
           .pipe(Effect.mapError(refuse(projectKey)));
       }),
 
+      update_segment: Effect.fnUntraced(function* (input) {
+        const current = yield* findSegment(input);
+
+        return yield* segments
+          .update({
+            ...Struct.pick({ ...current, ...input }, ["description", "name"]),
+            projectId: current.projectId,
+            segmentId: current.id,
+          })
+          .pipe(Effect.mapError(refuse(input.project)));
+      }),
+
       save_segment: Effect.fnUntraced(function* ({
         config,
         expectedVersion,
         ...keys
       }) {
-        const { id: segmentId, projectId } = yield* findSegment(keys);
-        const { id: environmentId } = yield* findEnvironment(projectId, keys);
-        const ref = { environmentId, projectId, segmentId };
+        const ref = yield* findSegmentConfig(keys);
 
         const saved = yield* read(ref).pipe(
           Effect.tap((current) => requireVersion(expectedVersion, current)),
@@ -187,6 +226,19 @@ const handlers = toolkit.toLayer(
         );
 
         return { version: versionOfSegment(ref, saved) };
+      }),
+
+      segment_history: Effect.fnUntraced(function* ({
+        before: newest,
+        ...keys
+      }) {
+        const ref = yield* findSegmentConfig(keys);
+
+        return yield* readHistory(segments.history, {
+          before: newest,
+          project: keys.project,
+          ref,
+        });
       }),
 
       delete_segment: Effect.fnUntraced(function* (keys) {

@@ -50,7 +50,9 @@ export const serve = <E, R>(routes: Layer.Layer<never, E, R>) =>
     disableLogger: true,
   }).pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(Louver.layer({ ...production, file: ":memory:" }))
+    Layer.provideMerge(
+      Louver.layer({ ...production, audit: true, file: ":memory:" })
+    )
   );
 
 export const App = serve(Mcp);

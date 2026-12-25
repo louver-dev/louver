@@ -18,7 +18,7 @@ These pages are missing:
 | --- | --- |
 | Settings of a project | Create an environment with an assistant, and an SDK key with `vp run sdk-key`. You cannot rename or delete a project or an environment, limit an environment to admins, or delete an SDK key. |
 | Segments | Use an assistant. The rules of a flag in the dashboard can use the segments that exist. |
-| Audit log | The page of a flag shows who changed its rules. Louver records all other changes, but you cannot read them yet. |
+| Audit log | Ask an assistant who changed what in a project. The page of a flag shows who changed its rules. |
 | Users | You cannot add other users or give them a role yet. |
 
 A new project has no environments, and a flag needs at least one. Create them with an assistant first.

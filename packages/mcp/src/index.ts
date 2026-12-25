@@ -12,6 +12,7 @@ import manifest from "#package.json" with { type: "json" };
 import type { Authenticate } from "./current-caller.ts";
 import { asCaller, requireCaller } from "./current-caller.ts";
 import { ownerOfToken } from "./token.ts";
+import { auditLogTools } from "./tools/audit-log.ts";
 import { configTools } from "./tools/configs.ts";
 import { flagTools } from "./tools/flags.ts";
 import { projectTools } from "./tools/projects.ts";
@@ -27,7 +28,7 @@ const instructions = `Louver manages feature flags. A project has flags and envi
 
 Tools take keys, not ids or names. Call list_projects first to find the keys of projects and environments, then list_flags or get_flag.
 
-To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. To find out why a user gets a variant, call explain_flag.
+To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. To find out why a user gets a variant, call explain_flag. To find out who changed something, call audit_log.
 
 A segment is a group of users that many flags can use. Create it with create_segment, fill it with save_segment, and use its key in the rules of a flag.
 
@@ -68,7 +69,8 @@ export const layer = <R = never>({
           projectTools,
           flagTools,
           configTools,
-          segmentTools
+          segmentTools,
+          auditLogTools
         ).pipe(Layer.provide(asCaller)),
         version: manifest.version,
       }).pipe(Layer.fresh, Layer.orDie)

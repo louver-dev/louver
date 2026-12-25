@@ -26,6 +26,7 @@ import { withEnvironmentsIn } from "../with-environments.ts";
 import { Config } from "./config.ts";
 import { FlagDetails, environment, flag, project } from "./fields.ts";
 import { reads, replaces } from "./hints.ts";
+import { before, readHistory } from "./history.ts";
 
 const place = { environment, flag, project };
 
@@ -78,12 +79,7 @@ const toolkit = Toolkit.make(
     failure: Refused,
     parameters: Schema.Struct({
       ...place,
-      before: Schema.optionalKey(
-        Schema.Natural.annotate({
-          description:
-            "Returns only revisions lower than this one. To get older entries, pass the lowest revision that you have.",
-        })
-      ),
+      before,
     }),
     success: Schema.Struct({ revisions: Schema.Array(FlagRevisionSchema) }),
   }).annotateMerge(reads),
@@ -179,17 +175,14 @@ const handlers = toolkit.toLayer(
         return { version };
       }),
 
-      flag_history: Effect.fnUntraced(function* ({
-        before = Number.MAX_SAFE_INTEGER,
-        ...keys
-      }) {
+      flag_history: Effect.fnUntraced(function* ({ before: newest, ...keys }) {
         const ref = yield* findConfig(keys);
 
-        const revisions = yield* flags
-          .history({ ...ref, before })
-          .pipe(Effect.mapError(refuse(keys.project)));
-
-        return { revisions };
+        return yield* readHistory(flags.history, {
+          before: newest,
+          project: keys.project,
+          ref,
+        });
       }),
 
       explain_flag: Effect.fnUntraced(function* ({ context, ...keys }) {

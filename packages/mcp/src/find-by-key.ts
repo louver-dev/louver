@@ -79,16 +79,39 @@ export const findByKeyIn = ({
     );
   });
 
-  const findConfig = Effect.fnUntraced(function* (keys: {
+  const inEnvironment = Effect.fnUntraced(function* <
+    Found extends { readonly projectId: ProjectId },
+    Ref extends object,
+  >(
+    keys: { readonly environment: string; readonly project: string },
+    find: Effect.Effect<Found, Refused>,
+    refOf: (found: Found) => Ref
+  ) {
+    const found = yield* find;
+    const { projectId } = found;
+    const { id: environmentId } = yield* findEnvironment(projectId, keys);
+
+    return { ...refOf(found), environmentId, projectId };
+  });
+
+  const findConfig = (keys: {
     readonly environment: string;
     readonly flag: string;
     readonly project: string;
-  }) {
-    const { id: flagId, projectId } = yield* findFlag(keys);
-    const { id: environmentId } = yield* findEnvironment(projectId, keys);
+  }) => inEnvironment(keys, findFlag(keys), ({ id }) => ({ flagId: id }));
 
-    return { environmentId, flagId, projectId };
-  });
+  const findSegmentConfig = (keys: {
+    readonly environment: string;
+    readonly project: string;
+    readonly segment: string;
+  }) => inEnvironment(keys, findSegment(keys), ({ id }) => ({ segmentId: id }));
 
-  return { findConfig, findEnvironment, findFlag, findProject, findSegment };
+  return {
+    findConfig,
+    findEnvironment,
+    findFlag,
+    findProject,
+    findSegment,
+    findSegmentConfig,
+  };
 };

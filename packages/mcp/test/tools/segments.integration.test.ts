@@ -56,6 +56,20 @@ const decodeVersion = Schema.decodeUnknownEffect(
   })
 );
 
+const decodeRevisions = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    result: Schema.Struct({
+      revisions: Schema.Array(
+        Schema.Struct({
+          actorId: Schema.String,
+          config: Schema.Unknown,
+          revision: Schema.Int,
+        })
+      ),
+    }),
+  })
+);
+
 const connectWithTesters = Effect.gen(function* () {
   const connection = yield* connect("editor");
   const { call, versionsOf } = connection;
@@ -198,5 +212,62 @@ it.live("a refused change of a segment names what stands in the way", () =>
       refused:
         'The project "shop" has no segment with this key. Call list_segments to see its segments.',
     });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("a new name keeps the description and the users of a segment", () =>
+  Effect.gen(function* () {
+    const { call, saveMembers, versionOfTesters } = yield* connectWithTesters;
+
+    yield* saveMembers(yield* versionOfTesters);
+
+    const version = yield* versionOfTesters;
+
+    const renamed = yield* call("update_segment", {
+      ...testers,
+      name: "Beta testers",
+    });
+
+    const segment = {
+      description: "They try new features",
+      key: "beta-testers",
+      name: "Beta testers",
+    };
+
+    assert.deepStrictEqual(renamed, { result: segment });
+
+    assert.deepStrictEqual(yield* call("get_segment", testers), {
+      result: {
+        ...segment,
+        environments: [{ config: members, environment: "production", version }],
+      },
+    });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("the assistant finds out who was in a segment", () =>
+  Effect.gen(function* () {
+    const { call, saveMembers, versionOfTesters } = yield* connectWithTesters;
+
+    yield* saveMembers(yield* versionOfTesters);
+
+    yield* saveMembers(yield* versionOfTesters);
+
+    const history = (page: { readonly before?: number }) =>
+      call("segment_history", { ...production, ...testers, ...page }).pipe(
+        Effect.flatMap(decodeRevisions),
+        Effect.map(({ result }) => result.revisions)
+      );
+
+    const saved = { actorId: "editor", config: members };
+
+    assert.deepStrictEqual(yield* history({}), [
+      { ...saved, revision: 2 },
+      { ...saved, revision: 1 },
+    ]);
+
+    assert.deepStrictEqual(yield* history({ before: 2 }), [
+      { ...saved, revision: 1 },
+    ]);
   }).pipe(Effect.scoped, Effect.provide(App))
 );

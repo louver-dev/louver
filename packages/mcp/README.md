@@ -93,7 +93,7 @@ const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
 export const Mcp = LouverMcp.layer({ authenticate });
 ```
 
-- `id` appears in the history of a flag.
+- `id` appears in the history of a flag or a segment, and in the audit log.
 - `roles` has the role of the user for the id of each project. For an owner, who can do everything, use `"everything"`.
 
 If you pass `roles` as an effect, Louver runs it for each check. A user who loses a role then loses it immediately.
@@ -123,22 +123,27 @@ LouverMcp.layer({
 | `explain_flag`       | Shows what a user gets, and why           | `viewer` |
 | `list_segments`      | Lists the segments of a project           | `viewer` |
 | `get_segment`        | Shows who is in a segment                 | `viewer` |
+| `segment_history`    | Shows who changed a segment, and when     | `viewer` |
+| `audit_log`          | Lists who changed what in a project       | `viewer` |
 | `create_flag`        | Creates a flag, which is off everywhere   | `editor` |
 | `update_flag`        | Changes the name, tags, or variants       | `editor` |
 | `delete_flag`        | Deletes a flag in all environments        | `editor` |
 | `turn_flag`          | Turns a flag on or off in one environment | `editor` |
 | `save_flag_config`   | Saves targets, rules, and percentages     | `editor` |
 | `create_segment`     | Creates a segment, which is empty         | `editor` |
+| `update_segment`     | Changes the name or the description       | `editor` |
 | `save_segment`       | Saves who is in a segment                 | `editor` |
 | `delete_segment`     | Deletes a segment that no flag uses       | `editor` |
 | `create_environment` | Creates an environment                    | `admin`  |
-| `create_project`     | Creates a project                         | owner    |
+| `create_project`     | Creates a project with its environments   | owner    |
 
 A segment is a group of users that the rules of many flags can use.
 
 In an environment that only admins can change, `turn_flag`, `save_flag_config`, and `save_segment` need the role `admin`. In a project with such an environment, an `editor` also cannot delete flags and segments, or change the variants of a flag.
 
 If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
+
+`audit_log` can select changes by user, by environment, and by what changed. It is empty if your app does not set `audit: true` in `Louver.layer`.
 
 No tool shows an SDK key, because the secret would appear in the chat. To create one, use `Management.createSdkKey`.
 
