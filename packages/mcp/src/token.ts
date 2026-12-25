@@ -13,14 +13,16 @@ const shortestToken = 32;
 
 const bearer = /^bearer +(?<secret>\S+)$/iu;
 
-/** The token is too short, so it is easy to guess. */
-export class TokenTooShort extends Schema.TaggedError<
-  TokenTooShort,
+const fitsInHeader = /^[!-~]*$/u;
+
+/** Nobody can use the token, or it is easy to guess. */
+export class InvalidToken extends Schema.TaggedError<
+  InvalidToken,
   { readonly brand: unique symbol }
->()("TokenTooShort", { minimum: Schema.Finite }) {
+>()("InvalidToken", { reason: Schema.String }) {
   /** @returns The text that appears in the log. */
   override get message() {
-    return `The token must have at least ${this.minimum} characters`;
+    return `The token ${this.reason}. To create a token, run: openssl rand -hex 32`;
   }
 }
 
@@ -39,8 +41,17 @@ export const ownerOfToken = Effect.fnUntraced(function* (
   const { digest } = yield* Digest.Digest;
   const secret = token.pipe(Redacted.value, Str.trim);
 
+  if (!fitsInHeader.test(secret)) {
+    return yield* new InvalidToken({
+      reason:
+        "has a space or a character outside ASCII, so no request can send it",
+    });
+  }
+
   if (secret.length < shortestToken) {
-    return yield* new TokenTooShort({ minimum: shortestToken });
+    return yield* new InvalidToken({
+      reason: `needs at least ${shortestToken} characters`,
+    });
   }
 
   const hash = (text: string) =>

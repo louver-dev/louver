@@ -11,7 +11,7 @@ If you run the [Louver server](../../infra/README.md), you do not need this pack
 
 ## Quick start
 
-1. Create a secret token with at least 32 characters:
+1. Create a secret token with at least 32 characters and no spaces:
 
    ```sh
    export LOUVER_MCP_TOKEN=$(openssl rand -hex 32)

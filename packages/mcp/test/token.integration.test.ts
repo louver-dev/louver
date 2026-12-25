@@ -45,15 +45,24 @@ it.live.each([
   }).pipe(Effect.provide(serve(withToken(`${token}\n`))))
 );
 
-it.effect("a token that is easy to guess stops the app", () =>
-  Effect.gen(function* () {
-    const failure = yield* withToken("secret").pipe(
-      serve,
-      Layer.build,
-      Effect.scoped,
-      Effect.flip
-    );
+it.effect.each([
+  { reason: "at least 32 characters", secret: "secret" },
+  { reason: "a space", secret: `${token} ${token}` },
+  { reason: "a space", secret: `${token}\n${token}` },
+  { reason: "a space", secret: `${token}€` },
+])(
+  "a token that no request can use, or that is easy to guess, stops the app: $reason",
+  ({ reason, secret }) =>
+    Effect.gen(function* () {
+      const failure = yield* withToken(secret).pipe(
+        serve,
+        Layer.build,
+        Effect.scoped,
+        Effect.flip
+      );
 
-    assert.propertyVal(failure, "_tag", "TokenTooShort");
-  })
+      assert.propertyVal(failure, "_tag", "InvalidToken");
+
+      assert.include(String(failure), reason);
+    })
 );

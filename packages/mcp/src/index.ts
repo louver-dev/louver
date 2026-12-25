@@ -19,7 +19,7 @@ import { segmentTools } from "./tools/segments.ts";
 
 export type { Caller } from "./current-caller.ts";
 
-export type { TokenTooShort } from "./token.ts";
+export type { InvalidToken } from "./token.ts";
 
 const defaultPath = "/louver/mcp";
 
@@ -87,7 +87,7 @@ export const layerToken = ({
   path = defaultPath,
   user = "assistant",
 }: {
-  /** The secret token, for example `Config.Redacted("LOUVER_MCP_TOKEN")`. */
+  /** The secret token, for example `Config.Redacted("LOUVER_MCP_TOKEN")`. It needs at least 32 characters and no spaces. */
   readonly token: Config.Config<Redacted.Redacted>;
   /** The path of the endpoint. Defaults to `/louver/mcp`. */
   readonly path?: HttpRouter.PathInput;
