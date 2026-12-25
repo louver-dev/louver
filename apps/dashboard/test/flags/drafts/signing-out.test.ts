@@ -53,6 +53,32 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
+    it.effect("keeps its question when the last draft gets saved", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(role("switch", { name: "The flag is on" }));
+
+        yield* app.click(role("button", { name: "Review change" }));
+
+        yield* Ref.set(yield* ServerMood, "late");
+
+        yield* app.click(role("button", { name: "Save in Production" }));
+
+        yield* app.click(account);
+
+        yield* app.click(role("menuitem", { name: "Sign out" }));
+
+        yield* app.expect(lossOfDrafts).toExist();
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(Locator.text("Saved in Production")).toExist();
+
+        yield* app.expect(lossOfDrafts).toExist();
+      })
+    );
+
     it.effect("keeps the drafts when the server does not answer", () =>
       Effect.gen(function* () {
         const app = yield* openProfileWithDraft;

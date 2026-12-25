@@ -13,7 +13,6 @@ import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { Question } from "../components/question.ts";
-import { Drafts, hasDrafts } from "../flags/drafts/drafts.ts";
 import { SigningOut, SigningOutMessage } from "../flags/drafts/signing-out.ts";
 import { Texts } from "../i18n.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
@@ -47,7 +46,7 @@ const Definition = Html.component({
     route: WorkspaceRoute,
     user: Schema.optional(UserSchema),
   }),
-  reads: { drafts: Drafts, i18n: Texts, signingOut: SigningOut },
+  reads: { i18n: Texts, signingOut: SigningOut },
   slots: ["page"],
 });
 
@@ -66,8 +65,8 @@ const home = Definition.fragment((html, place: "bar" | "drawer" | "rail") =>
 );
 
 const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
-  const { drafts, i18n, signingOut } = html.reads;
-  const isLosingDrafts = hasDrafts(drafts);
+  const { i18n, signingOut } = html.reads;
+  const isLosingDrafts = signingOut.question === "drafts";
   const { project, route, user } = html.props;
 
   const sidebar = (isRail: boolean) =>

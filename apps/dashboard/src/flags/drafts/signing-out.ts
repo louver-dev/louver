@@ -38,6 +38,8 @@ export const SigningOut = Component.define({
   model: Schema.Struct({
     isRunning: Schema.Boolean,
     place: PlaceSchema,
+    /** What the open question is about: the drafts that the person loses, or a sign-out that failed. It stays the same while the question is open. */
+    question: Schema.Literals(["drafts", "failure"]),
     stage: Schema.Literals(["asking", "failed", "idle"]),
   }),
   name: "SigningOut",
@@ -48,7 +50,12 @@ export const SigningOut = Component.define({
     value: ({ model }) => model,
   },
 }).make({
-  init: () => ({ isRunning: false, place: "menu", stage: "idle" }),
+  init: () => ({
+    isRunning: false,
+    place: "menu",
+    question: "failure",
+    stage: "idle",
+  }),
   update: {
     Answered: (state, { isDone }) =>
       isDone
@@ -72,8 +79,10 @@ export const SigningOut = Component.define({
       }
 
       return hasDrafts(state.reads.drafts)
-        ? state.evolve({ place, stage: "asking" })
-        : state.evolve({ isRunning: true, place }).run(signOut);
+        ? state.evolve({ place, question: "drafts", stage: "asking" })
+        : state
+            .evolve({ isRunning: true, question: "failure", place })
+            .run(signOut);
     },
   },
 });
