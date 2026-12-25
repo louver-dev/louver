@@ -102,6 +102,7 @@ const EditDetailsNoDeps = Html.component({
   props: Schema.Struct({
     environments: Schema.Array(EnvironmentSchema),
     flag: FlagOverviewSchema,
+    maintainers: Schema.Array(UserSchema),
     people: Schema.Array(UserSchema),
     tags: Schema.Array(Schema.String),
   }),
@@ -225,7 +226,7 @@ const EditDetailsNoDeps = Html.component({
   },
   view: (html, { uses: found, ...model }) => {
     const { base, contested, form, isOpen, isPartlySaved, refusal } = model;
-    const { environments, people, tags } = html.props;
+    const { environments, maintainers, people, tags } = html.props;
     const { i18n } = html.reads;
 
     return Dialog(html, {
@@ -238,6 +239,7 @@ const EditDetailsNoDeps = Html.component({
               environments,
               form,
               i18n,
+              maintainers,
               people,
               tags,
               isPartlySaved,
@@ -277,7 +279,8 @@ const EditDetailsNoDeps = Html.component({
 /**
  * The button that opens the form for what is the same in every environment: the name, the tags,
  * the variants and so on. When somebody else saves meanwhile, the form keeps what the person
- * changed, takes over the rest, and says so. `tags` are the ones of the project, as suggestions.
+ * changed, takes over the rest, and says so. `tags` are the ones of the project, as suggestions, and `maintainers`
+ * are the people who can look after the flag.
  */
 export const EditDetails = EditDetailsNoDeps.pipe(
   Component.provide(RunUpdateFlag.live)

@@ -35,6 +35,8 @@ export const DetailsFields = <M>(
     readonly i18n: Translator;
     /** Whether the person has changed something since the save that just ended. */
     readonly isPartlySaved: boolean;
+    /** The people who can look after the flag. */
+    readonly maintainers: readonly (typeof UserSchema.Type)[];
     readonly now: FlagFormState;
     readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
     readonly people: readonly (typeof UserSchema.Type)[];

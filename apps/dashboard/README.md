@@ -106,7 +106,7 @@ When the session is over, the server refuses the request and the client reports 
 
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 
-To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`.
+To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`. To let a person choose somebody who can see the project, offer `peopleIn` from the same file.
 
 ## Drafts
 

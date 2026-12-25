@@ -23,6 +23,8 @@ export const detailsTextsEn = {
     empty: "empty",
     inUse:
       "The variant <variant>{{variant}}</variant> is still in use in <environment>{{environment}}</environment>. Take it out there first.",
+    maintainerRefused:
+      "This person cannot see the project. Choose another one.",
     open: "Edit details",
     part: {
       clientSide: "Where the flag can be read",

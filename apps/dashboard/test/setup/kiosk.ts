@@ -41,6 +41,15 @@ export const mira = UserSchema.make({
   createdAt,
 });
 
+/** Has no role in the project. */
+export const tom = UserSchema.make({
+  id: UserIdSchema.make("tom"),
+  name: "Tom Keller",
+  email: "tom@kiosk.example",
+  owner: false,
+  createdAt,
+});
+
 export const kiosk = ProjectSchema.make({
   id: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
   key: EntityKeySchema.make("kiosk"),

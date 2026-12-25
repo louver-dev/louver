@@ -62,6 +62,7 @@ const FlagFormSchema = Schema.Struct({
   isKeyEdited: Schema.Boolean,
   kind: KindSchema,
   maintainerId: MaintainerIdSchema,
+  refusedMaintainerId: MaintainerIdSchema,
   variants: OwnVariants.Schema,
 });
 
@@ -164,6 +165,9 @@ export const FlagForm = {
         variants: OwnVariants.change(flag.variants, change),
       }),
     }),
+  /** Tells if the server refused the person who is chosen as the maintainer. */
+  isMaintainerRefused: ({ maintainerId, refusedMaintainerId }: FlagFormState) =>
+    maintainerId !== nobody && maintainerId === refusedMaintainerId,
   /** What each part says, however the person wrote it: "shop,pay" and "shop, pay" are the same tags. */
   parts: (flag: FlagFormState) => {
     const { fields, isClientSide, maintainerId, variants } = flag;
@@ -190,6 +194,7 @@ export const FlagForm = {
       isKeyEdited: false,
       kind: "toggle",
       maintainerId: nobody,
+      refusedMaintainerId: nobody,
       variants: OwnVariants.empty(),
     }),
   /** Opens the details of a flag for changes. Its key stays as it is. */
@@ -205,6 +210,7 @@ export const FlagForm = {
       isKeyEdited: true,
       kind: isOnAndOff(flag) ? "toggle" : "own",
       maintainerId: flag.maintainerId,
+      refusedMaintainerId: nobody,
       variants: OwnVariants.edit(flag),
     }),
   problem: (flag: FlagFormState, field: FlagFormField) => {
@@ -216,8 +222,11 @@ export const FlagForm = {
   refuse: (flag: FlagFormState, issues: InvalidFlag["issues"]) => {
     const paths = Arr.map(issues, ({ path }) => path);
 
+    const isRefused = (field: FlagFormField | "maintainerId") =>
+      Arr.some(paths, ([first]) => first === field);
+
     const refusalOf = (field: FlagFormField) =>
-      Arr.some(paths, ([first]) => first === field) ? ["refused"] : [];
+      isRefused(field) ? ["refused"] : [];
 
     return {
       ...flag,
@@ -227,6 +236,9 @@ export const FlagForm = {
         name: refusalOf("name"),
         tags: refusalOf("tags"),
       }),
+      refusedMaintainerId: isRefused("maintainerId")
+        ? flag.maintainerId
+        : nobody,
       variants: OwnVariants.refuse(flag.variants, paths),
     };
   },
@@ -241,6 +253,7 @@ export const FlagForm = {
       validation.reject({ description: [], key: [], name: [], tags: [] }),
       validation.submit
     ),
+    refusedMaintainerId: nobody,
     variants: OwnVariants.check(flag.variants),
   }),
 };

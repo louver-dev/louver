@@ -27,6 +27,8 @@ export const detailsTextsDe: Translation<typeof detailsTextsEn> = {
     empty: "leer",
     inUse:
       "Die Variante <variant>{{variant}}</variant> wird in <environment>{{environment}}</environment> noch benutzt. Nimm sie dort zuerst heraus.",
+    maintainerRefused:
+      "Diese Person hat keinen Zugang zu dem Projekt. Wähle eine andere.",
     open: "Angaben ändern",
     part: {
       clientSide: "Wo das Flag abrufbar ist",

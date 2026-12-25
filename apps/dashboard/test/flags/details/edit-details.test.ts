@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -7,7 +8,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { jonas, mira } from "../../setup/kiosk.ts";
+import { jonas, mira, tom } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
@@ -17,6 +18,7 @@ const { label, role } = HtmlLocator;
 const alert = role("alert");
 const description = label("Description", { exact: false });
 const dialog = role("dialog", { name: "Edit details" });
+const maintainer = label("Maintainer");
 const name = label("Name");
 const open = role("button", { name: "Edit details" });
 const save = role("button", { name: "Save details" });
@@ -54,7 +56,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.expect(tags).toBeFocused();
 
-        yield* app.change(label("Maintainer"), "");
+        yield* app.change(maintainer, "");
 
         yield* app.click(save);
 
@@ -147,6 +149,74 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
     );
   }
 );
+
+const choice = (person: string) =>
+  role("option", { name: person }).pipe(Locator.inside(maintainer));
+
+layer(
+  browserAt(flagPage, {
+    ...withNewCheckout,
+    flags: Arr.map(withNewCheckout.flags ?? [], (flag) => ({
+      ...flag,
+      maintainerId: tom.id,
+    })),
+    leaver: mira.id,
+  }),
+  { buildPerTest: true }
+)("the maintainer of a flag", (it) => {
+  it.effect("is somebody who can see the project, or stays", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.expect(maintainer).toHaveValue(tom.id);
+
+      yield* eventually(app.expect(choice("Jonas Öztürk")).toExist());
+
+      yield* app.change(maintainer, jonas.id);
+
+      yield* app.expect(choice("Tom Keller")).toExist();
+
+      yield* app.click(save);
+
+      yield* eventually(app.expect(dialog).toBeAbsent());
+
+      yield* app.click(open);
+
+      yield* app.expect(choice("Lena Hofmann")).toExist();
+
+      yield* app.expect(choice("Tom Keller")).toBeAbsent();
+    })
+  );
+
+  it.effect("says at the field why the server refuses a person", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const refused = "This person cannot see the project. Choose another one.";
+
+      yield* app.click(open);
+
+      yield* eventually(app.expect(choice("Mira Baumann")).toExist());
+
+      yield* app.change(maintainer, mira.id);
+
+      yield* app.click(save);
+
+      yield* eventually(app.expect(Locator.text(refused)).toExist());
+
+      yield* app.expect(maintainer).toHaveAttribute("aria-invalid", "true");
+
+      yield* app.change(maintainer, jonas.id);
+
+      yield* app.expect(Locator.text(refused)).toBeAbsent();
+
+      yield* app.click(save);
+
+      yield* eventually(app.expect(dialog).toBeAbsent());
+    })
+  );
+});
 
 layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
   "the details that somebody else saves first",

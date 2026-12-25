@@ -13,7 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { SubPage } from "../../components/page.ts";
 import { revisionIn } from "../../domain/serving.ts";
 import { Texts } from "../../i18n.ts";
-import { canEdit } from "../../projects/can-edit.ts";
+import { canEdit, peopleIn } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
@@ -50,8 +50,7 @@ export const FlagView = Html.component({
   props: FlagViewPropsSchema,
   queries: {
     members: {
-      args: ({ props }) =>
-        props.user.owner ? undefined : { projectId: props.flag.projectId },
+      args: ({ props }) => ({ projectId: props.flag.projectId }),
       query: ListMembers,
     },
   },
@@ -85,7 +84,15 @@ export const FlagView = Html.component({
     return SubPage(html, {
       actions: canEdit(user, html.queries.members)
         ? [
-            EditDetails(html, { props: { environments, flag, people, tags } }),
+            EditDetails(html, {
+              props: {
+                environments,
+                flag,
+                people,
+                tags,
+                maintainers: peopleIn(people, html.queries.members),
+              },
+            }),
             Button(html, {
               isDanger: true,
               onPress: Message.PressedDelete(),

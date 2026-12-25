@@ -14,6 +14,7 @@ import { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectNotFound } from "@louver/contracts/project/project";
+import type { UserId } from "@louver/contracts/user/user";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -27,7 +28,15 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { jonas, lena, members, production, staging } from "../kiosk.ts";
+import {
+  jonas,
+  lena,
+  members,
+  mira,
+  production,
+  staging,
+  tom,
+} from "../kiosk.ts";
 
 const { key, projectId } = ProjectFlagSchema.fields;
 
@@ -50,7 +59,12 @@ export const listCalls = RpcGroup.make(
   }),
   Rpc.make("flags.delete", { payload: FlagRefSchema }),
   Rpc.make("flags.update", {
-    error: Schema.Union([Forbidden, RevisionConflict, VariantInUse]),
+    error: Schema.Union([
+      Forbidden,
+      InvalidFlag,
+      RevisionConflict,
+      VariantInUse,
+    ]),
     payload: {
       ...FlagRefSchema.fields,
       ...FlagDetailsSchema.fields,
@@ -92,13 +106,15 @@ const isRivalNeeded = (
 export interface ListStart {
   /** Whether only admins can change flags in production. */
   readonly isForAdmins?: boolean;
+  /** Who lost the role in the project a moment ago, so the list of members still has them. */
+  readonly leaver?: UserId;
   readonly rivalDetails?: RivalDetails;
 }
 
 /** The handlers for the list of flags. A new flag goes into `flags`, and every variant of a flag is in use in production. */
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  { isForAdmins = false, rivalDetails: rival }: ListStart
+  { isForAdmins = false, leaver, rivalDetails: rival }: ListStart
 ) =>
   listCalls.of({
     "environments.list": () =>
@@ -170,6 +186,12 @@ export const listHandlers = (
         return yield* new Forbidden({ needs: "admin" });
       }
 
+      if (leaver !== undefined && details.maintainerId === leaver) {
+        return yield* new InvalidFlag({
+          issues: [{ message: "no role", path: ["maintainerId"] }],
+        });
+      }
+
       const missing = Arr.filter(
         known.variants,
         ({ id }) => !Arr.some(details.variants, (variant) => variant.id === id)
@@ -187,7 +209,7 @@ export const listHandlers = (
       return yield* change(details);
     }),
     "members.list": () => Effect.succeed(members),
-    "users.list": () => Effect.succeed([jonas, lena]),
+    "users.list": () => Effect.succeed([jonas, lena, mira, tom]),
   });
 
 /** Sends all flags at the start and after every change. */
