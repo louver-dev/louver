@@ -169,7 +169,7 @@ export const ConditionFields = (
         .class(
           "grid min-w-0 flex-1 gap-x-2 gap-y-2.5 @max-2xl/rules:grid-cols-2",
           condition.type === "attribute"
-            ? "grid-cols-[6rem_minmax(0,1fr)_11rem_minmax(0,1.4fr)]"
+            ? "grid-cols-[9rem_minmax(0,1fr)_11rem_minmax(0,1.4fr)]"
             : "grid-cols-2"
         )
         .children(

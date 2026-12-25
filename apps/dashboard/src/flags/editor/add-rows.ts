@@ -41,7 +41,7 @@ const TargetForm = (
         .children(i18n.text("editor.targetHint")),
       html.div
         .class(
-          "grid grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 @max-2xl/rules:grid-cols-2"
+          "grid grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 @max-2xl/rules:grid-cols-2"
         )
         .children(
           TextField(html, {
