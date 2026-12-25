@@ -5,11 +5,9 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 
-const noAnswer = Effect.fail(new UiRpc.UiRpcError({ kind: "TransportError" }));
-
 /**
  * Saves the configuration of a flag in an environment. Every save ends with a result or an error,
- * also when the session is over or the server does not answer. So a draft never waits for ever.
+ * also when the session is over or the answer makes no sense. So a draft never waits for ever.
  */
 export class RunSaveConfig extends UiRpc.CommandService<RunSaveConfig>()(
   "flags/SaveConfig",
@@ -19,12 +17,8 @@ export class RunSaveConfig extends UiRpc.CommandService<RunSaveConfig>()(
     Effect.map(
       this,
       (save) => (config) =>
-        save(config).pipe(
-          Effect.timeoutOrElse({
-            duration: "30 seconds",
-            orElse: () => noAnswer,
-          }),
-          Effect.catchDefect(() => noAnswer)
+        Effect.catchDefect(save(config), () =>
+          Effect.fail(new UiRpc.UiRpcError({ kind: "TransportError" }))
         )
     )
   ).pipe(Layer.provide(this.layer), Layer.provide(LouverClient.layer));
