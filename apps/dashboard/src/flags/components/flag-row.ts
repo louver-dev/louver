@@ -5,12 +5,11 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { ListedFlag } from "../../domain/flag-list.ts";
-import { reasonsOf } from "../../domain/search.ts";
 import { isOnAndOff } from "../../domain/serving.ts";
 import type { Flag } from "../../domain/serving.ts";
 import type { Translator } from "../../i18n.ts";
 import { AppRoute } from "../../routes.ts";
-import { Hits } from "./hits.ts";
+import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
 
 export interface FlagRowOptions {
@@ -97,25 +96,6 @@ const reasonLooks = {
   variant: "",
 };
 
-const Reasons = <M>(
-  html: Html.H<M>,
-  { i18n, listed, query }: FlagRowOptions
-) => {
-  const names = {
-    description: "",
-    maintainer: `${i18n.text("flags.column.maintainer")} `,
-    tag: `${i18n.text("flags.column.tag")} `,
-    variant: `${i18n.text("flags.variantHit")} `,
-  };
-
-  return Arr.map(reasonsOf(listed, query), ({ kind, text }) =>
-    html.span
-      .key(kind)
-      .class("block text-sm text-pretty text-soft", reasonLooks[kind])
-      .children(names[kind], Hits(html, text, query))
-  );
-};
-
 /** A row of the flag list. The whole row leads to the flag. */
 export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
   const { i18n, isBest, isGrouped, listed, now, personOf, projectKey, query } =
@@ -170,7 +150,12 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
                 "ms-1.5 -my-0.5 hidden h-4.5 place-items-center rounded-sm border border-edge px-1.25 align-middle font-sans text-[0.6875rem] text-soft group-has-[#flag-search:focus]/page:inline-grid pointer-coarse:hidden!"
               )
               .children("Enter"),
-          Reasons(html, options)
+          Arr.map(reasonHits(html, options), ({ kind, parts }) =>
+            html.span
+              .key(kind)
+              .class("block text-sm text-pretty text-soft", reasonLooks[kind])
+              .children(parts)
+          )
         ),
       html.td
         .attr("role", "cell")

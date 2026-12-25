@@ -50,6 +50,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `icon` | `Icon` and the names of all icons |
 | `menu` | `Menu`: a button with a list of actions and links |
 | `search-field` | `SearchField`: an input with a button that empties it |
+| `search-menu` | `SearchMenu`: a search with its results in a list below the input |
 | `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
 | `share-bar` | `ShareBar`: a thin bar that shows how a whole is divided |
 | `switch-links` | `SwitchLinks`: links side by side that show the same page for something else |

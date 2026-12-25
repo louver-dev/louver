@@ -41,7 +41,8 @@ export const Page = <
           PageHeading(html)
             .class(
               "truncate text-xl font-bold tracking-[-0.02em]",
-              hasBar && "flex-none max-tablet:sr-only"
+              hasBar && "flex-none max-tablet:sr-only",
+              search === undefined && "tablet:pe-90"
             )
             .children(title),
           hasBar &&

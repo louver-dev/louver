@@ -103,6 +103,16 @@ export const flagTextsEn = {
       on: "On",
     },
   },
+  jump: {
+    all_one: "Show {{count}} result in the list",
+    all_other: "Show all {{count}} results in the list",
+    changed: "Last changed",
+    close: "Close the results",
+    current: "Open now",
+    label: "Go to a flag",
+    none: "No flag fits “{{query}}”.",
+    opened: "Last opened",
+  },
   people: {
     unknown: "Unknown person",
   },

@@ -2,6 +2,7 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 
+import { JumpSearch } from "../flags/components/jump-search.ts";
 import { AssistantsPage } from "../pages/assistants.ts";
 import { HomePage } from "../pages/home.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
@@ -14,18 +15,13 @@ import { SettingsPage } from "../pages/projects/settings.ts";
 import { UsersPage } from "../pages/users.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 
-/**
- * The page of a route. `project` is the project of the route, or the first one for a route
- * without a project. Without it, the user has no access to the project, or it does not exist.
- */
-export const WorkspacePage = <M>(
-  html: Html.H<M>,
-  options: {
-    readonly project: typeof ProjectSchema.Type | undefined;
-    readonly route: typeof WorkspaceRoute.Type;
-    readonly user: typeof UserSchema.Type;
-  }
-) => {
+export interface WorkspacePageOptions {
+  readonly project: typeof ProjectSchema.Type | undefined;
+  readonly route: typeof WorkspaceRoute.Type;
+  readonly user: typeof UserSchema.Type;
+}
+
+const PageOf = <M>(html: Html.H<M>, options: WorkspacePageOptions) => {
   const { project, route, user } = options;
   const key = AppRoute.printPath(route);
 
@@ -56,4 +52,22 @@ export const WorkspacePage = <M>(
     Settings: () => SettingsPage(html, { key }),
     Users: () => UsersPage(html, { key }),
   });
+};
+
+/**
+ * The page of a route, and the search that leads to a flag. `project` is the project of the route,
+ * or the first one for a route without a project. Without it, the user has no access to the
+ * project, or it does not exist.
+ */
+export const WorkspacePage = <M>(
+  html: Html.H<M>,
+  options: WorkspacePageOptions
+) => {
+  const { project, route } = options;
+
+  return [
+    project !== undefined &&
+      JumpSearch(html, { key: "jump", props: { project, route } }),
+    PageOf(html, options),
+  ];
 };

@@ -108,6 +108,16 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       on: "An",
     },
   },
+  jump: {
+    all_one: "{{count}} Treffer in der Liste",
+    all_other: "Alle {{count}} Treffer in der Liste",
+    changed: "Zuletzt geändert",
+    close: "Treffer schließen",
+    current: "Gerade offen",
+    label: "Zu einem Flag springen",
+    none: "Kein Flag passt zu „{{query}}“.",
+    opened: "Zuletzt geöffnet",
+  },
   people: {
     unknown: "Unbekannte Person",
   },

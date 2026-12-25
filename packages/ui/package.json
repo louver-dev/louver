@@ -20,6 +20,7 @@
     "./icon": "./src/icon.ts",
     "./menu": "./src/popup/menu.ts",
     "./search-field": "./src/search-field.ts",
+    "./search-menu": "./src/popup/search-menu.ts",
     "./segmented-control": "./src/segmented-control.ts",
     "./share-bar": "./src/share-bar.ts",
     "./styles.css": "./src/styles.css",
