@@ -25,10 +25,14 @@ export const MaintainerField = <M>(
 ) => {
   const { form, i18n, maintainers, now, onEdit, people } = options;
 
-  const ids = Arr.union(
-    Arr.filter([now.maintainerId, form.maintainerId], (id) => id !== nobody),
-    Arr.map(maintainers, ({ id }) => id)
+  const known = Arr.map(maintainers, ({ id }) => id);
+
+  const chosen = Arr.filter(
+    [now.maintainerId, form.maintainerId],
+    (id) => id !== nobody
   );
+
+  const ids = [...Arr.difference(Arr.dedupe(chosen), known), ...known];
 
   return SelectField(html, {
     error: FlagForm.isMaintainerRefused(form)
@@ -36,7 +40,10 @@ export const MaintainerField = <M>(
       : undefined,
     items: [
       { label: i18n.text("flag.facts.nobody"), value: noId },
-      ...Arr.map(ids, (id) => ({ label: nameOf(people, i18n)(id), value: id })),
+      ...Arr.map(ids, (id) => ({
+        label: nameOf(people, i18n)(id),
+        value: id,
+      })),
     ],
     key: "maintainer",
     label: i18n.text("details.part.maintainer"),
