@@ -200,7 +200,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   removedPerson: "Entfernte Person",
   role: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
   scope: {
-    installation: "Ganze Installation",
+    installation: "Alles",
     label: "Änderungen von",
     project: "Dieses Projekt",
   },

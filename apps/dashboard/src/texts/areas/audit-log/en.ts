@@ -189,7 +189,7 @@ export const auditLogTextsEn = {
   removedPerson: "Removed person",
   role: { admin: "Admin", editor: "Editor", viewer: "Viewer" },
   scope: {
-    installation: "Whole installation",
+    installation: "Everything",
     label: "Changes of",
     project: "This project",
   },

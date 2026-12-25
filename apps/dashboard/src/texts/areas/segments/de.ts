@@ -85,6 +85,7 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     rules_one: "{{count}} Regel",
     rules_other: "{{count}} Regeln",
   },
+  one: "Segment",
   title: "Segmente",
   uses: {
     active_one:

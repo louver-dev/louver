@@ -79,6 +79,7 @@ export const segmentsTextsEn = {
     rules_one: "{{count}} rule",
     rules_other: "{{count}} rules",
   },
+  one: "Segment",
   title: "Segments",
   uses: {
     active_one: "It changes who gets what from {{count}} active flag:",

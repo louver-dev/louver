@@ -55,7 +55,7 @@ export const SegmentTabs = <M>(
                 hasDraft(id) && Tag(html).children(i18n.text("draft.name"))
               ),
             html.span
-              .class("text-sm font-normal text-soft wrap-anywhere")
+              .class("text-sm font-normal text-soft wrap-anywhere hyphens-auto")
               .children(sizeIn(id)),
           ],
           href: AppRoute.Segment.href({

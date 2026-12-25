@@ -79,7 +79,11 @@ export const SegmentsPage = Html.component({
   },
   reads: { i18n: Texts },
 }).make({
-  head: ({ reads }) => [Head.title(segmentsTexts(reads.i18n).text("title"))],
+  head: ({ props: { route }, reads: { i18n } }) => [
+    Head.title(
+      segmentsTexts(i18n).text(AppRoute.guards.Segment(route) ? "one" : "title")
+    ),
+  ],
   init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
     Arrived: (state) => {

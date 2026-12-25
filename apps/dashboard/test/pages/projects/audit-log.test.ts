@@ -106,7 +106,7 @@ const inKiosk = Locator.text(
   "Lena Hofmann limited changes in Staging in the project Kiosk to admins."
 );
 
-const whole = role("link", { name: "Whole installation" });
+const whole = role("link", { name: "Everything" });
 const inInstallation = "?scope=installation";
 
 layer(pageAt("?env=production"))("the scope of the log", (it) => {
