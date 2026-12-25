@@ -9,6 +9,24 @@
     <meta name="base-path" content="" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="./src/favicon.svg" />
+    <script>
+      {
+        let early;
+
+        const keep = (event) => {
+          event.preventDefault();
+          early = event;
+        };
+
+        const sendEarly = () => {
+          removeEventListener("submit", keep);
+          early?.target.requestSubmit(early.submitter);
+        };
+
+        addEventListener("submit", keep);
+        addEventListener("louver:ready", sendEarly, { once: true });
+      }
+    </script>
     <script type="module" src="./src/client.ts"></script>
   </head>
   <body>

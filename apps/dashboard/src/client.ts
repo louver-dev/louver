@@ -40,4 +40,8 @@ const Dashboard = Effect.gen(function* () {
   );
 }).pipe(Layer.unwrap);
 
-ManagedRuntime.make(Dashboard).runFork(Effect.void);
+const reportReady = Effect.sync(() =>
+  globalThis.dispatchEvent(new Event("louver:ready"))
+);
+
+ManagedRuntime.make(Dashboard).runFork(reportReady);
