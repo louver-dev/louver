@@ -8,7 +8,10 @@ import * as Story from "effect/ui/testing/Story";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { changesIn } from "../../src/flag-config/draft.ts";
-import { DraftStep, SaveAnswer } from "../../src/flags/drafts/draft-step.ts";
+import {
+  DraftStep,
+  SaveAnswer,
+} from "../../src/flag-config/drafts/draft-step.ts";
 import {
   Drafts,
   DraftsMessage,
@@ -16,8 +19,8 @@ import {
   hasDraft,
   hasDrafts,
   hasLostDraft,
-} from "../../src/flags/drafts/drafts.ts";
-import { RunSaveConfig } from "../../src/flags/drafts/run-save-config.ts";
+} from "../../src/flag-config/drafts/drafts.ts";
+import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
 import { untouched } from "./flag-configs.ts";
 import { kiosk, production } from "./kiosk.ts";
 import { flagOf } from "./overview.ts";

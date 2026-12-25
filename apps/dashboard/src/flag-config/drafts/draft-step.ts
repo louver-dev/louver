@@ -5,16 +5,11 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { isSameConfig } from "../../flag-config/config-changes.ts";
-import { ConfigEdit, EditedFlagSchema } from "../../flag-config/config-edit.ts";
-import {
-  countSent,
-  editDraft,
-  putOnTop,
-  undoDraft,
-} from "../../flag-config/draft-edit.ts";
-import { changesIn, draftOf, isOutdated } from "../../flag-config/draft.ts";
-import type { Draft } from "../../flag-config/draft.ts";
+import { isSameConfig } from "../config-changes.ts";
+import { ConfigEdit, EditedFlagSchema } from "../config-edit.ts";
+import { countSent, editDraft, putOnTop, undoDraft } from "../draft-edit.ts";
+import { changesIn, draftOf, isOutdated } from "../draft.ts";
+import type { Draft } from "../draft.ts";
 import { Outcome, RefusalSchema, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
 

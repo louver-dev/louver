@@ -1,6 +1,6 @@
 import * as Layer from "effect/Layer";
 
-import { RunSaveConfig } from "../flags/drafts/run-save-config.ts";
+import { RunSaveConfig } from "../flag-config/drafts/run-save-config.ts";
 import { AskUser } from "../session/ask-user.ts";
 import { SignOut } from "../session/sign-out.ts";
 

@@ -15,7 +15,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { oneOpen } from "../components/page-state/one-open.ts";
 import { Question } from "../components/question.ts";
-import { SigningOut, SigningOutMessage } from "../flags/drafts/signing-out.ts";
+import {
+  SigningOut,
+  SigningOutMessage,
+} from "../flag-config/drafts/signing-out.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Session } from "../session/services/session.ts";
 import { Texts } from "../texts/i18n.ts";

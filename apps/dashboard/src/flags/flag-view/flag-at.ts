@@ -13,9 +13,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import type { Flags } from "../../domain/live-flags.ts";
+import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { AppRoute } from "../../routes.ts";
 import { DeleteFlag } from "../details/delete-flag.ts";
-import { Drafts, DraftsMessage } from "../drafts/drafts.ts";
 import { FlagView, FlagViewPropsSchema } from "./flag-view.ts";
 import { MissingFlag } from "./missing-flag.ts";
 

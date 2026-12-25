@@ -29,8 +29,8 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/workspace` | The app itself, the navigation with the menu of projects, and which page a route shows |
 | `src/assistants`, `src/flags`, `src/projects`, `src/session`, `src/users` | One folder for each topic, with its `queries` and its components |
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
-| `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. |
-| `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
+| `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `drafts` keeps and saves them. |
+| `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and what a person sees of their draft |
 | `src/flags/details` | The forms for what a flag is in every environment: create it, change its name or variants, delete it |
 | `src/projects/environments`, `src/projects/sdk-keys`, `src/projects/members`, `src/projects/details` | The four parts of the settings of a project |
 | `src/projects/changes` | The changes of the settings that ask first |
@@ -144,9 +144,9 @@ To hide a control from people who can only read, ask `canEdit` from `src/project
 
 ## Drafts
 
-A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flags/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flags/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
+A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
 
-A save can be slower than the live connection, its answer can get lost, the session can end, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flags/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
+A save can be slower than the live connection, its answer can get lost, the session can end, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flag-config/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
 
 A draft keeps every text as the person wrote it, also a wrong one, so undo and discard reset the fields too. `editable` in `src/flag-config/editable/config.ts` opens a saved configuration for changes, `finish` turns it into what the server gets, and `unfinishedIn` says what nobody can save yet. A trip through both without a change has to give the same configuration.
 

@@ -7,15 +7,18 @@ import * as Option from "effect/Option";
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { changesIn, isOutdated } from "../../src/flag-config/draft.ts";
 import type { Draft } from "../../src/flag-config/draft.ts";
-import { Outcome, emptyEntry } from "../../src/flags/drafts/draft-entry.ts";
-import type { DraftEntry } from "../../src/flags/drafts/draft-entry.ts";
+import {
+  Outcome,
+  emptyEntry,
+} from "../../src/flag-config/drafts/draft-entry.ts";
+import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
   SaveAnswer,
   answerSave,
   startSave,
   stepEntry,
-} from "../../src/flags/drafts/draft-step.ts";
+} from "../../src/flag-config/drafts/draft-step.ts";
 import { editedFlag } from "./flag-config.ts";
 
 export type Version = typeof CurrentConfigSchema.Type;

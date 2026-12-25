@@ -11,8 +11,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
+import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { CreateFlag } from "../../flags/details/create-flag.ts";
-import { Drafts, DraftsMessage } from "../../flags/drafts/drafts.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";

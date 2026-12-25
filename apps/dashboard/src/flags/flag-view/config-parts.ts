@@ -16,12 +16,16 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
+import {
+  Drafts,
+  DraftsMessage,
+  entryAt,
+} from "../../flag-config/drafts/drafts.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { DraftDock } from "../drafts/draft-dock.ts";
-import { DraftStep } from "../drafts/draft-step.ts";
-import { Drafts, DraftsMessage, entryAt } from "../drafts/drafts.ts";
 import { FlagHistory } from "../history/flag-history.ts";
 import { partOf, rulesRoute } from "./flag-part.ts";
 import { RightsNote } from "./rights-note.ts";

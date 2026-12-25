@@ -7,9 +7,9 @@ import * as Html from "effect/ui/html/Html";
 import { Notice } from "../../components/notice.ts";
 import { StateFrame } from "../../components/page-state/state-frame.ts";
 import { reportMissingPage } from "../../components/placeholder/missing-page.ts";
+import { Drafts, hasLostDraft } from "../../flag-config/drafts/drafts.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { Drafts, hasLostDraft } from "../drafts/drafts.ts";
 import { Visits, listHref } from "../visits.ts";
 
 const MissingFlagNoDeps = Html.component({

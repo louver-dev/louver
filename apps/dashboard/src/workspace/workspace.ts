@@ -9,8 +9,8 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
 import { brokenFallback } from "../components/page-state/broken-app.ts";
-import { Drafts, DraftsMessage } from "../flags/drafts/drafts.ts";
-import { SigningOut } from "../flags/drafts/signing-out.ts";
+import { Drafts, DraftsMessage } from "../flag-config/drafts/drafts.ts";
+import { SigningOut } from "../flag-config/drafts/signing-out.ts";
 import { Visits } from "../flags/visits.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { AskUser } from "../session/ask-user.ts";

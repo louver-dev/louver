@@ -12,13 +12,13 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "../../components/page.ts";
 import { revisionIn } from "../../domain/serving.ts";
+import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { canDelete, canEdit, peopleIn } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { EditDetails } from "../details/edit-details.ts";
-import { Drafts, hasDraft } from "../drafts/drafts.ts";
 import { Visits, listHref } from "../visits.ts";
 import { EnvironmentTabs } from "./environment-tabs.ts";
 import { FlagInEnvironment } from "./flag-in-environment.ts";

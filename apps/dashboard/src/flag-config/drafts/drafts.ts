@@ -15,7 +15,6 @@ import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { GetConfig } from "../queries/get-config.ts";
 import { AllDraftsSchema } from "./all-drafts.ts";
 import type { DraftPlace } from "./all-drafts.ts";
 import { emptyEntry, isUnsaved } from "./draft-entry.ts";
@@ -27,6 +26,7 @@ import {
   startSave,
   stepEntry,
 } from "./draft-step.ts";
+import { GetConfig } from "./get-config.ts";
 import { RunSaveConfig } from "./run-save-config.ts";
 import { warnBeforeLeaving } from "./warn-before-leaving.ts";
 

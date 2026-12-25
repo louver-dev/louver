@@ -4,17 +4,17 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { editable, finish } from "../../src/flag-config/editable/config.ts";
-import { targetsOf } from "../../src/flag-config/targets.ts";
-import { emptyEntry } from "../../src/flags/drafts/draft-entry.ts";
-import type { DraftEntry } from "../../src/flags/drafts/draft-entry.ts";
+import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
   SaveAnswer,
   answerSave,
   startSave,
   stepEntry,
-} from "../../src/flags/drafts/draft-step.ts";
+} from "../../src/flag-config/drafts/draft-step.ts";
+import { editable, finish } from "../../src/flag-config/editable/config.ts";
+import { targetsOf } from "../../src/flag-config/targets.ts";
 import { editAll, editedFlag } from "./flag-config.ts";
 
 const { AddedRule, AddedTarget, MovedRule } = ConfigEdit.cases;

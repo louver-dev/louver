@@ -2,9 +2,9 @@ import * as Layer from "effect/Layer";
 
 import { LiveClient } from "../api/services/live-client.ts";
 import { LouverClient } from "../api/services/louver-client.ts";
+import { GetConfig } from "../flag-config/drafts/get-config.ts";
 import { CurrentTime } from "../flags/queries/current-time.ts";
 import { EvaluateFlag } from "../flags/queries/evaluate-flag.ts";
-import { GetConfig } from "../flags/queries/get-config.ts";
 import { ListRevisions } from "../flags/queries/list-revisions.ts";
 import { WatchFlags } from "../flags/queries/watch-flags.ts";
 import { ListEntries } from "../projects/audit-log/list-entries.ts";

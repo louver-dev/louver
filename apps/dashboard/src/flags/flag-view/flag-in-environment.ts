@@ -13,14 +13,14 @@ import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { revisionIn } from "../../domain/serving.ts";
+import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
+import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { GetConfig } from "../../flag-config/drafts/get-config.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { ListSegments } from "../../projects/queries/list-segments.ts";
 import { AppRoute } from "../../routes.ts";
-import { DraftStep } from "../drafts/draft-step.ts";
-import { Drafts, DraftsMessage } from "../drafts/drafts.ts";
-import { GetConfig } from "../queries/get-config.ts";
 import { ConfigView } from "./config-view.ts";
 
 const Message = UiSchema.TaggedEnum({
