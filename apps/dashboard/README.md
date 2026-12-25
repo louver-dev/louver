@@ -62,7 +62,13 @@ A page that is not public leads signed-out visitors to the sign-in, and back aft
 
 Write a query as a `UiRpc.QueryService`, as in `src/projects/queries/list-projects.ts`. A component names it under `queries` and reads the result from `html.queries`. The server fills it in for the first page, and components that use the same query share one request.
 
-Write a change as a `UiRpc.CommandService`, as in `src/projects/components/create-project.ts`. List the queries that it makes stale under `invalidates`.
+Write a change as a `UiRpc.CommandService`, as in `src/projects/components/create-project.ts`. List the queries that it makes stale under `invalidates`, and give its layer to the component with `changeLayer`:
+
+```ts
+Component.provide(changeLayer(RunCreateProject));
+```
+
+When the session is over, the user then goes to the sign-in and back to the same page.
 
 ## Test it
 

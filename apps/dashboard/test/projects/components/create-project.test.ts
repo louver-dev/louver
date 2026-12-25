@@ -1,8 +1,9 @@
-import { layer } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
 import { kiosk, lena } from "../../setup/louver.ts";
 
 const alert = HtmlLocator.role("alert");
@@ -41,6 +42,25 @@ layer(browserAt("/", empty), { buildPerTest: true })(
         yield* app.click(submit);
 
         yield* app.expect(heading("Flags")).toExist();
+      })
+    );
+
+    it.effect("leads to the sign-in when the session is over", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* app.type(name, kiosk.name);
+
+        yield* app.type(key, kiosk.key);
+
+        yield* HttpClient.post("/louver/auth/sign-out");
+
+        yield* app.click(submit);
+
+        assert.include(loads.all(), "/sign-in?next=%2F");
+
+        yield* app.expect(alert).toBeAbsent();
       })
     );
   }

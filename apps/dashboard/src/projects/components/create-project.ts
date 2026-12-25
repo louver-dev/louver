@@ -5,7 +5,6 @@ import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import * as Fn from "effect/Function";
-import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -20,6 +19,7 @@ import * as Validation from "effect/ui/Validation";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { fieldProblem } from "../../components/field-problem.ts";
 import { Texts } from "../../i18n.ts";
+import { changeLayer } from "../../session/change-layer.ts";
 import { ListProjects } from "../queries/list-projects.ts";
 
 class RunCreateProject extends UiRpc.CommandService<RunCreateProject>()(
@@ -166,7 +166,5 @@ const CreateProjectNoDeps = Html.component({
 
 /** Creates a project. The list of projects then has it. */
 export const CreateProject = CreateProjectNoDeps.pipe(
-  Component.provide(
-    RunCreateProject.layer.pipe(Layer.provide(LouverClient.layer))
-  )
+  Component.provide(changeLayer(RunCreateProject))
 );

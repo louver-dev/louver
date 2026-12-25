@@ -51,11 +51,14 @@ export const linkToken = "token-of-the-link";
 
 const calls = RpcGroup.make(
   Rpc.make("projects.create", {
-    error: Schema.Union([Forbidden, KeyTaken]),
+    error: Schema.Union([Forbidden, KeyTaken, Unauthorized]),
     payload: Struct.pick(ProjectSchema.fields, ["key", "name"]),
     success: ProjectSchema,
   }),
-  Rpc.make("projects.list", { success: Schema.Array(ProjectSchema) }),
+  Rpc.make("projects.list", {
+    error: Unauthorized,
+    success: Schema.Array(ProjectSchema),
+  }),
   Rpc.make("setup.isDone", { success: Schema.Boolean }),
   Rpc.make("setup.run", {
     error: WrongSetupCode,
@@ -108,8 +111,21 @@ export const louverRoutes = (start: Start = {}) =>
     const projects = yield* Ref.make(start.projects ?? [kiosk]);
     const wrongAttempts = yield* Ref.make(0);
 
+    const currentUser = Effect.fnUntraced(function* (cookies?: string) {
+      const hasCookie = Str.includes(sessionCookie)(cookies ?? "");
+
+      return hasCookie || (yield* Ref.get(isSignedIn))
+        ? user
+        : yield* new Unauthorized();
+    });
+
     const handlers = calls.toLayer({
-      "projects.create": Effect.fnUntraced(function* ({ key, name }) {
+      "projects.create": Effect.fnUntraced(function* (
+        { key, name },
+        { headers }
+      ) {
+        yield* currentUser(headers["cookie"]);
+
         if (key === kiosk.key && name !== kiosk.name) {
           return yield* new KeyTaken();
         }
@@ -118,7 +134,8 @@ export const louverRoutes = (start: Start = {}) =>
 
         return kiosk;
       }),
-      "projects.list": () => Ref.get(projects),
+      "projects.list": (_payload, { headers }) =>
+        Effect.andThen(currentUser(headers["cookie"]), Ref.get(projects)),
       "setup.isDone": () => Ref.get(isSetUp),
       "setup.run": Effect.fnUntraced(function* ({ code }) {
         if (Redacted.value(code) !== setupCode) {
@@ -129,13 +146,8 @@ export const louverRoutes = (start: Start = {}) =>
 
         return user;
       }),
-      "users.current": Effect.fnUntraced(function* (_payload, { headers }) {
-        const hasCookie = Str.includes(sessionCookie)(headers["cookie"] ?? "");
-
-        return hasCookie || (yield* Ref.get(isSignedIn))
-          ? user
-          : yield* new Unauthorized();
-      }),
+      "users.current": (_payload, { headers }) =>
+        currentUser(headers["cookie"]),
     });
 
     const refuse = Effect.gen(function* () {
