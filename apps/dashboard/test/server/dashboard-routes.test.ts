@@ -104,6 +104,8 @@ describe("the dashboard on the server", () => {
 
       assert.match(page, /<html[^>]* data-theme="dark"/u);
 
+      assert.include(page, 'name="color-scheme" content="dark"');
+
       assert.include(page, "Projekt Kiosk");
 
       assert.include(page, "Lena Hofmann");

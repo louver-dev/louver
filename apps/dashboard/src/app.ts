@@ -40,6 +40,10 @@ const Pages = Html.component({
   head: ({ reads: { i18n, theme } }) => [
     Head.titleTemplate((title) => `${title} · Louver`),
     HtmlHead.lang(i18n.language),
+    HtmlHead.meta({
+      content: theme === "system" ? "light dark" : theme,
+      name: "color-scheme",
+    }),
     ...(theme === "system" ? [] : [HtmlHead.htmlData("data-theme", theme)]),
   ],
   init: ({ props }) => ({ isOpening: false, route: props.route }),
