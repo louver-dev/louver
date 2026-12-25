@@ -14,13 +14,14 @@ import * as Str from "effect/String";
 
 import type { dashboardRoutes as Contract } from "../../types/routes.d.ts";
 import { LouverClient } from "../api/services/louver-client.ts";
-import { AppRoute } from "../routes.ts";
+import { AppRoute, preferencesAddress } from "../routes.ts";
 import { assetResponse } from "./asset-response.ts";
 import { takeBasePath } from "./base-path.ts";
 import { clientFiles } from "./client-files.ts";
 import { ownClient } from "./own-client.ts";
 import { redirectOf } from "./redirect.ts";
 import { renderPage } from "./render-page.ts";
+import { savePreference } from "./save-preference.ts";
 import { securityHeaders } from "./security-headers.ts";
 
 const nonceLength = 16;
@@ -115,6 +116,8 @@ export const dashboardRoutes = (({ basePath }) =>
           )
         )
       );
+
+      yield* router.add("POST", preferencesAddress, savePreference);
 
       yield* router.add("GET", `${basePath}/*`, (request) =>
         LouverClient.layer.pipe(

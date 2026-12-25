@@ -40,7 +40,6 @@ export const startApp = Effect.fnUntraced(function* (
     readonly APP_URL?: string;
   } = settings,
   options: {
-    readonly https?: boolean;
     readonly port?: number;
     readonly resourcePersistencePath?: string;
   } = {}

@@ -21,9 +21,14 @@ const startServer = Fn.flow(
     ),
   Effect.map(
     ({ handler }) =>
-      (path: string, headers: Record<string, string> = {}) =>
+      (path: string, headers: Record<string, string> = {}, body?: string) =>
         Effect.promise(() =>
-          handler(new Request(`http://localhost${path}`, { headers }))
+          handler(
+            new Request(`http://localhost${path}`, {
+              headers,
+              ...(body !== undefined && { body, method: "POST" }),
+            })
+          )
         )
   )
 );
@@ -107,6 +112,48 @@ describe("the dashboard on the server", () => {
         response.headers.get("cache-control"),
         "private, no-store"
       );
+    })
+  );
+
+  it.effect.each([
+    {
+      attributes: "; Path=/; HttpOnly; SameSite=Lax",
+      origin: "http://localhost",
+    },
+    {
+      attributes: "; Path=/; HttpOnly; Secure; SameSite=Lax",
+      origin: "https://flags.example",
+    },
+  ])("keeps a choice for a year at $origin", ({ attributes, origin }) =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+
+      const response = yield* fetchPage(
+        "/louver/preferences",
+        { origin },
+        '{"name":"louver.language","value":"de"}'
+      );
+
+      assert.strictEqual(
+        response.headers.get("set-cookie"),
+        `louver.language=de; Max-Age=31536000${attributes}`
+      );
+    })
+  );
+
+  it.effect("keeps no other cookie", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+
+      const response = yield* fetchPage(
+        "/louver/preferences",
+        {},
+        '{"name":"louver.session","value":"a"}'
+      );
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("BadRequest"));
+
+      assert.isNull(response.headers.get("set-cookie"));
     })
   );
 

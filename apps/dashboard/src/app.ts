@@ -1,3 +1,4 @@
+import { SaveCookie } from "@louver/i18n/save-cookie";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
@@ -13,7 +14,12 @@ import { ConsentPage } from "./pages/consent.ts";
 import { NotFoundPage } from "./pages/not-found.ts";
 import { SetPasswordPage } from "./pages/set-password.ts";
 import { SignInPage } from "./pages/sign-in.ts";
-import { AppRoute, WorkspaceRoute, pageAfterSignIn } from "./routes.ts";
+import {
+  AppRoute,
+  WorkspaceRoute,
+  pageAfterSignIn,
+  preferencesAddress,
+} from "./routes.ts";
 import { Workspace } from "./workspace/workspace.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -101,4 +107,4 @@ const AppNoDeps = Html.component({
 export const App = Component.provide(AppNoDeps, [
   { props: ({ visitor }) => visitor, provider: Texts },
   { props: ({ visitor }) => ({ theme: visitor.theme }), provider: Theme },
-]);
+]).pipe(Component.provide(SaveCookie.layer(preferencesAddress)));

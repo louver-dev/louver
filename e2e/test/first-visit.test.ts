@@ -80,9 +80,17 @@ test("a new installation gets its first user and project, and keeps language and
   await test.step("keep the language and the theme after a reload", async () => {
     await page.goto("/profile");
 
-    await page.getByRole("button", { name: "Dark view" }).click();
+    const choose = async (name: string) => {
+      const saved = page.waitForResponse("/louver/preferences");
 
-    await page.getByRole("button", { name: "Deutsch" }).click();
+      await page.getByRole("button", { name }).click();
+
+      await saved;
+    };
+
+    await choose("Dark view");
+
+    await choose("Deutsch");
 
     await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
 

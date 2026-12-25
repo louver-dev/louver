@@ -4,6 +4,12 @@ import type { Translator as I18nTranslator } from "@louver/i18n/translator";
 import { de } from "./texts/de.ts";
 import { en } from "./texts/en.ts";
 
+/** The cookies that keep the language and the time zone of a visitor. */
+export const preferenceCookies = {
+  language: "louver.language",
+  timeZone: "louver.time-zone",
+} as const;
+
 /** The texts of the dashboard. A component reads them with `reads: { i18n: Texts }` and `html.reads.i18n.text("signIn.title")`. */
 export const {
   LanguageSchema,
@@ -12,7 +18,7 @@ export const {
   preferencesOf,
   Provider: Texts,
 } = I18n.make({
-  cookies: { language: "louver.language", timeZone: "louver.time-zone" },
+  cookies: preferenceCookies,
   source: { language: "en", texts: en },
   translations: { de },
 });

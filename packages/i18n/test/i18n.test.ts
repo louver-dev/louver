@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as I18n from "@louver/i18n/i18n";
+import { SaveCookie } from "@louver/i18n/save-cookie";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
@@ -124,7 +125,7 @@ const App = Component.provide(Page, [
     props: () => ({ language: "en" as const, timeZone: "UTC" }),
     provider: Provider,
   },
-]);
+]).pipe(Component.provide(SaveCookie.toLayer(() => Effect.void)));
 
 layer(TestHost.layer(), { buildPerTest: true })("the provider", (test) => {
   test.effect("switches the language in place", () =>

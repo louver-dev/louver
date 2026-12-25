@@ -5,6 +5,9 @@ import * as Route from "effect/ui/Route";
 
 const inProject = { params: { projectKey: EntityKeySchema } };
 
+/** Where the browser saves the language, the time zone and the theme of the visitor. */
+export const preferencesAddress = "/louver/preferences";
+
 /** The pages of the dashboard. Print every link with it: `AppRoute.Flags.href({ params: { projectKey } })`. */
 export const AppRoute = Route.union({
   Assistants: Route.make("/assistants"),

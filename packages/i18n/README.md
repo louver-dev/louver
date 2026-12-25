@@ -60,8 +60,18 @@ i18n.relativeTime(at, now); // 3 days ago
 
 On the server, `preferencesOf({ acceptLanguage, cookies })` finds the language and the time zone of a request. The cookie wins over the `Accept-Language` header, and the header wins over the first language. Give the result to `Provider` as its props.
 
-In the browser, send `Message.ChangedLanguage({ language: "de" })` to `Provider`. All texts change without a reload, and a cookie keeps the choice for a year. The provider also finds the time zone of the device and keeps it in a cookie, because a server cannot know it.
+In the browser, send `Message.ChangedLanguage({ language: "de" })` to `Provider`. All texts change without a reload. The provider also finds the time zone of the device, because a server cannot know it.
 
-Browsers store these cookies only on HTTPS. Most make an exception for `localhost`, but Safari does not.
+## Keep the choice
 
-`SaveCookie` from `@louver/i18n/save-cookie` keeps other choices in the same way, for example light or dark.
+Give the app the address that saves cookies:
+
+```ts
+import { SaveCookie } from "@louver/i18n/save-cookie";
+
+const App = ShopApp.pipe(Component.provide(SaveCookie.layer("/preferences")));
+```
+
+The browser sends `{ "name": "shop.language", "value": "de" }` to this address with `POST`. Accept only the names of your cookies, and answer with a `Set-Cookie` header. This works on HTTPS and on plain HTTP.
+
+Run `SaveCookie.make({ name, value })` to keep other choices in the same way, for example light or dark.

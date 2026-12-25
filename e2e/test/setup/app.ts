@@ -20,18 +20,16 @@ export const test = base.extend<{ readonly installation: Installation }>({
   },
   installation: async ({ playwright }, use, { parallelIndex }) => {
     const port = firstPort + parallelIndex;
-    const address = `https://localhost:${port}`;
+    const address = `http://localhost:${port}`;
 
     await Effect.gen(function* () {
       const { setupCodes } = yield* startApp(
         { ...settings, APP_URL: address },
-        { https: true, port }
+        { port }
       );
 
       yield* Effect.promise(async () => {
-        const client = await playwright.request.newContext({
-          ignoreHTTPSErrors: true,
-        });
+        const client = await playwright.request.newContext();
 
         await client.get(`${address}/health`);
       });

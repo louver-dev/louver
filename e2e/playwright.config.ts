@@ -9,5 +9,5 @@ export default defineConfig({
     { name: "firefox", use: devices["Desktop Firefox"] },
     { name: "webkit", use: devices["Desktop Safari"] },
   ],
-  use: { ignoreHTTPSErrors: true, locale: "en-GB", trace: "retain-on-failure" },
+  use: { locale: "en-GB", trace: "retain-on-failure" },
 });
