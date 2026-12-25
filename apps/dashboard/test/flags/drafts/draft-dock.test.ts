@@ -1,0 +1,127 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import {
+  flagPage,
+  released,
+  withNewCheckout,
+} from "../../setup/new-checkout.ts";
+
+const { role } = HtmlLocator;
+
+const button = (name: string) => role("button", { name });
+const dialog = role("dialog", { name: "Save in Production?" });
+const flagSwitch = role("switch", { name: "The flag is on" });
+
+const currentDraft = Locator.text("Draft").pipe(
+  Locator.inside(role("navigation", { name: "Environment" }))
+);
+
+const saveDraft = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.click(button("Review change"));
+
+  yield* app.click(button("Save in Production"));
+});
+
+const signedIn = browserAt(flagPage, withNewCheckout);
+
+layer(signedIn, { buildPerTest: true })("a draft", (it) => {
+  it.effect("is saved after a review, and a save can be undone", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(flagSwitch);
+
+      yield* app.click(button("Review change"));
+
+      yield* app
+        .expect(Locator.text("Flag turned off").pipe(Locator.inside(dialog)))
+        .toExist();
+
+      yield* app.click(button("Save in Production"));
+
+      yield* app.expect(dialog).toBeAbsent();
+
+      yield* app.expect(Locator.text("Saved in Production")).toExist();
+
+      yield* eventually(
+        app.expect(role("link", { name: "History 3" })).toExist()
+      );
+
+      yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
+
+      yield* app.click(button("Undo the save"));
+
+      yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "true");
+
+      yield* saveDraft(app);
+
+      yield* eventually(
+        app.expect(role("link", { name: "History 4" })).toExist()
+      );
+    })
+  );
+
+  it.effect("has a mark in the list, and asks before the sign-out", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(flagSwitch);
+
+      yield* app.expect(currentDraft).toExist();
+
+      yield* app.click(role("button", { name: "Lena Hofmann" }));
+
+      yield* app.click(role("menuitem", { name: "Sign out" }));
+
+      yield* app
+        .expect(role("alertdialog", { name: "Sign out with unsaved changes?" }))
+        .toExist();
+    })
+  );
+});
+
+const overtaken = browserAt(flagPage, {
+  ...withNewCheckout,
+  rival: { ...released, targets: [] },
+});
+
+layer(overtaken, { buildPerTest: true })(
+  "a draft that somebody else overtakes",
+  (it) => {
+    it.effect("goes on top of what they saved", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(flagSwitch);
+
+        yield* saveDraft(app);
+
+        yield* eventually(
+          app
+            .expect(
+              role("heading", {
+                name: "In the meantime, Jonas Öztürk saved a change",
+              })
+            )
+            .toExist()
+        );
+
+        yield* app.expect(Locator.text("Person is ann")).toExist();
+
+        yield* app.click(button("Put mine on top"));
+
+        yield* app.expect(Locator.text("Person is ann")).toBeAbsent();
+
+        yield* saveDraft(app);
+
+        yield* app.expect(Locator.text("Saved in Production")).toExist();
+      })
+    );
+  }
+);

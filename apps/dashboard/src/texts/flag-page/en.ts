@@ -1,0 +1,79 @@
+/** The texts of the page of one flag. */
+export const flagPageTextsEn = {
+  flag: {
+    back: "Flags",
+    changed: "Changed {{time}}",
+    changedBy: "Changed {{time}} by <person>{{person}}</person>",
+    copyKey: {
+      copied: "Copied",
+      copy: "Copy the key",
+      failed: "Your browser does not allow this. Select the key to copy it.",
+    },
+    facts: {
+      browsers: "Browsers and servers",
+      created: "Created",
+      label: "About this flag",
+      nobody: "Nobody",
+      readBy: "Read by",
+      servers: "Servers only",
+      tags: "Tags",
+    },
+    loading: "Loading",
+    missing: {
+      lead: "Someone deleted it, or the address is wrong.",
+      title: "This flag does not exist",
+      toList: "Show all flags",
+    },
+    notConfigured:
+      "Not configured in <environment>{{environment}}</environment> yet",
+    rights: {
+      adminsOnly:
+        "Only admins can change flags in <environment>{{environment}}</environment>.",
+      viewer: "You can only read this project. Ask an admin for a higher role.",
+    },
+    title: "Flag",
+    view: {
+      history: "History",
+      label: "Parts of the flag",
+      rules: "Rules",
+      variants: "Variants",
+    },
+  },
+  history: {
+    by: "by <person>{{person}}</person>",
+    current: "In use",
+    empty:
+      "Nobody has configured the flag in <environment>{{environment}}</environment> yet.",
+    failed: "The history does not load.",
+    first: "First configuration",
+    from: "Before:",
+    more: "Show older ones",
+    revision: "Version {{revision}}",
+    restore: "Put version {{revision}} into the draft",
+    same: "Saved without a change",
+    to: "After:",
+  },
+  rules: {
+    always: "No condition, so it fits everyone",
+    byKind: "Divided by {{kind}}",
+    everyone: "Everyone",
+    everyoneElse: "Everyone else",
+    gets: "Gets",
+    getsWhenOn: "Gets when it is on",
+    off: "The flag is off",
+    offLead:
+      "Everyone gets <variant>{{variant}}</variant>. The rules apply as soon as the flag is on.",
+    on: "The flag is on",
+    onLead:
+      "The rules apply from top to bottom. The first one that fits decides.",
+    onLeadPlain: "Everyone gets the same, because there are no rules.",
+    person: "Person",
+    serves: "Rule {{place}} serves",
+    whenOff: "When the flag is off, everyone gets",
+    who: "Who",
+  },
+  variants: {
+    name: "Variant",
+    value: "Value",
+  },
+} as const;

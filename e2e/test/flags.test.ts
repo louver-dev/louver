@@ -145,7 +145,11 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
 
     await other.keyboard.press("Enter");
 
-    await expect(other.getByRole("dialog")).toBeHidden();
+    await expect(other).toHaveURL(`${list}/color-of-the-button`);
+
+    await expect(
+      other.getByRole("heading", { name: "Color of the button" })
+    ).toBeVisible();
 
     await expect(page.getByText("5 of 26 flags")).toBeVisible();
 

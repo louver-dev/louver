@@ -5,10 +5,10 @@ import * as KitPopover from "effect/ui/kit/Popover";
 import type * as View from "effect/ui/View";
 
 import { IconButton, buttonLook } from "../button.ts";
-import { CheckList } from "../choices.ts";
-import type { Choice } from "../choices.ts";
+import { CheckList } from "../choices/choices.ts";
+import type { Choice } from "../choices/choices.ts";
+import { SearchField } from "../fields/search-field.ts";
 import { Icon } from "../icon.ts";
-import { SearchField } from "../search-field.ts";
 
 /**
  * A button that opens the options of a filter. The caller stores `isOpen`.

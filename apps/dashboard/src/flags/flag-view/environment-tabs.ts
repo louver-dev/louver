@@ -1,0 +1,68 @@
+import type { EntityKey } from "@louver/contracts/key";
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import { CardLinks } from "@louver/ui/card-links";
+import { Tag } from "@louver/ui/tag";
+import * as Arr from "effect/Array";
+import type * as Html from "effect/ui/html/Html";
+
+import { servingIn } from "../../domain/serving.ts";
+import type { Flag } from "../../domain/serving.ts";
+import type { Translator } from "../../i18n.ts";
+import { StateIcon } from "../components/state-icon.ts";
+import { servingWords } from "../serving-words.ts";
+
+/** The environments with what the flag serves in each. A press shows the flag in that environment. */
+export const EnvironmentTabs = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly current: typeof EnvironmentSchema.Type;
+    readonly environments: readonly (typeof EnvironmentSchema.Type)[];
+    readonly flag: Flag;
+    readonly hasDraft: (
+      environmentId: (typeof EnvironmentSchema.Type)["id"]
+    ) => boolean;
+    readonly hrefOf: (environmentKey: EntityKey) => string;
+    readonly i18n: Translator;
+  }
+) => {
+  const { current, environments, flag, hrefOf, i18n } = options;
+
+  return CardLinks(html, {
+    items: Arr.map(environments, ({ id, key, name }) => {
+      const serving = servingIn(flag, id);
+      const { notes, shares, state } = servingWords(i18n, flag, serving);
+
+      const served = Arr.isReadonlyArrayEmpty(shares)
+        ? [state]
+        : Arr.map(shares, (share) => `${share.percent} ${share.name}`);
+
+      return {
+        children: [
+          html.span
+            .class("flex items-center gap-1.75 font-semibold")
+            .children(
+              html.span
+                .class("contents max-tablet:hidden")
+                .children(StateIcon(html, serving.state)),
+              html.span.class("min-w-0 wrap-anywhere").children(name),
+              options.hasDraft(id) &&
+                Tag(html).children(i18n.text("draft.name"))
+            ),
+          html.span
+            .class(
+              "ps-5.25 text-sm font-normal text-soft wrap-anywhere max-tablet:hidden"
+            )
+            .children(Arr.join([...served, ...notes], ", ")),
+          html.span
+            .class(
+              "flex items-center gap-1 text-sm font-normal text-soft wrap-anywhere tablet:hidden"
+            )
+            .children(StateIcon(html, serving.state), state),
+        ],
+        href: hrefOf(key),
+        isCurrent: id === current.id,
+      };
+    }),
+    label: i18n.text("flags.environment"),
+  });
+};

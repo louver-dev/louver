@@ -9,7 +9,7 @@ import type { Translator } from "../../i18n.ts";
 import { Page } from "../page.ts";
 
 /** The pages that have a text about what they will show. */
-export type Area = "auditLog" | "flag" | "segments" | "settings" | "users";
+export type Area = "auditLog" | "segments" | "settings" | "users";
 
 const Upcoming = <M>(
   html: Html.H<M>,

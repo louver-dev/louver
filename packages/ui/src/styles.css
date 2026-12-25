@@ -41,6 +41,7 @@
   --color-primary-hover: light-dark(#383938, #dcdcd8);
   --color-on-primary: light-dark(#fafaf9, #191a1a);
   --color-danger: light-dark(#9c3921, #ffab8e);
+  --color-amber: light-dark(oklch(0.49 0.1 65), oklch(0.82 0.12 78));
   --color-mark: light-dark(#868681, #858582);
   --color-green: light-dark(oklch(0.55 0.115 157), oklch(0.7 0.12 157));
   --color-sky: light-dark(oklch(0.64 0.11 240), oklch(0.74 0.1 240));

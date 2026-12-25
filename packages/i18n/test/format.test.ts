@@ -30,7 +30,8 @@ describe(formatFor, () => {
   });
 
   it("writes numbers, shares and lists", () => {
-    const { list, number, percent } = formatFor("de", "UTC");
+    const { either, exactPercent, list, number, percent, percentNumber } =
+      formatFor("de", "UTC");
 
     expect(number(12_480)).toBe("12.480");
 
@@ -39,6 +40,14 @@ describe(formatFor, () => {
       "2,4\u{A0}%",
       "100\u{A0}%",
     ]);
+
+    expect([
+      exactPercent(0.33333),
+      exactPercent(0.25),
+      percentNumber(0.33333),
+    ]).toStrictEqual(["33,333\u{A0}%", "25\u{A0}%", "33,333"]);
+
+    expect(either(["Mira", "Jonas", "Lena"])).toBe("Mira, Jonas oder Lena");
 
     expect(list(["Mira", "Jonas", "Lena"])).toBe("Mira, Jonas und Lena");
   });

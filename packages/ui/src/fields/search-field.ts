@@ -1,8 +1,8 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as Input from "effect/ui/kit/Input";
 
-import { IconButton } from "./button.ts";
-import { Icon } from "./icon.ts";
+import { IconButton } from "../button.ts";
+import { Icon } from "../icon.ts";
 
 export interface SearchOptions<M> {
   /** A button that empties the input as soon as it has a text. */

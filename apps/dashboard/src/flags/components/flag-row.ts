@@ -1,18 +1,21 @@
 import type { EntityKey } from "@louver/contracts/key";
 import { ShareBar } from "@louver/ui/share-bar";
+import { Tag } from "@louver/ui/tag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { ListedFlag } from "../../domain/flag-list.ts";
-import { isOnAndOff } from "../../domain/serving.ts";
-import type { Flag } from "../../domain/serving.ts";
 import type { Translator } from "../../i18n.ts";
-import { AppRoute } from "../../routes.ts";
+import { servingWords } from "../serving-words.ts";
 import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
 
 export interface FlagRowOptions {
+  /** Whether the person changed this flag here and did not save it. */
+  readonly hasDraft: (flagId: ListedFlag["flag"]["id"]) => boolean;
+  /** The address of a flag. */
+  readonly hrefOf: (flagKey: EntityKey) => string;
   readonly i18n: Translator;
   /** Enter in the search opens this flag. */
   readonly isBest: boolean;
@@ -21,7 +24,6 @@ export interface FlagRowOptions {
   readonly listed: ListedFlag;
   readonly now: Date;
   readonly personOf: (userId: string | null) => string;
-  readonly projectKey: EntityKey;
   /** The search, to mark what it found. */
   readonly query: string;
 }
@@ -31,62 +33,30 @@ const cell =
 
 const quiet = "truncate text-sm text-soft";
 
-const variantName = (i18n: Translator, flag: Flag, id: string) => {
-  if (!isOnAndOff(flag)) {
-    return id;
-  }
-
-  const isOn = Arr.some(
-    flag.variants,
-    (variant) => variant.id === id && variant.value === true
-  );
-
-  return i18n.text(isOn ? "flags.variant.on" : "flags.variant.off");
-};
-
 const Shares = <M>(html: Html.H<M>, { i18n, listed }: FlagRowOptions) => {
   const { flag, serving } = listed;
-  const { hasTargets, rules, shares, state } = serving;
+  const { notes, shares, state } = servingWords(i18n, flag, serving);
 
-  const active = Arr.filter(shares, ({ tone }) => tone !== "stone");
-
-  if (state !== "partial") {
-    return html.span
-      .class(state !== "on" && "text-soft")
-      .children(
-        i18n.text(`flags.state.${state}`),
-        !isOnAndOff(flag) &&
-          Arr.map(active, ({ variant }) =>
-            html.span.key(variant).class("text-soft").children(`, ${variant}`)
-          )
-      );
-  }
-
-  const parts = Arr.map(
-    Arr.isReadonlyArrayNonEmpty(active) ? active : shares,
-    ({ share, variant }) =>
-      html.span
-        .key(variant)
-        .class("inline-block")
-        .children(
-          html.b
-            .class("font-semibold tabular-nums")
-            .children(i18n.percent(share)),
-          ` ${variantName(i18n, flag, variant)}`
-        )
-  );
-
-  const reasons = [
-    ...(rules > 0 ? [i18n.text("flags.rules", { count: rules })] : []),
-    ...(hasTargets ? [i18n.text("flags.exceptions")] : []),
-  ];
-
-  return html.span.children(
-    Arr.intersperse(parts, ", "),
-    Arr.map(reasons, (reason) =>
-      html.span.key(reason).class("text-soft").children(`, ${reason}`)
-    )
-  );
+  return html.span
+    .class((serving.state === "off" || serving.state === "new") && "text-soft")
+    .children(
+      Arr.isReadonlyArrayEmpty(shares) && state,
+      Arr.intersperse(
+        Arr.map(shares, ({ name, percent, variant }) =>
+          html.span
+            .key(variant)
+            .class("inline-block")
+            .children(
+              html.b.class("font-semibold tabular-nums").children(percent),
+              ` ${name}`
+            )
+        ),
+        ", "
+      ),
+      Arr.map(notes, (note) =>
+        html.span.key(note).class("text-soft").children(`, ${note}`)
+      )
+    );
 };
 
 const reasonLooks = {
@@ -98,7 +68,7 @@ const reasonLooks = {
 
 /** A row of the flag list. The whole row leads to the flag. */
 export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
-  const { i18n, isBest, isGrouped, listed, now, personOf, projectKey, query } =
+  const { hrefOf, i18n, isBest, isGrouped, listed, now, personOf, query } =
     options;
 
   const { flag, maintainer, serving } = listed;
@@ -131,10 +101,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
                 html.span.class("sr-only").children(`${stateName}: `)
               ),
           html.a
-            .attr(
-              "href",
-              AppRoute.Flag.href({ params: { projectKey, flagKey: flag.key } })
-            )
+            .attr("href", hrefOf(flag.key))
             .class(
               "me-1.5 scroll-mt-46 scroll-mb-6 font-semibold text-ink no-underline max-tablet:scroll-mt-28 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
             )
@@ -143,6 +110,10 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
           html.span
             .class("inline-block max-w-full text-sm text-soft")
             .children(Hits(html, flag.key, query)),
+          options.hasDraft(flag.id) &&
+            html.span
+              .class("ms-1.5")
+              .children(Tag(html).children(i18n.text("draft.name"))),
           isBest &&
             html.kbd
               .attr("aria-hidden", "true")

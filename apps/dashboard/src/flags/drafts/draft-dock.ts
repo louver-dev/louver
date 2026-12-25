@@ -1,0 +1,245 @@
+import {
+  CurrentConfigSchema,
+  FlagConfigRefSchema,
+} from "@louver/contracts/flag/config";
+import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { EnvironmentSchema } from "@louver/contracts/project/environment";
+import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Component from "effect/ui/Component";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import { DraftStep, changesIn, isOutdated } from "../../flag-config/draft.ts";
+import { Texts } from "../../i18n.ts";
+import { segmentNameOf } from "../../projects/name-of.ts";
+import { changeWords } from "../change-words.ts";
+import { DraftBar } from "./draft-bar.ts";
+import { DraftEntrySchema, Outcome } from "./draft-entry.ts";
+import { Drafts, DraftsMessage } from "./drafts.ts";
+import { OutcomeBar } from "./outcome-bar.ts";
+import { OutdatedDraft } from "./outdated-draft.ts";
+import { ReviewDialog } from "./review-dialog.ts";
+
+const Dock = Html.ref("DraftDock", "section");
+
+const focusDock = HtmlCommand.focus(Dock, () => Component.noop);
+
+const Events = UiSchema.TaggedEnum({
+  PressedComplete: { rule: Schema.String },
+});
+
+const Message = UiSchema.TaggedEnum({
+  EndedReview: {},
+  PressedClose: {},
+  PressedComplete: { rule: Schema.String },
+  PressedSave: {},
+  Stepped: { step: DraftStep },
+  ToggledReview: { isOpen: Schema.Boolean },
+});
+
+const PropsSchema = Schema.Struct({
+  current: CurrentConfigSchema,
+  entry: DraftEntrySchema,
+  environment: EnvironmentSchema,
+  flag: FlagOverviewSchema,
+  people: Schema.Array(UserSchema),
+  place: FlagConfigRefSchema,
+  segments: Schema.Array(ProjectSegmentSchema),
+});
+
+const canReview = ({
+  current,
+  entry,
+}: Pick<typeof PropsSchema.Type, "current" | "entry">) =>
+  Option.exists(entry.draft, (draft) => {
+    const { isChanged, unfinished } = changesIn(draft);
+
+    return isChanged && unfinished.length === 0 && !isOutdated(draft, current);
+  });
+
+/**
+ * Stands at the lower edge of the window while there is a draft. It says what the draft changes,
+ * lets the person review and save it, and afterwards says how it went.
+ */
+export const DraftDock = Html.component({
+  events: Events,
+  message: Message,
+  model: Schema.Struct({ isReviewing: Schema.Boolean }),
+  name: "DraftDock",
+  props: PropsSchema,
+  reads: { i18n: Texts },
+}).make({
+  init: () => ({ isReviewing: false }),
+  onPropsChange: (props, previous) =>
+    canReview(previous) && !canReview(props)
+      ? Message.EndedReview()
+      : undefined,
+  subscriptions: ({ props }) => [
+    canReview(props) &&
+      HtmlSubscription.shortcuts([
+        {
+          key: "Enter",
+          message: Message.ToggledReview({ isOpen: true }),
+          mod: true,
+          whileTyping: true,
+        },
+      ]),
+  ],
+  update: {
+    EndedReview: (state) =>
+      state.model.isReviewing
+        ? state.evolve({ isReviewing: false }).run(focusDock)
+        : state.model,
+    PressedClose: (state) =>
+      state
+        .send(Drafts, DraftsMessage.Closed({ place: state.props.place }))
+        .run(focusDock),
+    PressedComplete: (state, { rule }) =>
+      state.emit(Events.PressedComplete({ rule })),
+    PressedSave: (state) =>
+      state.send(
+        Drafts,
+        DraftsMessage.PressedSave({ place: state.props.place })
+      ),
+    Stepped: (state, { step }) => {
+      const next = state.send(
+        Drafts,
+        DraftsMessage.Stepped({ place: state.props.place, step })
+      );
+
+      return DraftStep.guards.Undone(step) ? next : next.run(focusDock);
+    },
+    ToggledReview: (state, { isOpen }) => state.evolve({ isReviewing: isOpen }),
+  },
+  view: (html, { isReviewing }) => {
+    const { current, entry, environment, flag, people, place, segments } =
+      html.props;
+
+    const { i18n } = html.reads;
+    const { draft, isSaving, outcome } = entry;
+
+    const problem = Option.flatMap(
+      outcome,
+      Outcome.matchOrElse(
+        {
+          Refused: ({ refusal }) =>
+            Option.some(i18n.text(`draft.refused.${refusal}`)),
+        },
+        () => Option.none<string>()
+      )
+    );
+
+    const open = Option.filter(draft, (known) => changesIn(known).isChanged);
+
+    const words = Option.match(open, {
+      onNone: () => [],
+      onSome: (known) =>
+        Arr.map(changesIn(known).changes, (change) =>
+          changeWords(change, {
+            flag,
+            i18n,
+            segmentName: segmentNameOf(segments),
+          })
+        ),
+    });
+
+    const step = (next: typeof DraftStep.Type) =>
+      Message.Stepped({ step: next });
+
+    const content = Option.match(open, {
+      onNone: () =>
+        Option.match(outcome, {
+          onNone: () => false as const,
+          onSome: (known) =>
+            OutcomeBar(html, {
+              environment,
+              i18n,
+              onClose: Message.PressedClose(),
+              onTakeBack: Outcome.matchOrElse(
+                {
+                  Discarded: (discarded) =>
+                    step(DraftStep.BroughtBack({ draft: discarded.draft })),
+                  Saved: ({ before }) =>
+                    step(
+                      DraftStep.Edited({
+                        current,
+                        flag,
+                        edit: ConfigEdit.Replaced({ config: before }),
+                      })
+                    ),
+                },
+                () => Message.PressedClose()
+              ),
+              outcome: known,
+            }),
+        }),
+      onSome: (known) =>
+        isOutdated(known, current)
+          ? OutdatedDraft(html, {
+              onEmit: {
+                Discarded: () => step(DraftStep.Discarded({ current })),
+                TookOver: () => step(DraftStep.TookOver({ current })),
+              },
+              props: {
+                base: known.base,
+                current,
+                flag,
+                isSaving,
+                people,
+                place,
+                segments,
+              },
+            })
+          : DraftBar(html, {
+              i18n,
+              isSaving,
+              problem,
+              words,
+              canUndo: Arr.isReadonlyArrayNonEmpty(known.past),
+              onComplete: (rule) => Message.PressedComplete({ rule }),
+              onDiscard: step(DraftStep.Discarded({ current })),
+              onReview: Message.ToggledReview({ isOpen: true }),
+              onUndo: step(DraftStep.Undone()),
+              unfinished: changesIn(known).unfinished,
+            }),
+    });
+
+    return html.div.class("contents").children(
+      html.section
+        .ref(Dock)
+        .attrs({
+          "aria-label": i18n.text("draft.label"),
+          "aria-live": "polite",
+          tabindex: "-1",
+        })
+        .class(
+          "sticky bottom-4 z-1 outline-none max-tablet:bottom-0 max-tablet:-mx-4"
+        )
+        .children(
+          content !== false &&
+            html.div
+              .class(
+                "mt-5 rounded-lg border border-edge bg-panel px-4 py-3 shadow-lg max-tablet:rounded-none max-tablet:border-x-0 max-tablet:border-b-0 max-tablet:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+              )
+              .children(content)
+        ),
+      ReviewDialog(html, {
+        environment,
+        i18n,
+        isSaving,
+        problem,
+        changes: words,
+        isOpen: isReviewing && canReview({ current, entry }),
+        onSave: Message.PressedSave(),
+        onToggle: (isOpen) => Message.ToggledReview({ isOpen }),
+      })
+    );
+  },
+});

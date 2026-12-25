@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { isKind } from "./targets.ts";
 import {
   readNumber,
   readTexts,
@@ -48,7 +49,7 @@ type AttributeCondition = Extract<
 >;
 
 /** What a condition still needs before anybody can save it. */
-export type Gap = "attribute" | "number" | "segment" | "value";
+export type Gap = "attribute" | "kind" | "number" | "segment" | "value";
 
 const isCondition = Schema.is(ConditionSchema);
 
@@ -130,6 +131,10 @@ export const gapOf = (condition: EditableCondition) => {
 
   if (condition.type === "segment") {
     return Option.some<Gap>("segment");
+  }
+
+  if (!isKind(condition.kind)) {
+    return Option.some<Gap>("kind");
   }
 
   if (Str.isEmpty(condition.attribute)) {

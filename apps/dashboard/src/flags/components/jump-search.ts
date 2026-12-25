@@ -6,6 +6,7 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
@@ -19,7 +20,7 @@ import { Texts } from "../../i18n.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
-import { AppRoute, WorkspaceRoute } from "../../routes.ts";
+import { AppRoute, WorkspaceRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 import { JumpResult } from "./jump-result.ts";
 
@@ -41,6 +42,9 @@ const flagOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route)
     ? Option.some(route.params.flagKey)
     : Option.none();
+
+const environmentOf = (route: typeof WorkspaceRoute.Type) =>
+  AppRoute.guards.Flag(route) ? Struct.pick(route.search, ["env"]) : {};
 
 const isAway = AppRoute.isAnyOf(["Flags", "Home"]);
 
@@ -110,16 +114,19 @@ export const JumpSearch = Html.component({
         query: "",
       }),
     Picked: (state, { value }) => {
-      const params = { projectKey: state.props.project.key };
+      const { project, route } = state.props;
+      const params = { projectKey: project.key };
+      const search = environmentOf(route);
 
       return state.evolve({ isOpen: false, query: "" }).run(
         Router.push(
           AppRoute,
           isKey(value)
-            ? AppRoute.Flag({ params: { ...params, flagKey: value } })
+            ? flagRoute({ ...params, search, flagKey: value })
             : AppRoute.Flags({
                 params,
                 search: {
+                  ...search,
                   ...withoutFilters,
                   group: "auto",
                   query: state.model.query,

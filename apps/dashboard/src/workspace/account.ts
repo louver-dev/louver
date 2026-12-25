@@ -2,17 +2,22 @@ import type { UserSchema } from "@louver/contracts/user/user";
 import { Avatar } from "@louver/ui/avatar";
 import { Icon } from "@louver/ui/icon";
 import { Menu } from "@louver/ui/menu";
-import type * as Html from "effect/ui/html/Html";
+import * as Html from "effect/ui/html/Html";
 
 import { ThemeSwitch } from "../components/theme-switch.ts";
 import type { Translator } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
+
+/** The button that opens the menu of the account. */
+export const AccountButton = Html.ref("AccountButton", "button");
 
 /** The signed-in user with a menu for the account, and the button for the light or dark view. */
 export const Account = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
+    /** The navigation can hold this menu twice. Only the one in sight can get the focus. */
+    readonly isInSight: boolean;
     readonly isOpen: boolean;
     /** Draws only the picture of the user on a narrow window. */
     readonly isRail: boolean;
@@ -21,7 +26,8 @@ export const Account = <M>(
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { i18n, isOpen, isRail, onSignOut, onToggle, user } = options;
+  const { i18n, isInSight, isOpen, isRail, onSignOut, onToggle, user } =
+    options;
 
   return html.div
     .class(
@@ -51,7 +57,7 @@ export const Account = <M>(
         ],
         onPick: (value) => (value === "sign-out" ? onSignOut : undefined),
         side: "top",
-        trigger: html.button
+        trigger: (isInSight ? html.button.ref(AccountButton) : html.button)
           .class(
             "flex min-h-10 min-w-0 grow items-center gap-2 rounded-md px-2 text-start font-medium hover:bg-press aria-expanded:bg-press pointer-coarse:min-h-11",
             isRail && "max-wide:w-full max-wide:justify-center max-wide:px-0"

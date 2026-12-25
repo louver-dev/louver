@@ -1,12 +1,11 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -18,13 +17,14 @@ import type { ListSearch } from "../../domain/list-search.ts";
 import { Texts } from "../../i18n.ts";
 import { EnvironmentLinks } from "../../projects/environment-links.ts";
 import { nameOf } from "../../projects/name-of.ts";
-import { AppRoute } from "../../routes.ts";
+import { AppRoute, flagRoute } from "../../routes.ts";
+import { Drafts, hasDraft } from "../drafts/drafts.ts";
 import { facetsOf } from "./facets.ts";
 import { FilterSheet } from "./filter-sheet.ts";
 import { FlagSearch } from "./flag-search.ts";
 import { FlagTable } from "./flag-table.ts";
-import { BeyondFilters, NoHits } from "./no-hits.ts";
-import { Toolbar } from "./toolbar.ts";
+import { BeyondFilters, NoFlags, NoHits } from "./no-hits.ts";
+import { Toolbar, focusCount } from "./toolbar.ts";
 
 const Message = UiSchema.TaggedEnum({
   Arranged: { search: ListSearchSchema },
@@ -33,8 +33,6 @@ const Message = UiSchema.TaggedEnum({
   ToggledFilter: { filter: FilterNameSchema, isOpen: Schema.Boolean },
   ToggledSheet: { isOpen: Schema.Boolean },
 });
-
-const Count = Html.ref("FlagCount", "p");
 
 const arrange = (
   route: ReturnType<typeof AppRoute.Flags>,
@@ -46,7 +44,7 @@ const arrange = (
 
 /**
  * The flags of a project in one environment, with the search, the filters and the order that the
- * address says.
+ * address says. The button for a new flag goes into the slot `create`.
  */
 export const FlagList = Html.component({
   message: Message,
@@ -63,20 +61,17 @@ export const FlagList = Html.component({
     flags: Schema.Array(FlagOverviewSchema),
     now: Schema.Date,
     people: Schema.Array(UserSchema),
-    project: ProjectSchema,
     route: AppRoute.subset(["Flags"]),
-    user: UserSchema,
   }),
-  reads: { i18n: Texts },
+  reads: { drafts: Drafts, i18n: Texts },
+  slots: ["create"],
 }).make({
   init: () => ({ isSheetOpen: false, open: Option.none() }),
   update: {
     Arranged: (state, { search }) =>
       state.run(arrange(state.props.route, search)),
     Reset: (state, { search }) =>
-      state
-        .run(arrange(state.props.route, search))
-        .run(HtmlCommand.Focus.make({ ref: Count }).pipe(Command.asNoop)),
+      state.run(arrange(state.props.route, search)).run(focusCount),
     SearchedFilter: (state, { query }) =>
       state.evolve({ open: Option.map((open) => ({ ...open, query })) }),
     ToggledFilter: (state, { filter, isOpen }) =>
@@ -89,10 +84,16 @@ export const FlagList = Html.component({
     ToggledSheet: (state, { isOpen }) => state.evolve({ isSheetOpen: isOpen }),
   },
   view: (html, { isSheetOpen, open }) => {
-    const { i18n } = html.reads;
+    const { drafts, i18n } = html.reads;
 
-    const { environment, flags, now, people, project, route, user } =
-      html.props;
+    const { environment, flags, now, people, route } = html.props;
+
+    if (Arr.isReadonlyArrayEmpty(flags)) {
+      return NoFlags(html, {
+        create: [html.slots.create],
+        i18n,
+      });
+    }
 
     const { params, search } = route;
     const personOf = nameOf(people, i18n);
@@ -137,16 +138,14 @@ export const FlagList = Html.component({
           .children(
             Toolbar(html, {
               ...shared,
-              count: Count,
+              create: [html.slots.create],
               isGrouped: list.isGrouped,
               onSearch: (query) => Message.SearchedFilter({ query }),
               onToggle: (filter, isOpen) =>
                 Message.ToggledFilter({ filter, isOpen }),
               open,
-              project,
               shown: list.count,
               total: flags.length,
-              user,
             }),
             list.count > 0 &&
               FlagTable(html, {
@@ -155,11 +154,14 @@ export const FlagList = Html.component({
                 now,
                 personOf,
                 environmentName: environment.name,
+                hasDraft: (flagId) =>
+                  hasDraft(drafts, { flagId, environmentId: environment.id }),
+                hrefOf: (flagKey) =>
+                  AppRoute.print(flagRoute({ ...params, flagKey, search })),
                 onSort: (column) =>
                   Message.Arranged({
                     search: { ...search, ...sortedBy(search, column) },
                   }),
-                projectKey: project.key,
                 query: search.query,
               }),
             list.count > 0 &&

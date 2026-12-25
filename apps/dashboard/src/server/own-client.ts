@@ -9,8 +9,12 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Scope from "effect/Scope";
 
-/** Calls the other routes of the router without a connection, as the visitor who sent the request. */
+/**
+ * Calls the other routes of the router without a connection, as the visitor who sent the request.
+ * An answer that is a stream stays open as long as the layer.
+ */
 export const ownClient = (
   router: HttpRouter.HttpRouter,
   visitor: HttpServerRequest.HttpServerRequest
@@ -32,27 +36,31 @@ export const ownClient = (
       })
     )();
 
-  return Layer.succeed(
+  return Layer.effect(
     HttpClient.HttpClient,
-    HttpClient.makeWith<
-      HttpClientError.HttpClientError,
-      never,
-      HttpClientError.HttpClientError,
-      never
-    >(
-      Effect.flatMap((request) =>
-        answer(request).pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            request.pipe(
-              HttpClientRequest.setHeader("cookie", cookie),
-              HttpServerRequest.fromClientRequest
+    Effect.scope.pipe(
+      Effect.map((scope) =>
+        HttpClient.makeWith<
+          HttpClientError.HttpClientError,
+          never,
+          HttpClientError.HttpClientError,
+          never
+        >(
+          Effect.flatMap((request) =>
+            answer(request).pipe(
+              Effect.provideService(
+                HttpServerRequest.HttpServerRequest,
+                request.pipe(
+                  HttpClientRequest.setHeader("cookie", cookie),
+                  HttpServerRequest.fromClientRequest
+                )
+              ),
+              Scope.provide(scope)
             )
           ),
-          Effect.scoped
+          Effect.succeed
         )
-      ),
-      Effect.succeed
+      )
     )
   );
 };

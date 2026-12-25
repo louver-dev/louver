@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -12,14 +13,13 @@ import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
-import {
-  NoEnvironment,
-  NoFlags,
-} from "../../flags/components/flags-missing.ts";
+import { NoEnvironment } from "../../flags/components/no-environment.ts";
+import { CreateFlag } from "../../flags/create/create-flag.ts";
+import { FlagAt, flagOfRoute } from "../../flags/flag-view/flag-at.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { Texts } from "../../i18n.ts";
-import { CheckAccess } from "../../projects/check-access.ts";
+import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
@@ -31,14 +31,23 @@ const Message = UiSchema.TaggedEnum({
 
 const Retry = loadAgain(ListEnvironments, WatchFlags);
 
-/** All flags of a project in one environment. */
+const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
+
+/** The list of all flags of a project, or the page of the one in the address. */
 export const FlagsPage = Html.component({
+  children: ({ props: { project, route, user } }) => ({
+    create:
+      AppRoute.guards.Flags(route) &&
+      Component.child(CreateFlag, {
+        props: { projectId: project.id, route, user },
+      }),
+  }),
   message: Message,
   model: Schema.Struct({}),
   name: "FlagsPage",
   props: Schema.Struct({
     project: ProjectSchema,
-    route: AppRoute.subset(["Flags"]),
+    route: FlagsRoute,
     user: UserSchema,
   }),
   queries: {
@@ -48,12 +57,7 @@ export const FlagsPage = Html.component({
     },
     flags: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: (flags) =>
-        AsyncResult.error(flags).pipe(
-          Option.filter(({ _tag }) => _tag !== "UiRpcError"),
-          Option.map(() => Message.LostAccess()),
-          Option.getOrUndefined
-        ),
+      onChange: whenRefused(() => Message.LostAccess()),
       query: WatchFlags,
     },
     now: { args: () => ({}), query: CurrentTime },
@@ -61,7 +65,22 @@ export const FlagsPage = Html.component({
   },
   reads: { i18n: Texts },
 }).make({
-  head: ({ reads }) => [Head.title(reads.i18n.text("flags.title"))],
+  head: ({ props: { route }, queries, reads: { i18n } }) => [
+    Head.title(
+      FlagsRoute.match(route, {
+        Flag: (one) =>
+          queries.flags.pipe(
+            AsyncResult.value,
+            Option.flatMap((flags) => flagOfRoute(flags, one)),
+            Option.match({
+              onNone: () => i18n.text("flag.title"),
+              onSome: ({ name }) => name,
+            })
+          ),
+        Flags: () => i18n.text("flags.title"),
+      })
+    ),
+  ],
   init: () => ({}),
   update: {
     LostAccess: (state) => state.run(CheckAccess.make()),
@@ -69,7 +88,7 @@ export const FlagsPage = Html.component({
   },
   view: (html) => {
     const { project, route, user } = html.props;
-    const { flags, now, people, environments } = html.queries;
+    const { environments, flags, now, people } = html.queries;
     const { i18n } = html.reads;
 
     const page = Option.all({
@@ -87,21 +106,24 @@ export const FlagsPage = Html.component({
           return NoEnvironment(html, { i18n, project });
         }
 
+        const shared = {
+          environment: environment.value,
+          environments: known.environments,
+          now: known.now,
+          people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
+          user,
+        };
+
         return html.div.children(
-          known.flags.length === 0
-            ? NoFlags(html, { i18n, project, user })
-            : FlagList(html, {
-                props: {
-                  ...known,
-                  environment: environment.value,
-                  people: AsyncResult.value(people).pipe(
-                    Option.getOrElse(() => [])
-                  ),
-                  project,
-                  route,
-                  user,
-                },
+          FlagsRoute.match(route, {
+            Flag: (one) =>
+              FlagAt(html, { ...shared, flags: known.flags, route: one }),
+            Flags: (list) =>
+              FlagList(html, {
+                props: { ...shared, flags: known.flags, route: list },
+                slots: { create: html.div.children(html.children.create()) },
               }),
+          }),
           ConnectionNotice(html, { i18n, isLost: flags.waiting })
         );
       }),

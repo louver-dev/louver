@@ -1,0 +1,128 @@
+import type { Translation } from "@louver/i18n/i18n";
+
+import type { editorTextsEn } from "./en.ts";
+
+/** The texts for changing the rules of a flag, and for the draft that comes from it. */
+export const editorTextsDe: Translation<typeof editorTextsEn> = {
+  draft: {
+    bringBack: "Zurückholen",
+    change: "Änderung ansehen",
+    changes_one: "{{count}} Änderung ansehen",
+    changes_other: "{{count}} Änderungen ansehen",
+    close: "Meldung schließen",
+    complete: "Regel {{place}} ergänzen",
+    discard: "Verwerfen",
+    discarded: "Entwurf verworfen",
+    label: "Dein Entwurf",
+    more_one: "und {{count}} weitere Änderung",
+    more_other: "und {{count}} weitere Änderungen",
+    name: "Entwurf",
+    outdated: {
+      byOne: "Inzwischen hat <person>{{person}}</person> etwas gespeichert",
+      byOthers:
+        "Inzwischen haben <person>{{person}}</person> etwas gespeichert",
+      bySomebody: "Inzwischen hat jemand etwas gespeichert",
+      discard: "Meine verwerfen",
+      lead: "Dein Entwurf kommt von einem älteren Stand. Verloren ist nichts: Setz deine Änderungen obendrauf, oder mach mit dem gespeicherten Stand weiter.",
+      same: "Der gespeicherte Stand ist derselbe, mit dem du angefangen hast.",
+      takeOver: "Meine obendrauf setzen",
+    },
+    refused: {
+      conflict:
+        "Jemand anderes hat inzwischen gespeichert. Der neue Stand lädt gerade.",
+      forbidden: "Du darfst hier nicht mehr speichern. Frag einen Admin.",
+      invalid:
+        "Louver nimmt das nicht an. Vielleicht gibt es eine Variante oder ein Segment nicht mehr.",
+      missing: "Dieses Flag oder diese Umgebung gibt es nicht mehr.",
+      unavailable:
+        "Louver antwortet nicht. Dein Entwurf ist noch da. Versuch es gleich noch einmal.",
+    },
+    review: {
+      admins:
+        "In <environment>{{environment}}</environment> dürfen nur Admins speichern.",
+      back: "Weiter bearbeiten",
+      lead: "Das gilt sofort für alle, die das Flag hier abrufen.",
+      save: "In {{environment}} speichern",
+      title: "In {{environment}} speichern?",
+    },
+    saved: "In <environment>{{environment}}</environment> gespeichert",
+    signOut: {
+      confirm: "Abmelden und Entwürfe verlieren",
+      text: "Du hast Änderungen an Flags nicht gespeichert. Es gibt sie nur in diesem Tab.",
+      title: "Mit offenen Entwürfen abmelden?",
+    },
+    takeFrom: "Stand übernehmen aus",
+    takeFromFailed: "Dieser Stand lädt nicht. Versuch es noch einmal.",
+    undo: "Rückgängig",
+    undoSave: "Speichern rückgängig machen",
+    unfinished: {
+      attribute: "Regel {{place}} ist nicht fertig. Es fehlt ein Merkmal.",
+      kind: "Regel {{place}} ist nicht fertig. Es fehlt eine Art.",
+      number: "Regel {{place}} ist nicht fertig. Es fehlt eine Zahl.",
+      segment: "Regel {{place}} ist nicht fertig. Es fehlt ein Segment.",
+      value: "Regel {{place}} ist nicht fertig. Es fehlt ein Wert.",
+    },
+  },
+  editor: {
+    addCondition: "Bedingung",
+    addRule: "Regel hinzufügen",
+    addSegment: "Segment",
+    addSegmentRule: "Regel für ein Segment",
+    addTarget: "Ausnahme hinzufügen",
+    attribute: "Merkmal",
+    conditions: "Wenn alles davon passt",
+    distribution: "Verteilung",
+    distributionHint:
+      "Die Anteile stellst du oben in der Zeile ein. Dieselbe Person bekommt immer dieselbe Variante.",
+    divideBy: "Verteilen nach",
+    everybodyGets: "Sie bekommen",
+    gap: {
+      attribute: "Gib ein Merkmal ein, zum Beispiel country.",
+      kind: "Gib eine Art ohne Leerzeichen ein, zum Beispiel user.",
+      number: "Gib eine Zahl ein.",
+      segment: "Wähl ein Segment.",
+      value: "Gib einen Wert ein.",
+    },
+    inSegment: "ist im Segment",
+    kind: "Art",
+    mark: {
+      changed: "Geändert",
+      moved: "Verschoben",
+      new: "Neu",
+      unfinished: "Unfertig",
+    },
+    moveDown: "Nach unten",
+    moveUp: "Nach oben",
+    notInSegment: "ist nicht im Segment",
+    oneVariant: "Eine Variante",
+    operator: "Vergleich",
+    order: {
+      cancelled: "Regel {{rule}} bleibt an Stelle {{place}}.",
+      dropped: "Die Regel steht jetzt an Stelle {{place}} von {{total}}.",
+      handle: "Regel {{place}} verschieben",
+      moved: "Stelle {{place}} von {{total}}.",
+      pickedUp:
+        "Regel {{rule}} aufgenommen. Verschieb sie mit den Pfeiltasten, leg sie mit Enter ab oder brich mit Escape ab.",
+    },
+    removeCondition: "Bedingung {{place}} entfernen",
+    removeRule: "Regel löschen",
+    removeTarget: "{{key}} entfernen",
+    serveLabel: "Was sie bekommen",
+    share: {
+      label: "Anteil von {{variant}} in Prozent",
+      notANumber: "Gib eine Zahl von 0 bis 100 ein.",
+      tooExact: "Höchstens drei Stellen nach dem Komma.",
+      tooMuch: "Höchstens 100.",
+    },
+    switch: "Das Flag ist an",
+    targetHint:
+      "Eine Ausnahme gilt vor allen Regeln. Nimm den Schlüssel, den deine App schickt, zum Beispiel die ID einer Person.",
+    targetKey: "Schlüssel",
+    targetMissing: "Gib einen Schlüssel ein.",
+    targetVariant: "Bekommt",
+    theyGet: "Dann bekommen sie",
+    value: "Wert",
+    valueHint: "Mehrere mit Komma",
+    values: "Werte",
+  },
+};

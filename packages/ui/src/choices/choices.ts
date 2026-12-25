@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { Icon } from "./icon.ts";
+import { Icon } from "../icon.ts";
 
 /** An option that a person can pick, alone or beside others. */
 export interface Choice<S> {
@@ -110,6 +110,8 @@ export const CheckList = <M, S extends View.Content<M> = never>(
 export const Choices = <M, S extends View.Content<M> = never>(
   html: Html.H<M>,
   options: {
+    /** For options below a text that says the same. Screen readers still read the label. */
+    readonly isLabelHidden?: boolean | undefined;
     readonly items: readonly Choice<S>[];
     readonly label: string;
     readonly name?: string | undefined;
@@ -117,7 +119,9 @@ export const Choices = <M, S extends View.Content<M> = never>(
   }
 ) =>
   html.fieldset.class("min-w-0").children(
-    html.legend.class("mb-2 font-semibold").children(options.label),
+    html.legend
+      .class(options.isLabelHidden === true ? "sr-only" : "mb-2 font-semibold")
+      .children(options.label),
     html.div.class("flex flex-wrap gap-1.5").children(
       Arr.map(options.items, (item) =>
         html.label

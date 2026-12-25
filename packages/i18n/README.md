@@ -54,7 +54,7 @@ i18n.percent(0.25); // 25%
 i18n.relativeTime(at, now); // 3 days ago
 ```
 
-`date`, `dateTime`, `list` and `number` work the same way. Dates use the time zone of the visitor.
+`date`, `dateTime`, `list`, `either` and `number` work the same way. `exactPercent` keeps up to three decimals, and `percentNumber` leaves the sign out, for a field. Dates use the time zone of the visitor.
 
 ## Choose the language
 

@@ -1,0 +1,107 @@
+import { Button } from "@louver/ui/button";
+import { Tag } from "@louver/ui/tag";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import type * as Html from "effect/ui/html/Html";
+
+import type { changesIn } from "../../flag-config/draft.ts";
+import type { Translator } from "../../i18n.ts";
+import type { changeWords } from "../change-words.ts";
+
+/** What a draft changes in one line, and what a person can do with it. */
+export const DraftBar = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly canUndo: boolean;
+    readonly i18n: Translator;
+    readonly isSaving: boolean;
+    readonly onComplete: (rule: string) => M;
+    readonly onDiscard: M;
+    readonly onReview: M;
+    readonly onUndo: M;
+    readonly problem: Option.Option<string>;
+    readonly unfinished: ReturnType<typeof changesIn>["unfinished"];
+    readonly words: readonly ReturnType<typeof changeWords>[];
+  }
+) => {
+  const { canUndo, i18n, isSaving, problem, unfinished, words } = options;
+  const gap = Arr.head(unfinished);
+  const more = words.length - 1;
+
+  const line = Option.match(gap, {
+    onNone: () =>
+      html.span.children(
+        Arr.map(Arr.take(words, 1), ({ after, before, title }) =>
+          html.span
+            .key("first")
+            .children(
+              html.span.class("font-semibold").children(title),
+              Option.isSome(after) &&
+                html.span
+                  .class("text-soft")
+                  .children(
+                    ": ",
+                    Option.isSome(before) && [
+                      html.bdi.children(before.value),
+                      " → ",
+                    ],
+                    html.bdi.class("text-ink").children(after.value)
+                  )
+            )
+        ),
+        more > 0 &&
+          html.span
+            .class("text-soft")
+            .children(` ${i18n.text("draft.more", { count: more })}`)
+      ),
+    onSome: (rule) =>
+      html.span.children(
+        i18n.text(`draft.unfinished.${rule.gap}`, { place: `${rule.place}` })
+      ),
+  });
+
+  return html.div
+    .class("flex flex-wrap items-center gap-x-3 gap-y-2.5")
+    .children(
+      Tag(html).children(i18n.text("draft.name")),
+      html.div.class("min-w-52 flex-1 text-pretty").children(
+        html.p.class("line-clamp-2 wrap-anywhere").children(line),
+        html.p
+          .attr("role", "alert")
+          .class("text-danger not-empty:mt-1")
+          .children(Option.getOrElse(problem, () => ""))
+      ),
+      html.div.class("flex flex-wrap gap-1.5 max-tablet:w-full").children(
+        Button(html, {
+          busy: isSaving,
+          onPress: options.onDiscard,
+          variant: "quiet",
+        }).children(i18n.text("draft.discard")),
+        canUndo &&
+          Button(html, { onPress: options.onUndo, variant: "quiet" }).children(
+            i18n.text("draft.undo")
+          ),
+        Option.match(gap, {
+          onNone: () =>
+            Button(html, {
+              onPress: options.onReview,
+              variant: "primary",
+            })
+              .key("review")
+              .attr("aria-keyshortcuts", "Control+Enter Meta+Enter")
+              .children(
+                words.length === 1
+                  ? i18n.text("draft.change")
+                  : i18n.text("draft.changes", { count: words.length })
+              ),
+          onSome: ({ id, place }) =>
+            Button(html, {
+              onPress: options.onComplete(id),
+              variant: "primary",
+            })
+              .key("complete")
+              .children(i18n.text("draft.complete", { place: `${place}` })),
+        })
+      )
+    );
+};

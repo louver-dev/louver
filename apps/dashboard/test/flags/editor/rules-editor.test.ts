@@ -1,0 +1,113 @@
+import { layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+
+const { label, role } = HtmlLocator;
+
+const button = (name: string) => role("button", { name });
+const dock = role("region", { name: "Your draft" });
+const inDock = (name: string) => button(name).pipe(Locator.inside(dock));
+const onShare = label("Share of On in percent");
+const offShare = label("Share of Off in percent");
+
+const signedIn = browserAt(flagPage, withNewCheckout);
+
+layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
+  it.effect("says what a new rule needs before anybody can save it", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add rule"));
+
+      yield* app.click(inDock("Complete rule 2"));
+
+      yield* app
+        .expect(Locator.text("Enter an attribute, such as country."))
+        .toExist();
+
+      yield* app.type(label("Attribute"), "country");
+
+      yield* app.click(inDock("Complete rule 2"));
+
+      yield* app.expect(Locator.text("Enter a value.")).toExist();
+
+      yield* app.type(label("Values", { exact: false }), "DE, AT");
+
+      yield* app.click(inDock("Review change"));
+
+      yield* app
+        .expect(
+          Locator.text("When country is DE or AT: On").pipe(
+            Locator.inside(role("dialog"))
+          )
+        )
+        .toExist();
+    })
+  );
+
+  it.effect("keeps the shares at 100 percent together", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(onShare, "30,5");
+
+      yield* app.expect(offShare).toHaveValue("69.5");
+
+      yield* app.type(onShare, "300");
+
+      yield* app.focus(onShare);
+
+      yield* app.focus(offShare);
+
+      yield* app.expect(Locator.text("Enter 100 at most.")).toExist();
+
+      yield* app.expect(offShare).toHaveValue("69.5");
+    })
+  );
+
+  it.effect("adds and removes exceptions", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.click(button("Add exception"));
+
+      yield* app.expect(Locator.text("Enter a key.")).toExist();
+
+      yield* app.type(label("Key"), "bob");
+
+      yield* app.submit(label("Key"));
+
+      yield* app.click(button("Person is ann or bob"));
+
+      yield* app.click(button("Remove ann"));
+
+      yield* app.expect(button("Person is bob")).toExist();
+    })
+  );
+
+  it.effect("changes the order with a button too", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add rule for a segment"));
+
+      yield* app.click(button("Move up"));
+
+      yield* app
+        .expect(role("group", { name: "Rule 1 serves" }))
+        .toHaveText("On");
+
+      yield* app.click(inDock("Undo"));
+
+      yield* app
+        .expect(role("group", { name: "Rule 2 serves" }))
+        .toHaveText("On");
+    })
+  );
+});

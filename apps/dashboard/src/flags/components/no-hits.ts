@@ -1,7 +1,9 @@
 import { Button } from "@louver/ui/button";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
+import type * as View from "effect/ui/View";
 
+import { Page } from "../../components/page.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
 import { withoutFilters } from "../../domain/filters.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
@@ -66,4 +68,23 @@ export const BeyondFilters = <M>(
       .on("click", onReset({ ...search, ...withoutFilters }))
       .children(i18n.text("flags.noHits.clearFilters"))
   );
+};
+
+/** The page for a project without a flag. `create` is the button for the first one. */
+export const NoFlags = <M, C extends View.Children<M>>(
+  html: Html.H<M>,
+  options: { readonly create: C; readonly i18n: Translator }
+) => {
+  const { create, i18n } = options;
+
+  return Page(html, {
+    children: [
+      Empty(html, {
+        action: create,
+        lead: i18n.text("flags.none.lead"),
+        title: i18n.text("flags.none.title"),
+      }),
+    ],
+    title: i18n.text("flags.title"),
+  });
 };

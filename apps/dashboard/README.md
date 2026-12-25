@@ -30,6 +30,7 @@ It has the same data at <http://localhost:8931>. After each change of a source f
 | `src/assistants`, `src/flags`, `src/projects`, `src/session` | One folder for each topic, with its `queries` and its components |
 | `src/domain` | Rules without a page: how flags are searched, filtered, sorted and grouped |
 | `src/flag-config` | Drafts of what a flag does in one environment: edits, unfinished rules, the difference of two versions, and what happens when somebody else saves in the meantime. `spec/flag-drafts.spock` describes the life of a draft. |
+| `src/flags/flag-view`, `src/flags/editor`, `src/flags/drafts` | The page of a flag, the editor for its rules, and the drafts of the person |
 | `src/components` | Parts that several topics use |
 | `src/texts` | English and German. The flag list and its forms have their own files in `src/texts/flags`. |
 | `src/server` | Page rendering, assets and security headers |
@@ -85,6 +86,24 @@ When the session is over, the user then goes to the sign-in and back to the same
 For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags.ts`. It stays connected while the tab is visible, so you see the changes of others by themselves and need no `invalidates`. While `flags.waiting` is true, the connection is lost and the flags may be out of date: show `ConnectionNotice`.
 
 To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`.
+
+## Drafts
+
+A change to the rules of a flag is a draft until the person saves it. `Drafts` in `src/flags/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page and a lost connection. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out. Drafts are not on the server, and a reload of the page loses them.
+
+To change a draft from another place, send an edit:
+
+```ts
+state.send(
+  Drafts,
+  DraftsMessage.Stepped({
+    place,
+    step: DraftStep.Edited({ current, edit, flag }),
+  })
+);
+```
+
+To put a mark on something that has a draft, name `drafts: Drafts` under `reads` and ask `hasDraft`.
 
 ## Pages that are late, broken or missing
 

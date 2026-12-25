@@ -1,47 +1,21 @@
 import * as Bool from "effect/Boolean";
-import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
-import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as Subscription from "effect/ui/Subscription";
-import * as UiSchema from "effect/ui/UiSchema";
 
-import { Button } from "./button.ts";
-import { Icon } from "./icon.ts";
-
-const confirmedFor = "2 seconds";
-const unspoken = "\u00A0";
-
-const Message = UiSchema.TaggedEnum({
-  Answered: { outcome: Schema.Literals(["copied", "failed"]) },
-  Expired: {},
-  Pressed: {},
-});
-
-class CopyRefused extends Schema.TaggedError<
-  CopyRefused,
-  { readonly brand: unique symbol }
->()("CopyRefused", { cause: Schema.Defect() }) {}
-
-const Copy = Command.make(
-  "Copy",
-  { args: { text: Schema.Redacted(Schema.String) } },
-  ({ text }) =>
-    Effect.tryPromise({
-      catch: (cause) => new CopyRefused({ cause }),
-      try: () => navigator.clipboard.writeText(Redacted.value(text)),
-    }).pipe(
-      Effect.match({
-        onFailure: () => Message.Answered({ outcome: "failed" }),
-        onSuccess: () => Message.Answered({ outcome: "copied" }),
-      })
-    )
-);
+import { Button } from "../button.ts";
+import { Icon } from "../icon.ts";
+import {
+  Copy,
+  CopyTextsSchema,
+  CopyingMessage,
+  CopyingSchema,
+  announcement,
+  expiry,
+} from "./copying.ts";
 
 const TextElement = Html.ref("CopyLineText", "input");
 const ButtonElement = Html.ref("CopyLineButton", "button");
@@ -55,22 +29,15 @@ const ButtonElement = Html.ref("CopyLineButton", "button");
  * the text. Screen readers announce every copy, also the second one in a row.
  */
 export const CopyLine = Html.component({
-  message: Message,
-  model: Schema.Struct({
-    isRepeat: Schema.Boolean,
-    outcome: Schema.Literals(["copied", "failed", "none"]),
-  }),
+  message: CopyingMessage,
+  model: CopyingSchema,
   name: "CopyLine",
   props: Schema.Struct({
     hint: Schema.optional(Schema.String),
     id: Schema.String,
     label: Schema.String,
     startsFocused: Schema.optional(Schema.Boolean),
-    texts: Schema.Struct({
-      copied: Schema.String,
-      copy: Schema.String,
-      failed: Schema.String,
-    }),
+    texts: CopyTextsSchema,
     value: Schema.Union([Schema.Redacted(Schema.String), Schema.String]),
   }),
   restore: false,
@@ -82,15 +49,7 @@ export const CopyLine = Html.component({
       ? start.run(HtmlCommand.focus(ButtonElement, () => Component.noop))
       : start;
   },
-  subscriptions: ({ model }) => [
-    model.outcome === "copied" &&
-      Subscription.make("Expiry", model.isRepeat, () =>
-        Effect.sleep(confirmedFor).pipe(
-          Effect.as(Message.Expired()),
-          Stream.fromEffect
-        )
-      ),
-  ],
+  subscriptions: ({ model }) => expiry(model),
   update: {
     Answered: (state, { outcome }) => {
       const next = state.evolve({ outcome, isRepeat: Bool.not });
@@ -111,8 +70,9 @@ export const CopyLine = Html.component({
       );
     },
   },
-  view: (html, { isRepeat, outcome }) => {
+  view: (html, copying) => {
     const { hint, id, label, texts, value } = html.props;
+    const { outcome } = copying;
     const isCopied = outcome === "copied";
 
     const face = (isShown: boolean, icon: "check" | "copy", text: string) =>
@@ -143,7 +103,7 @@ export const CopyLine = Html.component({
           .prop("value", Str.isString(value) ? value : Redacted.value(value)),
         Button(html, {
           element: html.button.ref(ButtonElement),
-          onPress: Message.Pressed(),
+          onPress: CopyingMessage.Pressed(),
         })
           .attr(
             "aria-describedby",
@@ -167,10 +127,7 @@ export const CopyLine = Html.component({
       html.p
         .attr("role", "status")
         .class(outcome === "failed" ? "mt-1.5 text-sm text-danger" : "sr-only")
-        .children(
-          isCopied && `${texts.copied}${isRepeat ? unspoken : ""}`,
-          outcome === "failed" && texts.failed
-        )
+        .children(announcement(copying, texts))
     );
   },
 });

@@ -5,8 +5,10 @@ import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+
+import { wholeWeight } from "../flag-config/shares.ts";
+import { tonedVariants } from "./variants.ts";
 
 export type Flag = typeof FlagOverviewSchema.Type;
 
@@ -20,13 +22,6 @@ type EnvironmentOverview = Flag["environments"][number];
 export const FlagStateSchema = Schema.Literals(["partial", "on", "off", "new"]);
 
 export type FlagState = typeof FlagStateSchema.Type;
-
-/** Whether a flag only turns something on and off, and has no variants of its own. */
-export const isOnAndOff = ({ variants }: Flag) =>
-  Arr.every(variants, ({ value }) => Predicate.isBoolean(value));
-
-const wholeWeight = 100_000;
-const tones = ["green", "sky", "rust"] as const;
 
 const weightOf = (
   { fallthrough, offVariant, on }: EnvironmentOverview,
@@ -44,25 +39,15 @@ const weightOf = (
     })
   );
 
-const sharesOf = ({ variants }: Flag, environment: EnvironmentOverview) => {
-  const { offVariant } = environment;
-  const others = Arr.filter(variants, ({ id }) => id !== offVariant);
-
-  return Fn.pipe(
-    [
-      ...Arr.map(others, ({ id }, index) => ({
-        tone: tones[index % tones.length] ?? "green",
-        variant: id,
-      })),
-      { tone: "stone" as const, variant: offVariant },
-    ],
+const sharesOf = (flag: Flag, environment: EnvironmentOverview) =>
+  Fn.pipe(
+    tonedVariants(flag, environment.offVariant),
     Arr.map((toned) => ({
       ...toned,
       share: weightOf(environment, toned.variant) / wholeWeight,
     })),
     Arr.filter(({ share }) => share > 0)
   );
-};
 
 const stateOf = (
   { on, rules, targets }: EnvironmentOverview,
@@ -78,6 +63,16 @@ const stateOf = (
     ? ("on" as const)
     : ("off" as const);
 };
+
+/** The revision of the configuration in an environment. It is 0 until somebody configures the flag there. */
+export const revisionIn = (flag: Flag, environmentId: EnvironmentId) =>
+  Arr.findFirst(
+    flag.environments,
+    (environment) => environment.environmentId === environmentId
+  ).pipe(
+    Option.map(({ revision }) => revision),
+    Option.getOrElse(() => 0)
+  );
 
 /**
  * What a flag serves in an environment. `shares` is what people get when no rule and no target fits

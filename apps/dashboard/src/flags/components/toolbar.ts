@@ -1,29 +1,33 @@
-import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { UserSchema } from "@louver/contracts/user/user";
 import { Button } from "@louver/ui/button";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
-import type * as Html from "effect/ui/html/Html";
-import type * as Renderer from "effect/ui/Renderer";
+import * as Command from "effect/ui/Command";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import type * as View from "effect/ui/View";
 
 import { isFiltered, withoutFilters } from "../../domain/filters.ts";
 import { regrouped } from "../../domain/list-search.ts";
 import { isSearch } from "../../domain/search.ts";
-import { CreateFlag } from "../create/create-flag.ts";
 import { FilterBar } from "./filter-bar.ts";
 import type { FilterBarOptions } from "./filter-bar.ts";
 
+const Count = Html.ref("FlagCount", "p");
+
+/** Moves the focus to the number of flags above the table. */
+export const focusCount = HtmlCommand.Focus.make({ ref: Count }).pipe(
+  Command.asNoop
+);
+
 /** The row above the table: the filters, how many flags there are, the groups and the new flag. */
-export const Toolbar = <M>(
+export const Toolbar = <M, C extends View.Children<M>>(
   html: Html.H<M>,
   options: FilterBarOptions<M> & {
-    /** The number of flags has this name, to move the focus there. */
-    readonly count: Renderer.Ref<HTMLParagraphElement>;
+    /** The button for a new flag. */
+    readonly create: C;
     readonly isGrouped: boolean;
-    readonly project: typeof ProjectSchema.Type;
     readonly shown: number;
     readonly total: number;
-    readonly user: typeof UserSchema.Type;
   }
 ) => {
   const { facets, i18n, isGrouped, onArrange, onReset, search, shown, total } =
@@ -39,7 +43,7 @@ export const Toolbar = <M>(
       .children(
         FilterBar(html, options),
         html.p
-          .ref(options.count)
+          .ref(Count)
           .attrs({ role: "status", tabindex: "-1" })
           .class(
             "me-2 rounded-sm leading-8 whitespace-nowrap text-soft tabular-nums tablet:ms-auto pointer-coarse:leading-11 max-tablet:me-auto"
@@ -69,9 +73,7 @@ export const Toolbar = <M>(
               .class("@max-[1180px]/list:sr-only")
               .children(i18n.text("flags.group"))
           ),
-        CreateFlag(html, {
-          props: { projectId: options.project.id, user: options.user },
-        })
+        options.create
       ),
     isFiltered(search) &&
       html.div

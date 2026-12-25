@@ -1,3 +1,4 @@
+import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -17,4 +18,12 @@ export const nameOf =
         )
       ),
       Option.getOrElse(() => Str.empty)
+    );
+
+/** Finds the name of a segment. One that is not there has only its key. */
+export const segmentNameOf =
+  (segments: readonly (typeof ProjectSegmentSchema.Type)[]) => (key: string) =>
+    Arr.findFirst(segments, (segment) => segment.key === key).pipe(
+      Option.map(({ name }) => name),
+      Option.getOrElse(() => key)
     );

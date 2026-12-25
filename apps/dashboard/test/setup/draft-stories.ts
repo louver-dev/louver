@@ -1,0 +1,122 @@
+import { Forbidden } from "@louver/contracts/project/access";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
+import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as Option from "effect/Option";
+import * as Story from "effect/ui/testing/Story";
+
+import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
+import { DraftStep, changesIn } from "../../src/flag-config/draft.ts";
+import {
+  Drafts,
+  DraftsMessage,
+  entryAt,
+  hasDraft,
+} from "../../src/flags/drafts/drafts.ts";
+import { RunSaveConfig } from "../../src/flags/drafts/run-save-config.ts";
+import { untouched } from "./flag-configs.ts";
+import { kiosk, production } from "./kiosk.ts";
+import { flagOf } from "./overview.ts";
+
+const flag = flagOf(1);
+
+/** What the person saw when they started. */
+export const current = { config: untouched, revision: 1 };
+const newer = { config: { ...untouched, offVariant: "on" }, revision: 2 };
+
+export const place = {
+  environmentId: production.id,
+  flagId: flag.id,
+  projectId: kiosk.id,
+};
+
+const step = (next: typeof DraftStep.Type) =>
+  DraftsMessage.Stepped({ place, step: next });
+
+type AllDrafts = Parameters<typeof entryAt>[0];
+
+const isSavedAs = (drafts: AllDrafts, config: FlagConfig) =>
+  Option.exists(entryAt(drafts, place).draft, (draft) =>
+    Equal.equals(changesIn(draft).finished, config)
+  );
+
+const canEndDraft = (drafts: AllDrafts) =>
+  DraftsMessage.matchOrElse(
+    {
+      Saved: ({ result }) => isSavedAs(drafts, result.config),
+      Stepped: (message) =>
+        DraftStep.matchOrElse(
+          message.step,
+          {
+            Arrived: (arrived) => isSavedAs(drafts, arrived.current.config),
+            Discarded: () => true,
+          },
+          () => false
+        ),
+    },
+    () => false
+  );
+
+const keepsDraft = ({
+  after,
+  before,
+  message,
+}: Story.Transition<AllDrafts, typeof DraftsMessage.Type>) =>
+  !hasDraft(before, place) ||
+  hasDraft(after, place) ||
+  canEndDraft(before)(message);
+
+const save = DraftsMessage.PressedSave({ place });
+
+const switchOn = step(
+  DraftStep.Edited({ current, flag, edit: ConfigEdit.Switched({ isOn: true }) })
+);
+
+const pickOffVariant = step(
+  DraftStep.Edited({
+    current,
+    flag,
+    edit: ConfigEdit.PickedOffVariant({ variant: "on" }),
+  })
+);
+
+/**
+ * Sends edits, saves and the revision of somebody else in every order, with every answer of the
+ * server. It throws when a change of the person gets lost, or when a second save starts too early.
+ */
+export const exploreDrafts = () =>
+  Story.explore(
+    Drafts,
+    {},
+    {
+      commands: [
+        [
+          RunSaveConfig,
+          {
+            error: [new Forbidden({ needs: "admin" })],
+            success: ({ config, expectedRevision }) => [
+              { config, revision: expectedRevision + 1 },
+            ],
+          },
+        ],
+      ],
+      depth: 5,
+      invariant: ({ model, pending }) =>
+        entryAt(model, place).isSaving === (pending.length === 1),
+      messages: [
+        switchOn,
+        pickOffVariant,
+        save,
+        step(DraftStep.Arrived({ current: newer })),
+        step(DraftStep.Discarded({ current })),
+      ],
+      transition: keepsDraft,
+    }
+  );
+
+/** What the page asks the server when the person turns the flag on and saves. */
+export const saveSwitchedOn = () => {
+  const { current: story } = Story.start(Drafts, {}).send(switchOn).send(save);
+
+  return Arr.map(story.pending, ({ command }) => command.args);
+};

@@ -14,6 +14,22 @@ export interface SharePart {
   readonly tone: keyof typeof fills;
 }
 
+const signs = {
+  green: "bg-green",
+  rust: "bg-rust",
+  sky: "bg-sky",
+  stone: "border-[1.5px] border-mark",
+};
+
+/**
+ * A small square in the tone of a part, for the names beside a `ShareBar`. `stone` stands for the
+ * rest. Screen readers skip it.
+ */
+export const ShareSign = <M>(html: Html.H<M>, tone: keyof typeof signs) =>
+  html.span
+    .attr("aria-hidden", "true")
+    .class("inline-block size-2.5 flex-none rounded-[3px]", signs[tone]);
+
 /**
  * A thin bar that shows how a whole is divided. What the parts leave open stays gray. Screen
  * readers skip it, so write the shares beside it. The place around it gives the width.

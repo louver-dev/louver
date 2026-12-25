@@ -17,6 +17,7 @@ const units = [
 ] as const;
 
 const percentWithDecimal = 0.1;
+const whole = 100;
 
 /** Writes dates in one time zone, and everything in one language. */
 export interface Format {
@@ -26,11 +27,20 @@ export interface Format {
   /** A day with the time, as in `Dec 25, 2026, 4:07 AM`. */
   readonly dateTime: (at: Date) => string;
 
+  /** The items with commas and the word for "or", as in `Mira, Jonas, or Lena`. */
+  readonly either: (items: readonly string[]) => string;
+
+  /** A share from 0 to 1 with up to three decimals, as in `33.333%`. */
+  readonly exactPercent: (share: number) => string;
+
   /** The items with commas and the word for "and", as in `Mira, Jonas, and Lena`. */
   readonly list: (items: readonly string[]) => string;
 
   /** A number with the separators of the language, as in `12,480`. */
   readonly number: (value: number) => string;
+
+  /** The number of a percent alone, as in `33.333`, for a field that has the sign beside it. */
+  readonly percentNumber: (share: number) => string;
 
   /** A share from 0 to 1, as in `81%`. Below ten percent it keeps one decimal. */
   readonly percent: (share: number) => string;
@@ -51,6 +61,7 @@ export const formatFor = (language: string, timeZone: string) => {
     timeZone,
   });
 
+  const either = new Intl.ListFormat(language, { type: "disjunction" });
   const list = new Intl.ListFormat(language);
   const number = new Intl.NumberFormat(language);
 
@@ -64,6 +75,16 @@ export const formatFor = (language: string, timeZone: string) => {
     style: "percent",
   });
 
+  const exactPercent = new Intl.NumberFormat(language, {
+    maximumFractionDigits: 3,
+    style: "percent",
+  });
+
+  const percentNumber = new Intl.NumberFormat(language, {
+    maximumFractionDigits: 3,
+    useGrouping: false,
+  });
+
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
 
   const format: Format = {
@@ -71,12 +92,18 @@ export const formatFor = (language: string, timeZone: string) => {
 
     dateTime: (at: Date) => dateTime.format(at),
 
+    either: (items: readonly string[]) => either.format(items),
+
+    exactPercent: (share: number) => exactPercent.format(share),
+
     list: (items: readonly string[]) => list.format(items),
 
     number: (value: number) => number.format(value),
 
     percent: (share: number) =>
       (share < percentWithDecimal ? smallPercent : percent).format(share),
+
+    percentNumber: (share: number) => percentNumber.format(share * whole),
 
     relativeTime: (at: Date, now: Date) => {
       const distance = at.getTime() - now.getTime();

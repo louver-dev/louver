@@ -1,6 +1,8 @@
 import { EntityKeySchema } from "@louver/contracts/key";
+import type { EntityKey } from "@louver/contracts/key";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Route from "effect/ui/Route";
 
 import { ListSearchSchema } from "./domain/list-search.ts";
@@ -24,6 +26,10 @@ export const AppRoute = Route.union({
   }),
   Flag: Route.make("/projects/:projectKey/flags/:flagKey", {
     params: { flagKey: EntityKeySchema, projectKey: EntityKeySchema },
+    search: {
+      env: Schema.optionalKey(EntityKeySchema),
+      view: Schema.optionalKey(Schema.Literals(["history", "variants"])),
+    },
   }),
   Flags: Route.make("/projects/:projectKey/flags", {
     ...inProject,
@@ -43,6 +49,20 @@ export const AppRoute = Route.union({
   Users: Route.make("/users"),
   NotFound: Route.make("/*"),
 });
+
+/** The page of a flag, in the environment that `search` has. */
+export const flagRoute = (options: {
+  readonly flagKey: EntityKey;
+  readonly projectKey: EntityKey;
+  readonly search: { readonly env?: EntityKey };
+}) => {
+  const { flagKey, projectKey, search } = options;
+
+  return AppRoute.Flag({
+    params: { flagKey, projectKey },
+    search: Struct.pick(search, ["env"]),
+  });
+};
 
 /** Whether a page is for people who are not signed in. */
 export const isPublic = Schema.is(

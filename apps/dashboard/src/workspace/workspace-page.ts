@@ -7,7 +7,6 @@ import { HomePage } from "../pages/home.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
 import { ProfilePage } from "../pages/profile.ts";
 import { AuditLogPage } from "../pages/projects/audit-log.ts";
-import { FlagPage } from "../pages/projects/flag.ts";
 import { FlagsPage } from "../pages/projects/flags.ts";
 import { SegmentsPage } from "../pages/projects/segments.ts";
 import { SettingsPage } from "../pages/projects/settings.ts";
@@ -40,14 +39,18 @@ export const WorkspacePage = <M>(
     return missing;
   }
 
+  const flags = (
+    at: ReturnType<typeof AppRoute.Flag | typeof AppRoute.Flags>
+  ) =>
+    project === undefined
+      ? missing
+      : FlagsPage(html, { key, props: { project, user, route: at } });
+
   return WorkspaceRoute.match(route, {
     Assistants: () => AssistantsPage(html, { key }),
     AuditLog: () => AuditLogPage(html, { key }),
-    Flag: () => FlagPage(html, { key }),
-    Flags: (flags) =>
-      project === undefined
-        ? missing
-        : FlagsPage(html, { key, props: { project, user, route: flags } }),
+    Flag: flags,
+    Flags: flags,
     Home: () =>
       HomePage(html, {
         key: project?.key ?? "",

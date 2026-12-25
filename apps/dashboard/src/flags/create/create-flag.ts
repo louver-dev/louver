@@ -1,7 +1,7 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { UserSchema } from "@louver/contracts/user/user";
-import { ManagementRpcs } from "@louver/rpc/management";
 import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
@@ -12,22 +12,17 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
 import { Texts } from "../../i18n.ts";
 import { canEdit } from "../../projects/can-edit.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
-import { changeLayer } from "../../session/change-layer.ts";
+import { AppRoute } from "../../routes.ts";
 import { NewFlag } from "../new-flag.ts";
 import { NewFlagFields } from "./new-flag-fields.ts";
+import { OpenWhenListed } from "./open-when-listed.ts";
+import { RunCreateFlag } from "./run-create-flag.ts";
 import { focusAfter } from "./variant-fields.ts";
-
-class RunCreateFlag extends UiRpc.CommandService<RunCreateFlag>()(
-  "flags/CreateFlag",
-  { client: LouverClient, group: ManagementRpcs, tag: "flags.create" }
-) {}
 
 const RefusalSchema = Schema.Literals([
   "createFlag.forbidden",
@@ -36,7 +31,7 @@ const RefusalSchema = Schema.Literals([
 ]);
 
 const Message = UiSchema.TaggedEnum({
-  Created: {},
+  Created: { key: EntityKeySchema },
   Edited: { edit: NewFlag.Edit },
   Failed: { refusal: RefusalSchema },
   FoundInvalid: { issues: InvalidFlag.fields.issues },
@@ -48,6 +43,7 @@ const Message = UiSchema.TaggedEnum({
 const FormElement = Html.ref("CreateFlagForm", "form");
 
 const start = () => ({
+  created: Option.none(),
   flag: NewFlag.empty(),
   isOpen: false,
   refusal: Option.none(),
@@ -56,12 +52,17 @@ const start = () => ({
 const CreateFlagNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
+    created: Schema.Option(EntityKeySchema),
     flag: NewFlag.Schema,
     isOpen: Schema.Boolean,
     refusal: Schema.Option(RefusalSchema),
   }),
   name: "CreateFlag",
-  props: Schema.Struct({ projectId: ProjectIdSchema, user: UserSchema }),
+  props: Schema.Struct({
+    projectId: ProjectIdSchema,
+    route: AppRoute.subset(["Flags"]),
+    user: UserSchema,
+  }),
   queries: {
     members: {
       args: ({ props }) =>
@@ -73,7 +74,7 @@ const CreateFlagNoDeps = Html.component({
 }).make({
   init: start,
   update: {
-    Created: start,
+    Created: (state, { key }) => state.evolve({ created: Option.some(key) }),
     Edited: (state, { edit }) => {
       const flag = NewFlag.edit(state.model.flag, edit);
       const next = state.evolve({ flag });
@@ -106,8 +107,8 @@ const CreateFlagNoDeps = Html.component({
             next.run(
               RunCreateFlag.make({
                 ...details,
-                projectId,
                 maintainerId: user.id,
+                projectId,
               }).pipe(
                 Command.match({
                   onFailure: (error) =>
@@ -123,16 +124,17 @@ const CreateFlagNoDeps = Html.component({
                         Message.Failed({ refusal: "form.unavailable" })
                       )
                     ),
-                  onSuccess: () => Message.Created(),
+                  onSuccess: ({ key }) => Message.Created({ key }),
                 })
               )
             ),
         })
       );
     },
-    Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
+    Toggled: (state, { isOpen }) =>
+      state.evolve({ created: Option.none(), isOpen }),
   },
-  view: (html, { flag, isOpen, refusal }) => {
+  view: (html, { created, flag, isOpen, refusal }) => {
     const { i18n } = html.reads;
 
     if (!canEdit(html.props.user, html.queries.members)) {
@@ -157,12 +159,23 @@ const CreateFlagNoDeps = Html.component({
                   .class("text-danger")
                   .children(i18n.text(text)),
             }),
+            Option.match(created, {
+              onNone: () => false,
+              onSome: (flagKey) =>
+                OpenWhenListed(html, {
+                  props: {
+                    flagKey,
+                    projectId: html.props.projectId,
+                    route: html.props.route,
+                  },
+                }),
+            }),
             DialogActions(html).children(
               Button(html, { element: close }).children(
                 i18n.text("createFlag.cancel")
               ),
               Button(html, {
-                busy: html.isRunning(RunCreateFlag),
+                busy: html.isRunning(RunCreateFlag) || Option.isSome(created),
                 type: "submit",
                 variant: "primary",
               }).children(i18n.text("createFlag.submit"))
@@ -188,9 +201,9 @@ const CreateFlagNoDeps = Html.component({
 });
 
 /**
- * The button that opens the form for a new flag. The new flag is off everywhere, and `user` looks
- * after it. People who can only read the project see nothing.
+ * The button that opens the form for a new flag, and then the page of that flag. The new flag is
+ * off everywhere, and `user` looks after it. People who can only read the project see nothing.
  */
 export const CreateFlag = CreateFlagNoDeps.pipe(
-  Component.provide(changeLayer(RunCreateFlag))
+  Component.provide(RunCreateFlag.live)
 );

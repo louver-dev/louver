@@ -10,28 +10,36 @@ import * as Stream from "effect/Stream";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { Question } from "../components/question.ts";
+import { Drafts, DraftsMessage, hasDrafts } from "../flags/drafts/drafts.ts";
 import { Texts } from "../i18n.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Session } from "../session/services/session.ts";
 import { SignOut } from "../session/sign-out.ts";
-import { Account } from "./account.ts";
+import { Account, AccountButton } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
+  ConfirmedSignOut: {},
   PressedSignOut: {},
   ToggledAccount: { isOpen: Schema.Boolean },
   ToggledDrawer: { isOpen: Schema.Boolean },
+  ToggledQuestion: { isOpen: Schema.Boolean },
 });
+
+const focusAccount = HtmlCommand.focus(AccountButton, () => Component.noop);
 
 const Definition = Html.component({
   message: Message,
   model: Schema.Struct({
     isAccountOpen: Schema.Boolean,
     isDrawerOpen: Schema.Boolean,
+    isLosingDrafts: Schema.Boolean,
   }),
   name: "Shell",
   props: Schema.Struct({
@@ -39,7 +47,7 @@ const Definition = Html.component({
     route: WorkspaceRoute,
     user: Schema.optional(UserSchema),
   }),
-  reads: { i18n: Texts },
+  reads: { drafts: Drafts, i18n: Texts },
   slots: ["page"],
 });
 
@@ -57,86 +65,104 @@ const home = Definition.fragment((html, place: "bar" | "drawer" | "rail") =>
     .children(Brand(html, { isRail: place === "rail" }))
 );
 
-const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
-  const { i18n } = html.reads;
-  const { project, route, user } = html.props;
+const view = Definition.view(
+  (html, { isAccountOpen, isDrawerOpen, isLosingDrafts }) => {
+    const { i18n } = html.reads;
+    const { project, route, user } = html.props;
 
-  const sidebar = (isRail: boolean) =>
-    user === undefined
-      ? []
-      : [
-          Navigation(html, {
-            isOwner: user.owner,
-            i18n,
-            isRail,
-            project,
-            route,
-          }),
-          Account(html, {
-            isOpen: isAccountOpen && isDrawerOpen !== isRail,
-            onSignOut: Message.PressedSignOut(),
-            onToggle: (isOpen) => Message.ToggledAccount({ isOpen }),
-            i18n,
-            isRail,
-            user,
-          }),
-        ];
+    const sidebar = (isRail: boolean) =>
+      user === undefined
+        ? []
+        : [
+            Navigation(html, {
+              isOwner: user.owner,
+              i18n,
+              isRail,
+              project,
+              route,
+            }),
+            Account(html, {
+              isInSight: isDrawerOpen !== isRail,
+              isOpen: isAccountOpen && isDrawerOpen !== isRail,
+              onSignOut: Message.PressedSignOut(),
+              onToggle: (isOpen) => Message.ToggledAccount({ isOpen }),
+              i18n,
+              isRail,
+              user,
+            }),
+          ];
 
-  return html.div
-    .class(
-      "grid min-h-dvh grid-cols-[14.5rem_minmax(0,1fr)] max-wide:grid-cols-[4.3125rem_minmax(0,1fr)] max-desktop:flex max-desktop:flex-col"
-    )
-    .children(
-      html.a
-        .attr("href", "#content")
-        .class(
-          "fixed top-2 left-2 z-10 rounded-md bg-primary px-3 py-2 font-semibold text-on-primary no-underline not-focus-visible:sr-only"
-        )
-        .children(i18n.text("navigation.skip")),
-      html.header
-        .class(
-          "sticky top-0 z-2 flex h-dvh flex-col border-e border-line bg-rail max-desktop:hidden"
-        )
-        .children(home(html, "rail"), ...sidebar(true)),
-      html.header
-        .class(
-          "flex items-center justify-between border-b border-line bg-rail pe-4 desktop:hidden max-tablet:has-[+main_search]:border-transparent"
-        )
-        .children(
-          home(html, "bar"),
-          Drawer(html, {
-            children: (close) => [
-              html.div.class("flex items-center justify-between pe-4").children(
-                home(html, "drawer"),
+    return html.div
+      .class(
+        "grid min-h-dvh grid-cols-[14.5rem_minmax(0,1fr)] max-wide:grid-cols-[4.3125rem_minmax(0,1fr)] max-desktop:flex max-desktop:flex-col"
+      )
+      .children(
+        html.a
+          .attr("href", "#content")
+          .class(
+            "fixed top-2 left-2 z-10 rounded-md bg-primary px-3 py-2 font-semibold text-on-primary no-underline not-focus-visible:sr-only"
+          )
+          .children(i18n.text("navigation.skip")),
+        html.header
+          .class(
+            "sticky top-0 z-2 flex h-dvh flex-col border-e border-line bg-rail max-desktop:hidden"
+          )
+          .children(home(html, "rail"), ...sidebar(true)),
+        html.header
+          .class(
+            "flex items-center justify-between border-b border-line bg-rail pe-4 desktop:hidden max-tablet:has-[+main_search]:border-transparent"
+          )
+          .children(
+            home(html, "bar"),
+            Drawer(html, {
+              children: (close) => [
+                html.div
+                  .class("flex items-center justify-between pe-4")
+                  .children(
+                    home(html, "drawer"),
+                    IconButton(html, {
+                      element: close,
+                      icon: "close",
+                      label: i18n.text("navigation.closeMenu"),
+                    })
+                  ),
+                ...sidebar(false),
+              ],
+              isOpen: isDrawerOpen,
+              label: i18n.text("navigation.menu"),
+              onToggle: (isOpen) => Message.ToggledDrawer({ isOpen }),
+              trigger: (open) =>
                 IconButton(html, {
-                  element: close,
-                  icon: "close",
-                  label: i18n.text("navigation.closeMenu"),
-                })
-              ),
-              ...sidebar(false),
-            ],
-            isOpen: isDrawerOpen,
-            label: i18n.text("navigation.menu"),
-            onToggle: (isOpen) => Message.ToggledDrawer({ isOpen }),
-            trigger: (open) =>
-              IconButton(html, {
-                element: open,
-                icon: "menu",
-                label: i18n.text("navigation.menu"),
-              }),
-          })
-        ),
-      html.main
-        .id("content")
-        .attr("tabindex", "-1")
-        .class("min-w-0")
-        .children(html.slots.page)
-    );
-});
+                  element: open,
+                  icon: "menu",
+                  label: i18n.text("navigation.menu"),
+                }),
+            })
+          ),
+        html.main
+          .id("content")
+          .attr("tabindex", "-1")
+          .class("min-w-0")
+          .children(html.slots.page),
+        Question(html, {
+          i18n,
+          confirm: i18n.text("draft.signOut.confirm"),
+          isOpen: isLosingDrafts,
+          onConfirm: Message.ConfirmedSignOut(),
+          onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
+          text: i18n.text("draft.signOut.text"),
+          title: i18n.text("draft.signOut.title"),
+        })
+      );
+  }
+);
 
 const ShellNoDeps = Definition.make({
-  init: () => ({ isAccountOpen: false, isDrawerOpen: false }),
+  init: () => ({
+    isAccountOpen: false,
+    isDrawerOpen: false,
+    isLosingDrafts: false,
+  }),
   onPropsChange: (props, previous) =>
     AppRoute.print(props.route) === AppRoute.print(previous.route)
       ? undefined
@@ -150,11 +176,24 @@ const ShellNoDeps = Definition.make({
   update: {
     ChangedPage: (state) =>
       state.evolve({ isAccountOpen: false, isDrawerOpen: false }),
-    PressedSignOut: (state) => state.run(SignOut.make().pipe(Command.asNoop)),
+    ConfirmedSignOut: (state) =>
+      state
+        .evolve({ isLosingDrafts: false })
+        .send(Drafts, DraftsMessage.Forgot())
+        .run(SignOut.make().pipe(Command.asNoop)),
+    PressedSignOut: (state) =>
+      hasDrafts(state.reads.drafts)
+        ? state.evolve({ isLosingDrafts: true })
+        : state.run(SignOut.make().pipe(Command.asNoop)),
     ToggledAccount: (state, { isOpen }) =>
       state.evolve({ isAccountOpen: isOpen }),
     ToggledDrawer: (state, { isOpen }) =>
       state.evolve({ isAccountOpen: false, isDrawerOpen: isOpen }),
+    ToggledQuestion: (state, { isOpen }) => {
+      const next = state.evolve({ isLosingDrafts: isOpen });
+
+      return isOpen ? next : next.run(focusAccount);
+    },
   },
   view,
 });

@@ -1,9 +1,15 @@
 import type { Translation } from "@louver/i18n/i18n";
 
+import { configTextsDe } from "./config/de.ts";
+import { editorTextsDe } from "./editor/de.ts";
 import type { en } from "./en.ts";
+import { flagPageTextsDe } from "./flag-page/de.ts";
 import { flagTextsDe } from "./flags/de.ts";
 
 export const de: Translation<typeof en> = {
+  ...configTextsDe,
+  ...editorTextsDe,
+  ...flagPageTextsDe,
   ...flagTextsDe,
   account: {
     label: "Dein Konto",
@@ -240,12 +246,6 @@ export const de: Translation<typeof en> = {
         "Änderungen an Flags, Segmenten und Umgebungen\nNeue und gelöschte SDK-Keys\nVerbundene und getrennte Assistenten\nFilter nach Person, Umgebung und Art",
       lead: "Wer hat wann was geändert.",
       title: "Protokoll",
-    },
-    flag: {
-      items:
-        "Regeln und Varianten je Umgebung\nPrüfen einer Änderung vor dem Speichern\nVerlauf jeder Änderung",
-      lead: "Alles zu einem Flag.",
-      title: "Flag",
     },
     note: "Diese Seite ist noch nicht fertig. Sie zeigt später:",
     segments: {

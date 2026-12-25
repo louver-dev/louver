@@ -11,6 +11,7 @@ import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -20,6 +21,7 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, lena, members, production, staging } from "./kiosk.ts";
 
@@ -36,7 +38,7 @@ const issues = [
   { message: "not a value", path: ["variants", 1, "value"] },
 ];
 
-export const flagCalls = RpcGroup.make(
+export const listCalls = RpcGroup.make(
   Rpc.make("flags.create", {
     error: Schema.Union([InvalidFlag, KeyTaken]),
     payload: { ...FlagDetailsSchema.fields, key, projectId },
@@ -62,28 +64,42 @@ const liveCalls = RpcGroup.make(
   })
 );
 
-export const flagHandlers = flagCalls.toLayer({
-  "environments.list": () => Effect.succeed([production, staging]),
-  "flags.create": Effect.fnUntraced(function* (flag) {
-    if (flag.key === refusedKey) {
-      return yield* new InvalidFlag({ issues });
-    }
+/** The flags of Kiosk, each with its state in every environment. */
+export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
 
-    return flag.key === takenKey
-      ? yield* new KeyTaken()
-      : {
-          ...flag,
-          createdAt: yield* DateTime.nowAsDate,
-          id: FlagIdSchema.make("019c0000-0000-7000-8000-000000000101"),
-          revision: 1,
-        };
-  }),
-  "members.list": () => Effect.succeed(members),
-  "users.list": () => Effect.succeed([jonas, lena]),
-});
+/** The handlers for the list of flags. A new flag goes into `flags`. */
+export const listHandlers = (flags: SubscriptionRef.SubscriptionRef<Flags>) =>
+  listCalls.of({
+    "environments.list": () => Effect.succeed([production, staging]),
+    "flags.create": Effect.fnUntraced(function* (flag) {
+      if (flag.key === refusedKey) {
+        return yield* new InvalidFlag({ issues });
+      }
 
-/** Sends the flags as they are at the start. */
-export const liveRoute = (flags: readonly (typeof FlagOverviewSchema.Type)[]) =>
+      if (flag.key === takenKey) {
+        return yield* new KeyTaken();
+      }
+
+      const created = {
+        ...flag,
+        createdAt: yield* DateTime.nowAsDate,
+        id: FlagIdSchema.make("019c0000-0000-7000-8000-000000000101"),
+        revision: 1,
+      };
+
+      yield* SubscriptionRef.update(
+        flags,
+        Arr.append({ ...created, environments: [] })
+      );
+
+      return created;
+    }),
+    "members.list": () => Effect.succeed(members),
+    "users.list": () => Effect.succeed([jonas, lena]),
+  });
+
+/** Sends all flags at the start and after every change. */
+export const liveRoute = (flags: SubscriptionRef.SubscriptionRef<Flags>) =>
   RpcServer.layerHttp({
     group: liveCalls,
     path: "/louver/live",
@@ -92,7 +108,11 @@ export const liveRoute = (flags: readonly (typeof FlagOverviewSchema.Type)[]) =>
     Layer.provide([
       liveCalls.toLayer({
         "flags.watch": () =>
-          Stream.succeed(LiveFlagsSchema.cases.Snapshot.make({ flags })),
+          SubscriptionRef.changes(flags).pipe(
+            Stream.map((all) =>
+              LiveFlagsSchema.cases.Snapshot.make({ flags: all })
+            )
+          ),
       }),
       RpcSerialization.layerNdjson,
     ])

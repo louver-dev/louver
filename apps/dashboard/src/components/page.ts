@@ -1,3 +1,4 @@
+import { Icon } from "@louver/ui/icon";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
@@ -62,4 +63,43 @@ export const Page = <
         .class(isFlush ? "pb-20" : "px-6 pt-5 pb-20 max-tablet:px-4")
         .children(children)
     );
+};
+
+/** A page that belongs to another one. The bar leads `back` to that page, and the title stands above the content. */
+export const SubPage = <M, C extends View.Children<M>>(
+  html: Html.H<M>,
+  options: {
+    readonly back: { readonly href: string; readonly label: string };
+    readonly children: C;
+    readonly title: string;
+  }
+) => {
+  const { back, children, title } = options;
+
+  return html.div.children(
+    html.div
+      .class(
+        "sticky top-0 z-1 flex h-15 items-center border-b border-line bg-page px-[max(1.5rem,calc((100%-90rem)/2+1.5rem))] max-tablet:static max-tablet:h-12 max-tablet:px-4"
+      )
+      .children(
+        html.a
+          .attr("href", back.href)
+          .class(
+            "-ms-1.5 inline-flex min-h-8 items-center gap-1 rounded-md pe-2 font-semibold text-soft no-underline hover:text-ink pointer-coarse:min-h-11"
+          )
+          .children(Icon(html, "back"), back.label)
+      ),
+    html.div
+      .class(
+        "mx-auto max-w-360 px-6 pt-5 pb-28 max-tablet:px-4 max-tablet:pt-4"
+      )
+      .children(
+        PageHeading(html)
+          .class(
+            "text-[1.625rem]/8 font-bold tracking-[-0.03em] text-balance wrap-anywhere hyphens-auto"
+          )
+          .children(title),
+        children
+      )
+  );
 };

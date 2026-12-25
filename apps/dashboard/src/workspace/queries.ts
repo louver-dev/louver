@@ -3,20 +3,26 @@ import * as Layer from "effect/Layer";
 import { LiveClient } from "../api/services/live-client.ts";
 import { LouverClient } from "../api/services/louver-client.ts";
 import { CurrentTime } from "../flags/queries/current-time.ts";
+import { GetConfig } from "../flags/queries/get-config.ts";
+import { ListRevisions } from "../flags/queries/list-revisions.ts";
 import { WatchFlags } from "../flags/queries/watch-flags.ts";
 import { ListEnvironments } from "../projects/queries/list-environments.ts";
 import { ListMembers } from "../projects/queries/list-members.ts";
 import { ListPeople } from "../projects/queries/list-people.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
+import { ListSegments } from "../projects/queries/list-segments.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
 
 /** Every query that a page for signed-in people can use. All pages share their results. */
 export const Queries = Layer.mergeAll(
   CurrentTime.layer,
+  GetConfig.layer,
   GetCurrentUser.layer,
   ListEnvironments.layer,
   ListMembers.layer,
   ListPeople.layer,
   ListProjects.layer,
+  ListRevisions.layer,
+  ListSegments.layer,
   WatchFlags.layer
 ).pipe(Layer.provide([LiveClient.layer, LouverClient.layer]));

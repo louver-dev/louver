@@ -40,8 +40,10 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `avatar` | `Avatar`: the initials of a person |
 | `brand` | `Brand`: the mark and the name of Louver |
 | `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton`, and `buttonLook` for a button of your own |
+| `card-links` | `CardLinks`: links side by side like `SwitchLinks`, with room for more than a name |
 | `choices` | `Choices`: options side by side, of which a person picks one or several, `CheckList`: options below each other, and `Check`: one option with a hint |
 | `copy-line` | `CopyLine`: a command, an address or a secret with a button that copies it |
+| `copy-text` | `CopyText`: a short text, such as a key, that a press copies |
 | `dialog` | `Dialog`: a form, a question or a secret over the page, and `DialogActions` for its buttons |
 | `drawer` | `Drawer`: a panel from the left for small screens |
 | `field` | `TextField`, `TextAreaField`, `PasswordField`, `SelectField`, with label, hint and error |
@@ -51,12 +53,17 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `louver` | `Louver`: the window with its blades for a page that is `missing`, `loading` or has an `error` |
 | `louver-mark` | `LouverMark`: the same three states as a small sign beside a text |
 | `menu` | `Menu`: a button with a list of actions and links |
+| `percent-input` | `PercentInput`: a small input for a percent, for a list of shares |
 | `search-field` | `SearchField`: an input with a button that empties it |
 | `search-menu` | `SearchMenu`: a search with its results in a list below the input |
 | `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
-| `share-bar` | `ShareBar`: a thin bar that shows how a whole is divided |
+| `share-bar` | `ShareBar`: a thin bar that shows how a whole is divided, and `ShareSign` for the names of its parts |
+| `sortable-rows` | `SortableRows`: a list whose rows a person moves with the pointer or the keyboard |
+| `switch` | `Switch`: turns one thing on or off |
 | `switch-links` | `SwitchLinks`: links side by side that show the same page for something else |
+| `tab-links` | `TabLinks`: links in a row above the part of the page that they switch |
 | `table` | `Table`: a short table that becomes a list of cards when there is little room |
+| `tag` | `Tag`: a short word on something that waits for a person, such as a draft |
 
 ## Tailwind classes
 
@@ -69,7 +76,7 @@ The theme replaces the colors, text sizes, corners, shadows and window widths of
 | Lines | `line` between things, `edge` around things, `field` around inputs |
 | Main action | `primary`, `primary-hover`, `on-primary` |
 | Selected text | `sky` |
-| Signs | `green` for what is on, `mark` for what is not |
+| Signs | `green` for what is on, `mark` for what is not, `amber` for what waits for a person |
 | Parts of a whole | `green`, `sky`, `rust`, and `stone` for the rest |
 | Text sizes | `sm` 13 px, `base` 14 px, `md` 16 px, `lg` 18 px, `xl` 20 px, `4xl` 34 px |
 | Window widths | `tablet` from 721 px, `desktop` from 861 px, `wide` from 1241 px |

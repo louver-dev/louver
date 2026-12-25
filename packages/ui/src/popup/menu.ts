@@ -4,9 +4,9 @@ import type * as Html from "effect/ui/html/Html";
 import * as KitMenu from "effect/ui/kit/Menu";
 import type * as View from "effect/ui/View";
 
+import { pickFrom } from "../choices/pick-from.ts";
 import { Icon } from "../icon.ts";
 import type { IconName } from "../icon.ts";
-import { pickFrom } from "../pick-from.ts";
 
 export interface MenuItem<V extends string> {
   /** The address of an item that leads to a page. */

@@ -1,3 +1,4 @@
+import { KeySchema } from "@louver/contracts/key";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -10,6 +11,9 @@ export const TargetSchema = Schema.Struct({
   kind: Schema.String,
   variant: Schema.String,
 });
+
+/** Whether a text can name a kind of context, such as `user`. */
+export const isKind = Schema.is(KeySchema);
 
 /** Every target on its own, instead of a list of keys for each variant. */
 export const targetsOf = ({ targets }: Pick<FlagConfig, "targets">) =>

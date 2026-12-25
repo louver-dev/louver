@@ -2,8 +2,8 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Str from "effect/String";
 
-import { isOnAndOff } from "./serving.ts";
 import type { Flag } from "./serving.ts";
+import { isOnAndOff } from "./variants.ts";
 
 /** A flag, and the name of who looks after it. */
 export interface Searchable {

@@ -1,0 +1,123 @@
+import { SelectField } from "@louver/ui/field";
+import { Switch } from "@louver/ui/switch";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+
+import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import type { EditableConfig } from "../../flag-config/editable-config.ts";
+import { RulesFrame, everybodyText } from "../rules/rules-frame.ts";
+import { Step } from "../rules/step.ts";
+import { variantName } from "../variant-words.ts";
+import { AddRows } from "./add-rows.ts";
+import { EditorMessage } from "./editor-message.ts";
+import type { EditorHtml, EditorView } from "./editor-view.ts";
+import { RowToggle } from "./row-toggle.ts";
+import { RuleRows } from "./rule-rows.ts";
+import { ServeFields } from "./serve-fields.ts";
+import { Shares } from "./shares.ts";
+import { TargetRows } from "./target-rows.ts";
+
+const everybodyRow = "everybody";
+
+const edited = (edit: typeof ConfigEdit.Type) => EditorMessage.Edited({ edit });
+
+const Suggestions = (html: EditorHtml, { config }: EditorView) => {
+  const conditions = Arr.flatMap(config.rules, (rule) =>
+    Arr.filter(rule.conditions, (condition) => condition.type === "attribute")
+  );
+
+  const kindsOf = ({ rules, targets }: EditableConfig) => [
+    "user",
+    ...Arr.map(targets, ({ kind }) => kind),
+    ...Arr.map(conditions, ({ kind }) => kind),
+    ...Arr.flatMap(rules, ({ serve }) =>
+      serve.type === "rollout" ? [serve.kind] : []
+    ),
+  ];
+
+  const List = (id: string, values: readonly string[]) =>
+    html.datalist
+      .id(id)
+      .children(
+        Arr.map(Arr.dedupe(values), (value) =>
+          html.option.key(value).attr("value", value)
+        )
+      );
+
+  return html.div.class("hidden").children(
+    List("known-kinds", kindsOf(config)),
+    List(
+      "known-attributes",
+      Arr.map(conditions, ({ attribute }) => attribute)
+    )
+  );
+};
+
+const Everybody = (html: EditorHtml, view: EditorView) => {
+  const { config, i18n, open } = view;
+  const { fallthrough: serve } = config;
+  const text = everybodyText(i18n, config);
+  const place = Option.none<string>();
+
+  return html.ul.children(
+    Step(html, {
+      below: Arr.contains(open, everybodyRow)
+        ? [ServeFields(html, view, { place, serve })]
+        : undefined,
+      gets: [Shares(html, view, { place, serve })],
+      getsLabel: text,
+      key: everybodyRow,
+      sign: [],
+      who: [
+        RowToggle(html, view, {
+          children: [html.b.class("font-bold").children(text)],
+          mark: Option.none(),
+          row: everybodyRow,
+        }),
+      ],
+    })
+  );
+};
+
+/** The list of rules with everything in it to change. */
+export const EditorPanel = (html: EditorHtml, view: EditorView) => {
+  const { config, flag, i18n } = view;
+
+  return html.div.class("**:scroll-mt-20 **:scroll-mb-40").children(
+    Suggestions(html, view),
+    RulesFrame(html, {
+      config,
+      flag,
+      i18n,
+      off: [
+        html.div.class("w-full max-w-56").children(
+          SelectField(html, {
+            isLabelHidden: true,
+            items: Arr.map(flag.variants, ({ id }) => ({
+              label: variantName(i18n, flag, id),
+              value: id,
+            })),
+            key: "off-variant",
+            label: i18n.text("rules.whenOff"),
+            onPick: (variant) =>
+              edited(ConfigEdit.PickedOffVariant({ variant })),
+            value: config.offVariant,
+          })
+        ),
+      ],
+      rows: [
+        TargetRows(html, view),
+        RuleRows(html, view),
+        AddRows(html, view),
+        Everybody(html, view),
+      ],
+      sign: [
+        Switch(html, {
+          isOn: config.on,
+          label: i18n.text("editor.switch"),
+          onToggle: (isOn) => edited(ConfigEdit.Switched({ isOn })),
+        }),
+      ],
+    })
+  );
+};

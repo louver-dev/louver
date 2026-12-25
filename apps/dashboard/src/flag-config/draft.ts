@@ -22,7 +22,7 @@ import { rebase } from "./rebase.ts";
 
 type CurrentConfig = typeof CurrentConfigSchema.Type;
 
-const DraftSchema = Schema.Struct({
+export const DraftSchema = Schema.Struct({
   base: CurrentConfigSchema,
   config: EditableConfigSchema,
   field: Schema.Option(Schema.String),

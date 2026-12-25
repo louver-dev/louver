@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -62,3 +63,13 @@ export const openApp = Router.props(AppRoute).pipe(
 export const goToSignIn = Effect.flatMap(Router.Router, (router) =>
   router.push(AppRoute.SignIn())
 );
+
+/**
+ * Checks again until it is true, for what comes over the live connection. A test only waits by
+ * itself for answers to requests.
+ */
+export const eventually = <A, E, R>(check: Effect.Effect<A, E, R>) =>
+  check.pipe(
+    Effect.tapError(() => TestClock.withLive(Effect.sleep("5 millis"))),
+    Effect.retry({ times: 100 })
+  );

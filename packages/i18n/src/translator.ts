@@ -34,10 +34,10 @@ const emptyElement = /<(?<name>\w+)\/>/gu;
 const element = /<(?<name>\w+)>(?<inside>[^<]*)<\/\k<name>>/u;
 const partsPerElement = 3;
 
-const draw = <A>(
-  text: string,
-  elements: Readonly<Record<string, (inside: string) => A>>
-) =>
+/** What draws the elements of a text, by their names. */
+export type Drawings<A> = Readonly<Record<string, (inside: string) => A>>;
+
+const draw = <A>(text: string, elements: Drawings<A>) =>
   Fn.pipe(
     Str.replaceAll(text, emptyElement, "<$<name>></$<name>>"),
     Str.split(element),
@@ -66,7 +66,7 @@ export interface Translator<T extends Texts, L extends string> extends Format {
    */
   readonly rich: <K extends TextKey<T>, A>(
     key: K,
-    elements: Elements<T, K, A>,
+    elements: Drawings<A> & Elements<T, K, unknown>,
     ...values: Values<T, K>
   ) => readonly (A | string)[];
 

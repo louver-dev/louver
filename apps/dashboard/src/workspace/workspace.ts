@@ -12,6 +12,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
 import { JumpSearch } from "../flags/components/jump-search.ts";
+import { Drafts } from "../flags/drafts/drafts.ts";
+import { RunSaveConfig } from "../flags/drafts/run-save-config.ts";
+import { LastList } from "../flags/last-list.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
@@ -126,4 +129,7 @@ const WorkspaceNoDeps = Html.component({
 });
 
 /** The navigation and the page beside it, for a signed-in user. It leads to the sign-in when the session is over. */
-export const Workspace = WorkspaceNoDeps.pipe(Component.provide(Queries));
+export const Workspace = Component.provide(WorkspaceNoDeps, [
+  Drafts,
+  { props: ({ route }) => ({ route }), provider: LastList },
+]).pipe(Component.provide([Queries, RunSaveConfig.live]));

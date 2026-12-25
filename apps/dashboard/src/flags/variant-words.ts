@@ -1,0 +1,58 @@
+import type { Serve } from "@louver/core/ruleset/serve";
+import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
+
+import { isOnAndOff } from "../domain/variants.ts";
+import type { WithVariants } from "../domain/variants.ts";
+import { wholeWeight } from "../flag-config/shares.ts";
+import type { Translator } from "../i18n.ts";
+
+/** The name of a variant. A flag that only turns something on and off has "On" and "Off". */
+export const variantName = (
+  i18n: Translator,
+  flag: WithVariants,
+  id: string
+) => {
+  if (!isOnAndOff(flag)) {
+    return id;
+  }
+
+  const isOn = Arr.some(
+    flag.variants,
+    (variant) => variant.id === id && variant.value === true
+  );
+
+  return i18n.text(isOn ? "flags.variant.on" : "flags.variant.off");
+};
+
+/**
+ * What a rule serves, such as `25% On, 75% Off`. `showsKind` also says that the shares are for
+ * people, which goes without saying elsewhere.
+ */
+export const serveWords = (
+  i18n: Translator,
+  options: {
+    readonly flag: WithVariants;
+    readonly serve: Serve;
+    readonly showsKind?: boolean;
+  }
+) => {
+  const { flag, serve, showsKind = false } = options;
+
+  if (serve.type === "variant") {
+    return variantName(i18n, flag, serve.variant);
+  }
+
+  const shares = Fn.pipe(
+    Arr.filter(serve.split, ({ weight }) => weight > 0),
+    Arr.map(
+      ({ variant, weight }) =>
+        `${i18n.exactPercent(weight / wholeWeight)} ${variantName(i18n, flag, variant)}`
+    ),
+    Arr.join(", ")
+  );
+
+  return serve.kind === "user" && !showsKind
+    ? shares
+    : i18n.text("rule.byKind", { kind: serve.kind, shares });
+};

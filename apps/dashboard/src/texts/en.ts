@@ -1,6 +1,12 @@
+import { configTextsEn } from "./config/en.ts";
+import { editorTextsEn } from "./editor/en.ts";
+import { flagPageTextsEn } from "./flag-page/en.ts";
 import { flagTextsEn } from "./flags/en.ts";
 
 export const en = {
+  ...configTextsEn,
+  ...editorTextsEn,
+  ...flagPageTextsEn,
   ...flagTextsEn,
   account: {
     label: "Your account",
@@ -232,12 +238,6 @@ export const en = {
         "Changes to flags, segments and environments\nNew and deleted SDK keys\nConnected and disconnected assistants\nFilters for person, environment and type",
       lead: "Who changed what, and when.",
       title: "Audit log",
-    },
-    flag: {
-      items:
-        "Rules and variants for each environment\nCheck of a change before you save it\nHistory of every change",
-      lead: "Everything about one flag.",
-      title: "Flag",
     },
     note: "This page is not ready yet. It will show:",
     segments: {

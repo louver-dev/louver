@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { refusedKey, takenKey } from "../../setup/flags.ts";
 import { jonas, mira } from "../../setup/kiosk.ts";
 
@@ -49,11 +49,13 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* app.expect(dialog).toBeAbsent();
+      yield* eventually(app.expect(dialog).toBeAbsent());
 
-      yield* app.click(open);
+      yield* app
+        .expect(HtmlLocator.role("heading", { name: "New checkout" }))
+        .toExist();
 
-      yield* app.expect(name).toHaveValue("");
+      yield* app.expect(Locator.text("checkout-2027")).toExist();
     })
   );
 
@@ -95,7 +97,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* app.expect(dialog).toBeAbsent();
+      yield* eventually(app.expect(dialog).toBeAbsent());
     })
   );
 

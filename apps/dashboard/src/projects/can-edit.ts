@@ -1,19 +1,22 @@
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { MemberSchema } from "@louver/contracts/project/member";
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Schema from "effect/Schema";
+
+/** The members of a project as the query has them. */
+export type Members = AsyncResult.AsyncResult<
+  readonly (typeof MemberSchema.Type)[],
+  unknown
+>;
 
 /**
  * Tells if a person may change flags and segments. While the members are unknown the answer is no,
  * and yes if they cannot be read, because then the server decides.
  */
-export const canEdit = (
-  user: typeof UserSchema.Type,
-  members: AsyncResult.AsyncResult<
-    readonly (typeof MemberSchema.Type)[],
-    unknown
-  >
-) =>
+export const canEdit = (user: typeof UserSchema.Type, members: Members) =>
   user.owner ||
   AsyncResult.match(members, {
     onFailure: () => true,
@@ -24,3 +27,47 @@ export const canEdit = (
         ({ role, userId }) => userId === user.id && role !== "viewer"
       ),
   });
+
+/** What `rightsIn` can answer. */
+export const RightsSchema = Schema.Literals([
+  "adminsOnly",
+  "edit",
+  "read",
+  "unknown",
+]);
+
+/**
+ * What a person may do with the flags of an environment: change them, only read them because of
+ * their role, or only read them because the environment is for admins. It is `unknown` until the
+ * members are there, and if they cannot be read the answer is `edit`, because then the server decides.
+ */
+export const rightsIn = (
+  { adminsOnly }: Pick<typeof EnvironmentSchema.Type, "adminsOnly">,
+  user: typeof UserSchema.Type,
+  members: Members
+) => {
+  if (user.owner || AsyncResult.isFailure(members)) {
+    return "edit";
+  }
+
+  return AsyncResult.value(members).pipe(
+    Option.match({
+      onNone: () => "unknown" as const,
+      onSome: (known) => {
+        const role = Arr.findFirst(
+          known,
+          ({ userId }) => userId === user.id
+        ).pipe(
+          Option.map((member) => member.role),
+          Option.getOrElse(() => "viewer" as const)
+        );
+
+        if (role === "viewer") {
+          return "read";
+        }
+
+        return adminsOnly && role === "editor" ? "adminsOnly" : "edit";
+      },
+    })
+  );
+};

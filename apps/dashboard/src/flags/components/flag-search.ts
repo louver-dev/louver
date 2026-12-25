@@ -11,7 +11,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { Texts } from "../../i18n.ts";
-import { AppRoute } from "../../routes.ts";
+import { AppRoute, flagRoute } from "../../routes.ts";
 
 const Message = UiSchema.TaggedEnum({
   Cleared: {},
@@ -76,7 +76,7 @@ export const FlagSearch = Html.component({
           state.run(
             Router.push(
               AppRoute,
-              AppRoute.Flag({ params: { ...route.params, flagKey } })
+              flagRoute({ ...route.params, flagKey, search: route.search })
             ).pipe(Command.asNoop)
           ),
       });

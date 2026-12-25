@@ -22,7 +22,8 @@ import * as Struct from "effect/Struct";
 
 import { accessCalls, startAccess } from "./access.ts";
 import { consentRoutes, signedQuery } from "./consent.ts";
-import { flagCalls, flagHandlers, liveRoute } from "./flags.ts";
+import { flagCalls, startFlags } from "./flag-configs.ts";
+import type { FlagsStart } from "./flag-configs.ts";
 import { kiosk, lena, projectCalls } from "./kiosk.ts";
 
 export const passphrase = "correct horse battery";
@@ -69,9 +70,8 @@ export const assistant = "https://assistant.example/callback";
 const attemptLimit = 2;
 const waitSeconds = 2;
 
-export interface Start {
+export interface Start extends FlagsStart {
   readonly access?: Parameters<typeof startAccess>[0];
-  readonly flags?: Parameters<typeof liveRoute>[0];
   readonly isSetUp?: boolean;
   readonly isSignedIn?: boolean;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
@@ -92,6 +92,7 @@ const status = (name: "BadRequest" | "TooManyRequests" | "Unauthorized") =>
 export const louverRoutes = (start: Start = {}) =>
   Effect.gen(function* () {
     const access = yield* startAccess(start.access ?? {});
+    const flags = yield* startFlags(start);
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
     const projects = yield* Ref.make(start.projects ?? [kiosk]);
@@ -201,13 +202,13 @@ export const louverRoutes = (start: Start = {}) =>
         Layer.provide([
           handlers,
           access.handlers,
-          flagHandlers,
+          flags.handlers,
           RpcSerialization.layerNdjson,
         ])
       ),
       isSignedIn.pipe(Ref.get, consentRoutes),
       HttpRouter.add("POST", "/louver/auth/change-password", changePassword),
-      liveRoute(start.flags ?? []),
+      flags.live,
       HttpRouter.add("POST", "/louver/auth/reset-password", setPassword),
       HttpRouter.add("POST", "/louver/auth/sign-in/email", signIn),
       HttpRouter.add("POST", "/louver/auth/sign-out", signOut)

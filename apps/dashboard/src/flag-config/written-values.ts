@@ -78,13 +78,14 @@ export const writeTexts = (texts: readonly string[]) =>
     ", "
   );
 
-const writeValue = (value: Scalar) =>
+/** Writes one value. A text that looks like a number or like `true` gets quotes. */
+export const writeValue = (value: Scalar) =>
   Predicate.isString(value) &&
   (needsQuotes.test(value) || !Predicate.isString(readScalar(value)))
     ? quote(value)
     : `${value}`;
 
-/** Writes values so that `readValues` finds the same ones again. A text that looks like a number or like `true` gets quotes. */
+/** Writes values so that `readValues` finds the same ones again. */
 export const writeValues = (values: readonly Scalar[]) =>
   Arr.join(
     Arr.map(values, (value) => writeValue(value)),

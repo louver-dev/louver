@@ -1,0 +1,168 @@
+import type { FlagConfig } from "@louver/core/ruleset/flag";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+
+import type { WithVariants } from "../domain/variants.ts";
+import { ConfigChange } from "../flag-config/config-changes.ts";
+import { editCondition } from "../flag-config/editable-condition.ts";
+import type { Translator } from "../i18n.ts";
+import { conditionsText } from "./condition-words.ts";
+import { serveWords, variantName } from "./variant-words.ts";
+
+export interface ChangeWordsOptions {
+  readonly flag: WithVariants;
+  readonly i18n: Translator;
+  readonly segmentName: (key: string) => string;
+}
+
+type Rule = Pick<FlagConfig["rules"][number], "conditions" | "serve">;
+
+type Targets = Extract<
+  typeof ConfigChange.Type,
+  { readonly _tag: "ChangedTargets" }
+>;
+
+const conditionsOf = (
+  conditions: Rule["conditions"],
+  options: ChangeWordsOptions
+) =>
+  Arr.isReadonlyArrayEmpty(conditions)
+    ? options.i18n.text("rules.everyone")
+    : conditionsText(
+        Arr.map(conditions, (condition) => editCondition(condition)),
+        options
+      );
+
+const ruleText = ({ conditions, serve }: Rule, options: ChangeWordsOptions) => {
+  const { flag, i18n } = options;
+  const served = serveWords(i18n, { flag, serve });
+
+  return Arr.isReadonlyArrayEmpty(conditions)
+    ? i18n.text("rule.everyone", { serve: served })
+    : i18n.text("rule.sentence", {
+        conditions: conditionsOf(conditions, options),
+        serve: served,
+      });
+};
+
+const fromTo = (title: string, before: string, after: string) => ({
+  title,
+  after: Option.some(after),
+  before: Option.some(before),
+});
+
+const added = (title: string, after: string) => ({
+  title,
+  after: Option.some(after),
+  before: Option.none<string>(),
+});
+
+const removed = (title: string, before: string) => ({
+  title,
+  after: Option.none<string>(),
+  before: Option.some(before),
+});
+
+const servesText = (
+  title: string,
+  { after, before }: Record<"after" | "before", Rule["serve"]>,
+  { flag, i18n }: ChangeWordsOptions
+) => {
+  const showsKind =
+    before.type === "rollout" &&
+    after.type === "rollout" &&
+    before.kind !== after.kind;
+
+  return fromTo(
+    title,
+    serveWords(i18n, { flag, showsKind, serve: before }),
+    serveWords(i18n, { flag, showsKind, serve: after })
+  );
+};
+
+const targetsText = (
+  { after, before, keys, kind }: Targets,
+  { flag, i18n }: ChangeWordsOptions
+) => {
+  const names = i18n.list(keys);
+
+  const servedTo = (id: string) =>
+    i18n.text("rule.target", {
+      keys: kind === "user" ? names : `${kind} ${names}`,
+      variant: variantName(i18n, flag, id),
+    });
+
+  const texts = {
+    after: Option.map(after, (id) => servedTo(id)),
+    before: Option.map(before, (id) => servedTo(id)),
+  };
+
+  if (Option.isNone(before)) {
+    return { ...texts, title: i18n.text("change.addedTargets") };
+  }
+
+  return {
+    ...texts,
+    title: i18n.text(
+      Option.isNone(after) ? "change.removedTargets" : "change.changedTargets"
+    ),
+  };
+};
+
+/**
+ * A change to a configuration in words: what changed, and how it was before and is after it. What
+ * is new has no `before`, and what is gone has no `after`.
+ */
+export const changeWords = (
+  change: typeof ConfigChange.Type,
+  options: ChangeWordsOptions
+) => {
+  const { flag, i18n } = options;
+
+  return ConfigChange.match(change, {
+    AddedRule: ({ place, rule }) =>
+      added(
+        i18n.text("change.addedRule", { place: `${place}` }),
+        ruleText(rule, options)
+      ),
+    ChangedConditions: ({ after, before, place }) =>
+      fromTo(
+        i18n.text("change.changedConditions", { place: `${place}` }),
+        conditionsOf(before, options),
+        conditionsOf(after, options)
+      ),
+    ChangedFallthrough: (serves) =>
+      servesText(i18n.text("change.fallthrough"), serves, options),
+    ChangedOffVariant: ({ after, before }) =>
+      fromTo(
+        i18n.text("change.offVariant"),
+        variantName(i18n, flag, before),
+        variantName(i18n, flag, after)
+      ),
+    ChangedServe: ({ place, ...serves }) =>
+      servesText(
+        i18n.text("change.changedServe", { place: `${place}` }),
+        serves,
+        options
+      ),
+    ChangedTargets: (targets) => targetsText(targets, options),
+    MovedRule: ({ after, before, rule }) =>
+      added(
+        i18n.text("change.movedRule", {
+          after: `${after}`,
+          before: `${before}`,
+        }),
+        ruleText(rule, options)
+      ),
+    RemovedRule: ({ place, rule }) =>
+      removed(
+        i18n.text("change.removedRule", { place: `${place}` }),
+        ruleText(rule, options)
+      ),
+    Switched: ({ isOn }) => ({
+      after: Option.none<string>(),
+      before: Option.none<string>(),
+      title: i18n.text(isOn ? "change.switchedOn" : "change.switchedOff"),
+    }),
+  });
+};

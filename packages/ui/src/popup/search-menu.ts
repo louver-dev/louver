@@ -6,8 +6,8 @@ import * as KitCombobox from "effect/ui/kit/Combobox";
 import type * as Input from "effect/ui/kit/Input";
 import type * as View from "effect/ui/View";
 
-import { SearchFrame } from "../search-field.ts";
-import type { SearchOptions } from "../search-field.ts";
+import { SearchFrame } from "../fields/search-field.ts";
+import type { SearchOptions } from "../fields/search-field.ts";
 
 /**
  * A search that shows its results in a list below the input and leads to the one that a person
