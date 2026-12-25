@@ -1,0 +1,626 @@
+{
+  "environments": [
+    {
+      "key": "production",
+      "name": "Production"
+    },
+    {
+      "key": "staging",
+      "name": "Staging"
+    },
+    {
+      "key": "development",
+      "name": "Development"
+    }
+  ],
+  "people": [
+    {
+      "email": "lena@kiosk.example",
+      "name": "Lena Hartwig",
+      "role": "admin"
+    },
+    {
+      "email": "jonas@kiosk.example",
+      "name": "Jonas Öztürk",
+      "role": "editor"
+    },
+    {
+      "email": "tomasz@kiosk.example",
+      "name": "Tomasz Wiśniewski",
+      "role": "viewer"
+    }
+  ],
+  "flags": [
+    {
+      "key": "welcome-banner",
+      "name": "Welcome banner",
+      "description": "Which offer the start page shows first.",
+      "tags": ["Start page"],
+      "maintainer": "lena@kiosk.example",
+      "variants": ["winter-sale", "vouchers", "none"],
+      "serves": {
+        "production": {
+          "shares": {
+            "winter-sale": 81,
+            "vouchers": 19
+          }
+        },
+        "staging": {
+          "shares": {
+            "winter-sale": 50,
+            "vouchers": 50
+          }
+        },
+        "development": {
+          "shares": {
+            "vouchers": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "new-checkout",
+      "name": "New checkout",
+      "description": "The checkout on one page instead of four.",
+      "tags": ["Checkout"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 39,
+            "off": 61
+          },
+          "hasRules": true,
+          "hasTargets": true
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "tax-service",
+      "name": "Tax from the new service",
+      "description": "Asks the new service for the tax of an order.",
+      "tags": ["Billing", "Operations"],
+      "maintainer": "tomasz@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 1.5,
+            "off": 98.5
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 50,
+            "off": 50
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "search-ranking",
+      "name": "Order of search results",
+      "description": "How the search sorts what it finds.",
+      "tags": ["Search", "Experiment"],
+      "maintainer": "jonas@kiosk.example",
+      "variants": ["semantic", "hybrid", "classic"],
+      "serves": {
+        "production": {
+          "shares": {
+            "semantic": 27,
+            "hybrid": 30,
+            "classic": 43
+          }
+        },
+        "staging": {
+          "shares": {
+            "semantic": 34,
+            "hybrid": 33,
+            "classic": 33
+          }
+        },
+        "development": {
+          "shares": {
+            "hybrid": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "recommendations",
+      "name": "Recommendations in the cart",
+      "description": "What the cart shows below the items.",
+      "tags": ["Checkout", "Experiment"],
+      "maintainer": "jonas@kiosk.example",
+      "variants": ["similar", "often-together", "none"],
+      "serves": {
+        "production": {
+          "shares": {
+            "similar": 26,
+            "often-together": 22,
+            "none": 52
+          }
+        },
+        "staging": {
+          "shares": {
+            "similar": 50,
+            "often-together": 50
+          }
+        },
+        "development": {
+          "shares": {
+            "similar": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "express-delivery",
+      "name": "Delivery on the same day",
+      "description": "Offers delivery until the evening in some cities.",
+      "tags": ["Delivery"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "off": 100
+          },
+          "hasRules": true
+        },
+        "staging": {
+          "shares": {
+            "off": 100
+          },
+          "hasRules": true
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "upload-limit",
+      "name": "Largest file for an upload",
+      "description": "How large a photo of a returned item may be.",
+      "tags": ["Account"],
+      "maintainer": "tomasz@kiosk.example",
+      "variants": ["100-mb", "500-mb", "20-mb"],
+      "serves": {
+        "production": {
+          "shares": {
+            "100-mb": 31,
+            "500-mb": 7,
+            "20-mb": 62
+          }
+        },
+        "staging": {
+          "shares": {
+            "500-mb": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "500-mb": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "app-review-prompt",
+      "name": "Ask for a review of the app",
+      "description": "Asks after the third order.",
+      "tags": ["App"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 24,
+            "off": 76
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "two-factor-login",
+      "name": "Sign-in with a second factor",
+      "description": "Asks for a code after the password.",
+      "tags": ["Account"],
+      "maintainer": "tomasz@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 7,
+            "off": 93
+          },
+          "hasTargets": true
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "legacy-cart-api",
+      "name": "Old interface of the cart",
+      "description": "Keeps the old interface for apps that nobody updates.",
+      "tags": ["Operations"],
+      "maintainer": "jonas@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 35,
+            "off": 65
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        }
+      }
+    },
+    {
+      "key": "apple-pay",
+      "name": "Apple Pay",
+      "description": "Shows Apple Pay in the checkout.",
+      "tags": ["Checkout"],
+      "maintainer": "jonas@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 22,
+            "off": 78
+          },
+          "hasRules": true
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "cdn-images",
+      "name": "Images from the new network",
+      "description": "Loads product images from servers near the customer.",
+      "tags": ["Operations"],
+      "maintainer": "tomasz@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "gift-wrapping",
+      "name": "Gift wrapping",
+      "description": "Offers wrapping paper and a card.",
+      "tags": ["Checkout"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "dark-mode",
+      "name": "Dark view",
+      "description": "A dark view of the shop.",
+      "tags": ["Account", "App"],
+      "maintainer": "tomasz@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "return-label-qr",
+      "name": "Return with a QR code",
+      "description": "Shows a code at the counter instead of a printed label.",
+      "tags": ["Delivery"],
+      "maintainer": "jonas@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "guest-checkout",
+      "name": "Order without an account",
+      "description": "Lets people order with only their email address.",
+      "tags": ["Checkout"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "order-tracking-map",
+      "name": "Map for a parcel",
+      "description": "Shows where the parcel is on its last day.",
+      "tags": ["Delivery"],
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "staging": {
+          "shares": {
+            "on": 50,
+            "off": 50
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "product-videos",
+      "name": "Videos on product pages",
+      "description": "Plays a short video beside the photos.",
+      "tags": ["Start page", "Experiment"],
+      "maintainer": "jonas@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "loyalty-points",
+      "name": "Points for each order",
+      "description": "Collects points that pay for a later order.",
+      "tags": ["Account", "Billing"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          }
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "chat-support",
+      "name": "Chat with the support",
+      "description": "Opens a chat instead of the contact form.",
+      "tags": ["Support"],
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "staging": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        }
+      }
+    },
+    {
+      "key": "electronic-invoice",
+      "name": "Electronic invoices for companies that order often and need them for their books",
+      "description": "Sends invoices as a file that accounting programs read.",
+      "tags": ["Billing"],
+      "maintainer": "tomasz@kiosk.example",
+      "serves": {
+        "production": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "subscription-box",
+      "name": "Monthly box",
+      "description": "A box with new products each month.",
+      "tags": ["Checkout", "Billing"],
+      "maintainer": "lena@kiosk.example",
+      "serves": {
+        "staging": {
+          "shares": {
+            "on": 100
+          },
+          "isOff": true
+        },
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "price-alerts",
+      "name": "Alert for a lower price",
+      "description": "Sends an email when a product gets cheaper.",
+      "tags": ["Search"],
+      "maintainer": "jonas@kiosk.example",
+      "serves": {
+        "development": {
+          "shares": {
+            "on": 50,
+            "off": 50
+          }
+        }
+      }
+    },
+    {
+      "key": "store-pickup",
+      "name": "Pick up in the store",
+      "description": "Offers a store as the address for a delivery.",
+      "tags": ["Delivery"],
+      "serves": {
+        "development": {
+          "shares": {
+            "on": 100
+          }
+        }
+      }
+    },
+    {
+      "key": "size-advisor",
+      "name": "Advice for the right size",
+      "description": "Compares the measurements of a customer with those of others.",
+      "tags": [],
+      "serves": {}
+    }
+  ]
+}

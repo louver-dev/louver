@@ -40,7 +40,11 @@
   --color-primary-hover: light-dark(#383938, #dcdcd8);
   --color-on-primary: light-dark(#fafaf9, #191a1a);
   --color-danger: light-dark(#9c3921, #ffab8e);
+  --color-mark: light-dark(#868681, #858582);
+  --color-green: light-dark(oklch(0.55 0.115 157), oklch(0.7 0.12 157));
   --color-sky: light-dark(oklch(0.64 0.11 240), oklch(0.74 0.1 240));
+  --color-rust: light-dark(oklch(0.6 0.13 45), oklch(0.71 0.12 48));
+  --color-stone: light-dark(#dededa, #414242);
   --color-scrim: oklch(0.15 0.01 260 / 0.42);
 
   --font-sans: "Public Sans Variable", sans-serif;

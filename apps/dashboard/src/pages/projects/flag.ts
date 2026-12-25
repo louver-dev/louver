@@ -1,3 +1,3 @@
-import { upcomingPage } from "../../components/upcoming.ts";
+import { upcomingPage } from "../../components/placeholder/upcoming.ts";
 
 export const FlagPage = upcomingPage("FlagPage", "flag");

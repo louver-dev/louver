@@ -48,6 +48,8 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `icon` | `Icon` and the names of all icons |
 | `menu` | `Menu`: a button with a list of actions and links |
 | `segmented-control` | `SegmentedControl`: a few choices in one row, for a choice that works at once |
+| `share-bar` | `ShareBar`: a thin bar that shows how a whole is divided |
+| `switch-links` | `SwitchLinks`: links side by side that show the same page for something else |
 | `table` | `Table`: a short table that becomes a list of cards when there is little room |
 
 ## Tailwind classes
@@ -61,6 +63,8 @@ The theme replaces the colors, text sizes, corners, shadows and window widths of
 | Lines | `line` between things, `edge` around things, `field` around inputs |
 | Main action | `primary`, `primary-hover`, `on-primary` |
 | Selected text | `sky` |
+| Signs | `green` for what is on, `mark` for what is not |
+| Parts of a whole | `green`, `sky`, `rust`, and `stone` for the rest |
 | Text sizes | `sm` 13 px, `base` 14 px, `md` 16 px, `lg` 18 px, `xl` 20 px, `4xl` 34 px |
 | Window widths | `tablet` from 721 px, `desktop` from 861 px, `wide` from 1241 px |
 

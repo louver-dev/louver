@@ -1,6 +1,5 @@
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -11,15 +10,13 @@ import * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LiveClient } from "../api/services/live-client.ts";
-import { LouverClient } from "../api/services/louver-client.ts";
-import { Unavailable } from "../components/unavailable.ts";
-import { WatchFlags } from "../flags/queries/watch-flags.ts";
+import { Unavailable } from "../components/placeholder/unavailable.ts";
 import { Texts } from "../i18n.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { onSignedOut } from "../session/on-signed-out.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
+import { Queries } from "./queries.ts";
 import { Shell } from "./shell.ts";
 import { WorkspacePage } from "./workspace-page.ts";
 
@@ -103,12 +100,4 @@ const WorkspaceNoDeps = Html.component({
 });
 
 /** The navigation and the page beside it, for a signed-in user. It leads to the sign-in when the session is over. */
-export const Workspace = WorkspaceNoDeps.pipe(
-  Component.provide(
-    Layer.mergeAll(
-      GetCurrentUser.layer,
-      ListProjects.layer,
-      WatchFlags.layer
-    ).pipe(Layer.provide([LiveClient.layer, LouverClient.layer]))
-  )
-);
+export const Workspace = WorkspaceNoDeps.pipe(Component.provide(Queries));

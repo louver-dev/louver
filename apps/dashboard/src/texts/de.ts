@@ -1,10 +1,10 @@
 import type { Translation } from "@louver/i18n/i18n";
 
 import type { en } from "./en.ts";
-import { de as flagTexts } from "./flags/de.ts";
+import { flagTextsDe } from "./flags/de.ts";
 
 export const de: Translation<typeof en> = {
-  ...flagTexts,
+  ...flagTextsDe,
   account: {
     label: "Dein Konto",
     profile: "Profil",

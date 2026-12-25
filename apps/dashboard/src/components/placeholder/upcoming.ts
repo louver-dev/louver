@@ -4,15 +4,14 @@ import * as Str from "effect/String";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
-import { Texts } from "../i18n.ts";
-import type { Translator } from "../i18n.ts";
-import { Page } from "./page.ts";
+import { Texts } from "../../i18n.ts";
+import type { Translator } from "../../i18n.ts";
+import { Page } from "../page.ts";
 
 /** The pages that have a text about what they will show. */
 export type Area = "auditLog" | "flag" | "segments" | "settings" | "users";
 
-/** Says what a page will show, for a page that is not built yet. */
-export const Upcoming = <M>(
+const Upcoming = <M>(
   html: Html.H<M>,
   options: { readonly area: Area; readonly i18n: Translator }
 ) => {

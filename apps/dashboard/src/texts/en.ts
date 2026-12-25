@@ -1,7 +1,7 @@
-import { en as flagTexts } from "./flags/en.ts";
+import { flagTextsEn } from "./flags/en.ts";
 
 export const en = {
-  ...flagTexts,
+  ...flagTextsEn,
   account: {
     label: "Your account",
     profile: "Profile",

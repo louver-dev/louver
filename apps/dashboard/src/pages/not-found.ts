@@ -5,8 +5,8 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
 import { Entrance } from "../components/entrance/entrance.ts";
-import { reportMissingPage } from "../components/missing-page.ts";
 import { Notice } from "../components/notice.ts";
+import { reportMissingPage } from "../components/placeholder/missing-page.ts";
 import { Texts } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";
 

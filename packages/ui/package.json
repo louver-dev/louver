@@ -18,7 +18,9 @@
     "./icon": "./src/icon.ts",
     "./menu": "./src/menu.ts",
     "./segmented-control": "./src/segmented-control.ts",
+    "./share-bar": "./src/share-bar.ts",
     "./styles.css": "./src/styles.css",
+    "./switch-links": "./src/switch-links.ts",
     "./table": "./src/table.ts"
   },
   "dependencies": {

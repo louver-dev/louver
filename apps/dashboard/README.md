@@ -10,7 +10,7 @@ The [worker](../worker) serves it, so the dashboard has no server of its own.
 vp run demo
 ```
 
-This builds the worker and starts it at <http://localhost:8930> with a project, two environments and three flags. Sign in as `owner@example.com` with the password `correct horse battery`. Each start has fresh data.
+This builds the worker and starts it at <http://localhost:8930> with the shop Kiosk: three environments, three people and 25 flags in every state. Sign in as `owner@example.com` with the password `correct horse battery`. Each start has fresh data.
 
 To work on the dashboard, use this instead:
 

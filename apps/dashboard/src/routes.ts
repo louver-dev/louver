@@ -3,6 +3,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Route from "effect/ui/Route";
 
+import { ListSearchSchema } from "./domain/list-search.ts";
+
 const inProject = { params: { projectKey: EntityKeySchema } };
 
 /** Where the browser saves the language, the time zone and the theme of the visitor. */
@@ -23,7 +25,10 @@ export const AppRoute = Route.union({
   Flag: Route.make("/projects/:projectKey/flags/:flagKey", {
     params: { flagKey: EntityKeySchema, projectKey: EntityKeySchema },
   }),
-  Flags: Route.make("/projects/:projectKey/flags", inProject),
+  Flags: Route.make("/projects/:projectKey/flags", {
+    ...inProject,
+    search: ListSearchSchema.fields,
+  }),
   Home: Route.make("/"),
   Profile: Route.make("/profile"),
   Segments: Route.make("/projects/:projectKey/segments", inProject),

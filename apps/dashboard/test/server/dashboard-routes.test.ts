@@ -46,8 +46,8 @@ describe("the dashboard on the server", () => {
   it.effect.each([
     {
       headers: {},
-      location: "/sign-in?next=%2Fprojects%2Fkiosk%2Fflags%3Fq%3Da",
-      path: "/projects/kiosk/flags?q=a",
+      location: "/sign-in?next=%2Fprojects%2Fkiosk%2Fflags%3Fquery%3Da",
+      path: "/projects/kiosk/flags?query=a",
       title: "leads a visitor to the sign-in, and back to the page",
     },
     {

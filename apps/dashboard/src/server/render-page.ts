@@ -10,7 +10,7 @@ import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
 import { App } from "../app.ts";
-import { MissingPage } from "../components/missing-page.ts";
+import { MissingPage } from "../components/placeholder/missing-page.ts";
 import { ThemeSchema, themeCookie } from "../components/theme.ts";
 import { preferencesOf } from "../i18n.ts";
 import { AppRoute } from "../routes.ts";

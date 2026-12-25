@@ -12,7 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../api/services/louver-client.ts";
 import { Entrance } from "../components/entrance/entrance.ts";
-import { Unavailable } from "../components/unavailable.ts";
+import { Unavailable } from "../components/placeholder/unavailable.ts";
 import { Texts } from "../i18n.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";

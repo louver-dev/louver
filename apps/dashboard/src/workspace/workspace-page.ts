@@ -42,10 +42,10 @@ export const WorkspacePage = <M>(
     Assistants: () => AssistantsPage(html, { key }),
     AuditLog: () => AuditLogPage(html, { key }),
     Flag: () => FlagPage(html, { key }),
-    Flags: () =>
+    Flags: (flags) =>
       project === undefined
         ? missing
-        : FlagsPage(html, { key, props: { project, user } }),
+        : FlagsPage(html, { key, props: { project, user, route: flags } }),
     Home: () =>
       HomePage(html, {
         key: project?.key ?? "",

@@ -1,6 +1,7 @@
-import { ProjectIdSchema } from "@louver/contracts/id";
+import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
+import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { NameSchema } from "@louver/contracts/text";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
@@ -23,6 +24,14 @@ export const lena = UserSchema.make({
   createdAt,
 });
 
+export const jonas = UserSchema.make({
+  id: UserIdSchema.make("jonas"),
+  name: "Jonas Öztürk",
+  email: "jonas@kiosk.example",
+  owner: false,
+  createdAt,
+});
+
 export const kiosk = ProjectSchema.make({
   id: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
   key: EntityKeySchema.make("kiosk"),
@@ -41,3 +50,19 @@ export const projectCalls = RpcGroup.make(
     success: Schema.Array(ProjectSchema),
   })
 );
+
+const environment = (number: number, key: string, name: string) =>
+  EnvironmentSchema.make({
+    id: EnvironmentIdSchema.make(
+      `019c0000-0000-7000-8000-00000000020${number}`
+    ),
+    projectId: kiosk.id,
+    key: EntityKeySchema.make(key),
+    name: NameSchema.make(name),
+    adminsOnly: false,
+    version: 1,
+    createdAt,
+  });
+
+export const production = environment(1, "production", "Production");
+export const staging = environment(2, "staging", "Staging");

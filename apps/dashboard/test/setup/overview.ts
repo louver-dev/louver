@@ -4,7 +4,7 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Str from "effect/String";
 
-import { kiosk, lena } from "./kiosk.ts";
+import { kiosk, lena, production } from "./kiosk.ts";
 
 const idLength = 12;
 
@@ -37,3 +37,23 @@ export const flagOf = (
     ],
     ...details,
   });
+
+/** What a flag serves in production: `on` for everyone, or something else if you pass it. */
+export const serves = (
+  details: Partial<
+    (typeof FlagOverviewSchema.Type)["environments"][number]
+  > = {}
+) => {
+  const served: (typeof FlagOverviewSchema.Type)["environments"][number] = {
+    environmentId: production.id,
+    fallthrough: { type: "variant", variant: "on" },
+    offVariant: "off",
+    on: true,
+    revision: 1,
+    rules: 0,
+    targets: 0,
+    ...details,
+  };
+
+  return served;
+};

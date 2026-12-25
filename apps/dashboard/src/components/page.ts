@@ -3,20 +3,46 @@ import type * as View from "effect/ui/View";
 
 import { PageHeading } from "./page-heading.ts";
 
-/** A page beside the navigation: a bar with the title that stays in view, and the content below it. */
-export const Page = <M, C extends View.Children<M>>(
+/**
+ * A page beside the navigation: a bar with the title that stays in view, and the content below it.
+ *
+ * `bar` stands after the title. On a phone it takes the place of the title, which only screen
+ * readers still read. With `isFlush` the content reaches both edges and sets its own distances.
+ */
+export const Page = <
+  M,
+  C extends View.Children<M>,
+  B extends View.Children<M> = [],
+>(
   html: Html.H<M>,
-  options: { readonly children: C; readonly title: string }
-) =>
-  html.div.children(
+  options: {
+    readonly bar?: B | undefined;
+    readonly children: C;
+    readonly isFlush?: boolean | undefined;
+    readonly title: string;
+  }
+) => {
+  const { bar, children, isFlush = false, title } = options;
+  const hasBar = bar !== undefined;
+
+  return html.div.children(
     html.header
       .class(
-        "sticky top-0 z-1 flex h-15 items-center border-b border-line bg-page px-6 max-desktop:static max-tablet:px-4"
+        "sticky top-0 z-1 flex h-15 items-center gap-5 border-b border-line bg-page px-[max(1.5rem,calc((100%-90rem)/2+1.5rem))] max-tablet:px-4",
+        !hasBar && "max-tablet:static",
+        isFlush && "tablet:border-transparent"
       )
       .children(
         PageHeading(html)
-          .class("truncate text-xl font-bold tracking-[-0.02em]")
-          .children(options.title)
+          .class(
+            "truncate text-xl font-bold tracking-[-0.02em]",
+            hasBar && "flex-none max-tablet:sr-only"
+          )
+          .children(title),
+        bar
       ),
-    html.div.class("px-6 pt-5 pb-20 max-tablet:px-4").children(options.children)
+    html.div
+      .class(isFlush ? "pb-20" : "px-6 pt-5 pb-20 max-tablet:px-4")
+      .children(children)
   );
+};

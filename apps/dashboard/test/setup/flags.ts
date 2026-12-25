@@ -6,7 +6,9 @@ import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
+import { UserSchema } from "@louver/contracts/user/user";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -14,7 +16,10 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+
+import { jonas, lena, production, staging } from "./kiosk.ts";
 
 const { key, projectId } = ProjectFlagSchema.fields;
 
@@ -26,7 +31,12 @@ export const flagCalls = RpcGroup.make(
     error: KeyTaken,
     payload: { ...FlagDetailsSchema.fields, key, projectId },
     success: ProjectFlagSchema,
-  })
+  }),
+  Rpc.make("environments.list", {
+    payload: { projectId },
+    success: Schema.Array(EnvironmentSchema),
+  }),
+  Rpc.make("users.list", { success: Schema.Array(UserSchema) })
 );
 
 const liveCalls = RpcGroup.make(
@@ -39,6 +49,7 @@ const liveCalls = RpcGroup.make(
 );
 
 export const flagHandlers = flagCalls.toLayer({
+  "environments.list": () => Effect.succeed([production, staging]),
   "flags.create": Effect.fnUntraced(function* (flag) {
     return flag.key === takenKey
       ? yield* new KeyTaken()
@@ -49,6 +60,7 @@ export const flagHandlers = flagCalls.toLayer({
           revision: 1,
         };
   }),
+  "users.list": () => Effect.succeed([jonas, lena]),
 });
 
 /** Sends the flags as they are at the start. */

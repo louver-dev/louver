@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["@cloudflare/workers-types"] },
-  "include": ["src", "test", "vite.config.ts"],
+  "include": ["src", "test", "test/setup/example.json", "vite.config.ts"],
   "references": [
     {
       "path": "../../packages/api"

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import { NameSchema } from "@louver/contracts/text";
 
-import { applyLiveEvent } from "../../src/flags/live-flags.ts";
+import { applyLiveEvent } from "../../src/domain/live-flags.ts";
 import { flagOf } from "../setup/overview.ts";
 
 const { Changed, Snapshot } = LiveFlagsSchema.cases;
