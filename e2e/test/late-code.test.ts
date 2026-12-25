@@ -1,5 +1,7 @@
+import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import type { Request, Route } from "@playwright/test";
+import * as Redacted from "effect/Redacted";
 
 import { shopTest as test } from "./setup/shop.ts";
 
@@ -159,6 +161,37 @@ test("the code of the other pages comes once the first page works", async ({
   });
 
   await openFlags();
+
+  await expect(page.getByText("25 flags")).toBeVisible();
+});
+
+test("a person signs in even if the code of the next page never comes", async ({
+  installation: { addShop },
+  page,
+}) => {
+  await addShop();
+
+  await page.clock.install();
+
+  await page.route("**/assets/workspace-*.js", async () => {
+    await Promise.withResolvers<undefined>().promise;
+  });
+
+  await page.goto("/sign-in?next=/projects/kiosk/flags");
+
+  await page.getByLabel("Email").fill(owner.email);
+
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(Redacted.value(password));
+
+  const isSignedIn = page.waitForResponse("**/louver/auth/sign-in/email");
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await isSignedIn;
+
+  await page.clock.fastForward("00:11");
 
   await expect(page.getByText("25 flags")).toBeVisible();
 });

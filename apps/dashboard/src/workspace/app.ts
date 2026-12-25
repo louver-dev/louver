@@ -57,16 +57,21 @@ const nextAddress = (route: typeof AppRoute.Type) =>
 
 const loadNextPage = Effect.map(Router.Router, ({ location }) =>
   Effect.suspend(() => {
-    const route = AppRoute.resolve(location().url).pipe(
-      Option.match({
-        onNone: () => AppRoute.Home(),
-        onSome: ({ route: current }) => afterSignIn(nextAddress(current)).page,
-      })
+    const { address, page } = AppRoute.resolve(location().url).pipe(
+      Option.flatMap(({ route }) => Option.fromUndefinedOr(nextAddress(route))),
+      Option.getOrUndefined,
+      afterSignIn
     );
 
     return Effect.all(
-      [Effect.promise(() => Workspace.preload()), loadPage(route)],
+      [Effect.promise(() => Workspace.preload()), loadPage(page)],
       { concurrency: "unbounded", discard: true }
+    ).pipe(
+      Effect.as(Option.none()),
+      Effect.timeoutOrElse({
+        duration: "10 seconds",
+        orElse: () => Effect.succeedSome(address),
+      })
     );
   })
 );

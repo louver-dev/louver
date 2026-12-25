@@ -53,9 +53,9 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
           query,
         });
 
-        yield* Fiber.join(nextPage);
-
-        return CredentialsMessage.Succeeded({ href });
+        return CredentialsMessage.Succeeded({
+          href: Option.isSome(href) ? href : yield* Fiber.join(nextPage),
+        });
       });
 
       const setUp = Effect.fnUntraced(
