@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
@@ -34,16 +35,15 @@ const makeRenew = Effect.gen(function* () {
     "vite:preloadError"
   ).pipe(Stream.runHead, Effect.forkScoped({ startImmediately: true }));
 
-  const hasServer = http
-    .head(thisApp)
-    .pipe(
-      Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" }),
-      Effect.isSuccess
-    );
+  const canLoad = Effect.suspend(() => http.head(location.href)).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.provideService(FetchHttpClient.RequestInit, { cache: "no-store" }),
+    Effect.isSuccess
+  );
 
   const renew = reload.pipe(
     Effect.when(isFirstTime),
-    Effect.when(hasServer),
+    Effect.when(canLoad),
     Effect.asVoid
   );
 
@@ -59,7 +59,8 @@ const makeRenew = Effect.gen(function* () {
 
 /**
  * Loads the page again when code of it is missing, because an update of Louver removes the old
- * files. It does so once in a tab for each version, and not while the server does not answer.
+ * files. It does so once in a tab for each version, and only when the server has the page: a proxy
+ * that answers for a server that starts again would show its own error in place of the page.
  */
 export const renewApp = makeRenew.pipe(
   Effect.map(({ renew }) => renew),

@@ -104,6 +104,35 @@ test.describe("after an update of Louver", () => {
     await expect(page.getByText("25 flags")).toBeVisible();
   });
 
+  test("a page does not load again while a proxy answers for Louver", async ({
+    page,
+    shop: { openFlags, problem, retry },
+  }) => {
+    await page.route(flagsCode, removeFile);
+
+    await page.reload();
+
+    await page.route("**/*", async (route) => {
+      await route.fulfill({ body: "Bad gateway", status: 502 });
+    });
+
+    const isChecked = page.waitForResponse(
+      (response) => response.request().method() === "HEAD"
+    );
+
+    await openFlags();
+
+    await isChecked;
+
+    const isMissingAgain = page.waitForEvent("console");
+
+    await retry.click();
+
+    await isMissingAgain;
+
+    await expect(problem).toBeVisible();
+  });
+
   test("a page whose code stays away loads again only once", async ({
     page,
     shop: { openFlags, problem, retry },
