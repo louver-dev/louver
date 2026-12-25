@@ -147,7 +147,8 @@ const place = Schema.Option(RuleIdSchema);
 
 const ShareSchema = Schema.Literals(["0", "1", "12,5", "33.333", "50", "100"]);
 
-const AnyTargetEditSchema = Schema.Union([
+/** Any edit of the exceptions of `editedFlag`. */
+export const AnyTargetEditSchema = Schema.Union([
   Schema.Struct({ ...cases.AddedTarget.fields, ...TargetSchema.fields }),
   Schema.Struct({
     ...cases.RemovedTarget.fields,

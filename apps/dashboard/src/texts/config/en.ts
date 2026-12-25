@@ -6,6 +6,8 @@ export const configTextsEn = {
     changedConditions: "Rule {{place}}: who it fits",
     changedServe: "Rule {{place}}: what they get",
     changedTargets: "Exceptions changed",
+    firstKinds:
+      "If an exception for {{kinds}} further up fits too, that one decides.",
     movedRule: "Rule {{before}} moved to place {{after}}",
     offVariant: "When the flag is off, everyone gets",
     removedRule: "Rule {{place}} removed",

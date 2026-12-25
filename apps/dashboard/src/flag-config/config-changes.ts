@@ -44,8 +44,10 @@ export const ConfigChange = UiSchema.TaggedEnum({
   ChangedFallthrough: { ...change(ServeSchema), isAlone: Schema.Boolean },
   ChangedOffVariant: change(Schema.String),
   ChangedServe: { ...change(ServeSchema), place: Schema.Natural },
+  /** With `firstKinds`, an exception for one of these kinds comes before this one, so it decides about somebody who fits both. */
   ChangedTargets: {
     ...Schema.String.pipe(Schema.Option, change),
+    firstKinds: Schema.Array(Schema.String),
     keys: Schema.Array(Schema.String),
     kind: Schema.String,
   },
@@ -166,37 +168,64 @@ const changesOfRules = (
   ];
 };
 
-const variantFor = (
-  targets: ReturnType<typeof targetsOf>,
-  { key, kind }: { readonly key: string; readonly kind: string }
-) =>
+type Targets = ReturnType<typeof targetsOf>;
+
+type TargetName = Parameters<typeof idOfTarget>[0];
+
+const variantFor = (targets: Targets, { key, kind }: TargetName) =>
   Arr.findFirst(
     targets,
     (target) => target.key === key && target.kind === kind
   ).pipe(Option.map(({ variant }) => variant));
 
-type Targets = ReturnType<typeof targetsOf>;
-
 const hasOtherOrder = (before: Targets, after: Targets) => {
-  const kept = Arr.intersection(before, after);
+  const ids = Arr.map(after, (target) => idOfTarget(target));
 
-  const places = Arr.map(Arr.intersection(after, before), (target) =>
-    idOfTarget(target)
+  const kept = Arr.flatMap(before, (target) =>
+    variantFor(after, target).pipe(
+      Option.map((variant) => ({
+        kind: target.kind,
+        place: ids.indexOf(idOfTarget(target)),
+        variants: [target.variant, variant],
+      })),
+      Option.toArray
+    )
   );
-
-  const placeOf = (target: Targets[number]) =>
-    places.indexOf(idOfTarget(target));
 
   return Arr.some(kept, (first, index) =>
     Arr.some(
       Arr.drop(kept, index + 1),
       (second) =>
         first.kind !== second.kind &&
-        first.variant !== second.variant &&
-        placeOf(second) < placeOf(first)
+        second.place < first.place &&
+        Arr.dedupe([...first.variants, ...second.variants]).length > 1
     )
   );
 };
+
+const kindsBefore = (
+  lists: FlagConfig["targets"],
+  {
+    target,
+    targets,
+  }: { readonly target: TargetName; readonly targets: Targets }
+) =>
+  Fn.pipe(
+    Arr.takeWhile(
+      lists,
+      ({ keys, kind }) =>
+        kind !== target.kind || !Arr.contains(keys, target.key)
+    ),
+    Arr.filter(
+      ({ keys, kind }) =>
+        kind !== target.kind &&
+        Arr.some(keys, (key) =>
+          Option.isSome(variantFor(targets, { key, kind }))
+        )
+    ),
+    Arr.map(({ kind }) => kind),
+    Arr.dedupe
+  );
 
 const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
   if (Equal.equals(before.targets, after.targets)) {
@@ -207,17 +236,27 @@ const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
   const now = targetsOf(after);
 
   const differences = Fn.pipe(
-    [...earlier, ...now],
+    Arr.dedupeWith(
+      [...earlier, ...now],
+      (left, right) => idOfTarget(left) === idOfTarget(right)
+    ),
     Arr.map((target) => ({
+      after: variantFor(now, target),
+      before: variantFor(earlier, target),
+      target,
+    })),
+    Arr.filter((variants) => !Equal.equals(variants.after, variants.before)),
+    Arr.map(({ target, ...variants }) => ({
       key: target.key,
       switched: {
-        after: variantFor(now, target),
-        before: variantFor(earlier, target),
+        ...variants,
+        firstKinds: kindsBefore(
+          Option.isSome(variants.after) ? after.targets : before.targets,
+          { target, targets: now }
+        ),
         kind: target.kind,
       },
-    })),
-    Arr.dedupe,
-    Arr.filter(({ switched }) => !Equal.equals(switched.after, switched.before))
+    }))
   );
 
   const changed = Fn.pipe(

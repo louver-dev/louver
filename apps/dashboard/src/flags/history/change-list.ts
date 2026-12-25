@@ -21,7 +21,7 @@ export const ChangeList = <M>(
   ];
 
   return html.ul.class("grid gap-2").children(
-    Arr.map(changes, ({ after, before, title }, index) =>
+    Arr.map(changes, ({ after, before, note, title }, index) =>
       html.li.key(`${index}`).children(
         html.span.class("block font-semibold").children(title),
         Option.match(before, {
@@ -37,6 +37,13 @@ export const ChangeList = <M>(
             html.span
               .class("text-pretty wrap-anywhere")
               .children(named("history.to", text)),
+        }),
+        Option.match(note, {
+          onNone: () => false,
+          onSome: (text) =>
+            html.p
+              .class("mt-0.5 text-sm text-pretty text-soft wrap-anywhere")
+              .children(text),
         })
       )
     )

@@ -46,19 +46,24 @@ const ruleText = ({ conditions, serve }: Rule, options: ChangeWordsOptions) => {
       });
 };
 
+const withoutNote = { note: Option.none<string>() };
+
 const fromTo = (title: string, before: string, after: string) => ({
+  ...withoutNote,
   title,
   after: Option.some(after),
   before: Option.some(before),
 });
 
 const added = (title: string, after: string) => ({
+  ...withoutNote,
   title,
   after: Option.some(after),
   before: Option.none<string>(),
 });
 
 const removed = (title: string, before: string) => ({
+  ...withoutNote,
   title,
   after: Option.none<string>(),
   before: Option.some(before),
@@ -103,7 +108,7 @@ const listText = (
   );
 
 const targetsText = (
-  { after, before, keys, kind }: Targets,
+  { after, before, firstKinds, keys, kind }: Targets,
   options: ChangeWordsOptions
 ) => {
   const { i18n } = options;
@@ -114,6 +119,10 @@ const targetsText = (
   const texts = {
     after: Option.map(after, servedTo),
     before: Option.map(before, servedTo),
+    note: Option.map(
+      Option.liftPredicate(firstKinds, Arr.isReadonlyArrayNonEmpty),
+      (kinds) => i18n.text("change.firstKinds", { kinds: i18n.either(kinds) })
+    ),
   };
 
   if (Option.isNone(before)) {
@@ -130,7 +139,7 @@ const targetsText = (
 
 /**
  * A change to a configuration in words: what changed, and how it was before and is after it. What
- * is new has no `before`, and what is gone has no `after`.
+ * is new has no `before`, and what is gone has no `after`. A `note` says for whom that is different.
  */
 export const changeWords = (
   change: typeof ConfigChange.Type,
@@ -195,6 +204,7 @@ export const changeWords = (
         listText(after, options)
       ),
     Switched: ({ isOn }) => ({
+      ...withoutNote,
       after: Option.none<string>(),
       before: Option.none<string>(),
       title: i18n.text(isOn ? "change.switchedOn" : "change.switchedOff"),

@@ -73,6 +73,7 @@ describe(changeWords, () => {
       {
         after: Option.some("12.5% on, 87.5% off"),
         before: Option.some("off"),
+        note: Option.none(),
         title: "Everyone else",
       },
     ]);
@@ -121,7 +122,30 @@ describe(changeWords, () => {
       {
         after: Option.some("3, 2, 1"),
         before: Option.some("1, 2, 3"),
+        note: Option.none(),
         title: "New order of the rules, with their old numbers",
+      },
+    ]);
+  });
+
+  it("says when an exception of another kind decides first", () => {
+    const acme = { keys: ["acme"], kind: "organization", variant: "on" };
+    const ann = { keys: ["ann"], kind: "user", variant: "blue" };
+    const shared = { ...before, targets: [acme] };
+
+    const words = Arr.map(
+      changesBetween(shared, { ...shared, targets: [acme, ann] }),
+      (change) => changeWords(change, options(english))
+    );
+
+    expect(words).toStrictEqual([
+      {
+        after: Option.some("ann: blue"),
+        before: Option.none(),
+        note: Option.some(
+          "If an exception for organization further up fits too, that one decides."
+        ),
+        title: "Added to the exceptions",
       },
     ]);
   });
@@ -131,11 +155,13 @@ describe(changeWords, () => {
       {
         after: Option.none(),
         before: Option.some("ann and bob: on"),
+        note: Option.none(),
         title: "Removed from the exceptions",
       },
       {
         after: Option.none(),
         before: Option.some("When Segment is beta: on"),
+        note: Option.none(),
         title: "Rule 1 removed",
       },
     ]);

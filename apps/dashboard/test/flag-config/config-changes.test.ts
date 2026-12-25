@@ -1,13 +1,24 @@
-import { describe, expect, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
+import * as Schema from "effect/Schema";
 
 import {
   ConfigChange,
   changesBetween,
 } from "../../src/flag-config/config-changes.ts";
-import { anyConfig } from "../setup/flag-config.ts";
+import { finish } from "../../src/flag-config/editable/config.ts";
+import {
+  AnyTargetEditSchema,
+  PersonSchema,
+  anyConfig,
+  editAll,
+  evaluationFor,
+} from "../setup/flag-config.ts";
 
 const rule = (id: string, variant = "on") => ({
   id,
@@ -26,7 +37,147 @@ const config = {
   ],
 };
 
+const ann = (variant: string) => ({ keys: ["ann"], kind: "user", variant });
+
+type Person = typeof PersonSchema.Type;
+
+const decisionFor = (saved: FlagConfig, person: Person) => {
+  const served = evaluationFor(saved, person);
+
+  assert(served.type === "served");
+
+  return {
+    kinds: served.reason.type === "target" ? [served.reason.kind] : [],
+    variant: served.variant,
+  };
+};
+
+const reviewFor = (before: FlagConfig, after: FlagConfig, person: Person) => {
+  const changes = changesBetween(before, after);
+
+  return {
+    earlier: decisionFor(before, person),
+    isReordered: Arr.some(changes, (change) =>
+      ConfigChange.guards.ReorderedTargets(change)
+    ),
+    now: decisionFor(after, person),
+    theirs: Arr.filter(
+      Arr.filter(changes, (change) =>
+        ConfigChange.guards.ChangedTargets(change)
+      ),
+      ({ keys, kind }) =>
+        Option.exists(
+          kind === "user" ? person.user : person.organization,
+          (key) => Arr.contains(keys, key)
+        )
+    ),
+  };
+};
+
+type Review = ReturnType<typeof reviewFor>;
+
+const isRight = (
+  said: Option.Option<string>,
+  { kinds, variant }: Review["now"],
+  firstKinds: readonly string[]
+) =>
+  Option.getOrElse(said, () => variant) === variant ||
+  Arr.some(kinds, (kind) => Arr.contains(firstKinds, kind));
+
+const isOtherDecision = ({ earlier, now, theirs }: Review) =>
+  [...earlier.kinds, ...now.kinds].length === 2 &&
+  !Equal.equals(earlier.kinds, now.kinds) &&
+  Arr.every(theirs, ({ after, before }) =>
+    Option.isSome(Option.all([after, before]))
+  );
+
+const claims = {
+  namesWhoGetsSomethingElse: ({ earlier, isReordered, now, theirs }) =>
+    earlier.variant === now.variant ||
+    isReordered ||
+    Arr.isReadonlyArrayNonEmpty(theirs),
+  saysThatAnotherOneDecides: (review) =>
+    review.isReordered ||
+    !isOtherDecision(review) ||
+    (Arr.isReadonlyArrayEmpty(review.theirs) &&
+      review.earlier.variant === review.now.variant),
+  saysWhatTheyGet: ({ now, theirs }) =>
+    Arr.every(theirs, ({ after, firstKinds }) =>
+      isRight(after, now, firstKinds)
+    ),
+  saysWhatTheyGot: ({ earlier, isReordered, theirs }) =>
+    isReordered ||
+    theirs.length > 1 ||
+    Arr.every(theirs, ({ before, firstKinds }) =>
+      isRight(before, earlier, firstKinds)
+    ),
+} satisfies Record<string, (review: Review) => boolean>;
+
 describe(changesBetween, () => {
+  it.effect.prop(
+    "is true for everybody who has an exception",
+    {
+      config: anyConfig,
+      edits: Schema.Array(AnyTargetEditSchema),
+      person: PersonSchema,
+    },
+    ({ config: any, edits, person }) =>
+      Effect.sync(() => {
+        const before = { ...any, on: true };
+        const edited = finish(editAll(before, edits), before);
+        const turned = { ...edited, targets: Arr.reverse(edited.targets) };
+        const nexts = [edited, turned];
+
+        const wrong = Arr.flatMap(nexts, (after) => {
+          const review = reviewFor(before, after, person);
+
+          return Rec.keys(Rec.filter(claims, (isKept) => !isKept(review)));
+        });
+
+        expect(wrong).toStrictEqual([]);
+      }),
+    { arbitrary: { runs: 500 } }
+  );
+
+  it("says that exceptions of other kinds come first, and only then", () => {
+    const others = [
+      { keys: ["acme"], kind: "organization", variant: "on" },
+      { keys: ["bob"], kind: "user", variant: "on" },
+    ];
+
+    const withAnn = (variant: string) => ({
+      ...config,
+      targets: [...others, ann(variant)],
+    });
+
+    expect(changesBetween(withAnn("on"), withAnn("off"))).toStrictEqual([
+      ConfigChange.ChangedTargets({
+        after: Option.some("off"),
+        before: Option.some("on"),
+        firstKinds: ["organization"],
+        keys: ["ann"],
+        kind: "user",
+      }),
+    ]);
+
+    const annFirst = {
+      ...withAnn("on"),
+      targets: Arr.reverse(withAnn("on").targets),
+    };
+
+    expect(
+      changesBetween(annFirst, { ...config, targets: others })
+    ).toStrictEqual([
+      ConfigChange.ChangedTargets({
+        after: Option.none(),
+        before: Option.some("on"),
+        firstKinds: [],
+        keys: ["ann"],
+        kind: "user",
+      }),
+    ]);
+  });
+
   it.effect.prop(
     "finds nothing in the same configuration",
     { config: anyConfig },
@@ -55,19 +206,25 @@ describe(changesBetween, () => {
     ]);
   });
 
-  it("finds a new order of the exceptions when it decides about somebody", () => {
-    const first = { keys: ["ann"], kind: "user", variant: "on" };
-    const second = { keys: ["kiosk"], kind: "organization", variant: "off" };
-    const before = { ...config, targets: [first, second] };
-    const after = { ...config, targets: [second, first] };
+  it.each([
+    { person: ["on", "on"], other: "off" },
+    { person: ["on", "off"], other: "on" },
+  ])(
+    "finds a new order when the first exception had and has $person and the other one has $other",
+    ({ other, person: [first = "", second = ""] }) => {
+      const kiosk = { keys: ["kiosk"], kind: "organization", variant: other };
 
-    expect(changesBetween(before, after)).toStrictEqual([
-      ConfigChange.ReorderedTargets({
-        after: after.targets,
-        before: before.targets,
-      }),
-    ]);
-  });
+      const before = { ...config, targets: [ann(first), kiosk] };
+      const after = { ...config, targets: [kiosk, ann(second)] };
+
+      expect(changesBetween(before, after)).toContainEqual(
+        ConfigChange.ReorderedTargets({
+          after: after.targets,
+          before: before.targets,
+        })
+      );
+    }
+  );
 
   it("does not call a rule moved when another one is gone or new", () => {
     const rules = Arr.map(["r5", "r2", "r3", "r4"], (id) => rule(id));
@@ -100,18 +257,21 @@ describe(changesBetween, () => {
       ConfigChange.ChangedTargets({
         after: Option.none(),
         before: Option.some("on"),
+        firstKinds: [],
         keys: ["ann", "bob"],
         kind: "user",
       }),
       ConfigChange.ChangedTargets({
         after: Option.some("on"),
         before: Option.some("off"),
+        firstKinds: [],
         keys: ["cem"],
         kind: "user",
       }),
       ConfigChange.ChangedTargets({
         after: Option.some("on"),
         before: Option.none(),
+        firstKinds: [],
         keys: ["dan", "eva"],
         kind: "user",
       }),
