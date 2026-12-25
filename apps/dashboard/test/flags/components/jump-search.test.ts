@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { flagOf } from "../../setup/overview.ts";
@@ -34,6 +35,10 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       yield* app.keydown(search, "Enter");
 
       expect(router.location().url).toBe("/projects/kiosk/flags/flag-9");
+
+      yield* app.expect(role("heading", { name: "New checkout" })).toExist();
+
+      yield* app.expect(Locator.attr("aria-busy", "true")).toBeAbsent();
     })
   );
 

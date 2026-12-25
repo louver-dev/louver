@@ -22,6 +22,8 @@ const retry = HtmlLocator.role("button", { name: "Try again" });
 const status = HtmlLocator.role("status");
 const late = Locator.text("This takes longer than usual.");
 
+const busy = Locator.attr("aria-busy", "true");
+
 const signedIn = browserAt("/projects/kiosk/flags", { isSignedIn: true });
 
 const openWith = Effect.fnUntraced(function* (mood: Mood) {
@@ -128,6 +130,8 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
       yield* app.expect(flags).toExist();
 
       yield* app.expect(late).toBeAbsent();
+
+      yield* app.expect(busy).toBeAbsent();
     })
   );
 });

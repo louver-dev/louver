@@ -1,4 +1,3 @@
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -24,17 +23,19 @@ import { AppRoute } from "../../routes.ts";
 import { FlagsContent } from "./flags-content.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: { flagIds: Schema.Array(FlagOverviewSchema.fields.id) },
+  Arrived: {},
   Crashed: { key: Schema.String },
   LostAccess: {},
   PressedRetry: {},
 });
 
+const Events = UiSchema.TaggedEnum({ Loaded: {} });
+
 const Retry = loadAgain(ListEnvironments, WatchFlags);
 
 const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
 
-/** The list of all flags of a project, or the page of the one in the address. */
+/** The list of all flags of a project, or the page of the one in the address. `Loaded` says that it has the data, or an error to show. */
 export const FlagsPage = Html.component({
   children: ({ props: { project, route, user } }) => ({
     create:
@@ -43,6 +44,7 @@ export const FlagsPage = Html.component({
         props: { projectId: project.id, route, user },
       }),
   }),
+  events: Events,
   message: Message,
   model: Schema.Struct({
     attempt: Schema.Natural,
@@ -57,18 +59,13 @@ export const FlagsPage = Html.component({
   queries: {
     environments: {
       args: ({ props }) => ({ projectId: props.project.id }),
+      onChange: () => Message.Arrived(),
       query: ListEnvironments,
     },
     flags: {
       args: ({ props }) => ({ projectId: props.project.id }),
       onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ??
-        AsyncResult.value(result).pipe(
-          Option.map((flags) =>
-            Message.Arrived({ flagIds: Arr.map(flags, ({ id }) => id) })
-          ),
-          Option.getOrUndefined
-        ),
+        whenRefused(() => Message.LostAccess())(result) ?? Message.Arrived(),
       query: WatchFlags,
     },
     now: { args: () => ({}), query: CurrentTime },
@@ -83,14 +80,27 @@ export const FlagsPage = Html.component({
   ],
   init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
-    Arrived: (state, { flagIds }) =>
-      state.send(
-        Drafts,
-        DraftsMessage.ArrivedFlags({
-          flagIds,
-          projectId: state.props.project.id,
+    Arrived: (state) => {
+      const { environments, flags } = state.queries;
+
+      const next = AsyncResult.value(flags).pipe(
+        Option.match({
+          onNone: () => state,
+          onSome: (known) =>
+            state.send(
+              Drafts,
+              DraftsMessage.ArrivedFlags({
+                flagIds: Arr.map(known, ({ id }) => id),
+                projectId: state.props.project.id,
+              })
+            ),
         })
-      ),
+      );
+
+      return loadStatus(environments, flags) === "loading"
+        ? next
+        : next.emit(Events.Loaded());
+    },
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
