@@ -41,6 +41,10 @@ test("a new installation gets its first user and project, and keeps language and
     await page.getByRole("button", { name: "Create project" }).click();
 
     await expect(page).toHaveURL("/projects/kiosk/flags");
+
+    await expect(
+      page.getByRole("heading", { name: "Flags", exact: true })
+    ).toBeFocused();
   });
 
   await test.step("sign out", async () => {
