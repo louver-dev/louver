@@ -25,6 +25,8 @@ export const FlagDetails = Schema.Struct({
     "key",
     "name",
     "description",
+    "tags",
+    "maintainerId",
     "clientSide",
     "variants",
     "defaultVariants",

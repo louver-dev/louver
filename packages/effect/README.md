@@ -265,8 +265,10 @@ const program = Effect.gen(function* () {
     defaultVariants: { off: "light", on: "dark" },
     description: Description.make("The colors of the website"),
     key: Key.make("theme"),
+    maintainerId: null,
     name: Name.make("Theme"),
     projectId: environment.projectId,
+    tags: ["website"],
     variants: [
       { id: "light", value: "light" },
       { id: "dark", value: "dark" },

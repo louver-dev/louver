@@ -1,3 +1,4 @@
+import { nobody } from "@louver/contracts/flag/maintainer";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import { EntityKeySchema } from "@louver/contracts/key";
@@ -111,7 +112,9 @@ export const switchesIn = (
             clientSide: false,
             defaultVariants: { off: isOnByDefault ? "on" : "off", on: "on" },
             description: DescriptionSchema.make(""),
+            maintainerId: nobody,
             name: NameSchema.make(key),
+            tags: [],
             variants: [
               { id: "on", value: true },
               { id: "off", value: false },

@@ -66,6 +66,7 @@ export const createFlag = Effect.gen(function* () {
     defaultVariants: { off: "off", on: "on" },
     revision: 1,
     salt: flag,
+    tags: [],
     variants: [
       { id: "on", value: true },
       { id: "off", value: false },

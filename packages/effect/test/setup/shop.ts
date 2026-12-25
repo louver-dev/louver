@@ -28,8 +28,10 @@ export const createColor = Effect.fnUntraced(function* ({
     defaultVariants: { off: "red", on: "blue" },
     description: Description.make(""),
     key: Key.make(color.key),
+    maintainerId: null,
     name: Name.make("Color"),
     projectId: ref.projectId,
+    tags: [],
     variants: [
       { id: "red", value: "red" },
       { id: "blue", value: "blue" },

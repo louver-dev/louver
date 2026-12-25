@@ -11,7 +11,9 @@ it.effect("the default variants of a flag are among its variants", () =>
       clientSide: true,
       defaultVariants: { off: "gone", on: "on" },
       description: "",
+      maintainerId: null,
       name: "Checkout",
+      tags: [],
       variants: [{ id: "on", value: true }],
     }).pipe(Effect.flip);
 

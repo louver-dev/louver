@@ -33,6 +33,8 @@ CREATE TABLE `louver_flags` (
 	`key` text NOT NULL,
 	`name` text NOT NULL,
 	`description` text NOT NULL,
+	`tags` text NOT NULL,
+	`maintainer_id` text,
 	`client_side` integer NOT NULL,
 	`salt` text NOT NULL,
 	`variants` text NOT NULL,

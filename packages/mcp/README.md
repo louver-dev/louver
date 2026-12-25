@@ -114,25 +114,25 @@ LouverMcp.layer({
 
 ## Tools
 
-| Tool                 | What it does                               | Role     |
-| -------------------- | ------------------------------------------ | -------- |
-| `list_projects`      | Lists projects and their environments      | `viewer` |
-| `list_flags`         | Lists the flags of a project               | `viewer` |
-| `get_flag`           | Shows a flag in each environment           | `viewer` |
-| `flag_history`       | Shows who changed a flag, and when         | `viewer` |
-| `explain_flag`       | Shows what a user gets, and why            | `viewer` |
-| `list_segments`      | Lists the segments of a project            | `viewer` |
-| `get_segment`        | Shows who is in a segment                  | `viewer` |
-| `create_flag`        | Creates a flag, which is off everywhere    | `editor` |
-| `update_flag`        | Changes the name, description, or variants | `editor` |
-| `delete_flag`        | Deletes a flag in all environments         | `editor` |
-| `turn_flag`          | Turns a flag on or off in one environment  | `editor` |
-| `save_flag_config`   | Saves targets, rules, and percentages      | `editor` |
-| `create_segment`     | Creates a segment, which is empty          | `editor` |
-| `save_segment`       | Saves who is in a segment                  | `editor` |
-| `delete_segment`     | Deletes a segment that no flag uses        | `editor` |
-| `create_environment` | Creates an environment                     | `admin`  |
-| `create_project`     | Creates a project                          | owner    |
+| Tool                 | What it does                              | Role     |
+| -------------------- | ----------------------------------------- | -------- |
+| `list_projects`      | Lists projects and their environments     | `viewer` |
+| `list_flags`         | Lists the flags of a project              | `viewer` |
+| `get_flag`           | Shows a flag in each environment          | `viewer` |
+| `flag_history`       | Shows who changed a flag, and when        | `viewer` |
+| `explain_flag`       | Shows what a user gets, and why           | `viewer` |
+| `list_segments`      | Lists the segments of a project           | `viewer` |
+| `get_segment`        | Shows who is in a segment                 | `viewer` |
+| `create_flag`        | Creates a flag, which is off everywhere   | `editor` |
+| `update_flag`        | Changes the name, tags, or variants       | `editor` |
+| `delete_flag`        | Deletes a flag in all environments        | `editor` |
+| `turn_flag`          | Turns a flag on or off in one environment | `editor` |
+| `save_flag_config`   | Saves targets, rules, and percentages     | `editor` |
+| `create_segment`     | Creates a segment, which is empty         | `editor` |
+| `save_segment`       | Saves who is in a segment                 | `editor` |
+| `delete_segment`     | Deletes a segment that no flag uses       | `editor` |
+| `create_environment` | Creates an environment                    | `admin`  |
+| `create_project`     | Creates a project                         | owner    |
 
 A segment is a group of users that the rules of many flags can use.
 

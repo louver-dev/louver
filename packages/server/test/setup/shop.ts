@@ -63,6 +63,8 @@ export const checkout = {
   ...named("checkout"),
   clientSide: false,
   description: DescriptionSchema.make("The new checkout"),
+  maintainerId: null,
+  tags: ["checkout"],
   variants: [
     { id: "on", value: true },
     { id: "beta", value: { color: "red" } },

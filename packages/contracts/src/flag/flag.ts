@@ -5,6 +5,8 @@ import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "../id.ts";
 import { EntityKeySchema, KeySchema } from "../key.ts";
 import { VariantsSchema } from "../ruleset/flag.ts";
 import { DescriptionSchema, NameSchema } from "../text.ts";
+import { MaintainerIdSchema } from "./maintainer.ts";
+import { TagsSchema } from "./tags.ts";
 
 export const FlagRefSchema = Schema.Struct({
   flagId: FlagIdSchema,
@@ -19,6 +21,8 @@ export const DefaultVariantsSchema = Schema.Struct({
 const flagDetails = {
   name: NameSchema,
   description: DescriptionSchema,
+  tags: TagsSchema,
+  maintainerId: MaintainerIdSchema,
   clientSide: Schema.Boolean,
   variants: VariantsSchema,
   defaultVariants: DefaultVariantsSchema,

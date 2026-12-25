@@ -7,3 +7,5 @@ export {
 } from "@louver/contracts/id";
 
 export { SegmentIdSchema as SegmentId } from "@louver/contracts/segment/id";
+
+export { UserIdSchema as UserId } from "@louver/contracts/user/user";

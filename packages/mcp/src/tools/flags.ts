@@ -2,7 +2,9 @@ import type {
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/flag/flag";
+import { nobody } from "@louver/contracts/flag/maintainer";
 import type { ProjectId } from "@louver/contracts/id";
+import { UserId } from "@louver/effect/id";
 import { Management } from "@louver/effect/management";
 import { Description, Key, Name } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
@@ -40,7 +42,15 @@ const details = {
   description: Description.annotateKey({
     description: "What the flag controls, for the people who see it later.",
   }),
+  maintainerId: Schema.NullOr(UserId).annotate({
+    description:
+      "The id of the user who looks after the flag, or null if nobody does. flag_history shows the ids of users who changed a flag.",
+  }),
   name: Name.annotateKey({ description: "The name that people see." }),
+  tags: Schema.Array(Schema.String).annotate({
+    description:
+      'Words that group flags, for example ["checkout", "experiment"]: at most 20, each with 1 to 50 characters. To keep flags in the same group, use the tags that list_flags shows. The list replaces the tags that the flag has.',
+  }),
   variants: Schema.NonEmptyArray(
     Schema.Struct({
       id: Schema.String.annotate({
@@ -87,7 +97,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(creates),
   Tool.make("update_flag", {
     description:
-      'Changes the name, the description, the variants or clientSide of a flag, in all environments at once. Fields that you leave out stay as they are. The field variants replaces the whole list, so include the variants that you want to keep. A variant that an environment still uses cannot be removed. To turn a flag on or off, use turn_flag. This needs the role "editor".',
+      'Changes the name, the description, the tags, the maintainer, the variants or clientSide of a flag, in all environments at once. Fields that you leave out stay as they are. The fields variants and tags replace the whole list, so include what you want to keep. A variant that an environment still uses cannot be removed. To turn a flag on or off, use turn_flag. This needs the role "editor".',
     failure: Refused,
     parameters: Schema.Struct({
       ...Struct.map(details, Schema.optionalKey),
@@ -157,8 +167,10 @@ const handlers = toolkit.toLayer(
         defaultVariants = { off: "off", on: "on" },
         description = Description.make(""),
         key,
+        maintainerId = nobody,
         name = Name.make(key),
         project: projectKey,
+        tags = [],
         variants = booleanVariants,
       }) {
         const { id: projectId } = yield* findProject(projectKey);
@@ -169,8 +181,10 @@ const handlers = toolkit.toLayer(
             defaultVariants,
             description,
             key,
+            maintainerId,
             name,
             projectId,
+            tags,
             variants,
           })
           .pipe(

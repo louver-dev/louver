@@ -1,10 +1,12 @@
 import { DefaultVariantsSchema } from "@louver/contracts/flag/flag";
+import { TagsSchema } from "@louver/contracts/flag/tags";
 import type { EnvironmentId, FlagIdSchema } from "@louver/contracts/id";
 import {
   FlagConfigSchema,
   VariantsSchema,
 } from "@louver/contracts/ruleset/flag";
 import type { Description } from "@louver/contracts/text";
+import type { UserId } from "@louver/contracts/user/user";
 import {
   foreignKey,
   index,
@@ -26,6 +28,8 @@ export const flags = snakeCase.table(
     key: key(),
     name: name(),
     description: text().$type<Description>().notNull(),
+    tags: json(TagsSchema),
+    maintainerId: text().$type<UserId>(),
     clientSide: integer({ mode: "boolean" }).notNull(),
     salt: text().notNull(),
     variants: json(VariantsSchema),

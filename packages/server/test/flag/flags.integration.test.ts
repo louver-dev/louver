@@ -3,6 +3,7 @@ import { RevisionConflict } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
@@ -46,7 +47,9 @@ onEachDatabase(Services, (it) => {
       const changes = {
         clientSide: true,
         description: DescriptionSchema.make(""),
+        maintainerId: UserIdSchema.make("ada"),
         name: NameSchema.make("New checkout"),
+        tags: ["payment", "checkout"],
         variants: [off, on],
       } as const;
 

@@ -1,5 +1,6 @@
 import { assert, expect } from "@effect/vitest";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
@@ -105,6 +106,8 @@ onEachDatabase(Services, (it) => {
             editFlag(ref, {
               clientSide: true,
               description: DescriptionSchema.make("New"),
+              maintainerId: UserIdSchema.make("ada"),
+              tags: ["new"],
               variants: [on, off, { ...blue }],
               name,
             })

@@ -152,7 +152,9 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
           clientSide: false,
           defaultVariants: { off: "off", on: "on" },
           description: DescriptionSchema.make(""),
+          maintainerId: null,
           projectId,
+          tags: [],
           variants: [
             { id: "on", value: true },
             { id: "off", value: false },

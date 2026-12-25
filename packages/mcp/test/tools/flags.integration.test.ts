@@ -14,6 +14,7 @@ it.live("an update changes only the fields that it names", () =>
     const created = yield* call("create_flag", {
       ...newCheckout,
       description: "The new checkout",
+      tags: ["payment"],
     });
 
     const { flag: version } = yield* versionsOf(ref);
@@ -22,6 +23,7 @@ it.live("an update changes only the fields that it names", () =>
       ...ref,
       clientSide: true,
       expectedVersion: version,
+      maintainerId: "ada",
     });
 
     const { flag: newVersion } = yield* versionsOf(ref);
@@ -31,7 +33,9 @@ it.live("an update changes only the fields that it names", () =>
       defaultVariants: { off: "off", on: "on" },
       description: "The new checkout",
       key: "new-checkout",
+      maintainerId: null,
       name: "new-checkout",
+      tags: ["payment"],
       variants: [
         { id: "on", value: true },
         { id: "off", value: false },
@@ -39,14 +43,19 @@ it.live("an update changes only the fields that it names", () =>
       version,
     };
 
+    const changed = {
+      ...flag,
+      clientSide: true,
+      maintainerId: "ada",
+      version: newVersion,
+    };
+
     assert.deepStrictEqual(created, { result: flag });
 
-    assert.deepStrictEqual(updated, {
-      result: { ...flag, clientSide: true, version: newVersion },
-    });
+    assert.deepStrictEqual(updated, { result: changed });
 
     assert.deepStrictEqual(yield* call("list_flags", { project: "shop" }), {
-      result: { flags: [{ ...flag, clientSide: true, version: newVersion }] },
+      result: { flags: [changed] },
     });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
