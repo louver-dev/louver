@@ -1,9 +1,12 @@
 import { AttributeConditionSchema } from "@louver/contracts/ruleset/condition";
+import { evaluate } from "@louver/core/evaluate";
+import type { ContextEntry } from "@louver/core/ruleset/context";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { ConfigEdit, editConfig } from "../../src/flag-config/config-edit.ts";
@@ -18,7 +21,7 @@ export const editedFlag = {
   variants: Arr.map(variantIds, (id) => ({ id })),
 };
 
-const VariantSchema = Schema.Literals(variantIds);
+export const VariantSchema = Schema.Literals(variantIds);
 const KindSchema = Schema.Literals(["organization", "user"]);
 const RuleIdSchema = Schema.Literals(["r1", "r2", "r3", "r4"]);
 
@@ -144,10 +147,19 @@ const place = Schema.Option(RuleIdSchema);
 
 const ShareSchema = Schema.Literals(["0", "1", "12,5", "33.333", "50", "100"]);
 
+const AnyTargetEditSchema = Schema.Union([
+  Schema.Struct({ ...cases.AddedTarget.fields, ...TargetSchema.fields }),
+  Schema.Struct({
+    ...cases.RemovedTarget.fields,
+    key: TargetSchema.fields.key,
+    kind: KindSchema,
+  }),
+]);
+
 /** Any edit of a configuration of `editedFlag`, also one of a rule that is not there. */
 export const AnyEditSchema = Schema.Union([
   Schema.Struct({ ...cases.AddedCondition.fields, ...rule }),
-  Schema.Struct({ ...cases.AddedTarget.fields, ...TargetSchema.fields }),
+  AnyTargetEditSchema,
   Schema.Struct({ ...cases.ChangedCondition.fields, ...rule, index }),
   Schema.Struct({
     ...cases.ChangedShare.fields,
@@ -170,10 +182,71 @@ export const AnyEditSchema = Schema.Union([
   }),
   Schema.Struct({ ...cases.RemovedCondition.fields, ...rule, index }),
   Schema.Struct({ ...cases.RemovedRule.fields, ...rule }),
-  Schema.Struct({
-    ...cases.RemovedTarget.fields,
-    key: TargetSchema.fields.key,
-    kind: KindSchema,
-  }),
   cases.Switched,
 ]);
+
+/** Somebody who asks for a flag, for themselves, for an organization, or for both. */
+export const PersonSchema = Schema.Struct({
+  hasAttributes: Schema.Boolean,
+  organization: Schema.Option(Schema.Literals(["ann", "bob", "cem"])),
+  user: Schema.Option(Schema.Literals(["ann", "bob", "cem", "dan"])),
+});
+
+const attributesIn = ({ rules }: FlagConfig, kind: string) =>
+  Arr.reduce(
+    Arr.flatMap(rules, ({ conditions }) => conditions),
+    {},
+    (known: Omit<ContextEntry, "key">, condition) => {
+      if (condition.type === "segment" || condition.kind !== kind) {
+        return known;
+      }
+
+      const { attribute, test } = condition;
+
+      if (test.operator === "exists") {
+        return { ...known, [attribute]: true };
+      }
+
+      const [fitting = true] = "values" in test ? test.values : [test.value];
+
+      return { ...known, [attribute]: fitting };
+    }
+  );
+
+/** What `config` serves to a person, and why. With `hasAttributes` they have a value that fits for each attribute of the rules. */
+export const evaluationFor = (
+  config: FlagConfig,
+  { hasAttributes, organization, user }: typeof PersonSchema.Type
+) => {
+  const entry = (kind: string, asking: Option.Option<string>) =>
+    Option.match(asking, {
+      onNone: () => ({}),
+      onSome: (key) => ({
+        [kind]: { ...(hasAttributes && attributesIn(config, kind)), key },
+      }),
+    });
+
+  const flag = {
+    ...config,
+    clientSide: true,
+    salt: "salt",
+    variants: Arr.map(editedFlag.variants, ({ id }) => ({ id, value: id })),
+  };
+
+  const ruleset = { flags: { flag }, segments: {}, version: 1 };
+
+  return evaluate(ruleset, "flag", {
+    ...entry("organization", organization),
+    ...entry("user", user),
+  });
+};
+
+/** The variant that `config` serves to a person. */
+export const answerTo = (
+  config: FlagConfig,
+  person: typeof PersonSchema.Type
+) => {
+  const evaluation = evaluationFor(config, person);
+
+  return evaluation.type === "served" ? evaluation.variant : evaluation.error;
+};

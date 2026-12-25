@@ -1,7 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
-import { evaluate } from "@louver/core/evaluate";
-import type { ContextEntry } from "@louver/core/ruleset/context";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -18,9 +16,12 @@ import {
 import { rebase } from "../../src/flag-config/rebase.ts";
 import {
   AnyEditSchema,
+  PersonSchema,
+  VariantSchema,
+  answerTo,
   anyConfig,
   editAll,
-  editedFlag,
+  evaluationFor,
 } from "../setup/flag-config.ts";
 
 const isValid = Schema.is(FlagConfigSchema);
@@ -33,61 +34,17 @@ const empty: FlagConfig = {
   targets: [],
 };
 
-const PersonSchema = Schema.Struct({
-  hasAttributes: Schema.Boolean,
-  organization: Schema.Option(Schema.Literals(["ann", "bob", "cem"])),
-  user: Schema.Option(Schema.Literals(["ann", "bob", "cem", "dan"])),
-});
+const whoDecides = (config: FlagConfig, person: typeof PersonSchema.Type) => {
+  const evaluation = evaluationFor(config, person);
 
-const attributesIn = ({ rules }: FlagConfig, kind: string) =>
-  Arr.reduce(
-    Arr.flatMap(rules, ({ conditions }) => conditions),
-    {},
-    (known: Omit<ContextEntry, "key">, condition) => {
-      if (condition.type === "segment" || condition.kind !== kind) {
-        return known;
-      }
-
-      const { attribute, test } = condition;
-
-      if (test.operator === "exists") {
-        return { ...known, [attribute]: true };
-      }
-
-      const [fitting = true] = "values" in test ? test.values : [test.value];
-
-      return { ...known, [attribute]: fitting };
-    }
-  );
-
-const answerTo = (
-  config: FlagConfig,
-  { hasAttributes, organization, user }: typeof PersonSchema.Type
-) => {
-  const entry = (kind: string, asking: Option.Option<string>) =>
-    Option.match(asking, {
-      onNone: () => ({}),
-      onSome: (key) => ({
-        [kind]: { ...(hasAttributes && attributesIn(config, kind)), key },
-      }),
-    });
-
-  const flag = {
-    ...config,
-    clientSide: true,
-    salt: "salt",
-    variants: Arr.map(editedFlag.variants, ({ id }) => ({ id, value: id })),
-  };
-
-  const ruleset = { flags: { flag }, segments: {}, version: 1 };
-
-  const evaluation = evaluate(ruleset, "flag", {
-    ...entry("organization", organization),
-    ...entry("user", user),
-  });
-
-  return evaluation.type === "served" ? evaluation.variant : evaluation.error;
+  return evaluation.type === "served" ? evaluation.reason : evaluation.error;
 };
+
+const listOf = (kind: string, variant: string, ...keys: readonly string[]) => ({
+  keys,
+  kind,
+  variant,
+});
 
 const rolledOutBy = (kind: string) =>
   ({
@@ -176,6 +133,48 @@ describe(editConfig, () => {
         );
       })
   );
+
+  it.effect.prop(
+    "leaves it to the same exception to decide when that gets another variant",
+    { config: anyConfig, person: PersonSchema, variant: VariantSchema },
+    ({ config: any, person, variant }) =>
+      Effect.sync(() => {
+        const config = { ...any, on: true };
+
+        const edits = Arr.flatMap(config.targets, ({ keys, kind }) =>
+          Arr.map(keys, (key) => ConfigEdit.AddedTarget({ key, kind, variant }))
+        );
+
+        expect(
+          Arr.map(edits, (edit) =>
+            whoDecides(finish(editAll(config, [edit]), config), person)
+          )
+        ).toStrictEqual(Arr.map(edits, () => whoDecides(config, person)));
+      }),
+    { arbitrary: { runs: 500 } }
+  );
+
+  it("keeps the exceptions of a kind together when one gets another variant", () => {
+    const config = {
+      ...empty,
+      targets: [
+        listOf("user", "on", "ann", "bob"),
+        listOf("organization", "on", "acme"),
+        listOf("user", "off", "cem"),
+      ],
+    };
+
+    const next = editAll(config, [
+      ConfigEdit.AddedTarget({ key: "ann", kind: "user", variant: "off" }),
+      ConfigEdit.AddedTarget({ key: "bob", kind: "user", variant: "off" }),
+    ]);
+
+    expect(next.targets).toStrictEqual([
+      listOf("user", "off", "ann", "bob"),
+      listOf("organization", "on", "acme"),
+      listOf("user", "off", "cem"),
+    ]);
+  });
 
   it("still needs a key when everybody of another kind gets one variant", () => {
     const config = rolledOutBy("team");

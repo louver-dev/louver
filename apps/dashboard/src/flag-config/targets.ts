@@ -1,7 +1,6 @@
 import { KeySchema } from "@louver/contracts/key";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
-import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -30,38 +29,78 @@ export const targetsOf = ({ targets }: Pick<FlagConfig, "targets">) =>
     )
   );
 
-/** Takes a target away, whatever its variant is. */
-export const withoutTarget = (
+const withoutKey = (
   targets: FlagConfig["targets"],
   { key, kind }: Pick<typeof TargetSchema.Type, "key" | "kind">
 ) =>
-  Fn.pipe(
-    Arr.map(targets, (target) =>
-      target.kind === kind
-        ? { ...target, keys: Arr.filter(target.keys, (known) => known !== key) }
-        : target
-    ),
-    Arr.filter(({ keys }) => Arr.isReadonlyArrayNonEmpty(keys))
+  Arr.map(targets, (list) =>
+    list.kind === kind
+      ? { ...list, keys: Arr.filter(list.keys, (known) => known !== key) }
+      : list
   );
 
-/** Adds a target. One that is there already gets the new variant. */
+const withoutEmpty = (targets: FlagConfig["targets"]) =>
+  Arr.filter(targets, ({ keys }) => Arr.isReadonlyArrayNonEmpty(keys));
+
+/** Takes a target away, whatever its variant is. */
+export const withoutTarget = (
+  targets: FlagConfig["targets"],
+  target: Pick<typeof TargetSchema.Type, "key" | "kind">
+) => withoutEmpty(withoutKey(targets, target));
+
+const areSameKind = (
+  targets: FlagConfig["targets"],
+  [left, right]: readonly [number, number]
+) =>
+  Arr.dedupe(
+    Arr.map(
+      targets.slice(Math.min(left, right), Math.max(left, right) + 1),
+      ({ kind }) => kind
+    )
+  ).length === 1;
+
+/**
+ * Adds a target. One that is there already gets the new variant and keeps its place before or after
+ * the targets of other kinds, because the first one that fits decides.
+ */
 export const withTarget = (
   targets: FlagConfig["targets"],
   target: typeof TargetSchema.Type
 ) => {
   const { key, kind, variant } = target;
-  const others = withoutTarget(targets, target);
+
+  const place = Arr.findFirstIndex(
+    targets,
+    (list) => list.kind === kind && Arr.contains(list.keys, key)
+  );
+
+  const others = withoutKey(targets, target);
 
   const same = Arr.findFirstIndex(
     others,
-    (other) => other.kind === kind && other.variant === variant
+    (list, index) =>
+      list.kind === kind &&
+      list.variant === variant &&
+      !Option.exists(place, (from) => !areSameKind(targets, [from, index]))
   );
 
-  return Option.match(same, {
-    onNone: () => [...others, { keys: [key], kind, variant }],
-    onSome: (place) =>
-      Arr.map(others, (other, index) =>
-        index === place ? { ...other, keys: [...other.keys, key] } : other
-      ),
+  const end = Option.match(place, {
+    onNone: () => targets.length,
+    onSome: (index) => index + 1,
   });
+
+  return same.pipe(
+    Option.match({
+      onNone: () => [
+        ...Arr.take(others, end),
+        { keys: [key], kind, variant },
+        ...Arr.drop(others, end),
+      ],
+      onSome: (at) =>
+        Arr.map(others, (list, index) =>
+          index === at ? { ...list, keys: [...list.keys, key] } : list
+        ),
+    }),
+    withoutEmpty
+  );
 };
