@@ -55,6 +55,9 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
       title: "Mit offenen Entwürfen abmelden?",
     },
     takeFrom: "Stand übernehmen aus",
+    takeFromAnyway: "Durch den Stand aus {{name}} ersetzen",
+    takeFromChanged:
+      "Du hast inzwischen etwas geändert. Deine Änderungen sind noch da.",
     takeFromSame: "{{name}} hat schon denselben Stand.",
     takeFromFailed: "Dieser Stand lädt nicht. Versuch es noch einmal.",
     undo: "Rückgängig",

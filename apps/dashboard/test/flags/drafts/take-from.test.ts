@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -8,7 +9,7 @@ import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
-const { role } = HtmlLocator;
+const { label, role } = HtmlLocator;
 
 const discard = role("button", { name: "Discard" });
 
@@ -67,6 +68,112 @@ layer(signedIn, { buildPerTest: true })(
         yield* app.click(discard);
 
         yield* app.expect(same).toBeAbsent();
+      })
+    );
+
+    it.effect("keeps what the person changes while it loads", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const flagSwitch = role("switch", { name: "The flag is on" });
+
+        const anyway = role("button", {
+          name: "Replace them with the version from Staging",
+        });
+
+        yield* Ref.set(yield* ServerMood, "late");
+
+        yield* app.click(fromStaging);
+
+        yield* app.click(role("button", { name: "Add rule" }));
+
+        yield* app.type(label("Attribute"), "country");
+
+        yield* app.expect(anyway).toBeAbsent();
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(anyway).toExist();
+
+        yield* app.expect(label("Attribute")).toHaveValue("country");
+
+        yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "true");
+
+        yield* app.click(anyway);
+
+        yield* app.expect(anyway).toBeAbsent();
+
+        yield* app.expect(label("Attribute")).toBeAbsent();
+
+        yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
+
+        yield* app
+          .expect(role("group", { name: "Take over from" }))
+          .toBeFocused();
+      })
+    );
+
+    it.effect("replaces a draft that was there before", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const flagSwitch = role("switch", { name: "The flag is on" });
+
+        yield* app.click(role("button", { name: "Add rule" }));
+
+        yield* app.click(fromStaging);
+
+        yield* eventually(
+          app.expect(flagSwitch).toHaveAttribute("aria-checked", "false")
+        );
+
+        yield* app.expect(label("Attribute")).toBeAbsent();
+      })
+    );
+
+    it.effect("forgets the other version together with the draft", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        const notice = Locator.text(
+          "You changed something in the meantime. Your changes are still here."
+        );
+
+        yield* Ref.set(yield* ServerMood, "late");
+
+        yield* app.click(fromStaging);
+
+        yield* app.click(role("button", { name: "Add rule" }));
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(notice).toExist();
+
+        yield* app.click(discard);
+
+        yield* app.expect(notice).toBeAbsent();
+
+        yield* app.click(role("button", { name: "Add rule" }));
+
+        yield* app.expect(notice).toBeAbsent();
+      })
+    );
+
+    it.effect("takes over what loads after the person discards the draft", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(role("switch", { name: "The flag is on" }));
+
+        yield* Ref.set(yield* ServerMood, "late");
+
+        yield* app.click(fromStaging);
+
+        yield* app.click(discard);
+
+        yield* app.expect(discard).toBeAbsent();
+
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(discard).toExist();
       })
     );
 

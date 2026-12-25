@@ -4,64 +4,104 @@ import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { isSameConfig } from "../../flag-config/config-changes.ts";
+import { DraftSchema, changesIn } from "../../flag-config/draft.ts";
+import type { Draft } from "../../flag-config/draft.ts";
+import { EditableConfigSchema } from "../../flag-config/editable/config.ts";
 import { Texts } from "../../i18n.ts";
 import { RunLoadConfig } from "./run-load-config.ts";
+
+const Group = Html.ref("TakeFrom", "div");
 
 const Events = UiSchema.TaggedEnum({ Took: { config: FlagConfigSchema } });
 
 const Message = UiSchema.TaggedEnum({
+  EndedWork: {},
   Failed: {},
   Loaded: { config: FlagConfigSchema },
+  PressedAnyway: { config: FlagConfigSchema },
   PressedEnvironment: { id: EnvironmentIdSchema },
 });
 
-const isSameAs = (
-  present: Option.Option<typeof FlagConfigSchema.Type>,
-  config: typeof FlagConfigSchema.Type
-) => Option.exists(present, (known) => isSameConfig(known, config));
+const Answer = UiSchema.TaggedEnum({
+  Changed: { config: FlagConfigSchema },
+  Failed: {},
+  Same: { config: FlagConfigSchema },
+});
+
+const isSameAs = (draft: Draft, config: typeof FlagConfigSchema.Type) => {
+  const { finished, unfinished } = changesIn(draft);
+
+  return Arr.isReadonlyArrayEmpty(unfinished) && isSameConfig(finished, config);
+};
+
+const workIn = (draft: Draft) =>
+  changesIn(draft).isChanged ? Option.some(draft.config) : Option.none();
 
 const TakeFromNoDeps = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
-    hasFailed: Schema.Boolean,
-    same: Schema.Option(FlagConfigSchema),
+    answer: Schema.Option(Answer),
     source: Schema.Option(EnvironmentIdSchema),
+    work: Schema.Option(EditableConfigSchema),
   }),
   name: "TakeFrom",
   props: Schema.Struct({
+    draft: DraftSchema,
     environments: Schema.Array(EnvironmentSchema),
     flag: FlagOverviewSchema,
-    present: Schema.Option(FlagConfigSchema),
   }),
   reads: { i18n: Texts },
 }).make({
   init: () => ({
-    hasFailed: false,
-    same: Option.none(),
+    answer: Option.none(),
     source: Option.none(),
+    work: Option.none(),
   }),
+  onPropsChange: ({ draft }, previous) =>
+    Option.isSome(workIn(previous.draft)) && Option.isNone(workIn(draft))
+      ? Message.EndedWork()
+      : undefined,
   update: {
-    Failed: (state) => state.evolve({ hasFailed: true }),
-    Loaded: (state, { config }) =>
-      isSameAs(state.props.present, config)
-        ? state.evolve({ same: Option.some(config) })
-        : state.emit(Events.Took({ config })),
+    EndedWork: (state) =>
+      state.evolve({
+        answer: Option.filter((answer) => !Answer.guards.Changed(answer)),
+      }),
+    Failed: (state) => state.evolve({ answer: Option.some(Answer.Failed()) }),
+    Loaded: (state, { config }) => {
+      const { draft } = state.props;
+      const work = workIn(draft);
+
+      if (isSameAs(draft, config)) {
+        return state.evolve({ answer: Option.some(Answer.Same({ config })) });
+      }
+
+      return Option.isSome(work) && !Equal.equals(work, state.model.work)
+        ? state.evolve({ answer: Option.some(Answer.Changed({ config })) })
+        : state.emit(Events.Took({ config }));
+    },
+    PressedAnyway: (state, { config }) =>
+      state
+        .evolve({ answer: Option.none() })
+        .emit(Events.Took({ config }))
+        .run(HtmlCommand.focus(Group, () => Component.noop)),
     PressedEnvironment: (state, { id }) => {
-      const { flag } = state.props;
+      const { draft, flag } = state.props;
 
       const next = state.set({
-        hasFailed: false,
-        same: Option.none(),
+        answer: Option.none(),
         source: Option.some(id),
+        work: workIn(draft),
       });
 
       return next.run(
@@ -78,21 +118,34 @@ const TakeFromNoDeps = Html.component({
       );
     },
   },
-  view: (html, { hasFailed, same, source }) => {
-    const { environments, present } = html.props;
+  view: (html, { answer, source }) => {
+    const { draft, environments } = html.props;
     const { i18n } = html.reads;
     const isLoading = html.isRunning(RunLoadConfig);
 
-    const twin = same.pipe(
-      Option.filter((config) => isSameAs(present, config)),
-      Option.flatMap(() =>
-        Arr.findFirst(environments, ({ id }) => Option.contains(source, id))
-      )
+    const from = Arr.findFirst(environments, ({ id }) =>
+      Option.contains(source, id)
+    ).pipe(
+      Option.map(({ name }) => name),
+      Option.getOrElse(() => "")
     );
 
+    const same = answer.pipe(
+      Option.filter(Answer.guards.Same),
+      Option.filter(({ config }) => isSameAs(draft, config)),
+      Option.map(() => i18n.text("draft.takeFromSame", { name: from }))
+    );
+
+    const changed = Option.filter(answer, Answer.guards.Changed);
+
     return html.div
-      .attrs({ "aria-label": i18n.text("draft.takeFrom"), role: "group" })
-      .class("mt-3 flex flex-wrap items-center gap-1.5")
+      .ref(Group)
+      .attrs({
+        "aria-label": i18n.text("draft.takeFrom"),
+        role: "group",
+        tabindex: "-1",
+      })
+      .class("mt-3 flex flex-wrap items-center gap-1.5 outline-none")
       .children(
         html.span
           .class("me-1 text-sm text-soft")
@@ -109,17 +162,26 @@ const TakeFromNoDeps = Html.component({
         html.p
           .attr("role", "alert")
           .class("text-danger")
-          .children(hasFailed && i18n.text("draft.takeFromFailed")),
-        html.p
-          .attr("role", "status")
-          .class("text-soft")
           .children(
-            twin.pipe(
-              Option.map(({ name }) =>
-                i18n.text("draft.takeFromSame", { name })
-              ),
-              Option.getOrElse(() => "")
-            )
+            Option.exists(answer, Answer.guards.Failed) &&
+              i18n.text("draft.takeFromFailed")
+          ),
+        html.div
+          .attr("role", "status")
+          .class(
+            "flex flex-wrap items-center gap-x-3 gap-y-1.5 text-soft",
+            Option.isSome(changed) && "w-full"
+          )
+          .children(
+            Option.getOrElse(same, () => ""),
+            Option.isSome(changed) && [
+              html.p.children(i18n.text("draft.takeFromChanged")),
+              Button(html, {
+                onPress: Message.PressedAnyway({
+                  config: changed.value.config,
+                }),
+              }).children(i18n.text("draft.takeFromAnyway", { name: from })),
+            ]
           )
       );
   },
@@ -127,8 +189,8 @@ const TakeFromNoDeps = Html.component({
 
 /**
  * Puts the saved configuration of another environment into the draft, or says that it is the same.
- * `environments` are the other ones of the project, and `present` is what the person sees now, or
- * nothing while the draft is not finished.
+ * When the person changes something while it loads, their changes stay until they decide. The
+ * `environments` are the other ones of the project, and `draft` is what the person sees now.
  */
 export const TakeFrom = TakeFromNoDeps.pipe(
   Component.provide(RunLoadConfig.live)

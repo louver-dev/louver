@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { changesIn } from "../../flag-config/draft.ts";
+import { draftOf } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
 import { editable } from "../../flag-config/editable/config.ts";
 import type { Translator } from "../../i18n.ts";
@@ -15,21 +15,6 @@ import { segmentNameOf } from "../../projects/name-of.ts";
 import { TakeFrom } from "../drafts/take-from.ts";
 import { RulesEditor } from "../editor/rules-editor.ts";
 import { RulesPanel } from "../rules/rules-panel.ts";
-
-const presentIn = (
-  draft: Option.Option<Draft>,
-  { config }: typeof CurrentConfigSchema.Type
-) =>
-  Option.match(draft, {
-    onNone: () => Option.some(config),
-    onSome: (known) => {
-      const { finished, unfinished } = changesIn(known);
-
-      return Arr.isReadonlyArrayEmpty(unfinished)
-        ? Option.some(finished)
-        : Option.none();
-    },
-  });
 
 /** The rules to change for a person who may do that, and to read for everybody else. */
 export const RulesPart = <M>(
@@ -87,7 +72,11 @@ export const RulesPart = <M>(
         onEmit: {
           Took: ({ config }) => options.onEdit(ConfigEdit.Replaced({ config })),
         },
-        props: { environments, flag, present: presentIn(draft, current) },
+        props: {
+          environments,
+          flag,
+          draft: Option.getOrElse(draft, () => draftOf(current)),
+        },
       })
   );
 };
