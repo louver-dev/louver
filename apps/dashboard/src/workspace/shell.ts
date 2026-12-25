@@ -25,10 +25,13 @@ const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
   ConfirmedSignOut: {},
   PressedSignOut: {},
+  PressedSkip: {},
   ToggledAccount: { isOpen: Schema.Boolean },
   ToggledDrawer: { isOpen: Schema.Boolean },
   ToggledQuestion: { isOpen: Schema.Boolean },
 });
+
+const Content = Html.ref("Content", "main");
 
 const focusAccount = HtmlCommand.focus(AccountButton, () => Component.noop);
 
@@ -96,6 +99,7 @@ const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
     .children(
       html.a
         .attr("href", "#content")
+        .on("click", Message.PressedSkip())
         .class(
           "fixed top-2 left-2 z-10 rounded-md bg-primary px-3 py-2 font-semibold text-on-primary no-underline not-focus-visible:sr-only"
         )
@@ -135,6 +139,7 @@ const view = Definition.view((html, { isAccountOpen, isDrawerOpen }) => {
           })
         ),
       html.main
+        .ref(Content)
         .id("content")
         .attr("tabindex", "-1")
         .class("min-w-0")
@@ -181,6 +186,8 @@ const ShellNoDeps = Definition.make({
       state.send(SigningOut, SigningOutMessage.Confirmed()),
     PressedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.Pressed({ place: "menu" })),
+    PressedSkip: (state) =>
+      state.run(HtmlCommand.focus(Content, () => Component.noop)),
     ToggledAccount: (state, { isOpen }) =>
       state.evolve({ isAccountOpen: isOpen }),
     ToggledDrawer: (state, { isOpen }) =>

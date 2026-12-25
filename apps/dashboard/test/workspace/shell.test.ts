@@ -53,6 +53,16 @@ layer(signedIn, { buildPerTest: true })("Shell", (it) => {
     })
   );
 
+  it.effect("leads past the navigation", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(link("Skip to content"));
+
+      yield* app.expect(HtmlLocator.role("main")).toBeFocused();
+    })
+  );
+
   it.effect("signs out", () =>
     Effect.gen(function* () {
       const app = yield* openApp;

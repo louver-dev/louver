@@ -52,6 +52,7 @@ const Dashboard = Effect.gen(function* () {
     Layer.provide([
       BrowserRouter.layer({
         base: `${basePath.getAttribute("content")}/`,
+        focus: false,
         routes: AppRoute,
       }),
       FetchHttpClient.layer,

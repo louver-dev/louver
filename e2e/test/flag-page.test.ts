@@ -101,6 +101,35 @@ test("a user adds a rule and an exception with the keyboard and saves them", asy
   });
 });
 
+test("the links of a flag and of the list keep the focus", async ({
+  page,
+  shop: _shop,
+}) => {
+  const follow = async (name: string) => {
+    const link = page.getByRole("link", { exact: true, name });
+
+    await link.focus();
+
+    await page.keyboard.press("Enter");
+
+    await expect(link).toHaveAttribute("aria-current", "true");
+
+    await expect(link).toBeFocused();
+  };
+
+  await page.goto(flag);
+
+  await follow("Variants");
+
+  await follow("Rules");
+
+  await page.goto("/projects/kiosk/flags");
+
+  await follow("Staging");
+
+  await follow("Production");
+});
+
 test("two windows change the same flag, and no change is lost", async ({
   page,
   shop: _shop,
