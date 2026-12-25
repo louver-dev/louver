@@ -1,8 +1,10 @@
 import * as Arr from "effect/Array";
+import * as Cause from "effect/Cause";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -22,26 +24,67 @@ export const owner = {
 
 export const password = Redacted.make("correct horse battery");
 
+/** What a person types, and the address of the server. */
+export interface Run {
+  readonly answers: readonly string[];
+  readonly url: string;
+}
+
+const run = <Name extends string, Input, Context, E, R>(
+  command: Command.Command<Name, Input, Context, E, R>,
+  { answers, url }: Run
+) =>
+  Effect.andThen(
+    TestTerminal.inputText(`${Arr.join(answers, "\n")}\n`),
+    Command.runWith(command, { version: "0.0.0" })([url])
+  );
+
+const printed = Effect.gen(function* () {
+  const lines = [
+    ...(yield* TestConsole.logLines),
+    ...(yield* TestConsole.errorLines),
+  ];
+
+  return Arr.join(
+    Arr.filter(lines, (line) => Predicate.isString(line)),
+    "\n"
+  );
+});
+
+const Screen = Layer.merge(TestTerminal.layer(), TestConsole.layer);
+
 /** Runs a command, types the answers, and returns what it prints. */
 export const answer = Effect.fnUntraced(
   function* <Name extends string, Input, Context, E, R>(
     command: Command.Command<Name, Input, Context, E, R>,
-    {
-      answers,
-      url,
-    }: { readonly answers: readonly string[]; readonly url: string }
+    options: Run
   ) {
-    yield* TestTerminal.inputText(`${Arr.join(answers, "\n")}\n`);
+    yield* run(command, options);
 
-    yield* Command.runWith(command, { version: "0.0.0" })([url]);
-
-    const lines = yield* TestConsole.logLines;
-    const texts = Arr.filter(lines, (line) => Predicate.isString(line));
-
-    return Arr.join(texts, "\n");
+    return yield* printed;
   },
   Effect.scoped,
-  Effect.provide([TestTerminal.layer(), TestConsole.layer])
+  Effect.provide(Screen)
+);
+
+/** Runs a command that fails, types the answers, and returns the error and everything that a person can see, also the text of the error. */
+export const failureOf = Effect.fnUntraced(
+  function* <Name extends string, Input, Context, E, R>(
+    command: Command.Command<Name, Input, Context, E, R>,
+    options: Run
+  ) {
+    const cause = yield* run(command, options).pipe(
+      Effect.sandbox,
+      Effect.flip
+    );
+
+    return {
+      failure: Cause.squash(cause),
+      output: `${yield* printed}\n${Cause.pretty(cause)}`,
+    };
+  },
+  Effect.scoped,
+  Effect.provide(Screen)
 );
 
 /** Runs `setup`, types the answers, and returns the access token. */

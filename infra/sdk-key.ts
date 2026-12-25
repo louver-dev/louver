@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
 import { failWith } from "./fail.ts";
-import { address, askAndSignIn, connect } from "./sign-in.ts";
+import { address, askAndSignIn, onServer } from "./sign-in.ts";
 
 const choose = <Item extends { readonly key: string }>(
   kind: "environment" | "project",
@@ -45,36 +45,39 @@ const askName = Prompt.String({
 export const sdkKey = Command.make(
   "sdk-key",
   { address },
-  Effect.fnUntraced(function* ({ address: url }) {
-    const server = yield* connect(url);
+  onServer(
+    Effect.fnUntraced(function* (server) {
+      yield* askAndSignIn(server);
 
-    yield* askAndSignIn(server);
+      const projects = yield* server.call("projects.list", undefined);
 
-    const projects = yield* server.call("projects.list", undefined);
+      const { id: projectId } = yield* choose("project", projects);
 
-    const { id: projectId } = yield* choose("project", projects);
-    const environments = yield* server.call("environments.list", { projectId });
-
-    const { id: environmentId } = yield* choose("environment", environments);
-
-    const kind = yield* askKind;
-
-    const { secret } = yield* server
-      .call("sdkKeys.create", {
-        environmentId,
-        kind,
+      const environments = yield* server.call("environments.list", {
         projectId,
-        name: yield* askName,
-      })
-      .pipe(
-        Effect.catchTag("Forbidden", () =>
-          failWith("You need the role admin in this project.")
-        )
-      );
+      });
 
-    yield* Console.log(`
+      const { id: environmentId } = yield* choose("environment", environments);
+
+      const kind = yield* askKind;
+
+      const { secret } = yield* server
+        .call("sdkKeys.create", {
+          environmentId,
+          kind,
+          projectId,
+          name: yield* askName,
+        })
+        .pipe(
+          Effect.catchTag("Forbidden", () =>
+            failWith("You need the role admin in this project.")
+          )
+        );
+
+      yield* Console.log(`
 Your SDK key: ${Redacted.value(secret)}
 
 Save it, because nobody can read it again.`);
-  })
+    })
+  )
 );

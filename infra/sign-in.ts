@@ -3,7 +3,9 @@ import { EmailSchema } from "@louver/contracts/user/user";
 import * as Argument from "effect/cli/Argument";
 import * as Prompt from "effect/cli/Prompt";
 import * as Effect from "effect/Effect";
+import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 import { failWith } from "./fail.ts";
@@ -16,8 +18,7 @@ export const address = Argument.String("address").pipe(
   Argument.withDefault(new URL("http://localhost:8080"))
 );
 
-/** Connects to the server at `url`. The server must have the same address in its settings, because assistants connect to that one. */
-export const connect = (url: URL) =>
+const connect = (url: URL) =>
   connectTo(url).pipe(
     Effect.catch(() =>
       failWith(
@@ -32,6 +33,26 @@ export const connect = (url: URL) =>
           )
     )
   );
+
+const isFromConnection = Predicate.or(
+  HttpClientError.isHttpClientError,
+  Predicate.isTagged("RpcClientError")
+);
+
+/**
+ * Connects to the server at `address` and runs the steps of a command. The server must have the same address in its settings, because assistants connect to that one. If an answer does not come from Louver, the command does not print the error, because the error holds the password.
+ */
+export const onServer =
+  <E, R>(steps: (server: Server) => Effect.Effect<void, E, R>) =>
+  ({ address: url }: { readonly address: URL }) =>
+    connect(url).pipe(
+      Effect.flatMap(steps),
+      Effect.catchIf(isFromConnection, () =>
+        failWith(
+          `${url.origin} did not answer like a Louver server. Check the server and the proxy in front of it, and run the command again.`
+        )
+      )
+    );
 
 const decodeEmail = Schema.decodeEffect(EmailSchema);
 

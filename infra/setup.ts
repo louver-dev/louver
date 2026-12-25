@@ -9,8 +9,15 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
+import { failWith } from "./fail.ts";
 import type { Server } from "./server.ts";
-import { address, askAndSignIn, askEmail, connect, signIn } from "./sign-in.ts";
+import {
+  address,
+  askAndSignIn,
+  askEmail,
+  onServer,
+  signIn,
+} from "./sign-in.ts";
 
 const askName = Prompt.String({
   message: "Your name",
@@ -53,7 +60,12 @@ const createOwner = Effect.fnUntraced(function* (server: Server) {
     Effect.tapErrorTag("WrongSetupCode", () =>
       Console.error("The code is wrong. The log shows the correct code again.")
     ),
-    Effect.retry({ while: ({ _tag }) => _tag === "WrongSetupCode" })
+    Effect.retry({ while: ({ _tag }) => _tag === "WrongSetupCode" }),
+    Effect.catchTag("AlreadySetUp", () =>
+      failWith(
+        "This server already has a user. To sign in as that user, run the command again."
+      )
+    )
   );
 
   yield* signIn(server, { email, password });
@@ -81,26 +93,27 @@ const createToken = Effect.fnUntraced(function* (
 export const setup = Command.make(
   "setup",
   { address },
-  Effect.fnUntraced(function* ({ address: url }) {
-    const server = yield* connect(url);
-    const isSetUp = yield* server.call("setup.isDone", undefined);
+  onServer(
+    Effect.fnUntraced(function* (server) {
+      const isSetUp = yield* server.call("setup.isDone", undefined);
 
-    yield* isSetUp ? askAndSignIn(server) : createOwner(server);
+      yield* isSetUp ? askAndSignIn(server) : createOwner(server);
 
-    const days = yield* askLifetime;
-    const { secret, token } = yield* createToken(server, days);
+      const days = yield* askLifetime;
+      const { secret, token } = yield* createToken(server, days);
 
-    const expiry = Option.match(token.expiresAt, {
-      onNone: () => "never expires",
-      onSome: (date) =>
-        `expires on ${DateTime.formatIsoDateUtc(DateTime.fromDateUnsafe(date))}`,
-    });
+      const expiry = Option.match(token.expiresAt, {
+        onNone: () => "never expires",
+        onSome: (date) =>
+          `expires on ${DateTime.formatIsoDateUtc(DateTime.fromDateUnsafe(date))}`,
+      });
 
-    yield* Console.log(`
+      yield* Console.log(`
 Louver is ready. To connect Claude Code, run:
 
 claude mcp add --transport http louver ${server.mcpUrl.href} --header "Authorization: Bearer ${Redacted.value(secret)}"
 
 The token ${expiry}. Save it, because nobody can read it again.`);
-  })
+    })
+  )
 );
