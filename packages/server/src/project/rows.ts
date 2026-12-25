@@ -22,7 +22,7 @@ export class ProjectRows extends Context.Service<
       projectId: ProjectId,
       query: Effect.Effect<readonly Row[], E>
     ) => Effect.Effect<readonly Row[], ProjectNotFound>;
-    /** Runs a change in a transaction. Changes of the same project run one after another. */
+    /** Runs a change in a transaction and announces the project. Changes of the same project run one after another. */
     readonly writeProject: <A, E, R>(
       projectId: ProjectId,
       needs: ProjectRole,
@@ -64,7 +64,8 @@ export class ProjectRows extends Context.Service<
         transaction(
           lockProject(projectId).pipe(
             Effect.tap(() => requireRole(projectId, needs)),
-            Effect.andThen(change)
+            Effect.andThen(change),
+            Effect.tap(() => announce([projectId]))
           )
         );
 

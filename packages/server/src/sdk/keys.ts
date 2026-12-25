@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@louver/contracts/id";
 import { SdkKeyIdSchema } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentRefSchema } from "@louver/contracts/project/environment";
@@ -27,8 +28,8 @@ import * as Struct from "effect/Struct";
 import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
-import { watchEnvironments } from "../ruleset/watch-environments.ts";
 import { Secrets } from "../secret/secrets.ts";
+import { watchChanges } from "../watch/watch-changes.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 
@@ -124,9 +125,9 @@ export class SdkKeys extends Context.Service<
             Effect.orElseSucceed(() => false)
           );
 
-      const existingKeys = yield* watchEnvironments({
+      const existingKeys = yield* watchChanges({
         isSame: () => false,
-        read: (environmentId) =>
+        read: (environmentId: EnvironmentId) =>
           Effect.map(
             db
               .select({ id: sdkKeys.id })

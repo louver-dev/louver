@@ -84,7 +84,7 @@ const databaseLayer = Layer.effect(
   })
 );
 
-const channel = "louver_environment_changed";
+const channel = "louver_changed";
 
 const changeSignalLayer = Layer.effect(
   ChangeSignal,
@@ -120,8 +120,8 @@ const changeSignalLayer = Layer.effect(
         );
 
     return {
-      announce: (environmentIds) =>
-        client`select pg_notify(${channel}, id) from unnest(${environmentIds}::text[]) as id`.pipe(
+      announce: (ids) =>
+        client`select pg_notify(${channel}, id) from unnest(${ids}::text[]) as id`.pipe(
           Effect.orDie,
           Effect.asVoid
         ),

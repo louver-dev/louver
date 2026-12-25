@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@louver/contracts/id";
+import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { ChangeSignal } from "@louver/db/change-signal";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Cause from "effect/Cause";
@@ -16,8 +16,9 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
-/** Creates streams that read an environment again after each change. All readers of one environment share the reads. If a read fails, the stream tries again every second. */
-export const watchEnvironments = Effect.fnUntraced(function* <
+/** Creates streams that read a project or an environment again after each change. All readers of the same id share the reads. If a read fails, the stream tries again every second. */
+export const watchChanges = Effect.fnUntraced(function* <
+  Id extends EnvironmentId | ProjectId,
   A,
   E extends { readonly _tag: string } = never,
 >({
@@ -25,19 +26,17 @@ export const watchEnvironments = Effect.fnUntraced(function* <
   read,
 }: {
   readonly isSame: (left: A, right: A) => boolean;
-  readonly read: (
-    environmentId: EnvironmentId
-  ) => Effect.Effect<A, E | EffectDrizzleQueryError>;
+  readonly read: (id: Id) => Effect.Effect<A, E | EffectDrizzleQueryError>;
 }) {
   const signal = yield* ChangeSignal;
   const ownContext = yield* Effect.context();
 
-  const readUntilItWorks = (environmentId: EnvironmentId) =>
-    read(environmentId).pipe(
+  const readUntilItWorks = (id: Id) =>
+    read(id).pipe(
       Effect.catchTag("EffectDrizzleQueryError", Effect.die),
       Effect.tapDefect((defect) =>
         Effect.logWarning(
-          "Could not read an environment. Trying again in 1 second",
+          "Could not read after a change. Trying again in 1 second",
           defect
         )
       ),
@@ -47,20 +46,20 @@ export const watchEnvironments = Effect.fnUntraced(function* <
         while: (cause) => Cause.hasDies(cause),
       }),
       Effect.catch(Effect.failCause),
-      Effect.annotateLogs({ environmentId })
+      Effect.annotateLogs({ id })
     );
 
   const watched: RcMap.RcMap<
-    EnvironmentId,
+    Id,
     Stream.Stream<A, Expected<E>>
   > = yield* RcMap.make({
-    lookup: (environmentId: EnvironmentId) =>
-      signal.changes(environmentId).pipe(
+    lookup: (id: Id) =>
+      signal.changes(id).pipe(
         Stream.merge(Stream.drop(Stream.tick(longestDelayOfLostSignals), 1)),
         Stream.buffer({ capacity: 1, strategy: "sliding" }),
-        Stream.mapEffect(() => readUntilItWorks(environmentId)),
+        Stream.mapEffect(() => readUntilItWorks(id)),
         Stream.changesWith(isSame),
-        Stream.tapCause(() => RcMap.invalidate(watched, environmentId)),
+        Stream.tapCause(() => RcMap.invalidate(watched, id)),
         Stream.broadcast({ capacity: 1, replay: 1, strategy: "sliding" }),
         Effect.updateContext((caller: Context.Context<Scope.Scope>) =>
           Context.add(ownContext, Scope.Scope, Context.get(caller, Scope.Scope))
@@ -68,6 +67,5 @@ export const watchEnvironments = Effect.fnUntraced(function* <
       ),
   });
 
-  return (environmentId: EnvironmentId) =>
-    watched.pipe(RcMap.get(environmentId), Stream.unwrap);
+  return (id: Id) => watched.pipe(RcMap.get(id), Stream.unwrap);
 });

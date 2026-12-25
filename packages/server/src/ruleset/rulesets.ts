@@ -7,8 +7,8 @@ import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import type * as Stream from "effect/Stream";
 
+import { watchChanges } from "../watch/watch-changes.ts";
 import { rulesetReader } from "./read-ruleset.ts";
-import { watchEnvironments } from "./watch-environments.ts";
 
 export class Rulesets extends Context.Service<
   Rulesets,
@@ -24,7 +24,7 @@ export class Rulesets extends Context.Service<
     Effect.gen(function* () {
       const read = yield* rulesetReader;
 
-      const changes = yield* watchEnvironments({
+      const changes = yield* watchChanges({
         isSame: (left: Ruleset, right) => Equal.equals(left, right),
         read,
       });
