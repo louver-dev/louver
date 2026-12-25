@@ -154,7 +154,7 @@ If your assistant uses an MCP version before `2026-07-28`, it loses its connecti
 
 ## Users and roles
 
-The first user is an owner. An owner can do everything in all projects. Other users have a role in each project. You cannot add them yet, because the page for it is missing.
+The first user is an owner. An owner can do everything in all projects. They invite other users on the page "Users" of the dashboard. Everybody else has a role in each project, which its admins give them on the page "Settings".
 
 | Role     | Can                                             |
 | -------- | ----------------------------------------------- |
