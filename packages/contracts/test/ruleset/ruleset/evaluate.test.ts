@@ -1,10 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
-import { evaluate } from "@louver/core/evaluate";
+import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
 import type { Evaluation } from "@louver/core/evaluation";
 import type {
   AttributeCondition,
   Condition,
 } from "@louver/core/ruleset/condition";
+import type { Flag } from "@louver/core/ruleset/flag";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import type { KeyList } from "@louver/core/ruleset/segment";
 import type { Serve } from "@louver/core/ruleset/serve";
@@ -54,6 +55,26 @@ const variantAt = (first: number, salt: string, key: string) => {
 
   return evaluation.type === "served" ? evaluation.variant : evaluation.error;
 };
+
+const forBeta = {
+  clientSide: true,
+  fallthrough: { type: "variant", variant: "out" },
+  offVariant: "out",
+  on: true,
+  rules: [
+    {
+      conditions: [{ negate: false, segment: "beta", type: "segment" }],
+      id: "beta",
+      serve: { type: "variant", variant: "in" },
+    },
+  ],
+  salt: "beta",
+  targets: [],
+  variants: [
+    { id: "in", value: true },
+    { id: "out", value: false },
+  ],
+} satisfies Flag;
 
 const strangers = Arr.makeBy(100, (index) => `stranger ${index}`);
 
@@ -123,6 +144,50 @@ describe("evaluate with valid rulesets", () => {
         assert.deepStrictEqual(
           evaluate(ruleset, "checkout", context),
           evaluation
+        );
+      })
+  );
+
+  it.effect.prop(
+    "gives a client the same flags whether or not it knows the last answer",
+    {
+      context: ContextSchema,
+      hasNewFlag: Schema.Boolean,
+      hasNewSegment: Schema.Boolean,
+      newer: validRuleset,
+      older: validRuleset,
+    },
+    ({ context, hasNewFlag, hasNewSegment, newer, older }) =>
+      Effect.sync(() => {
+        const { checkout } = older.flags;
+
+        const before = {
+          ...older,
+          flags: { checkout, forBeta, removed: checkout, search: checkout },
+        };
+
+        const after = {
+          ...older,
+          flags: {
+            added: newer.flags.checkout,
+            search: hasNewFlag ? newer.flags.checkout : checkout,
+            checkout,
+            forBeta,
+          },
+          segments: {
+            ...older.segments,
+            beta: (hasNewSegment ? newer : older).segments.beta,
+          },
+        };
+
+        const last = {
+          ruleset: before,
+          served: evaluateClientSide(before, context),
+        };
+
+        assert.deepStrictEqual(
+          evaluateClientSide(after, context, last),
+          evaluateClientSide(after, context)
         );
       })
   );

@@ -4,6 +4,7 @@ import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Record from "effect/Record";
 
 import { isCurrentRevision, unconfigured } from "./current-config.ts";
@@ -15,7 +16,17 @@ export interface ServedRules {
   readonly ruleset: Ruleset;
 }
 
-/** Reads everything that an environment serves. Pass what you read last: if nothing changed since then, you get it back for the price of one row. */
+const keepUnchanged = <Value>(
+  before: Record.ReadonlyRecord<string, Value> | undefined,
+  after: Record.ReadonlyRecord<string, Value>
+) =>
+  Record.map(after, (value, key) => {
+    const known = before?.[key];
+
+    return known !== undefined && Equal.equals(known, value) ? known : value;
+  });
+
+/** Reads everything that an environment serves. Pass what you read last: if nothing changed since then, you get it back for the price of one row. A flag or a segment that did not change stays the same object. */
 export const rulesetReader = Effect.gen(function* () {
   const { select, snapshot, tables } = yield* Database;
   const { environments, flagConfigs, flagRevisions, flags } = tables;
@@ -69,15 +80,19 @@ export const rulesetReader = Effect.gen(function* () {
       .leftJoin(flagRevisions, isCurrentRevision(tables))
       .where(eq(flags.projectId, projectId));
 
+    const served = Record.fromIterableWith(
+      flagRows,
+      ({ config, defaultVariants, flag, key }) => [
+        key,
+        { ...flag, ...(config ?? unconfigured(defaultVariants)) },
+      ]
+    );
+
+    const known = yield* readSegments({ environmentId, projectId });
+
     const ruleset = {
-      flags: Record.fromIterableWith(
-        flagRows,
-        ({ config, defaultVariants, flag, key }) => [
-          key,
-          { ...flag, ...(config ?? unconfigured(defaultVariants)) },
-        ]
-      ),
-      segments: yield* readSegments({ environmentId, projectId }),
+      flags: keepUnchanged(latest?.ruleset.flags, served),
+      segments: keepUnchanged(latest?.ruleset.segments, known),
       version,
     } satisfies Ruleset;
 

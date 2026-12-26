@@ -24,7 +24,8 @@ export class SdkKeyAuth extends HttpApiMiddleware.Service<
   security: { bearer: HttpApiSecurity.bearer },
 }) {}
 
-const keepAlive = "15 seconds";
+/** A quiet stream sends a comment after this time. */
+export const keepAlive = "15 seconds";
 
 /** The HTTP API for the SDKs. Both streams start with the current state and end when somebody deletes the SDK key. */
 export const SdkApi = HttpApi.make("louver-sdk").add(
