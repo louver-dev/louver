@@ -132,6 +132,28 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("keep saying what comes next, with the name of now", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("New environment"));
+
+        yield* app.type(label("Name"), "Preview");
+
+        yield* app.click(button("Create environment"));
+
+        yield* app.click(button("Actions for Preview"));
+
+        yield* app.click(role("menuitem", { name: "Rename" }));
+
+        yield* app.type(label("Name"), "Rehearsal");
+
+        yield* app.click(button("Save name"));
+
+        yield* app.expect(Locator.text(/^“Rehearsal” is ready\./u)).toExist();
+      })
+    );
+
     it.effect("go away after the person entered the key", () =>
       Effect.gen(function* () {
         const app = yield* openMenuItem("Delete");

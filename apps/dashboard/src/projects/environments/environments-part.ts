@@ -156,9 +156,14 @@ const EnvironmentsPartNoDeps = Definition.make({
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
-    const hasSome = environments.pipe(
-      AsyncResult.value,
-      Option.exists(Arr.isReadonlyArrayNonEmpty)
+    const known = AsyncResult.value(environments);
+    const hasSome = Option.exists(known, Arr.isReadonlyArrayNonEmpty);
+
+    const ready = Option.map(created, (environment) =>
+      known.pipe(
+        Option.flatMap(Arr.findFirst(({ id }) => id === environment.id)),
+        Option.getOrElse(() => environment)
+      )
     );
 
     const create = (variant: "framed" | "primary") =>
@@ -200,7 +205,7 @@ const EnvironmentsPartNoDeps = Definition.make({
         title: texts.text("environments.title"),
         titleRef: Title,
       }),
-      Option.match(created, {
+      Option.match(ready, {
         onNone: () => false,
         onSome: (environment) => NextStep(html, { environment, i18n, project }),
       }),
