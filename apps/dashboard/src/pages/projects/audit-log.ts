@@ -1,7 +1,6 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import { SwitchLinks } from "@louver/ui/switch-links";
-import * as Arr from "effect/Array";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -21,13 +20,13 @@ import {
 import { FilterSheet } from "../../components/filters/filter-sheet.ts";
 import { Page } from "../../components/page.ts";
 import { LogSearchSchema, withoutLogFilters } from "../../domain/log-search.ts";
-import type { LogFilter } from "../../domain/log-search.ts";
+import type { LogFilter, LogSearch } from "../../domain/log-search.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { EntryList } from "../../projects/audit-log/entry-list.ts";
 import {
-  allowedSearch,
   isFull,
   logFilters,
+  logSearchOf,
 } from "../../projects/audit-log/log-filters.ts";
 import { LogToolbar } from "../../projects/audit-log/log-toolbar.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
@@ -47,31 +46,44 @@ const focusEntries = HtmlCommand.Focus.make({ ref: Entries }).pipe(
   Command.asNoop
 );
 
+const LogRoute = AppRoute.subset(["AuditLog", "InstallationLog"]);
+
 const arrange = (
-  route: ReturnType<typeof AppRoute.AuditLog>,
-  search: typeof LogSearchSchema.Type
+  route: typeof LogRoute.Type,
+  { about, env, person }: LogSearch
 ) =>
-  Router.patchSearch(AppRoute, route, search, { history: "push" }).pipe(
-    Command.asNoop
-  );
+  (AppRoute.guards.AuditLog(route)
+    ? Router.patchSearch(
+        AppRoute,
+        route,
+        { about, env, person },
+        { history: "push" }
+      )
+    : Router.patchSearch(
+        AppRoute,
+        route,
+        { about, person },
+        { history: "push" }
+      )
+  ).pipe(Command.asNoop);
 
 const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
   Message.ChangedMenus({ change })
 );
 
-/** Who changed what in a project, and for owners also in the whole installation. */
+/** Who changed what in the project, or in the whole installation. A new installation has no `project` yet. */
 export const AuditLogPage = Html.component({
   message: Message,
   model: FilterMenusSchema,
   name: "AuditLogPage",
   props: Schema.Struct({
-    project: ProjectSchema,
-    route: AppRoute.subset(["AuditLog"]),
+    project: Schema.UndefinedOr(ProjectSchema),
+    route: LogRoute,
     user: UserSchema,
   }),
   queries: {
     environments: {
-      args: ({ props }) => ({ projectId: props.project.id }),
+      args: ({ props: { project } }) => project && { projectId: project.id },
       query: ListEnvironments,
     },
     now: { args: () => ({}), query: CurrentTime },
@@ -93,9 +105,8 @@ export const AuditLogPage = Html.component({
     const { project, route, user } = html.props;
     const { environments, now, people } = html.queries;
     const { i18n } = html.reads;
-    const { params } = route;
     const texts = auditLogTexts(i18n);
-    const search = allowedSearch(route.search, user.owner);
+    const search = logSearchOf(route);
 
     const { facets, pick } = logFilters({
       i18n,
@@ -115,20 +126,30 @@ export const AuditLogPage = Html.component({
       }),
     };
 
-    const scopes = Arr.map(["project", "installation"] as const, (scope) => ({
-      href: AppRoute.AuditLog.href({
-        params,
-        search: allowedSearch({ ...search, scope }, user.owner),
-      }),
-      isCurrent: scope === search.scope,
-      label: texts.text(`scope.${scope}`),
-    }));
+    const { about, env, person } = search;
+
+    const scopesOf = ({ key: projectKey }: typeof ProjectSchema.Type) => [
+      {
+        href: AppRoute.AuditLog.href({
+          params: { projectKey },
+          search: { about, env, person },
+        }),
+        isCurrent: search.scope === "project",
+        label: texts.text("scope.project"),
+      },
+      {
+        href: AppRoute.InstallationLog.href({ search: { about, person } }),
+        isCurrent: search.scope === "installation",
+        label: texts.text("scope.installation"),
+      },
+    ];
 
     return Page(html, {
       bar: [
         user.owner &&
+          project !== undefined &&
           SwitchLinks(html, {
-            items: scopes,
+            items: scopesOf(project),
             label: texts.text("scope.label"),
           }),
         FilterSheet(html, {

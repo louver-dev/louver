@@ -99,14 +99,14 @@ const inKiosk = logOf([
   ),
 ]);
 
-const logAt = (search: string, log: ReturnType<typeof logOf>) =>
-  browserAt(`/projects/kiosk/audit-log${search}`, {
+const logAt = (address: string, log: ReturnType<typeof logOf>) =>
+  browserAt(address, {
     log,
     flags: [flag],
     isSignedIn: true,
   });
 
-layer(logAt("", inKiosk), { buildPerTest: true })(
+layer(logAt("/projects/kiosk/audit-log", inKiosk), { buildPerTest: true })(
   "a sentence of the audit log",
   (it) => {
     it.effect("names what is gone by its key, if the log has it", () =>
@@ -191,7 +191,7 @@ const inDeletedEnvironment = logOf([
   ),
 ]);
 
-layer(logAt("", inDeletedEnvironment))(
+layer(logAt("/projects/kiosk/audit-log", inDeletedEnvironment))(
   "a sentence about an environment that is gone",
   (it) => {
     it.effect("has the key of the environment, if the log has it", () =>
@@ -239,7 +239,7 @@ const afterRemoval = logOf([
   entryOf(6, cases["flag.updated"].make(ownFlag), { actorName: "Old name" }),
 ]);
 
-layer(logAt("?scope=installation", afterRemoval))(
+layer(logAt("/audit-log", afterRemoval))(
   "a sentence about a person who is gone",
   (it) => {
     it.effect("has their last name, and says that they are gone", () =>
@@ -275,7 +275,7 @@ const everywhere = logOf(
   )
 );
 
-layer(logAt("?scope=installation", everywhere))(
+layer(logAt("/audit-log", everywhere))(
   "a sentence about the whole installation",
   (it) => {
     it.effect("says in which project, and who changed their own name", () =>

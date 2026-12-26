@@ -19,7 +19,7 @@ export const AppRoute = Route.union({
   Assistants: Route.make("/assistants"),
   AuditLog: Route.make("/projects/:projectKey/audit-log", {
     ...inProject,
-    search: LogSearchSchema.fields,
+    search: Struct.omit(LogSearchSchema.fields, ["scope"]),
   }),
   Consent: Route.make("/consent", {
     search: {
@@ -41,6 +41,9 @@ export const AppRoute = Route.union({
     search: ListSearchSchema.fields,
   }),
   Home: Route.make("/"),
+  InstallationLog: Route.make("/audit-log", {
+    search: Struct.omit(LogSearchSchema.fields, ["env", "scope"]),
+  }),
   NewProject: Route.make("/new-project"),
   Profile: Route.make("/profile"),
   Segment: Route.make("/projects/:projectKey/segments/:segmentKey", {
@@ -103,6 +106,7 @@ export const WorkspaceRoute = AppRoute.subset([
   "Flag",
   "Flags",
   "Home",
+  "InstallationLog",
   "NewProject",
   "Profile",
   "Segment",

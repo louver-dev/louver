@@ -27,7 +27,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 const guest = { isSignedIn: true, user: { ...lena, owner: false } };
 
 describe("a page for owners", () => {
-  for (const address of ["/new-project", "/users"]) {
+  for (const address of ["/audit-log", "/new-project", "/users"]) {
     layer(browserAt(address, guest), { buildPerTest: true })(address, (it) => {
       it.effect("does not exist for others", () =>
         Effect.gen(function* () {

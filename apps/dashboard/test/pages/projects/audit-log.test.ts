@@ -31,6 +31,9 @@ const log = logOf([
 const pageAt = (search: string, start: Start = {}) =>
   browserAt(`${address}${search}`, { log, isSignedIn: true, ...start });
 
+const wholeLog = (start: Start = {}) =>
+  browserAt("/audit-log", { log, isSignedIn: true, ...start });
+
 const byJonas = Locator.text(
   "Jonas Öztürk limited changes in Production to admins."
 );
@@ -107,7 +110,6 @@ const inKiosk = Locator.text(
 );
 
 const whole = role("link", { name: "Everything" });
-const inInstallation = "?scope=installation";
 
 layer(pageAt("?env=production"))("the scope of the log", (it) => {
   it.effect("leads to the whole installation, without the environments", () =>
@@ -116,14 +118,12 @@ layer(pageAt("?env=production"))("the scope of the log", (it) => {
 
       yield* app.expect(byJonas).toExist();
 
-      yield* app
-        .expect(whole)
-        .toHaveAttribute("href", `${address}${inInstallation}`);
+      yield* app.expect(whole).toHaveAttribute("href", "/audit-log");
     })
   );
 });
 
-layer(pageAt(inInstallation))("the log of the installation", (it) => {
+layer(wholeLog())("the log of the installation", (it) => {
   it.effect("shows accounts too, and the project of each change", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
@@ -139,19 +139,32 @@ layer(pageAt(inInstallation))("the log of the installation", (it) => {
   );
 });
 
-layer(pageAt(inInstallation, { user: jonas }))(
-  "a person who is no owner",
-  (it) => {
-    it.effect("sees only the project", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+layer(pageAt("", { user: jonas }))("a person who is no owner", (it) => {
+  it.effect("sees only the project", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
 
-        yield* app.expect(byLena).toExist();
+      yield* app.expect(byLena).toExist();
 
-        yield* app.expect(account).toBeAbsent();
+      yield* app.expect(account).toBeAbsent();
 
-        yield* app.expect(whole).toBeAbsent();
-      })
-    );
-  }
-);
+      yield* app.expect(whole).toBeAbsent();
+    })
+  );
+});
+
+layer(wholeLog({ projects: [] }))("an installation without a project", (it) => {
+  it.effect("leads its owner to the log", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app
+        .expect(role("link", { name: "Audit log" }))
+        .toHaveAttribute("href", "/audit-log");
+
+      yield* app.expect(account).toExist();
+
+      yield* app.expect(whole).toBeAbsent();
+    })
+  );
+});

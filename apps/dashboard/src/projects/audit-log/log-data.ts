@@ -19,7 +19,7 @@ import type { Entries } from "./loaded-entries.ts";
 
 /** The projects whose names the entries need. A deleted project has none. */
 export const projectsIn = (
-  project: typeof ProjectSchema.Type,
+  project: typeof ProjectSchema.Type | undefined,
   queries: {
     readonly entries: Entries;
     readonly projects: Query.Result<typeof ListProjects>;
@@ -33,7 +33,7 @@ export const projectsIn = (
   return AsyncResult.value(queries.projects).pipe(
     Option.getOrElse(() => []),
     Arr.flatMap(({ id }) => (Arr.contains(named, id) ? [id] : [])),
-    Arr.union([project.id]),
+    Arr.union(project === undefined ? [] : [project.id]),
     Arr.map((projectId) => ({ projectId }))
   );
 };

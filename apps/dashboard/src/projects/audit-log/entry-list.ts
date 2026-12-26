@@ -80,7 +80,7 @@ const Definition = Html.component({
   props: Schema.Struct({
     isOwner: Schema.Boolean,
     now: Schema.Option(Schema.Date),
-    project: ProjectSchema,
+    project: Schema.UndefinedOr(ProjectSchema),
     search: LogSearchSchema,
   }),
   queries: {
@@ -95,7 +95,7 @@ const Definition = Html.component({
         };
 
         const args =
-          search.scope === "installation"
+          search.scope === "installation" || project === undefined
             ? filters
             : { ...filters, projectId: project.id };
 
@@ -109,7 +109,7 @@ const Definition = Html.component({
       query: ListEntries,
     },
     environments: {
-      args: ({ props }) => ({ projectId: props.project.id }),
+      args: ({ props: { project } }) => project && { projectId: project.id },
       query: ListEnvironments,
     },
     names: {
@@ -264,12 +264,16 @@ export const EntryList = Definition.make({
   view: (html, model) => {
     const { now, project, search } = html.props;
     const { entries, environments, people } = html.queries;
-    const names = namesIn(html.queries.names, project.id);
     const isImpossible = isWithoutHit(search, environments);
+
+    const ofProject =
+      project === undefined
+        ? []
+        : [environments, namesIn(html.queries.names, project.id)];
 
     const status = isImpossible
       ? "ready"
-      : loadStatus(environments, names, people, entries);
+      : loadStatus(...ofProject, people, entries);
 
     const isBusy = model.isChanging && entries.waiting;
 

@@ -10,6 +10,7 @@ import type { Facet } from "../../components/filters/filter-bar.ts";
 import { nameOrder } from "../../domain/flag-list.ts";
 import { LogFilterSchema } from "../../domain/log-search.ts";
 import type { LogFilter, LogSearch } from "../../domain/log-search.ts";
+import { AppRoute } from "../../routes.ts";
 import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import type { ListEnvironments } from "../queries/list-environments.ts";
@@ -61,21 +62,23 @@ export const isFull = (search: LogSearch) =>
   );
 
 /**
- * The search that the page can show. Only an owner sees the whole installation, which has no filter
- * for environments, because each one belongs to a project. A filter keeps as many values as the
- * server takes.
+ * What the page at `route` shows. A filter keeps as many values as the server takes. The log of the
+ * installation has no filter for environments, because each one belongs to a project.
  */
-export const allowedSearch = (search: LogSearch, isOwner: boolean) => {
-  const isWhole = isOwner && search.scope === "installation";
+export const logSearchOf = (
+  route: ReturnType<typeof AppRoute.AuditLog | typeof AppRoute.InstallationLog>
+) => {
+  const { about, person } = route.search;
+  const isProject = AppRoute.guards.AuditLog(route);
 
-  const allowed: LogSearch = {
-    about: Arr.take(search.about, maxFilterValues),
-    env: isWhole ? [] : Arr.take(search.env, maxFilterValues),
-    person: Arr.take(search.person, maxFilterValues),
-    scope: isWhole ? "installation" : "project",
+  const search: LogSearch = {
+    about: Arr.take(about, maxFilterValues),
+    env: isProject ? Arr.take(route.search.env, maxFilterValues) : [],
+    person: Arr.take(person, maxFilterValues),
+    scope: isProject ? "project" : "installation",
   };
 
-  return allowed;
+  return search;
 };
 
 /** The filters of the log with the options that have loaded. `pick` gives the search after a press on an option. A picked value that nobody knows stays in the list, so the person can take it back. */

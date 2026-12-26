@@ -28,7 +28,7 @@ export interface NavigationOptions<M> {
   /** Draws only the icons on a narrow window. Screen readers still read the names. */
   readonly isRail: boolean;
   readonly onToggleProjects: ProjectMenuOptions<M>["onToggle"];
-  /** Without a project, only the pages of the installation are left. */
+  /** Without a project, only the pages of the installation are left, for owners also its audit log. */
   readonly project: typeof ProjectSchema.Type | undefined;
   /** All projects of the user, for the menu that changes between them. */
   readonly projects: readonly (typeof ProjectSchema.Type)[];
@@ -37,8 +37,10 @@ export interface NavigationOptions<M> {
 
 type PlacesOptions = Pick<
   NavigationOptions<unknown>,
-  "i18n" | "isOwner" | "route"
+  "i18n" | "isOwner" | "project" | "route"
 >;
+
+const isLog = AppRoute.isAnyOf(["AuditLog", "InstallationLog"]);
 
 const projectPlaces = ({ i18n, route }: PlacesOptions, projectKey: EntityKey) =>
   Arr.make<[Place, ...Place[]]>(
@@ -57,7 +59,7 @@ const projectPlaces = ({ i18n, route }: PlacesOptions, projectKey: EntityKey) =>
     {
       href: AppRoute.AuditLog.href({ params: { projectKey } }),
       icon: "log",
-      isCurrent: AppRoute.guards.AuditLog(route),
+      isCurrent: isLog(route),
       label: i18n.text("navigation.auditLog"),
     },
     {
@@ -68,7 +70,7 @@ const projectPlaces = ({ i18n, route }: PlacesOptions, projectKey: EntityKey) =>
     }
   );
 
-const accessPlaces = ({ i18n, isOwner, route }: PlacesOptions) => {
+const accessPlaces = ({ i18n, isOwner, project, route }: PlacesOptions) => {
   const assistants: Place = {
     href: AppRoute.Assistants.href(),
     icon: "assistant",
@@ -83,7 +85,18 @@ const accessPlaces = ({ i18n, isOwner, route }: PlacesOptions) => {
     label: i18n.text("navigation.users"),
   };
 
-  return isOwner ? [assistants, users] : [assistants];
+  const auditLog: Place = {
+    href: AppRoute.InstallationLog.href(),
+    icon: "log",
+    isCurrent: isLog(route),
+    label: i18n.text("navigation.auditLog"),
+  };
+
+  return [
+    assistants,
+    ...(isOwner ? [users] : []),
+    ...(isOwner && project === undefined ? [auditLog] : []),
+  ];
 };
 
 const hrefIn = (options: PlacesOptions, projectKey: EntityKey) => {

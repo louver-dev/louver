@@ -51,6 +51,7 @@ const partsOf: Readonly<
   >
 > = {
   Flags: [Late.FlagsPage],
+  InstallationLog: [Late.AuditLogPage, Late.JumpSearch],
   Home: [Late.FlagsPage, Late.NewProjectPage],
   Flag: [Late.FlagsPage, LateFlagAt, Late.JumpSearch],
   Assistants: [Late.AssistantsPage, Late.JumpSearch],

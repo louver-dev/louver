@@ -8,7 +8,11 @@ import { ProfilePage } from "../pages/profile.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Late } from "./late-pages.ts";
 
-const isForOwners = AppRoute.isAnyOf(["NewProject", "Users"]);
+const isForOwners = AppRoute.isAnyOf([
+  "InstallationLog",
+  "NewProject",
+  "Users",
+]);
 
 export interface WorkspacePageOptions<M> {
   readonly onLoaded: M;
@@ -66,15 +70,17 @@ export const WorkspacePage = <M>(
       ? missing
       : Late.SegmentsPage(html, { key, props: { project, user, route: at } });
 
+  const auditLog = (
+    at: ReturnType<typeof AppRoute.AuditLog | typeof AppRoute.InstallationLog>
+  ) =>
+    Late.AuditLogPage(html, {
+      key: "audit-log",
+      props: { project, user, route: at },
+    });
+
   return WorkspaceRoute.match(route, {
     Assistants: () => Late.AssistantsPage(html, { key, props: { user } }),
-    AuditLog: (at) =>
-      project === undefined
-        ? missing
-        : Late.AuditLogPage(html, {
-            key,
-            props: { project, user, route: at },
-          }),
+    AuditLog: auditLog,
     Flag: flags,
     Flags: flags,
     Home: () =>
@@ -82,6 +88,7 @@ export const WorkspacePage = <M>(
         key: project?.key ?? "",
         props: { projectKey: project?.key },
       }),
+    InstallationLog: auditLog,
     NewProject: newProject,
     Profile: () =>
       ProfilePage(html, {

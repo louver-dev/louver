@@ -6,10 +6,11 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { daysOf } from "../../src/projects/audit-log/days.ts";
 import { directoryOf } from "../../src/projects/audit-log/directory.ts";
 import {
-  allowedSearch,
   isFull,
   logFilters,
+  logSearchOf,
 } from "../../src/projects/audit-log/log-filters.ts";
+import { AppRoute } from "../../src/routes.ts";
 import { translator } from "../../src/texts/i18n.ts";
 import { kiosk, lena, production } from "../setup/kiosk.ts";
 import { entryOf } from "../setup/louver/audit-log.ts";
@@ -60,14 +61,13 @@ export const missingFlag = (
 
 /** The filters after an address with this many people. The list of people has only Lena. */
 export const filtersFor = (people: number) => {
-  const search = allowedSearch(
-    {
-      about: [],
-      env: [],
-      person: Arr.makeBy(people, (index) => `person-${index}`),
-      scope: "project",
-    },
-    false
+  const search = logSearchOf(
+    AppRoute.InstallationLog({
+      search: {
+        about: [],
+        person: Arr.makeBy(people, (index) => `person-${index}`),
+      },
+    })
   );
 
   const { pick } = logFilters({
