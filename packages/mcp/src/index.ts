@@ -15,12 +15,16 @@ import { ownerOfToken } from "./token.ts";
 import { auditLogTools } from "./tools/audit-log.ts";
 import { configTools } from "./tools/configs.ts";
 import { flagTools } from "./tools/flags.ts";
+import type { MembersOf } from "./tools/members.ts";
+import { memberTools } from "./tools/members.ts";
 import { projectTools } from "./tools/projects.ts";
 import { segmentTools } from "./tools/segments.ts";
 
 export type { Caller } from "./current-caller.ts";
 
 export type { InvalidToken } from "./token.ts";
+
+export type { Member } from "./tools/members.ts";
 
 const defaultPath = "/louver/mcp";
 
@@ -42,11 +46,14 @@ Changes reach running apps within seconds.`;
  */
 export const layer = <R = never>({
   authenticate,
+  membersOf,
   path = defaultPath,
   resourceMetadataUrl,
 }: {
   /** Finds the user who sent a request. Louver calls it for every request. Return `Option.none()` to refuse the request with the status 401. */
   readonly authenticate: Authenticate<R>;
+  /** Finds the users who can see a project, so the assistant can tell its user whom to ask. Louver calls it only for projects that the user can see. Without it, the assistant has no tool `list_members`. */
+  readonly membersOf?: MembersOf;
   /** The path of the endpoint. Defaults to `/louver/mcp`. */
   readonly path?: HttpRouter.PathInput;
   /** The address of the OAuth protected resource metadata (RFC 9728) for this endpoint. Louver sends it with the status 401, so an assistant finds out where its user can sign in. */
@@ -70,7 +77,8 @@ export const layer = <R = never>({
           flagTools,
           configTools,
           segmentTools,
-          auditLogTools
+          auditLogTools,
+          membersOf === undefined ? Layer.empty : memberTools(membersOf)
         ).pipe(Layer.provide(asCaller)),
         version: manifest.version,
       }).pipe(Layer.fresh, Layer.orDie)

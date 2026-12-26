@@ -7,6 +7,7 @@ import {
 } from "@louver/auth/test-assistant";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
+import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -80,12 +81,12 @@ const openShop = Effect.gen(function* () {
   const app = yield* startApp();
   const { rpc } = yield* setUpOwner(app);
 
-  yield* rpc("projects.create", {
+  const project = yield* rpc("projects.create", {
     key: EntityKeySchema.make("shop"),
     name: NameSchema.make("The shop"),
   });
 
-  return { ...app, rpc };
+  return { ...app, project, rpc };
 });
 
 class Shop extends Context.Service<Shop, Effect.Success<typeof openShop>>()(
@@ -232,6 +233,51 @@ it.layer(Shop.layer)((test) => {
         yield* text,
         "maintainerId: No user with this id has a role in the project"
       );
+    })
+  );
+
+  test.effect("an assistant sees who can see a project", () =>
+    Effect.gen(function* () {
+      const { href, project, rpc } = yield* Shop;
+      const client = yield* HttpClient.HttpClient;
+
+      const { user } = yield* rpc("users.create", {
+        email: EmailSchema.make("grace@example.com"),
+        name: NameSchema.make("Grace"),
+        owner: false,
+      });
+
+      yield* rpc("users.create", {
+        email: EmailSchema.make("joan@example.com"),
+        name: NameSchema.make("Joan"),
+        owner: false,
+      });
+
+      yield* rpc("members.set", {
+        projectId: project.id,
+        role: "editor",
+        userId: user.id,
+      });
+
+      const { secret } = yield* rpc("accessTokens.create", {
+        expiresAt: Option.none(),
+        name: NameSchema.make("The assistant"),
+      });
+
+      const { text } = yield* client.execute(
+        callTool(href, secret, {
+          arguments: { project: "shop" },
+          name: "list_members",
+        })
+      );
+
+      const answer = yield* text;
+
+      assert.match(answer, /"role":"owner"/u);
+
+      assert.match(answer, /"name":"Grace","role":"editor"/u);
+
+      assert.notInclude(answer, "Joan");
     })
   );
 });

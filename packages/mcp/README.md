@@ -125,6 +125,7 @@ LouverMcp.layer({
 | `get_segment`        | Shows who is in a segment                 | `viewer` |
 | `segment_history`    | Shows who changed a segment, and when     | `viewer` |
 | `audit_log`          | Lists who changed what in a project       | `viewer` |
+| `list_members`       | Lists who can see a project, with roles   | `viewer` |
 | `create_flag`        | Creates a flag, which is off everywhere   | `editor` |
 | `update_flag`        | Changes the name, tags, or variants       | `editor` |
 | `delete_flag`        | Deletes a flag in all environments        | `editor` |
@@ -144,6 +145,8 @@ In an environment that only admins can change, `turn_flag`, `save_flag_config`, 
 If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
 
 `audit_log` can select changes by user, by environment, and by what changed. It is empty if your app does not set `audit: true` in `Louver.layer`.
+
+`list_members` is there on the Louver server. In your own app, pass `membersOf` to `LouverMcp.layer`, because only your app knows its users. No tool can change a role.
 
 No tool shows an SDK key, because the secret would appear in the chat. To create one, use `Management.createSdkKey`.
 
