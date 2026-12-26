@@ -8,8 +8,8 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   allHits: "Das sind alle Änderungen, die zu den Filtern passen.",
   anywhere: {
     accessToken: {
-      created: "{{person}} hat ein Token erstellt.",
-      deleted: "{{person}} hat ein Token gelöscht.",
+      created: "{{person}} hat einen Token erstellt.",
+      deleted: "{{person}} hat einen Token gelöscht.",
     },
     assistant: {
       connected: "{{person}} hat einen Assistenten verbunden.",
