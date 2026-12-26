@@ -27,6 +27,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
+import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 
 const routeOfHost = HttpRouter.add(
@@ -104,11 +105,13 @@ onSqlite(Layer.merge(Services, App), (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
 
-      const { client, flag, inProduction, projectId } =
+      const { client, flag, inProduction, projectId, secret } =
         yield* openShop("client");
 
       const values = yield* received(
-        yield* client.flags({ payload: { context: { user: { key: "u1" } } } })
+        yield* client.flags({
+          payload: { context: { user: { key: "u1" } }, sdkKey: secret },
+        })
       );
 
       const hidden = yield* takeFrom(values);
@@ -171,10 +174,12 @@ onSqlite(Layer.merge(Services, App), (it) => {
 
   it.effect("more browsers need no more timers", () =>
     Effect.gen(function* () {
-      const { client } = yield* openShop("client");
+      const { client, secret } = yield* openShop("client");
 
       const connect = Effect.gen(function* () {
-        const values = yield* client.flags({ payload: { context: {} } });
+        const values = yield* client.flags({
+          payload: { context: {}, sdkKey: secret },
+        });
 
         yield* takeFrom(yield* received(values));
       });
@@ -196,54 +201,36 @@ onSqlite(Layer.merge(Services, App), (it) => {
     })
   );
 
-  it.effect("no proxy keeps the values or holds them back", () =>
+  it.effect("a page of every origin gets its flags without a preflight", () =>
     Effect.gen(function* () {
       const { secret } = yield* openShop("client");
       const http = yield* HttpClient.HttpClient;
 
-      const { headers } = yield* HttpClientRequest.post(
-        "/louver/sdk/flags"
-      ).pipe(
-        HttpClientRequest.bearerToken(secret),
-        HttpClientRequest.bodyJsonUnsafe({ context: {} }),
-        HttpClient.withScope(http).execute
+      const ask = (sdkKey: string) =>
+        HttpClientRequest.post("/louver/sdk/flags", {
+          headers: { origin: "https://shop.example" },
+        }).pipe(
+          HttpClientRequest.bodyText(
+            `{"context":{},"sdkKey":"${sdkKey}"}`,
+            "text/plain;charset=UTF-8"
+          ),
+          HttpClient.withScope(http).execute
+        );
+
+      const accepted = yield* secret.pipe(Redacted.value, ask);
+      const rejected = yield* ask("wrong");
+      const ofHost = yield* http.get("/of-host");
+
+      assert.deepStrictEqual(
+        [accepted.status, rejected.status],
+        [HttpStatus.fromLiteral("Ok"), HttpStatus.fromLiteral("Unauthorized")]
       );
 
-      assert.deepInclude(headers, {
+      assert.deepInclude(accepted.headers, {
+        "access-control-allow-origin": "*",
         "cache-control": "no-store",
         "x-accel-buffering": "no",
       });
-    })
-  );
-
-  it.effect("browsers of every origin may call it, but not the host", () =>
-    Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient;
-
-      const preflight = yield* http.execute(
-        HttpClientRequest.make("OPTIONS")("/louver/sdk/flags", {
-          headers: {
-            "access-control-request-headers": "authorization,content-type",
-            "access-control-request-method": "POST",
-            origin: "https://shop.example",
-          },
-        })
-      );
-
-      const rejected = yield* http.post("/louver/sdk/flags");
-      const ofHost = yield* http.get("/of-host");
-
-      assert.strictEqual(preflight.status, HttpStatus.fromLiteral("NoContent"));
-
-      assert.deepInclude(preflight.headers, {
-        "access-control-allow-headers": "authorization,content-type",
-        "access-control-allow-origin": "*",
-      });
-
-      assert.strictEqual(
-        rejected.status,
-        HttpStatus.fromLiteral("Unauthorized")
-      );
 
       assert.strictEqual(rejected.headers["access-control-allow-origin"], "*");
 

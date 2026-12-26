@@ -37,37 +37,28 @@ const handlers = HttpApiBuilder.group(
     const keys = yield* SdkKeys;
     const respondWith = yield* sdkResponses;
 
-    const rulesetsOfKey = Effect.map(CurrentSdkKey, (key) =>
+    const rulesetsOf = (key: typeof CurrentSdkKey.Service) =>
       changes(key.environmentId).pipe(
         Stream.catchTag("EnvironmentNotFound", () => Stream.empty),
         Stream.interruptWhen(keys.awaitDeletion(key))
-      )
-    );
+      );
 
     return group.handleAll({
       flags: ({ payload }) =>
-        Effect.map(rulesetsOfKey, (rulesets) =>
-          respondWith.flags(rulesets, payload.context)
+        Effect.map(keys.authenticate(payload.sdkKey), (key) =>
+          respondWith.flags(rulesetsOf(key), payload.context)
         ),
       rulesets: () =>
-        Effect.flatMap(CurrentSdkKey, ({ kind }) =>
-          kind === "server"
-            ? Effect.map(rulesetsOfKey, (rulesets) =>
-                respondWith.rulesets(rulesets)
-              )
+        Effect.flatMap(CurrentSdkKey, (key) =>
+          key.kind === "server"
+            ? Effect.succeed(respondWith.rulesets(rulesetsOf(key)))
             : new ServerKeyRequired()
         ),
     });
   })
 );
 
-const fromEveryOrigin = HttpRouter.middleware(
-  HttpMiddleware.cors({
-    allowedHeaders: ["authorization", "content-type"],
-    allowedMethods: ["GET", "POST"],
-    maxAge: 86_400,
-  })
-).layer;
+const fromEveryOrigin = HttpRouter.middleware(HttpMiddleware.cors()).layer;
 
 const pastEveryProxy = HttpRouter.middleware((response) =>
   Effect.map(
@@ -80,13 +71,9 @@ const pastEveryProxy = HttpRouter.middleware((response) =>
 ).layer;
 
 /** The routes for the SDKs. They accept requests from all origins. Each request needs an SDK key. */
-export const sdkApiLayer = Layer.merge(
-  HttpApiBuilder.layer(SdkApi).pipe(
-    Layer.provide(handlers),
-    Layer.provide(auth)
-  ),
-  HttpRouter.add("OPTIONS", "/louver/sdk/*", HttpServerResponse.empty())
-).pipe(
+export const sdkApiLayer = HttpApiBuilder.layer(SdkApi).pipe(
+  Layer.provide(handlers),
+  Layer.provide(auth),
   Layer.provide([fromEveryOrigin, pastEveryProxy]),
   Layer.provide([Rulesets.layer, Layer.fresh(SdkKeys.layer)])
 );

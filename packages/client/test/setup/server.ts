@@ -11,7 +11,7 @@ const isPort = (
   address: ReturnType<ReturnType<typeof createServer>["address"]>
 ): address is AddressInfo => typeof address === "object" && address !== null;
 
-/** An HTTP server that sends flags like Louver, and can also send errors or close connections. */
+/** An HTTP server that sends flags like Louver. It refuses a request that a browser may only send after a preflight. It can also send errors or close connections. */
 export const startServer = async () => {
   const contexts: string[] = [];
   const streams: ServerResponse[] = [];
@@ -21,17 +21,19 @@ export const startServer = async () => {
     response.setHeader("access-control-allow-origin", "*");
 
     if (request.method === "OPTIONS") {
-      response.setHeader(
-        "access-control-allow-headers",
-        "authorization,content-type"
-      );
+      response.setHeader("access-control-allow-headers", "content-type");
 
       response.end();
 
       return;
     }
 
-    if (request.url !== "/louver/sdk/flags") {
+    const { authorization, "content-type": type = "" } = request.headers;
+
+    const needsPreflight =
+      authorization !== undefined || !type.startsWith("text/plain");
+
+    if (request.url !== "/louver/sdk/flags" || needsPreflight) {
       response.writeHead(404);
 
       response.end();

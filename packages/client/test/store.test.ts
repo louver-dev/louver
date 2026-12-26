@@ -79,8 +79,8 @@ describe(createClient, () => {
     await switched;
 
     expect(server.contexts).toStrictEqual([
-      '{"context":{"user":{"key":"ada"}}}',
-      '{"context":{"user":{"key":"bob"}}}',
+      '{"context":{"user":{"key":"ada"}},"sdkKey":"key"}',
+      '{"context":{"user":{"key":"bob"}},"sdkKey":"key"}',
     ]);
 
     expect(listener.mock.calls).toStrictEqual([["of bob"]]);

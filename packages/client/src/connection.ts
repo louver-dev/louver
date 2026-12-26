@@ -89,11 +89,7 @@ const receive = async (
     const response = await fetch(
       `${url.replace(/\/$/u, "")}/louver/sdk/flags`,
       {
-        body: JSON.stringify({ context }),
-        headers: {
-          authorization: `Bearer ${sdkKey}`,
-          "content-type": "application/json",
-        },
+        body: JSON.stringify({ context, sdkKey }),
         method: "POST",
         signal: AbortSignal.any([signal, silence.signal]),
       }
