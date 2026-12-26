@@ -44,7 +44,7 @@ export const assetResponse = Effect.fnUntraced(function* (
   assets: ClientFiles["assets"],
   name: string
 ) {
-  const file = assets[name];
+  const file = Option.getOrUndefined(Record.get(assets, name));
 
   if (file === undefined) {
     return HttpServerResponse.empty({

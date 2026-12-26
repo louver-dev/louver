@@ -72,6 +72,16 @@ describe("a file of the browser app", () => {
     })
   );
 
+  it.effect.each(["missing.js", "constructor", "toString", "__proto__"])(
+    "is not there with the name %s",
+    (name) =>
+      Effect.gen(function* () {
+        const { status } = yield* load(name, "gzip, br");
+
+        assert.strictEqual(status, HttpStatus.fromLiteral("NotFound"));
+      })
+  );
+
   it.effect("stays as it is when it is a font", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(yield* load("text.woff2", "gzip, br"), {
