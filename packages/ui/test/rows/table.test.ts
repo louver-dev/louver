@@ -60,6 +60,7 @@ const Members = Html.component({
             href: "/members/mira",
             key: "mira",
             note: "mira@example.com",
+            tag: "New",
             title: "Mira",
           },
         ],
@@ -99,6 +100,12 @@ describe(Table, () => {
       scene
         .expect(HtmlLocator.role("link", { name: "Mira" }))
         .toHaveAttribute("href", "/members/mira")
+        .expect(
+          Locator.text("New").pipe(
+            Locator.inside(HtmlLocator.role("rowheader"))
+          )
+        )
+        .toExist()
         .expect(cell)
         .toHaveAttribute("data-column", "Role")
         .expect(

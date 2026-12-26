@@ -112,7 +112,8 @@ export const SegmentTable = <M>(
           ],
           href: hrefOf(key),
           key: id,
-          note: hasDraft(segment) ? `${key}, ${i18n.text("draft.name")}` : key,
+          note: key,
+          tag: hasDraft(segment) ? i18n.text("draft.name") : undefined,
           title: name,
         };
       }),

@@ -7,7 +7,11 @@ import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { jonas, production, staging } from "../../setup/kiosk.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
-import { goToBeta, saveBeta } from "../../setup/segment-config.ts";
+import {
+  goToBeta,
+  goToSegments,
+  saveBeta,
+} from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -52,6 +56,20 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
         yield* app.click(button("Undo"));
 
         yield* app.expect(button("Person is ben")).toExist();
+      })
+    );
+
+    it.effect("wait in a draft that the list marks", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* addKeys(app, "ann");
+
+        yield* goToSegments;
+
+        yield* app
+          .expect(Locator.text("Draft").pipe(Locator.inside(role("rowheader"))))
+          .toExist();
       })
     );
 

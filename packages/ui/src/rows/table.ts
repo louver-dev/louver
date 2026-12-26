@@ -3,6 +3,8 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
+import { Tag } from "../tag.ts";
+
 /** What stands in a cell: a text, or something else, such as a `Switch`, a `SelectField` or a list of links. */
 export type TableCell<C> =
   | { readonly content: C }
@@ -79,6 +81,8 @@ export const Table = <
       readonly key: string;
       /** A line below the title. */
       readonly note: string;
+      /** A mark after the title, such as "Draft". */
+      readonly tag?: string | undefined;
       readonly title: string;
     }[];
   }
@@ -135,7 +139,11 @@ export const Table = <
                                 .class(
                                   "relative underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
                                 )
-                                .children(row.title)
+                                .children(row.title),
+                          row.tag !== undefined &&
+                            html.span
+                              .class("ms-1.5")
+                              .children(Tag(html).children(row.tag))
                         ),
                       html.span
                         .class("block text-sm text-soft")

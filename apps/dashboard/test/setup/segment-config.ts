@@ -202,6 +202,15 @@ export const goToBeta = (view?: "history") =>
     )
   );
 
+export const goToSegments = Effect.flatMap(Router.Router, (router) =>
+  router.push(
+    AppRoute.Segments({
+      params: { projectKey: kiosk.key },
+      search: { query: "" },
+    })
+  )
+);
+
 /** Saves who is in the first segment on the server, like somebody else in another browser. */
 export const saveBeta = (config: Segment) =>
   LouverClient.pipe(
