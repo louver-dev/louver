@@ -180,6 +180,18 @@ layer(twoOwners, { buildPerTest: true })("an owner among others", (it) => {
       yield* app.click(answer("Remove your own account?", "Remove"));
 
       yield* app.expect(button("Sign in")).toExist();
+
+      yield* app
+        .expect(
+          Locator.text(
+            "Your account is removed. You cannot sign in with it any more."
+          )
+        )
+        .toExist();
+
+      yield* app
+        .expect(Locator.text("Your session is over", { exact: false }))
+        .toBeAbsent();
     })
   );
 });

@@ -191,6 +191,7 @@ const view = Definition.view((html, model) => {
           .class("mt-3.5 text-soft")
           .children(
             {
+              "account-removed": i18n.text("signIn.accountRemoved"),
               "password-saved": i18n.text("signIn.passwordSaved"),
               "session-over": i18n.text("signIn.sessionOver"),
             }[notice]

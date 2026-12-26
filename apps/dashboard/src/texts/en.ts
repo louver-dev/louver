@@ -144,6 +144,8 @@ export const en = {
     title: "Set up Louver",
   },
   signIn: {
+    accountRemoved:
+      "Your account is removed. You cannot sign in with it any more.",
     forgotten: "Forgot your password? Ask an owner for a new link.",
     otherAddress: "Louver has another address",
     otherAddressLead: "Nobody can sign in here. Open this address instead:",

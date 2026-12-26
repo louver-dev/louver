@@ -149,6 +149,8 @@ export const de: Translation<typeof en> = {
     title: "Louver einrichten",
   },
   signIn: {
+    accountRemoved:
+      "Dein Konto ist entfernt. Du kannst dich damit nicht mehr anmelden.",
     forgotten: "Passwort vergessen? Bitte einen Owner um einen neuen Link.",
     otherAddress: "Louver hat eine andere Adresse",
     otherAddressLead:

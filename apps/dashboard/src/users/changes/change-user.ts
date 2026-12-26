@@ -48,7 +48,13 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
 
       const showOwn = Change.match({
         GiveOwner: () => Effect.void,
-        Remove: () => Query.invalidate(GetCurrentUser),
+        Remove: () =>
+          Effect.andThen(
+            router.replace(
+              AppRoute.SignIn({ search: { notice: "account-removed" } })
+            ),
+            Query.invalidate(GetCurrentUser)
+          ),
         TakeOwner: () =>
           Effect.andThen(
             router.replace(AppRoute.Profile()),
