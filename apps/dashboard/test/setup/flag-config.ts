@@ -161,10 +161,19 @@ export const AnyTargetEditSchema = Schema.Union([
   }),
 ]);
 
+/** Several exceptions for `editedFlag` at once, perhaps with a key that is there already. */
+export const AddedTargetsSchema = Schema.Struct({
+  ...cases.AddedTargets.fields,
+  keys: Schema.Array(TargetSchema.fields.key).check(short),
+  kind: KindSchema,
+  variant: VariantSchema,
+});
+
 /** Any edit of a configuration of `editedFlag`, also one of a rule that is not there. */
 export const AnyEditSchema = Schema.Union([
   Schema.Struct({ ...cases.AddedCondition.fields, ...rule }),
   AnyTargetEditSchema,
+  AddedTargetsSchema,
   Schema.Struct({ ...cases.ChangedCondition.fields, ...rule, index }),
   Schema.Struct({
     ...cases.ChangedShare.fields,

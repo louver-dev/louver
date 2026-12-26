@@ -15,6 +15,7 @@ import {
 } from "../../src/flag-config/editable/config.ts";
 import { rebase } from "../../src/flag-config/rebase.ts";
 import {
+  AddedTargetsSchema,
   AnyEditSchema,
   PersonSchema,
   VariantSchema,
@@ -152,6 +153,24 @@ describe(editConfig, () => {
         ).toStrictEqual(Arr.map(edits, () => whoDecides(config, person)));
       }),
     { arbitrary: { runs: 500 } }
+  );
+
+  it.effect.prop(
+    "adds several exceptions like one after the other",
+    { added: AddedTargetsSchema, config: anyConfig },
+    ({ added, config }) =>
+      Effect.sync(() => {
+        const { keys, kind, variant } = added;
+
+        expect(editAll(config, [added])).toStrictEqual(
+          editAll(
+            config,
+            Arr.map(keys, (key) =>
+              ConfigEdit.AddedTarget({ key, kind, variant })
+            )
+          )
+        );
+      })
   );
 
   it("keeps the exceptions of a kind together when one gets another variant", () => {

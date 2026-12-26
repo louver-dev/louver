@@ -11,7 +11,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { divideInHalves, typeShare } from "./editable/serve-edit.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { TargetSchema, withTarget, withoutTarget } from "./targets/targets.ts";
+import { TargetSchema, withTargets, withoutTarget } from "./targets/targets.ts";
 
 type EditableRule = EditableConfig["rules"][number];
 
@@ -125,15 +125,13 @@ export const editConfig = (
         },
       ],
     }),
-    AddedTarget: (target) => ({
+    AddedTarget: ({ key, ...target }) => ({
       ...config,
-      targets: withTarget(config.targets, target),
+      targets: withTargets(config.targets, { ...target, keys: [key] }),
     }),
-    AddedTargets: ({ keys, kind, variant }) => ({
+    AddedTargets: (added) => ({
       ...config,
-      targets: Arr.reduce(keys, config.targets, (targets, key) =>
-        withTarget(targets, { key, kind, variant })
-      ),
+      targets: withTargets(config.targets, added),
     }),
     ChangedCondition: ({ condition, index, rule }) =>
       mapRule(config, rule, (known) => ({

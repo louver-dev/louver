@@ -3,9 +3,8 @@ import type { Segment } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 
-import { inLists, targetsOf } from "../targets/lists.ts";
+import { inLists, targetsById, targetsOf } from "../targets/lists.ts";
 import { membership } from "../targets/membership.ts";
-import { idOfTarget } from "../targets/targets.ts";
 
 const { excluded, included } = membership;
 
@@ -37,7 +36,7 @@ export const configOfSegment = (segment: Segment) =>
           })),
         ],
       }),
-      Arr.dedupeWith((one, other) => idOfTarget(one) === idOfTarget(other)),
+      (targets) => Arr.fromIterable(targetsById(targets).values()),
       inLists
     ),
   }) satisfies FlagConfig;

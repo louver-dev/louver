@@ -20,78 +20,105 @@ export const idOfTarget = ({
   kind,
 }: Pick<typeof TargetSchema.Type, "key" | "kind">) => `${kind} ${key}`;
 
-const withoutKey = (
-  targets: FlagConfig["targets"],
-  { key, kind }: Pick<typeof TargetSchema.Type, "key" | "kind">
-) =>
-  Arr.map(targets, (list) =>
-    list.kind === kind
-      ? { ...list, keys: Arr.filter(list.keys, (known) => known !== key) }
-      : list
-  );
-
 const withoutEmpty = (targets: FlagConfig["targets"]) =>
   Arr.filter(targets, ({ keys }) => Arr.isReadonlyArrayNonEmpty(keys));
 
 /** Takes a target away, whatever its variant is. */
 export const withoutTarget = (
   targets: FlagConfig["targets"],
-  target: Pick<typeof TargetSchema.Type, "key" | "kind">
-) => withoutEmpty(withoutKey(targets, target));
+  { key, kind }: Pick<typeof TargetSchema.Type, "key" | "kind">
+) =>
+  withoutEmpty(
+    Arr.map(targets, (list) =>
+      list.kind === kind
+        ? { ...list, keys: Arr.filter(list.keys, (known) => known !== key) }
+        : list
+    )
+  );
 
 const areSameKind = (
-  targets: FlagConfig["targets"],
+  lists: FlagConfig["targets"],
   [left, right]: readonly [number, number]
-) =>
-  Arr.dedupe(
-    Arr.map(
-      targets.slice(Math.min(left, right), Math.max(left, right) + 1),
-      ({ kind }) => kind
-    )
-  ).length === 1;
+) => {
+  const between = Arr.take(
+    Arr.drop(lists, Math.min(left, right)),
+    Math.abs(left - right) + 1
+  );
+
+  return Arr.every(between, ({ kind }) => kind === between[0]?.kind);
+};
 
 /**
- * Adds a target. One that is there already gets the new variant and keeps its place before or after
- * the targets of other kinds, because the first one that fits decides.
+ * Adds a target for each key, one after the other. One that is there already gets the new variant
+ * and keeps its place before or after the targets of other kinds, because the first one that fits
+ * decides.
  */
-export const withTarget = (
+export const withTargets = (
   targets: FlagConfig["targets"],
-  target: typeof TargetSchema.Type
+  {
+    keys,
+    kind,
+    variant,
+  }: { readonly keys: readonly string[] } & Omit<
+    typeof TargetSchema.Type,
+    "key"
+  >
 ) => {
-  const { key, kind, variant } = target;
+  const own = Arr.filter(targets, (list) => list.kind === kind);
 
-  const place = Arr.findFirstIndex(
-    targets,
-    (list) => list.kind === kind && Arr.contains(list.keys, key)
+  const listOf = new Map(
+    Arr.flatMap(Arr.reverse(own), (list) =>
+      Arr.map(list.keys, (key) => [key, list] as const)
+    )
   );
 
-  const others = withoutKey(targets, target);
+  const placed = Arr.reduce(
+    keys,
+    {
+      lists: targets,
+      movedTo: new Map<string, FlagConfig["targets"][number]>(),
+    },
+    ({ lists, movedTo }, key) => {
+      const from = movedTo.get(key) ?? listOf.get(key);
+      const place = from === undefined ? lists.length : lists.indexOf(from);
 
-  const same = Arr.findFirstIndex(
-    others,
-    (list, index) =>
-      list.kind === kind &&
-      list.variant === variant &&
-      !Option.exists(place, (from) => !areSameKind(targets, [from, index]))
+      const same = Arr.findFirst(
+        lists,
+        (list, index) =>
+          list.kind === kind &&
+          list.variant === variant &&
+          (from === undefined || areSameKind(lists, [place, index]))
+      );
+
+      const to = Option.getOrElse(same, () => ({ keys: [], kind, variant }));
+
+      movedTo.delete(key);
+
+      return {
+        lists: Option.isSome(same)
+          ? lists
+          : [...Arr.take(lists, place + 1), to, ...Arr.drop(lists, place + 1)],
+        movedTo: movedTo.set(key, to),
+      };
+    }
   );
 
-  const end = Option.match(place, {
-    onNone: () => targets.length,
-    onSome: (index) => index + 1,
-  });
+  const moved = Arr.fromIterable(placed.movedTo);
 
-  return same.pipe(
-    Option.match({
-      onNone: () => [
-        ...Arr.take(others, end),
-        { keys: [key], kind, variant },
-        ...Arr.drop(others, end),
-      ],
-      onSome: (at) =>
-        Arr.map(others, (list, index) =>
-          index === at ? { ...list, keys: [...list.keys, key] } : list
-        ),
-    }),
-    withoutEmpty
+  return withoutEmpty(
+    Arr.map(placed.lists, (list) =>
+      list.kind === kind
+        ? {
+            ...list,
+            keys: [
+              ...Arr.filter(list.keys, (key) => !placed.movedTo.has(key)),
+              ...Arr.map(
+                Arr.filter(moved, ([, to]) => to === list),
+                ([key]) => key
+              ),
+            ],
+          }
+        : list
+    )
   );
 };

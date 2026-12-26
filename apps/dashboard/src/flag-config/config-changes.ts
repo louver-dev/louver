@@ -13,7 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { withoutNobody } from "./editable/config.ts";
 import { isSameServe } from "./editable/serve.ts";
 import { hasOnlyFallthrough } from "./rows.ts";
-import { targetsOf } from "./targets/lists.ts";
+import { targetsById, targetsOf } from "./targets/lists.ts";
 import { idOfTarget } from "./targets/targets.ts";
 
 const PlacedRuleSchema = Schema.Struct({
@@ -170,95 +170,116 @@ const changesOfRules = (
   ];
 };
 
-type Targets = ReturnType<typeof targetsOf>;
+type Targets = ReturnType<typeof targetsById>;
 
-type TargetName = Parameters<typeof idOfTarget>[0];
+const variantIn = (targets: Targets, id: string) =>
+  Option.map(Option.fromUndefinedOr(targets.get(id)), ({ variant }) => variant);
 
-const variantFor = (targets: Targets, { key, kind }: TargetName) =>
-  Arr.findFirst(
-    targets,
-    (target) => target.key === key && target.kind === kind
-  ).pipe(Option.map(({ variant }) => variant));
+interface KeptTarget {
+  readonly kind: string;
+  readonly place: number;
+  readonly unchangedVariant: string | undefined;
+}
+
+const isAlike = (first: KeptTarget, second: KeptTarget) =>
+  first.kind === second.kind &&
+  first.unchangedVariant === second.unchangedVariant;
+
+const canDecideOtherwise = (first: KeptTarget, second: KeptTarget) =>
+  first.kind !== second.kind &&
+  (first.unchangedVariant === undefined ||
+    first.unchangedVariant !== second.unchangedVariant);
 
 const hasOtherOrder = (before: Targets, after: Targets) => {
-  const ids = Arr.map(after, (target) => idOfTarget(target));
-
-  const kept = Arr.flatMap(before, (target) =>
-    variantFor(after, target).pipe(
-      Option.map((variant) => ({
-        kind: target.kind,
-        place: ids.indexOf(idOfTarget(target)),
-        variants: [target.variant, variant],
-      })),
-      Option.toArray
-    )
+  const places = new Map(
+    Arr.map(Arr.fromIterable(after.keys()), (id, place) => [id, place])
   );
 
-  return Arr.some(kept, (first, index) =>
-    Arr.some(
-      Arr.drop(kept, index + 1),
-      (second) =>
-        first.kind !== second.kind &&
-        second.place < first.place &&
-        Arr.dedupe([...first.variants, ...second.variants]).length > 1
-    )
+  const kept = Arr.flatMap(
+    Arr.fromIterable(before),
+    ([id, { kind, variant }]) => {
+      const place = places.get(id);
+      const isSame = after.get(id)?.variant === variant;
+
+      return place === undefined
+        ? []
+        : [
+            {
+              kind,
+              place,
+              unchangedVariant: isSame ? variant : undefined,
+            } satisfies KeptTarget,
+          ];
+    }
   );
+
+  return Arr.reduce(
+    kept,
+    { isFound: false, last: Arr.empty<KeptTarget>() },
+    ({ isFound, last }, second) => ({
+      isFound:
+        isFound ||
+        Arr.some(
+          last,
+          (first) =>
+            second.place < first.place && canDecideOtherwise(first, second)
+        ),
+      last: Arr.some(
+        last,
+        (first) => isAlike(first, second) && first.place >= second.place
+      )
+        ? last
+        : [...Arr.filter(last, (first) => !isAlike(first, second)), second],
+    })
+  ).isFound;
 };
 
-const kindsBefore = (
-  lists: FlagConfig["targets"],
-  {
-    target,
-    targets,
-  }: { readonly target: TargetName; readonly targets: Targets }
-) =>
-  Fn.pipe(
-    Arr.takeWhile(
-      lists,
-      ({ keys, kind }) =>
-        kind !== target.kind || !Arr.contains(keys, target.key)
-    ),
-    Arr.filter(
-      ({ keys, kind }) =>
-        kind !== target.kind &&
-        Arr.some(keys, (key) =>
-          Option.isSome(variantFor(targets, { key, kind }))
-        )
-    ),
-    Arr.map(({ kind }) => kind),
-    Arr.dedupe
+const kindsBefore = (lists: FlagConfig["targets"], left: Targets) => {
+  const [, named] = Arr.mapAccum(
+    lists,
+    Arr.empty<string>(),
+    (kinds, { keys, kind }) => {
+      const ids = Arr.map(keys, (key) => idOfTarget({ key, kind }));
+      const others = Arr.filter(kinds, (known) => known !== kind);
+
+      return [
+        Arr.some(ids, (id) => left.has(id)) ? Arr.union(kinds, [kind]) : kinds,
+        Arr.map(ids, (id) => [id, others] as const),
+      ];
+    }
   );
+
+  return new Map(Arr.reverse(Arr.flatten(named)));
+};
 
 const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
   if (Equal.equals(before.targets, after.targets)) {
     return [];
   }
 
-  const earlier = targetsOf(before);
-  const now = targetsOf(after);
+  const earlier = targetsById(targetsOf(before));
+  const now = targetsById(targetsOf(after));
+  const kindsNow = kindsBefore(after.targets, now);
+  const kindsEarlier = kindsBefore(before.targets, now);
 
-  const differences = Fn.pipe(
-    Arr.dedupeWith(
-      [...earlier, ...now],
-      (left, right) => idOfTarget(left) === idOfTarget(right)
+  const differences = Arr.map(
+    Arr.filter(
+      Arr.fromIterable(new Map([...earlier, ...now])),
+      ([id]) => earlier.get(id)?.variant !== now.get(id)?.variant
     ),
-    Arr.map((target) => ({
-      after: variantFor(now, target),
-      before: variantFor(earlier, target),
-      target,
-    })),
-    Arr.filter((variants) => !Equal.equals(variants.after, variants.before)),
-    Arr.map(({ target, ...variants }) => ({
-      key: target.key,
-      switched: {
-        ...variants,
-        firstKinds: kindsBefore(
-          Option.isSome(variants.after) ? after.targets : before.targets,
-          { target, targets: now }
-        ),
-        kind: target.kind,
-      },
-    }))
+    ([id, { key, kind }]) => {
+      const kinds = now.has(id) ? kindsNow : kindsEarlier;
+
+      return {
+        key,
+        switched: {
+          after: variantIn(now, id),
+          before: variantIn(earlier, id),
+          firstKinds: kinds.get(id) ?? [],
+          kind,
+        },
+      };
+    }
   );
 
   const changed = Fn.pipe(

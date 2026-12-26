@@ -10,22 +10,34 @@ import * as Str from "effect/String";
 
 const QuotedSchema = Schema.fromJsonString(Schema.String);
 
-const unquote = Schema.decodeOption(QuotedSchema);
-
 const quote = (text: string) =>
   Option.getOrElse(Schema.encodeOption(QuotedSchema)(text), () => text);
 
-const isOpen = (word: string) =>
-  Str.startsWith('"')(Str.trimStart(word)) && Option.isNone(unquote(word));
+const startsQuote = (part: string) => Str.startsWith('"')(Str.trimStart(part));
+const endsQuote = (part: string) => Str.endsWith('"')(Str.trimEnd(part));
 
-const splitAt = (line: string, separator: string) =>
-  Arr.reduce(Str.split(line, separator), Arr.empty<string>(), (items, part) => {
-    const last = Arr.last(items).pipe(Option.filter(isOpen));
+const decodeQuoted = Schema.decodeOption(QuotedSchema);
 
-    return Option.isSome(last)
-      ? [...Arr.dropRight(items, 1), `${last.value}${separator}${part}`]
-      : [...items, part];
-  });
+const unquote = (text: string) =>
+  startsQuote(text) && endsQuote(text) ? decodeQuoted(text) : Option.none();
+
+const splitAt = (line: string, separator: string) => {
+  const [open, items] = Arr.mapAccum(
+    Str.split(line, separator),
+    "",
+    (before, part) => {
+      const item = before === "" ? part : `${before}${separator}${part}`;
+
+      const isOpen =
+        (before !== "" || startsQuote(part)) &&
+        !(endsQuote(part) && Option.isSome(unquote(item)));
+
+      return isOpen ? [item, Option.none()] : ["", Option.some(item)];
+    }
+  );
+
+  return open === "" ? Arr.getSomes(items) : [...Arr.getSomes(items), open];
+};
 
 const isWithoutSpace = (part: string) =>
   !/\s/u.test(Str.trim(part)) || Option.isSome(unquote(part));

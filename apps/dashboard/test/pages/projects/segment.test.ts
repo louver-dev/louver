@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
@@ -65,6 +66,23 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
         yield* app.click(button("Undo"));
 
         yield* app.expect(button("Person is ben")).toExist();
+      })
+    );
+
+    it.effect("can be thousands", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const people = Arr.makeBy(6000, (index) => `person-${index}`);
+
+        yield* addKeys(app, Arr.join(people, "\n"));
+
+        yield* app
+          .expect(role("button", { name: /person-5998, or person-5999$/u }))
+          .toExist();
+
+        yield* app.click(button("Review change"));
+
+        yield* app.expect(review).toExist();
       })
     );
 

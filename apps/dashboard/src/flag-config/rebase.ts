@@ -37,21 +37,29 @@ const isSameCondition = (left: EditableCondition, right: EditableCondition) =>
 
 const areSameConditions = Arr.makeEquivalence(isSameCondition);
 
-const insertMissing = (order: readonly string[], other: readonly string[]) =>
-  Arr.reduce(other, order, (known, id, index) => {
-    if (Arr.contains(known, id)) {
-      return known;
-    }
+const insertMissing = (order: readonly string[], other: readonly string[]) => {
+  const known = new Set(order);
+  const [first, others] = Arr.span(other, (id) => !known.has(id));
 
-    const place = Arr.get(other, index - 1).pipe(
-      Option.flatMap((before) =>
-        Arr.findFirstIndex(known, (at) => at === before)
-      ),
-      Option.match({ onNone: () => 0, onSome: (at) => at + 1 })
-    );
+  const [, placed] = Arr.mapAccum(others, "", (before, id) => {
+    const after = known.has(id) ? id : before;
 
-    return [...Arr.take(known, place), id, ...Arr.drop(known, place)];
+    return [after, { after, id }];
   });
+
+  const behind = Arr.match(placed, {
+    onEmpty: () => new Map<string, readonly string[]>(),
+    onNonEmpty: (all) =>
+      new Map(
+        Arr.map(
+          Arr.groupWith(all, (left, right) => left.after === right.after),
+          (group) => [group[0].after, Arr.map(group, ({ id }) => id)]
+        )
+      ),
+  });
+
+  return [...first, ...Arr.flatMap(order, (id) => behind.get(id) ?? [id])];
+};
 
 const orderOnTop = ({ base, mine, theirs }: Versions<readonly string[]>) =>
   Equal.equals(Arr.intersection(mine, base), Arr.intersection(base, mine))
@@ -96,8 +104,12 @@ const listOnTop = <A>(
   const { idOf, onTop } = options;
   const idsOf = (items: readonly A[]) => Arr.map(items, (item) => idOf(item));
 
-  const find = (items: readonly A[], id: string) =>
-    Arr.findFirst(items, (item) => idOf(item) === id);
+  const byId = (items: readonly A[]) =>
+    new Map(Arr.map(items, (item) => [idOf(item), item]));
+
+  const base = byId(lists.base);
+  const mine = byId(lists.mine);
+  const theirs = byId(lists.theirs);
 
   const order = orderOnTop({
     base: idsOf(lists.base),
@@ -109,9 +121,9 @@ const listOnTop = <A>(
     Option.toArray(
       itemOnTop(
         {
-          base: find(lists.base, id),
-          mine: find(lists.mine, id),
-          theirs: find(lists.theirs, id),
+          base: Option.fromUndefinedOr(base.get(id)),
+          mine: Option.fromUndefinedOr(mine.get(id)),
+          theirs: Option.fromUndefinedOr(theirs.get(id)),
         },
         onTop
       )
