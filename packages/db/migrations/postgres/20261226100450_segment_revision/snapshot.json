@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "da6103b9-d736-4823-9e67-60765d907d92",
+  "prevIds": ["ec61f0da-ac6b-469d-b19f-ad8c73d3610b"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "louver_segments", "revision"],
+      "writes": [
+        "s|col|public.louver_segments.revision",
+        "n|col|public.louver_segments.revision",
+        "e|col|public.louver_segments.revision"
+      ],
+      "reads": ["n|tbl|public.louver_segments", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_segments",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

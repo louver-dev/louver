@@ -7,10 +7,11 @@ import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
+import { OthersNote } from "../../components/form/others-note.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import type { FlagForm, FlagFormState } from "../flag-form.ts";
-import { OthersNote, UsesNote } from "./details-notes.ts";
+import { UsesNote } from "./details-notes.ts";
 import { FlagFields } from "./flag-fields.ts";
 import { MaintainerField } from "./maintainer-field.ts";
 import type { FormPartSchema } from "./rebase-form.ts";
@@ -49,6 +50,18 @@ export const DetailsFields = <M>(
   const { contested, form, i18n, isPartlySaved, now } = options;
   const { people, refusal, uses } = options;
 
+  const valueNow = (part: typeof FormPartSchema.Type) => {
+    if (part === "clientSide" || part === "variants") {
+      return Option.none();
+    }
+
+    return Option.some(
+      part === "maintainer"
+        ? nameOf(people, i18n)(now.maintainerId)
+        : now.fields.values[part]
+    );
+  };
+
   return [
     ...FlagFields(html, {
       ...options,
@@ -69,9 +82,10 @@ export const DetailsFields = <M>(
               onSome: (parts) =>
                 OthersNote(html, {
                   i18n,
-                  now,
-                  contested: parts,
-                  personOf: nameOf(people, i18n),
+                  contested: Arr.map(parts, (part) => ({
+                    label: i18n.text(`details.part.${part}`),
+                    now: valueNow(part),
+                  })),
                 }),
             })
           ),

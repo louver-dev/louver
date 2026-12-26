@@ -1,4 +1,4 @@
-import type { RevisionConflict } from "@louver/contracts/flag/config";
+import { RevisionConflict } from "@louver/contracts/flag/config";
 import type { ProjectId } from "@louver/contracts/id";
 import type { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
@@ -69,9 +69,14 @@ export class Segments extends Context.Service<
       input: typeof SegmentDetailsSchema.Type &
         Pick<ProjectSegment, "key" | "projectId">
     ) => Effect.Effect<ProjectSegment, Forbidden | KeyTaken | ProjectNotFound>;
+    /** Changes the name and the description. Fails with `RevisionConflict` if somebody else changed them after `expectedRevision`. */
     readonly update: (
-      input: SegmentRef & typeof SegmentDetailsSchema.Type
-    ) => Effect.Effect<ProjectSegment, Forbidden | SegmentMissing>;
+      input: SegmentRef &
+        typeof SegmentDetailsSchema.Type & { readonly expectedRevision: number }
+    ) => Effect.Effect<
+      ProjectSegment,
+      Forbidden | RevisionConflict | SegmentMissing
+    >;
     /** Deletes a segment. Fails with `SegmentInUse` if a flag still uses it. */
     readonly delete: (
       segment: SegmentRef
@@ -159,6 +164,7 @@ export class Segments extends Context.Service<
                 createdAt: yield* DateTime.nowAsDate,
                 id: SegmentIdSchema.make(uuid),
                 projectId,
+                revision: 1,
               };
 
               yield* db.expectUnique(db.insert(segments).values(segment));
@@ -178,25 +184,34 @@ export class Segments extends Context.Service<
           ).pipe(Effect.catchTag("UniqueViolation", () => new KeyTaken()))
         ),
 
-        update: Effect.fn("Segments.update")(({ description, name, ...ref }) =>
-          writeProject(
-            ref.projectId,
-            "editor",
-            Effect.gen(function* () {
-              const segment = yield* find(ref);
+        update: Effect.fn("Segments.update")(
+          ({ description, expectedRevision, name, ...ref }) =>
+            writeProject(
+              ref.projectId,
+              "editor",
+              Effect.gen(function* () {
+                const segment = yield* find(ref);
+                const { revision: currentRevision } = segment;
 
-              yield* db
-                .update(segments)
-                .set({ description, name })
-                .where(isSegment(ref));
+                if (currentRevision !== expectedRevision) {
+                  return yield* new RevisionConflict({ currentRevision });
+                }
 
-              yield* audit.record(
-                events["segment.updated"].make({ ...ref, key: segment.key })
-              );
+                const changes = {
+                  description,
+                  name,
+                  revision: currentRevision + 1,
+                };
 
-              return { ...segment, description, name };
-            })
-          )
+                yield* db.update(segments).set(changes).where(isSegment(ref));
+
+                yield* audit.record(
+                  events["segment.updated"].make({ ...ref, key: segment.key })
+                );
+
+                return { ...segment, ...changes };
+              })
+            )
         ),
 
         delete: Effect.fn("Segments.delete")((ref) =>

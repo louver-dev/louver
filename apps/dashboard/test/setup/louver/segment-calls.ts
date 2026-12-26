@@ -59,8 +59,12 @@ export const segmentCalls = RpcGroup.make(
     success: CurrentSegmentConfigSchema,
   }),
   Rpc.make("segments.update", {
-    error: Schema.Union([Forbidden, SegmentNotFound]),
-    payload: { ...SegmentRefSchema.fields, ...SegmentDetailsSchema.fields },
+    error: Schema.Union([Forbidden, RevisionConflict, SegmentNotFound]),
+    payload: {
+      ...SegmentRefSchema.fields,
+      ...SegmentDetailsSchema.fields,
+      expectedRevision: Schema.Natural,
+    },
     success: ProjectSegmentSchema,
   })
 );

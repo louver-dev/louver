@@ -23,6 +23,7 @@ export const segments = snakeCase.table(
     key: key(),
     name: name(),
     description: text().$type<Description>().notNull(),
+    revision: integer().notNull().default(1),
     createdAt: createdAt(),
   },
   (table) => [unique().on(table.projectId, table.key)]

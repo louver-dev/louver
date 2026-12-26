@@ -239,6 +239,7 @@ export const renameBeta = (name: string) =>
   asSomebodyElse((client) =>
     client["segments.update"]({
       description: beta.description,
+      expectedRevision: beta.revision,
       name: NameSchema.make(name),
       projectId: kiosk.id,
       segmentId: beta.id,

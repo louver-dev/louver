@@ -58,8 +58,12 @@ export const segments = RpcGroup.make(
     success: ProjectSegmentSchema,
   }),
   Rpc.make("update", {
-    error: Schema.Union([Forbidden, ...segmentMissing]),
-    payload: { ...SegmentRefSchema.fields, ...details },
+    error: Schema.Union([Forbidden, RevisionConflict, ...segmentMissing]),
+    payload: {
+      ...SegmentRefSchema.fields,
+      ...details,
+      expectedRevision: Schema.Natural,
+    },
     success: ProjectSegmentSchema,
   }),
   Rpc.make("delete", {

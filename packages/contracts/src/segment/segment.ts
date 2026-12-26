@@ -17,12 +17,14 @@ const segmentDetails = {
 
 export const SegmentDetailsSchema = Schema.Struct(segmentDetails);
 
+/** The `revision` counts the changes of the name and the description. */
 export const ProjectSegmentSchema = Schema.Struct({
   id: SegmentIdSchema,
   projectId: ProjectIdSchema,
   key: EntityKeySchema,
   ...segmentDetails,
   createdAt: Schema.Date,
+  revision: Schema.Natural,
 });
 
 export class SegmentNotFound extends Schema.TaggedError<

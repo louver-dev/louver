@@ -84,7 +84,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
           outcomeOf(save),
           editFlag(flag, { name }),
           flags.delete(flag),
-          segments.update({ ...segment, ...testers }),
+          segments.update({ ...segment, ...testers, expectedRevision: 1 }),
           segments.saveConfig({
             ...segment,
             config: withMembers("ada"),
@@ -285,7 +285,14 @@ onEachDatabase(Services, (it) => {
                 projectId,
               })
             ),
-            isDefect(broken.segments.update({ ...segment, ...testers, name })),
+            isDefect(
+              broken.segments.update({
+                ...segment,
+                ...testers,
+                name,
+                expectedRevision: 1,
+              })
+            ),
             isDefect(broken.segments.delete(segment)),
             isDefect(
               broken.segments.saveConfig({

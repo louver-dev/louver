@@ -121,7 +121,14 @@ onEachDatabase(Services, (it) => {
           raisedBy(
             segments.create({ ...testers, ...named("staff"), projectId })
           ),
-          raisedBy(segments.update({ ...segment, ...testers, name })),
+          raisedBy(
+            segments.update({
+              ...segment,
+              ...testers,
+              name,
+              expectedRevision: 1,
+            })
+          ),
           raisedBy(saveMembers),
           raisedBy(segments.delete(segment)),
         ],

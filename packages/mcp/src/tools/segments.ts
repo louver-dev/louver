@@ -206,6 +206,7 @@ const handlers = toolkit.toLayer(
         return yield* segments
           .update({
             ...Struct.pick({ ...current, ...input }, ["description", "name"]),
+            expectedRevision: current.revision,
             projectId: current.projectId,
             segmentId: current.id,
           })

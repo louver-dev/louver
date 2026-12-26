@@ -60,6 +60,7 @@ const segmentOf = (
     id: SegmentIdSchema.make(`019c0000-0000-7000-8000-00000000030${number}`),
     projectId: kiosk.id,
     createdAt: kiosk.createdAt,
+    revision: 1,
   });
 
 /** The first segment, which everybody has at the start. */
@@ -279,12 +280,23 @@ export const startSegments = Effect.fnUntraced(function* ({
         return (yield* save(lena.id, current, config)).saved;
       }),
       "segments.update": Effect.fnUntraced(function* ({
+        expectedRevision,
         projectId: _projectId,
         segmentId,
         ...details
       }) {
         const segment = yield* known(segmentId);
-        const next = { ...segment.details, ...details };
+        const { revision: currentRevision } = segment.details;
+
+        if (currentRevision !== expectedRevision) {
+          return yield* new RevisionConflict({ currentRevision });
+        }
+
+        const next = {
+          ...segment.details,
+          ...details,
+          revision: currentRevision + 1,
+        };
 
         yield* change({ ...segment, details: next });
 

@@ -1,4 +1,5 @@
 import { assert } from "@effect/vitest";
+import { RevisionConflict } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Flags } from "@louver/server/flags";
@@ -45,9 +46,15 @@ onEachDatabase(Services, (it) => {
         name: NameSchema.make("Beta testers"),
       };
 
-      const changed = yield* segments.update({ ...ref, ...changes });
+      const edit = { ...ref, ...changes, expectedRevision: segment.revision };
+      const changed = yield* segments.update(edit);
 
-      assert.deepStrictEqual(changed, { ...segment, ...changes });
+      assert.deepStrictEqual(changed, { ...segment, ...changes, revision: 2 });
+
+      assert.deepStrictEqual(
+        yield* Effect.flip(segments.update({ ...edit, ...testers })),
+        new RevisionConflict({ currentRevision: 2 })
+      );
 
       assert.deepStrictEqual(yield* segments.get(ref), changed);
 
@@ -87,7 +94,9 @@ onEachDatabase(Services, (it) => {
         yield* Effect.all(
           [
             outcomeOf(segments.get(foreign)),
-            outcomeOf(segments.update({ ...foreign, ...testers })),
+            outcomeOf(
+              segments.update({ ...foreign, ...testers, expectedRevision: 1 })
+            ),
             outcomeOf(segments.delete(foreign)),
             ...outcomes({ ...foreign, environmentId }),
           ],

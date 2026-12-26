@@ -15,7 +15,7 @@ import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { SegmentDialog } from "../details/segment-dialog.ts";
+import { EditSegment } from "../details/edit-segment.ts";
 import { segmentIn, sizeWords } from "../list/size-words.ts";
 import { flagsUsing } from "../uses/uses-part.ts";
 import { SegmentInEnvironment } from "./segment-in-environment.ts";
@@ -57,10 +57,7 @@ export const SegmentView = Html.component({
       actions:
         rights === "edit"
           ? [
-              SegmentDialog(html, {
-                key: segment.id,
-                props: { projectId: segment.projectId, segment },
-              }),
+              EditSegment(html, { key: segment.id, props: { segment } }),
               canDelete(environments, user, html.queries.members) &&
                 Button(html, {
                   isDanger: true,

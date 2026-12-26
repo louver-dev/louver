@@ -178,7 +178,11 @@ const makeOperations = Effect.gen(function* () {
       inProduction.environmentId
     ),
     "segments.saveConfig in staging": saveMembers(inStaging.environmentId),
-    "segments.update": segments.update({ ...segment, ...testers }),
+    "segments.update": segments.update({
+      ...segment,
+      ...testers,
+      expectedRevision: 1,
+    }),
   };
 
   const outcomesFor = (caller: (typeof callers)[number]) =>

@@ -14,7 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { RightsSchema } from "../../projects/can-edit.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { SegmentDialog } from "../details/segment-dialog.ts";
+import { NewSegment } from "../details/new-segment.ts";
 
 const Message = UiSchema.TaggedEnum({
   Created: { key: EntityKeySchema },
@@ -81,8 +81,8 @@ export const CreateSegment = Html.component({
 
     return html.div.children(
       rights === "edit" &&
-        SegmentDialog(html, {
-          onEmit: { Saved: ({ key }) => Message.Created({ key }) },
+        NewSegment(html, {
+          onEmit: { Created: ({ key }) => Message.Created({ key }) },
           props: { projectId },
         }),
       rights === "read" &&
