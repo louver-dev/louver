@@ -6,13 +6,12 @@
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@cloudflare/workers-types": "catalog:",
-    "@effect/platform-node": "catalog:",
     "@louver/contracts": "workspace:*",
-    "@louver/rpc": "workspace:*",
     "alchemy": "2.0.0-beta.88",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@louver/worker": "workspace:*",
     "testcontainers": "12.2.3",

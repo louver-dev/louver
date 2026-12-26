@@ -11,8 +11,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import type { PublicServer } from "./public-server.ts";
-import { address } from "./public-server.ts";
+import { PublicServer, address } from "./public-server.ts";
 
 const flagKey = "new-checkout";
 
@@ -21,10 +20,11 @@ export const flagName = NameSchema.make("New checkout");
 const decodeRuleset = Schema.decodeEffect(Schema.fromJsonString(RulesetSchema));
 
 /** Creates a project with one flag, which is off. */
-export const addFlag = Effect.fnUntraced(function* (
-  { rpc }: PublicServer["Service"]["owner"],
-  project: string
-) {
+export const addFlag = Effect.fnUntraced(function* (project: string) {
+  const {
+    owner: { rpc },
+  } = yield* PublicServer;
+
   const { id: projectId } = yield* rpc("projects.create", {
     key: EntityKeySchema.make(project),
     name: NameSchema.make("Kiosk"),
@@ -58,11 +58,9 @@ export const addFlag = Effect.fnUntraced(function* (
  * Creates a flag and keeps two connections open: one of the dashboard and one of an SDK. `turn`
  * turns the flag on or off, and `next` waits until both connections say if the flag is on.
  */
-export const watchFlag = Effect.fnUntraced(function* (
-  owner: PublicServer["Service"]["owner"],
-  project: string
-) {
-  const flag = yield* addFlag(owner, project);
+export const watchFlag = Effect.fnUntraced(function* (project: string) {
+  const { owner } = yield* PublicServer;
+  const flag = yield* addFlag(project);
   const { environmentId, projectId } = flag;
 
   const { secret } = yield* owner.rpc("sdkKeys.create", {

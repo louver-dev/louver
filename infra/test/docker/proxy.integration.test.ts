@@ -58,11 +58,10 @@ const behindProxy = (
 ) => {
   it.effect("a person signs in, sees the flags, and signs out", () =>
     Effect.gen(function* () {
-      const { owner } = yield* PublicServer;
       const page = "/projects/kiosk/flags";
       const browser = yield* openBrowser(`${address}/`, address);
 
-      yield* addFlag(owner, "kiosk");
+      yield* addFlag("kiosk");
 
       const before = yield* readPage(browser, page);
       const { cookies } = yield* signIn(browser);
@@ -98,7 +97,7 @@ const behindProxy = (
       const { owner } = yield* PublicServer;
       const visitor = yield* openBrowser(`${address}/`, address);
 
-      yield* addFlag(owner, "links");
+      yield* addFlag("links");
 
       const [start, moved, ...pages] = yield* Effect.all(
         [
@@ -146,8 +145,7 @@ const behindProxy = (
     "a change arrives at once, also after a long silence",
     () =>
       Effect.gen(function* () {
-        const { owner } = yield* PublicServer;
-        const { next, turn } = yield* watchFlag(owner, "live");
+        const { next, turn } = yield* watchFlag("live");
         const atOnce = next.pipe(Effect.timeout("5 seconds"));
 
         const first = yield* atOnce;

@@ -35,21 +35,14 @@ docker logs louver 2>&1 | grep "setup code"
 
 After that, the dashboard asks for your first project and its environments.
 
-The page "Assistants" shows how to connect an assistant that can open a browser. For Claude Code, you can also run this command and sign in as your user:
+The page "Assistants" shows how to connect an assistant, such as Claude Code. Then ask it: "Create a project shop with the environment production and a flag new-checkout."
 
-```sh
-vp run setup
-```
-
-At the end, the command prints the line that adds Louver to Claude Code. Run that line, and ask Claude: "Create a project shop with the environment production and a flag new-checkout."
-
-To create another access token later, run `vp run setup` again and sign in. If port 8080 is in use, remove the container that did not start. Then choose another port and pass it to both commands:
+If port 8080 is in use, remove the container that did not start, and choose another port:
 
 ```sh
 docker rm --force louver
 docker run --detach --name louver --publish 127.0.0.1:9000:8080 --volume louver:/data \
   --env APP_URL=http://localhost:9000 louver
-vp run setup http://localhost:9000
 ```
 
 ## Read the flags in your app
@@ -72,7 +65,6 @@ docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:
   --env APP_URL=https://flags.example.com \
   --env CLIENT_IP_HEADER=x-real-ip \
   louver
-vp run setup https://flags.example.com
 ```
 
 If your proxy runs on the same computer, this is enough for nginx, with your own certificate:
@@ -136,8 +128,6 @@ Then open `https://flags.example.com` and create your user. To find the setup co
 ```sh
 vp exec alchemy logs --stage production | grep "setup code"
 ```
-
-To connect your assistant, run `vp run setup https://flags.example.com`.
 
 You can also set `MAX_TOKEN_DAYS`. Set it and `DOMAIN` on every deploy, because a deploy without them removes them.
 

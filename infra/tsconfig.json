@@ -7,9 +7,6 @@
     },
     {
       "path": "../packages/contracts"
-    },
-    {
-      "path": "../packages/rpc"
     }
   ]
 }

@@ -1,8 +1,11 @@
 import { assert, layer as withLayer } from "@effect/vitest";
-import { setupCodeIn } from "@louver/worker/test-app";
+import { NameSchema } from "@louver/contracts/text";
+import { setUpOwner, setupCodeIn } from "@louver/worker/test-app";
+import { openAssistant } from "@louver/worker/test-assistant";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as HttpClient from "effect/http/HttpClient";
+import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
 import * as ChildProcess from "effect/process/ChildProcess";
@@ -11,12 +14,6 @@ import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 
-import {
-  answerSetup,
-  connectAssistant,
-  owner,
-  password,
-} from "./setup/first-user.ts";
 import { Platform, repository } from "./setup/repository.ts";
 
 const address = /ready at (?<url>http:\S+)/u;
@@ -63,19 +60,29 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
           (line) => address.exec(line)?.groups?.["url"]
         );
 
-        yield* HttpClient.get(`${url}/health`);
+        const { href, origin } = new URL(url);
+        const setupCodes = yield* Queue.unbounded<Redacted.Redacted>();
 
-        const code = yield* firstInLines(setupCodeIn);
+        yield* firstInLines(setupCodeIn).pipe(
+          Effect.flatMap((code) =>
+            Queue.offer(setupCodes, Redacted.make(code))
+          ),
+          Effect.forkScoped
+        );
 
-        const token = yield* answerSetup(url, [
-          owner.name,
-          owner.email,
-          Redacted.value(password),
-          code,
-          "",
-        ]);
+        const { rpc } = yield* setUpOwner({ href, origin, setupCodes });
 
-        assert.strictEqual(yield* connectAssistant(url, token), "louver");
+        const { secret } = yield* rpc("accessTokens.create", {
+          expiresAt: Option.none(),
+          name: NameSchema.make("The assistant"),
+        });
+
+        const assistant = yield* openAssistant(origin);
+
+        assert.strictEqual(
+          yield* assistant.call(secret),
+          HttpStatus.fromLiteral("Ok")
+        );
       }),
     60_000
   );

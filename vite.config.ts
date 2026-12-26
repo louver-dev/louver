@@ -90,7 +90,6 @@ export default defineConfig({
           "spock check spec",
         ],
       },
-      setup: { cache: false, command: "vpx infra/cli.run.ts setup" },
       "test:changed": { cache: false, command: "vp test run --changed" },
       "web-guidance": {
         cache: false,

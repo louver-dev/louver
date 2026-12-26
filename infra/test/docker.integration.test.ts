@@ -1,28 +1,24 @@
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
+import { openBrowser, setUpOwner, signIn } from "@louver/worker/test-app";
+import { openAssistant } from "@louver/worker/test-assistant";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
-import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import type { StartedTestContainer } from "testcontainers";
 import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
-import { CommandFailed } from "../fail.ts";
-import { connectTo } from "../server.ts";
-import {
-  answerSetup,
-  connectAssistant,
-  owner,
-  password,
-} from "./setup/first-user.ts";
 import { Image, startContainer } from "./setup/image.ts";
 import { outputOf } from "./setup/repository.ts";
 import { setupCodesOf } from "./setup/setup-codes.ts";
 
+const ok = HttpStatus.fromLiteral("Ok");
 const port = 8080;
 
 const authSecret = Str.repeat("a", 32);
@@ -65,10 +61,11 @@ withLayer(Image.layer, {
   timeout: "10 minutes",
 })((it) => {
   it.effect(
-    "keeps its secret, its user, and the access tokens after a restart",
+    "keeps its setup code, its user, the sessions, and the access tokens after a restart",
     () =>
       Effect.gen(function* () {
         const { container, url } = yield* start();
+        const href = `${url}/`;
 
         const restart = Effect.promise(() => container.restart());
 
@@ -76,40 +73,28 @@ withLayer(Image.layer, {
 
         yield* restart;
 
-        const [code, codeAfterRestart] = yield* setupCodesOf(container).pipe(
-          Effect.flatMap(Queue.takeN(2))
-        );
+        const { rpc } = yield* setUpOwner({
+          href,
+          origin: url,
+          setupCodes: yield* setupCodesOf(container),
+        });
 
-        const token = yield* answerSetup(url, [
-          owner.name,
-          Str.toUpperCase(owner.email),
-          Redacted.value(password),
-          "wrong code",
-          Redacted.value(code ?? password),
-          "",
-        ]);
+        const { secret: token } = yield* rpc("accessTokens.create", {
+          expiresAt: Option.none(),
+          name: NameSchema.make("The assistant"),
+        });
 
         yield* restart;
 
-        const failure = yield* answerSetup(url, [
-          owner.email,
-          "wrong password",
-          "",
-        ]).pipe(Effect.flip);
+        const user = yield* rpc("users.current", undefined);
+        const { status } = yield* signIn(yield* openBrowser(href, url));
+        const assistant = yield* openAssistant(url);
 
-        const secondToken = yield* answerSetup(url, [
-          owner.email,
-          Redacted.value(password),
-          "",
-        ]);
+        assert.isTrue(user.owner);
 
-        assert.deepStrictEqual(codeAfterRestart, code);
+        assert.strictEqual(status, ok);
 
-        assert.strictEqual(yield* connectAssistant(url, token), "louver");
-
-        assert.strictEqual(yield* connectAssistant(url, secondToken), "louver");
-
-        assert.instanceOf(failure, CommandFailed);
+        assert.strictEqual(yield* assistant.call(token), ok);
       }),
     60_000
   );
@@ -119,9 +104,8 @@ withLayer(Image.layer, {
     () =>
       Effect.gen(function* () {
         const { container, url } = yield* start({ AUTH_SECRET: authSecret });
-        const { call } = yield* connectTo(new URL(url));
 
-        yield* call("setup.isDone", undefined);
+        yield* HttpClient.get(`${url}/health`);
 
         const databases = yield* dataOf(container, "-name", "*.sqlite");
         const readable = yield* dataOf(container, "-perm", "/077");
