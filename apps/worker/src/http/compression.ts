@@ -18,6 +18,8 @@ const ownSite = /^(?:none|same-origin)$/u;
 const longestPadding = 800;
 const blanks = new TextEncoder().encode(" \t");
 
+const pathOfRulesets = "/louver/sdk/rulesets";
+
 const isWhole = Predicate.isTagged("Uint8Array");
 
 const isPersonal = ({ body, headers }: HttpServerResponse.HttpServerResponse) =>
@@ -25,6 +27,9 @@ const isPersonal = ({ body, headers }: HttpServerResponse.HttpServerResponse) =>
   Option.exists(Headers.get(headers, "content-type"), (type) =>
     personal.test(type)
   );
+
+const isEventStream = ({ headers }: HttpServerResponse.HttpServerResponse) =>
+  Option.contains(Headers.get(headers, "content-type"), "text/event-stream");
 
 const comesFromOwnSite = ({ headers }: HttpServerRequest.HttpServerRequest) =>
   Option.exists(Headers.get(headers, "sec-fetch-site"), (site) =>
@@ -66,8 +71,14 @@ const compress = Effect.gen(function* () {
       ) {
         const { body } = response;
 
+        const named = HttpServerResponse.setHeader(
+          response,
+          "content-encoding",
+          encoding
+        );
+
         if (!isWhole(body)) {
-          return response;
+          return named;
         }
 
         const padding = yield* whiteSpace;
@@ -77,22 +88,21 @@ const compress = Effect.gen(function* () {
 
         padded.set(padding, body.contentLength);
 
-        return response.pipe(
-          HttpServerResponse.setBody(
-            HttpBody.uint8Array(padded, body.contentType)
-          ),
-          HttpServerResponse.setHeader("content-encoding", encoding)
+        return HttpServerResponse.setBody(
+          named,
+          HttpBody.uint8Array(padded, body.contentType)
         );
       },
       Effect.provideService(SecureRandom.SecureRandom, random)
     ),
   } satisfies HttpPlatform.Compression;
 
-  return (response: HttpServerResponse.HttpServerResponse) =>
+  return (
+    response: HttpServerResponse.HttpServerResponse,
+    algorithms: readonly ("br" | "gzip")[]
+  ) =>
     Effect.succeed(response).pipe(
-      HttpMiddleware.compression({
-        compressible: (type) => personal.test(type),
-      }),
+      HttpMiddleware.compression({ algorithms, compressible: () => true }),
       Effect.provideService(HttpPlatform.HttpPlatform, {
         ...platform,
         compression,
@@ -106,7 +116,11 @@ const compress = Effect.gen(function* () {
  * The length of a compressed answer can tell another website what is in it (BREACH), if that website
  * can make the browser ask again and again. So only a request that the browser itself or a page of
  * Louver sends gets a compressed answer, and a random amount of white space at its end blurs the
- * length. A stream is never compressed, because a change would wait for the next one.
+ * length. A stream of the dashboard is never compressed, because a change would wait for the next one.
+ *
+ * The rules for servers are a stream that gets gzip. No other website can ask for them, because the
+ * request needs the secret SDK key in a header. workerd compresses this stream itself and sends
+ * each change at once. Brotli would need 1.5 MB of memory for each open stream, gzip needs 0.3 MB.
  */
 export const Compression = HttpRouter.middleware(
   Effect.map(
@@ -119,6 +133,10 @@ export const Compression = HttpRouter.middleware(
         yield* HttpEffect.appendPreResponseHandler((_request, sent) =>
           sent.pipe(keepEncoding, Effect.succeed)
         );
+
+        if (request.url === pathOfRulesets && isEventStream(response)) {
+          return yield* compressed(response, ["gzip"]);
+        }
 
         if (!isPersonal(response)) {
           return response;
@@ -137,7 +155,9 @@ export const Compression = HttpRouter.middleware(
           )
         );
 
-        return comesFromOwnSite(request) ? yield* compressed(varied) : varied;
+        return comesFromOwnSite(request)
+          ? yield* compressed(varied, ["br", "gzip"])
+          : varied;
       })
   ),
   { global: true }

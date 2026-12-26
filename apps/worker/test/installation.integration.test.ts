@@ -11,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
@@ -171,13 +172,14 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         const app = yield* HttpApiClient.make(SdkApi, {
           baseUrl: installation.href,
         }).pipe(
-          Effect.provide(
+          Effect.provide([
+            FetchHttpClient.layer,
             HttpApiMiddleware.layerClientSecurity(
               SdkKeyAuth,
               "bearer",
               Effect.succeed(secret)
-            )
-          )
+            ),
+          ])
         );
 
         const rulesets = yield* Stream.toQueue(yield* app.rulesets(), {

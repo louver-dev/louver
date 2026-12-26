@@ -37,6 +37,20 @@ const app = Layer.mergeAll(
   ),
   HttpRouter.add(
     "GET",
+    "/louver/sdk/rulesets",
+    HttpServerResponse.stream(Stream.empty, {
+      contentType: "text/event-stream",
+    })
+  ),
+  HttpRouter.add(
+    "GET",
+    "/louver/sdk/flags",
+    HttpServerResponse.stream(Stream.empty, {
+      contentType: "text/event-stream",
+    })
+  ),
+  HttpRouter.add(
+    "GET",
     "/font",
     HttpServerResponse.text(flags, { contentType: "font/woff2" })
   )
@@ -97,6 +111,20 @@ describe("compression", () => {
       const { headers } = yield* get("/live", ownPage);
 
       assert.isNull(headers.get("content-encoding"));
+    })
+  );
+
+  it.effect.each([
+    { accepted: "br, gzip", encoding: "gzip", path: "/louver/sdk/rulesets" },
+    { accepted: "br", encoding: null, path: "/louver/sdk/rulesets" },
+    { accepted: "br, gzip", encoding: null, path: "/louver/sdk/flags" },
+  ])("answers $accepted for $path with $encoding", (example) =>
+    Effect.gen(function* () {
+      const { headers } = yield* get(example.path, {
+        "accept-encoding": example.accepted,
+      });
+
+      assert.strictEqual(headers.get("content-encoding"), example.encoding);
     })
   );
 
