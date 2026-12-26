@@ -15,6 +15,7 @@ import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 import {
+  goToBeta,
   renameBeta,
   replaceBeta,
   saveBeta,
@@ -111,6 +112,27 @@ layer(browserAt(`${list}?env=staging`, signedIn))(
         const app = yield* openApp;
 
         yield* app.expect(role("cell", { name: "empty" })).toExist();
+      })
+    );
+  }
+);
+
+layer(browserAt(`${list}?query=beta`, signedIn))(
+  "the way back from a segment",
+  (it) => {
+    it.effect("leads to the list with its search", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* goToBeta();
+
+        yield* app
+          .expect(
+            role("link", { name: "Segments" }).pipe(
+              Locator.inside(role("main"))
+            )
+          )
+          .toHaveAttribute("href", `${list}?query=beta`);
       })
     );
   }

@@ -1,7 +1,6 @@
 import { Button } from "@louver/ui/button";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -9,10 +8,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { SubPage } from "../../components/page.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { FlagSummary } from "../../flags/flag-view/flag-summary.ts";
+import { Visits } from "../../flags/visits.ts";
 import { canDelete } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { EditSegment } from "../details/edit-segment.ts";
@@ -21,6 +20,7 @@ import { flagsUsing } from "../uses/uses-part.ts";
 import { SegmentInEnvironment } from "./segment-in-environment.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 import { SegmentTabs } from "./segment-tabs.ts";
+import { segmentsHref } from "./segments-href.ts";
 
 const Events = UiSchema.TaggedEnum({ PressedDelete: {} });
 const Message = UiSchema.TaggedEnum({ PressedDelete: {} });
@@ -38,7 +38,7 @@ export const SegmentView = Html.component({
       query: ListMembers,
     },
   },
-  reads: { drafts: Drafts, i18n: Texts },
+  reads: { drafts: Drafts, i18n: Texts, visits: Visits },
 }).make({
   head: ({ props }) => [Head.title(props.segment.name)],
   init: () => ({}),
@@ -48,7 +48,7 @@ export const SegmentView = Html.component({
   view: (html) => {
     const { environment, environments, flags, now, people } = html.props;
     const { rights, route, segment, user } = html.props;
-    const { drafts, i18n } = html.reads;
+    const { drafts, i18n, visits } = html.reads;
     const { params, search } = route;
     const { text } = segmentsTexts(i18n);
     const state = Option.getOrUndefined(segmentIn(segment, environment.id));
@@ -67,9 +67,9 @@ export const SegmentView = Html.component({
             ]
           : undefined,
       back: {
-        href: AppRoute.Segments.href({
-          params: Struct.pick(params, ["projectKey"]),
-          search: Struct.pick(search, ["env"]),
+        href: segmentsHref(visits, {
+          env: search.env,
+          projectKey: params.projectKey,
         }),
         label: text("title"),
       },

@@ -18,15 +18,19 @@ const LastListSchema = Schema.Option(
   })
 );
 
-const VisitsSchema = Schema.Struct({
+export const VisitsSchema = Schema.Struct({
   flags: Schema.Array(EntityKeySchema),
   list: LastListSchema,
+  segments: Schema.Option(
+    Schema.Struct({ projectKey: EntityKeySchema, query: Schema.String })
+  ),
 });
 
 type Route = typeof WorkspaceRoute.Type | undefined;
 
 const isFlag = Schema.is(AppRoute.subset(["Flag"]));
 const isFlags = Schema.is(AppRoute.subset(["Flags"]));
+const isSegments = Schema.is(AppRoute.subset(["Segments"]));
 
 const listAt = (route: Route) =>
   isFlags(route)
@@ -36,11 +40,20 @@ const listAt = (route: Route) =>
       })
     : Option.none();
 
+const segmentsAt = (route: Route) =>
+  isSegments(route)
+    ? Option.some({
+        projectKey: route.params.projectKey,
+        query: route.search.query,
+      })
+    : Option.none();
+
 const flagAt = (route: Route) => (isFlag(route) ? [route.params.flagKey] : []);
 
 /**
  * Remembers where a person was: the flag `list` as they saw it last, with its search and filters, and
- * the keys of the `flags` that they opened, the last one first.
+ * the keys of the `flags` that they opened, the last one first. `segments` is the list of the
+ * segments with its search.
  */
 export const Visits = Component.define({
   message: Message,
@@ -53,6 +66,7 @@ export const Visits = Component.define({
   init: ({ props }) => ({
     flags: flagAt(props.route),
     list: listAt(props.route),
+    segments: segmentsAt(props.route),
   }),
   onPropsChange: (props, previous) =>
     props.route === previous.route ? undefined : Message.ChangedRoute(),
@@ -63,6 +77,7 @@ export const Visits = Component.define({
       return state.evolve({
         flags: (flags) => Arr.dedupe([...flagAt(route), ...flags]),
         list: (list) => Option.orElse(listAt(route), () => list),
+        segments: (list) => Option.orElse(segmentsAt(route), () => list),
       });
     },
   },
