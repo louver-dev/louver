@@ -70,23 +70,6 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
       })
     );
 
-    it.effect("can be thousands", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const people = Arr.makeBy(6000, (index) => `person-${index}`);
-
-        yield* addKeys(app, Arr.join(people, "\n"));
-
-        yield* app
-          .expect(role("button", { name: /person-5998, or person-5999$/u }))
-          .toExist();
-
-        yield* app.click(button("Review change"));
-
-        yield* app.expect(review).toExist();
-      })
-    );
-
     it.effect("are named in the draft when they go away", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -344,6 +327,27 @@ layer(browserAt(page, readOnly))("a segment that only admins change", (it) => {
       yield* app.expect(button("Edit details")).toExist();
 
       yield* app.expect(button("Delete")).toBeAbsent();
+    })
+  );
+});
+
+const longToRead = {
+  ...readOnly,
+  segmentKeys: Arr.makeBy(6000, (index) => `person-${index}`),
+};
+
+layer(browserAt(page, longToRead))("a long list of keys", (it) => {
+  it.effect("is there as a whole for somebody who only reads it", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app
+        .expect(
+          Locator.text(/^person-0, person-1, .*, and person-5999$/u).pipe(
+            Locator.inside(role("group", { name: "All 6,000 keys" }))
+          )
+        )
+        .toExist();
     })
   );
 });

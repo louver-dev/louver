@@ -93,6 +93,15 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
     value: "Gib einen Wert ein.",
   },
   inSegment: "ist im Segment",
+  keys: {
+    all: "Alle {{count}} Schlüssel",
+    found_one: "{{count}} Schlüssel gefunden",
+    found_other: "{{count}} Schlüssel gefunden",
+    more: "Weitere Schlüssel zeigen",
+    none: "Kein Schlüssel gefunden",
+    search: "Schlüssel suchen",
+    shown: "{{shown}} von {{count}} Schlüsseln",
+  },
   kind: "Art",
   mark: {
     changed: "Geändert",

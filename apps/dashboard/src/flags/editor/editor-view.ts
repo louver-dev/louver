@@ -1,13 +1,20 @@
 import type { EntityKey } from "@louver/contracts/key";
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import type * as Option from "effect/Option";
+import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
 import type { Owner } from "../../flag-config/drafts/owner.ts";
+import { editable } from "../../flag-config/editable/config.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import type { ruleMarks } from "../../flag-config/rule-marks.ts";
+import { ruleMarks } from "../../flag-config/rule-marks.ts";
+import { segmentNameOf } from "../../projects/name-of.ts";
+import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import type { EditorMessage, EditorModelSchema } from "./editor-message.ts";
+import type {
+  EditorMessage,
+  EditorModelSchema,
+  EditorPropsSchema,
+} from "./editor-message.ts";
 
 /** The builder for the parts of the editor. */
 export type EditorHtml = Html.H<typeof EditorMessage.Type>;
@@ -32,3 +39,52 @@ export interface EditorView {
     "key" | "name"
   >[];
 }
+
+/** The configuration that the editor shows: the draft, or the saved one without a draft. */
+export const configIn = ({
+  current,
+  draft,
+}: Pick<typeof EditorPropsSchema.Type, "current" | "draft">) =>
+  draft.pipe(
+    Option.map(({ config }) => config),
+    Option.getOrElse(() => editable(current.config))
+  );
+
+const linksIn = ({
+  env,
+  projectKey,
+}: NonNullable<(typeof EditorPropsSchema.Type)["scope"]>) =>
+  ({
+    list: AppRoute.Segments.href({ params: { projectKey }, search: { env } }),
+    page: (segmentKey) =>
+      AppRoute.Segment.href({
+        params: { projectKey, segmentKey },
+        search: { env },
+      }),
+  }) satisfies EditorView["segmentLinks"];
+
+/** What the panel of an editor draws. */
+export const viewOf = (options: {
+  readonly i18n: Translator;
+  readonly model: EditorView["model"];
+  readonly props: typeof EditorPropsSchema.Type;
+}) => {
+  const { i18n, model, props } = options;
+  const { decidingRow, draft, flag, open, scope, segments } = props;
+
+  return {
+    flag,
+    i18n,
+    model,
+    open,
+    segments,
+    decidingRow,
+    config: configIn(props),
+    markOf: Option.match(draft, {
+      onNone: () => () => Option.none(),
+      onSome: ruleMarks,
+    }),
+    segmentName: segmentNameOf(segments),
+    ...(scope && { segmentLinks: linksIn(scope) }),
+  } satisfies EditorView;
+};

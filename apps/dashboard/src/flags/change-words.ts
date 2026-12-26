@@ -9,6 +9,7 @@ import { wordsOf } from "../flag-config/drafts/owner.ts";
 import type { Owner } from "../flag-config/drafts/owner.ts";
 import { editCondition } from "../flag-config/editable/condition.ts";
 import type { Translator } from "../texts/i18n.ts";
+import { namedValues, shorten } from "../texts/short-list.ts";
 import { conditionsText } from "./condition-words.ts";
 import { serveWords, variantName } from "./variant-words.ts";
 
@@ -92,7 +93,7 @@ const targetText = (
   { keys, kind, variant }: FlagConfig["targets"][number],
   { flag, i18n }: ChangeWordsOptions
 ) => {
-  const names = i18n.list(keys);
+  const names = i18n.list(shorten(keys, { i18n, limit: namedValues }));
 
   return i18n.text("rule.target", {
     keys: kind === "user" ? names : `${kind} ${names}`,

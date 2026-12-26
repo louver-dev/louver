@@ -8,6 +8,7 @@ import type { EditableCondition } from "../flag-config/editable/condition.ts";
 import { hasOnlyFallthrough } from "../flag-config/rows.ts";
 import type { ListedRows } from "../flag-config/rows.ts";
 import type { Translator } from "../texts/i18n.ts";
+import { shorten } from "../texts/short-list.ts";
 
 const missing = "…";
 const orMissing = (text: string) => (Str.isEmpty(text) ? missing : text);
@@ -41,17 +42,6 @@ const partsOf = (
     subject: kind === "user" ? attribute : `${kind}.${attribute}`,
   };
 };
-
-const shorten = (
-  values: readonly string[],
-  { i18n, limit = Infinity }: ConditionWordsOptions
-) =>
-  values.length > limit + 1
-    ? [
-        ...Arr.take(values, limit),
-        i18n.text("condition.more", { count: values.length - limit }),
-      ]
-    : values;
 
 export interface ConditionWordsOptions {
   readonly i18n: Translator;

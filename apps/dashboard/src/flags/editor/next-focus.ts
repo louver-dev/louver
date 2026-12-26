@@ -14,6 +14,9 @@ const fieldName = "NextField";
 const NextInput = Html.ref(fieldName, "input");
 const NextArea = Html.ref(fieldName, "textarea");
 
+/** The name of the field that searches the keys of a row. */
+export const searchField = (row: string) => `${row}/search`;
+
 /** The names of the buttons in the editor that can get the focus, next to the rows with their own names. */
 export const buttonNames = {
   addCondition: (rule: string) => `add condition ${rule}`,

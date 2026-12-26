@@ -87,6 +87,15 @@ export const editorTextsEn = {
     value: "Enter a value.",
   },
   inSegment: "is in the segment",
+  keys: {
+    all: "All {{count}} keys",
+    found_one: "{{count}} key found",
+    found_other: "{{count}} keys found",
+    more: "Show more keys",
+    none: "No key found",
+    search: "Search keys",
+    shown: "{{shown}} of {{count}} keys",
+  },
   kind: "Kind",
   mark: {
     changed: "Changed",

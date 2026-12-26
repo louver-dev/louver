@@ -7,12 +7,11 @@ import type * as View from "effect/ui/View";
 import { ruleRow } from "../../flag-config/rows.ts";
 import type { RuleMark } from "../../flag-config/rule-marks.ts";
 import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
+import { namedValues } from "../../texts/short-list.ts";
 import { ConditionLine } from "../rules/condition-line.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { nextButton } from "./next-focus.ts";
-
-const namedValues = 8;
 
 /** Whether the row with these `names` shows its fields. */
 export const isRowOpen = (open: readonly string[], names: readonly string[]) =>

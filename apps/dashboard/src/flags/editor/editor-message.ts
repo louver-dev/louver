@@ -9,9 +9,10 @@ import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftSchema } from "../../flag-config/draft.ts";
 import { OwnerSchema } from "../../flag-config/drafts/owner.ts";
 import { EditableConditionSchema } from "../../flag-config/editable/condition.ts";
+import { KeySearchSchema } from "../../flag-config/targets/listed-keys.ts";
 import { TargetSchema } from "../../flag-config/targets/targets.ts";
 
-/** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. */
+/** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
 export const EditorMessage = UiSchema.TaggedEnum({
   Asked: { row: Schema.String },
   CreatedRule: { condition: EditableConditionSchema, id: Schema.String },
@@ -24,10 +25,12 @@ export const EditorMessage = UiSchema.TaggedEnum({
   },
   PressedAddRule: { condition: EditableConditionSchema },
   PressedEnter: {},
+  PressedMoreKeys: { next: Schema.String, row: Schema.String },
   PressedMoveRule: { rule: Schema.String, to: Schema.Natural },
   PressedRemoveCondition: { index: Schema.Natural, rule: Schema.String },
   PressedRemoveRule: { rule: Schema.String },
   PressedRemoveTarget: { key: Schema.String, kind: Schema.String },
+  SearchedKeys: { query: Schema.String, row: Schema.String },
   SubmittedTarget: { edit: Schema.Option(ConfigEdit) },
   ToggledRow: { names: Schema.Array(Schema.String) },
   ToggledTarget: {},
@@ -35,6 +38,8 @@ export const EditorMessage = UiSchema.TaggedEnum({
 });
 
 export const EditorModelSchema = Schema.Struct({
+  /** What the person sees of long lists of keys, by the names of their rows. */
+  keySearches: Schema.Record(Schema.String, KeySearchSchema),
   /** The fields that the person has left with a mistake, so that they say what is wrong. */
   left: Schema.Array(Schema.String),
   /** The person or thing to add to the exceptions, while the form for it is open. */

@@ -10,7 +10,9 @@ import { wordsOf } from "../../flag-config/drafts/owner.ts";
 import type { Owner } from "../../flag-config/drafts/owner.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { everybodyRow, ruleRow, targetNames } from "../../flag-config/rows.ts";
+import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
+import { isShortened, namedValues } from "../../texts/short-list.ts";
 import { StateIcon } from "../components/state-icon.ts";
 import { everybodyText } from "../condition-words.ts";
 import { variantName } from "../variant-words.ts";
@@ -20,7 +22,24 @@ import { RulesFrame } from "./rules-frame.ts";
 import { Step, decides } from "./step.ts";
 import { TargetLine } from "./target-line.ts";
 
-const namedValues = 8;
+const AllKeys = <M>(
+  html: Html.H<M>,
+  {
+    i18n,
+    keys,
+  }: { readonly i18n: Translator; readonly keys: readonly string[] }
+) => {
+  const label = editorTexts(i18n).text("keys.all", { count: keys.length });
+
+  return html.details
+    .attr("aria-label", label)
+    .children(
+      html.summary
+        .class("w-fit cursor-pointer text-soft hover:text-ink")
+        .children(label),
+      html.p.class("mt-2 wrap-anywhere").children(i18n.list(keys))
+    );
+};
 
 export interface RulesPanelOptions {
   readonly config: EditableConfig;
@@ -55,7 +74,7 @@ export const RuleSteps = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
   const { config, decidingRow, flag, i18n, segmentName } = options;
   const { offVariant, rules, targets } = config;
 
-  const verdictOn = (...names: readonly string[]) =>
+  const verdictOn = (names: readonly string[]) =>
     decides(i18n, decidingRow, names);
 
   const served = (serve: Serve) => [
@@ -65,7 +84,10 @@ export const RuleSteps = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
   return html.ol.children(
     Arr.map(targets, (target) =>
       Step(html, {
-        decides: verdictOn(...targetNames(target)),
+        below: isShortened(target.keys)
+          ? [AllKeys(html, { i18n, keys: target.keys })]
+          : undefined,
+        decides: verdictOn(targetNames(target)),
         gets: served({ type: "variant", variant: target.variant }),
         getsLabel: wordsOf(i18n, flag).gets,
         key: targetNames(target)[0] ?? "",
@@ -75,7 +97,7 @@ export const RuleSteps = <M>(html: Html.H<M>, options: RulesPanelOptions) => {
     ),
     Arr.map(rules, ({ conditions, id, serve }, index) =>
       Step(html, {
-        decides: verdictOn(ruleRow(id)),
+        decides: verdictOn([ruleRow(id)]),
         gets: served(serve),
         getsLabel:
           flag.words?.gets ??

@@ -29,7 +29,6 @@ const pageSize = 20;
 
 const betaTesters = {
   excluded: [],
-  included: [{ keys: ["ben"], kind: "user" }],
   rules: [
     {
       conditions: [
@@ -73,6 +72,8 @@ export const beta = segmentOf(1, {
 export interface SegmentsStart {
   /** Whether only admins can change production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
+  /** The keys of the people that are always in the first segment, at the start. */
+  readonly segmentKeys?: readonly string[];
   /** What Jonas saves for the first segment in production a moment before the user saves for the first time. */
   readonly segmentRival?: Segment;
   /** Flags that started to use the first segment a moment ago, so only the server knows of them. */
@@ -113,6 +114,7 @@ const overviewOf = ({ details, revisions, uses }: Known) => ({
 /** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change, and `first` who is in the first one in production. */
 export const startSegments = Effect.fnUntraced(function* ({
   isForAdmins = false,
+  segmentKeys = ["ben"],
   segmentRival,
   newUses = [],
   segmentUses = [],
@@ -125,7 +127,10 @@ export const startSegments = Effect.fnUntraced(function* ({
     revisions: [
       {
         actorId: jonas.id,
-        config: betaTesters,
+        config: {
+          ...betaTesters,
+          included: [{ keys: segmentKeys, kind: "user" }],
+        },
         createdAt: kiosk.createdAt,
         revision: 1,
       },
