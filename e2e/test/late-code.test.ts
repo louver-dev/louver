@@ -283,3 +283,54 @@ test("a click while only the code of the page is missing counts once", async ({
 
   await expect(darkPage).toBeVisible();
 });
+
+test.describe("with a file that waits for the code", () => {
+  test.use({ logsErrors: true });
+
+  test("a click on a page without its code is kept after a click on the menu", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const code = Promise.withResolvers<undefined>();
+    const addRule = page.getByRole("button", { exact: true, name: "Add rule" });
+
+    await page.route("**/assets/flag-at-*.js", async (route) => {
+      await code.promise;
+
+      await route.continue();
+    });
+
+    await expect(async () => {
+      await page.goto("/projects/kiosk/flags/new-checkout?env=production", {
+        waitUntil: "commit",
+      });
+
+      await expect(
+        addRule,
+        "a busy server sends the page before its data"
+      ).toBeVisible();
+    }).toPass();
+
+    const signOut = page.getByRole("menuitem", { name: "Sign out" });
+
+    await expect(async () => {
+      await page.getByRole("button", { name: "First Owner" }).click();
+
+      await expect(signOut).toBeVisible();
+    }).toPass();
+
+    await page.keyboard.press("Escape");
+
+    await expect(signOut).toBeHidden();
+
+    await addRule.click();
+
+    code.resolve(undefined);
+
+    await expect(page.getByLabel("Attribute", { exact: true })).toBeVisible();
+
+    await expect(page.getByRole("button", { name: /^Move rule/u })).toHaveCount(
+      2
+    );
+  });
+});

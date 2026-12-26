@@ -30,7 +30,13 @@
             'button[type="button"]:not([aria-disabled="true"])'
           );
 
-          button = isTaken ? undefined : (pressed ?? button);
+          if (!isTaken) {
+            button = pressed ?? button;
+          } else if (pressed === button) {
+            button = undefined;
+          }
+
+          isTaken = false;
         };
 
         const keepSubmit = (event) => {

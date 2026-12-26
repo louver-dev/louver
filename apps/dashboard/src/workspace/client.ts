@@ -41,14 +41,21 @@ const reportReady = Effect.sync(() => {
   globalThis.dispatchEvent(new Event("louver:ready"));
 });
 
-const TakenInput = Layer.succeed(MessageLog.MessageLog, {
+const pressEvents: ReadonlySet<string> = new Set([
+  "click",
+  "mousedown",
+  "pointerdown",
+]);
+
+const TakenPress = Layer.succeed(MessageLog.MessageLog, {
   get enabled() {
     return MutableRef.get(isStarting);
   },
   record: (entry) => {
     if (
       Predicate.isTagged(entry, "Update") &&
-      Predicate.isTagged(entry.source, "DomEvent")
+      Predicate.isTagged(entry.source, "DomEvent") &&
+      pressEvents.has(entry.source.name)
     ) {
       globalThis.dispatchEvent(new Event("louver:taken"));
     }
@@ -89,7 +96,7 @@ const Dashboard = Effect.gen(function* () {
         routes: AppRoute,
       }),
       FetchHttpClient.layer,
-      TakenInput,
+      TakenPress,
       Layer.succeed(
         RightAddress,
         rightAddress(appOrigin.getAttribute("content") ?? "")
