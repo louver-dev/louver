@@ -110,7 +110,7 @@ export interface SettingsStart {
   readonly environmentsAre?: "broken" | "missing";
   /** Whether only admins can change flags in production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
-  /** Whether the server refuses every change of the settings, because the person lost the role a moment ago. */
+  /** Whether the server refuses every change of the settings, because all admins became viewers a moment ago. */
   readonly isRefusing?: boolean;
   /** Becomes a member after the page has loaded the list. */
   readonly latecomer?: typeof MemberSchema.Type;
@@ -135,10 +135,12 @@ export const startSettings = Effect.fnUntraced(function* (
   const members = yield* Ref.make(start.members ?? firstMembers);
   const keys = yield* Ref.make<readonly (typeof SdkKeySchema.Type)[]>([]);
 
-  const allowed = Effect.when(
-    Effect.fail(new Forbidden({ needs: "admin" })),
-    Effect.succeed(isRefusing)
-  );
+  const refuse = Ref.update(
+    members,
+    Arr.map((member) => ({ ...member, role: "viewer" as const }))
+  ).pipe(Effect.andThen(new Forbidden({ needs: "admin" })));
+
+  const allowed = Effect.when(refuse, Effect.succeed(isRefusing));
 
   const find = (environmentId: Environment["id"]) =>
     Ref.get(environments).pipe(

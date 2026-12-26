@@ -19,6 +19,8 @@ import {
 import { LinkShown, ShownLinkSchema, forget, shownLink } from "./link-shown.ts";
 import { RunCreateLink } from "./run-create-link.ts";
 
+const Events = UiSchema.TaggedEnum({ LostPerson: {} });
+
 const Message = UiSchema.TaggedEnum({
   Confirmed: {},
   Created: { link: PasswordLinkSchema },
@@ -27,6 +29,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const CreateLinkNoDeps = Html.component({
+  events: Events,
   message: Message,
   model: Schema.Struct({
     isOpen: Schema.Boolean,
@@ -54,8 +57,13 @@ const CreateLinkNoDeps = Html.component({
       state.evolve({ isOpen: true, link: Option.some(shownLink(link)) }),
     Failed: (state, { problem }) =>
       state.evolve({ problem: Option.some(problem) }),
-    Toggled: (state, { isOpen }) =>
-      state.evolve({ isOpen, link: Option.map(forget) }),
+    Toggled: (state, { isOpen }) => {
+      const next = state.evolve({ isOpen, link: Option.map(forget) });
+
+      return !isOpen && Option.contains(state.model.problem, "gone")
+        ? next.emit(Events.LostPerson())
+        : next;
+    },
   },
   view: (html, { isOpen, link, problem }) => {
     const { address, person } = html.props;
@@ -100,7 +108,10 @@ const CreateLinkNoDeps = Html.component({
   },
 });
 
-/** Asks whether `person` should get a link for a new password, and then shows it once. */
+/**
+ * Asks whether `person` should get a link for a new password, and then shows it once. `LostPerson`
+ * comes when the dialog closes after the server said that the account is gone.
+ */
 export const CreateLink = CreateLinkNoDeps.pipe(
   Component.provide(changeLayer(RunCreateLink))
 );

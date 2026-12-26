@@ -87,3 +87,35 @@ test("a new environment gets a key for an app, until somebody deletes the key", 
 
   expect(await readRules(installation.address, sdkKey)).toBe(unauthorized);
 });
+
+test("a project that somebody else deletes takes the open dialog with it", async ({
+  context,
+  page,
+  shop: _shop,
+}) => {
+  await page.getByRole("button", { name: "Actions for Staging" }).click();
+
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+
+  await page.getByRole("textbox", { name: "Name" }).fill("Rehearsal");
+
+  await test.step("delete the project in another window", async () => {
+    const other = await context.newPage();
+
+    await other.goto("/projects/kiosk/settings?view=project");
+
+    await other.getByRole("button", { name: "Delete project" }).click();
+
+    await other.getByLabel("Enter kiosk to delete it").fill("kiosk");
+
+    await other.keyboard.press("Enter");
+
+    await expect(other).not.toHaveURL(/kiosk/u);
+  });
+
+  await page.getByRole("button", { name: "Save name" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "This page does not exist" })
+  ).toBeFocused();
+});

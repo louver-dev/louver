@@ -14,7 +14,12 @@ import { AddButton } from "../../components/form/add-button.ts";
 import { ListSection, focusAfter } from "../../components/list-section.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { ChangeNews, changeNews, opening } from "../changes/change-news.ts";
+import {
+  ChangeNews,
+  changeNews,
+  opening,
+  whenRightsGo,
+} from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
@@ -30,6 +35,7 @@ const Message = UiSchema.TaggedEnum({
   Created: {},
   Deleted: { isAsking: Schema.Boolean, name: Schema.String },
   Finished: {},
+  LostRights: {},
   PressedCreate: {},
   PressedRetry: {},
   Refused: { name: Schema.String, problem: ChangeProblemSchema },
@@ -70,13 +76,21 @@ const SdkKeysPartNoDeps = Html.component({
     hasNewKey: false,
     news: Option.none(),
   }),
+  onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
     Asked: (state, { sdkKey }) =>
       state.evolve({
         ...opening("delete"),
         asked: Option.some(sdkKey),
       }),
-    Closed: (state) => state.evolve({ dialog: afterQuestion(state.model) }),
+    Closed: (state) => {
+      const dialog = afterQuestion(state.model);
+      const next = state.evolve({ dialog });
+
+      return state.props.canManage
+        ? next
+        : next.run(...focusAfter(Title, dialog));
+    },
     Created: (state) =>
       state.evolve({
         dialog: (dialog) => (dialog === "none" ? "create" : dialog),
@@ -96,6 +110,7 @@ const SdkKeysPartNoDeps = Html.component({
       state
         .evolve({ dialog: "none", hasNewKey: false })
         .run(...focusAfter(Title, "none")),
+    LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     PressedCreate: (state) => state.evolve(opening("create")),
     PressedRetry: (state) => state.run(ReloadSettings.make()),
     Refused: (state, refused) =>

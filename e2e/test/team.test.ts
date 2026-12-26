@@ -87,6 +87,22 @@ test("an owner invites a person, who sets a password and sees a project after ge
   });
 
   await context.close();
+
+  await test.step("think again about removing the person", async () => {
+    const menu = page.getByRole("button", { name: "Actions for Nora Lind" });
+
+    await page.getByRole("link", { name: "Users" }).click();
+
+    await menu.click();
+
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(menu).toBeFocused();
+  });
 });
 
 test("an owner creates a second project and goes back with the menu", async ({

@@ -1,17 +1,24 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { CopyText } from "@louver/ui/copy-text";
 import * as Schema from "effect/Schema";
+import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { copyTexts } from "../../components/copy/copy-texts.ts";
 import { PagePart } from "../../components/page-state/page-part.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { whenRightsGo } from "../changes/change-news.ts";
 import { DeleteProject } from "./delete-project.ts";
 import { RenameProject } from "./rename-project.ts";
 
 const Events = UiSchema.TaggedEnum({ Deleted: {} });
+
+const Message = UiSchema.TaggedEnum({ Deleted: {}, LostRights: {} });
+
+const NameTitle = Html.ref("ProjectNameTitle", "h2");
 
 /**
  * The name and the key of a project, and the button that deletes it. The `contents` stand in the
@@ -19,7 +26,7 @@ const Events = UiSchema.TaggedEnum({ Deleted: {} });
  */
 export const ProjectPart = Html.component({
   events: Events,
-  message: Events,
+  message: Message,
   model: Schema.Struct({}),
   name: "ProjectPart",
   props: Schema.Struct({ canManage: Schema.Boolean, project: ProjectSchema }),
@@ -27,7 +34,12 @@ export const ProjectPart = Html.component({
   slots: ["contents"],
 }).make({
   init: () => ({}),
-  update: { Deleted: (state) => state.emit(Events.Deleted()) },
+  onPropsChange: whenRightsGo(() => Message.LostRights()),
+  update: {
+    Deleted: (state) => state.emit(Events.Deleted()),
+    LostRights: (state) =>
+      state.run(HtmlCommand.focus(NameTitle, () => Component.noop)),
+  },
   view: (html) => {
     const { canManage, project } = html.props;
     const { i18n } = html.reads;
@@ -44,6 +56,7 @@ export const ProjectPart = Html.component({
         ],
         id: "project-name",
         title: texts.text("project.nameTitle"),
+        titleRef: NameTitle,
       }),
       PagePart(html, {
         children: [
@@ -59,7 +72,7 @@ export const ProjectPart = Html.component({
         PagePart(html, {
           children: [
             DeleteProject(html, {
-              onEmit: { Deleted: () => Events.Deleted() },
+              onEmit: { Deleted: () => Message.Deleted() },
               props: { project },
               slots: { contents: html.slots.contents },
             }),

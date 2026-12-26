@@ -219,6 +219,10 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
       yield* app
         .expect(HtmlLocator.role("alert"))
         .toHaveText(/^No other owner can sign in\./u);
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.expect(heading("All users 4")).toBeFocused();
     })
   );
 
@@ -239,6 +243,8 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
       yield* app.click(button("Cancel"));
 
       yield* app.expect(actions(nora)).toBeAbsent();
+
+      yield* app.expect(heading("All users 4")).toBeFocused();
     })
   );
 

@@ -13,7 +13,7 @@ import { ListSection, focusAfter } from "../../components/list-section.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { opening } from "../changes/change-news.ts";
+import { opening, whenRightsGo } from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
@@ -48,6 +48,7 @@ const Message = UiSchema.TaggedEnum({
   Changed: { change: Change, isAsking: Schema.Boolean },
   Closed: {},
   FoundMember: { name: Schema.String, role: ProjectRoleSchema },
+  LostRights: {},
   PickedRole: { person: PersonSchema, role: ProjectRoleSchema },
   PressedAdd: {},
   PressedRetry: {},
@@ -89,6 +90,7 @@ const MembersPartNoDeps = Definition.make({
     dialog: "none",
     news: Option.none(),
   }),
+  onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
     Added: (state, { name }) =>
       state.evolve({
@@ -125,12 +127,19 @@ const MembersPartNoDeps = Definition.make({
         })
         .run(...focusAfter(Title, dialog));
     },
-    Closed: (state) => state.evolve({ dialog: "none" }),
+    Closed: (state) => {
+      const next = state.evolve({ dialog: "none" });
+
+      return state.props.canManage
+        ? next
+        : next.run(...focusAfter(Title, "none"));
+    },
     FoundMember: (state, { name, role }) =>
       state.evolve({
         dialog: afterAdding,
         news: Option.some(News.FoundMember({ name, role })),
       }),
+    LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     PickedRole: (state, { person, role }) => {
       const { project, user } = state.props;
       const name = personName(state.reads.i18n, person);

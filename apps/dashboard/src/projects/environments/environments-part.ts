@@ -16,7 +16,12 @@ import { oneOpen } from "../../components/page-state/one-open.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { ChangeNews, changeNews, opening } from "../changes/change-news.ts";
+import {
+  ChangeNews,
+  changeNews,
+  opening,
+  whenRightsGo,
+} from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
@@ -40,6 +45,7 @@ const Message = UiSchema.TaggedEnum({
     isAsking: Schema.Boolean,
     name: Schema.String,
   },
+  LostRights: {},
   Picked: {
     action: Schema.Literals(["delete", "rename"]),
     environment: EnvironmentSchema,
@@ -84,8 +90,15 @@ const EnvironmentsPartNoDeps = Definition.make({
     openMenu: Option.none(),
     subject: Option.none(),
   }),
+  onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
-    Closed: (state) => state.evolve({ dialog: "none" }),
+    Closed: (state) => {
+      const next = state.evolve({ dialog: "none" });
+
+      return state.props.canManage
+        ? next
+        : next.run(...focusAfter(Title, "none"));
+    },
     Created: (state, { environment }) => {
       const next = state.evolve({ created: Option.some(environment) });
 
@@ -107,6 +120,7 @@ const EnvironmentsPartNoDeps = Definition.make({
         .emit(Events.Deleted({ id }))
         .run(...focusAfter(Title, dialog));
     },
+    LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     Picked: (state, { action, environment }) =>
       state.evolve({
         ...opening(action),

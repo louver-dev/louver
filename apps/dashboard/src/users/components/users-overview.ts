@@ -35,6 +35,7 @@ const Message = UiSchema.TaggedEnum({
   AskedLink: { person: PersonSchema },
   Confirmed: {},
   FoundAddress: { address: Schema.String },
+  LostPerson: {},
   Invited: { isOwner: Schema.Boolean, name: Schema.String },
   PressedRetry: {},
   ToggledMenu: { isOpen: Schema.Boolean, userId: UserIdSchema },
@@ -43,6 +44,12 @@ const Message = UiSchema.TaggedEnum({
 
 const Retry = loadAgain(ListPeople);
 const Title = Html.ref("UsersTitle", "h2");
+const focusTitle = HtmlCommand.focus(Title, () => Component.noop);
+
+const hasLostMenu = Option.exists(
+  Schema.is(ChangeProblemSchema.pick(["gone", "lastOwner"]))
+);
+
 const isSame = Schema.toEquivalence(Change);
 
 const Definition = Html.component({
@@ -102,7 +109,7 @@ const UsersOverviewNoDeps = Definition.make({
       });
 
       return Option.isNone(problem) && (isAsked || !isAsking)
-        ? informed.run(HtmlCommand.focus(Title, () => Component.noop))
+        ? informed.run(focusTitle)
         : informed;
     },
     Asked: (state, { change }) =>
@@ -137,12 +144,19 @@ const UsersOverviewNoDeps = Definition.make({
     FoundAddress: (state, { address }) => state.evolve({ address }),
     Invited: (state, invited) =>
       state.evolve({ invited: Option.some(invited), news: Option.none() }),
+    LostPerson: (state) => state.run(focusTitle),
     PressedRetry: (state) => state.run(Retry.make()),
     ToggledMenu: (state, { isOpen, userId }) =>
       state.evolve({
         openMenu: oneOpen(userId, isOpen),
       }),
-    ToggledQuestion: (state, { isOpen }) => state.evolve({ isAsking: isOpen }),
+    ToggledQuestion: (state, { isOpen }) => {
+      const next = state.evolve({ isAsking: isOpen });
+
+      return !isOpen && hasLostMenu(state.model.problem)
+        ? next.run(focusTitle)
+        : next;
+    },
   },
   view: (html, model) => {
     const { address, asked, invited, isAsking, link, news } = model;
@@ -212,6 +226,7 @@ const UsersOverviewNoDeps = Definition.make({
           onSome: (person) =>
             CreateLink(html, {
               key: `${link.number}`,
+              onEmit: { LostPerson: () => Message.LostPerson() },
               props: { address, person },
             }),
         }),
