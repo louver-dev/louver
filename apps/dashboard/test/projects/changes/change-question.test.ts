@@ -93,7 +93,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   }
 );
 
-layer(browserAt(flagPage, withNewCheckout))(
+layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
   "the drafts of an environment that goes away after its question closed",
   (it) => {
     it.effect("go away too, whichever dialog is open", () =>
@@ -115,6 +115,30 @@ layer(browserAt(flagPage, withNewCheckout))(
         yield* lateAnswer;
 
         yield* app.click(button("Cancel"));
+
+        yield* app.click(button(lena.name));
+
+        yield* app.click(item("Sign out"));
+
+        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
+      })
+    );
+
+    it.effect("go away too, also when another part is open", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+        const router = yield* Router.Router;
+
+        yield* app.click(role("switch", { name: "The flag is on" }));
+
+        yield* router.navigate(url);
+
+        yield* deleteEarly(app, { key: "production", name: "Production" });
+
+        yield* router.navigate(`${url}?view=members`);
+
+        yield* lateAnswer;
 
         yield* app.click(button(lena.name));
 

@@ -175,8 +175,8 @@ export const draftsAfter = (
   return whatIsLeft(model);
 };
 
-/** What is left of that draft after the person deleted the flag, the environment or the project with this `id`. */
-export const draftsAfterDelete = (id: (typeof place)[keyof typeof place]) =>
+/** What is left of that draft after the person deleted the flag or the project with this `id`. */
+export const draftsAfterDelete = (id: (typeof place)["flagId" | "projectId"]) =>
   whatIsLeft(
     Story.start(Drafts, {}).send(switchOn).send(DraftsMessage.Lost({ id }))
       .current.model

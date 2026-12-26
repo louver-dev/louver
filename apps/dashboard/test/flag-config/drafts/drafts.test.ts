@@ -28,7 +28,7 @@ describe("the drafts of all flags", () => {
     });
   });
 
-  it.each(["environmentId", "flagId", "projectId"] as const)(
+  it.each(["flagId", "projectId"] as const)(
     "are gone for good after the person deleted what their %s names",
     (part) => {
       expect(draftsAfterDelete(place[part])).toStrictEqual({
@@ -62,7 +62,7 @@ describe("the drafts of all flags", () => {
     ).toStrictEqual({ isKept: true, isLost: false });
   });
 
-  it.each(["environmentId", "projectId", "segmentId"] as const)(
+  it.each(["projectId", "segmentId"] as const)(
     "of a segment are gone for good after the person deleted what their %s names",
     (part) => {
       expect(

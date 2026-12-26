@@ -18,11 +18,6 @@ import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { ProjectContents } from "./project-contents.ts";
 
-type DeletedId = (
-  | typeof EnvironmentSchema.Type
-  | typeof ProjectSchema.Type
-)["id"];
-
 const searchOf = {
   environments: {},
   members: { view: "members" },
@@ -41,21 +36,19 @@ export const SettingsContent = <M>(
     readonly canManage: boolean;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly i18n: Translator;
-    /** The environment or the project with this id is gone, or the person left the project. */
-    readonly onDeleted: (id: DeletedId) => M;
+    /** The project is gone, or the person left it. */
+    readonly onLeft: M;
     readonly onRetry: M;
     readonly project: typeof ProjectSchema.Type;
     readonly route: ReturnType<typeof AppRoute.Settings>;
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { attempt, canManage, i18n, onDeleted, onRetry, project, route } =
-    options;
+  const { attempt, canManage, i18n, onLeft, onRetry, project, route } = options;
 
   const { params, search } = route;
   const { view = "environments" } = search;
   const texts = settingsTexts(i18n);
-  const onLeft = onDeleted(project.id);
 
   const guarded = <R>(section: View.Child<M, R>) =>
     guardedSection(html, section, { attempt, onRetry });
@@ -65,7 +58,6 @@ export const SettingsContent = <M>(
       guarded(
         EnvironmentsPart(html, {
           key: view,
-          onEmit: { Deleted: ({ id }) => onDeleted(id) },
           props: { canManage, project },
         })
       ),

@@ -1,5 +1,6 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -22,7 +23,8 @@ import { Texts } from "../../texts/i18n.ts";
 import { SettingsContent } from "./settings-content.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Deleted: { id: DraftsMessage.cases.Lost.fields.id },
+  Arrived: {},
+  Left: {},
   LostAccess: {},
   PressedRetry: {},
 });
@@ -42,7 +44,7 @@ export const SettingsPage = Html.component({
   queries: {
     environments: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: refused,
+      onChange: (result) => refused(result) ?? Message.Arrived(),
       query: ListEnvironments,
     },
     members: {
@@ -56,7 +58,22 @@ export const SettingsPage = Html.component({
   head: ({ reads }) => [Head.title(settingsTexts(reads.i18n).text("title"))],
   init: () => ({ attempt: 0 }),
   update: {
-    Deleted: (state, { id }) => state.send(Drafts, DraftsMessage.Lost({ id })),
+    Arrived: (state) =>
+      AsyncResult.value(state.queries.environments).pipe(
+        Option.match({
+          onNone: () => state,
+          onSome: (environments) =>
+            state.send(
+              Drafts,
+              DraftsMessage.ArrivedEnvironments({
+                environmentIds: Arr.map(environments, ({ id }) => id),
+                projectId: state.props.project.id,
+              })
+            ),
+        })
+      ),
+    Left: (state) =>
+      state.send(Drafts, DraftsMessage.Lost({ id: state.props.project.id })),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(ReloadSettings.make()),
@@ -78,7 +95,7 @@ export const SettingsPage = Html.component({
           canManage: canManage(user, members),
           environments: known.environments,
           i18n: html.reads.i18n,
-          onDeleted: (id) => Message.Deleted({ id }),
+          onLeft: Message.Left(),
           onRetry: Message.PressedRetry(),
         })
       ),

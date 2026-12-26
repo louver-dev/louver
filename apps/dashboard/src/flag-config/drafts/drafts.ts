@@ -40,10 +40,11 @@ import { warnBeforeLeaving } from "./warn-before-leaving.ts";
  * of either, and `current` is the newest revision that the page has loaded.
  *
  * - `Answered`: the server has answered to a save.
+ * - `ArrivedEnvironments`: the page has loaded all environments of a project. The drafts in all others are out of sight.
  * - `ArrivedFlags`: the page has loaded all flags and environments of a project. The drafts of all others are out of sight until their flag and their environment are on a list again.
  * - `ArrivedSegments`: the same for the segments of a project.
  * - `Forgot`: throws all drafts away.
- * - `Lost`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
+ * - `Lost`: throws the drafts of a flag, a segment or a project away, because the person deleted it.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
@@ -52,6 +53,10 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     answer: SaveAnswer,
     expectedRevision: Schema.Natural,
     place: DraftPlaceSchema,
+  },
+  ArrivedEnvironments: {
+    environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
+    projectId: FlagConfigRefSchema.fields.projectId,
   },
   ArrivedFlags: {
     environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
@@ -66,7 +71,6 @@ export const DraftsMessage = UiSchema.TaggedEnum({
   Forgot: {},
   Lost: {
     id: Schema.Union([
-      FlagConfigRefSchema.fields.environmentId,
       FlagConfigRefSchema.fields.flagId,
       FlagConfigRefSchema.fields.projectId,
       SegmentConfigRefSchema.fields.segmentId,
@@ -203,6 +207,7 @@ export const Drafts = Component.define({
   restore: false,
   shares: {
     receives: [
+      "ArrivedEnvironments",
       "ArrivedFlags",
       "ArrivedSegments",
       "Forgot",
@@ -234,6 +239,14 @@ export const Drafts = Component.define({
 
       return hasConflict ? next.run(LoadConfig.make()) : next;
     },
+
+    ArrivedEnvironments: (state, { environmentIds, projectId }) =>
+      Rec.map(state.model, (entry, place) =>
+        isAbout(place, projectId) &&
+        !Arr.some(environmentIds, (id) => isAbout(place, id))
+          ? { ...entry, isMissing: true }
+          : entry
+      ),
 
     ArrivedFlags: (state, { environmentIds, flagIds, projectId }) =>
       markMissing(state.model, shelfOf(projectId, "flags"), {

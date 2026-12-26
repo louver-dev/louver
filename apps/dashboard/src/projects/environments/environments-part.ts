@@ -59,10 +59,7 @@ const Message = UiSchema.TaggedEnum({
 
 const Title = Html.ref("EnvironmentsTitle", "h2");
 
-const Events = UiSchema.TaggedEnum({ Deleted: { id: EnvironmentIdSchema } });
-
 const Definition = Html.component({
-  events: Events,
   message: Message,
   model: Schema.Struct({
     created: Schema.Option(EnvironmentSchema),
@@ -117,7 +114,6 @@ const EnvironmentsPartNoDeps = Definition.make({
           dialog: () => dialog,
           news: Option.some(ChangeNews.Deleted({ name })),
         })
-        .emit(Events.Deleted({ id }))
         .run(...focusAfter(Title, dialog));
     },
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
@@ -232,7 +228,7 @@ const EnvironmentsPartNoDeps = Definition.make({
   },
 });
 
-/** The environments of a project, with everything that people who may change them can do. `Deleted` says which one is gone, so that its drafts can go too. */
+/** The environments of a project, with everything that people who may change them can do. */
 export const EnvironmentsPart = EnvironmentsPartNoDeps.pipe(
   Component.provide(changeLayer(RunSetAdminsOnly, reloadSettings))
 );
