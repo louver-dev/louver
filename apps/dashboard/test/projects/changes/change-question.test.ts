@@ -1,14 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Ref from "effect/Ref";
-import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
 import { lena, tom } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
@@ -19,23 +17,6 @@ const dialog = (name: string) => role("dialog", { name });
 const item = (name: string) => role("menuitem", { name });
 const row = (name: string) => role("row", { name: new RegExp(name, "u") });
 const inDialog = Locator.inside(role("dialog"));
-
-const closeEarly = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>,
-  confirm: ReturnType<typeof button>
-) {
-  const mood = yield* ServerMood;
-
-  yield* Ref.set(mood, "late");
-
-  yield* app.click(confirm);
-
-  yield* app.click(button("Cancel"));
-
-  yield* Ref.set(mood, "well");
-});
-
-const answer = TestClock.adjust("11 seconds");
 
 const deleteEarly = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
@@ -65,7 +46,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.type(label("Name"), "Preview");
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app.expect(row("Staging")).toBeAbsent();
 
@@ -83,7 +64,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(item("Delete"));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app.expect(row("Staging")).toBeAbsent();
 
@@ -100,7 +81,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* router.navigate(`${url}?view=members`);
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* router.navigate(url);
 
@@ -131,7 +112,7 @@ layer(browserAt(flagPage, withNewCheckout))(
 
         yield* app.click(item("Rename"));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app.click(button("Cancel"));
 
@@ -156,7 +137,7 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
 
         yield* app.click(button("New environment"));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app
           .expect(Locator.text(/^“Staging” is unchanged\. Only admins/u))
@@ -187,7 +168,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(item("Rename"));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app.expect(row("Rehearsal")).toExist();
 
@@ -211,7 +192,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(item("Delete"));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app.expect(row("Rehearsal")).toExist();
 
@@ -234,7 +215,7 @@ layer(browserAt(`${url}?view=members`, { isSignedIn: true }), {
 
       yield* app.click(button("Add member"));
 
-      yield* answer;
+      yield* lateAnswer;
 
       yield* app.expect(row("Mira")).toBeAbsent();
 
@@ -254,7 +235,7 @@ layer(browserAt(`${url}?view=members`, { isSignedIn: true }), {
 
       yield* app.click(button("Remove: Mira Baumann"));
 
-      yield* answer;
+      yield* lateAnswer;
 
       yield* app.expect(label("Role of Tom Keller")).toExist();
 
@@ -292,7 +273,7 @@ layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }))(
 
         yield* app.click(button("Delete: Checkout"));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app
           .expect(role("alertdialog", { name: "Delete “Checkout”?" }))
@@ -319,7 +300,7 @@ layer(browserAt(`${url}?view=project`, { isRefusing: true, isSignedIn: true }))(
 
         yield* closeEarly(app, button("Delete project").pipe(inDialog));
 
-        yield* answer;
+        yield* lateAnswer;
 
         yield* app
           .expect(role("alert"))

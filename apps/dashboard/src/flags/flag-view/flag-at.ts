@@ -1,4 +1,5 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { FlagIdSchema } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Num from "effect/Number";
@@ -21,7 +22,7 @@ import { MissingFlag } from "./missing-flag.ts";
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
-  Deleted: {},
+  Deleted: { flagId: FlagIdSchema },
   PressedDelete: { flag: FlagOverviewSchema },
   Retried: {},
 });
@@ -56,22 +57,27 @@ export const FlagAt = Html.component({
   init: () => ({ attempt: 0, isAsking: false, toDelete: Option.none() }),
   update: {
     Closed: (state) => state.evolve({ isAsking: false }),
-    Deleted: (state) => {
-      const { params, search } = state.props.route;
+    Deleted: (state, { flagId }) => {
+      const { isAsking, toDelete } = state.model;
+      const { flags, route } = state.props;
+      const next = state.send(Drafts, DraftsMessage.Lost({ id: flagId }));
 
-      return Option.match(state.model.toDelete, {
-        onNone: () => state.model,
-        onSome: ({ id }) =>
-          state.send(Drafts, DraftsMessage.Lost({ id })).run(
-            Router.push(
-              AppRoute,
-              AppRoute.Flags({
-                params: Struct.pick(params, ["projectKey"]),
-                search: Struct.pick(search, ["env"]),
-              })
-            ).pipe(Command.asNoop)
-          ),
-      });
+      if (Option.exists(flagOfRoute(flags, route), ({ id }) => id !== flagId)) {
+        return next.evolve({
+          isAsking:
+            isAsking && !Option.exists(toDelete, ({ id }) => id === flagId),
+        });
+      }
+
+      return next.run(
+        Router.push(
+          AppRoute,
+          AppRoute.Flags({
+            params: Struct.pick(route.params, ["projectKey"]),
+            search: Struct.pick(route.search, ["env"]),
+          })
+        ).pipe(Command.asNoop)
+      );
     },
     PressedDelete: (state, { flag }) =>
       state.evolve({ isAsking: true, toDelete: Option.some(flag) }),
@@ -106,7 +112,7 @@ export const FlagAt = Html.component({
           DeleteFlag(html, {
             onEmit: {
               Closed: () => Message.Closed(),
-              Deleted: () => Message.Deleted(),
+              Deleted: ({ flagId }) => Message.Deleted({ flagId }),
             },
             props: {
               flag,

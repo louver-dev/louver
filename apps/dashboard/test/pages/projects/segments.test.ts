@@ -6,6 +6,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
 import { mira, staging } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 import { replaceBeta } from "../../setup/segment-config.ts";
@@ -178,7 +179,73 @@ layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(button("Delete segment"));
 
-        yield* app.expect(role("link", { name: "Night owls" })).toExist();
+        yield* app.expect(role("alertdialog")).toBeAbsent();
+
+        yield* app.expect(heading("Night owls")).toExist();
+      })
+    );
+  }
+);
+
+const deleteAndReplace = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  lost?: { readonly isLost: boolean }
+) {
+  yield* app.click(button("Delete"));
+
+  yield* closeEarly(app, button("Delete segment"), lost);
+
+  yield* replaceBeta;
+
+  yield* comeBack;
+
+  yield* app.expect(heading("Night owls")).toExist();
+});
+
+layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
+  "a segment that another one replaced before the late answer to its delete",
+  (it) => {
+    it.effect(
+      "leaves the page, the draft and the question of the other one",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* deleteAndReplace(app);
+
+          yield* app.click(button("Add keys"));
+
+          yield* app.type(label("Keys"), "ann");
+
+          yield* app.submit(label("Keys"));
+
+          yield* app.click(button("Delete"));
+
+          yield* lateAnswer;
+
+          yield* app
+            .expect(role("alertdialog", { name: "Delete Night owls?" }))
+            .toExist();
+
+          yield* app.click(button("Cancel"));
+
+          yield* app.expect(button("Review change")).toExist();
+        })
+    );
+
+    it.effect("does not say in the other question that it failed", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* deleteAndReplace(app, { isLost: true });
+
+        yield* app.click(button("Delete"));
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(role("alert").pipe(Locator.inside(role("alertdialog"))))
+          .toHaveText("");
       })
     );
   }

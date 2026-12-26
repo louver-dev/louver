@@ -13,6 +13,7 @@ export class RunDeleteSegment extends UiRpc.CommandService<RunDeleteSegment>()(
     client: LouverClient,
     group: ManagementRpcs,
     invalidates: () => [ListSegments, ListSegmentOverviews],
+    runGroup: ["segmentId"],
     tag: "segments.delete",
   }
 ) {

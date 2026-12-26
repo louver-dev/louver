@@ -1,5 +1,6 @@
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
+import * as Struct from "effect/Struct";
 import * as Router from "effect/ui/Router";
 
 import { LouverClient } from "../../src/api/services/louver-client.ts";
@@ -84,6 +85,18 @@ const {
 } = flagOf(1, {
   name: NameSchema.make("New checkout"),
 });
+
+/** Deletes the flag "New checkout" on the server and creates another one with its key, like somebody else in another browser. */
+export const replaceNewCheckout = LouverClient.pipe(
+  Effect.tap(deleteNewCheckout),
+  Effect.flatMap((client) =>
+    client["flags.create"]({
+      ...Struct.omit(details, ["createdAt", "environments"]),
+      name: NameSchema.make("Night checkout"),
+    })
+  ),
+  Effect.provide(LouverClient.layer)
+);
 
 /** Changes the description of "New checkout" on the server, like somebody else in another browser. */
 export const describeNewCheckout = (description: string) =>

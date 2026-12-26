@@ -10,7 +10,7 @@ const idLength = 12;
 
 const idOf = (number: number) =>
   FlagIdSchema.make(
-    `019c0000-0000-7000-8000-${Str.padStart(String(number), idLength, "0")}`
+    `019c0000-0000-7000-9000-${Str.padStart(String(number), idLength, "0")}`
   );
 
 /** A flag of Kiosk that nobody has configured, with other details if you pass them. `number` makes its id. */

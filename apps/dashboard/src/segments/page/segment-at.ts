@@ -26,6 +26,13 @@ const Message = UiSchema.TaggedEnum({
   Retried: {},
 });
 
+const segmentOfRoute = (
+  segments: readonly (typeof SegmentOverviewSchema.Type)[],
+  { params: { segmentKey } }: typeof SegmentPropsSchema.fields.route.Type
+) => Arr.findFirst(segments, ({ key }) => key === segmentKey);
+
+const closeQuestion = Option.map(Struct.assign({ isOpen: false }));
+
 /** The segment that the address names, or a page that says that it does not exist. A person who deletes it gets back to the list. */
 export const SegmentAt = Html.component({
   message: Message,
@@ -46,17 +53,31 @@ export const SegmentAt = Html.component({
 }).make({
   init: () => ({ attempt: 0, question: Option.none() }),
   update: {
-    Closed: (state) =>
-      state.evolve({ question: Option.map(Struct.assign({ isOpen: false })) }),
+    Closed: (state) => state.evolve({ question: closeQuestion }),
     Deleted: (state, { segmentId }) => {
-      const { params, search } = state.props.route;
+      const { route, segments } = state.props;
+      const next = state.send(Drafts, DraftsMessage.Lost({ id: segmentId }));
 
-      return state.send(Drafts, DraftsMessage.Lost({ id: segmentId })).run(
+      if (
+        Option.exists(
+          segmentOfRoute(segments, route),
+          ({ id }) => id !== segmentId
+        )
+      ) {
+        return next.evolve({
+          question: (question) =>
+            Option.exists(question, ({ segment }) => segment.id === segmentId)
+              ? closeQuestion(question)
+              : question,
+        });
+      }
+
+      return next.run(
         Router.push(
           AppRoute,
           AppRoute.Segments({
-            params: Struct.pick(params, ["projectKey"]),
-            search: { ...Struct.pick(search, ["env"]), query: "" },
+            params: Struct.pick(route.params, ["projectKey"]),
+            search: { ...Struct.pick(route.search, ["env"]), query: "" },
           })
         ).pipe(Command.asNoop)
       );
@@ -69,10 +90,7 @@ export const SegmentAt = Html.component({
     const { isLoading, segments, ...props } = html.props;
     const { environment, environments, flags, route } = props;
 
-    const segment = Arr.findFirst(
-      segments,
-      ({ key }) => key === route.params.segmentKey
-    );
+    const segment = segmentOfRoute(segments, route);
 
     const missing = () =>
       isLoading

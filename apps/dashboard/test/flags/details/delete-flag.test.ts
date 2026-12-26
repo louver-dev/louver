@@ -6,7 +6,12 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { jonas } from "../../setup/kiosk.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
+import {
+  flagPage,
+  replaceNewCheckout,
+  withNewCheckout,
+} from "../../setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -102,6 +107,73 @@ layer(browserAt(flagPage, forAdmins))(
             .expect(role("alert").pipe(Locator.inside(role("dialog"))))
             .toHaveText(/Only admins can delete .* in Production\./u)
         );
+      })
+    );
+  }
+);
+
+const flagSwitch = role("switch", { name: "The flag is on" });
+const confirm = role("button", { name: "Delete flag" });
+
+const deleteAndReplace = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  lost?: { readonly isLost: boolean }
+) {
+  yield* app.click(role("button", { name: "Delete" }));
+
+  yield* app.type(key, "flag-1");
+
+  yield* closeEarly(app, confirm, lost);
+
+  yield* replaceNewCheckout;
+
+  yield* eventually(
+    app.expect(role("heading", { name: "Night checkout" })).toExist()
+  );
+});
+
+layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
+  "a flag that another one replaced before the late answer to its delete",
+  (it) => {
+    it.effect(
+      "leaves the page, the draft and the dialog of the other one",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* deleteAndReplace(app);
+
+          yield* app.click(flagSwitch);
+
+          yield* app.click(role("button", { name: "Delete" }));
+
+          yield* lateAnswer;
+
+          yield* app
+            .expect(role("dialog", { name: "Delete Night checkout?" }))
+            .toExist();
+
+          yield* app.click(role("button", { name: "Cancel" }));
+
+          yield* app
+            .expect(role("button", { name: "Review change" }))
+            .toExist();
+        })
+    );
+
+    it.effect("does not say in the other dialog that it failed", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* deleteAndReplace(app, { isLost: true });
+
+        yield* app.click(role("button", { name: "Delete" }));
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(role("alert").pipe(Locator.inside(role("dialog"))))
+          .toHaveText("");
       })
     );
   }

@@ -1,4 +1,5 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import { FlagIdSchema } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Arr from "effect/Array";
@@ -16,11 +17,18 @@ import { changeLayer } from "../../session/change-layer.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { RefusalSchema, deleteAnswers, refusalText } from "./refusal.ts";
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: {} });
+const about = { flagId: FlagIdSchema };
+
+const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: about });
 
 class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
   "flags/DeleteFlag",
-  { client: LouverClient, group: ManagementRpcs, tag: "flags.delete" }
+  {
+    client: LouverClient,
+    group: ManagementRpcs,
+    runGroup: ["flagId"],
+    tag: "flags.delete",
+  }
 ) {
   static readonly live = changeLayer(this);
 }
@@ -28,8 +36,8 @@ class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
 const Message = UiSchema.TaggedEnum({
   Closed: {},
   Confirmed: {},
-  Deleted: {},
-  Failed: { refusal: RefusalSchema },
+  Deleted: about,
+  Failed: { ...about, refusal: RefusalSchema },
 });
 
 const DeleteFlagNoDeps = Html.component({
@@ -55,16 +63,18 @@ const DeleteFlagNoDeps = Html.component({
         RunDeleteFlag.make({ flagId, projectId }).pipe(
           Command.match(
             deleteAnswers({
-              onDeleted: () => Message.Deleted(),
-              onRefused: (why) => Message.Failed({ refusal: why }),
+              onDeleted: () => Message.Deleted({ flagId }),
+              onRefused: (why) => Message.Failed({ flagId, refusal: why }),
             })
           )
         )
       );
     },
-    Deleted: (state) => state.emit(Events.Deleted()),
-    Failed: (state, { refusal }) =>
-      state.evolve({ refusal: Option.some(refusal) }),
+    Deleted: (state, { flagId }) => state.emit(Events.Deleted({ flagId })),
+    Failed: (state, { flagId, refusal }) =>
+      state.props.isOpen && state.props.flag.id === flagId
+        ? state.evolve({ refusal: Option.some(refusal) })
+        : state.model,
   },
   view: (html, { refusal }) => {
     const { environments, flag, isOpen } = html.props;
@@ -85,7 +95,7 @@ const DeleteFlagNoDeps = Html.component({
       props: {
         isOpen,
         confirm: i18n.text("deleteFlag.confirm"),
-        isBusy: html.isRunning(RunDeleteFlag),
+        isBusy: html.isRunning(RunDeleteFlag, { flagId: flag.id }),
         label: i18n.text("deleteFlag.key", { key: flag.key }),
         lead: i18n.text("deleteFlag.lead"),
         problem: refusal.pipe(
@@ -119,7 +129,8 @@ const DeleteFlagNoDeps = Html.component({
 /**
  * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `Deleted`
  * and while the flag goes out of the live list, because a component that goes away cannot tell you
- * how its request ended.
+ * how its request ended. The person can close it before the answer and open it for another flag, so
+ * `Deleted` says which one is gone.
  */
 export const DeleteFlag = DeleteFlagNoDeps.pipe(
   Component.provide(RunDeleteFlag.live)
