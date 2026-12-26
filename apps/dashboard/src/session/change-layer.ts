@@ -7,6 +7,8 @@ import type * as Query from "effect/ui/Query";
 import type * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../api/services/louver-client.ts";
+import { TabEvents } from "./tab-events.ts";
+import type { TabEvent } from "./tab-events.ts";
 
 /**
  * The layer for a change that only a signed-in user can make:
@@ -15,6 +17,7 @@ import { LouverClient } from "../api/services/louver-client.ts";
  *
  * `reload` runs after every other answer, whether the change worked or not. With it, the change goes
  * on when the person leaves the component that made it, so no page keeps what is not true any more.
+ * `event` is what the rest of the tab hears about a change that worked.
  */
 export const changeLayer = <
   Self,
@@ -33,22 +36,31 @@ export const changeLayer = <
     Schema.Codec<Failure | UiRpc.UiRpcError | Unauthorized>,
     Group
   > & { readonly layer: Layer.Layer<Self, never, LouverClient> },
-  reload?: Effect.Effect<void, never, Query.Cache>
+  reload?: Effect.Effect<void, never, Query.Cache>,
+  event?: (args: Args) => typeof TabEvent.Type
 ) =>
   change
     .toLayer(
-      Effect.map(change, (run) => (args: Args) => {
-        const answer = run(args).pipe(
-          Effect.tapErrorTag("Unauthorized", () => Effect.interrupt)
-        );
+      Effect.gen(function* () {
+        const run = yield* change;
+        const { tell } = yield* TabEvents;
 
-        return reload === undefined
-          ? answer
-          : answer.pipe(
-              Effect.tap(reload),
-              Effect.tapError(() => reload),
-              Effect.uninterruptible
-            );
+        return (args: Args) => {
+          const answer = run(args).pipe(
+            Effect.tapErrorTag("Unauthorized", () => Effect.interrupt),
+            Effect.tap(() =>
+              event === undefined ? Effect.void : tell(event(args))
+            )
+          );
+
+          return reload === undefined
+            ? answer
+            : answer.pipe(
+                Effect.tap(reload),
+                Effect.tapError(() => reload),
+                Effect.uninterruptible
+              );
+        };
       })
     )
     .pipe(Layer.provide(change.layer), Layer.provide(LouverClient.layer));

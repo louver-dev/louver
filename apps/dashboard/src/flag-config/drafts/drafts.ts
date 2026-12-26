@@ -17,6 +17,7 @@ import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
+import { TabEvent, hearTab } from "../../session/tab-events.ts";
 import { AllDraftsSchema, DraftPlaceSchema } from "./all-drafts.ts";
 import type { DraftPlace } from "./all-drafts.ts";
 import { emptyEntry, isUnsaved } from "./draft-entry.ts";
@@ -43,7 +44,7 @@ import { warnBeforeLeaving } from "./warn-before-leaving.ts";
  * - `ArrivedFlags`: the page has loaded all flags and environments of a project. The drafts of all others are out of sight until their flag and their environment are on a list again.
  * - `ArrivedSegments`: the same for the segments of a project.
  * - `Forgot`: throws all drafts away.
- * - `Lost`: throws the drafts of a flag, a segment or a project away, because the person deleted it.
+ * - `Lost`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
  * - `Stepped`: changes the draft.
  */
@@ -70,6 +71,7 @@ export const DraftsMessage = UiSchema.TaggedEnum({
   Forgot: {},
   Lost: {
     id: Schema.Union([
+      FlagConfigRefSchema.fields.environmentId,
       FlagConfigRefSchema.fields.flagId,
       FlagConfigRefSchema.fields.projectId,
       SegmentConfigRefSchema.fields.segmentId,
@@ -159,6 +161,10 @@ const refusalOf = (error: { readonly _tag: string }) =>
     Match.orElse(() => "unavailable" as const)
   );
 
+const hearDeleted = hearTab(TabEvent.guards.Deleted, ({ id }) =>
+  DraftsMessage.Lost({ id })
+);
+
 const LoadConfig = Command.make("LoadConfig", {}, () =>
   Query.invalidate(GetConfig).pipe(Effect.as(Component.noop))
 );
@@ -216,7 +222,10 @@ export const Drafts = Component.define({
   },
 }).make({
   init: () => Rec.empty(),
-  subscriptions: ({ model }) => [hasDrafts(model) && warnBeforeLeaving],
+  subscriptions: ({ model }) => [
+    hearDeleted,
+    hasDrafts(model) && warnBeforeLeaving,
+  ],
   update: {
     Answered: (state, { answer, expectedRevision, place }) => {
       const next = state.set(

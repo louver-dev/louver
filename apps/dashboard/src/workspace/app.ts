@@ -24,6 +24,7 @@ import {
   preferencesAddress,
 } from "../routes.ts";
 import { NextPage } from "../session/credentials/next-page.ts";
+import { tabEvents } from "../session/tab-events.ts";
 import { PreferencesSchema, Texts } from "../texts/i18n.ts";
 import { loadPage } from "./late-pages.ts";
 
@@ -180,5 +181,6 @@ export const App = Component.provide(AppNoDeps, [
     Layer.effect(NextPage, loadNextPage),
     sessionNews,
     shownUser,
+    tabEvents,
   ])
 );

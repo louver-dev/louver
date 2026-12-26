@@ -1,0 +1,46 @@
+import { assert, layer } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
+
+import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
+import { closeEarly, lateAnswer } from "../setup/louver/late-answer.ts";
+import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
+
+const { label, role } = HtmlLocator;
+
+const button = (name: string) => role("button", { name });
+
+layer(browserAt(`${flagPage}?env=staging`, withNewCheckout))(
+  "a draft in an environment that the person deletes",
+  (it) => {
+    it.effect("goes away at once, also when the person has left by then", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* app.click(role("switch", { name: "The flag is on" }));
+
+        yield* router.navigate("/projects/kiosk/settings");
+
+        yield* app.click(button("Actions for Staging"));
+
+        yield* app.click(role("menuitem", { name: "Delete" }));
+
+        yield* app.type(label("Enter staging to delete it"), "staging");
+
+        yield* closeEarly(app, button("Delete environment"));
+
+        yield* router.navigate("/profile");
+
+        yield* lateAnswer;
+
+        yield* app.click(button("Sign out"));
+
+        const { all } = yield* PageLoads;
+
+        assert.deepStrictEqual(all(), ["/sign-in"]);
+      })
+    );
+  }
+);

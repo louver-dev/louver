@@ -1,0 +1,45 @@
+import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as PubSub from "effect/PubSub";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as Subscription from "effect/ui/Subscription";
+import * as UiSchema from "effect/ui/UiSchema";
+
+/** What a change did, also when the person had left its page by then: `Deleted` says that an environment or a project is gone, with everything in it. */
+export const TabEvent = UiSchema.TaggedEnum({
+  Deleted: { id: Schema.Union([EnvironmentIdSchema, ProjectIdSchema]) },
+});
+
+/** Brings what a change did to the parts of the tab that stay when a page closes. Without `tabEvents`, nobody hears it. */
+export const TabEvents = Context.Reference<{
+  readonly all: Stream.Stream<typeof TabEvent.Type>;
+  readonly tell: (event: typeof TabEvent.Type) => Effect.Effect<void>;
+}>("@louver/dashboard/session/tab-events/TabEvents", {
+  defaultValue: () => ({ all: Stream.empty, tell: () => Effect.void }),
+});
+
+/** One channel for the whole tab. */
+export const tabEvents = Layer.effect(
+  TabEvents,
+  PubSub.unbounded<typeof TabEvent.Type>().pipe(
+    Effect.map((events) => ({
+      all: Stream.fromPubSub(events),
+      tell: (event) => events.pipe(PubSub.publish(event), Effect.asVoid),
+    }))
+  )
+);
+
+/** Sends a message for each event of the tab of one kind: `hearTab(TabEvent.guards.Deleted, ...)`. */
+export const hearTab = <E extends typeof TabEvent.Type, M>(
+  isWanted: (event: typeof TabEvent.Type) => event is E,
+  message: (event: E) => M
+) =>
+  Subscription.make(
+    "HearTab",
+    Effect.map(TabEvents, ({ all }) =>
+      Stream.filter(all, isWanted).pipe(Stream.map(message))
+    ).pipe(Stream.unwrap)
+  );
