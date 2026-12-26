@@ -13,12 +13,19 @@ import { FlagOverviewSchema } from "./overview.ts";
 const flags = Schema.Array(FlagOverviewSchema);
 const segments = Schema.Array(SegmentOverviewSchema);
 
-/** The parts of a project that a live stream can send. Give the `version` of what you know from an earlier stream, and you get only what is different since then. */
+/** The parts of a project that a live stream can send, each at most once. Give the `version` of what you know from an earlier stream, and you get only what is different since then. */
 export const LivePartsSchema = Schema.Array(
   Schema.Struct({
     part: Schema.Literals(["flags", "segments"]),
     version: Schema.optionalKey(Schema.String),
   })
+).check(
+  Schema.makeFilter(
+    (parts) =>
+      Arr.dedupeWith(parts, (left, right) => left.part === right.part)
+        .length === parts.length,
+    { expected: "each part at most once" }
+  )
 );
 
 /** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `version` names what you know after the event. Every 15 seconds comes a `Changed` without flags and without a version: if you get nothing for longer, connect again. */

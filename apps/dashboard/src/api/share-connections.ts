@@ -34,12 +34,18 @@ type Followers<E> = readonly Follower<E | UiRpc.UiRpcError>[];
 
 const followedParts = <E>(followers: Followers<E>) =>
   Effect.forEach(
-    followers,
-    ({ part, version }) =>
-      version.pipe(
-        Ref.get,
-        Effect.map((known) =>
-          known === undefined ? { part } : { part, version: known }
+    Arr.dedupe(Arr.map(followers, ({ part }) => part)),
+    (part) =>
+      Effect.forEach(
+        Arr.filter(followers, (follower) => follower.part === part),
+        ({ version }) => Ref.get(version),
+        { concurrency: 1 }
+      ).pipe(
+        Effect.map(Arr.dedupe),
+        Effect.map(([version, ...others]) =>
+          version === undefined || Arr.isArrayNonEmpty(others)
+            ? { part }
+            : { part, version }
         )
       ),
     { concurrency: 1 }
@@ -53,13 +59,13 @@ const tellEach = <E, B>(
 const partOf = (event: LiveEvent) =>
   "segments" in event ? "segments" : "flags";
 
+const isSignOfLife = ({ version }: LiveEvent) => version === undefined;
+
 const deliver = <E>(followers: Followers<E>, event: LiveEvent) =>
   tellEach(followers, ({ news, part, version }) =>
-    part === partOf(event)
+    part === partOf(event) && !isSignOfLife(event)
       ? Queue.offer(news, event).pipe(
-          Effect.andThen(
-            Ref.update(version, (known) => event.version ?? known)
-          ),
+          Effect.andThen(Ref.set(version, event.version)),
           Effect.uninterruptible
         )
       : Effect.void

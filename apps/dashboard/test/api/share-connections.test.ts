@@ -174,6 +174,25 @@ describe(shareConnections, () => {
     }).pipe(Effect.provide(serverWith(Stream.never)))
   );
 
+  it.effect("does not take a sign of life for an empty list", () => {
+    const { Changed } = LiveFlagsSchema.cases;
+
+    return Effect.gen(function* () {
+      yield* open;
+
+      assert.isTrue(AsyncResult.isInitial(yield* WatchFlags.peek(project)));
+    }).pipe(
+      Effect.provide(
+        browserWith(() =>
+          Stream.concat(
+            Stream.make(Changed.make({ deleted: [], flags: [] })),
+            Stream.never
+          )
+        )
+      )
+    );
+  });
+
   it.effect("connects again after the end of a stream", () =>
     Effect.gen(function* () {
       yield* open;
@@ -288,6 +307,35 @@ describe(shareConnections, () => {
       assert.strictEqual(yield* Ref.get(connected), 1);
     }).pipe(Effect.provide(browserWith(server)));
   });
+
+  it.effect.each([
+    { asked: { version: "1" }, versions: ["1", "1"] },
+    { asked: {}, versions: ["1", "2"] },
+    { asked: {}, versions: ["1", undefined] },
+  ])(
+    "asks once for a part that two follow with $versions",
+    ({ asked, versions }) =>
+      Effect.gen(function* () {
+        const { requests, server } = recordingServer();
+        const follow = yield* shareConnections(server);
+
+        yield* Effect.forEach(
+          versions,
+          (version) =>
+            follow({ ...project, part: "flags", version }).pipe(
+              Stream.runDrain,
+              Effect.forkScoped
+            ),
+          { concurrency: 1, discard: true }
+        );
+
+        yield* pass(0);
+
+        const all = yield* Ref.get(requests);
+
+        assert.deepStrictEqual(all.at(-1), [{ ...asked, part: "flags" }]);
+      }).pipe(Effect.provide(TestQuery.layer()))
+  );
 
   it.effect("stays connected until nobody follows a part any more", () =>
     Effect.gen(function* () {
