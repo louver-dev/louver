@@ -16,8 +16,7 @@ import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
-import { ListSegmentOverviews } from "../../projects/queries/list-segment-overviews.ts";
+import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
 import { AllDraftsSchema, DraftPlaceSchema } from "./all-drafts.ts";
 import type { DraftPlace } from "./all-drafts.ts";
 import { emptyEntry, isUnsaved } from "./draft-entry.ts";
@@ -164,10 +163,8 @@ const LoadConfig = Command.make("LoadConfig", {}, () =>
   Query.invalidate(GetConfig).pipe(Effect.as(Component.noop))
 );
 
-const LoadSegments = Command.make("LoadSegments", {}, () =>
-  Query.invalidate(GetSegmentConfigs, ListSegmentOverviews).pipe(
-    Effect.as(Component.noop)
-  )
+const LoadSegment = Command.make("LoadSegment", {}, () =>
+  Query.invalidate(GetSegmentConfig).pipe(Effect.as(Component.noop))
 );
 
 const markMissing = (
@@ -231,13 +228,13 @@ export const Drafts = Component.define({
       const hasConflict =
         SaveAnswer.guards.Refused(answer) && answer.refusal === "conflict";
 
-      if ("segmentId" in place) {
-        return hasConflict || SaveAnswer.guards.Saved(answer)
-          ? next.run(LoadSegments.make())
-          : next;
+      if (!hasConflict) {
+        return next;
       }
 
-      return hasConflict ? next.run(LoadConfig.make()) : next;
+      return "segmentId" in place
+        ? next.run(LoadSegment.make())
+        : next.run(LoadConfig.make());
     },
 
     ArrivedEnvironments: (state, { environmentIds, projectId }) =>

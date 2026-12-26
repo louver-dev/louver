@@ -6,47 +6,81 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { FlagIdSchema } from "../id.ts";
+import { SegmentIdSchema } from "../segment/id.ts";
+import { SegmentOverviewSchema } from "../segment/overview.ts";
 import { FlagOverviewSchema } from "./overview.ts";
 
 const flags = Schema.Array(FlagOverviewSchema);
+const segments = Schema.Array(SegmentOverviewSchema);
 
-/** What the live stream of a project sends. `Snapshot` comes first and has all flags: forget everything that you know from an earlier stream. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. Every 15 seconds comes a `Changed`, even if it is empty: if you get nothing for longer, connect again. */
+/** The parts of a project that a live stream can send. Give the `version` of what you know from an earlier stream, and you get only what is different since then. */
+export const LivePartsSchema = Schema.Array(
+  Schema.Struct({
+    part: Schema.Literals(["flags", "segments"]),
+    version: Schema.optionalKey(Schema.String),
+  })
+);
+
+/** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `version` names what you know after the event. Every 15 seconds comes a `Changed` without flags and without a version: if you get nothing for longer, connect again. */
 export const LiveFlagsSchema = Schema.TaggedUnion({
-  Changed: { deleted: Schema.Array(FlagIdSchema), flags },
-  Snapshot: { flags },
+  Changed: {
+    flags,
+    deleted: Schema.Array(FlagIdSchema),
+    version: Schema.optionalKey(Schema.String),
+  },
+  SegmentsChanged: {
+    segments,
+    deleted: Schema.Array(SegmentIdSchema),
+    version: Schema.String,
+  },
+  SegmentsSnapshot: { segments, version: Schema.String },
+  Snapshot: { flags, version: Schema.String },
 });
 
-const keepEqual = (known: typeof flags.Type, sent: typeof flags.Type) => {
+/** `sent` with the same objects as in `known` where nothing changed. */
+export const keepEqual = <Item extends { readonly id: string }>(
+  known: readonly Item[],
+  sent: readonly Item[]
+) => {
   const knownById = HashMap.fromIterable(
-    Arr.map(known, (flag) => [flag.id, flag] as const)
+    Arr.map(known, (item) => [item.id, item] as const)
   );
 
-  return Arr.map(sent, (flag) =>
-    HashMap.get(knownById, flag.id).pipe(
-      Option.filter(Equal.equals(flag)),
-      Option.getOrElse(() => flag)
+  return Arr.map(sent, (item) =>
+    HashMap.get(knownById, item.id).pipe(
+      Option.filter(Equal.equals(item)),
+      Option.getOrElse(() => item)
     )
   );
 };
 
-/** The flags of a project after an event of its live stream. A flag that did not change stays the same object, also in a new snapshot, and an event without a change returns `known` itself. */
-export const applyLiveEvent = (
-  known: readonly (typeof FlagOverviewSchema.Type)[],
+const put = <Item extends { readonly id: string }>(
+  known: readonly Item[],
+  sent: readonly Item[],
   event: typeof LiveFlagsSchema.Type
 ) => {
-  if (LiveFlagsSchema.guards.Snapshot(event)) {
-    return keepEqual(known, event.flags);
+  if (!("deleted" in event)) {
+    return keepEqual(known, sent);
   }
 
-  const replaced = HashSet.fromIterable([
+  const replaced = HashSet.fromIterable<string>([
     ...event.deleted,
-    ...Arr.map(event.flags, ({ id }) => id),
+    ...Arr.map(sent, ({ id }) => id),
   ]);
 
   return HashSet.isEmpty(replaced)
     ? known
-    : [
-        ...Arr.filter(known, ({ id }) => !HashSet.has(replaced, id)),
-        ...event.flags,
-      ];
+    : [...Arr.filter(known, ({ id }) => !HashSet.has(replaced, id)), ...sent];
 };
+
+/** The flags of a project after an event of its live stream. A flag that did not change stays the same object, also in a new snapshot, and an event without a change returns `known` itself. */
+export const applyLiveEvent = (
+  known: typeof flags.Type,
+  event: typeof LiveFlagsSchema.Type
+) => ("flags" in event ? put(known, event.flags, event) : known);
+
+/** Does the same as `applyLiveEvent` for the segments of a project. */
+export const applySegmentsEvent = (
+  known: typeof segments.Type,
+  event: typeof LiveFlagsSchema.Type
+) => ("segments" in event ? put(known, event.segments, event) : known);

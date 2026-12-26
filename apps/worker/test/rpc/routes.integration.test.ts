@@ -1,5 +1,6 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
+import { applyLiveEvent } from "@louver/contracts/flag/live";
 import { NameSchema } from "@louver/contracts/text";
 import { expectedUserHeader } from "@louver/contracts/user/expected-user";
 import { EmailSchema } from "@louver/contracts/user/user";
@@ -184,9 +185,12 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       const changed = yield* Queue.take(elements);
 
-      const seen = Arr.map([snapshot, changed], ({ _tag, flags }) => [
-        _tag,
-        ...Arr.map(flags, ({ environments }) => environments[0]?.on),
+      const seen = Arr.map([snapshot, changed], (event) => [
+        event._tag,
+        ...Arr.map(
+          applyLiveEvent([], event),
+          ({ environments }) => environments[0]?.on
+        ),
       ]);
 
       assert.strictEqual(status, HttpStatus.fromLiteral("Forbidden"));

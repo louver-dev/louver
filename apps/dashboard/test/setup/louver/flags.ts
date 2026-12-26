@@ -5,13 +5,14 @@ import {
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/flag/flag";
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { LiveFlagsSchema, LivePartsSchema } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import { ProjectNotFound } from "@louver/contracts/project/project";
+import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { UserId } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -70,7 +71,7 @@ export const listCalls = RpcGroup.make(
 const liveCalls = RpcGroup.make(
   Rpc.make("flags.watch", {
     error: ProjectNotFound,
-    payload: { projectId },
+    payload: { projectId, parts: LivePartsSchema },
     stream: true,
     success: LiveFlagsSchema,
   })
@@ -195,22 +196,46 @@ export const listHandlers = (
     }),
   });
 
-/** Sends all flags at the start and after every change. */
-export const liveRoute = (flags: SubscriptionRef.SubscriptionRef<Flags>) =>
-  RpcServer.layerHttp({
+/** Sends all flags, and all segments to a page that asks for them, at the start and after every change. */
+export const liveRoute = (
+  flags: SubscriptionRef.SubscriptionRef<Flags>,
+  segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>
+) => {
+  const events: Readonly<
+    Record<
+      (typeof LivePartsSchema.Type)[number]["part"],
+      Stream.Stream<typeof LiveFlagsSchema.Type>
+    >
+  > = {
+    flags: flags.pipe(
+      SubscriptionRef.changes,
+      Stream.map((all) =>
+        LiveFlagsSchema.cases.Snapshot.make({ flags: all, version: "flags" })
+      )
+    ),
+    segments: Stream.map(segments, (all) =>
+      LiveFlagsSchema.cases.SegmentsSnapshot.make({
+        segments: all,
+        version: "segments",
+      })
+    ),
+  };
+
+  return RpcServer.layerHttp({
     group: liveCalls,
     path: "/louver/live",
     protocol: "http",
   }).pipe(
     Layer.provide([
       liveCalls.toLayer({
-        "flags.watch": () =>
-          SubscriptionRef.changes(flags).pipe(
-            Stream.map((all) =>
-              LiveFlagsSchema.cases.Snapshot.make({ flags: all })
-            )
+        "flags.watch": ({ parts }) =>
+          Stream.fromIterable(parts).pipe(
+            Stream.flatMap(({ part }) => events[part], {
+              concurrency: "unbounded",
+            })
           ),
       }),
       RpcSerialization.layerNdjson,
     ])
   );
+};

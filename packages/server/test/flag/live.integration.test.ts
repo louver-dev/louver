@@ -1,5 +1,9 @@
 import { assert, expect } from "@effect/vitest";
-import { LiveFlagsSchema, applyLiveEvent } from "@louver/contracts/flag/live";
+import {
+  LiveFlagsSchema,
+  applyLiveEvent,
+  applySegmentsEvent,
+} from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { ChangeSignal } from "@louver/db/change-signal";
@@ -7,6 +11,7 @@ import { Access } from "@louver/server/access";
 import { Flags } from "@louver/server/flags";
 import { LiveFlags } from "@louver/server/live-flags";
 import { Members } from "@louver/server/members";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -28,6 +33,7 @@ import {
   createShop,
   editFlag,
   named,
+  testers,
 } from "../setup/shop.ts";
 
 type Overview = typeof FlagOverviewSchema.Type;
@@ -60,13 +66,19 @@ const watchFlags = Effect.fnUntraced(function* (
   const flags = yield* Flags;
   const { watch } = yield* LiveFlags;
   const { id: projectId } = yield* createProject;
-  const page = yield* Ref.make<readonly Overview[]>([]);
+
+  const page = yield* Ref.make<{
+    readonly flags: readonly Overview[];
+    readonly version?: string | undefined;
+  }>({ flags: [] });
+
+  const firstTags = yield* Ref.make(Arr.empty<Element["_tag"]>());
   const isConnected = yield* Ref.make(false);
 
   const observe = Effect.gen(function* () {
     return {
       connected: yield* Ref.get(isConnected),
-      known: revisionsOf(yield* Ref.get(page)),
+      known: revisionsOf((yield* Ref.get(page)).flags),
       rows: revisionsOf(yield* flags.list(projectId)),
     };
   });
@@ -75,7 +87,7 @@ const watchFlags = Effect.fnUntraced(function* (
 
   const record = Effect.fnUntraced(function* (
     action: string,
-    args: readonly string[],
+    args: readonly (boolean | string)[],
     run: Effect.Effect<unknown>
   ) {
     yield* run;
@@ -119,18 +131,30 @@ const watchFlags = Effect.fnUntraced(function* (
     );
 
   const whileConnected = Effect.fnUntraced(
-    function* (groups: readonly (readonly ReturnType<typeof save>[])[]) {
-      const elements = yield* watch(projectId).pipe(
+    function* (
+      remembers: boolean,
+      groups: readonly (readonly ReturnType<typeof save>[])[] = []
+    ) {
+      const { version = "" } = yield* Ref.get(page);
+
+      const elements = yield* watch({
+        parts: [{ part: "flags", version: remembers ? version : "forgotten" }],
+        projectId,
+      }).pipe(
+        Stream.onFirst(({ _tag }) => Ref.update(firstTags, Arr.append(_tag))),
         Stream.filter((element) => !Equal.equals(element, signOfLife)),
         Stream.toQueue({ capacity: "unbounded" })
       );
 
-      yield* record("connect", [], Ref.set(isConnected, true));
+      yield* record("connect", [remembers], Ref.set(isConnected, true));
 
       const receive = Effect.gen(function* () {
         const element = yield* Queue.take(elements);
 
-        yield* Ref.update(page, (known) => applyLiveEvent(known, element));
+        yield* Ref.update(page, ({ flags: known }) => ({
+          flags: applyLiveEvent(known, element),
+          version: element.version,
+        }));
       }).pipe(Effect.orDie);
 
       const receiveAll = untilTheServerReads.pipe(
@@ -150,20 +174,22 @@ const watchFlags = Effect.fnUntraced(function* (
     Effect.andThen(record("disconnect", [], Ref.set(isConnected, false)))
   );
 
-  yield* whileConnected([
+  yield* whileConnected(false, [
     [save("checkout"), save("search")],
     [save("checkout"), remove("search")],
   ]);
 
   yield* save("checkout");
 
-  yield* whileConnected([]);
+  yield* whileConnected(true);
+
+  yield* whileConnected(false);
 
   yield* remove("checkout");
 
-  yield* whileConnected([]);
+  yield* whileConnected(true);
 
-  return trace;
+  return { firstTags: yield* Ref.get(firstTags), trace };
 });
 
 const likeTheModel = {
@@ -178,11 +204,18 @@ const WithLive = LiveFlags.layer.pipe(Layer.provideMerge(Services));
 onEachDatabase(WithLive, (it) => {
   it.effect("a page that puts all elements together follows the model", () =>
     Effect.gen(function* () {
-      const trace = yield* watchFlags(Effect.void);
+      const { firstTags, trace } = yield* watchFlags(Effect.void);
 
       yield* Effect.promise(() =>
         expect(trace).toConformTo("spec/live-flags.spock", likeTheModel)
       );
+
+      assert.deepStrictEqual(firstTags, [
+        "Snapshot",
+        "Changed",
+        "Snapshot",
+        "Changed",
+      ]);
     })
   );
 });
@@ -190,7 +223,7 @@ onEachDatabase(WithLive, (it) => {
 onSqlite(WithLive, (it) => {
   it.effect("the page follows the model even if every signal gets lost", () =>
     Effect.gen(function* () {
-      const trace = yield* watchFlags(TestClock.adjust("30 seconds"));
+      const { trace } = yield* watchFlags(TestClock.adjust("30 seconds"));
 
       yield* Effect.promise(() =>
         expect(trace).toConformTo("spec/live-flags.spock", likeTheModel)
@@ -211,7 +244,7 @@ onSqlite(WithLive, (it) => {
         const { projectId } = yield* createShop;
         const elements = yield* Queue.unbounded<Element>();
 
-        const watching = yield* watch(projectId).pipe(
+        const watching = yield* watch({ projectId }).pipe(
           Stream.runForEach((element) => Queue.offer(elements, element)),
           Effect.forkScoped
         );
@@ -242,7 +275,7 @@ onSqlite(WithLive, (it) => {
 
       yield* members.set({ role: "viewer", projectId, userId });
 
-      const watching = yield* watch(projectId).pipe(
+      const watching = yield* watch({ projectId }).pipe(
         Stream.runForEach((element) => Queue.offer(elements, element)),
         Effect.provideService(Access, { roles: members.rolesOf(userId) }),
         Effect.flip,
@@ -263,5 +296,68 @@ onSqlite(WithLive, (it) => {
 
       assert.strictEqual(yield* Queue.size(elements), 0);
     }).pipe(Effect.provide(TestClock.layer()))
+  );
+
+  it.effect("sends the changes of segments on the same connection", () =>
+    Effect.gen(function* () {
+      const { watch } = yield* LiveFlags;
+      const segments = yield* Segments;
+      const { projectId } = yield* createShop;
+
+      const elements = yield* watch({
+        parts: [{ part: "flags" }, { part: "segments" }],
+        projectId,
+      }).pipe(Stream.toQueue({ capacity: "unbounded" }));
+
+      const first = yield* Queue.takeN(elements, 2);
+
+      const { id } = yield* segments.create({ ...testers, projectId });
+      const created = yield* Queue.take(elements);
+
+      yield* segments.delete({ projectId, segmentId: id });
+
+      const deleted = yield* Queue.take(elements);
+
+      const known = Arr.scan([created, deleted], [], applySegmentsEvent);
+
+      assert.sameMembers(
+        Arr.map(first, ({ _tag }) => _tag),
+        ["Snapshot", "SegmentsSnapshot"]
+      );
+
+      assert.deepStrictEqual(
+        Arr.map(
+          known,
+          Arr.map(({ key }) => key)
+        ),
+        [[], ["testers"], []]
+      );
+    })
+  );
+
+  it.effect("a server that has just started knows an unchanged version", () =>
+    Effect.gen(function* () {
+      const { projectId } = yield* createShop;
+
+      const first = Effect.fnUntraced(
+        function* (version: string) {
+          const { watch } = yield* LiveFlags;
+
+          return yield* watch({
+            parts: [{ part: "flags", version }],
+            projectId,
+          }).pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
+        },
+        Effect.provide(LiveFlags.layer, { local: true })
+      );
+
+      const { version = "" } = yield* first("forgotten");
+      const afterRestart = yield* first(version);
+
+      assert.deepStrictEqual(
+        afterRestart,
+        LiveFlagsSchema.cases.Changed.make({ deleted: [], flags: [], version })
+      );
+    })
   );
 });

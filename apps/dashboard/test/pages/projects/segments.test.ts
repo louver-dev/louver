@@ -4,12 +4,21 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
+import {
+  browserAt,
+  comeBack,
+  eventually,
+  openApp,
+} from "../../setup/browser.ts";
 import { mira, staging } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
-import { replaceBeta } from "../../setup/segment-config.ts";
+import {
+  renameBeta,
+  replaceBeta,
+  saveBeta,
+} from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -32,6 +41,22 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
             .expect(role("cell", { name: "1 included, 1 rule" }))
             .toExist();
         })
+    );
+
+    it.effect("shows by itself what somebody else changes", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* saveBeta({ excluded: [], included: [], rules: [] });
+
+        yield* renameBeta("Night owls");
+
+        yield* eventually(
+          app.expect(role("link", { name: "Night owls" })).toExist()
+        );
+
+        yield* app.expect(role("cell", { name: "empty" })).toExist();
+      })
     );
 
     it.effect("finds segments, and shows all of them again", () =>

@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import type * as Duration from "effect/Duration";
@@ -13,9 +14,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as TestQuery from "effect/ui/testing/TestQuery";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { keepConnected } from "../../src/api/keep-connected.ts";
+import { liveItems } from "../../src/api/live-query.ts";
 import { LiveClient } from "../../src/api/services/live-client.ts";
+import { shareConnections } from "../../src/api/share-connections.ts";
 import { WatchFlags } from "../../src/flags/queries/watch-flags.ts";
+import { WatchSegments } from "../../src/projects/queries/watch-segments.ts";
 import { kiosk } from "../setup/kiosk.ts";
 import { flagOf } from "../setup/overview.ts";
 
@@ -23,14 +26,23 @@ const project = { projectId: kiosk.id };
 
 const lost = new UiRpc.UiRpcError({ kind: "DecodeError" });
 
-type Server = LiveClient["Service"]["watchFlags"];
+type Request = Parameters<Server>[0]["parts"];
 
-const browserWith = (watchFlags: Server) =>
-  Layer.merge(
-    WatchFlags.layer.pipe(
-      Layer.provide(Layer.succeed(LiveClient, { watchFlags }))
+type Server = Parameters<
+  typeof shareConnections<ProjectNotFound | Unauthorized>
+>[0];
+
+const browserWith = (server: Server) =>
+  Layer.mergeAll(WatchFlags.layer, WatchSegments.layer).pipe(
+    Layer.provide(
+      Layer.effect(
+        LiveClient,
+        Effect.gen(function* () {
+          return { follow: yield* shareConnections(server) };
+        })
+      )
     ),
-    TestQuery.layer()
+    Layer.merge(TestQuery.layer())
   );
 
 const serverWith = (
@@ -46,7 +58,10 @@ const serverWith = (
         () => new Unauthorized()
       ),
       Effect.map((number) =>
-        LiveFlagsSchema.cases.Snapshot.make({ flags: [flagOf(number)] })
+        LiveFlagsSchema.cases.Snapshot.make({
+          flags: [flagOf(number)],
+          version: `${number}`,
+        })
       ),
       Stream.fromEffect,
       Stream.concat(after)
@@ -66,16 +81,18 @@ const pass = (duration: Duration.Input) =>
     Effect.andThen(Effect.repeat(TestClock.adjust("1 millis"), { times: 5 }))
   );
 
-const open = WatchFlags.changes(project).pipe(
-  Stream.runDrain,
-  Effect.forkScoped,
-  Effect.andThen(pass(0))
-);
+const watch = <A, E, R>(changes: Stream.Stream<A, E, R>) =>
+  changes.pipe(Stream.runDrain, Effect.forkScoped, Effect.andThen(pass(0)));
+
+const open = watch(WatchFlags.changes(project));
 
 const shown = Effect.map(WatchFlags.peek(project), (result) => ({
   isFailure: AsyncResult.isFailure(result),
   isReconnecting: result.waiting,
-  names: Arr.map(AsyncResult.getOrElse(result, Arr.empty), ({ name }) => name),
+  names: Arr.map(
+    AsyncResult.getOrElse(liveItems(result), Arr.empty),
+    ({ name }) => name
+  ),
 }));
 
 const showing = (name: string, isReconnecting = false) => ({
@@ -84,7 +101,7 @@ const showing = (name: string, isReconnecting = false) => ({
   names: [name],
 });
 
-describe(keepConnected, () => {
+describe(shareConnections, () => {
   it.effect("keeps the last flags while the connection is lost", () =>
     Effect.gen(function* () {
       yield* open;
@@ -176,4 +193,57 @@ describe(keepConnected, () => {
       assert.isTrue((yield* shown).isFailure);
     }).pipe(Effect.provide(browserWith(() => Stream.fail(lost))))
   );
+
+  it.effect("has one connection for all parts, and says what it knows", () => {
+    const requests = Ref.makeUnsafe(Arr.empty<Request>());
+    const connected = Ref.makeUnsafe(0);
+
+    const answers = {
+      flags: LiveFlagsSchema.cases.Snapshot.make({
+        flags: [flagOf(1)],
+        version: "first flags",
+      }),
+      segments: LiveFlagsSchema.cases.SegmentsSnapshot.make({
+        segments: [],
+        version: "no segments",
+      }),
+    };
+
+    const server: Server = ({ parts }) =>
+      Stream.fromIterable(parts).pipe(
+        Stream.map(({ part }) => answers[part]),
+        Stream.concat(Stream.never),
+        Stream.onStart(
+          Effect.andThen(
+            Ref.update(requests, Arr.append(parts)),
+            Ref.update(connected, Num.increment)
+          )
+        ),
+        Stream.ensuring(Ref.update(connected, Num.decrement))
+      );
+
+    return Effect.gen(function* () {
+      yield* open;
+
+      yield* watch(WatchSegments.changes(project));
+
+      yield* TestQuery.setVisible(false);
+
+      yield* pass(0);
+
+      yield* TestQuery.setVisible(true);
+
+      yield* pass(0);
+
+      const flags = { part: "flags" as const, version: "first flags" };
+
+      assert.deepStrictEqual(yield* Ref.get(requests), [
+        [{ part: "flags" }],
+        [flags, { part: "segments" }],
+        [flags, { part: "segments", version: "no segments" }],
+      ]);
+
+      assert.strictEqual(yield* Ref.get(connected), 1);
+    }).pipe(Effect.provide(browserWith(server)));
+  });
 });

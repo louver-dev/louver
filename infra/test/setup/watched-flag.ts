@@ -1,3 +1,4 @@
+import { applyLiveEvent } from "@louver/contracts/flag/live";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
@@ -71,8 +72,9 @@ export const watchFlag = Effect.fnUntraced(function* (project: string) {
   });
 
   const dashboard = owner.live("flags.watch", { projectId }).pipe(
-    Stream.filter(({ flags }) => Arr.isReadonlyArrayNonEmpty(flags)),
-    Stream.map(({ flags }) => flags[0]?.environments[0]?.on)
+    Stream.map((event) => applyLiveEvent([], event)),
+    Stream.filter(Arr.isReadonlyArrayNonEmpty),
+    Stream.map(([{ environments }]) => environments[0]?.on)
   );
 
   const sdk = HttpClientRequest.get(`${address}/louver/sdk/rulesets`).pipe(

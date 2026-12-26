@@ -1,5 +1,9 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
+import type { EntityKey } from "@louver/contracts/key";
+import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
@@ -12,35 +16,64 @@ import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { SegmentDialog } from "../details/segment-dialog.ts";
 
-const Message = UiSchema.TaggedEnum({ Created: { key: EntityKeySchema } });
+const Message = UiSchema.TaggedEnum({
+  Created: { key: EntityKeySchema },
+  Listed: {},
+});
 
-/** The button for a new segment, whose page then opens. People who can only read the project learn why it is not there. */
+const PropsSchema = Schema.Struct({
+  projectId: ProjectIdSchema,
+  route: AppRoute.subset(["Segments"]),
+  rights: RightsSchema,
+  segments: Schema.Array(SegmentOverviewSchema),
+});
+
+const openListed = (
+  { route: { params, search }, segments }: typeof PropsSchema.Type,
+  created: Option.Option<EntityKey>
+) =>
+  Arr.findFirst(segments, ({ key }) => Option.contains(created, key)).pipe(
+    Option.match({
+      onNone: () => ({ commands: [], created }),
+      onSome: ({ key: segmentKey }) => ({
+        commands: [
+          Router.push(
+            AppRoute,
+            AppRoute.Segment({
+              params: { ...params, segmentKey },
+              search: Struct.pick(search, ["env"]),
+            })
+          ).pipe(Command.asNoop),
+        ],
+        created: Option.none(),
+      }),
+    })
+  );
+
+/** The button for a new segment, whose page opens as soon as the segment is in `segments`. People who can only read the project learn why it is not there. */
 export const CreateSegment = Html.component({
   message: Message,
-  model: Schema.Struct({}),
+  model: Schema.Struct({ created: Schema.Option(EntityKeySchema) }),
   name: "CreateSegment",
-  props: Schema.Struct({
-    projectId: ProjectIdSchema,
-    route: AppRoute.subset(["Segments"]),
-    rights: RightsSchema,
-  }),
-
+  props: PropsSchema,
   reads: { i18n: Texts },
 }).make({
-  init: () => ({}),
+  init: () => ({ created: Option.none() }),
+  onPropsChange: ({ segments }, previous) =>
+    segments === previous.segments ? undefined : Message.Listed(),
   update: {
     Created: (state, { key }) => {
-      const { params, search } = state.props.route;
+      const { commands, created } = openListed(state.props, Option.some(key));
 
-      return state.run(
-        Router.push(
-          AppRoute,
-          AppRoute.Segment({
-            params: { ...params, segmentKey: key },
-            search: Struct.pick(search, ["env"]),
-          })
-        ).pipe(Command.asNoop)
+      return state.evolve({ created }).run(...commands);
+    },
+    Listed: (state) => {
+      const { commands, created } = openListed(
+        state.props,
+        state.model.created
       );
+
+      return state.evolve({ created }).run(...commands);
     },
   },
   view: (html) => {

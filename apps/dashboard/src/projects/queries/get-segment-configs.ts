@@ -13,7 +13,15 @@ const { error, success } = UiRpc.schemas({
   tag: "segments.getConfig",
 });
 
-/** Who belongs to each of these segments in an environment. */
+/** Segments, each with the `revision` that `WatchSegments` knows in an environment. */
+export const SegmentVersionsSchema = Schema.Array(
+  Schema.Struct({ revision: Schema.Natural, segmentId: SegmentIdSchema })
+);
+
+/**
+ * Who belongs to each of these segments in an environment. Pass the `revision` that `WatchSegments`
+ * knows, so that a change of somebody else loads by itself.
+ */
 export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(
   "segments/GetSegmentConfigs",
   {
@@ -21,7 +29,7 @@ export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(
     args: {
       environmentId: EnvironmentIdSchema,
       projectId: ProjectIdSchema,
-      segmentIds: Schema.Array(SegmentIdSchema),
+      segments: SegmentVersionsSchema,
     },
     staleTime: "1 minute",
     success: Schema.Array(
@@ -33,10 +41,10 @@ export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(
     Effect.map(
       LouverClient,
       (client) =>
-        ({ environmentId, projectId, segmentIds }) =>
+        ({ environmentId, projectId, segments }) =>
           Effect.forEach(
-            segmentIds,
-            (segmentId) =>
+            segments,
+            ({ segmentId }) =>
               UiRpc.wrap(
                 client["segments.getConfig"]({
                   environmentId,

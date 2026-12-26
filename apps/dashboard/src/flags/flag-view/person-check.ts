@@ -5,7 +5,7 @@ import {
 import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
@@ -17,6 +17,7 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { revisionIn } from "../../domain/serving.ts";
 import {
   TypedFieldSchema,
   contextOf,
@@ -55,6 +56,15 @@ const Message = UiSchema.TaggedEnum({
   Typed: { field: CheckFieldSchema, text: Schema.String },
 });
 
+const PropsSchema = Schema.Struct({
+  current: CurrentConfigSchema,
+  flag: FlagOverviewSchema,
+  hasDraft: Schema.Boolean,
+  place: FlagConfigRefSchema,
+  question: Schema.Option(QuestionSchema),
+  segments: Schema.Array(SegmentOverviewSchema),
+});
+
 const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
   const isUser = kind === "user";
 
@@ -65,8 +75,27 @@ const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
   return isUser ? attribute : `${kind}.${attribute}`;
 };
 
+const usedSegments = ({
+  current,
+  place: { environmentId },
+  segments,
+}: Pick<typeof PropsSchema.Type, "current" | "place" | "segments">) => {
+  const used = segmentsIn(current.config);
+
+  return Arr.flatMap(segments, (segment) =>
+    Arr.contains(used, segment.key)
+      ? [
+          {
+            revision: revisionIn(segment, environmentId),
+            segmentId: segment.id,
+          },
+        ]
+      : []
+  );
+};
+
 const segmentsByKey = (
-  segments: readonly (typeof ProjectSegmentSchema.Type)[],
+  segments: readonly (typeof SegmentOverviewSchema.Type)[],
   known: typeof GetSegmentConfigs.success.Type
 ) =>
   Rec.fromEntries(
@@ -97,34 +126,30 @@ export const PersonCheck = Html.component({
     typed: Schema.Array(TypedFieldSchema),
   }),
   name: "PersonCheck",
-  props: Schema.Struct({
-    current: CurrentConfigSchema,
-    flag: FlagOverviewSchema,
-    hasDraft: Schema.Boolean,
-    place: FlagConfigRefSchema,
-    question: Schema.Option(QuestionSchema),
-    segments: Schema.Array(ProjectSegmentSchema),
-  }),
+  props: PropsSchema,
   queries: {
     answer: {
-      args: ({ props: { current, place, question } }) =>
-        questionTo(place, current.revision, question),
+      args: ({ props: { current, place, question, segments } }) =>
+        questionTo(
+          place,
+          {
+            revision: current.revision,
+            segments: usedSegments({ current, place, segments }),
+          },
+          question
+        ),
       onChange: (answer) =>
         Message.Answered({ served: AsyncResult.value(answer) }),
       query: EvaluateFlag,
     },
     segmentConfigs: {
       args: ({ props: { current, place, segments } }) => {
-        const used = segmentsIn(current.config);
+        const used = usedSegments({ current, place, segments });
 
-        const segmentIds = Arr.flatMap(segments, ({ id, key }) =>
-          Arr.contains(used, key) ? [id] : []
-        );
-
-        return Arr.isReadonlyArrayEmpty(segmentIds)
+        return Arr.isReadonlyArrayEmpty(used)
           ? undefined
           : {
-              segmentIds,
+              segments: used,
               environmentId: place.environmentId,
               projectId: place.projectId,
             };

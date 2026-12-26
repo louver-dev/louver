@@ -76,7 +76,5 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
 );
 
 export const LiveHandlers = LiveRpcs.toLayer(
-  Effect.map(LiveFlags, ({ watch }) =>
-    LiveRpcs.of({ "flags.watch": ({ projectId }) => watch(projectId) })
-  )
+  Effect.map(LiveFlags, ({ watch }) => LiveRpcs.of({ "flags.watch": watch }))
 ).pipe(Layer.provide(LiveFlags.layer));

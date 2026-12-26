@@ -1,7 +1,6 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
-import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -9,6 +8,7 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { liveItems } from "../../api/live-query.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
@@ -22,7 +22,7 @@ import {
 } from "../../projects/queries/list-environments.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
-import { ListSegmentOverviews } from "../../projects/queries/list-segment-overviews.ts";
+import { WatchSegments } from "../../projects/queries/watch-segments.ts";
 import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -37,7 +37,7 @@ const Message = UiSchema.TaggedEnum({
   PressedRetry: {},
 });
 
-const Retry = loadAgain(ListEnvironments, ListSegmentOverviews, WatchFlags);
+const Retry = loadAgain(ListEnvironments, WatchSegments, WatchFlags);
 
 /** The list of all segments of a project, or the page of the one in the address. */
 export const SegmentsPage = Html.component({
@@ -74,7 +74,7 @@ export const SegmentsPage = Html.component({
     segments: {
       args: ofProject,
       onChange: () => Message.Arrived(),
-      query: ListSegmentOverviews,
+      query: WatchSegments,
     },
   },
   reads: { i18n: Texts },
@@ -92,7 +92,7 @@ export const SegmentsPage = Html.component({
 
       return Option.all({
         environments: AsyncResult.value(environments),
-        segments: AsyncResult.value(segments),
+        segments: segments.pipe(liveItems, AsyncResult.value),
       }).pipe(
         Option.match({
           onNone: () => next,
@@ -109,15 +109,14 @@ export const SegmentsPage = Html.component({
       );
     },
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
-
     PressedRetry: (state) =>
-      state.evolve({ attempt: Num.increment }).run(Retry.make()),
+      state.evolve({ attempt: (count) => count + 1 }).run(Retry.make()),
   },
   view: (html, { attempt, crashedKey }) => {
+    const { i18n } = html.reads;
     const { project, route, user } = html.props;
     const { environments, flags, members, now } = html.queries;
     const { people, segments } = html.queries;
-    const { i18n } = html.reads;
 
     const isOne = AppRoute.guards.Segment(route);
     const pageKey = `${isOne ? route.params.segmentKey : ""}#${attempt}`;
@@ -130,9 +129,9 @@ export const SegmentsPage = Html.component({
     };
 
     const page = Option.all({
+      segments: segments.pipe(liveItems, AsyncResult.value),
       environments: AsyncResult.value(environments),
       now: AsyncResult.value(now),
-      segments: AsyncResult.value(segments),
     }).pipe(
       Option.map((known) =>
         SegmentsContent(html, {
@@ -142,7 +141,10 @@ export const SegmentsPage = Html.component({
           project,
           route,
           user,
-          flags: AsyncResult.value(flags).pipe(Option.getOrElse(() => [])),
+          flags: liveItems(flags).pipe(
+            AsyncResult.value,
+            Option.getOrElse(() => [])
+          ),
           isLoading: segments.waiting,
           people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
           rights: rightsIn({ adminsOnly: false }, user, members),

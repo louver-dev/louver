@@ -24,7 +24,7 @@ import { jonas, lena, production } from "./kiosk.ts";
 import { listCalls, listHandlers, liveRoute } from "./louver/flags.ts";
 import type { Flags, ListStart } from "./louver/flags.ts";
 import { segmentCalls } from "./louver/segment-calls.ts";
-import { betaTesters, startSegments } from "./louver/segments.ts";
+import { startSegments } from "./louver/segments.ts";
 import type { SegmentsStart } from "./louver/segments.ts";
 import { flagOf, serves } from "./overview.ts";
 
@@ -170,7 +170,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
           flags: {
             asked: { ...config, clientSide: false, salt: "salt", variants },
           },
-          segments: { beta: betaTesters },
+          segments: { beta: yield* segments.first },
           version: 1,
         },
         "asked",
@@ -214,5 +214,5 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
     }),
   });
 
-  return { handlers, live: liveRoute(flags) };
+  return { handlers, live: liveRoute(flags, segments.changes) };
 });

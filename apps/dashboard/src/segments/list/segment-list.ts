@@ -69,7 +69,9 @@ export const SegmentList = Html.component({
     const { params, search } = route;
     const { projectId } = environment;
 
-    const create = CreateSegment(html, { props: { projectId, rights, route } });
+    const create = CreateSegment(html, {
+      props: { projectId, rights, route, segments },
+    });
 
     if (Arr.isReadonlyArrayEmpty(segments)) {
       return Page(html, {

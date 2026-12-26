@@ -9,6 +9,7 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { liveItems } from "../../api/live-query.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
@@ -88,7 +89,7 @@ export const FlagsPage = Html.component({
 
       const next = Option.all({
         environments: AsyncResult.value(environments),
-        flags: AsyncResult.value(flags),
+        flags: flags.pipe(liveItems, AsyncResult.value),
       }).pipe(
         Option.match({
           onNone: () => state,
@@ -130,7 +131,7 @@ export const FlagsPage = Html.component({
 
     const page = Option.all({
       environments: AsyncResult.value(environments),
-      flags: AsyncResult.value(flags),
+      flags: flags.pipe(liveItems, AsyncResult.value),
       now: AsyncResult.value(now),
     }).pipe(
       Option.map((known) =>

@@ -13,6 +13,7 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { liveItems } from "../../api/live-query.ts";
 import {
   ProblemSchema,
   loadAgain,
@@ -169,7 +170,7 @@ export const JumpSearch = Html.component({
       environment: AsyncResult.value(environments).pipe(
         Option.flatMap((known) => searchTarget(known, route).environment)
       ),
-      flags: AsyncResult.value(flags),
+      flags: flags.pipe(liveItems, AsyncResult.value),
     }).pipe(
       Option.map((loaded) =>
         jumpResults(html, {

@@ -19,14 +19,15 @@ import * as Fn from "effect/Function";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, kiosk, lena, production } from "../kiosk.ts";
 import { segmentCalls } from "./segment-calls.ts";
 
 const pageSize = 20;
 
-/** Who is in the first segment in production at the start. */
-export const betaTesters = {
+const betaTesters = {
   excluded: [],
   included: [{ keys: ["ben"], kind: "user" }],
   rules: [
@@ -108,7 +109,7 @@ const overviewOf = ({ details, revisions, uses }: Known) => ({
   uses,
 });
 
-/** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. */
+/** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change, and `first` who is in the first one in production. */
 export const startSegments = Effect.fnUntraced(function* ({
   isForAdmins = false,
   segmentRival,
@@ -131,14 +132,14 @@ export const startSegments = Effect.fnUntraced(function* ({
     uses: segmentUses,
   };
 
-  const segments = yield* Ref.make<readonly Known[]>(
+  const segments = yield* SubscriptionRef.make<readonly Known[]>(
     withoutSegments ? [] : [first]
   );
 
   const known = Effect.fnUntraced(function* (
     segmentId: typeof SegmentIdSchema.Type
   ) {
-    const all = yield* Ref.get(segments);
+    const all = yield* SubscriptionRef.get(segments);
 
     return yield* Arr.findFirst(
       all,
@@ -150,7 +151,7 @@ export const startSegments = Effect.fnUntraced(function* ({
   });
 
   const change = (next: Known) =>
-    Ref.update(
+    SubscriptionRef.update(
       segments,
       Arr.map((segment) =>
         segment.details.id === next.details.id ? next : segment
@@ -180,12 +181,24 @@ export const startSegments = Effect.fnUntraced(function* ({
   });
 
   return {
+    changes: SubscriptionRef.changes(segments).pipe(
+      Stream.map(Arr.map((segment) => overviewOf(segment)))
+    ),
+    first: known(beta.id).pipe(
+      Effect.map(({ revisions }) =>
+        Arr.last(revisions).pipe(
+          Option.map(({ config }) => config),
+          Option.getOrElse(() => empty.config)
+        )
+      ),
+      Effect.orDie
+    ),
     handlers: segmentCalls.of({
       "segments.create": Effect.fnUntraced(function* ({
         projectId: _projectId,
         ...details
       }) {
-        const all = yield* Ref.get(segments);
+        const all = yield* SubscriptionRef.get(segments);
 
         if (Arr.some(all, (other) => other.details.key === details.key)) {
           return yield* new KeyTaken();
@@ -193,7 +206,7 @@ export const startSegments = Effect.fnUntraced(function* ({
 
         const created = segmentOf(all.length + 2, details);
 
-        yield* Ref.set(
+        yield* SubscriptionRef.set(
           segments,
           Arr.append(all, { details: created, revisions: [], uses: [] })
         );
@@ -212,7 +225,7 @@ export const startSegments = Effect.fnUntraced(function* ({
           return yield* new Forbidden({ needs: "admin" });
         }
 
-        return yield* Ref.update(
+        return yield* SubscriptionRef.update(
           segments,
           Arr.filter(({ details }) => details.id !== segmentId)
         );
@@ -242,13 +255,8 @@ export const startSegments = Effect.fnUntraced(function* ({
       }),
       "segments.list": () =>
         Effect.map(
-          Ref.get(segments),
+          SubscriptionRef.get(segments),
           Arr.map(({ details }) => details)
-        ),
-      "segments.overview": () =>
-        Effect.map(
-          Ref.get(segments),
-          Arr.map((segment) => overviewOf(segment))
         ),
       "segments.saveConfig": Effect.fnUntraced(function* ({
         config,

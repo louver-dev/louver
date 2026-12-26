@@ -9,6 +9,7 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { liveItems } from "../../api/live-query.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 
@@ -41,7 +42,7 @@ export const OpenWhenListed = Html.component({
       const { flagKey, route } = state.props;
 
       const isListed = Option.exists(
-        AsyncResult.value(state.queries.flags),
+        state.queries.flags.pipe(liveItems, AsyncResult.value),
         Arr.some(({ key }) => key === flagKey)
       );
 

@@ -56,7 +56,7 @@ describe("a live event", () => {
   it("forgets everything before a snapshot, but keeps equal flags the same objects", () => {
     const flags = applyLiveEvent(
       [first, second],
-      Snapshot.make({ flags: [renamed, flagOf(2)] })
+      Snapshot.make({ flags: [renamed, flagOf(2)], version: "2" })
     );
 
     expect(flags).toStrictEqual([renamed, second]);

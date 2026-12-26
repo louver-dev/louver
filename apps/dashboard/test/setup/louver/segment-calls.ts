@@ -7,7 +7,6 @@ import {
   SegmentConfigRefSchema,
   SegmentRevisionSchema,
 } from "@louver/contracts/segment/config";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import {
   ProjectSegmentSchema,
   SegmentDetailsSchema,
@@ -49,10 +48,6 @@ export const segmentCalls = RpcGroup.make(
   Rpc.make("segments.list", {
     payload: { projectId: ProjectIdSchema },
     success: Schema.Array(ProjectSegmentSchema),
-  }),
-  Rpc.make("segments.overview", {
-    payload: { projectId: ProjectIdSchema },
-    success: Schema.Array(SegmentOverviewSchema),
   }),
   Rpc.make("segments.saveConfig", {
     error: Schema.Union([Forbidden, RevisionConflict, SegmentNotFound]),

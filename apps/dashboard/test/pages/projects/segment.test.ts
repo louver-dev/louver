@@ -17,6 +17,7 @@ import { flagOf } from "../../setup/overview.ts";
 import {
   goToBeta,
   goToSegments,
+  renameBeta,
   replaceBeta,
   saveBeta,
 } from "../../setup/segment-config.ts";
@@ -209,25 +210,38 @@ const theirs = {
   rules: [],
 };
 
-layer(browserAt(page, inUse))("a segment that changes elsewhere", (it) => {
-  it.effect("shows its new members with the next answer of the server", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+layer(browserAt(page, inUse), { buildPerTest: true })(
+  "a segment that changes elsewhere",
+  (it) => {
+    it.effect("shows its new name and its new members by itself", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* saveBeta(theirs);
+        yield* saveBeta(theirs);
 
-      yield* app.click(button("Edit details"));
+        yield* renameBeta("Night owls");
 
-      yield* app.type(label("Description", { exact: false }), "They try it.");
+        yield* eventually(app.expect(button("Person is ben or cem")).toExist());
 
-      yield* app.click(button("Save details"));
+        yield* eventually(app.expect(heading("Night owls")).toExist());
+      })
+    );
 
-      yield* app.expect(Locator.text("They try it.")).toExist();
+    it.effect("keeps the draft, and offers to put it on top", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* app.expect(button("Person is ben or cem")).toExist();
-    })
-  );
-});
+        yield* addKeys(app, "ann");
+
+        yield* saveBeta(theirs);
+
+        yield* eventually(app.expect(button("Put mine on top")).toExist());
+
+        yield* app.expect(button("Person is ben or ann")).toExist();
+      })
+    );
+  }
+);
 
 layer(browserAt(page, withNewCheckout))(
   "a segment that another one replaces while its form is open",

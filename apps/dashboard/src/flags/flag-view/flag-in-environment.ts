@@ -9,6 +9,7 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { liveItems } from "../../api/live-query.ts";
 import { LoadedSection } from "../../components/page-state/guarded-section.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";
@@ -18,7 +19,7 @@ import { GetConfig } from "../../flag-config/drafts/get-config.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { ListSegments } from "../../projects/queries/list-segments.ts";
+import { WatchSegments } from "../../projects/queries/watch-segments.ts";
 import { AppRoute } from "../../routes.ts";
 import { ConfigView } from "./config-view.ts";
 
@@ -28,7 +29,7 @@ const Message = UiSchema.TaggedEnum({
   PressedRetry: {},
 });
 
-const RetryConfig = loadAgain(GetConfig, ListSegments);
+const RetryConfig = loadAgain(GetConfig, WatchSegments);
 
 const PropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
@@ -74,7 +75,7 @@ export const FlagInEnvironment = Html.component({
     },
     segments: {
       args: ({ props }) => ({ projectId: props.flag.projectId }),
-      query: ListSegments,
+      query: WatchSegments,
     },
   },
 }).make({
@@ -110,7 +111,8 @@ export const FlagInEnvironment = Html.component({
             route,
             place: placeOf(html.props),
             rights: rightsIn(environment, user, members),
-            segments: AsyncResult.value(segments).pipe(
+            segments: liveItems(segments).pipe(
+              AsyncResult.value,
               Option.getOrElse(() => [])
             ),
           },

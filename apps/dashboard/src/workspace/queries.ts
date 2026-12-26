@@ -16,8 +16,7 @@ import { ListEnvironments } from "../projects/queries/list-environments.ts";
 import { ListMembers } from "../projects/queries/list-members.ts";
 import { ListPeople } from "../projects/queries/list-people.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
-import { ListSegmentOverviews } from "../projects/queries/list-segment-overviews.ts";
-import { ListSegments } from "../projects/queries/list-segments.ts";
+import { WatchSegments } from "../projects/queries/watch-segments.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
 
 /** Every query that a page for signed-in people can use. All pages share their results. */
@@ -36,7 +35,6 @@ export const Queries = Layer.mergeAll(
   ListPeople.layer,
   ListProjects.layer,
   ListRevisions.layer,
-  ListSegmentOverviews.layer,
-  ListSegments.layer,
-  WatchFlags.layer
+  WatchFlags.layer,
+  WatchSegments.layer
 ).pipe(Layer.provide([LiveClient.layer, LouverClient.layer]));

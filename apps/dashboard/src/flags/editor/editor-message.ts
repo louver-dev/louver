@@ -1,6 +1,6 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -79,5 +79,5 @@ export const EditorPropsSchema = Schema.Struct({
   scope: Schema.optionalKey(
     Schema.Struct({ env: EntityKeySchema, projectKey: EntityKeySchema })
   ),
-  segments: Schema.Array(ProjectSegmentSchema),
+  segments: Schema.Array(SegmentOverviewSchema),
 });

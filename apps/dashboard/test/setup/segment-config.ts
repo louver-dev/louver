@@ -234,6 +234,17 @@ export const replaceBeta = asSomebodyElse((client) =>
   )
 );
 
+/** Gives the first segment another name on the server, like somebody else in another browser. */
+export const renameBeta = (name: string) =>
+  asSomebodyElse((client) =>
+    client["segments.update"]({
+      description: beta.description,
+      name: NameSchema.make(name),
+      projectId: kiosk.id,
+      segmentId: beta.id,
+    })
+  );
+
 /** Saves who is in the first segment on the server, like somebody else in another browser. */
 export const saveBeta = (config: Segment) =>
   asSomebodyElse((client) =>

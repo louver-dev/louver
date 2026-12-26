@@ -1,13 +1,14 @@
 // A page watches the flags of a project. The server reads all flags again after a change,
 // once for all pages, and sends each page only what differs from what it sent that page
-// before. The page puts these differences together. A page that is slow skips reads, and a
-// page that lost its connection starts again with all flags.
+// before. The page puts these differences together. A page that is slow skips reads. A page
+// that connects says what it knows, from the HTML or from the connection before. If the server
+// still remembers this, it goes on from there. If not, it starts again with all flags.
 type Flag;
 
 const READS_REGULARLY: Bool;
 const READS_ONE_AT_A_TIME: Bool;
 const COUNTS_ONLY_WHAT_IT_SENT: Bool;
-const STARTS_WITH_A_SNAPSHOT: Bool;
+const GOES_ON_FROM_WHAT_THE_PAGE_KNOWS: Bool;
 const LAST: Nat;
 
 // The revision of a flag. 0 says that there is no such flag.
@@ -163,13 +164,20 @@ impl State {
         }
     }
 
-    action connect(self) -> State {
+    action connect(self, remembers: Bool) -> State {
         require !self.connected;
         Self {
             ..self,
             connected: true,
             unsent: self.latest != None,
-            sent: if STARTS_WITH_A_SNAPSHOT { None } else { self.sent },
+            sent:
+                if !remembers {
+                    None
+                } else if GOES_ON_FROM_WHAT_THE_PAGE_KNOWS {
+                    Some(self.known)
+                } else {
+                    self.sent
+                },
         }
     }
 
@@ -224,7 +232,7 @@ impl State {
             self.start_read(),
             self.finish_read(),
             self.finish_overtaken(),
-            self.connect(),
+            any remembers: Bool { self.connect(remembers), },
             self.disconnect(),
             self.send(),
             self.receive(),
@@ -265,7 +273,7 @@ impl State {
     }
 
     fn sent_the_latest(self) -> Bool {
-        self.connected && !self.unsent ==> self.sent == self.latest
+        self.connected && !self.unsent && self.latest != None ==> self.sent == self.latest
     }
 
     fn page_knows_what_was_sent(self) -> Bool {
@@ -321,7 +329,7 @@ model any_number {
     const READS_REGULARLY = true;
     const READS_ONE_AT_A_TIME = true;
     const COUNTS_ONLY_WHAT_IT_SENT = true;
-    const STARTS_WITH_A_SNAPSHOT = true;
+    const GOES_ON_FROM_WHAT_THE_PAGE_KNOWS = true;
     init = State::init;
     next = State::next;
     deadlock = false;
@@ -378,9 +386,9 @@ model counts_skipped_reads {
     expect = invariant(State::page_equals_database);
 }
 
-model continues_after_a_disconnect {
+model goes_on_from_what_it_sent {
     ..live;
-    const STARTS_WITH_A_SNAPSHOT = false;
+    const GOES_ON_FROM_WHAT_THE_PAGE_KNOWS = false;
     inductive = [];
     expect = invariant(State::page_equals_database);
 }

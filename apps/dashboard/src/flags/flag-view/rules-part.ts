@@ -2,7 +2,7 @@ import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
@@ -41,7 +41,7 @@ export const RulesPart = <M>(
       readonly env: EntityKey;
       readonly projectKey: EntityKey;
     };
-    readonly segments: readonly (typeof ProjectSegmentSchema.Type)[];
+    readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
   }
 ) => {
   const {

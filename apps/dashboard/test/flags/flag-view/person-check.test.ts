@@ -4,9 +4,10 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { renameBeta, saveBeta } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -79,6 +80,32 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
             )
             .toExist();
         })
+    );
+
+    it.effect("follows what somebody else changes in a segment", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        const nameInAnswer = Locator.text("Segment is Night owls").pipe(
+          Locator.inside(answer)
+        );
+
+        yield* app.type(person, "cem");
+
+        yield* app.submit(person);
+
+        yield* app.expect(answer).toHaveText("What cem gets:OffNo rule fits.");
+
+        yield* renameBeta("Night owls");
+
+        yield* saveBeta({
+          excluded: [],
+          included: [{ keys: ["cem"], kind: "user" }],
+          rules: [],
+        });
+
+        yield* eventually(app.expect(nameInAnswer).toExist());
+      })
     );
 
     it.effect("answers for the saved version while there is a draft", () =>

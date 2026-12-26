@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { SegmentVersionsSchema } from "../../projects/queries/get-segment-configs.ts";
 
 /** A question to a flag. A new `attempt` asks again with the same context. */
 export const QuestionSchema = Schema.Struct({
@@ -16,17 +17,17 @@ export const QuestionSchema = Schema.Struct({
 /** The arguments of `EvaluateFlag` for a question, or nothing until somebody asks. */
 export const questionTo = (
   place: typeof FlagConfigRefSchema.Type,
-  revision: number,
+  revisions: Pick<typeof EvaluateFlag.args.Type, "revision" | "segments">,
   question: Option.Option<typeof QuestionSchema.Type>
 ) =>
   question.pipe(
-    Option.map((asked) => ({ ...place, ...asked, revision })),
+    Option.map((asked) => ({ ...place, ...asked, ...revisions })),
     Option.getOrUndefined
   );
 
 /**
- * What a flag serves to a context, and why. Pass the `revision` that `WatchFlags` knows, so that
- * the answer changes by itself when somebody saves.
+ * What a flag serves to a context, and why. Pass the `revision` that `WatchFlags` knows and the
+ * `segments` in its rules, so that the answer changes by itself when somebody saves one of them.
  */
 export class EvaluateFlag extends UiRpc.QueryService<EvaluateFlag>()(
   "flags/EvaluateFlag",
@@ -35,6 +36,7 @@ export class EvaluateFlag extends UiRpc.QueryService<EvaluateFlag>()(
       ...FlagConfigRefSchema.fields,
       ...QuestionSchema.fields,
       revision: Schema.Natural,
+      segments: SegmentVersionsSchema,
     },
     client: LouverClient,
     group: ManagementRpcs,

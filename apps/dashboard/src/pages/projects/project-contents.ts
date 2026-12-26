@@ -4,6 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 
+import { liveItems } from "../../api/live-query.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
@@ -37,7 +38,7 @@ export const ProjectContents = Html.component({
       .attr("role", "status")
       .class("mt-3 font-semibold text-pretty empty:hidden")
       .children(
-        AsyncResult.all({ environments, flags }).pipe(
+        AsyncResult.all({ environments, flags: liveItems(flags) }).pipe(
           AsyncResult.value,
           Option.map((known) =>
             texts.text("project.contents", {
