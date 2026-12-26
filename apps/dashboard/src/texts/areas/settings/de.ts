@@ -55,8 +55,9 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   },
   members: {
     add: "Mitglied hinzufügen",
-    addLead: "Die Person kann das Projekt sofort öffnen.",
-    added: "„{{name}}“ kann das Projekt jetzt öffnen.",
+    addLead:
+      "Die Rolle gilt sofort. Wer nur eingeladen ist, muss zuerst ein Passwort setzen.",
+    added: "„{{name}}“ ist jetzt Mitglied.",
     already: "„{{name}}“ ist schon Mitglied, mit der Rolle „{{role}}“.",
     adminHint: "Ändert auch diese Einstellungen.",
     editorHint: "Ändert Flags und Segmente.",

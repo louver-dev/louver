@@ -172,7 +172,7 @@ layer(browserAt(url, withTwoToAdd))(
   "a person who becomes a member after the form closed",
   (it) => {
     it.effect("leaves the form for the next person as it is", () =>
-      tomComesLate(/^“Tom Keller” can open the project now\.$/u)
+      tomComesLate(/^“Tom Keller” is a member now\.$/u)
     );
   }
 );

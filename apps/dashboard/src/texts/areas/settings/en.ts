@@ -50,8 +50,9 @@ export const settingsTextsEn = {
   },
   members: {
     add: "Add member",
-    addLead: "They can open the project as soon as you add them.",
-    added: "“{{name}}” can open the project now.",
+    addLead:
+      "The role applies at once. Somebody who is only invited has to set a password first.",
+    added: "“{{name}}” is a member now.",
     already: "“{{name}}” is already a member, with the role “{{role}}”.",
     adminHint: "Also changes these settings.",
     editorHint: "Changes flags and segments.",
