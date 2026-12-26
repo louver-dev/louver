@@ -23,6 +23,7 @@ import {
 const { label, role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
+const ruleButton = role("button", { name: /plan is beta/u });
 const heading = (name: string) => role("heading", { name });
 const review = role("dialog", { name: "Save in Production?" });
 const page = "/projects/kiosk/segments/beta";
@@ -119,6 +120,43 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
         yield* app.expect(button("Person is ben")).toExist();
 
         yield* app.expect(button("Review change")).toExist();
+      })
+    );
+  }
+);
+
+layer(browserAt(page, inUse), { buildPerTest: true })(
+  "the focus, when the last row of a segment goes away,",
+  (it) => {
+    it.effect("goes to the button that adds a rule", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(ruleButton);
+
+        yield* app.click(button("Delete rule"));
+
+        yield* app.expect(button("Add rule")).toBeFocused();
+
+        yield* app.click(button("Person is ben"));
+
+        yield* app.click(button("Remove ben"));
+
+        yield* app.expect(button("Add rule")).toBeFocused();
+      })
+    );
+
+    it.effect("goes to the button of the open form", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(ruleButton);
+
+        yield* app.click(button("Add keys"));
+
+        yield* app.click(button("Delete rule"));
+
+        yield* app.expect(button("Add keys")).toBeFocused();
       })
     );
   }

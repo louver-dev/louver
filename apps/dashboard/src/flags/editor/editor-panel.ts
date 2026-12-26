@@ -112,7 +112,7 @@ export const EditorPanel = (html: EditorHtml, view: EditorView) => {
       rows: [
         TargetRows(html, view),
         RuleRows(html, view),
-        AddRows(html, view, oneTarget(i18n)),
+        AddRows(html, view, { form: oneTarget(i18n) }),
         Everybody(html, view),
       ],
       sign: [

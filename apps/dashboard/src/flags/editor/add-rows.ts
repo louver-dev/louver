@@ -57,9 +57,11 @@ const TargetForm = (
   view: EditorView,
   {
     form,
+    submit,
     target,
   }: {
     readonly form: TargetFormOptions;
+    readonly submit: ReturnType<typeof nextButton>;
     readonly target: typeof TargetSchema.Type;
   }
 ) => {
@@ -116,16 +118,16 @@ const TargetForm = (
             value: variant,
           })
         ),
-      html.div
-        .class("mt-3 flex flex-wrap gap-1.5")
-        .children(
-          Button(html, { type: "submit", variant: "primary" }).children(
-            form.add
-          ),
-          Button(html, { onPress: EditorMessage.ToggledTarget() }).children(
-            i18n.text("question.cancel")
-          )
-        ),
+      html.div.class("mt-3 flex flex-wrap gap-1.5").children(
+        Button(html, {
+          element: submit,
+          type: "submit",
+          variant: "primary",
+        }).children(form.add),
+        Button(html, { onPress: EditorMessage.ToggledTarget() }).children(
+          i18n.text("question.cancel")
+        )
+      ),
     ],
     onSubmit: EditorMessage.SubmittedTarget({
       edit: Option.filter(edit, () => isKind(kind)),
@@ -133,19 +135,29 @@ const TargetForm = (
   });
 };
 
-/** The end of the list, where a person adds a rule, or a target with the `form`. */
+/**
+ * The end of the list, where a person adds a rule, or a target with the `form`. Its first button
+ * gets the focus for the row `standsInFor`, in an editor where that row is no button.
+ */
 export const AddRows = (
   html: EditorHtml,
   view: EditorView,
-  form: TargetFormOptions
+  options: { readonly form: TargetFormOptions; readonly standsInFor?: string }
 ) => {
+  const { form, standsInFor } = options;
   const { i18n, model } = view;
+
+  const first =
+    standsInFor === undefined
+      ? html.button
+      : nextButton(html, view, standsInFor);
 
   return html.div.class("border-b border-line px-4 py-2.5").children(
     Option.match(model.newTarget, {
       onNone: () =>
         html.div.class("-ms-3 flex flex-wrap gap-1.5").children(
           Button(html, {
+            element: first,
             onPress: EditorMessage.PressedAddRule({
               condition: emptyCondition,
             }),
@@ -173,7 +185,8 @@ export const AddRows = (
             variant: "quiet",
           }).children(Icon(html, "plus"), form.add)
         ),
-      onSome: (target) => TargetForm(html, view, { form, target }),
+      onSome: (target) =>
+        TargetForm(html, view, { form, target, submit: first }),
     })
   );
 };

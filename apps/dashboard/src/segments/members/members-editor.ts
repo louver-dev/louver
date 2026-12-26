@@ -4,7 +4,7 @@ import * as Html from "effect/ui/html/Html";
 
 import { readTexts } from "../../domain/written-values.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { ruleRow } from "../../flag-config/rows.ts";
+import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
 import { AddRows } from "../../flags/editor/add-rows.ts";
 import type { TargetFormOptions } from "../../flags/editor/add-rows.ts";
 import { Suggestions } from "../../flags/editor/editor-panel.ts";
@@ -80,7 +80,10 @@ export const MembersEditor = Html.component(EditorLogic).make({
         rows: [
           TargetRows(html, view),
           Rules(html, view),
-          AddRows(html, view, severalKeys(i18n)),
+          AddRows(html, view, {
+            form: severalKeys(i18n),
+            standsInFor: everybodyRow,
+          }),
           html.ul.children(EverybodyStep(html, view)),
         ],
       })
