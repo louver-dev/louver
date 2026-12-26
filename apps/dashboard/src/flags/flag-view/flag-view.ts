@@ -85,6 +85,7 @@ export const FlagView = Html.component({
       actions: canEdit(user, html.queries.members)
         ? [
             EditDetails(html, {
+              key: flag.id,
               props: {
                 environments,
                 flag,

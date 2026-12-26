@@ -11,7 +11,7 @@ import {
   eventually,
   openApp,
 } from "../../setup/browser.ts";
-import { jonas, production, staging } from "../../setup/kiosk.ts";
+import { jonas, production } from "../../setup/kiosk.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 import {
@@ -229,6 +229,29 @@ layer(browserAt(page, inUse))("a segment that changes elsewhere", (it) => {
   );
 });
 
+layer(browserAt(page, withNewCheckout))(
+  "a segment that another one replaces while its form is open",
+  (it) => {
+    it.effect("does not give its name to the other one", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Edit details"));
+
+        yield* app.type(label("Name"), "Old testers");
+
+        yield* replaceBeta;
+
+        yield* comeBack;
+
+        yield* app.expect(heading("Night owls")).toExist();
+
+        yield* app.expect(role("dialog")).toBeAbsent();
+      })
+    );
+  }
+);
+
 const goBack = Effect.flatMap(Router.Router, ({ back }) => back);
 
 layer(browserAt(page, inUse), { buildPerTest: true })(
@@ -289,129 +312,24 @@ layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {
   );
 });
 
-const forAdmins = { ...withNewCheckout, isForAdmins: true };
+const readOnly = { ...withNewCheckout, isForAdmins: true, user: jonas };
 
-layer(browserAt(page, { ...forAdmins, user: jonas }))(
-  "a segment that only admins change",
-  (it) => {
-    it.effect("is there to read for an editor", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+layer(browserAt(page, readOnly))("a segment that only admins change", (it) => {
+  it.effect("is there to read for an editor", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
 
-        yield* app
-          .expect(Locator.text("Only admins can change", { exact: false }))
-          .toExist();
+      yield* app
+        .expect(Locator.text("Only admins can change", { exact: false }))
+        .toExist();
 
-        yield* app.expect(Locator.text("ben")).toExist();
+      yield* app.expect(Locator.text("ben")).toExist();
 
-        yield* app.expect(button("Add keys")).toBeAbsent();
+      yield* app.expect(button("Add keys")).toBeAbsent();
 
-        yield* app.expect(button("Edit details")).toExist();
+      yield* app.expect(button("Edit details")).toExist();
 
-        yield* app.expect(button("Delete")).toBeAbsent();
-      })
-    );
-  }
-);
-
-layer(browserAt(page, forAdmins))(
-  "a segment that somebody deletes just after they lost their role",
-  (it) => {
-    it.effect("stays, and the dialog says why", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(button("Delete"));
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app
-          .expect(role("alert").pipe(Locator.inside(role("alertdialog"))))
-          .toHaveText(/Only admins can delete .* in Production\./u);
-      })
-    );
-  }
-);
-
-layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
-  "a segment to delete",
-  (it) => {
-    it.effect("goes away, and the list shows instead", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(button("Delete"));
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app.expect(heading("No segment yet")).toExist();
-      })
-    );
-
-    it.effect("does not exist when the person goes back to its page", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const router = yield* Router.Router;
-
-        yield* app.click(button("Delete"));
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app.expect(heading("No segment yet")).toExist();
-
-        yield* router.back;
-
-        yield* app.expect(heading("This segment does not exist")).toExist();
-
-        yield* app.expect(role("alertdialog")).toBeAbsent();
-      })
-    );
-
-    it.effect("is still the same after another one got its key", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(button("Delete"));
-
-        yield* replaceBeta;
-
-        yield* comeBack;
-
-        yield* app.expect(heading("Night owls")).toExist();
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app.expect(role("link", { name: "Night owls" })).toExist();
-      })
-    );
-  }
-);
-
-const newUses = [{ environmentId: staging.id, flagId: flagOf(1).id }];
-
-layer(browserAt(page, { ...withNewCheckout, newUses }))(
-  "a segment that a flag started to use a moment ago",
-  (it) => {
-    it.effect("stays, and the dialog leads to the flag", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(button("Delete"));
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app.expect(heading("Beta testers is still in use")).toExist();
-
-        yield* app
-          .expect(
-            role("link", { name: "New checkout" }).pipe(
-              Locator.inside(role("alertdialog"))
-            )
-          )
-          .toHaveAttribute("href", "/projects/kiosk/flags/flag-1?env=staging");
-
-        yield* app.expect(button("Delete segment")).toBeAbsent();
-      })
-    );
-  }
-);
+      yield* app.expect(button("Delete")).toBeAbsent();
+    })
+  );
+});

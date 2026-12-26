@@ -1,10 +1,14 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { mira } from "../../setup/kiosk.ts";
+import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
+import { mira, staging } from "../../setup/kiosk.ts";
+import { withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagOf } from "../../setup/overview.ts";
+import { replaceBeta } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -103,3 +107,108 @@ layer(browserAt(list, reader))("a project without segments", (it) => {
     })
   );
 });
+
+const page = `${list}/beta`;
+const forAdmins = { ...withNewCheckout, isForAdmins: true };
+
+layer(browserAt(page, forAdmins))(
+  "a segment that somebody deletes just after they lost their role",
+  (it) => {
+    it.effect("stays, and the dialog says why", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app
+          .expect(role("alert").pipe(Locator.inside(role("alertdialog"))))
+          .toHaveText(/Only admins can delete .* in Production\./u);
+      })
+    );
+  }
+);
+
+layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
+  "a segment to delete",
+  (it) => {
+    it.effect("goes away, and the list shows instead", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(heading("No segment yet")).toExist();
+      })
+    );
+
+    it.effect("does not exist when the person goes back to its page", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(heading("No segment yet")).toExist();
+
+        yield* router.back;
+
+        yield* app.expect(heading("This segment does not exist")).toExist();
+
+        yield* app.expect(role("alertdialog")).toBeAbsent();
+      })
+    );
+
+    it.effect("is still the same after another one got its key", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* replaceBeta;
+
+        yield* comeBack;
+
+        yield* app.expect(heading("Night owls")).toExist();
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(role("link", { name: "Night owls" })).toExist();
+      })
+    );
+  }
+);
+
+const newUses = [{ environmentId: staging.id, flagId: flagOf(1).id }];
+
+layer(browserAt(page, { ...withNewCheckout, newUses }))(
+  "a segment that a flag started to use a moment ago",
+  (it) => {
+    it.effect("stays, and the dialog leads to the flag", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(heading("Beta testers is still in use")).toExist();
+
+        yield* app
+          .expect(
+            role("link", { name: "New checkout" }).pipe(
+              Locator.inside(role("alertdialog"))
+            )
+          )
+          .toHaveAttribute("href", "/projects/kiosk/flags/flag-1?env=staging");
+
+        yield* app.expect(button("Delete segment")).toBeAbsent();
+      })
+    );
+  }
+);

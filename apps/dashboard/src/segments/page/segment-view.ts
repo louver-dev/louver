@@ -58,7 +58,7 @@ export const SegmentView = Html.component({
         rights === "edit"
           ? [
               SegmentDialog(html, {
-                key: "details",
+                key: segment.id,
                 props: { projectId: segment.projectId, segment },
               }),
               canDelete(environments, user, html.queries.members) &&
