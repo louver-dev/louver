@@ -8,12 +8,14 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
 import { NameForm } from "../../components/form/name-form.ts";
+import { ListPeople } from "../../projects/queries/list-people.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -21,7 +23,6 @@ import { Texts } from "../../texts/i18n.ts";
 class RunRename extends UiRpc.CommandService<RunRename>()("session/Rename", {
   client: LouverClient,
   group: UserRpcs,
-  invalidates: () => [GetCurrentUser],
   tag: "users.rename",
 }) {}
 
@@ -122,5 +123,7 @@ const RenameNoDeps = Html.component({
 
 /** The form that changes the name of the signed-in user. The email stays as it is. */
 export const Rename = RenameNoDeps.pipe(
-  Component.provide(changeLayer(RunRename))
+  Component.provide(
+    changeLayer(RunRename, Query.invalidate(GetCurrentUser, ListPeople))
+  )
 );

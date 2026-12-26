@@ -61,8 +61,8 @@ export const peopleCalls = RpcGroup.make(
 );
 
 export interface PeopleStart {
-  /** Who stopped being an owner a moment ago, so the list still has them as one. */
-  readonly formerOwner?: UserId;
+  /** Everyone before somebody else changed the users. The first list still shows it. */
+  readonly before?: readonly (typeof UserSchema.Type)[];
   /** Who has not set a password yet. */
   readonly invited?: UserId;
   /** Everyone who can sign in. */
@@ -75,7 +75,7 @@ const everyone = [jonas, lena, mira, tom];
 
 /** Everyone who can sign in. `signedIn` gives the user of a request, or fails without a session. */
 export const startPeople = Effect.fnUntraced(function* (
-  { formerOwner, invited, people = everyone, user = lena }: PeopleStart,
+  { before, invited, people = everyone, user = lena }: PeopleStart,
   isSignedIn: (cookies?: string) => Effect.Effect<boolean>
 ) {
   const currentId = yield* Ref.make(user.id);
@@ -83,6 +83,8 @@ export const startPeople = Effect.fnUntraced(function* (
   const all = yield* Ref.make(
     Arr.map(people, (person) => (person.id === user.id ? user : person))
   );
+
+  const outdated = yield* Ref.make(Option.fromUndefinedOr(before));
 
   const newId = UserIdSchema.make("new");
 
@@ -170,12 +172,14 @@ export const startPeople = Effect.fnUntraced(function* (
       ),
     "users.current": (_payload, { headers }) => signedIn(headers["cookie"]),
     "users.list": () =>
-      Ref.get(all).pipe(
+      Ref.getAndSet(outdated, Option.none()).pipe(
+        Effect.flatMap(
+          Option.match({ onNone: () => Ref.get(all), onSome: Effect.succeed })
+        ),
         Effect.map(
           Arr.map((person) => ({
             ...person,
             canSignIn: canSignIn(person),
-            owner: person.owner || person.id === formerOwner,
           }))
         )
       ),

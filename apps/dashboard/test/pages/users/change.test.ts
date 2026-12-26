@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
@@ -193,8 +194,14 @@ layer(invitedOwner)("an owner beside one who is only invited", (it) => {
   );
 });
 
+const nora = Struct.assign(tom, {
+  email: "nora@kiosk.example",
+  id: UserIdSchema.make("nora"),
+  name: "Nora Lind",
+});
+
 const outdated = browserAt("/users", {
-  formerOwner: jonas.id,
+  before: [jonasAsOwner, lena, nora],
   isSignedIn: true,
 });
 
@@ -212,6 +219,50 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
       yield* app
         .expect(HtmlLocator.role("alert"))
         .toHaveText(/^No other owner can sign in\./u);
+    })
+  );
+
+  it.effect("loses a user who turns out to be gone", () =>
+    Effect.gen(function* () {
+      const app = yield* openUsers;
+
+      yield* app.click(actions(nora));
+
+      yield* app.click(item("Link for a new password"));
+
+      yield* app.click(button("Create link"));
+
+      yield* app
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText("This account does not exist any more.");
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.expect(actions(nora)).toBeAbsent();
+    })
+  );
+
+  it.effect("gets a user whom somebody else invited a moment ago", () =>
+    Effect.gen(function* () {
+      const app = yield* openUsers;
+
+      yield* app.click(button("Invite user"));
+
+      yield* app.type(HtmlLocator.label("Name", { exact: false }), mira.name);
+
+      yield* app.type(HtmlLocator.label("Email", { exact: false }), mira.email);
+
+      yield* app.click(button("Create link"));
+
+      yield* app
+        .expect(
+          Locator.text("Somebody with this email already has an account.")
+        )
+        .toExist();
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.expect(actions(mira)).toExist();
     })
   );
 });
