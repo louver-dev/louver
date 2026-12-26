@@ -1,5 +1,6 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
 import type { Flag } from "./serving.ts";
@@ -32,10 +33,13 @@ const isInsideWord = (text: string, at: number) =>
 
 const placesOf = (text: string, word: string) =>
   Arr.filter(
-    Arr.range(0, text.length),
-    (at) =>
-      Str.startsWith(word, at)(text) &&
-      (word.length > shortWord || !isInsideWord(text, at))
+    Arr.unfold(0, (from) =>
+      Option.map(
+        Str.indexOf(word)(Str.slice(from)(text)),
+        (index) => [from + index, from + index + 1] as const
+      )
+    ),
+    (at) => word.length > shortWord || !isInsideWord(text, at)
   );
 
 const has = (texts: readonly string[], word: string) =>
@@ -57,6 +61,17 @@ const every = (
 const variantsOf = (flag: Flag) =>
   isOnAndOff(flag) ? [] : Arr.map(flag.variants, ({ id }) => id);
 
+const plainTextsOf = Fn.memoize((flag: Flag) => {
+  const name = plain(flag.name);
+
+  return {
+    name,
+    beside: Arr.map([...flag.tags, ...variantsOf(flag)], (text) => plain(text)),
+    description: plain(flag.description),
+    title: [name, plain(flag.key)],
+  };
+});
+
 /** Whether the text has a word to search for. */
 export const isSearch = (query: string) => Arr.isArrayNonEmpty(wordsOf(query));
 
@@ -72,15 +87,8 @@ export const rankOf = (query: string) => {
   const whole = Arr.join(words, " ");
 
   return ({ flag, maintainer }: Searchable) => {
-    const name = plain(flag.name);
-    const title = [name, plain(flag.key)];
-
-    const beside = Arr.map(
-      [...flag.tags, ...variantsOf(flag), maintainer],
-      (text) => plain(text)
-    );
-
-    const everything = [...title, ...beside, plain(flag.description)];
+    const { beside, description, name, title } = plainTextsOf(flag);
+    const near = [...title, ...beside, plain(maintainer)];
 
     return Arr.findFirstIndex(
       [
@@ -89,8 +97,8 @@ export const rankOf = (query: string) => {
         () => every(words, begins, [name]),
         () => every(words, begins, title),
         () => every(words, has, title),
-        () => every(words, has, [...title, ...beside]),
-        () => every(words, has, everything),
+        () => every(words, has, near),
+        () => every(words, has, [...near, description]),
       ],
       (isMatch) => isMatch()
     );
@@ -103,7 +111,7 @@ export const isMatch = (text: string, query: string) =>
 
 /** Where the words of a search are that are neither in the name nor in the key of the flag. */
 export const reasonsOf = ({ flag, maintainer }: Searchable, query: string) => {
-  const title = [plain(flag.name), plain(flag.key)];
+  const { title } = plainTextsOf(flag);
 
   const places = [
     ...Arr.map(flag.tags, (text) => ({ kind: "tag" as const, text })),
@@ -128,6 +136,13 @@ export const reasonsOf = ({ flag, maintainer }: Searchable, query: string) => {
 
 /** Splits a text into the parts that a search found and the others, also where accents are typed in another way. */
 export const highlight = (text: string, query: string) => {
+  const words = wordsOf(query);
+  const whole = plain(text);
+
+  if (!Arr.some(words, (word) => Str.includes(word)(whole))) {
+    return [{ isHit: false, text }];
+  }
+
   const characters = Arr.fromIterable(text);
 
   const plainCharacters = Arr.map(characters, (character) => plain(character));
@@ -138,7 +153,7 @@ export const highlight = (text: string, query: string) => {
   );
 
   const hits = new Set(
-    Arr.flatMap(wordsOf(query), (word) =>
+    Arr.flatMap(words, (word) =>
       Arr.flatMap(placesOf(flat, word), (at) =>
         owners.slice(at, at + word.length)
       )
