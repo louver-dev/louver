@@ -58,6 +58,20 @@ const whiteSpace = Effect.gen(function* () {
   return bytes.map((byte) => blanks[byte % blanks.length] ?? 0);
 });
 
+const addTo = (
+  response: HttpServerResponse.HttpServerResponse,
+  name: "cache-control" | "vary",
+  ...values: readonly string[]
+) =>
+  HttpServerResponse.setHeader(
+    response,
+    name,
+    Arr.join(
+      [...Option.toArray(Headers.get(response.headers, name)), ...values],
+      ", "
+    )
+  );
+
 const compress = Effect.gen(function* () {
   const platform = yield* HttpPlatform.HttpPlatform;
   const random = yield* SecureRandom.SecureRandom;
@@ -116,7 +130,9 @@ const compress = Effect.gen(function* () {
  * The length of a compressed answer can tell another website what is in it (BREACH), if that website
  * can make the browser ask again and again. So only a request that the browser itself or a page of
  * Louver sends gets a compressed answer, and a random amount of white space at its end blurs the
- * length. A stream of the dashboard is never compressed, because a change would wait for the next one.
+ * length. For everybody else `no-transform` keeps proxies from compressing the answer, because
+ * Cloudflare does that with pages and JSON. A stream of the dashboard is never compressed, because
+ * a change would wait for the next one.
  *
  * The rules for servers are a stream that gets gzip. No other website can ask for them, because the
  * request needs the secret SDK key in a header. workerd compresses this stream itself and sends
@@ -142,22 +158,16 @@ export const Compression = HttpRouter.middleware(
           return response;
         }
 
-        const varied = HttpServerResponse.setHeader(
+        const varied = addTo(
           response,
           "vary",
-          Arr.join(
-            [
-              ...Option.toArray(Headers.get(response.headers, "vary")),
-              "accept-encoding",
-              "sec-fetch-site",
-            ],
-            ", "
-          )
+          "accept-encoding",
+          "sec-fetch-site"
         );
 
         return comesFromOwnSite(request)
           ? yield* compressed(varied, ["br", "gzip"])
-          : varied;
+          : addTo(varied, "cache-control", "no-transform");
       })
   ),
   { global: true }

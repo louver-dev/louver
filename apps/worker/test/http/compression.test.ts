@@ -20,7 +20,7 @@ const app = Layer.mergeAll(
     "/page",
     HttpServerResponse.text(flags, {
       contentType: "text/html; charset=utf-8",
-      headers: { vary: "cookie" },
+      headers: { "cache-control": "private, no-store", vary: "cookie" },
     })
   ),
   HttpRouter.add(
@@ -93,6 +93,20 @@ describe("compression", () => {
       });
 
       assert.strictEqual(headers.get("content-encoding"), example.encoding);
+    })
+  );
+
+  it.effect.each([
+    { control: "private, no-store, no-transform", path: "/page" },
+    { control: "no-transform", path: "/calls" },
+  ])("forbids a proxy to compress $path for another website", (example) =>
+    Effect.gen(function* () {
+      const { headers } = yield* get(example.path, {
+        ...everything,
+        "sec-fetch-site": "cross-site",
+      });
+
+      assert.strictEqual(headers.get("cache-control"), example.control);
     })
   );
 
