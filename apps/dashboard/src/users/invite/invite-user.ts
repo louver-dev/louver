@@ -14,7 +14,6 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { changeLayer } from "../../session/change-layer.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -251,5 +250,5 @@ const InviteUserNoDeps = Definition.make({
 
 /** The button that opens the form for a new user. The dialog then shows the link once, and `Invited` comes when it closes. */
 export const InviteUser = InviteUserNoDeps.pipe(
-  Component.provide(changeLayer(RunCreateUser))
+  Component.provide(RunCreateUser.live)
 );

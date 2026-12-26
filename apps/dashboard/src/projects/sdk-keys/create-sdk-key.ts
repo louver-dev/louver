@@ -14,13 +14,11 @@ import { ShownOnce } from "../../components/copy/shown-once.ts";
 import { DialogForm, whenOpened } from "../../components/form/dialog-form.ts";
 import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
-import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
   answer,
-  reloadSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
@@ -193,5 +191,5 @@ const CreateSdkKeyNoDeps = Definition.make({
  * write the next one. So open it on `Created`, and `Refused` comes instead of a problem in the form.
  */
 export const CreateSdkKey = CreateSdkKeyNoDeps.pipe(
-  Component.provide(changeLayer(RunCreateSdkKey, reloadSettings))
+  Component.provide(RunCreateSdkKey.live)
 );

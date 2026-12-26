@@ -8,7 +8,6 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { changeLayer } from "../../session/change-layer.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import {
@@ -113,5 +112,5 @@ const CreateLinkNoDeps = Html.component({
  * comes when the dialog closes after the server said that the account is gone.
  */
 export const CreateLink = CreateLinkNoDeps.pipe(
-  Component.provide(changeLayer(RunCreateLink))
+  Component.provide(RunCreateLink.live)
 );

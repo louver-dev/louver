@@ -8,9 +8,20 @@ import * as Stream from "effect/Stream";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-/** What a change did, also when the person had left its page by then: `Deleted` says that an environment or a project is gone, with everything in it. */
+/**
+ * What a change did, also when the person had left its page by then.
+ *
+ * - `Deleted`: an environment or a project is gone, with everything in it.
+ * - `Unseen`: the person left before they saw a secret, which nobody can read again. `isKept` says
+ *   that the thing with the secret still exists. A `link` has no name.
+ */
 export const TabEvent = UiSchema.TaggedEnum({
   Deleted: { id: Schema.Union([EnvironmentIdSchema, ProjectIdSchema]) },
+  Unseen: {
+    isKept: Schema.Boolean,
+    name: Schema.String,
+    thing: Schema.Literals(["link", "sdkKey", "token"]),
+  },
 });
 
 /** Brings what a change did to the parts of the tab that stay when a page closes. Without `tabEvents`, nobody hears it. */
