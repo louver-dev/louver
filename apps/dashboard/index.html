@@ -11,43 +11,6 @@
     <link rel="icon" href="./src/favicon.svg" />
     <script>
       {
-        const starting = new AbortController();
-        const options = { capture: true, signal: starting.signal };
-        let button;
-        let sent;
-
-        const holdPress = (event) => {
-          const pressed = event.target.closest(
-            'button[type="button"]:not([aria-disabled="true"])'
-          );
-
-          if (pressed) {
-            event.stopImmediatePropagation();
-            button = event.type === "click" ? pressed : button;
-          }
-        };
-
-        const holdSubmit = (event) => {
-          event.stopImmediatePropagation();
-          event.preventDefault();
-          sent = event;
-        };
-
-        const sendHeld = () => {
-          starting.abort();
-          button?.click();
-          sent?.target.requestSubmit(sent.submitter);
-        };
-
-        addEventListener("pointerdown", holdPress, options);
-        addEventListener("mousedown", holdPress, options);
-        addEventListener("click", holdPress, options);
-        addEventListener("submit", holdSubmit, options);
-        addEventListener("louver:ready", sendHeld, { once: true });
-      }
-    </script>
-    <script>
-      {
         const started = new AbortController();
 
         const showBroken = () => {
@@ -80,6 +43,46 @@
           capture: true,
           signal: started.signal,
         });
+      }
+    </script>
+    <script>
+      {
+        const starting = new AbortController();
+        const options = { capture: true, signal: starting.signal };
+        let button;
+        let sent;
+
+        const holdPress = (event) => {
+          const pressed = event.target.closest(
+            'button[type="button"]:not([aria-disabled="true"])'
+          );
+
+          if (event.type === "click") {
+            button = pressed;
+          }
+
+          if (pressed) {
+            event.stopImmediatePropagation();
+          }
+        };
+
+        const holdSubmit = (event) => {
+          event.stopImmediatePropagation();
+          event.preventDefault();
+          sent = event;
+        };
+
+        const sendHeld = () => {
+          starting.abort();
+          button?.click();
+          sent?.target.requestSubmit(sent.submitter);
+        };
+
+        addEventListener("pointerdown", holdPress, options);
+        addEventListener("mousedown", holdPress, options);
+        addEventListener("click", holdPress, options);
+        addEventListener("submit", holdSubmit, options);
+        addEventListener("louver:ready", sendHeld, { once: true });
       }
     </script>
     <script type="module" src="./src/workspace/client.ts"></script>

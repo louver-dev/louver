@@ -11,7 +11,11 @@ const isPageLoad = (request: Request) => request.resourceType() === "document";
 
 const markStart = () => {
   addEventListener("louver:ready", () => {
-    document.documentElement.classList.add("started");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.add("started");
+      });
+    });
   });
 };
 
