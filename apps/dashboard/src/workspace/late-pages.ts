@@ -45,6 +45,10 @@ export const Late = {
     "SettingsPage",
     () => import("../pages/projects/settings.ts")
   ),
+  UnseenMessage: lateComponent(
+    "UnseenMessage",
+    () => import("./unseen-message.ts")
+  ),
   UsersPage: lateComponent("UsersPage", () => import("../pages/users.ts")),
 };
 
@@ -58,19 +62,19 @@ const partsOf: Readonly<
   InstallationLog: [Late.AuditLogPage, Late.JumpSearch],
   Home: [Late.FlagsPage, Late.NewProjectPage],
   Flag: [Late.FlagsPage, LateFlagAt, Late.JumpSearch],
-  Assistants: [Late.AssistantsPage, Late.JumpSearch],
+  Assistants: [Late.AssistantsPage, Late.JumpSearch, Late.UnseenMessage],
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.ProfilePage, Late.JumpSearch],
   Segment: [Late.SegmentsPage, LateSegmentAt, Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
-  Settings: [Late.SettingsPage, Late.JumpSearch],
-  Users: [Late.UsersPage, Late.JumpSearch],
+  Settings: [Late.SettingsPage, Late.JumpSearch, Late.UnseenMessage],
+  Users: [Late.UsersPage, Late.JumpSearch, Late.UnseenMessage],
 };
 
 const isInWorkspace = Schema.is(WorkspaceRoute);
 
-/** Loads the code for the page at `route`, before the page shows. It never fails: a page without its code says so itself. */
+/** Loads the code for the page at `route`, before the page shows, and of the message about a secret where a person can make one. It never fails: a page without its code says so itself. */
 export const loadPage = Effect.fnUntraced(function* (
   route: typeof AppRoute.Type
 ) {
