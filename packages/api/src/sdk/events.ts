@@ -3,6 +3,7 @@ import { evaluateClientSide } from "@louver/core/evaluate";
 import type { ServedFlags } from "@louver/core/evaluation";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Option from "effect/Option";
@@ -25,37 +26,39 @@ const eventOf = (data: Ruleset | ServedFlags) =>
 
 const sharedEventOf = Fn.memoize((ruleset: Ruleset) => eventOf(ruleset));
 
-const respondWith = (events: Stream.Stream<Uint8Array>) =>
-  HttpServerResponse.stream(
-    Stream.merge(
-      events,
-      Stream.tick(keepAlive).pipe(Stream.drop(1), Stream.as(signOfLife)),
-      { haltStrategy: "left" }
-    ),
-    { contentType: "text/event-stream" }
+/** Makes the responses for the SDKs. `flags` sends the values of one context, and `rulesets` sends the rules. Both send everything again after each change. All connections share one timer, and all servers with the same rules share the bytes. */
+export const sdkResponses = Effect.gen(function* () {
+  const signsOfLife = yield* Stream.tick(keepAlive).pipe(
+    Stream.drop(1),
+    Stream.as(signOfLife),
+    Stream.share({ capacity: 1, strategy: "sliding" })
   );
 
-/** Responds with the rules, and with the new rules after each change. All connections that get the same object share its bytes. */
-export const rulesetEvents = (rulesets: Stream.Stream<Ruleset>) =>
-  rulesets.pipe(
-    Stream.map((ruleset) => sharedEventOf(ruleset)),
-    respondWith
-  );
+  const respondWith = (events: Stream.Stream<Uint8Array>) =>
+    HttpServerResponse.stream(
+      Stream.merge(events, signsOfLife, { haltStrategy: "left" }),
+      { contentType: "text/event-stream" }
+    );
 
-/** Responds with the flags of one context, and with all of them again after a change of their values. */
-export const flagEvents = (
-  rulesets: Stream.Stream<Ruleset>,
-  context: EvaluationContext
-) =>
-  rulesets.pipe(
-    Stream.mapAccum(Option.none<ClientSideAnswer>, (before, ruleset) => {
-      const last = Option.getOrUndefined(before);
-      const served = evaluateClientSide(ruleset, context, last);
+  return {
+    flags: (rulesets: Stream.Stream<Ruleset>, context: EvaluationContext) =>
+      rulesets.pipe(
+        Stream.mapAccum(Option.none<ClientSideAnswer>, (before, ruleset) => {
+          const last = Option.getOrUndefined(before);
+          const served = evaluateClientSide(ruleset, context, last);
 
-      return [
-        Option.some({ ruleset, served }),
-        served === last?.served ? [] : [eventOf(served)],
-      ];
-    }),
-    respondWith
-  );
+          return [
+            Option.some({ ruleset, served }),
+            served === last?.served ? [] : [eventOf(served)],
+          ];
+        }),
+        respondWith
+      ),
+
+    rulesets: (rulesets: Stream.Stream<Ruleset>) =>
+      rulesets.pipe(
+        Stream.map((ruleset) => sharedEventOf(ruleset)),
+        respondWith
+      ),
+  };
+});

@@ -24,6 +24,7 @@ import { Compression } from "./http/compression.ts";
 import { Health } from "./http/health.ts";
 import { McpRoutes } from "./http/mcp.ts";
 import { RpcRoutes } from "./rpc/routes.ts";
+import { SharedTurns } from "./shared-turns.ts";
 
 const AuthLayer = Env.pipe(
   Effect.map(({ APP_URL, AUTH_SECRET, CLIENT_IP_HEADER }) =>
@@ -93,7 +94,7 @@ export const installation = (
     Layer.provide(SqliteClient.layer({ storage })),
     Layer.provide(routerLayer()),
     Layer.provide(HttpServer.layerServices),
-    Layer.provideMerge(Layer.merge(BodyLimit, Logging)),
+    Layer.provideMerge(Layer.mergeAll(BodyLimit, Logging, SharedTurns)),
     Layer.provide(Env.layer(bindings)),
     Layer.tapCause((cause) => Effect.logFatal("Louver cannot start", cause))
   );

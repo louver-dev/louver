@@ -11,7 +11,7 @@ import * as Stream from "effect/Stream";
 
 import { SdkApi, SdkKeyAuth } from "./contract.ts";
 import { CurrentSdkKey } from "./current-key.ts";
-import { flagEvents, rulesetEvents } from "./events.ts";
+import { sdkResponses } from "./events.ts";
 
 const auth = Layer.effect(
   SdkKeyAuth,
@@ -35,6 +35,7 @@ const handlers = HttpApiBuilder.group(
   Effect.fnUntraced(function* (group) {
     const { changes } = yield* Rulesets;
     const keys = yield* SdkKeys;
+    const respondWith = yield* sdkResponses;
 
     const rulesetsOfKey = Effect.map(CurrentSdkKey, (key) =>
       changes(key.environmentId).pipe(
@@ -46,12 +47,14 @@ const handlers = HttpApiBuilder.group(
     return group.handleAll({
       flags: ({ payload }) =>
         Effect.map(rulesetsOfKey, (rulesets) =>
-          flagEvents(rulesets, payload.context)
+          respondWith.flags(rulesets, payload.context)
         ),
       rulesets: () =>
         Effect.flatMap(CurrentSdkKey, ({ kind }) =>
           kind === "server"
-            ? Effect.map(rulesetsOfKey, (rulesets) => rulesetEvents(rulesets))
+            ? Effect.map(rulesetsOfKey, (rulesets) =>
+                respondWith.rulesets(rulesets)
+              )
             : new ServerKeyRequired()
         ),
     });

@@ -15,6 +15,7 @@ import {
   outcomeOf,
   serving,
 } from "@louver/server/test-shop";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
@@ -165,6 +166,33 @@ onSqlite(Layer.merge(Services, App), (it) => {
       assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
 
       assert.strictEqual(yield* outcomeOf(second.rulesets()), "SdkKeyRejected");
+    })
+  );
+
+  it.effect("more browsers need no more timers", () =>
+    Effect.gen(function* () {
+      const { client } = yield* openShop("client");
+
+      const connect = Effect.gen(function* () {
+        const values = yield* client.flags({ payload: { context: {} } });
+
+        yield* takeFrom(yield* received(values));
+      });
+
+      const countTimers = Effect.sync(() =>
+        Arr.countBy(
+          process.getActiveResourcesInfo(),
+          (resource) => resource === "Timeout"
+        )
+      );
+
+      yield* connect;
+
+      const forOne = yield* countTimers;
+
+      yield* Effect.repeat(connect, { times: 19 });
+
+      assert.isBelow((yield* countTimers) - forOne, 10);
     })
   );
 
