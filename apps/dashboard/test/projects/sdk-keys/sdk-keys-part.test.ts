@@ -1,9 +1,12 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { secretEnd } from "../../setup/louver/settings.ts";
 
 const { label, role } = HtmlLocator;
@@ -59,6 +62,30 @@ layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
     );
   }
 );
+
+layer(browserAt(url, { isSignedIn: true }))("a new SDK key", (it) => {
+  it.effect("comes with the code for its kind, whatever is picked later", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("New SDK key"));
+
+      yield* app.type(label("Name", { exact: false }), "Checkout");
+
+      yield* Ref.set(yield* ServerMood, "late");
+
+      yield* app.click(button("Create key"));
+
+      yield* app.change(role("radio", { name: /^Client/u }), "client");
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* app.expect(secret).toHaveValue(`louver_server_${secretEnd}`);
+
+      yield* app.expect(Locator.text(/^Flags\.layerRemote\(/u)).toExist();
+    })
+  );
+});
 
 layer(browserAt(url, { environmentsAre: "missing", isSignedIn: true }))(
   "the SDK keys of a project without an environment",

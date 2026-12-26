@@ -34,7 +34,7 @@ const Events = UiSchema.TaggedEnum({ Closed: {}, Created: {}, Finished: {} });
 const Message = UiSchema.TaggedEnum({
   Changed: { name: Schema.String },
   Closed: {},
-  Created: { secret: SdkSecretSchema },
+  Created: { kind: KindSchema, secret: SdkSecretSchema },
   Failed: { problem: ChangeProblemSchema },
   Opened: {},
   Picked: { kind: KindSchema },
@@ -42,8 +42,8 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const start = () => ({
+  createdKind: Option.none(),
   form: NameForm.init(""),
-  isCreated: false,
   kind: "server" as const,
   problem: Option.none(),
   secret: Option.none(),
@@ -53,8 +53,8 @@ const Definition = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
+    createdKind: Schema.Option(KindSchema),
     form: NameForm.State,
-    isCreated: Schema.Boolean,
     kind: KindSchema,
     problem: Schema.Option(ChangeProblemSchema),
     secret: Schema.Option(SecretSchema),
@@ -76,15 +76,23 @@ const CreateSdkKeyNoDeps = Definition.make({
     Closed: (state) =>
       state
         .evolve({ secret: Option.none() })
-        .emit(state.model.isCreated ? Events.Finished() : Events.Closed()),
-    Created: (state, { secret }) =>
+        .emit(
+          Option.isSome(state.model.createdKind)
+            ? Events.Finished()
+            : Events.Closed()
+        ),
+    Created: (state, { kind, secret }) =>
       state
-        .evolve({ isCreated: true, secret: Option.some(secret) })
+        .evolve({
+          createdKind: Option.some(kind),
+          secret: Option.some(secret),
+        })
         .emit(Events.Created()),
     Failed: (state, { problem }) =>
       state.evolve({ problem: Option.some(problem) }),
     Opened: (state) =>
-      state.model.isCreated && Option.isNone(state.model.secret)
+      Option.isSome(state.model.createdKind) &&
+      Option.isNone(state.model.secret)
         ? state.set(start())
         : state.evolve({ problem: Option.none() }),
     Picked: (state, { kind }) => state.evolve({ kind }),
@@ -101,14 +109,15 @@ const CreateSdkKeyNoDeps = Definition.make({
             RunCreateSdkKey.make({ environmentId, kind, name, projectId }).pipe(
               answer({
                 onProblem: (problem) => Message.Failed({ problem }),
-                onSuccess: ({ secret }) => Message.Created({ secret }),
+                onSuccess: ({ key, secret }) =>
+                  Message.Created({ kind: key.kind, secret }),
               })
             )
           ),
       });
     },
   },
-  view: (html, { form, isCreated, kind, problem, secret }) => {
+  view: (html, { createdKind, form, kind, problem, secret }) => {
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
@@ -132,6 +141,8 @@ const CreateSdkKeyNoDeps = Definition.make({
       }),
     ];
 
+    const isCreated = Option.isSome(createdKind);
+
     return Dialog(html, {
       children: (close) => [
         !isCreated &&
@@ -147,16 +158,19 @@ const CreateSdkKeyNoDeps = Definition.make({
             ),
             submit: texts.text("sdkKeys.submit"),
           }),
-        isCreated &&
-          ShownOnce(html, {
-            close,
-            i18n,
-            secret,
-            hint: texts.text("sdkKeys.onlyNow"),
-            id: "new-sdk-key",
-            label: texts.text("sdkKeys.key"),
-            usage: [KeyUse(html, { i18n, kind })],
-          }),
+        Option.match(createdKind, {
+          onNone: () => false,
+          onSome: (created) =>
+            ShownOnce(html, {
+              close,
+              i18n,
+              secret,
+              hint: texts.text("sdkKeys.onlyNow"),
+              id: "new-sdk-key",
+              label: texts.text("sdkKeys.key"),
+              usage: [KeyUse(html, { i18n, kind: created })],
+            }),
+        }),
       ],
       isLocked: isCreated,
       isOpen: html.props.isOpen,
