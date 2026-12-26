@@ -31,7 +31,7 @@ const kilobytesOfCode = Effect.fnUntraced(function* (
   const sizes = yield* Effect.forEach(
     files,
     (file) =>
-      client.get(file, { headers: { "accept-encoding": "gzip" } }).pipe(
+      client.get(file, { headers: { "accept-encoding": "br" } }).pipe(
         Effect.flatMap(({ arrayBuffer }) => arrayBuffer),
         Effect.map(({ byteLength }) => byteLength)
       ),
@@ -120,7 +120,7 @@ it.layer(NewApp.layer)((test) => {
       const { href } = yield* NewApp;
       const visitor = yield* openBrowser(href);
 
-      assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 327);
+      assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 229);
     })
   );
 
@@ -135,7 +135,7 @@ it.layer(NewApp.layer)((test) => {
 
       assert.isBelow(
         yield* kilobytesOfCode(owner, "/projects/kiosk/flags"),
-        429
+        300
       );
     })
   );

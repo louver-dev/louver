@@ -33,6 +33,10 @@ export const Late = {
     "NewProjectPage",
     () => import("../pages/new-project.ts")
   ),
+  ProfilePage: lateComponent(
+    "ProfilePage",
+    () => import("../pages/profile.ts")
+  ),
   SegmentsPage: lateComponent(
     "SegmentsPage",
     () => import("../pages/projects/segments.ts")
@@ -57,7 +61,7 @@ const partsOf: Readonly<
   Assistants: [Late.AssistantsPage, Late.JumpSearch],
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
-  Profile: [Late.JumpSearch],
+  Profile: [Late.ProfilePage, Late.JumpSearch],
   Segment: [Late.SegmentsPage, LateSegmentAt, Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
   Settings: [Late.SettingsPage, Late.JumpSearch],

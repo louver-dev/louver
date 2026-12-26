@@ -4,7 +4,6 @@ import type * as Html from "effect/ui/html/Html";
 
 import { HomePage } from "../pages/home.ts";
 import { NotFoundPage } from "../pages/not-found.ts";
-import { ProfilePage } from "../pages/profile.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Late } from "./late-pages.ts";
 
@@ -91,7 +90,7 @@ export const WorkspacePage = <M>(
     InstallationLog: auditLog,
     NewProject: newProject,
     Profile: () =>
-      ProfilePage(html, {
+      Late.ProfilePage(html, {
         key,
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },

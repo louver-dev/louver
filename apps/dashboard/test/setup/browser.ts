@@ -59,6 +59,7 @@ export const loadCode = Effect.promise(() =>
     import("../../src/flags/components/jump-search.ts"),
     import("../../src/pages/assistants.ts"),
     import("../../src/pages/new-project.ts"),
+    import("../../src/pages/profile.ts"),
     import("../../src/pages/projects/audit-log.ts"),
     import("../../src/pages/projects/flag.ts"),
     import("../../src/pages/projects/flags.ts"),
