@@ -34,7 +34,7 @@ export const buttonLook = ({
   variant = "framed",
 }: Look) =>
   cn(
-    "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border px-3 font-semibold whitespace-nowrap no-underline pointer-coarse:min-h-11",
+    "inline-flex min-h-8 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 font-semibold wrap-anywhere no-underline pointer-coarse:min-h-11",
     size === "large" && "min-h-11.5 px-3.5 text-md",
     "aria-disabled:opacity-75",
     press,
