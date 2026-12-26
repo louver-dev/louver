@@ -122,6 +122,19 @@ withLayer(Image.layer, {
   );
 
   it.effect(
+    "starts with a data folder that belongs to another user",
+    () =>
+      Effect.gen(function* () {
+        yield* startContainer(
+          new GenericContainer(yield* Image)
+            .withTmpFs({ "/data": "mode=1777" })
+            .withWaitStrategy(Wait.forHealthCheck())
+        );
+      }),
+    60_000
+  );
+
+  it.effect(
     "an assistant cannot make the server connect to a private address",
     () =>
       Effect.gen(function* () {
