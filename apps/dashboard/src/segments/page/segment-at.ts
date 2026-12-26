@@ -42,6 +42,7 @@ export const SegmentAt = Html.component({
     isLoading: Schema.Boolean,
     segments: Schema.Array(SegmentOverviewSchema),
   }),
+  restore: false,
 }).make({
   init: () => ({ attempt: 0, question: Option.none() }),
   update: {
@@ -109,7 +110,10 @@ export const SegmentAt = Html.component({
               flags,
               isOpen: asked.isOpen,
               projectKey: route.params.projectKey,
-              segment: Option.getOrElse(segment, () => asked.segment),
+              segment: Arr.findFirst(
+                segments,
+                ({ id }) => id === asked.segment.id
+              ).pipe(Option.getOrElse(() => asked.segment)),
             },
           }),
       })

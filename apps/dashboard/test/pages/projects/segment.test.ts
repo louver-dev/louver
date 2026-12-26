@@ -1,15 +1,22 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import {
+  browserAt,
+  comeBack,
+  eventually,
+  openApp,
+} from "../../setup/browser.ts";
 import { jonas, production, staging } from "../../setup/kiosk.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 import {
   goToBeta,
   goToSegments,
+  replaceBeta,
   saveBeta,
 } from "../../setup/segment-config.ts";
 
@@ -193,19 +200,59 @@ layer(browserAt(page, forAdmins))("a segment that only admins change", (it) => {
   );
 });
 
-layer(browserAt(page, withNewCheckout))("a segment to delete", (it) => {
-  it.effect("goes away, and the list shows instead", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
+  "a segment to delete",
+  (it) => {
+    it.effect("goes away, and the list shows instead", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* app.click(button("Delete"));
+        yield* app.click(button("Delete"));
 
-      yield* app.click(button("Delete segment"));
+        yield* app.click(button("Delete segment"));
 
-      yield* app.expect(heading("No segment yet")).toExist();
-    })
-  );
-});
+        yield* app.expect(heading("No segment yet")).toExist();
+      })
+    );
+
+    it.effect("does not exist when the person goes back to its page", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(heading("No segment yet")).toExist();
+
+        yield* router.back;
+
+        yield* app.expect(heading("This segment does not exist")).toExist();
+
+        yield* app.expect(role("alertdialog")).toBeAbsent();
+      })
+    );
+
+    it.effect("is still the same after another one got its key", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* replaceBeta;
+
+        yield* comeBack;
+
+        yield* app.expect(heading("Night owls")).toExist();
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app.expect(role("link", { name: "Night owls" })).toExist();
+      })
+    );
+  }
+);
 
 const newUses = [{ environmentId: staging.id, flagId: flagOf(1).id }];
 

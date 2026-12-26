@@ -82,6 +82,11 @@ export const goToSignIn = Effect.flatMap(Router.Router, (router) =>
   router.push(AppRoute.SignIn())
 );
 
+/** Leaves the tab of the dashboard and returns to it, which loads old data again. */
+export const comeBack = TestHost.setVisible(false).pipe(
+  Effect.andThen(TestHost.setVisible(true))
+);
+
 /**
  * Checks again until it is true, for what comes over the live connection. A test only waits by
  * itself for answers to requests.

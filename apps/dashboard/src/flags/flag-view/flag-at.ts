@@ -51,6 +51,7 @@ export const FlagAt = Html.component({
     ...Struct.omit(FlagViewPropsSchema.fields, ["flag", "tags"]),
     flags: Schema.Array(FlagOverviewSchema),
   }),
+  restore: false,
 }).make({
   init: () => ({ attempt: 0, isAsking: false, toDelete: Option.none() }),
   update: {

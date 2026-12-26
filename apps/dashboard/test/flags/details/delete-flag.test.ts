@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
@@ -37,6 +38,29 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout), {
       yield* app.submit(key);
 
       yield* eventually(app.expect(Locator.text("No flag yet")).toExist());
+
+      yield* app.expect(role("dialog")).toBeAbsent();
+    })
+  );
+
+  it.effect("does not exist when the person goes back to its page", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(role("button", { name: "Delete" }));
+
+      yield* app.type(key, "flag-1");
+
+      yield* app.submit(key);
+
+      yield* eventually(app.expect(Locator.text("No flag yet")).toExist());
+
+      yield* router.back;
+
+      yield* app
+        .expect(role("heading", { name: "This flag does not exist" }))
+        .toExist();
 
       yield* app.expect(role("dialog")).toBeAbsent();
     })

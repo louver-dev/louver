@@ -1,4 +1,5 @@
 import { SegmentSchema } from "@louver/contracts/ruleset/segment";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Segment } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
@@ -211,17 +212,33 @@ export const goToSegments = Effect.flatMap(Router.Router, (router) =>
   )
 );
 
+const asSomebodyElse = <A, E>(
+  change: (client: Effect.Success<typeof LouverClient>) => Effect.Effect<A, E>
+) =>
+  LouverClient.pipe(Effect.flatMap(change), Effect.provide(LouverClient.layer));
+
+/** Deletes the first segment on the server and creates another one with its key, like somebody else in another browser. */
+export const replaceBeta = asSomebodyElse((client) =>
+  client["segments.delete"]({ projectId: kiosk.id, segmentId: beta.id }).pipe(
+    Effect.andThen(
+      client["segments.create"]({
+        description: DescriptionSchema.make(""),
+        key: beta.key,
+        name: NameSchema.make("Night owls"),
+        projectId: kiosk.id,
+      })
+    )
+  )
+);
+
 /** Saves who is in the first segment on the server, like somebody else in another browser. */
 export const saveBeta = (config: Segment) =>
-  LouverClient.pipe(
-    Effect.flatMap((client) =>
-      client["segments.saveConfig"]({
-        config,
-        environmentId: production.id,
-        expectedRevision: 1,
-        projectId: kiosk.id,
-        segmentId: beta.id,
-      })
-    ),
-    Effect.provide(LouverClient.layer)
+  asSomebodyElse((client) =>
+    client["segments.saveConfig"]({
+      config,
+      environmentId: production.id,
+      expectedRevision: 1,
+      projectId: kiosk.id,
+      segmentId: beta.id,
+    })
   );
