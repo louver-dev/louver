@@ -222,9 +222,30 @@ test("a person signs in even if the code of the next page never comes", async ({
 
   await page.clock.fastForward("00:11");
 
-  await page.waitForURL("/projects/kiosk/flags");
+  await page.waitForURL("/projects/kiosk/flags", { waitUntil: "commit" });
 
   await expect(
     page.getByRole("link", { name: "Skip to content" })
   ).toBeVisible();
+});
+
+test("a click before the code is there is not lost", async ({
+  page,
+  shop: _shop,
+}) => {
+  const code = Promise.withResolvers<undefined>();
+
+  await page.route("**/assets/*.js", async (route) => {
+    await code.promise;
+
+    await route.continue();
+  });
+
+  await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+  await page.getByRole("button", { name: "Dark view" }).click();
+
+  code.resolve(undefined);
+
+  await expect(page.locator('html[data-theme="dark"]')).toBeVisible();
 });

@@ -11,19 +11,28 @@
     <link rel="icon" href="./src/favicon.svg" />
     <script>
       {
-        let early;
+        const starting = new AbortController();
+        const { signal } = starting;
+        let button;
+        let sent;
 
-        const keep = (event) => {
+        const keepClick = ({ target }) => {
+          button = target.closest('button[type="button"]') ?? button;
+        };
+
+        const keepSubmit = (event) => {
           event.preventDefault();
-          early = event;
+          sent = event;
         };
 
         const sendEarly = () => {
-          removeEventListener("submit", keep);
-          early?.target.requestSubmit(early.submitter);
+          starting.abort();
+          button?.click();
+          sent?.target.requestSubmit(sent.submitter);
         };
 
-        addEventListener("submit", keep);
+        addEventListener("click", keepClick, { signal });
+        addEventListener("submit", keepSubmit, { signal });
         addEventListener("louver:ready", sendEarly, { once: true });
       }
     </script>
