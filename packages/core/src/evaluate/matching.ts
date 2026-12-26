@@ -9,6 +9,7 @@ import type { EvaluationContext, Scalar } from "../ruleset/context.ts";
 import type { Ruleset } from "../ruleset/ruleset.ts";
 import type { KeyList, Segment } from "../ruleset/segment.ts";
 import { isNumber, isText } from "../scalar.ts";
+import { includes } from "./includes.ts";
 import { own } from "./own.ts";
 
 type ValueTest = Exclude<Test, { readonly operator: "exists" }>;
@@ -33,7 +34,7 @@ const isTextTest = (test: ValueTest): test is TextTest =>
 
 const passes = (test: ValueTest, element: Scalar) => {
   if (test.operator === "in") {
-    return test.values.includes(element);
+    return includes(test.values, element);
   }
 
   if (isTextTest(test)) {
@@ -78,7 +79,7 @@ export const listsContext = (
 ) => {
   const entry = own(context, kind);
 
-  return entry !== undefined && keys.includes(entry.key);
+  return entry !== undefined && includes(keys, entry.key);
 };
 
 const isMember = (segment: Segment, context: EvaluationContext) => {
