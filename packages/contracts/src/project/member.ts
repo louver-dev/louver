@@ -18,3 +18,9 @@ export class MemberNotFound extends Schema.TaggedError<
   MemberNotFound,
   { readonly brand: unique symbol }
 >()("MemberNotFound", { userId: UserIdSchema }) {}
+
+/** The person already has a `role` in the project, for example because another admin was faster. */
+export class AlreadyMember extends Schema.TaggedError<
+  AlreadyMember,
+  { readonly brand: unique symbol }
+>()("AlreadyMember", { role: ProjectRoleSchema }) {}

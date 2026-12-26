@@ -7,6 +7,7 @@ import {
   EnvironmentSchema,
 } from "@louver/contracts/project/environment";
 import {
+  AlreadyMember,
   MemberNotFound,
   MemberRefSchema,
   MemberSchema,
@@ -22,6 +23,7 @@ import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Rpc from "effect/rpc/Rpc";
@@ -61,6 +63,11 @@ export const settingsCalls = RpcGroup.make(
     error: Schema.Union([EnvironmentNotFound, Forbidden]),
     payload: { ...EnvironmentRefSchema.fields, adminsOnly: Schema.Boolean },
     success: EnvironmentSchema,
+  }),
+  Rpc.make("members.add", {
+    error: Schema.Union([AlreadyMember, Forbidden]),
+    payload: MemberSchema,
+    success: MemberSchema,
   }),
   Rpc.make("members.list", {
     payload: { projectId },
@@ -105,6 +112,8 @@ export interface SettingsStart {
   readonly isForAdmins?: boolean;
   /** Whether the server refuses every change of the settings, because the person lost the role a moment ago. */
   readonly isRefusing?: boolean;
+  /** Becomes a member after the page has loaded the list. */
+  readonly latecomer?: typeof MemberSchema.Type;
   readonly members?: readonly (typeof MemberSchema.Type)[];
 }
 
@@ -194,7 +203,30 @@ export const startSettings = Effect.fnUntraced(function* (
       change(environmentId, { name }),
     "environments.setAdminsOnly": ({ adminsOnly, environmentId }) =>
       change(environmentId, { adminsOnly }),
-    "members.list": () => Ref.get(members),
+    "members.add": Effect.fnUntraced(function* (member) {
+      yield* allowed;
+
+      const known = Arr.findFirst(
+        yield* Ref.get(members),
+        ({ userId }) => userId === member.userId
+      );
+
+      if (Option.isSome(known)) {
+        return yield* new AlreadyMember({ role: known.value.role });
+      }
+
+      yield* Ref.update(members, Arr.append(member));
+
+      return member;
+    }),
+    "members.list": () =>
+      Ref.getAndUpdate(members, (all) =>
+        Arr.unionWith(
+          all,
+          Arr.fromNullishOr(start.latecomer),
+          ({ userId }, other) => userId === other.userId
+        )
+      ),
     "members.remove": Effect.fnUntraced(function* ({ userId }) {
       yield* allowed;
 

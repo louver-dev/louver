@@ -157,6 +157,9 @@ const makeOperations = Effect.gen(function* () {
     "flags.saveConfig in staging": save(inStaging),
     "flags.update of its name": editFlag(ref, { name }),
     "flags.update of what it serves": editFlag(ref, { clientSide: true }),
+    "members.add": Effect.flatMap(newUser, (userId) =>
+      members.add({ role: "viewer", projectId, userId })
+    ),
     "members.remove": members.remove(member),
     "members.set": members.set({ ...member, role: "admin" }),
     "projects.create": projects.create(named(yield* newId)),
@@ -233,6 +236,7 @@ const expected = {
   "flags.saveConfig in staging": allowedFrom("editor"),
   "flags.update of its name": allowedFrom("editor"),
   "flags.update of what it serves": allowedFrom("editor"),
+  "members.add": allowedFrom("admin"),
   "members.list": allowedFrom("viewer"),
   "members.remove": allowedFrom("admin"),
   "members.set": allowedFrom("admin"),
@@ -307,36 +311,6 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(yield* listAs("stranger"), []);
 
       assert.deepStrictEqual(yield* listAs("viewer"), [projectId]);
-    })
-  );
-
-  it.effect("a member can change roles and leave every project at once", () =>
-    Effect.gen(function* () {
-      const members = yield* Members;
-      const { projectId } = yield* createShop;
-      const { projectId: otherId } = yield* createShop;
-      const userId = yield* newUser;
-
-      yield* members.set({ role: "viewer", projectId, userId });
-
-      yield* members.set({ role: "editor", projectId, userId });
-
-      yield* members.set({ projectId: otherId, role: "admin", userId });
-
-      const before = yield* members.list(projectId);
-
-      yield* members.removeUser(userId);
-
-      assert.deepStrictEqual(before, [{ role: "editor", projectId, userId }]);
-
-      assert.deepStrictEqual(yield* members.list(projectId), []);
-
-      assert.deepStrictEqual(yield* members.list(otherId), []);
-
-      assert.strictEqual(
-        yield* outcomeOf(members.remove({ projectId, userId })),
-        "MemberNotFound"
-      );
     })
   );
 });

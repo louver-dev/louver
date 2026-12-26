@@ -105,6 +105,34 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 );
 
 layer(
+  browserAt(url, { isSignedIn: true, latecomer: memberIs(tom.id, "admin") })
+)("a person whom somebody else added a moment ago", (it) => {
+  it.effect("keeps the role, and the page says which one", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add member"));
+
+      yield* app.change(label("Person"), tom.id);
+
+      yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+
+      yield* app
+        .expect(
+          Locator.text(
+            "“Tom Keller” is already a member, with the role “Admin”."
+          )
+        )
+        .toExist();
+
+      yield* app.expect(role("dialog")).toBeAbsent();
+
+      yield* app.expect(label("Role of Tom Keller")).toHaveValue("admin");
+    })
+  );
+});
+
+layer(
   browserAt(url, {
     isSignedIn: true,
     members: [...members, memberIs("nobody", "viewer")],

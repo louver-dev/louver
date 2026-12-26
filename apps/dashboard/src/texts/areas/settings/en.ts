@@ -49,6 +49,7 @@ export const settingsTextsEn = {
     add: "Add member",
     addLead: "They can open the project as soon as you add them.",
     added: "“{{name}}” can open the project now.",
+    already: "“{{name}}” is already a member, with the role “{{role}}”.",
     adminHint: "Also changes these settings.",
     editorHint: "Changes flags and segments.",
     everybody: "Everybody who can sign in is already here.",

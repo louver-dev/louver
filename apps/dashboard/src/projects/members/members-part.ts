@@ -33,6 +33,7 @@ import { PersonSchema, sortPeople } from "./person.ts";
 
 const News = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
+  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
   Removed: { name: Schema.String },
   Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
 });
@@ -43,6 +44,7 @@ const Message = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
   AskedToRemove: { person: PersonSchema },
   Closed: {},
+  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
   Lowered: {},
   PickedRole: { person: PersonSchema, role: ProjectRoleSchema },
   PressedAdd: {},
@@ -95,6 +97,11 @@ const MembersPartNoDeps = Definition.make({
         subject: Option.some(person),
       }),
     Closed: (state) => state.evolve({ dialog: "none" }),
+    FoundMember: (state, { name, role }) =>
+      state.evolve({
+        dialog: "none",
+        news: Option.some(News.FoundMember({ name, role })),
+      }),
     Lowered: (state) =>
       state
         .evolve({ dialog: "none" })
@@ -194,6 +201,11 @@ const MembersPartNoDeps = Definition.make({
           Option.map(
             News.match({
               Added: (about) => texts.text("members.added", about),
+              FoundMember: ({ name, role: known }) =>
+                texts.text("members.already", {
+                  name,
+                  role: texts.text(`members.roles.${known}`),
+                }),
               Removed: (about) => texts.text("members.gone", about),
               Unchanged: ({ name, problem: why }) =>
                 texts.text("unchanged", {
@@ -213,6 +225,8 @@ const MembersPartNoDeps = Definition.make({
         onEmit: {
           Added: ({ name }) => Message.Added({ name }),
           Closed: () => Message.Closed(),
+          FoundMember: ({ name, role: known }) =>
+            Message.FoundMember({ name, role: known }),
         },
         props: {
           isOpen: dialog === "add",

@@ -54,6 +54,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     add: "Mitglied hinzufügen",
     addLead: "Die Person kann das Projekt sofort öffnen.",
     added: "„{{name}}“ kann das Projekt jetzt öffnen.",
+    already: "„{{name}}“ ist schon Mitglied, mit der Rolle „{{role}}“.",
     adminHint: "Ändert auch diese Einstellungen.",
     editorHint: "Ändert Flags und Segmente.",
     everybody: "Alle, die sich anmelden können, sind schon dabei.",

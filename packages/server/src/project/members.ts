@@ -4,7 +4,10 @@ import type {
   MemberRefSchema,
   MemberSchema,
 } from "@louver/contracts/project/member";
-import { MemberNotFound } from "@louver/contracts/project/member";
+import {
+  AlreadyMember,
+  MemberNotFound,
+} from "@louver/contracts/project/member";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { UserId, UserNotFound } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
@@ -26,6 +29,8 @@ export const HoldUser = Context.Reference<
   defaultValue: () => () => Effect.void,
 });
 
+type SetRefused = Forbidden | ProjectNotFound | UserNotFound;
+
 /** Manages the members of projects and their roles. */
 export class Members extends Context.Service<
   Members,
@@ -33,13 +38,14 @@ export class Members extends Context.Service<
     readonly list: (
       projectId: ProjectId
     ) => Effect.Effect<readonly (typeof MemberSchema.Type)[], ProjectNotFound>;
+    /** Adds a member with their first role. It fails with `AlreadyMember` and changes nothing if they have one, and with `UserNotFound` only if Louver manages the users. */
+    readonly add: (
+      member: typeof MemberSchema.Type
+    ) => Effect.Effect<typeof MemberSchema.Type, AlreadyMember | SetRefused>;
     /** Adds a member or changes the role. It fails with `UserNotFound` only if Louver manages the users. */
     readonly set: (
       member: typeof MemberSchema.Type
-    ) => Effect.Effect<
-      typeof MemberSchema.Type,
-      Forbidden | ProjectNotFound | UserNotFound
-    >;
+    ) => Effect.Effect<typeof MemberSchema.Type, SetRefused>;
     readonly remove: (
       member: typeof MemberRefSchema.Type
     ) => Effect.Effect<void, Forbidden | MemberNotFound | ProjectNotFound>;
@@ -56,6 +62,9 @@ export class Members extends Context.Service<
       const { writeProject } = yield* ProjectRows;
       const { members } = db.tables;
 
+      const isMember = ({ projectId, userId }: typeof MemberRefSchema.Type) =>
+        and(eq(members.projectId, projectId), eq(members.userId, userId));
+
       return Members.of({
         list: Effect.fn("Members.list")(function* (projectId) {
           yield* requireVisible(projectId);
@@ -67,6 +76,33 @@ export class Members extends Context.Service<
             .orderBy(members.userId)
             .pipe(Effect.orDie);
         }),
+
+        add: Effect.fn("Members.add")((member) =>
+          writeProject(
+            member.projectId,
+            "admin",
+            Effect.gen(function* () {
+              const holdUser = yield* HoldUser;
+
+              yield* holdUser(member.userId);
+
+              const [known] = yield* db
+                .select({ role: members.role })
+                .from(members)
+                .where(isMember(member));
+
+              if (known !== undefined) {
+                return yield* new AlreadyMember(known);
+              }
+
+              yield* db.insert(members).values(member);
+
+              yield* audit.record(events["member.set"].make(member));
+
+              return member;
+            })
+          )
+        ),
 
         set: Effect.fn("Members.set")((member) =>
           writeProject(
@@ -98,20 +134,13 @@ export class Members extends Context.Service<
             member.projectId,
             "admin",
             Effect.gen(function* () {
-              const { projectId, userId } = member;
-
               const removed = yield* db
                 .delete(members)
-                .where(
-                  and(
-                    eq(members.projectId, projectId),
-                    eq(members.userId, userId)
-                  )
-                )
+                .where(isMember(member))
                 .returning();
 
               if (removed.length === 0) {
-                return yield* new MemberNotFound({ userId });
+                return yield* new MemberNotFound({ userId: member.userId });
               }
 
               return yield* audit.record(events["member.removed"].make(member));

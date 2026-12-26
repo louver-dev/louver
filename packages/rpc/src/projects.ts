@@ -7,6 +7,7 @@ import {
   EnvironmentSchema,
 } from "@louver/contracts/project/environment";
 import {
+  AlreadyMember,
   MemberNotFound,
   MemberRefSchema,
   MemberSchema,
@@ -49,6 +50,16 @@ export const members = RpcGroup.make(
     error: ProjectNotFound,
     payload: projectRef,
     success: Schema.Array(MemberSchema),
+  }),
+  Rpc.make("add", {
+    error: Schema.Union([
+      AlreadyMember,
+      Forbidden,
+      ProjectNotFound,
+      UserNotFound,
+    ]),
+    payload: MemberSchema,
+    success: MemberSchema,
   }),
   Rpc.make("set", {
     error: Schema.Union([Forbidden, ProjectNotFound, UserNotFound]),

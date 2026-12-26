@@ -8,7 +8,9 @@ import { focusInvalid } from "@louver/ui/form";
 import { RadioList } from "@louver/ui/radio-list";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -20,21 +22,23 @@ import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
-  answer,
+  changeProblem,
   reloadSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
-import { RunSetRole } from "../changes/role.ts";
+import { RunAddMember } from "./run-add-member.ts";
 
 const Events = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
   Closed: {},
+  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
 });
 
 const Message = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
   Closed: {},
   Failed: { problem: ChangeProblemSchema },
+  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
   PickedPerson: { userId: Schema.String },
   PickedRole: { role: ProjectRoleSchema },
   Submitted: {},
@@ -74,6 +78,8 @@ const AddMemberNoDeps = Html.component({
       state.evolve({ problem: Option.none() }).emit(Events.Closed()),
     Failed: (state, { problem }) =>
       state.evolve({ problem: Option.some(problem) }),
+    FoundMember: (state, { name, role }) =>
+      state.set(start()).emit(Events.FoundMember({ name, role })),
     PickedPerson: (state, { userId }) => state.evolve({ userId }),
     PickedRole: (state, { role }) => state.evolve({ role }),
     Submitted: (state) => {
@@ -88,9 +94,12 @@ const AddMemberNoDeps = Html.component({
           onNone: () => next.run(focusInvalid(FormElement)),
           onSome: ({ id, name }) =>
             next.run(
-              RunSetRole.make({ projectId, role, userId: id }).pipe(
-                answer({
-                  onProblem: (problem) => Message.Failed({ problem }),
+              RunAddMember.make({ projectId, role, userId: id }).pipe(
+                Command.match({
+                  onFailure: (error) =>
+                    Predicate.isTagged(error, "AlreadyMember")
+                      ? Message.FoundMember({ name, role: error.role })
+                      : Message.Failed({ problem: changeProblem(error) }),
                   onSuccess: () => Message.Added({ name }),
                 })
               )
@@ -155,7 +164,7 @@ const AddMemberNoDeps = Html.component({
             i18n,
             children: fields(),
             formRef: FormElement,
-            isBusy: html.isRunning(RunSetRole),
+            isBusy: html.isRunning(RunAddMember),
             onSubmit: Message.Submitted(),
             problem: problem.pipe(
               Option.map((why) => whyUnchanged(i18n, why)),
@@ -175,9 +184,9 @@ const AddMemberNoDeps = Html.component({
 
 /**
  * The form that gives a person their first role in a project. It keeps the choice until the server
- * took it. `people` are those without a role. If there are none, it says so, and an owner gets a
+ * took it. `FoundMember` says that the person is already a member, and with which role. `people` are those without a role. If there are none, it says so, and an owner gets a
  * link to the users.
  */
 export const AddMember = AddMemberNoDeps.pipe(
-  Component.provide(changeLayer(RunSetRole, reloadSettings))
+  Component.provide(changeLayer(RunAddMember, reloadSettings))
 );
