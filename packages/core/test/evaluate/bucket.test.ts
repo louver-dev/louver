@@ -14,6 +14,8 @@ describe("rollout buckets", () => {
     ["search-ranking", "user-1", 69_203],
     ["checkout", "Jürgen", 32_806],
     ["checkout", "旗🚩", 26_576],
+    ["checkout", "user-1".repeat(200), 57_648],
+    ["checkout", "旗".repeat(500), 86_086],
   ])("puts salt %s and key %s into bucket %i for ever", (salt, key, bucket) => {
     const onlyThisBucket = {
       kind: "organization",

@@ -1,6 +1,9 @@
 const bucketCount = 100_000;
 
 const encoder = new TextEncoder();
+const mostBytesPerCharacter = 3;
+const shared = new Uint8Array(1024);
+const sharedBlocks = new DataView(shared.buffer);
 
 const rotateLeft = (value: number, bits: number) =>
   (value << bits) | (value >>> (32 - bits));
@@ -16,13 +19,11 @@ const finalize = (hash: number) => {
 };
 
 const murmur3 = (text: string) => {
-  const bytes = encoder.encode(text);
-  const tail = bytes.length - (bytes.length % 4);
-  const padded = new Uint8Array(tail + 4);
-
-  padded.set(bytes);
-
-  const blocks = new DataView(padded.buffer);
+  const longest = text.length * mostBytesPerCharacter;
+  const bytes = longest > shared.length ? new Uint8Array(longest) : shared;
+  const { written: length } = encoder.encodeInto(text, bytes);
+  const tail = length - (length % 4);
+  const blocks = bytes === shared ? sharedBlocks : new DataView(bytes.buffer);
   let hash = 0;
 
   for (let offset = 0; offset < tail; offset += 4) {
@@ -31,7 +32,13 @@ const murmur3 = (text: string) => {
     hash = Math.imul(rotateLeft(mixed, 13), 5) + 0xe6_54_6b_64;
   }
 
-  return finalize(hash ^ scramble(blocks.getInt32(tail, true)) ^ bytes.length);
+  let rest = 0;
+
+  for (let index = tail; index < length; index += 1) {
+    rest |= blocks.getUint8(index) << ((index - tail) * 8);
+  }
+
+  return finalize(hash ^ scramble(rest) ^ length);
 };
 
 export const bucketOf = (salt: string, contextKey: string) =>
