@@ -23,12 +23,12 @@
           const at = (name) => drafts.map((place) => `[${name}=${place}]`);
 
           sheet.replaceSync(`
-            ${at("data-draft")} { animation: 5s step-end hide-saved; }
+            ${at("data-draft")} { visibility: hidden; }
             ${at("data-draft-tag")} { display: contents; }
-            @keyframes hide-saved { from { visibility: hidden; } }
           `);
 
           document.adoptedStyleSheets.push(sheet);
+          setTimeout(() => sheet.deleteRule(0), 5000);
         }
       } catch {}
     </script>
