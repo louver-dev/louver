@@ -45,7 +45,7 @@ docker run --detach --name louver --publish 127.0.0.1:9000:8080 --volume louver:
 
 ## Connect an assistant
 
-For Claude Code, run these two commands. The second one opens Louver in your browser, where you allow the access.
+For Claude Code, run these two commands. The second one opens Louver in your browser. There you allow the access and choose what Claude can do. For the next example, pick "Read and change".
 
 ```sh
 claude mcp add --transport http louver http://localhost:8080/louver/mcp
@@ -168,4 +168,9 @@ The first user is an owner. An owner can do everything in all projects. They inv
 | `editor` | Also change flags and segments                                |
 | `admin`  | Also change the settings: environments, SDK keys, and members |
 
-An assistant has the rights of its user. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.
+An assistant or an access token never has more rights than its user. The user can limit it further, and change the limits at any time on the page "Assistants":
+
+- It can only read, or also change.
+- It can use all projects of the user, or only some of them.
+
+Nobody can connect an assistant without an account, and each connection needs the consent of its user in the browser. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.

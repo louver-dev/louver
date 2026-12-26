@@ -25,11 +25,12 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
       const reload = Query.invalidate(ListAccessTokens);
 
       return Effect.fnUntraced(function* (details) {
+        const { limits, name: newName } = details;
         const now = yield* DateTime.now;
         const expiresAt = TokenForm.expiry(details, now);
 
         return yield* takeBackUnseen(
-          Effect.tap(create({ expiresAt, name: details.name }), reload),
+          Effect.tap(create({ expiresAt, limits, name: newName }), reload),
           ({ token: { id, name } }) => ({
             name,
             takeBack: Effect.andThen(remove({ accessTokenId: id }), reload),

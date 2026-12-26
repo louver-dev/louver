@@ -6,10 +6,18 @@ export const auditLogTextsEn = {
     accessToken: {
       created: "{{person}} created a token.",
       deleted: "{{person}} deleted a token.",
+      limited: {
+        full: "{{person}} allowed a token to read and change.",
+        readOnly: "{{person}} allowed a token only to read.",
+      },
     },
     assistant: {
       connected: "{{person}} connected an assistant.",
       disconnected: "{{person}} disconnected an assistant.",
+      limited: {
+        full: "{{person}} allowed an assistant to read and change.",
+        readOnly: "{{person}} allowed an assistant only to read.",
+      },
     },
     project: {
       created: "{{person}} created <theProject/>.",

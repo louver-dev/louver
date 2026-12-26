@@ -42,6 +42,10 @@ layer(browserAt("/assistants", { isSignedIn: true }), { buildPerTest: true })(
 
           yield* app.expect(Locator.text("Apr 1, 1970")).toExist();
 
+          yield* app
+            .expect(button("Change what Nightly report can do: Read only"))
+            .toExist();
+
           yield* app.click(button("Create token"));
 
           yield* app.expect(secret).toBeAbsent();

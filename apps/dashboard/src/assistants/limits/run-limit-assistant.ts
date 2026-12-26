@@ -1,0 +1,14 @@
+import { UserRpcs } from "@louver/rpc/users";
+import * as UiRpc from "effect/ui/UiRpc";
+
+import { LouverClient } from "../../api/services/louver-client.ts";
+
+/** Changes what an assistant can do. */
+export class RunLimitAssistant extends UiRpc.CommandService<RunLimitAssistant>()(
+  "assistants/LimitAssistant",
+  {
+    client: LouverClient,
+    group: UserRpcs,
+    tag: "assistants.limit",
+  }
+) {}

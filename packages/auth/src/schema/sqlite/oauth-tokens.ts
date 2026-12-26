@@ -1,3 +1,10 @@
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
+import {
+  AccessLimitsSchema,
+  noLimits,
+} from "@louver/contracts/user/access-limits";
+import type { UserId } from "@louver/contracts/user/user";
+import { json } from "@louver/db/sqlite-columns";
 import { index, integer, snakeCase, text } from "drizzle-orm/sqlite-core";
 
 import { oauthClients } from "./oauth-clients.ts";
@@ -10,6 +17,7 @@ const parties = () => ({
     .notNull()
     .references(() => oauthClients.clientId, { onDelete: "cascade" }),
   userId: text()
+    .$type<UserId>()
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
 });
@@ -88,6 +96,7 @@ export const assistants = snakeCase.table(
     id: text().primaryKey(),
     ...parties(),
     connectedAt: date().notNull(),
+    limits: json(AccessLimitsSchema).$type<AccessLimits>().default(noLimits),
   },
   (table) => [
     index("louver_assistants_client_idx").on(table.clientId),

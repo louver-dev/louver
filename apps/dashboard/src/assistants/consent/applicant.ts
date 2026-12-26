@@ -7,6 +7,12 @@ import type * as Html from "effect/ui/html/Html";
 import { PageHeading } from "../../components/page-heading.ts";
 import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
+import { LimitsFields } from "../limits/limits-fields.ts";
+import type {
+  LimitsChange,
+  LimitsFormState,
+  Projects,
+} from "../limits/limits-form.ts";
 import type { ApplicantSchema } from "../services/consent.ts";
 
 /** The parts of the page address that say what an assistant wants. */
@@ -35,12 +41,16 @@ export const Applicant = <M>(
   html: Html.H<M>,
   options: {
     readonly applicant: typeof ApplicantSchema.Type;
+    /** What the user lets the assistant do. */
+    readonly form: LimitsFormState;
     readonly i18n: Translator;
+    readonly onChange: (change: typeof LimitsChange.Type) => M;
+    readonly projects: Projects;
     readonly request: AccessRequest;
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { applicant, i18n, request, user } = options;
+  const { applicant, form, i18n, onChange, projects, request, user } = options;
   const texts = consentTexts(i18n);
   const isLasting = Str.includes("offline_access")(request.scope ?? "");
 
@@ -72,13 +82,12 @@ export const Applicant = <M>(
         row(texts.text("account"), user.email)
       ),
     html.p.class("mt-2.5 text-sm text-soft").children(texts.text("unverified")),
-    html.h2.class("mt-6 font-bold").children(texts.text("rightsTitle")),
-    html.ul
-      .class("mt-1.5 grid list-disc gap-1 pl-4.5")
-      .children(
-        html.li(texts.text("rightToAct")),
-        html.li(texts.text(isLasting ? "rightToStay" : "untilSignOut"))
-      ),
-    html.p.class("mt-4 font-semibold").children(texts.text("caution"))
+    html.div
+      .class("mt-6")
+      .children(LimitsFields(html, { form, i18n, onChange, projects })),
+    html.p
+      .class("mt-5")
+      .children(texts.text(isLasting ? "untilDisconnected" : "untilSignOut")),
+    html.p.class("mt-1.5 font-semibold").children(texts.text("caution"))
   );
 };

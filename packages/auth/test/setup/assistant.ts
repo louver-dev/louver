@@ -1,3 +1,5 @@
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as HttpClient from "effect/http/HttpClient";
@@ -84,11 +86,16 @@ export const requestTokens = (
     assistant.execute
   );
 
+export interface Consent {
+  readonly limits?: AccessLimits;
+  readonly scope?: string;
+}
+
 /** The user agrees on the consent page at `address`. Returns the address that brings the user back to the assistant. */
 export const agree = Effect.fnUntraced(function* (
   browser: HttpClient.HttpClient,
   address: string,
-  scope: string = authorizeParameters.scope
+  { limits = noLimits, scope = authorizeParameters.scope }: Consent = {}
 ) {
   const [, query = ""] = Str.split(address, "?");
 
@@ -96,9 +103,10 @@ export const agree = Effect.fnUntraced(function* (
     "/louver/auth/oauth2/consent"
   ).pipe(
     HttpClientRequest.bodyJsonUnsafe({
+      limits,
+      scope,
       accept: true,
       oauth_query: query,
-      scope,
     }),
     browser.execute,
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect))
@@ -141,16 +149,14 @@ export const authorize = (
       Effect.map(({ url }) => url)
     );
 
-/** A user who is signed in agrees if the assistant is new to them. Returns the address that brings them back to the assistant. */
+/** A user who is signed in lets the assistant act for them. Returns the address that brings them back to the assistant. */
 export const allow = Effect.fnUntraced(function* (
   browser: HttpClient.HttpClient,
-  scope?: string
+  consent?: Consent
 ) {
-  const next = yield* authorize(browser);
+  const page = yield* authorize(browser);
 
-  return Str.startsWith(next, "/consent?")
-    ? yield* agree(browser, next, scope)
-    : next;
+  return yield* agree(browser, page, consent);
 });
 
 /** Connects an assistant to a user who is signed in. */
@@ -159,8 +165,8 @@ export const connect = (
     assistant,
     browser,
   }: Readonly<Record<"assistant" | "browser", HttpClient.HttpClient>>,
-  scope?: string
+  consent?: Consent
 ) =>
-  Effect.flatMap(allow(browser, scope), (address) =>
+  Effect.flatMap(allow(browser, consent), (address) =>
     receiveTokens(assistant, address)
   );

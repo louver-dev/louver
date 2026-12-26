@@ -1,5 +1,6 @@
 import { assert } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
 import { onEachDatabase } from "@louver/server/test-databases";
@@ -11,10 +12,9 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
-import { authorize, authorizeParameters, connect } from "../setup/assistant.ts";
+import { authorizeParameters, connect } from "../setup/assistant.ts";
 import {
   Services,
   authenticateWith,
@@ -78,35 +78,64 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a user sees an assistant that connected for one hour only", () =>
     Effect.gen(function* () {
-      const { rpc } = yield* connectUser("mcp");
+      const { rpc } = yield* connectUser({ scope: "mcp" });
 
       assert.lengthOf(yield* rpc("assistants.list", undefined), 1);
     })
   );
 
-  it.effect("a disconnected assistant must ask the user again", () =>
+  it.effect("a disconnected assistant gets no new token", () =>
     Effect.gen(function* () {
-      const { client, refresh, rpc } = yield* connectUser();
-
-      const before = yield* authorize(client);
-
+      const { refresh, rpc } = yield* connectUser();
       const [connected] = yield* rpc("assistants.list", undefined);
 
       assert.isDefined(connected);
 
       yield* rpc("assistants.disconnect", { assistantId: connected.id });
 
-      const after = yield* authorize(client);
-
-      assert.isTrue(Str.startsWith(before, "http://127.0.0.1:33418/callback?"));
-
-      assert.isTrue(Str.startsWith(after, "/consent?"));
-
       assert.strictEqual((yield* refresh).status, badRequest);
     })
   );
 
-  it.effect("nobody sees or disconnects the assistant of another user", () =>
+  it.effect("a user changes what an assistant can do", () =>
+    Effect.gen(function* () {
+      const { select, tables } = yield* Database;
+      const { auditEvents } = tables;
+      const { rpc, user } = yield* connectUser();
+      const [connected] = yield* rpc("assistants.list", undefined);
+
+      assert.isDefined(connected);
+
+      const change = {
+        assistantId: connected.id,
+        limits: { projects: "all", readOnly: true },
+      } as const;
+
+      yield* rpc("assistants.limit", change);
+
+      const [changed] = yield* rpc("assistants.list", undefined);
+
+      const recorded = yield* select({ event: auditEvents.event })
+        .from(auditEvents)
+        .where(eq(auditEvents.actorId, user.id))
+        .orderBy(auditEvents.id);
+
+      assert.deepStrictEqual(connected.limits, noLimits);
+
+      assert.deepStrictEqual(changed?.limits, change.limits);
+
+      assert.deepStrictEqual(
+        recorded.at(-1)?.event,
+        events["assistant.limited"].make({
+          ...change,
+          userId: user.id,
+          userName: user.name,
+        })
+      );
+    })
+  );
+
+  it.effect("nobody sees or changes the assistant of another user", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
       const { rpc, token, user } = yield* connectUser();
@@ -119,6 +148,16 @@ onEachDatabase(Services, (it) => {
       assert.strictEqual(
         yield* outcomeOf(
           askOwner("assistants.disconnect", { assistantId: connected.id })
+        ),
+        "AssistantNotFound"
+      );
+
+      assert.strictEqual(
+        yield* outcomeOf(
+          askOwner("assistants.limit", {
+            assistantId: connected.id,
+            limits: noLimits,
+          })
         ),
         "AssistantNotFound"
       );
@@ -154,7 +193,12 @@ onEachDatabase(Services, (it) => {
           .orderBy(auditEvents.id);
 
         assert.deepStrictEqual(recorded, [
-          { event: events["assistant.connected"].make(assistant) },
+          {
+            event: events["assistant.connected"].make({
+              ...assistant,
+              limits: noLimits,
+            }),
+          },
           { event: events["assistant.disconnected"].make(assistant) },
         ]);
       })
@@ -164,8 +208,7 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
 
-      const { client, refresh, setPassword, signIn, token, user } =
-        yield* connectUser();
+      const { refresh, setPassword, token, user } = yield* connectUser();
 
       const link = yield* askOwner("users.createPasswordLink", {
         userId: user.id,
@@ -173,15 +216,9 @@ onEachDatabase(Services, (it) => {
 
       yield* setPassword(link);
 
-      yield* signIn(user.email);
-
-      const next = yield* authorize(client);
-
       assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
 
       assert.strictEqual((yield* refresh).status, badRequest);
-
-      assert.isTrue(Str.startsWith(next, "/consent?"));
     })
   );
 
@@ -191,6 +228,7 @@ onEachDatabase(Services, (it) => {
 
       const { secret } = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
+        limits: noLimits,
         name: NameSchema.make("A script"),
       });
 

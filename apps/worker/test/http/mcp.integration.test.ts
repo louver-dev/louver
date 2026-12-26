@@ -7,6 +7,7 @@ import {
 } from "@louver/auth/test-assistant";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -30,34 +31,7 @@ import {
   settings,
   startApp,
 } from "../setup/app.ts";
-
-const callTool = (
-  href: string,
-  token: Redacted.Redacted,
-  call: { readonly arguments: Schema.JsonObject; readonly name: string }
-) =>
-  HttpClientRequest.post(`${href}louver/mcp`).pipe(
-    HttpClientRequest.accept("application/json, text/event-stream"),
-    HttpClientRequest.bearerToken(token),
-    HttpClientRequest.setHeaders({
-      "mcp-method": "tools/call",
-      "mcp-name": call.name,
-      "mcp-protocol-version": "2026-07-28",
-    }),
-    HttpClientRequest.bodyJsonUnsafe({
-      id: 1,
-      jsonrpc: "2.0",
-      method: "tools/call",
-      params: {
-        _meta: {
-          "io.modelcontextprotocol/clientCapabilities": {},
-          "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
-          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-        },
-        ...call,
-      },
-    })
-  );
+import { callTool } from "../setup/assistant.ts";
 
 const listProjects = (href: string, token: Redacted.Redacted) =>
   callTool(href, token, { arguments: {}, name: "list_projects" });
@@ -186,6 +160,7 @@ it.layer(Shop.layer)((test) => {
 
       const { secret } = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
+        limits: noLimits,
         name: NameSchema.make("The assistant"),
       });
 
@@ -215,6 +190,7 @@ it.layer(Shop.layer)((test) => {
 
       const { secret } = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
+        limits: noLimits,
         name: NameSchema.make("The assistant"),
       });
 
@@ -261,6 +237,7 @@ it.layer(Shop.layer)((test) => {
 
       const { secret } = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
+        limits: noLimits,
         name: NameSchema.make("The assistant"),
       });
 
@@ -278,6 +255,47 @@ it.layer(Shop.layer)((test) => {
       assert.match(answer, /"name":"Grace","role":"editor"/u);
 
       assert.notInclude(answer, "Joan");
+    })
+  );
+
+  test.effect("an assistant that can only read changes nothing", () =>
+    Effect.gen(function* () {
+      const { href, project, rpc } = yield* Shop;
+      const client = yield* HttpClient.HttpClient;
+
+      const { secret } = yield* rpc("accessTokens.create", {
+        expiresAt: Option.none(),
+        limits: { projects: [project.id], readOnly: true },
+        name: NameSchema.make("The assistant"),
+      });
+
+      yield* rpc("projects.create", {
+        key: EntityKeySchema.make("secret"),
+        name: NameSchema.make("Another project"),
+      });
+
+      const answerTo = (name: string, input: Schema.JsonObject) =>
+        client
+          .execute(callTool(href, secret, { name, arguments: input }))
+          .pipe(Effect.flatMap(({ text }) => text));
+
+      const projects = yield* answerTo("list_projects", {});
+
+      const flag = yield* answerTo("create_flag", {
+        key: "new-search",
+        project: "shop",
+      });
+
+      assert.include(projects, '"key":"shop"');
+
+      assert.notInclude(projects, "secret");
+
+      assert.include(flag, String.raw`This needs the role \"editor\"`);
+
+      assert.deepStrictEqual(
+        yield* rpc("flags.list", { projectId: project.id }),
+        []
+      );
     })
   );
 });

@@ -13,13 +13,11 @@ export const consentTextsDe: Translation<typeof consentTextsEn> = {
   lead: "Ein Assistent möchte in Louver für dich arbeiten.",
   name: "Nennt sich",
   refuse: "Ablehnen",
-  rightToAct:
-    "Flags und Segmente lesen, ändern und löschen und Projekte anlegen, mit genau deinen Rechten",
-  rightToStay: "verbunden bleiben, bis du ihn trennst",
-  rightsTitle: "Wenn du es erlaubst, kann der Assistent",
   thisDevice: "ein Programm auf diesem Gerät",
   title: "Zugriff erlauben?",
-  untilSignOut: "verbunden bleiben, bis du dich abmeldest",
+  untilDisconnected:
+    "Er bleibt verbunden, bis du ihn trennst. Seinen Zugriff kannst du jederzeit ändern.",
+  untilSignOut: "Er bleibt verbunden, bis du dich abmeldest.",
   unverified:
     "Den Namen hat der Assistent selbst gewählt. Louver hat nicht geprüft, wer dahintersteht.",
   website: "Website",

@@ -1,6 +1,8 @@
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { AuthClient } from "../../api/services/auth-client.ts";
@@ -21,9 +23,9 @@ export const ApplicantSchema = Schema.Struct({
 export class Consent extends Context.Service<
   Consent,
   {
-    /** Returns the address that leads back to the assistant. It fails with `Rejected` if `query`, the part of the page address after the `?`, is not a request that the server signed in the last ten minutes. */
+    /** Lets the assistant act for the user within `limits`, or refuses it without them. Returns the address that leads back to the assistant. It fails with `Rejected` if `query`, the part of the page address after the `?`, is not a request that the server signed in the last ten minutes. */
     readonly answer: (input: {
-      readonly isAllowed: boolean;
+      readonly limits: Option.Option<AccessLimits>;
       readonly query: string;
     }) => Effect.Effect<string, typeof AuthFailure.Type>;
 
@@ -39,9 +41,16 @@ export class Consent extends Context.Service<
       const { get, post } = yield* AuthClient;
 
       return {
-        answer: ({ isAllowed, query }) =>
+        answer: ({ limits, query }) =>
           post("/oauth2/consent", {
-            body: { accept: isAllowed, oauth_query: query },
+            body: Option.match(limits, {
+              onNone: () => ({ accept: false, oauth_query: query }),
+              onSome: (chosen) => ({
+                accept: true,
+                limits: { ...chosen },
+                oauth_query: query,
+              }),
+            }),
             success: Schema.Struct({ url: Schema.String }),
           }).pipe(Effect.map(({ url }) => url)),
 

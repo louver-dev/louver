@@ -6,8 +6,8 @@ import type * as View from "effect/ui/View";
 import { Tag } from "../tag.ts";
 
 /** What stands in a cell: a text, or something else, such as a `Switch`, a `SelectField` or a list of links. */
-export type TableCell<C> =
-  | { readonly content: C }
+export type TableCell<M, R = never> =
+  | { readonly content: View.Content<M, R> }
   | {
       /** Marks a text that needs attention, such as a date that is over. */
       readonly isProblem?: boolean;
@@ -21,11 +21,7 @@ const headingLook = "border-b border-line px-4 py-2 text-start font-normal";
 
 const columnName = "@max-2xl:before:content-[attr(data-column)_':_']";
 
-const Cell = <M, C extends View.Content<M>>(
-  html: Html.H<M>,
-  column: string,
-  cell: TableCell<C>
-) => {
+const Cell = <M, R>(html: Html.H<M>, column: string, cell: TableCell<M, R>) => {
   const element = html.td.key(column).attr("data-column", column);
 
   return "content" in cell
@@ -60,11 +56,7 @@ const Cell = <M, C extends View.Content<M>>(
  * `labelledBy` is the id of the heading that names the table. A control in a cell needs a name of
  * its own that says which row it belongs to, such as "Role of Mira".
  */
-export const Table = <
-  M,
-  A extends View.Content<M> = never,
-  C extends View.Content<M> = never,
->(
+export const Table = <M, R = never>(
   html: Html.H<M>,
   options: {
     /** The name of the last column, which has the `action` of each row. Only screen readers read it. Leave it out if no row has an action. */
@@ -74,8 +66,8 @@ export const Table = <
     readonly labelledBy: string;
     readonly rows: readonly {
       /** One quiet button or the button of a menu. */
-      readonly action?: A | undefined;
-      readonly cells: readonly TableCell<C>[];
+      readonly action?: View.Content<M, R> | undefined;
+      readonly cells: readonly TableCell<M, R>[];
       /** The address of the page about this row. The title then leads there. */
       readonly href?: string | undefined;
       readonly key: string;

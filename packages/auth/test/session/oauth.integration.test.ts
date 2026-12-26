@@ -116,7 +116,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("an assistant gets no more than the user agrees to", () =>
     Effect.gen(function* () {
-      const { token } = yield* connectUser("offline_access");
+      const { token } = yield* connectUser({ scope: "offline_access" });
 
       assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
     })

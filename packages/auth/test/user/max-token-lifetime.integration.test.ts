@@ -2,6 +2,7 @@ import { assert } from "@effect/vitest";
 import { AccessTokens } from "@louver/auth/access-tokens";
 import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { ExpiryTooLate } from "@louver/contracts/user/token-expiry";
 import { onEachDatabase } from "@louver/server/test-databases";
 import * as DateTime from "effect/DateTime";
@@ -14,6 +15,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import {
   Services,
+  TokenServices,
   authenticateWith,
   outcomeWith,
 } from "../setup/connected-user.ts";
@@ -29,7 +31,7 @@ const afterDays = Effect.fnUntraced(function* (days: number) {
 
 const withLimitOf = (lifetime: Duration.Input) =>
   Effect.provide(
-    AccessTokens.layer.pipe(
+    TokenServices.pipe(
       Layer.provide(
         Layer.succeed(MaxTokenLifetime, Duration.fromInput(lifetime))
       )
@@ -46,7 +48,7 @@ onEachDatabase(Services, (it) => {
       const later = yield* afterDays(31);
 
       const createWith = (expiresAt: Option.Option<Date>) =>
-        create(user.id, { expiresAt, name });
+        create(user.id, { expiresAt, name, limits: noLimits });
 
       const refusalOf = (expiresAt: Option.Option<Date>) =>
         createWith(expiresAt).pipe(Effect.flip);
@@ -76,10 +78,15 @@ onEachDatabase(Services, (it) => {
 
       const forever = yield* create(user.id, {
         name,
+        limits: noLimits,
         expiresAt: Option.none(),
       });
 
-      const short = yield* create(user.id, { name, expiresAt: soon });
+      const short = yield* create(user.id, {
+        name,
+        limits: noLimits,
+        expiresAt: soon,
+      });
 
       yield* Effect.gen(function* () {
         const { list } = yield* AccessTokens;

@@ -8,12 +8,13 @@ import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
+import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -23,6 +24,7 @@ import { AccessTokens } from "../user/access-tokens.ts";
 import { Connections } from "../user/connections.ts";
 import { betterAuthDatabase } from "./adapter.ts";
 import { cleanUp } from "./clean-up.ts";
+import { Agreed, codeIn, consentPath, lacksLimits } from "./consent.ts";
 import { oauthPlugins } from "./oauth.ts";
 
 export const basePath = "/louver/auth";
@@ -62,7 +64,7 @@ const PasswordChanged = Schema.Struct({
   path: Schema.Literal("/change-password"),
 });
 
-const Handled = Schema.Union([PasswordChanged, TokensSent]);
+const Handled = Schema.Union([Agreed, PasswordChanged, TokensSent]);
 const isHandled = Schema.is(Handled);
 const checkSecret = Schema.decodeUnknownEffect(AuthSecretSchema);
 
@@ -99,6 +101,22 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       return yield* signOutClients(request.context.returned.user.id);
     }
 
+    if (request.path === consentPath) {
+      const { body, context } = request;
+
+      return yield* Option.match(codeIn(context.returned.url), {
+        onNone: () => Effect.void,
+        onSome: (code) =>
+          connections.agree({
+            code,
+            clientId:
+              new URLSearchParams(body.oauth_query).get("client_id") ?? "",
+            limits: body.limits,
+            userId: context.session.user.id,
+          }),
+      });
+    }
+
     const { code, grant_type: grantType } = request.body;
 
     if (grantType === "authorization_code" && code !== undefined) {
@@ -126,6 +144,11 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       revokeSessionsOnPasswordReset: true,
     },
     hooks: {
+      before: createAuthMiddleware((request) =>
+        request.path === consentPath && lacksLimits(request)
+          ? Promise.reject(new APIError("BAD_REQUEST"))
+          : Promise.resolve()
+      ),
       after: createAuthMiddleware((request) =>
         isHandled(request)
           ? runPromise(afterRequest(request))

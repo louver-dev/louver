@@ -14,7 +14,7 @@ export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
     "Beim ersten Mal öffnet sich Louver im Browser und fragt, ob du den Zugriff erlaubst.",
   gone: "{{name}} ist getrennt.",
   lastSeen: "Zuletzt aktiv",
-  lead: "Ein Assistent wie Claude Code kann Flags lesen und ändern. Er hat dabei genau deine Rechte.",
+  lead: "Ein Assistent wie Claude Code kann für dich Flags lesen und ändern. Du bestimmst, was er darf, und er hat nie mehr Rechte als du.",
   none: "Noch kein Assistent verbunden.",
   others: "Andere Assistenten",
   question:

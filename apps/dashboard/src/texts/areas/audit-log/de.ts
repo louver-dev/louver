@@ -10,10 +10,18 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     accessToken: {
       created: "{{person}} hat einen Token erstellt.",
       deleted: "{{person}} hat einen Token gelöscht.",
+      limited: {
+        full: "{{person}} hat einem Token Lesen und Ändern erlaubt.",
+        readOnly: "{{person}} hat einem Token nur Lesen erlaubt.",
+      },
     },
     assistant: {
       connected: "{{person}} hat einen Assistenten verbunden.",
       disconnected: "{{person}} hat einen Assistenten getrennt.",
+      limited: {
+        full: "{{person}} hat einem Assistenten Lesen und Ändern erlaubt.",
+        readOnly: "{{person}} hat einem Assistenten nur Lesen erlaubt.",
+      },
     },
     project: {
       created: "{{person}} hat <theProject/> angelegt.",

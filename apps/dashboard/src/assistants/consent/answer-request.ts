@@ -1,4 +1,3 @@
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -7,29 +6,31 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
 import { Entrance } from "../../components/entrance/entrance.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { ReloadPage } from "../../components/reload-page.ts";
+import { ListProjects } from "../../projects/queries/list-projects.ts";
 import { onSignedOut } from "../../session/on-signed-out.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { showUser } from "../../session/show-user.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { LimitsForm } from "../limits/limits-form.ts";
 import { GetApplicant } from "../queries/get-applicant.ts";
-import { Consent } from "../services/consent.ts";
 import { AnswerButtons } from "./answer-buttons.ts";
 import { Applicant } from "./applicant.ts";
 import { AnswerMessage } from "./messages.ts";
 import { RequestNotice, focusNotice } from "./request-notice.ts";
 import { SendAnswer } from "./send-answer.ts";
+import { ConsentServices } from "./services.ts";
 
-const Retry = loadAgain(GetApplicant, GetCurrentUser);
+const Retry = loadAgain(GetApplicant, GetCurrentUser, ListProjects);
 
 const AnswerRequestNoDeps = Html.component({
   message: AnswerMessage,
   model: Schema.Struct({
     hasFailed: Schema.Boolean,
+    limits: LimitsForm.Schema,
     outcome: Schema.Literals(["allowed", "lost", "open", "refused"]),
   }),
   name: "AnswerRequest",
@@ -44,6 +45,11 @@ const AnswerRequestNoDeps = Html.component({
       onChange: onSignedOut(() => AnswerMessage.LostSession()),
       query: GetApplicant,
     },
+    projects: {
+      args: () => ({}),
+      onChange: onSignedOut(() => AnswerMessage.LostSession()),
+      query: ListProjects,
+    },
     user: {
       args: () => ({}),
       onChange: onSignedOut(() => AnswerMessage.LostSession()),
@@ -54,6 +60,7 @@ const AnswerRequestNoDeps = Html.component({
 }).make({
   init: () => ({
     hasFailed: false,
+    limits: LimitsForm.init(),
     outcome: "open",
   }),
   subscriptions: ({ queries }) => [
@@ -66,16 +73,32 @@ const AnswerRequestNoDeps = Html.component({
       state
         .evolve({ outcome: isAllowed ? "allowed" : "refused" })
         .run(focusNotice, Router.Load.make({ href }).pipe(Command.asNoop)),
+    ChangedLimits: (state, { change }) =>
+      state.evolve({ limits: (form) => LimitsForm.change(form, change) }),
     Failed: (state) => state.evolve({ hasFailed: true }),
     LostRequest: (state) => state.evolve({ outcome: "lost" }).run(focusNotice),
     LostSession: (state) => state.run(ReloadPage.make().pipe(Command.asNoop)),
-    PressedAnswer: (state, { isAllowed }) =>
-      state.evolve({ hasFailed: false }).run(SendAnswer.make({ isAllowed })),
+    PressedAnswer: (state, { isAllowed }) => {
+      const next = state.evolve({ hasFailed: false });
+
+      if (!isAllowed) {
+        return next.run(SendAnswer.make({ limits: Option.none() }));
+      }
+
+      const form = LimitsForm.submit(state.model.limits);
+      const projects = AsyncResult.getOrElse(state.queries.projects, () => []);
+      const limits = LimitsForm.value(form, projects);
+      const checked = next.evolve({ limits: () => form });
+
+      return Option.isSome(limits)
+        ? checked.run(SendAnswer.make({ limits }))
+        : checked;
+    },
     PressedRetry: (state) => state.run(Retry.make()),
   },
-  view: (html, { hasFailed, outcome }) => {
+  view: (html, { hasFailed, limits, outcome }) => {
     const { i18n } = html.reads;
-    const { applicant, user } = html.queries;
+    const { applicant, projects, user } = html.queries;
 
     const isUnknown = AsyncResult.error(applicant).pipe(
       Option.exists(({ _tag }) => _tag === "Rejected")
@@ -90,6 +113,7 @@ const AnswerRequestNoDeps = Html.component({
 
     const page = Option.all({
       applicant: AsyncResult.value(applicant),
+      projects: AsyncResult.value(projects),
       user: AsyncResult.value(user),
     }).pipe(
       Option.map((known) => {
@@ -97,7 +121,13 @@ const AnswerRequestNoDeps = Html.component({
 
         return Entrance(html, {
           children: [
-            Applicant(html, { ...known, i18n, request: html.props }),
+            Applicant(html, {
+              ...known,
+              i18n,
+              form: limits,
+              onChange: (change) => AnswerMessage.ChangedLimits({ change }),
+              request: html.props,
+            }),
             AnswerButtons(html, {
               onEmit: {
                 Answered: ({ isAllowed }) =>
@@ -118,7 +148,7 @@ const AnswerRequestNoDeps = Html.component({
 
     return PageState(html, {
       onEmit: { Retried: () => AnswerMessage.PressedRetry() },
-      props: { size: "full", status: loadStatus(applicant, user) },
+      props: { size: "full", status: loadStatus(applicant, projects, user) },
       slots: { page },
     });
   },
@@ -126,12 +156,5 @@ const AnswerRequestNoDeps = Html.component({
 
 /** Asks the user whether an assistant may act for them, and leads back to the assistant with the answer. */
 export const AnswerRequest = AnswerRequestNoDeps.pipe(
-  Component.provide(
-    Layer.mergeAll(
-      GetApplicant.layer,
-      GetCurrentUser.layer.pipe(Layer.provide(LouverClient.layer)),
-      ReloadPage.layer,
-      SendAnswer.layer
-    ).pipe(Layer.provide(Consent.layer))
-  )
+  Component.provide(ConsentServices)
 );

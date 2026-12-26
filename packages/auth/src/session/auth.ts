@@ -23,6 +23,7 @@ import { AccessTokens } from "../user/access-tokens.ts";
 import { Connections } from "../user/connections.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
+import { queryFor } from "./consent.ts";
 import { resourceMetadataPath } from "./oauth.ts";
 
 type Path = `/${string}`;
@@ -66,7 +67,11 @@ const makeReadRequest = Effect.fnUntraced(function* ({
       yield* warnOnce;
     }
 
-    return new Request(new URL(`${pathnameOf(path)}${search}`, baseUrl), {
+    const address = new URL(pathnameOf(path), baseUrl);
+
+    address.search = queryFor(path, search);
+
+    return new Request(address, {
       ...(method === "POST" && { body: yield* request.arrayBuffer }),
       headers: forwarded,
       method,

@@ -1,6 +1,7 @@
 import { assert } from "@effect/vitest";
 import { AccessTokens } from "@louver/auth/access-tokens";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as DateTime from "effect/DateTime";
@@ -27,6 +28,7 @@ onEachDatabase(Services, (it) => {
 
       const { secret, token } = yield* create(user.id, {
         name,
+        limits: noLimits,
         expiresAt: Option.some(inAnHour),
       });
 
@@ -57,7 +59,13 @@ onEachDatabase(Services, (it) => {
       const outcomes = yield* Effect.forEach(
         [now, invalid],
         (date) =>
-          outcomeOf(create(user.id, { name, expiresAt: Option.some(date) })),
+          outcomeOf(
+            create(user.id, {
+              name,
+              limits: noLimits,
+              expiresAt: Option.some(date),
+            })
+          ),
         { concurrency: 1 }
       );
 

@@ -1,9 +1,8 @@
-// A user agrees that an assistant may act for them. The assistant exchanges a code for
+// A user agrees to one connection of an assistant. The assistant exchanges a code for
 // tokens, and refreshes the tokens later. When the user ends the access, nothing that the
 // assistant still has, or gets from a request that is still running, works again.
 type Connection;
 
-const DELETES_CODES: Bool;
 const CHECKS_CONNECTION: Bool;
 
 type Grant =
@@ -17,8 +16,9 @@ type Outcome =
     | Unauthorized
 
 struct State {
-    agreed: Bool,
     grants: Map<Connection, Grant>,
+    // The user agreed to this connection and has not ended the access since.
+    allowed: Map<Connection, Bool>,
     // The tokens of the assistant work.
     connected: Map<Connection, Bool>,
     outcome: Outcome,
@@ -31,8 +31,8 @@ struct State {
 impl State {
     action init() -> State {
         State {
-            agreed: false,
             grants: {it -> Nothing for it: Connection},
+            allowed: {it -> false for it: Connection},
             connected: {it -> false for it: Connection},
             outcome: Success,
             refreshing: {it -> false for it: Connection},
@@ -40,22 +40,18 @@ impl State {
         }
     }
 
-    // An exchange takes less time than a user needs to agree again.
     action agree(self, connection: Connection) -> State {
         require !self.over[connection] && self.grants[connection] == Nothing;
-        require all it: Connection {
-            self.grants[it] != Exchanging
-        };
         Self {
             ..self,
-            agreed: true,
+            allowed: self.allowed.update(connection, true),
             grants: self.grants.update(connection, Code),
             outcome: Success,
         }
     }
 
     action take_code(self, connection: Connection) -> State {
-        require self.grants[connection] == Code && (!DELETES_CODES || !self.over[connection]);
+        require self.grants[connection] == Code;
         Self {
             ..self,
             grants: self.grants.update(connection, Exchanging),
@@ -64,7 +60,8 @@ impl State {
 
     action exchange(self, connection: Connection) -> State {
         require self.grants[connection] != Code || self.over[connection];
-        if self.grants[connection] == Exchanging && self.agreed {
+        if self.grants[connection] == Exchanging
+        && (!CHECKS_CONNECTION || self.allowed[connection]) {
             Self {
                 ..self,
                 grants: self.grants.update(connection, Tokens),
@@ -101,8 +98,15 @@ impl State {
     action end(self) -> State {
         Self {
             ..self,
-            agreed: false,
-            grants: {it -> if self.grants[it] == Code { Code } else { Nothing } for it: Connection},
+            allowed: {it -> false for it: Connection},
+            grants:
+                {
+                    it -> if self.grants[it] == Tokens {
+                        Nothing
+                    } else {
+                        self.grants[it]
+                    } for it: Connection
+                },
             connected: {it -> false for it: Connection},
             outcome: Success,
             over: {it -> self.over[it] || self.grants[it] != Nothing for it: Connection},
@@ -130,14 +134,13 @@ impl State {
 
     fn keeps_nothing(self) -> Bool {
         all it: Connection {
-            self.over[it] ==> self.grants[it] == Nothing || self.grants[it] == Code
+            self.over[it] ==> !self.allowed[it] && self.grants[it] != Tokens
         }
     }
 }
 
 // Proved for any number of connections. `checked` also rules out deadlocks.
 model any_number {
-    const DELETES_CODES = true;
     const CHECKS_CONNECTION = true;
     init = State::init;
     next = State::next;
@@ -158,13 +161,6 @@ model checked {
         State::read_token,
     ];
     symmetry = [Connection];
-}
-
-model keeps_codes {
-    ..checked;
-    const DELETES_CODES = false;
-    inductive = [];
-    expect = invariant(State::ends_for_good);
 }
 
 model trusts_tokens {

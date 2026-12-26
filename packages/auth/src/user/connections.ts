@@ -1,12 +1,14 @@
-import { AssistantIdSchema } from "@louver/contracts/user/assistant";
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
+import {
+  AssistantIdSchema,
+  AssistantNotFound,
+} from "@louver/contracts/user/assistant";
 import type { UserId } from "@louver/contracts/user/user";
-import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
-import { and, eq, inArray, like } from "drizzle-orm";
-import * as Arr from "effect/Array";
+import { and, eq, inArray } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -14,16 +16,32 @@ import * as Layer from "effect/Layer";
 
 import { AuthTables } from "../auth-tables.ts";
 import { Users } from "./users.ts";
+import { withoutTokens } from "./without-tokens.ts";
 
 type AssistantId = typeof AssistantIdSchema.Type;
 
-/** Decides which assistants can act as a user. A token without a connection is worth nothing. */
+/** Decides which assistants can act as a user, and what each of them can do. A token without a connection is worth nothing. */
 export class Connections extends Context.Service<
   Connections,
   {
-    /** Connects the assistant that got its first tokens for `code`. Deletes the tokens if the user no longer agrees. */
+    /** Stores that the user lets the assistant with this `code` act for them. */
+    readonly agree: (answer: {
+      readonly clientId: string;
+      readonly code: string;
+      readonly limits: AccessLimits;
+      readonly userId: UserId;
+    }) => Effect.Effect<void>;
+    /** Records that the assistant got its first tokens for `code`. Deletes the tokens if the user no longer agrees. */
     readonly start: (code: string) => Effect.Effect<void>;
-    /** Ends one connection of the user, or all of them, and returns what ended. The assistant must then ask the user again. */
+    /** Changes what an assistant of the user can do. It works for the next request. */
+    readonly limit: (
+      which: {
+        readonly assistantId: AssistantId;
+        readonly userId: UserId;
+      },
+      limits: AccessLimits
+    ) => Effect.Effect<void, AssistantNotFound>;
+    /** Ends one connection of the user, or all of them, and returns what ended. An assistant that the user agreed to, and that did not get its tokens yet, does not get them any more. */
     readonly end: (which: {
       readonly assistantId?: AssistantId;
       readonly userId: UserId;
@@ -38,84 +56,125 @@ export class Connections extends Context.Service<
       const { hash } = yield* Secrets;
       const { hold } = yield* Users;
 
-      const {
-        assistants,
-        oauthAccessTokens,
-        oauthConsents,
-        oauthRefreshTokens,
-        verifications,
-      } = yield* AuthTables;
+      const { assistants, oauthAccessTokens, oauthRefreshTokens } =
+        yield* AuthTables;
 
       const tokenTables = [oauthAccessTokens, oauthRefreshTokens];
+      const hasNoToken = yield* withoutTokens;
 
       return Connections.of({
+        agree: Effect.fn("Connections.agree")(
+          function* ({ clientId, code, limits, userId }) {
+            const connectedAt = yield* DateTime.nowAsDate;
+
+            yield* hold(userId);
+
+            const id = yield* hash(code);
+
+            yield* db
+              .insert(assistants)
+              .values({ clientId, connectedAt, id, limits, userId });
+          },
+          (body) =>
+            body.pipe(
+              db.transaction,
+              Effect.catchTag("UserNotFound", () => Effect.void)
+            )
+        ),
+
         start: Effect.fn("Connections.start")(function* (code) {
           const codeHash = yield* hash(code);
           const assistantId = AssistantIdSchema.make(codeHash);
 
-          const [token] = yield* db
-            .select({
-              clientId: oauthAccessTokens.clientId,
-              userId: oauthAccessTokens.userId,
-            })
-            .from(oauthAccessTokens)
-            .where(eq(oauthAccessTokens.authorizationCodeId, assistantId))
-            .limit(1)
-            .pipe(Effect.orDie);
-
-          if (token === undefined) {
-            return;
-          }
-
-          const { clientId } = token;
-          const userId = UserIdSchema.make(token.userId);
-
-          yield* db
-            .transaction(
-              Effect.gen(function* () {
-                yield* hold(userId);
-
-                const agreed = yield* db.$count(
-                  oauthConsents,
-                  and(
-                    eq(oauthConsents.clientId, clientId),
-                    eq(oauthConsents.userId, userId)
-                  )
-                );
-
-                if (agreed === 0) {
-                  yield* Effect.forEach(
-                    tokenTables,
-                    (table) =>
-                      db
-                        .delete(table)
-                        .where(eq(table.authorizationCodeId, assistantId)),
-                    { concurrency: 1, discard: true }
-                  );
-
-                  return;
-                }
-
-                yield* db.insert(assistants).values({
-                  ...token,
-                  connectedAt: yield* DateTime.nowAsDate,
-                  id: assistantId,
+          yield* db.transaction(
+            Effect.gen(function* () {
+              const [connection] = yield* db
+                .update(assistants)
+                .set({ connectedAt: yield* DateTime.nowAsDate })
+                .where(eq(assistants.id, assistantId))
+                .returning({
+                  limits: assistants.limits,
+                  userId: assistants.userId,
                 });
 
-                yield* audit.record(
-                  events["assistant.connected"].make({ assistantId, userId })
+              if (connection === undefined) {
+                yield* Effect.forEach(
+                  tokenTables,
+                  (table) =>
+                    db
+                      .delete(table)
+                      .where(eq(table.authorizationCodeId, assistantId)),
+                  { concurrency: 1, discard: true }
+                );
+
+                return;
+              }
+
+              const { limits, userId } = connection;
+
+              yield* audit
+                .record(
+                  events["assistant.connected"].make({
+                    assistantId,
+                    limits,
+                    userId,
+                  })
+                )
+                .pipe(Effect.provideService(Actor, userId));
+            })
+          );
+        }),
+
+        limit: Effect.fn("Connections.limit")(
+          ({ assistantId, userId }, limits) =>
+            db.transaction(
+              Effect.gen(function* () {
+                const changed = yield* db
+                  .update(assistants)
+                  .set({ limits })
+                  .where(
+                    and(
+                      eq(assistants.id, assistantId),
+                      eq(assistants.userId, userId)
+                    )
+                  )
+                  .returning({ id: assistants.id });
+
+                if (changed.length === 0) {
+                  return yield* new AssistantNotFound({ assistantId });
+                }
+
+                return yield* audit.record(
+                  events["assistant.limited"].make({
+                    assistantId,
+                    limits,
+                    userId,
+                  })
                 );
               })
             )
-            .pipe(
-              Effect.catchTag("UserNotFound", () => Effect.void),
-              Effect.provideService(Actor, userId)
-            );
-        }),
+        ),
 
         end: Effect.fn("Connections.end")(
           function* ({ assistantId, userId }) {
             yield* hold(userId);
+
+            yield* db
+              .delete(assistants)
+              .where(
+                and(
+                  eq(assistants.userId, userId),
+                  hasNoToken,
+                  assistantId &&
+                    inArray(
+                      assistants.clientId,
+                      db
+                        .select({ clientId: assistants.clientId })
+                        .from(assistants)
+                        .where(eq(assistants.id, assistantId))
+                    )
+                )
+              );
 
             const ended = yield* db
               .delete(assistants)
@@ -125,18 +184,7 @@ export class Connections extends Context.Service<
                   assistantId && eq(assistants.id, assistantId)
                 )
               )
-              .returning({ clientId: assistants.clientId, id: assistants.id });
-
-            yield* db.delete(oauthConsents).where(
-              and(
-                eq(oauthConsents.userId, userId),
-                assistantId &&
-                  inArray(
-                    oauthConsents.clientId,
-                    Arr.map(ended, ({ clientId }) => clientId)
-                  )
-              )
-            );
+              .returning({ id: assistants.id });
 
             yield* Effect.forEach(
               tokenTables,
@@ -151,15 +199,6 @@ export class Connections extends Context.Service<
                   ),
               { concurrency: 1, discard: true }
             );
-
-            yield* db
-              .delete(verifications)
-              .where(
-                and(
-                  like(verifications.value, '%"type":"authorization_code"%'),
-                  like(verifications.value, `%"userId":"${userId}"%`)
-                )
-              );
 
             yield* Effect.forEach(
               ended,

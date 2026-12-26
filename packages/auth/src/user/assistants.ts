@@ -1,3 +1,4 @@
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import type { AssistantSchema } from "@louver/contracts/user/assistant";
 import {
   AssistantIdSchema,
@@ -36,6 +37,12 @@ export class Assistants extends Context.Service<
   {
     /** The assistants that can still act as the user, oldest first. */
     readonly list: (userId: UserId) => Effect.Effect<readonly Assistant[]>;
+    /** Changes what an assistant can do. It works for the next request. */
+    readonly limit: (
+      userId: UserId,
+      id: Assistant["id"],
+      limits: AccessLimits
+    ) => Effect.Effect<void, AssistantNotFound>;
     /** Ends the access of an assistant at once. To connect again, it must ask the user. */
     readonly disconnect: (
       userId: UserId,
@@ -92,6 +99,7 @@ export class Assistants extends Context.Service<
               connectedAt: assistants.connectedAt,
               id: assistants.id,
               lastSeenAt: max(tokens.createdAt),
+              limits: assistants.limits,
               name: oauthClients.name,
             })
             .from(assistants)
@@ -106,11 +114,12 @@ export class Assistants extends Context.Service<
 
           return Arr.map(
             rows,
-            ({ clientId, connectedAt, id, lastSeenAt, name }) => {
+            ({ clientId, connectedAt, id, lastSeenAt, limits, name }) => {
               const { host } = new URL(clientId);
 
               return {
                 connectedAt,
+                limits,
                 id: AssistantIdSchema.make(id),
                 lastSeenAt: lastSeenAt ?? connectedAt,
                 name: Option.fromNullOr(name).pipe(
@@ -123,6 +132,9 @@ export class Assistants extends Context.Service<
             }
           );
         }),
+
+        limit: (userId, assistantId, limits) =>
+          connections.limit({ assistantId, userId }, limits),
 
         disconnect: Effect.fn("Assistants.disconnect")((userId, assistantId) =>
           db

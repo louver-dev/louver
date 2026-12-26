@@ -3,6 +3,7 @@ import { brotliDecompress } from "node:zlib";
 
 import type { Vitest } from "@effect/vitest";
 import { assert, layer as withLayer } from "@effect/vitest";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { openBrowser, signIn } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import * as Arr from "effect/Array";
@@ -196,6 +197,7 @@ const behindProxy = (
       const { url } = yield* owner
         .post("/louver/auth/oauth2/consent", {
           accept: true,
+          limits: noLimits,
           oauth_query: query ?? "",
         })
         .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect)));

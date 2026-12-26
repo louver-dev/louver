@@ -1,4 +1,5 @@
 import { NameSchema } from "@louver/contracts/text";
+import { AccessLimitsSchema } from "@louver/contracts/user/access-limits";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Match from "effect/Match";
@@ -6,6 +7,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { NameForm } from "../../components/form/name-form.ts";
+import { LimitsForm } from "../limits/limits-form.ts";
+import type { LimitsChange, Projects } from "../limits/limits-form.ts";
 
 const periods = ["month", "quarter", "year"] as const;
 const daysOf = { month: 30, quarter: 90, year: 365 };
@@ -29,13 +32,18 @@ const choice = {
   limit: Schema.Option(LimitSchema),
 };
 
-const TokenFormSchema = Schema.Struct({ ...choice, name: NameForm.State });
+const TokenFormSchema = Schema.Struct({
+  ...choice,
+  limits: LimitsForm.Schema,
+  name: NameForm.State,
+});
 
 export type TokenFormState = typeof TokenFormSchema.Type;
 
-/** The name and the lifetime of a new token, ready to send. */
+/** The name, the lifetime and the limits of a new token, ready to send. */
 export const TokenDetailsSchema = Schema.Struct({
   ...choice,
+  limits: AccessLimitsSchema,
   name: NameSchema,
 });
 
@@ -45,19 +53,28 @@ export const TokenDetailsSchema = Schema.Struct({
  */
 export const TokenForm = {
   Schema: TokenFormSchema,
+  changeLimits: (form: TokenFormState, change: typeof LimitsChange.Type) => ({
+    ...form,
+    limits: LimitsForm.change(form.limits, change),
+  }),
   changeName: (form: TokenFormState, name: string) => ({
     ...form,
     name: NameForm.change(name)(form.name),
   }),
-  details: ({ lifetime, limit, name }: TokenFormState) =>
-    Option.map(NameForm.value(name), (value) => ({
-      lifetime,
-      limit,
-      name: value,
-    })),
+  details: (
+    { lifetime, limit, limits, name }: TokenFormState,
+    projects: Projects
+  ) =>
+    Option.all({
+      lifetime: Option.some(lifetime),
+      limit: Option.some(limit),
+      limits: LimitsForm.value(limits, projects),
+      name: NameForm.value(name),
+    }),
   empty: () => ({
     lifetime: "quarter" as const,
     limit: Option.none(),
+    limits: LimitsForm.init(),
     name: NameForm.init(""),
   }),
   /** When the token expires if it is created `now`. */
@@ -92,6 +109,7 @@ export const TokenForm = {
   }),
   submit: (form: TokenFormState) => ({
     ...form,
+    limits: LimitsForm.submit(form.limits),
     name: NameForm.submit(form.name),
   }),
 };

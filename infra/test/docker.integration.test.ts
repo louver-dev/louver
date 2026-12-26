@@ -1,6 +1,7 @@
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { openBrowser, setUpOwner, signIn } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import * as Arr from "effect/Array";
@@ -72,6 +73,7 @@ withLayer(Image.layer, {
 
         const { secret: token } = yield* rpc("accessTokens.create", {
           expiresAt: Option.none(),
+          limits: noLimits,
           name: NameSchema.make("The assistant"),
         });
 

@@ -59,11 +59,19 @@ const management = UserRpcs.toLayer(
         Effect.flatMap(CurrentUser, ({ id }) =>
           accessTokens.delete(id, accessTokenId)
         ),
+      "accessTokens.limit": ({ accessTokenId, limits }) =>
+        Effect.flatMap(CurrentUser, ({ id }) =>
+          accessTokens.limit(id, accessTokenId, limits)
+        ),
       "accessTokens.list": () =>
         Effect.flatMap(CurrentUser, ({ id }) => accessTokens.list(id)),
       "assistants.disconnect": ({ assistantId }) =>
         Effect.flatMap(CurrentUser, ({ id }) =>
           assistants.disconnect(id, assistantId)
+        ),
+      "assistants.limit": ({ assistantId, limits }) =>
+        Effect.flatMap(CurrentUser, ({ id }) =>
+          assistants.limit(id, assistantId, limits)
         ),
       "assistants.list": () =>
         Effect.flatMap(CurrentUser, ({ id }) => assistants.list(id)),

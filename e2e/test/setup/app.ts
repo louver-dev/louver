@@ -23,6 +23,11 @@ export interface Installation {
 export interface Assistant {
   /** Calls Louver with `token` and returns the status of the response. */
   readonly call: (token: Redacted.Redacted | string) => Promise<number>;
+  /** Creates a flag with `token`, and returns whether that was allowed. */
+  readonly createFlag: (
+    token: Redacted.Redacted | string,
+    flag: { readonly key: string; readonly project: string }
+  ) => Promise<boolean>;
   /** The addresses to which the browser goes after the answer of the user. */
   readonly callback: string;
   /** Gets an access token for the code in the address after the consent. */
@@ -52,6 +57,7 @@ export const test = base.extend<{
     await use({
       callback,
       call: Fn.flow(assistant.call, Effect.runPromise),
+      createFlag: Fn.flow(assistant.createFlag, Effect.runPromise),
       receiveToken: Fn.flow(assistant.receiveToken, Effect.runPromise),
       signIn: assistant.signIn,
     });

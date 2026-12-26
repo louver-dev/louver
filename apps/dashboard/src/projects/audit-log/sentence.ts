@@ -47,6 +47,12 @@ const sentenceKey = (
       "user.removed",
       ({ _tag }) => `anywhere.${_tag}` as const
     ),
+    Match.tag(
+      "accessToken.limited",
+      "assistant.limited",
+      ({ _tag, limits }) =>
+        `anywhere.${_tag}.${limits.readOnly ? "readOnly" : "full"}` as const
+    ),
     Match.tag("user.renamed", () =>
       isSelf
         ? ("anywhere.user.renamedSelf" as const)

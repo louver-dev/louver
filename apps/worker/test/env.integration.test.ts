@@ -1,6 +1,7 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -14,6 +15,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       const error = yield* rpc("accessTokens.create", {
         expiresAt: Option.none(),
+        limits: noLimits,
         name: NameSchema.make("laptop"),
       }).pipe(Effect.flip);
 

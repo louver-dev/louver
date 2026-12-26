@@ -17,7 +17,7 @@ import { CreateToken } from "../new-token/create-token.ts";
 import { ListAccessTokens } from "../queries/list-access-tokens.ts";
 import { ListAssistants } from "../queries/list-assistants.ts";
 import { RemoveAccess } from "../removal/remove-access.ts";
-import { Subject } from "../removal/subject.ts";
+import { Subject } from "../subject.ts";
 import { AssistantTable } from "./assistant-table.ts";
 import { ConnectAssistant } from "./connect-assistant.ts";
 import { TokenTable } from "./token-table.ts";

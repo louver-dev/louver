@@ -9,7 +9,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
-import { Tokens, authorize } from "../setup/assistant.ts";
+import { Tokens, allow, authorize } from "../setup/assistant.ts";
 import {
   Services,
   authenticateWith,
@@ -35,10 +35,20 @@ onEachDatabase(Services, (it) => {
         oauthRefreshTokens,
       } = yield* AuthTables;
 
-      const { current, old } = yield* Effect.all(
-        { current: connectUser(), old: connectUser() },
+      const { current, old, waiting } = yield* Effect.all(
+        { current: connectUser(), old: connectUser(), waiting: join() },
         { concurrency: "unbounded" }
       );
+
+      const twoHoursAgo = yield* hoursAgo(2);
+
+      yield* update(assistants).set({ connectedAt: twoHoursAgo });
+
+      yield* update(oauthConsents)
+        .set({ updatedAt: twoHoursAgo })
+        .where(eq(oauthConsents.userId, old.user.id));
+
+      yield* allow(waiting.client);
 
       const expiresAt = yield* DateTime.nowAsDate;
 
@@ -49,13 +59,11 @@ onEachDatabase(Services, (it) => {
         { concurrency: 1, discard: true }
       );
 
-      yield* update(oauthConsents).set({ updatedAt: yield* hoursAgo(2) });
-
       yield* connectUser();
 
-      const countRows = ({ user }: typeof old) =>
+      const countRows = ({ user }: Pick<typeof old, "user">) =>
         Effect.forEach(
-          [assistants, oauthAccessTokens, oauthConsents, oauthRefreshTokens],
+          [assistants, oauthAccessTokens, oauthRefreshTokens, oauthConsents],
           (table) => $count(table, eq(table.userId, user.id)),
           { concurrency: 1 }
         );
@@ -63,6 +71,8 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(yield* countRows(old), [0, 0, 0, 0]);
 
       assert.deepStrictEqual(yield* countRows(current), [1, 1, 1, 1]);
+
+      assert.deepStrictEqual(yield* countRows(waiting), [1, 0, 0, 1]);
     })
   );
 
@@ -101,8 +111,8 @@ onEachDatabase(Services, (it) => {
 
   it.effect("an assistant that nobody connected goes after a day", () =>
     Effect.gen(function* () {
-      const { delete: deleteFrom, select, update } = yield* Database;
-      const { oauthClients, oauthConsents } = yield* AuthTables;
+      const { select, update } = yield* Database;
+      const { oauthClients } = yield* AuthTables;
 
       const [{ client: browser }, { token, user }] = yield* Effect.all(
         [join(), connectUser()],
@@ -113,8 +123,6 @@ onEachDatabase(Services, (it) => {
       const recent = "https://recent.test/client.json";
 
       yield* authorize(browser, old);
-
-      yield* deleteFrom(oauthConsents).where(eq(oauthConsents.userId, user.id));
 
       yield* update(oauthClients).set({ updatedAt: yield* hoursAgo(25) });
 

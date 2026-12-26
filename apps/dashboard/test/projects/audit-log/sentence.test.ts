@@ -3,6 +3,7 @@ import { AuditEventSchema } from "@louver/contracts/audit-event";
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -18,6 +19,7 @@ import {
   production,
   staging,
 } from "../../setup/kiosk.ts";
+import { releaseToken } from "../../setup/louver/access.ts";
 import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
 import { flagOf } from "../../setup/overview.ts";
 
@@ -269,6 +271,16 @@ const everywhere = logOf(
       cases["user.renamed"].make({ userId: lena.id }),
       cases["user.renamed"].make({ userId: mira.id }),
       cases["user.ownerSet"].make({ owner: false, userId: jonas.id }),
+      cases["accessToken.limited"].make({
+        accessTokenId: releaseToken.id,
+        limits: { projects: "all", readOnly: true },
+        userId: lena.id,
+      }),
+      cases["accessToken.limited"].make({
+        accessTokenId: releaseToken.id,
+        limits: noLimits,
+        userId: lena.id,
+      }),
       cases["flag.updated"].make(ownFlag),
     ],
     (event, index) => entryOf(index + 1, event)
@@ -287,6 +299,8 @@ layer(logAt("/audit-log", everywhere))(
             "Lena Hofmann changed their own name.",
             "Lena Hofmann changed the name of Mira Baumann.",
             "Lena Hofmann took the owner role from Jonas Öztürk.",
+            "Lena Hofmann allowed a token only to read.",
+            "Lena Hofmann allowed a token to read and change.",
             "Lena Hofmann changed the details of Flag 1 in the project Kiosk.",
           ],
           (sentence) => app.expect(Locator.text(sentence)).toExist(),

@@ -1,42 +1,23 @@
+import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Redacted from "effect/Redacted";
 
 import { test } from "./setup/app.ts";
 
-const email = "lena@kiosk.example";
-const passphrase = "correct horse battery";
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
+
+const newFlag = { key: "from-assistant", project: "kiosk" };
 
 const readHistory = () => JSON.stringify(history.state);
 
 test("a user connects an assistant, creates a token, and takes both away", async ({
   assistant,
-  context,
   installation,
   page,
 }) => {
-  await test.step("set up the user", async () => {
-    await page.goto("/");
-
-    await page
-      .getByLabel("Code from the server log")
-      .fill(installation.setupCode);
-
-    await page.getByLabel("Name").fill("Lena Hofmann");
-
-    await page.getByLabel("Email").fill(email);
-
-    await page.getByLabel("New password").fill(passphrase);
-
-    await page.getByRole("button", { name: "Create account" }).click();
-
-    await expect(
-      page.getByRole("heading", { name: "Create your first project" })
-    ).toBeVisible();
-
-    await context.clearCookies();
-  });
+  await installation.addShop();
 
   const connected =
     await test.step("connect an assistant through the sign-in", async () => {
@@ -44,9 +25,11 @@ test("a user connects an assistant, creates a token, and takes both away", async
 
       await expect(page).toHaveURL(/\/sign-in\?/u);
 
-      await page.getByLabel("Email").fill(email);
+      await page.getByLabel("Email").fill(owner.email);
 
-      await page.getByLabel("Password", { exact: true }).fill(passphrase);
+      await page
+        .getByLabel("Password", { exact: true })
+        .fill(Redacted.value(password));
 
       await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -62,6 +45,8 @@ test("a user connects an assistant, creates a token, and takes both away", async
 
       expect(await assistant.call(token)).toBe(ok);
 
+      expect(await assistant.createFlag(token, newFlag)).toBe(false);
+
       return token;
     });
 
@@ -73,6 +58,38 @@ test("a user connects an assistant, creates a token, and takes both away", async
     await expect(
       page.getByRole("status").filter({ hasText: "Copied" })
     ).toHaveCount(1);
+  });
+
+  await test.step("let the assistant change flags", async () => {
+    await page
+      .getByRole("button", {
+        name: "Change what The assistant can do: Read only",
+      })
+      .click();
+
+    const dialog = page.getByRole("dialog");
+
+    await dialog.getByLabel("Read and change").check();
+
+    await dialog.getByLabel("All projects").uncheck();
+
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "Choose at least one project."
+    );
+
+    await dialog.getByLabel("Kiosk").check();
+
+    await dialog.getByRole("button", { name: "Save" }).click();
+
+    await expect(
+      page.getByRole("button", {
+        name: "Change what The assistant can do: Read and change, Kiosk",
+      })
+    ).toBeFocused();
+
+    expect(await assistant.createFlag(connected, newFlag)).toBe(true);
   });
 
   await test.step("disconnect the assistant", async () => {

@@ -12,6 +12,8 @@
     "./louver-database": "./src/louver-database.ts",
     "./node": "./src/node.ts",
     "./postgres": "./src/postgres.ts",
+    "./postgres-columns": "./src/schema/postgres/columns.ts",
+    "./sqlite-columns": "./src/schema/sqlite/columns.ts",
     "./test-durable-object": "./test/setup/in-durable-object.ts",
     "./test-postgres": "./test/setup/postgres-database.ts",
     "./test-sqlite": "./test/setup/sqlite-file.ts",

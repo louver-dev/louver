@@ -1,3 +1,6 @@
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
+import { AccessLimitsSchema } from "@louver/contracts/user/access-limits";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -22,17 +25,25 @@ export const signedQuery = `${new URLSearchParams({
 /** A request that the server cannot answer. */
 export const brokenQuery = `${signedQuery}roken`;
 
-/** Where the assistant waits for the answer of the user. */
+/** Where the assistant waits for the answer of the user. Its code says what the user allowed. */
 export const callback = {
-  allowed: "http://127.0.0.1:33418/callback?code=a",
+  allowed: ({ projects, readOnly }: AccessLimits) =>
+    `http://127.0.0.1:33418/callback?code=${Arr.join([readOnly ? "read" : "full", ...(projects === "all" ? ["all"] : projects)], "_")}`,
   refused: "http://127.0.0.1:33418/callback?error=access_denied",
 };
 
 const isAnswer = Schema.is(
-  Schema.Struct({
-    accept: Schema.Boolean,
-    oauth_query: Schema.Literal(signedQuery),
-  })
+  Schema.Union([
+    Schema.Struct({
+      accept: Schema.Literal(true),
+      limits: AccessLimitsSchema,
+      oauth_query: Schema.Literal(signedQuery),
+    }),
+    Schema.Struct({
+      accept: Schema.Literal(false),
+      oauth_query: Schema.Literal(signedQuery),
+    }),
+  ])
 );
 
 const isBroken = Schema.is(
@@ -72,7 +83,9 @@ export const consentRoutes = (isSignedIn: Effect.Effect<boolean>) => {
             return isAnswer(answer)
               ? HttpServerResponse.json({
                   redirect: true,
-                  url: answer.accept ? callback.allowed : callback.refused,
+                  url: answer.accept
+                    ? callback.allowed(answer.limits)
+                    : callback.refused,
                 })
               : Effect.succeed(empty("BadRequest"));
           })

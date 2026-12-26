@@ -1,6 +1,12 @@
 import type { Name } from "@louver/contracts/text";
+import type { AccessLimits } from "@louver/contracts/user/access-limits";
+import {
+  AccessLimitsSchema,
+  noLimits,
+} from "@louver/contracts/user/access-limits";
 import type { AccessTokenIdSchema } from "@louver/contracts/user/access-token";
 import type { UserId } from "@louver/contracts/user/user";
+import { json } from "@louver/db/sqlite-columns";
 import { index, integer, snakeCase, text } from "drizzle-orm/sqlite-core";
 
 const date = () => integer({ mode: "timestamp_ms" });
@@ -69,6 +75,7 @@ export const accessTokens = snakeCase.table(
     lastCharacters: text().notNull(),
     createdAt: date().notNull(),
     expiresAt: date(),
+    limits: json(AccessLimitsSchema).$type<AccessLimits>().default(noLimits),
   },
   (table) => [index("louver_access_tokens_user_idx").on(table.userId)]
 );

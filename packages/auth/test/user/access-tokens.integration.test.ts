@@ -1,6 +1,8 @@
 import { assert } from "@effect/vitest";
 import { AccessTokens } from "@louver/auth/access-tokens";
+import { Authentication } from "@louver/auth/authentication";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { Database } from "@louver/db/database";
 import { Audit } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
@@ -18,23 +20,27 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
+import { Services } from "../setup/connected-user.ts";
 import { Owner, invite, join } from "../setup/installation.ts";
-import { InstallationWithOwner } from "../setup/node.ts";
 
-const newToken = { expiresAt: Option.none(), name: NameSchema.make("laptop") };
+const newToken = {
+  expiresAt: Option.none(),
+  limits: noLimits,
+  name: NameSchema.make("laptop"),
+};
 
 const authenticate = Effect.fnUntraced(function* (authorization: string) {
-  const tokens = yield* AccessTokens;
+  const authentication = yield* Authentication;
 
-  return yield* tokens.authenticate(Headers.fromInput({ authorization }));
+  const { user } = yield* authentication.authenticate(
+    Headers.fromInput({ authorization })
+  );
+
+  return user;
 });
 
 const authenticateWith = (secret: Redacted.Redacted) =>
   authenticate(`Bearer ${Redacted.value(secret)}`);
-
-const Services = Layer.mergeAll(AccessTokens.layer, AuthTables.layer).pipe(
-  Layer.provideMerge(InstallationWithOwner)
-);
 
 onEachDatabase(Services, (it) => {
   it.effect("a token acts as its user until the user deletes it", () =>
@@ -175,9 +181,10 @@ onEachDatabase(Services, (it) => {
 
   it.effect("only a bearer header with the whole secret is accepted", () =>
     Effect.gen(function* () {
-      const tokens = yield* AccessTokens;
+      const { create } = yield* AccessTokens;
+      const authentication = yield* Authentication;
       const { user } = yield* invite();
-      const created = yield* tokens.create(user.id, newToken);
+      const created = yield* create(user.id, newToken);
       const secret = Redacted.value(created.secret);
 
       const outcomes = yield* Effect.forEach(
@@ -195,7 +202,7 @@ onEachDatabase(Services, (it) => {
       );
 
       const withoutHeader = yield* outcomeOf(
-        tokens.authenticate(Headers.empty)
+        authentication.authenticate(Headers.empty)
       );
 
       assert.deepStrictEqual(outcomes.slice(0, 2), ["Success", "Success"]);
@@ -225,7 +232,10 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(
         Arr.map(events, ({ event: { _tag, ...ids } }) => [_tag, ids]),
         [
-          ["accessToken.created", { accessTokenId, userId, userName }],
+          [
+            "accessToken.created",
+            { accessTokenId, userId, userName, limits: noLimits },
+          ],
           ["accessToken.deleted", { accessTokenId, userId, userName }],
         ]
       );

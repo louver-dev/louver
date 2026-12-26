@@ -78,7 +78,7 @@ export const ListSection = <
   M,
   A,
   E,
-  L extends View.Content<M>,
+  R,
   B extends View.Children<M> = [],
   F extends View.Children<M> = [],
 >(
@@ -99,7 +99,7 @@ export const ListSection = <
     readonly list: (loaded: {
       readonly items: Arr.NonEmptyReadonlyArray<A>;
       readonly now: Date;
-    }) => L;
+    }) => View.Content<M, R>;
     readonly news: string | undefined;
     readonly onRetry: M;
     readonly result: AsyncResult.AsyncResult<readonly A[], E>;

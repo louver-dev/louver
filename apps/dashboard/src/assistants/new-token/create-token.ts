@@ -5,6 +5,7 @@ import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -12,8 +13,10 @@ import * as Html from "effect/ui/html/Html";
 import { ShownOnce } from "../../components/copy/shown-once.ts";
 import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
+import { ListProjects } from "../../projects/queries/list-projects.ts";
 import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { LimitsFields } from "../limits/limits-fields.ts";
 import { NewTokenMessage } from "./messages.ts";
 import { SendNewToken } from "./send-new-token.ts";
 import { TokenForm } from "./token-form.ts";
@@ -37,6 +40,7 @@ const Definition = Html.component({
     secret: Schema.Option(SecretSchema),
   }),
   name: "CreateToken",
+  queries: { projects: { args: () => ({}), query: ListProjects } },
   reads: { i18n: Texts },
   restore: false,
 });
@@ -56,6 +60,8 @@ const lifetimeText = (
 const CreateTokenNoDeps = Definition.make({
   init: start,
   update: {
+    ChangedLimits: (state, { change }) =>
+      state.evolve({ form: (form) => TokenForm.changeLimits(form, change) }),
     ChangedName: (state, { name }) =>
       state.evolve({ form: (form) => TokenForm.changeName(form, name) }),
     Created: (state, { secret }) =>
@@ -73,7 +79,9 @@ const CreateTokenNoDeps = Definition.make({
       const form = TokenForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, hasFailed: false });
 
-      return Option.match(TokenForm.details(form), {
+      const projects = AsyncResult.getOrElse(state.queries.projects, () => []);
+
+      return Option.match(TokenForm.details(form, projects), {
         onNone: () => next,
         onSome: (details) => next.run(SendNewToken.make(details)),
       });
@@ -109,6 +117,12 @@ const CreateTokenNoDeps = Definition.make({
         label: texts.text("tokens.expiresAt"),
         onPick: (lifetime) => NewTokenMessage.PickedLifetime({ lifetime }),
         value: form.lifetime,
+      }),
+      LimitsFields(html, {
+        i18n,
+        form: form.limits,
+        onChange: (change) => NewTokenMessage.ChangedLimits({ change }),
+        projects: AsyncResult.getOrElse(html.queries.projects, () => []),
       }),
       html.p
         .attr("role", "alert")

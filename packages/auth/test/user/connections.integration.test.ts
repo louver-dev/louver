@@ -3,22 +3,23 @@ import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../../src/auth-tables.ts";
 import {
   agree,
+  allow,
   authorize,
-  connect,
-  exchange,
+  description,
   receiveTokens,
   requestTokens,
 } from "../setup/assistant.ts";
 import {
   Services,
-  authenticateWith,
   connectUser,
   outcomeWith,
   refreshWith,
@@ -28,38 +29,13 @@ import { join, openBrowser } from "../setup/installation.ts";
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 
 onEachDatabase(Services, (it) => {
-  it.effect("a code from before the disconnect never works again", () =>
+  it.effect("a code from before a new password connects nobody", () =>
     Effect.gen(function* () {
-      const { assistant, client: browser, rpc, user } = yield* connectUser();
-      const spare = yield* authorize(browser);
-      const [connected] = yield* rpc("assistants.list", undefined);
-
-      assert.isDefined(connected);
-
-      yield* rpc("assistants.disconnect", { assistantId: connected.id });
-
-      const { access_token: token } = yield* connect({ assistant, browser });
-
-      const { status } = yield* exchange(assistant, spare);
-
-      assert.strictEqual(status, badRequest);
-
-      assert.deepStrictEqual(yield* authenticateWith(token), user);
-
-      assert.lengthOf(yield* rpc("assistants.list", undefined), 1);
-    })
-  );
-
-  it.effect("a code that arrives after the disconnect connects nobody", () =>
-    Effect.gen(function* () {
-      const { delete: deleteFrom } = yield* Database;
-      const { oauthConsents } = yield* AuthTables;
-      const { client: browser, rpc, user } = yield* join();
+      const { changePassword, client: browser, rpc } = yield* join();
       const { client: assistant } = yield* openBrowser();
-      const next = yield* authorize(browser);
-      const address = yield* agree(browser, next);
+      const address = yield* allow(browser);
 
-      yield* deleteFrom(oauthConsents).where(eq(oauthConsents.userId, user.id));
+      yield* changePassword();
 
       const tokens = yield* receiveTokens(assistant, address);
       const { status } = yield* refreshWith(assistant, tokens);
@@ -75,14 +51,131 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("a code from before the disconnect never works again", () =>
+    Effect.gen(function* () {
+      const { assistant, client: browser, rpc, user } = yield* connectUser();
+      const { select, tables } = yield* Database;
+      const address = yield* allow(browser);
+      const [connected] = yield* rpc("assistants.list", undefined);
+
+      assert.isDefined(connected);
+
+      yield* rpc("assistants.disconnect", { assistantId: connected.id });
+
+      const tokens = yield* receiveTokens(assistant, address);
+
+      assert.strictEqual(
+        yield* outcomeWith(tokens.access_token),
+        "Unauthorized"
+      );
+
+      const recorded = yield* select()
+        .from(tables.auditEvents)
+        .where(eq(tables.auditEvents.actorId, user.id));
+
+      assert.lengthOf(recorded, 2);
+    })
+  );
+
+  it.effect("a user agrees to each connection of an assistant", () =>
+    Effect.gen(function* () {
+      const { client } = yield* connectUser();
+      const next = yield* authorize(client);
+
+      assert.isTrue(Str.startsWith("/consent?")(next));
+    })
+  );
+
+  it.effect(
+    "an agreement that brings no code counts for no later connection",
+    () =>
+      Effect.gen(function* () {
+        const { select, update } = yield* Database;
+        const { oauthClients } = yield* AuthTables;
+        const { client: browser } = yield* join();
+        const page = yield* authorize(browser);
+        const isOfAssistant = eq(oauthClients.clientId, description.client_id);
+
+        const [client] = yield* select({
+          redirectUris: oauthClients.redirectUris,
+        })
+          .from(oauthClients)
+          .where(isOfAssistant);
+
+        assert.isDefined(client);
+
+        yield* update(oauthClients)
+          .set({ redirectUris: '["https://assistant.test/other"]' })
+          .where(isOfAssistant);
+
+        const address = yield* agree(browser, page);
+
+        yield* update(oauthClients).set(client).where(isOfAssistant);
+
+        assert.notInclude(address, "code=");
+
+        assert.isTrue(Str.startsWith("/consent?")(yield* authorize(browser)));
+      })
+  );
+
+  it.effect("a user agrees only once when their session is old", () =>
+    Effect.gen(function* () {
+      const { select, update } = yield* Database;
+      const { sessions } = yield* AuthTables;
+      const { client: browser, user } = yield* join();
+      const { client: assistant } = yield* openBrowser();
+      const page = yield* authorize(browser);
+      const isOfUser = eq(sessions.userId, user.id);
+
+      const [session] = yield* select({ expiresAt: sessions.expiresAt })
+        .from(sessions)
+        .where(isOfUser);
+
+      assert.isDefined(session);
+
+      yield* update(sessions)
+        .set({
+          expiresAt: DateTime.makeUnsafe(session.expiresAt).pipe(
+            DateTime.subtract({ days: 2 }),
+            DateTime.toDateUtc
+          ),
+        })
+        .where(isOfUser);
+
+      const address = yield* agree(browser, page);
+      const tokens = yield* receiveTokens(assistant, address);
+
+      assert.strictEqual(yield* outcomeWith(tokens.access_token), "Success");
+    })
+  );
+
+  it.effect("a user must say what an assistant can do", () =>
+    Effect.gen(function* () {
+      const { client, post } = yield* join();
+      const [, query = ""] = Str.split(yield* authorize(client), "?");
+      const answer = { accept: true, oauth_query: query };
+
+      const statuses = yield* Effect.forEach(
+        [
+          answer,
+          { ...answer, limits: { readOnly: true } },
+          { ...answer, limits: { projects: [], readOnly: true } },
+        ],
+        (body) => post("/oauth2/consent", body),
+        { concurrency: 1 }
+      );
+
+      assert.deepStrictEqual(statuses, [badRequest, badRequest, badRequest]);
+    })
+  );
+
   it.effect("a code that is sent again adds nothing to the audit log", () =>
     Effect.gen(function* () {
       const { select, tables } = yield* Database;
       const { auditEvents } = tables;
       const { client: browser, user } = yield* join();
       const { client: assistant } = yield* openBrowser();
-      const next = yield* authorize(browser);
-      const address = yield* agree(browser, next);
+      const address = yield* allow(browser);
 
       yield* receiveTokens(assistant, address);
 
@@ -107,7 +200,11 @@ onEachDatabase(Services, (it) => {
       Effect.gen(function* () {
         const { insert, select } = yield* Database;
         const { oauthAccessTokens } = yield* AuthTables;
-        const { changePassword, rpc, token, user } = yield* connectUser("mcp");
+
+        const { changePassword, rpc, token, user } = yield* connectUser({
+          scope: "mcp",
+        });
+
         const [connected] = yield* rpc("assistants.list", undefined);
 
         assert.isDefined(connected);

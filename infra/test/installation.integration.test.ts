@@ -1,5 +1,6 @@
 import { assert, layer as withLayer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
+import { noLimits } from "@louver/contracts/user/access-limits";
 import { setUpOwner, setupCodeIn } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import * as Effect from "effect/Effect";
@@ -74,6 +75,7 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
 
         const { secret } = yield* rpc("accessTokens.create", {
           expiresAt: Option.none(),
+          limits: noLimits,
           name: NameSchema.make("The assistant"),
         });
 

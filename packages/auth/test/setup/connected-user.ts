@@ -1,4 +1,5 @@
 import { AccessTokens } from "@louver/auth/access-tokens";
+import { Authentication } from "@louver/auth/authentication";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as Headers from "effect/http/Headers";
@@ -7,12 +8,18 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "../../src/auth-tables.ts";
-import type { Tokens } from "./assistant.ts";
+import type { Consent, Tokens } from "./assistant.ts";
 import { connect, requestTokens } from "./assistant.ts";
 import { join, openBrowser } from "./installation.ts";
 import { InstallationWithOwner } from "./node.ts";
 
-export const Services = Layer.merge(AccessTokens.layer, AuthTables.layer).pipe(
+/** Everything that handles the tokens of a user. */
+export const TokenServices = Layer.merge(
+  AccessTokens.layer,
+  Authentication.layer
+);
+
+export const Services = Layer.merge(TokenServices, AuthTables.layer).pipe(
   Layer.provideMerge(InstallationWithOwner)
 );
 
@@ -21,11 +28,13 @@ const noToken = Redacted.make("");
 export const authenticateWith = Effect.fnUntraced(function* (
   token: Redacted.Redacted
 ) {
-  const { authenticate } = yield* AccessTokens;
+  const { authenticate } = yield* Authentication;
 
-  return yield* authenticate(
+  const { user } = yield* authenticate(
     Headers.fromInput({ authorization: `Bearer ${Redacted.value(token)}` })
   );
+
+  return user;
 });
 
 export const outcomeWith = (token: Redacted.Redacted) =>
@@ -41,14 +50,14 @@ export const refreshWith = (
   });
 
 /** A user with an assistant that acts for them. */
-export const connectUser = Effect.fnUntraced(function* (scope?: string) {
+export const connectUser = Effect.fnUntraced(function* (consent?: Consent) {
   const user = yield* join();
 
   const { client: assistant } = yield* openBrowser({
     origin: "https://assistant.test",
   });
 
-  const tokens = yield* connect({ assistant, browser: user.client }, scope);
+  const tokens = yield* connect({ assistant, browser: user.client }, consent);
 
   const refresh = refreshWith(assistant, tokens);
 

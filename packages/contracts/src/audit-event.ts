@@ -11,6 +11,7 @@ import { EntityKeySchema } from "./key.ts";
 import { ProjectRoleSchema } from "./project/access.ts";
 import { SdkKeySchema } from "./sdk/key.ts";
 import { SegmentIdSchema } from "./segment/id.ts";
+import { AccessLimitsSchema } from "./user/access-limits.ts";
 import { AccessTokenIdSchema } from "./user/access-token.ts";
 import { AssistantIdSchema } from "./user/assistant.ts";
 import { UserIdSchema } from "./user/user.ts";
@@ -37,6 +38,7 @@ const user = {
 
 const accessToken = { ...user, accessTokenId: AccessTokenIdSchema };
 const assistant = { ...user, assistantId: AssistantIdSchema };
+const limits = { limits: Schema.optionalKey(AccessLimitsSchema) };
 const member = { ...project, ...user };
 const flag = { ...project, flagId: FlagIdSchema };
 const segment = { ...project, segmentId: SegmentIdSchema };
@@ -76,10 +78,12 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "user.ownerSet": { ...user, owner: Schema.Boolean },
   "user.passwordLinkCreated": user,
   "user.removed": user,
-  "accessToken.created": accessToken,
+  "accessToken.created": { ...accessToken, ...limits },
   "accessToken.deleted": accessToken,
-  "assistant.connected": assistant,
+  "accessToken.limited": { ...accessToken, limits: AccessLimitsSchema },
+  "assistant.connected": { ...assistant, ...limits },
   "assistant.disconnected": assistant,
+  "assistant.limited": { ...assistant, limits: AccessLimitsSchema },
 });
 
 /** What an event is about. A saved configuration is about its flag or its segment. */
@@ -124,8 +128,10 @@ const subjects = {
   "user.removed": "user",
   "accessToken.created": "accessToken",
   "accessToken.deleted": "accessToken",
+  "accessToken.limited": "accessToken",
   "assistant.connected": "assistant",
   "assistant.disconnected": "assistant",
+  "assistant.limited": "assistant",
 } satisfies Record<(typeof AuditEventSchema.Type)["_tag"], AuditSubject>;
 
 /** Tells what an event is about. */

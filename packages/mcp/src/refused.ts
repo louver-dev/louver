@@ -71,7 +71,7 @@ const explain = (project: string) =>
     Match.tag("Forbidden", ({ needs }) =>
       needs === "owner"
         ? "Only an owner can do this, with a connection that can use everything. Nothing was changed. Tell the user."
-        : `This needs the role "${needs}" in the project "${project}", so nothing was changed. Tell the user: either they do not have this role, or they limited what you can do.`
+        : `This needs the role "${needs}" in the project "${project}", so nothing was changed. Tell the user: either they need this role from an admin of the project, or they limited what you can do.`
     ),
     Match.tag("InvalidConfig", "InvalidFlag", "InvalidProject", invalid),
     Match.tag(

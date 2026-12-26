@@ -1,5 +1,5 @@
 import { expect } from "@effect/vitest";
-import { AccessTokens } from "@louver/auth/access-tokens";
+import { Authentication } from "@louver/auth/authentication";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Effect from "effect/Effect";
@@ -16,7 +16,9 @@ import { SlowInstallation } from "../../setup/node.ts";
 
 type Connection = "desktop" | "laptop" | "phone" | "tablet";
 
-const Services = AccessTokens.layer.pipe(Layer.provideMerge(SlowInstallation));
+const Services = Authentication.layer.pipe(
+  Layer.provideMerge(SlowInstallation)
+);
 
 const noTokens = {
   access_token: Redacted.make(""),
@@ -111,9 +113,7 @@ onEachDatabase(Services, (it) => {
 
       yield* together(exchangeCode("laptop"));
 
-      yield* together(agree("phone"));
-
-      yield* together(agree("tablet"));
+      yield* together(agree("phone"), agree("tablet"));
 
       yield* together(exchangeCode("tablet"), refresh("laptop"), end);
 

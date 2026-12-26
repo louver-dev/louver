@@ -88,7 +88,7 @@ it.live("a viewer reads a flag but cannot change it", () =>
 
     const needsEditor = {
       refused:
-        'This needs the role "editor" in the project "shop", so nothing was changed. Tell the user: either they do not have this role, or they limited what you can do.',
+        'This needs the role "editor" in the project "shop", so nothing was changed. Tell the user: either they need this role from an admin of the project, or they limited what you can do.',
     };
 
     assert.property(before, "result");

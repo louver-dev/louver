@@ -8,13 +8,15 @@ import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { lena } from "../../setup/kiosk.ts";
+import { kiosk, lena } from "../../setup/kiosk.ts";
 import {
   brokenQuery,
   callback,
   signedQuery,
 } from "../../setup/louver/consent.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
+
+const readAll = callback.allowed({ projects: "all", readOnly: true });
 
 const allow = HtmlLocator.role("button", { name: "Allow" });
 const refuse = HtmlLocator.role("button", { name: "Refuse" });
@@ -53,9 +55,39 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
 
       yield* app.click(allow);
 
-      assert.deepStrictEqual(loads.all(), [callback.allowed]);
+      assert.deepStrictEqual(loads.all(), [readAll]);
 
       yield* app.expect(heading("Access allowed")).toExist();
+    })
+  );
+
+  it.effect("lets the assistant use only the projects that it needs", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const loads = yield* PageLoads;
+      const all = HtmlLocator.label("All projects", { exact: false });
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* app
+        .expect(HtmlLocator.label("Read only", { exact: false }))
+        .toBeChecked();
+
+      yield* app.change(all, { checked: false });
+
+      yield* app.click(allow);
+
+      yield* app.expect(text("Choose at least one project.")).toExist();
+
+      assert.deepStrictEqual(loads.all(), []);
+
+      yield* app.change(HtmlLocator.label("Kiosk"), { checked: true });
+
+      yield* app.click(allow);
+
+      assert.deepStrictEqual(loads.all(), [
+        callback.allowed({ projects: [kiosk.id], readOnly: true }),
+      ]);
     })
   );
 
@@ -95,7 +127,7 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
 
       yield* app.click(allow);
 
-      assert.deepStrictEqual(loads.all(), [callback.allowed]);
+      assert.deepStrictEqual(loads.all(), [readAll]);
     })
   );
 });

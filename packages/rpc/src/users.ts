@@ -1,5 +1,6 @@
 import { NewNameSchema } from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
+import { AccessLimitsSchema } from "@louver/contracts/user/access-limits";
 import {
   AccessTokenIdSchema,
   AccessTokenNotFound,
@@ -86,11 +87,22 @@ const accessTokens = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
   Rpc.make("create", {
     error: Schema.Union([ExpiryInPast, ExpiryTooLate, UserNotFound]),
-    payload: { expiresAt: ExpirySchema, name: NewNameSchema },
+    payload: {
+      expiresAt: ExpirySchema,
+      limits: AccessLimitsSchema,
+      name: NewNameSchema,
+    },
     success: Schema.Struct({
       secret: AccessTokenSecretSchema,
       token: AccessTokenSchema,
     }),
+  }),
+  Rpc.make("limit", {
+    error: AccessTokenNotFound,
+    payload: {
+      accessTokenId: AccessTokenIdSchema,
+      limits: AccessLimitsSchema,
+    },
   }),
   Rpc.make("delete", {
     error: AccessTokenNotFound,
@@ -100,13 +112,17 @@ const accessTokens = RpcGroup.make(
 
 const assistants = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(AssistantSchema) }),
+  Rpc.make("limit", {
+    error: AssistantNotFound,
+    payload: { assistantId: AssistantIdSchema, limits: AccessLimitsSchema },
+  }),
   Rpc.make("disconnect", {
     error: AssistantNotFound,
     payload: { assistantId: AssistantIdSchema },
   })
 ).prefix("assistants.");
 
-/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. */
+/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, and `users.remove` need an owner. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. The `limit` calls change what a token or an assistant can do. */
 export const UserRpcs = users
   .merge(accessTokens, assistants)
   .middleware(Authenticated);

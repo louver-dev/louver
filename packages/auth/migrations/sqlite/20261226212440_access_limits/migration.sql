@@ -1,0 +1,2 @@
+ALTER TABLE `louver_assistants` ADD `limits` text DEFAULT '{"projects":"all","readOnly":false}' NOT NULL;--> statement-breakpoint
+ALTER TABLE `louver_access_tokens` ADD `limits` text DEFAULT '{"projects":"all","readOnly":false}' NOT NULL;

@@ -10,7 +10,7 @@ export const assistantsTextsEn = {
     "The first time, Louver opens in your browser and asks you to allow the access.",
   gone: "{{name}} is disconnected.",
   lastSeen: "Last active",
-  lead: "An assistant such as Claude Code can read and change flags. It has exactly your rights.",
+  lead: "An assistant such as Claude Code can read and change flags for you. You choose what it can do, and it never gets more rights than you have.",
   none: "No assistant is connected yet.",
   others: "Other assistants",
   question:

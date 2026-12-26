@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6ca8302b-1b8a-4858-b11a-c0501ea31f77",
+  "prevIds": ["4dd11ddd-2119-4940-a1b2-5278a15c64f5"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "louver_assistants", "limits"],
+      "writes": [
+        "s|col|public.louver_assistants.limits",
+        "n|col|public.louver_assistants.limits",
+        "e|col|public.louver_assistants.limits"
+      ],
+      "reads": ["n|tbl|public.louver_assistants", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "louver_access_tokens", "limits"],
+      "writes": [
+        "s|col|public.louver_access_tokens.limits",
+        "n|col|public.louver_access_tokens.limits",
+        "e|col|public.louver_access_tokens.limits"
+      ],
+      "reads": ["n|tbl|public.louver_access_tokens", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_assistants",
+        "name": "limits",
+        "type": "json",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"projects\":\"all\",\"readOnly\":false}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_access_tokens",
+        "name": "limits",
+        "type": "json",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"projects\":\"all\",\"readOnly\":false}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

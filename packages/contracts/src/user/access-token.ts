@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { UuidSchema } from "../internal/uuid.ts";
 import { NameSchema } from "../text.ts";
+import { AccessLimitsSchema } from "./access-limits.ts";
 import { ExpirySchema } from "./token-expiry.ts";
 
 export const AccessTokenIdSchema = UuidSchema.pipe(
@@ -14,9 +15,10 @@ export const AccessTokenSchema = Schema.Struct({
   lastCharacters: Schema.String,
   createdAt: Schema.Date,
   expiresAt: ExpirySchema,
+  limits: AccessLimitsSchema,
 });
 
-/** The text that a client sends as `Authorization: Bearer <secret>`. It gives the client all rights of the user. */
+/** The text that a client sends as `Authorization: Bearer <secret>`. It gives the client the rights of the user, within the limits of the token. */
 export const AccessTokenSecretSchema = Schema.Redacted(
   Schema.String.check(
     Schema.isPattern(/^louver_token_[\w-]{43}$/u, {

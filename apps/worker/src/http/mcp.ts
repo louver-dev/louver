@@ -1,5 +1,5 @@
-import { AccessTokens } from "@louver/auth/access-tokens";
 import { Auth } from "@louver/auth/auth";
+import { Authentication } from "@louver/auth/authentication";
 import { Users } from "@louver/auth/users";
 import type { ProjectId } from "@louver/contracts/id";
 import { Management } from "@louver/effect/management";
@@ -11,10 +11,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
-/** Serves the MCP server at `/louver/mcp`. An assistant sends an access token, or signs in with OAuth. It has the roles of its user. */
+/** Serves the MCP server at `/louver/mcp`. An assistant sends an access token, or signs in with OAuth. It has the roles of its user, within the limits that the user chose. */
 export const McpRoutes = Layer.unwrap(
   Effect.gen(function* () {
-    const { authenticate } = yield* AccessTokens;
+    const { authenticate } = yield* Authentication;
     const { resourceMetadataUrl } = yield* Auth;
     const { list, rolesOf } = yield* Users;
     const members = yield* Members;
@@ -43,9 +43,9 @@ export const McpRoutes = Layer.unwrap(
       resourceMetadataUrl,
       authenticate: (headers) =>
         authenticate(headers).pipe(
-          Effect.map(({ id }) => ({ id, roles: rolesOf(id) })),
+          Effect.map(({ roles, user }) => ({ id: user.id, roles })),
           Effect.option
         ),
     }).pipe(Layer.provide(Layer.succeed(RolesOf, rolesOf)));
   })
-).pipe(Layer.provide([AccessTokens.layer, Management.layer()]));
+).pipe(Layer.provide([Authentication.layer, Management.layer()]));
