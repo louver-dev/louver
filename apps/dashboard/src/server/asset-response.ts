@@ -1,10 +1,17 @@
+import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
+import * as Fn from "effect/Function";
+import * as HttpBody from "effect/http/HttpBody";
+import * as HttpMiddleware from "effect/http/HttpMiddleware";
+import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
+import * as Stream from "effect/Stream";
 
-import type { ClientFile } from "./client-files.ts";
+import type { ClientFiles } from "./client-files.ts";
 
 const contentTypes: Readonly<Record<string, string>> = {
   css: "text/css; charset=utf-8",
@@ -13,8 +20,38 @@ const contentTypes: Readonly<Record<string, string>> = {
   woff2: "font/woff2",
 };
 
-/** Answers with a file of the browser app. Its name changes with its content, so browsers keep it. */
-export const assetResponse = ({ isBase64, text }: ClientFile, name: string) => {
+const encodings: HttpPlatform.Compression["algorithms"] = new Set([
+  "br",
+  "gzip",
+]);
+
+const contentOf = Fn.flow(Base64.decode, Result.getOrThrow);
+
+const decompressed = (gzip: string) =>
+  Stream.fromReadableStream({
+    evaluate: () =>
+      new Blob([Uint8Array.from(contentOf(gzip))])
+        .stream()
+        .pipeThrough(new DecompressionStream("gzip")),
+    onError: Fn.identity,
+  });
+
+/**
+ * Answers with the file `name` of the browser app, in the best form that the browser accepts. Its name
+ * changes with its content, so browsers keep it. A name without a file is not found.
+ */
+export const assetResponse = Effect.fnUntraced(function* (
+  assets: ClientFiles["assets"],
+  name: string
+) {
+  const file = assets[name];
+
+  if (file === undefined) {
+    return HttpServerResponse.empty({
+      status: HttpStatus.fromLiteral("NotFound"),
+    });
+  }
+
   const extension = /(?<=\.)\w+$/u.exec(name)?.[0] ?? "";
 
   const options = {
@@ -27,10 +64,37 @@ export const assetResponse = ({ isBase64, text }: ClientFile, name: string) => {
     },
   };
 
-  return isBase64
-    ? HttpServerResponse.uint8Array(
-        Result.getOrThrow(Base64.decode(text)),
-        options
-      )
-    : HttpServerResponse.text(text, options);
-};
+  if ("font" in file) {
+    return HttpServerResponse.uint8Array(contentOf(file.font), options);
+  }
+
+  const platform = yield* HttpPlatform.HttpPlatform;
+
+  return yield* HttpServerResponse.stream(
+    decompressed(file.gzip),
+    options
+  ).pipe(
+    Effect.succeed,
+    HttpMiddleware.compression(),
+    Effect.provideService(HttpPlatform.HttpPlatform, {
+      ...platform,
+      compression: {
+        algorithms: encodings,
+        compressResponse: (response, encoding) =>
+          response.pipe(
+            HttpServerResponse.setBody(
+              HttpBody.uint8Array(
+                contentOf(encoding === "br" ? file.br : file.gzip),
+                options.contentType
+              )
+            ),
+            HttpServerResponse.setHeaders({
+              "content-encoding": encoding,
+              vary: "accept-encoding",
+            }),
+            Effect.succeed
+          ),
+      },
+    })
+  );
+});

@@ -3,13 +3,14 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as Fn from "effect/Function";
+import type * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import * as Str from "effect/String";
 
 import type { dashboardRoutes as Contract } from "../../types/routes.d.ts";
@@ -29,10 +30,6 @@ interface Pages extends Effect.Success<ReturnType<typeof pagesOf>> {
 }
 
 const nonceLength = 16;
-
-const notFound = HttpServerResponse.empty({
-  status: HttpStatus.fromLiteral("NotFound"),
-});
 
 const redirectTo = (address: string, status: "Found" | "MovedPermanently") =>
   HttpServerResponse.empty({
@@ -102,7 +99,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
   HttpRouter.use(
     Effect.fnUntraced(function* (router) {
       const platform = yield* Effect.context<
-        Digest.Digest | SecureRandom.SecureRandom
+        Digest.Digest | HttpPlatform.HttpPlatform | SecureRandom.SecureRandom
       >();
 
       yield* Effect.orDie(takeBasePath(basePath));
@@ -130,13 +127,11 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
       yield* router.add(
         "GET",
         `${basePath}/assets/:name`,
-        Effect.map(HttpRouter.params, ({ name = "" }) =>
-          Record.get(clientFiles.assets, name).pipe(
-            Option.match({
-              onNone: () => notFound,
-              onSome: (file) => assetResponse(file, name),
-            })
-          )
+        HttpRouter.params.pipe(
+          Effect.flatMap(({ name = "" }) =>
+            assetResponse(clientFiles.assets, name)
+          ),
+          Effect.provideContext(platform)
         )
       );
 
@@ -158,5 +153,9 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
       );
     })
   ).pipe(
-    Layer.provide([Digest.layerWebCrypto, SecureRandom.layerWebCrypto])
+    Layer.provide([
+      Digest.layerWebCrypto,
+      HttpServer.layerServices,
+      SecureRandom.layerWebCrypto,
+    ])
   )) satisfies typeof Contract;

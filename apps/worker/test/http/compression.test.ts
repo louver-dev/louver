@@ -1,54 +1,136 @@
 import { assert, describe, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 
 import { Compression } from "../../src/http/compression.ts";
 
-const script = HttpServerResponse.text("start()", {
-  contentType: "text/javascript",
-  headers: { vary: "origin" },
-});
+const flags = Str.repeat("a flag of the shop, ", 100);
+const calls = "application/x-ndjson";
 
-const app = Layer.merge(Compression, HttpRouter.add("GET", "/app.js", script));
+const app = Layer.mergeAll(
+  Compression,
+  HttpRouter.add(
+    "GET",
+    "/page",
+    HttpServerResponse.text(flags, {
+      contentType: "text/html; charset=utf-8",
+      headers: { vary: "cookie" },
+    })
+  ),
+  HttpRouter.add(
+    "GET",
+    "/calls",
+    HttpServerResponse.text(flags, { contentType: calls })
+  ),
+  HttpRouter.add(
+    "GET",
+    "/live",
+    HttpServerResponse.stream(Stream.encodeText(Stream.make(flags)), {
+      contentType: calls,
+    })
+  ),
+  HttpRouter.add(
+    "GET",
+    "/font",
+    HttpServerResponse.text(flags, { contentType: "font/woff2" })
+  )
+).pipe(Layer.provide(HttpServer.layerServices));
 
-const headersFor = Effect.fnUntraced(function* (accepted: string) {
+const get = Effect.fnUntraced(function* (
+  path: string,
+  headers: Readonly<Record<string, string>>
+) {
   const { handler } = yield* Effect.acquireRelease(
     Effect.sync(() => HttpRouter.toWebHandler(app, { disableLogger: true })),
     ({ dispose }) => Effect.promise(dispose)
   );
 
-  const { headers } = yield* Effect.promise(() =>
-    handler(
-      new Request("http://localhost/app.js", {
-        headers: { "accept-encoding": accepted },
-      })
-    )
+  const response = yield* Effect.promise(() =>
+    handler(new Request(`http://localhost${path}`, { headers }))
   );
 
-  return headers;
+  const body = yield* Effect.promise(() => response.text());
+
+  return { body, headers: response.headers };
 });
+
+const everything = { "accept-encoding": "gzip, br" };
+const ownPage = { ...everything, "sec-fetch-site": "same-origin" };
 
 describe("compression", () => {
   it.effect.each([
-    { accepted: "gzip, deflate, br;q=0.5", encoding: "br" },
-    { accepted: "br;q=0, GZIP", encoding: "gzip" },
-    { accepted: "br; q=0.0, gzip;q=0", encoding: null },
-    { accepted: "identity", encoding: null },
-  ])("answers $accepted with $encoding", ({ accepted, encoding }) =>
+    { encoding: "br", path: "/page", site: "none" },
+    { encoding: "br", path: "/page", site: "same-origin" },
+    { encoding: "br", path: "/calls", site: "same-origin" },
+    { encoding: null, path: "/page", site: "same-site" },
+    { encoding: null, path: "/page", site: "cross-site" },
+    { encoding: null, path: "/calls", site: "cross-site" },
+  ])("answers $path with $encoding when $site asks", (example) =>
     Effect.gen(function* () {
-      const headers = yield* headersFor(accepted);
+      const { headers } = yield* get(example.path, {
+        ...everything,
+        "sec-fetch-site": example.site,
+      });
 
-      assert.strictEqual(headers.get("content-encoding"), encoding);
+      assert.strictEqual(headers.get("content-encoding"), example.encoding);
     })
   );
 
-  it.effect("keeps what else the response depends on", () =>
+  it.effect("compresses nothing when nobody says who asks", () =>
     Effect.gen(function* () {
-      const headers = yield* headersFor("br");
+      const { body, headers } = yield* get("/page", everything);
 
-      assert.strictEqual(headers.get("vary"), "origin, accept-encoding");
+      assert.isNull(headers.get("content-encoding"));
+
+      assert.strictEqual(body, flags);
+    })
+  );
+
+  it.effect("sends each change of a stream at once", () =>
+    Effect.gen(function* () {
+      const { headers } = yield* get("/live", ownPage);
+
+      assert.isNull(headers.get("content-encoding"));
+    })
+  );
+
+  it.effect("leaves a font as it is", () =>
+    Effect.gen(function* () {
+      const { headers } = yield* get("/font", ownPage);
+
+      assert.isNull(headers.get("content-encoding"));
+    })
+  );
+
+  it.effect("hides the length of the content behind white space", () =>
+    Effect.gen(function* () {
+      const pages = yield* Effect.replicateEffect(get("/page", ownPage), 8);
+
+      assert.isTrue(
+        Arr.every(pages, ({ body }) => Str.trimEnd(body) === Str.trimEnd(flags))
+      );
+
+      assert.isAbove(
+        Arr.dedupe(Arr.map(pages, ({ body }) => body.length)).length,
+        1
+      );
+    })
+  );
+
+  it.effect("says what the answer depends on", () =>
+    Effect.gen(function* () {
+      const { headers } = yield* get("/page", ownPage);
+
+      assert.strictEqual(
+        headers.get("vary"),
+        "cookie, accept-encoding, sec-fetch-site"
+      );
     })
   );
 });

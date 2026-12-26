@@ -1,3 +1,6 @@
+import { promisify } from "node:util";
+import { brotliDecompress } from "node:zlib";
+
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { assert, it } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
@@ -11,6 +14,8 @@ import * as Num from "effect/Number";
 import * as Str from "effect/String";
 
 import { openBrowser, setUpOwner, startApp } from "../setup/app.ts";
+
+const decompress = promisify(brotliDecompress);
 
 type Browser = Effect.Success<ReturnType<typeof openBrowser>>;
 
@@ -58,13 +63,16 @@ it.layer(NewApp.layer)((test) => {
 
       assert.include(page, "Set up Louver");
 
-      for (const [path, type] of [
-        [script, "text/javascript"],
-        [styles, "text/css"],
+      for (const [path, type, part] of [
+        [script, "text/javascript", "import"],
+        [styles, "text/css", "@layer"],
       ] as const) {
-        const { headers, status } = yield* client.get(path, {
-          headers: { "accept-encoding": "gzip" },
+        const { arrayBuffer, headers, status } = yield* client.get(path, {
+          headers: { "accept-encoding": "br" },
         });
+
+        const body = yield* arrayBuffer;
+        const content = yield* Effect.promise(() => decompress(body));
 
         assert.strictEqual(status, HttpStatus.fromLiteral("Ok"));
 
@@ -72,7 +80,9 @@ it.layer(NewApp.layer)((test) => {
 
         assert.include(headers["cache-control"], "immutable");
 
-        assert.strictEqual(headers["content-encoding"], "gzip");
+        assert.strictEqual(headers["content-encoding"], "br");
+
+        assert.include(content.toString(), part);
       }
 
       const { status } = yield* client.head(script);

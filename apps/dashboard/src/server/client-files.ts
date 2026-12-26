@@ -1,8 +1,10 @@
-/** One file of the browser app. A font is base64. */
-export interface ClientFile {
-  readonly isBase64: boolean;
-  readonly text: string;
-}
+/**
+ * One file of the browser app, in base64. A script, a style or an icon is there twice, compressed
+ * with Brotli and with gzip. A font is compressed by itself.
+ */
+export type ClientFile =
+  | { readonly br: string; readonly gzip: string }
+  | { readonly font: string };
 
 /** The template of all pages, and the files at `/assets/` by name. */
 export interface ClientFiles {

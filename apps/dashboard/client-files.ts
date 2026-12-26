@@ -2,22 +2,44 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as Fn from "effect/Function";
+import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { build } from "vite-plus";
 
-import type { ClientFile, ClientFiles } from "./src/server/client-files.ts";
+import type { ClientFiles } from "./src/server/client-files.ts";
 import type { dashboardClient as Contract } from "./types/vite.d.ts";
 
 const root = import.meta.dirname;
 const placeholder = `${root}/src/server/client-files.ts`;
 
-const textOf = (content: string | Uint8Array) =>
-  Predicate.isString(content) ? content : new TextDecoder().decode(content);
+const bytesOf = (content: string | Uint8Array) =>
+  Predicate.isString(content) ? new TextEncoder().encode(content) : content;
+
+const compressed = (content: string | Uint8Array, format: string) =>
+  Effect.promise(() =>
+    Stream.make(bytesOf(content)).pipe(
+      Stream.toReadableStream,
+      HttpPlatform.compressionTransformWeb(format),
+      (body) => new Response(body).arrayBuffer()
+    )
+  ).pipe(Effect.map((buffer) => Base64.encode(new Uint8Array(buffer))));
+
+const fileOf = (content: string | Uint8Array, name: string) =>
+  Str.endsWith(".woff2")(name)
+    ? Effect.succeed({ font: Base64.encode(content) })
+    : Effect.all(
+        {
+          br: compressed(content, "brotli"),
+          gzip: compressed(content, "gzip"),
+        },
+        { concurrency: "unbounded" }
+      );
 
 const buildClient = Effect.gen(function* () {
   const result = yield* Effect.promise(() =>
@@ -29,26 +51,30 @@ const buildClient = Effect.gen(function* () {
     })
   );
 
-  const files = Fn.pipe(
-    Arr.ensure(result),
-    Arr.flatMap((built) => ("output" in built ? built.output : [])),
-    Arr.map((output) => {
-      const isBase64 = Str.endsWith(".woff2")(output.fileName);
-      const content = output.type === "chunk" ? output.code : output.source;
+  const files = Arr.flatMap(Arr.ensure(result), (built) =>
+    "output" in built ? built.output : []
+  );
 
-      const file: ClientFile = {
-        isBase64,
-        text: isBase64 ? Base64.encode(content) : textOf(content),
-      };
-
-      return [Str.replace("assets/", "")(output.fileName), file] as const;
-    }),
+  const contents = Fn.pipe(
+    files,
+    Arr.map(
+      (file) =>
+        [
+          Str.replace("assets/", "")(file.fileName),
+          file.type === "chunk" ? file.code : file.source,
+        ] as const
+    ),
     Record.fromEntries
   );
 
-  const { "index.html": page, ...assets } = files;
+  const { "index.html": template = "", ...assets } = contents;
 
-  return { assets, template: page?.text ?? "" } satisfies ClientFiles;
+  return {
+    assets: yield* Effect.all(Record.map(assets, fileOf), {
+      concurrency: "unbounded",
+    }),
+    template: Predicate.isString(template) ? template : "",
+  } satisfies ClientFiles;
 });
 
 const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
