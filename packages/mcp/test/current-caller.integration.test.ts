@@ -88,7 +88,7 @@ it.live("a viewer reads a flag but cannot change it", () =>
 
     const needsEditor = {
       refused:
-        'This needs the role "editor" in the project "shop", so nothing was changed. Ask an admin of the project for this role.',
+        'This needs the role "editor" in the project "shop", so nothing was changed. Tell the user: either they do not have this role, or they limited what you can do.',
     };
 
     assert.property(before, "result");
@@ -130,7 +130,7 @@ it.live(
       const hidden = yield* askFor("shop");
 
       const unknown =
-        'There is no project with the key "{project}", or you have no role in it. Call list_projects to see the projects that you can use.';
+        'There is no project with the key "{project}", or you cannot use it. Call list_projects to see the projects that you can use.';
 
       assert.deepStrictEqual(hidden, [unknown, unknown, unknown, unknown]);
 

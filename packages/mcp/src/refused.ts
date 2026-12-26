@@ -46,7 +46,7 @@ export const unknownKey = {
   flag: (project: string) =>
     `The project "${project}" has no flag with this key. Call list_flags to see its flags.`,
   project: (project: string) =>
-    `There is no project with the key "${project}", or you have no role in it. Call list_projects to see the projects that you can use.`,
+    `There is no project with the key "${project}", or you cannot use it. Call list_projects to see the projects that you can use.`,
   segment: (project: string) =>
     `The project "${project}" has no segment with this key. Call list_segments to see its segments.`,
 };
@@ -70,8 +70,8 @@ const explain = (project: string) =>
     Match.tag("FlagNotFound", () => unknownKey.flag(project)),
     Match.tag("Forbidden", ({ needs }) =>
       needs === "owner"
-        ? "Only an owner can do this. Ask an owner of this Louver installation to do it."
-        : `This needs the role "${needs}" in the project "${project}", so nothing was changed. Ask an admin of the project for this role.`
+        ? "Only an owner can do this, with a connection that can use everything. Nothing was changed. Tell the user."
+        : `This needs the role "${needs}" in the project "${project}", so nothing was changed. Tell the user: either they do not have this role, or they limited what you can do.`
     ),
     Match.tag("InvalidConfig", "InvalidFlag", "InvalidProject", invalid),
     Match.tag(

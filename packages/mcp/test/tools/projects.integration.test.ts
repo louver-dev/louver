@@ -22,7 +22,7 @@ it.live("an owner sets up a project, and an admin adds environments", () =>
 
     assert.deepStrictEqual(refused, {
       refused:
-        "Only an owner can do this. Ask an owner of this Louver installation to do it.",
+        "Only an owner can do this, with a connection that can use everything. Nothing was changed. Tell the user.",
     });
 
     assert.deepStrictEqual(yield* owner.call("list_projects"), {
