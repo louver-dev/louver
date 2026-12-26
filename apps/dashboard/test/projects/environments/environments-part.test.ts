@@ -1,14 +1,16 @@
 import { layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas } from "../../setup/kiosk.ts";
+import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
+import { jonas, kiosk } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { asSomebodyElse } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -30,6 +32,20 @@ const openMenuItem = (name: string) =>
     yield* app.click(role("menuitem", { name }));
 
     return app;
+  });
+
+const deletesLikeSomebodyElse = (name: string) =>
+  asSomebodyElse((client) => {
+    const ref = { projectId: kiosk.id };
+
+    return client["environments.list"](ref).pipe(
+      Effect.flatMap((known) =>
+        Effect.fromOption(Arr.findFirst(known, (one) => one.name === name))
+      ),
+      Effect.flatMap(({ id }) =>
+        client["environments.delete"]({ ...ref, environmentId: id })
+      )
+    );
   });
 
 const canaryAfter = Effect.fnUntraced(function* (name: string) {
@@ -172,6 +188,31 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.click(button("Save name"));
 
         yield* app.expect(Locator.text(/^“Rehearsal” is ready\./u)).toExist();
+      })
+    );
+
+    it.effect("lead no further when somebody else deleted the new one", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const ready = Locator.text(/^“Preview” is ready\./u);
+
+        yield* app.click(button("New environment"));
+
+        yield* app.type(label("Name"), "Preview");
+
+        yield* app.click(button("Create environment"));
+
+        yield* app.expect(ready).toExist();
+
+        yield* deletesLikeSomebodyElse("Preview");
+
+        yield* TestClock.adjust("2 minutes");
+
+        yield* comeBack;
+
+        yield* app.expect(row("Preview")).toBeAbsent();
+
+        yield* app.expect(ready).toBeAbsent();
       })
     );
 

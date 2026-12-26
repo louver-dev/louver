@@ -38,6 +38,7 @@ import { RunSetAdminsOnly } from "./run-set-admins-only.ts";
 const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
 const Message = UiSchema.TaggedEnum({
+  Arrived: { ids: Schema.Array(EnvironmentIdSchema) },
   Closed: {},
   Created: { environment: EnvironmentSchema, isAsking: Schema.Boolean },
   Deleted: {
@@ -74,6 +75,10 @@ const Definition = Html.component({
   queries: {
     environments: {
       args: ({ props }) => ({ projectId: props.project.id }),
+      onChange: (result) =>
+        AsyncResult.isSuccess(result) && !result.waiting
+          ? Message.Arrived({ ids: Arr.map(result.value, ({ id }) => id) })
+          : undefined,
       query: ListEnvironments,
     },
   },
@@ -90,6 +95,10 @@ const EnvironmentsPartNoDeps = Definition.make({
   }),
   onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
+    Arrived: (state, { ids }) =>
+      state.evolve({
+        created: Option.filter(({ id }) => Arr.contains(ids, id)),
+      }),
     Closed: (state) => {
       const next = state.evolve({ dialog: "none" });
 

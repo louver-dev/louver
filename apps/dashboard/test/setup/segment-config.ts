@@ -214,7 +214,8 @@ export const goToSegments = Effect.flatMap(Router.Router, (router) =>
   )
 );
 
-const asSomebodyElse = <A, E>(
+/** Changes something on the server, like somebody else in another browser. */
+export const asSomebodyElse = <A, E>(
   change: (client: Effect.Success<typeof LouverClient>) => Effect.Effect<A, E>
 ) =>
   LouverClient.pipe(Effect.flatMap(change), Effect.provide(LouverClient.layer));
