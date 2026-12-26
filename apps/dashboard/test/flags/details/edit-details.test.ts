@@ -10,7 +10,11 @@ import * as Locator from "effect/ui/testing/Locator";
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { jonas, mira, tom } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import {
+  flagPage,
+  replaceNewCheckout,
+  withNewCheckout,
+} from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
@@ -41,6 +45,24 @@ const rivalDetails = {
 layer(browserAt(flagPage, start), { buildPerTest: true })(
   "the details of a flag",
   (it) => {
+    it.effect("do not go to another flag that got the same key", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(open);
+
+        yield* app.type(name, "One-page checkout");
+
+        yield* replaceNewCheckout;
+
+        yield* eventually(
+          app.expect(role("heading", { name: "Night checkout" })).toExist()
+        );
+
+        yield* app.expect(dialog).toBeAbsent();
+      })
+    );
+
     it.effect("change in every environment, with tags of other flags", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

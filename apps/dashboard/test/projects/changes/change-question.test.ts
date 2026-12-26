@@ -54,6 +54,22 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("does not keep the question about another waiting", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* deleteEarly(app, staging);
+
+        yield* deleteEarly(app, { key: "production", name: "Production" });
+
+        yield* lateAnswer;
+
+        yield* app.expect(row("Staging")).toBeAbsent();
+
+        yield* app.expect(row("Production")).toBeAbsent();
+      })
+    );
+
     it.effect("leaves the list, and the question about another stays", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -150,28 +166,53 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
   }
 );
 
-layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
-  "an environment that the server keeps after its question closed",
-  (it) => {
-    it.effect("stays, and the page says why", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+layer(browserAt(url, { isRefusing: true, isSignedIn: true }), {
+  buildPerTest: true,
+})("an environment that the server keeps after its question closed", (it) => {
+  it.effect("keeps its name too, and the form for another says nothing", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
 
-        yield* deleteEarly(app, staging);
+      yield* app.click(button("Actions for Staging"));
 
-        yield* app.click(button("New environment"));
+      yield* app.click(item("Rename"));
 
-        yield* lateAnswer;
+      yield* app.type(label("Name"), "Rehearsal");
 
-        yield* app
-          .expect(Locator.text(/^“Staging” is unchanged\. Only admins/u))
-          .toExist();
+      yield* closeEarly(app, button("Save name"));
 
-        yield* app.expect(dialog("New environment")).toExist();
-      })
-    );
-  }
-);
+      yield* app.click(button("Actions for Production"));
+
+      yield* app.click(item("Rename"));
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(Locator.text(/^“Staging” is unchanged\. Only admins/u))
+        .toExist();
+
+      yield* app.expect(role("alert").pipe(inDialog)).toHaveText("");
+    })
+  );
+
+  it.effect("stays, and the page says why", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* deleteEarly(app, staging);
+
+      yield* app.click(button("New environment"));
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(Locator.text(/^“Staging” is unchanged\. Only admins/u))
+        .toExist();
+
+      yield* app.expect(dialog("New environment")).toExist();
+    })
+  );
+});
 
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "an environment with a new name after its form closed",
@@ -272,44 +313,72 @@ layer(browserAt(`${url}?view=members`, { isSignedIn: true }), {
   );
 });
 
-layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }))(
-  "an SDK key after its dialog closed",
-  (it) => {
-    it.effect("waits with its secret until the next question closes", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }), {
+  buildPerTest: true,
+})("an SDK key after its dialog closed", (it) => {
+  it.effect("goes away together with another one", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const names = ["Checkout", "Till"];
 
-        const create = Effect.fnUntraced(function* (name: string) {
-          yield* app.click(button("New SDK key"));
+      for (const name of names) {
+        yield* app.click(button("New SDK key"));
 
-          yield* app.type(label("Name", { exact: false }), name);
-        });
-
-        yield* create("Checkout");
+        yield* app.type(label("Name", { exact: false }), name);
 
         yield* app.click(button("Create key"));
 
         yield* app.click(button("Done"));
+      }
 
-        yield* create("Till");
+      for (const name of names) {
+        yield* app.click(button(`Delete: ${name}`));
 
-        yield* closeEarly(app, button("Create key"));
+        yield* closeEarly(app, button("Delete"));
+      }
 
-        yield* app.click(button("Delete: Checkout"));
+      yield* lateAnswer;
 
-        yield* lateAnswer;
+      yield* app.expect(row("Checkout")).toBeAbsent();
 
-        yield* app
-          .expect(role("alertdialog", { name: "Delete “Checkout”?" }))
-          .toExist();
+      yield* app.expect(row("Till")).toBeAbsent();
+    })
+  );
 
-        yield* app.click(button("Cancel"));
+  it.effect("waits with its secret until the next question closes", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
 
-        yield* app.expect(dialog("Copy your SDK key")).toExist();
-      })
-    );
-  }
-);
+      const create = Effect.fnUntraced(function* (name: string) {
+        yield* app.click(button("New SDK key"));
+
+        yield* app.type(label("Name", { exact: false }), name);
+      });
+
+      yield* create("Checkout");
+
+      yield* app.click(button("Create key"));
+
+      yield* app.click(button("Done"));
+
+      yield* create("Till");
+
+      yield* closeEarly(app, button("Create key"));
+
+      yield* app.click(button("Delete: Checkout"));
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(role("alertdialog", { name: "Delete “Checkout”?" }))
+        .toExist();
+
+      yield* app.click(button("Cancel"));
+
+      yield* app.expect(dialog("Copy your SDK key")).toExist();
+    })
+  );
+});
 
 layer(browserAt(`${url}?view=project`, { isRefusing: true, isSignedIn: true }))(
   "a project that the server keeps after its question closed",

@@ -153,6 +153,24 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("need their own key, after another one is deleted", () =>
+      Effect.gen(function* () {
+        const app = yield* openMenuItem("Delete");
+
+        yield* app.type(label("Enter staging to delete it"), "staging");
+
+        yield* app.click(button("Delete environment"));
+
+        yield* app.click(button("Actions for Production"));
+
+        yield* app.click(role("menuitem", { name: "Delete" }));
+
+        yield* app
+          .expect(label("Enter production to delete it"))
+          .toHaveValue("");
+      })
+    );
+
     it.effect("may be gone, although the answer got lost", () =>
       Effect.gen(function* () {
         const app = yield* openMenuItem("Delete");
