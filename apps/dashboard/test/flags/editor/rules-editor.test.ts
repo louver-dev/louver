@@ -16,6 +16,9 @@ const inDock = (name: string) => button(name).pipe(Locator.inside(dock));
 const onShare = label("Share of On in percent");
 const offShare = label("Share of Off in percent");
 
+const suggested = (list: string, value: string) =>
+  Locator.attr("value", value).pipe(Locator.inside(Locator.attr("id", list)));
+
 const signedIn = browserAt(flagPage, withNewCheckout);
 
 layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
@@ -48,6 +51,16 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
           )
         )
         .toExist();
+    })
+  );
+
+  it.effect("suggests the kinds and attributes that its segments use", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(suggested("known-kinds", "organization")).toExist();
+
+      yield* app.expect(suggested("known-attributes", "plan")).toExist();
     })
   );
 

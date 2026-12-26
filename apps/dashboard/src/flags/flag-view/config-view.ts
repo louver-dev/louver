@@ -1,16 +1,20 @@
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
+import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import { WhenChanged } from "../../components/page-state/when-changed.ts";
+import { checkFields } from "../../flag-config/check-fields.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { QuestionSchema } from "../queries/evaluate-flag.ts";
+import { usedSegmentConfigs } from "../queries/used-segments.ts";
 import { ConfigParts, ConfigPropsSchema } from "./config-parts.ts";
 import { FlagFacts } from "./flag-facts.ts";
 import { partOf } from "./flag-part.ts";
@@ -34,6 +38,7 @@ export const ConfigView = Html.component({
   }),
   name: "ConfigView",
   props: ConfigPropsSchema,
+  queries: { segmentConfigs: usedSegmentConfigs },
   reads: { drafts: Drafts, i18n: Texts },
 }).make({
   init: () => ({
@@ -69,6 +74,13 @@ export const ConfigView = Html.component({
       props: {
         ...html.props,
         decidingRow,
+        used: checkFields(
+          current.config,
+          AsyncResult.value(html.queries.segmentConfigs).pipe(
+            Option.getOrElse(() => []),
+            Arr.map((segment) => segment.current.config)
+          )
+        ),
       },
       slots: {
         aside: html.div.class("grid gap-6").children(

@@ -5,6 +5,7 @@ import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { CheckFieldSchema } from "../../flag-config/check-fields.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftSchema } from "../../flag-config/draft.ts";
 import { OwnerSchema } from "../../flag-config/drafts/owner.ts";
@@ -85,4 +86,6 @@ export const EditorPropsSchema = Schema.Struct({
     Schema.Struct({ env: EntityKeySchema, projectKey: EntityKeySchema })
   ),
   segments: Schema.Array(SegmentOverviewSchema),
+  /** What the saved flag and its segments depend on, to suggest it beside what the draft has. */
+  used: Schema.Array(CheckFieldSchema),
 });

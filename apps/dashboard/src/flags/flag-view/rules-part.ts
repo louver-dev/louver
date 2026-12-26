@@ -7,6 +7,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
+import type { CheckFieldSchema } from "../../flag-config/check-fields.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { draftOf } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
@@ -42,6 +43,8 @@ export const RulesPart = <M>(
       readonly projectKey: EntityKey;
     };
     readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
+    /** What the flag and its segments depend on, to suggest it. */
+    readonly used: readonly (typeof CheckFieldSchema.Type)[];
   }
 ) => {
   const {
@@ -55,6 +58,7 @@ export const RulesPart = <M>(
     open,
     scope,
     segments,
+    used,
   } = options;
 
   if (!options.canEdit) {
@@ -82,6 +86,7 @@ export const RulesPart = <M>(
         open,
         scope,
         segments,
+        used,
       },
     }),
     Arr.isReadonlyArrayNonEmpty(environments) &&

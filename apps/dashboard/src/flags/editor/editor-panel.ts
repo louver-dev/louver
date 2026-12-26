@@ -24,18 +24,19 @@ import { TargetRows } from "./target-rows.ts";
 
 const edited = (edit: typeof ConfigEdit.Type) => EditorMessage.Edited({ edit });
 
-const Suggestions = (html: EditorHtml, { config }: EditorView) => {
+const Suggestions = (html: EditorHtml, { config, used }: EditorView) => {
   const conditions = Arr.flatMap(config.rules, (rule) =>
     Arr.filter(rule.conditions, (condition) => condition.type === "attribute")
   );
 
-  const kindsOf = ({ rules, targets }: EditableConfig) => [
+  const kindsOf = ({ fallthrough, rules, targets }: EditableConfig) => [
     "user",
     ...Arr.map(targets, ({ kind }) => kind),
     ...Arr.map(conditions, ({ kind }) => kind),
-    ...Arr.flatMap(rules, ({ serve }) =>
+    ...Arr.flatMap([...rules, { serve: fallthrough }], ({ serve }) =>
       serve.type === "rollout" ? [serve.kind] : []
     ),
+    ...Arr.map(used, ({ kind }) => kind),
   ];
 
   const List = (id: string, values: readonly string[]) =>
@@ -51,7 +52,7 @@ const Suggestions = (html: EditorHtml, { config }: EditorView) => {
     List("known-kinds", kindsOf(config)),
     List(
       "known-attributes",
-      Arr.map(conditions, ({ attribute }) => attribute)
+      Arr.map([...conditions, ...used], ({ attribute }) => attribute)
     )
   );
 };

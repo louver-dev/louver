@@ -17,7 +17,6 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { revisionIn } from "../../domain/serving.ts";
 import {
   TypedFieldSchema,
   contextOf,
@@ -28,11 +27,10 @@ import {
   CheckFieldSchema,
   checkFields,
   keyAttribute,
-  segmentsIn,
 } from "../../flag-config/check-fields.ts";
 import { withoutNobody } from "../../flag-config/editable/config.ts";
 import { segmentNameOf } from "../../projects/name-of.ts";
-import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
+import type { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import {
@@ -40,6 +38,7 @@ import {
   QuestionSchema,
   questionTo,
 } from "../queries/evaluate-flag.ts";
+import { usedSegmentConfigs, usedSegments } from "../queries/used-segments.ts";
 import { CheckAnswer, decidingRow } from "./check-answer.ts";
 
 type CheckField = typeof CheckFieldSchema.Type;
@@ -73,25 +72,6 @@ const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
   }
 
   return isUser ? attribute : `${kind}.${attribute}`;
-};
-
-const usedSegments = ({
-  current,
-  place: { environmentId },
-  segments,
-}: Pick<typeof PropsSchema.Type, "current" | "place" | "segments">) => {
-  const used = segmentsIn(current.config);
-
-  return Arr.flatMap(segments, (segment) =>
-    Arr.contains(used, segment.key)
-      ? [
-          {
-            revision: revisionIn(segment, environmentId),
-            segmentId: segment.id,
-          },
-        ]
-      : []
-  );
 };
 
 const segmentsByKey = (
@@ -142,20 +122,7 @@ export const PersonCheck = Html.component({
         Message.Answered({ served: AsyncResult.value(answer) }),
       query: EvaluateFlag,
     },
-    segmentConfigs: {
-      args: ({ props: { current, place, segments } }) => {
-        const used = usedSegments({ current, place, segments });
-
-        return Arr.isReadonlyArrayEmpty(used)
-          ? undefined
-          : {
-              segments: used,
-              environmentId: place.environmentId,
-              projectId: place.projectId,
-            };
-      },
-      query: GetSegmentConfigs,
-    },
+    segmentConfigs: usedSegmentConfigs,
   },
   reads: { i18n: Texts },
 }).make({

@@ -12,7 +12,10 @@ import { MembersFrame } from "./members-frame.ts";
 /** Who belongs to a segment: to change for a person who may do that, and to read for everybody else. */
 export const MembersPart = <M>(
   html: Html.H<M>,
-  options: Omit<typeof EditorPropsSchema.Type, "decidingRow" | "scope"> & {
+  options: Omit<
+    typeof EditorPropsSchema.Type,
+    "decidingRow" | "scope" | "used"
+  > & {
     readonly canEdit: boolean;
     readonly i18n: Translator;
     readonly onEdit: (edit: typeof ConfigEdit.Type) => M;
@@ -29,7 +32,7 @@ export const MembersPart = <M>(
           ChangedOpen: ({ open }) => onOpen(open),
           Edited: ({ edit }) => onEdit(edit),
         },
-        props: { ...props, decidingRow },
+        props: { ...props, decidingRow, used: [] },
       })
     : MembersFrame(html, {
         i18n,

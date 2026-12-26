@@ -3,6 +3,7 @@ import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
+import type { CheckFieldSchema } from "../../flag-config/check-fields.ts";
 import type { Owner } from "../../flag-config/drafts/owner.ts";
 import { editable } from "../../flag-config/editable/config.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
@@ -40,6 +41,8 @@ export interface EditorView {
     typeof ProjectSegmentSchema.Type,
     "key" | "name"
   >[];
+  /** The kinds and attributes to suggest beside those of the draft. */
+  readonly used: readonly (typeof CheckFieldSchema.Type)[];
 }
 
 /** The configuration that the editor shows: the draft, or the saved one without a draft. */
@@ -72,7 +75,9 @@ export const viewOf = (options: {
   readonly props: typeof EditorPropsSchema.Type;
 }) => {
   const { i18n, model, props } = options;
-  const { asked, decidingRow, draft, flag, open, scope, segments } = props;
+
+  const { asked, decidingRow, draft, flag, open, scope, segments, used } =
+    props;
 
   return {
     flag,
@@ -80,6 +85,7 @@ export const viewOf = (options: {
     model,
     open,
     segments,
+    used,
     asks: asked.count,
     decidingRow,
     config: configIn(props),

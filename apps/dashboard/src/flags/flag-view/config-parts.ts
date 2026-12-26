@@ -64,6 +64,8 @@ export const ConfigParts = Html.component({
     ...ConfigPropsSchema.fields,
     /** The row that decided about the answer for a person, to light it up. */
     decidingRow: Schema.Option(Schema.String),
+    /** What the saved flag and its segments depend on, to suggest it. */
+    used: EditorPropsSchema.fields.used,
   }),
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["aside"],
@@ -103,7 +105,7 @@ export const ConfigParts = Html.component({
     const { current, environment, flag, people, place, rights, route } =
       html.props;
 
-    const { decidingRow, environments, segments } = html.props;
+    const { decidingRow, environments, segments, used } = html.props;
     const { drafts, i18n } = html.reads;
     const entry = entryAt(drafts, place);
     const canEdit = rights === "edit";
@@ -139,6 +141,7 @@ export const ConfigParts = Html.component({
           i18n,
           open,
           segments,
+          used,
           draft: entry.draft,
           environments: Arr.filter(
             environments,
