@@ -143,6 +143,8 @@ For the flags of a project, use `WatchFlags` from `src/flags/queries/watch-flags
 
 To hide a control from people who can only read, ask `canEdit` from `src/projects/can-edit.ts`, `canDelete` for what goes away in every environment, and `canManage` from `src/projects/can-manage.ts` for the settings of the project. To let a person choose somebody who can see the project, offer `peopleIn` from the same file.
 
+A component with `onPropsChange` puts all its props into the first HTML of the page. If they are large, such as a configuration with thousands of keys, leave it out and draw `WhenChanged` from `src/components/page-state/when-changed.ts` with the one value that matters.
+
 ## Drafts
 
 A change to the rules of a flag, or to who belongs to a segment, is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
