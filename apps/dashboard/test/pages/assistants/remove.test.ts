@@ -72,6 +72,32 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
     })
   );
 
+  it.effect("keeps the focus after a late answer to a closed question", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+      const asked = question("Disconnect Claude Code 1?");
+      const next = button("Delete: Release script");
+
+      yield* Ref.set(yield* ServerMood, "late");
+
+      yield* app.click(button("Disconnect: Claude Code 1"));
+
+      yield* app.click(Locator.inside(asked, button("Disconnect")));
+
+      yield* app.click(Locator.inside(asked, button("Cancel")));
+
+      yield* app.focus(next);
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* app
+        .expect(Locator.text("Claude Code 1 is disconnected."))
+        .toExist();
+
+      yield* app.expect(next).toBeFocused();
+    })
+  );
+
   it.effect.each([
     { mood: "late", news: "Claude Code 1 is disconnected." },
     { mood: "fading", news: "Claude Code 1 may be disconnected anyway." },

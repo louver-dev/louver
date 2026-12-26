@@ -101,22 +101,25 @@ const AccessOverviewNoDeps = Definition.make({
   update: {
     Answered: (state, { isGone, subject }) => {
       const { stage, subject: asked } = state.model;
-      const isAsked = Option.exists(asked, ({ id }) => id === subject.id);
 
-      if (!isGone && isAsked && stage !== "closed") {
+      const isAsking =
+        stage !== "closed" &&
+        Option.exists(asked, ({ id }) => id === subject.id);
+
+      if (!isGone && isAsking) {
         return state.evolve({ stage: "failed" });
       }
 
       const informed = state.evolve({
         news: Option.some({ isGone, subject }),
-        stage: isAsked ? "closed" : stage,
+        stage: isAsking ? "closed" : stage,
       });
 
       const title = Subject.guards.Token(subject)
         ? TokensTitle
         : AssistantsTitle;
 
-      return isGone && (isAsked || stage === "closed")
+      return isAsking
         ? informed.run(HtmlCommand.focus(title, () => Component.noop))
         : informed;
     },

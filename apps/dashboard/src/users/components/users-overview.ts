@@ -97,9 +97,11 @@ const UsersOverviewNoDeps = Definition.make({
   update: {
     Answered: (state, { change, problem }) => {
       const { asked, isAsking } = state.model;
-      const isAsked = Option.exists(asked, (other) => isSame(other, change));
 
-      if (Option.isSome(problem) && isAsked && isAsking) {
+      const isInSight =
+        isAsking && Option.exists(asked, (other) => isSame(other, change));
+
+      if (Option.isSome(problem) && isInSight) {
         return state.evolve({ problem });
       }
 
@@ -108,13 +110,11 @@ const UsersOverviewNoDeps = Definition.make({
           ({ person }) =>
             Option.isSome(problem) || person.id !== change.person.id
         ),
-        isAsking: isAsking && !isAsked,
+        isAsking: isAsking && !isInSight,
         news: Option.some({ change, problem }),
       });
 
-      return Option.isNone(problem) && (isAsked || !isAsking)
-        ? informed.run(focusTitle)
-        : informed;
+      return isInSight ? informed.run(focusTitle) : informed;
     },
     Asked: (state, { change }) =>
       state.evolve({
