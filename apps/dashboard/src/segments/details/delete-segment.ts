@@ -7,14 +7,19 @@ import { SegmentInUse } from "@louver/contracts/segment/segment";
 import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import * as Arr from "effect/Array";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import {
+  RefusalSchema,
+  deleteAnswers,
+  refusalText,
+} from "../../flags/details/refusal.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagLinks } from "../uses/flag-links.ts";
@@ -27,11 +32,6 @@ const Events = UiSchema.TaggedEnum({
   Closed: {},
   Deleted: { segmentId: SegmentIdSchema },
 });
-
-const RefusalSchema = Schema.Literals([
-  "createFlag.forbidden",
-  "form.unavailable",
-]);
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
@@ -70,23 +70,19 @@ const DeleteSegmentNoDeps = Html.component({
     PressedDelete: (state) => {
       const { id, projectId } = state.props.segment;
 
+      const answers = deleteAnswers({
+        onDeleted: () => Message.Deleted(),
+        onRefused: (why) => Message.Refused({ refusal: why }),
+      });
+
       return state.evolve({ refusal: Option.none() }).run(
         RunDeleteSegment.make({ projectId, segmentId: id }).pipe(
           Command.match({
+            ...answers,
             onFailure: (error) =>
-              Match.value(error).pipe(
-                Match.tag("SegmentInUse", ({ uses }) =>
-                  Message.FoundUses({ uses })
-                ),
-                Match.tag("SegmentNotFound", () => Message.Deleted()),
-                Match.tag("Forbidden", () =>
-                  Message.Refused({ refusal: "createFlag.forbidden" })
-                ),
-                Match.orElse(() =>
-                  Message.Refused({ refusal: "form.unavailable" })
-                )
-              ),
-            onSuccess: () => Message.Deleted(),
+              Predicate.isTagged(error, "SegmentInUse")
+                ? Message.FoundUses({ uses: error.uses })
+                : answers.onFailure(error),
           })
         )
       );
@@ -135,7 +131,7 @@ const DeleteSegmentNoDeps = Html.component({
           .children(
             Option.match(refusal, {
               onNone: () => "",
-              onSome: (key) => i18n.text(key),
+              onSome: (why) => refusalText(i18n, why, environments),
             })
           ),
         DialogActions(html).children(

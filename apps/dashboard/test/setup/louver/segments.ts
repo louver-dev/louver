@@ -1,5 +1,6 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { Forbidden } from "@louver/contracts/project/access";
 import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
@@ -68,6 +69,8 @@ export const beta = segmentOf(1, {
 });
 
 export interface SegmentsStart {
+  /** Whether only admins can change production. The server takes nobody for an admin. */
+  readonly isForAdmins?: boolean;
   /** What Jonas saves for the first segment in production a moment before the user saves for the first time. */
   readonly segmentRival?: Segment;
   /** Flags that started to use the first segment a moment ago, so only the server knows of them. */
@@ -107,6 +110,7 @@ const overviewOf = ({ details, revisions, uses }: Known) => ({
 
 /** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. */
 export const startSegments = Effect.fnUntraced(function* ({
+  isForAdmins = false,
   segmentRival,
   newUses = [],
   segmentUses = [],
@@ -202,6 +206,10 @@ export const startSegments = Effect.fnUntraced(function* ({
 
         if (Arr.isReadonlyArrayNonEmpty(uses)) {
           return yield* new SegmentInUse({ uses });
+        }
+
+        if (isForAdmins) {
+          return yield* new Forbidden({ needs: "admin" });
         }
 
         return yield* Ref.update(

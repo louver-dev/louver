@@ -6,7 +6,7 @@ import type { detailsTextsEn } from "./en.ts";
 export const detailsTextsDe: Translation<typeof detailsTextsEn> = {
   deleteFlag: {
     adminsOnly:
-      "Nur Admins können dieses Flag löschen, denn in {{environments}} dürfen nur sie Flags ändern.",
+      "Löschen können das nur Admins, denn in {{environments}} dürfen nur sie etwas ändern.",
     confirm: "Flag löschen",
     isOn: "Gerade ist es an in <environments>{{environments}}</environments>.",
     key: "Gib zum Löschen {{key}} ein",

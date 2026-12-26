@@ -9,12 +9,18 @@ import type { Translator } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import type { FlagFormState } from "../flag-form.ts";
 
+const AdminsOnlySchema = Schema.Literals([
+  "deleteFlag.adminsOnly",
+  "details.adminsOnly",
+]);
+
+const isAdminsOnly = Schema.is(AdminsOnlySchema);
+
 /** The texts for a change that did not happen. */
 export const RefusalSchema = Schema.Literals([
   "createFlag.forbidden",
   "createFlag.invalid",
-  "deleteFlag.adminsOnly",
-  "details.adminsOnly",
+  ...AdminsOnlySchema.literals,
   "details.conflict",
   "form.unavailable",
 ]);
@@ -29,7 +35,7 @@ const isForAdmins = Schema.is(
  */
 export const refusalOf = (
   error: { readonly _tag: string },
-  adminsOnly: "deleteFlag.adminsOnly" | "details.adminsOnly"
+  adminsOnly: typeof AdminsOnlySchema.Type
 ) => {
   if (!Predicate.isTagged(error, "Forbidden")) {
     return "form.unavailable";
@@ -38,13 +44,34 @@ export const refusalOf = (
   return isForAdmins(error) ? adminsOnly : "createFlag.forbidden";
 };
 
+const isGone = Schema.is(
+  Schema.Struct({
+    _tag: Schema.Literals(["FlagNotFound", "SegmentNotFound"]),
+  })
+);
+
+/** The messages for the answer to a delete of a flag or a segment. One that is already gone counts as deleted. */
+export const deleteAnswers = <Deleted, Refused>({
+  onDeleted,
+  onRefused,
+}: {
+  readonly onDeleted: () => Deleted;
+  readonly onRefused: (refusal: typeof RefusalSchema.Type) => Refused;
+}) => ({
+  onFailure: (error: { readonly _tag: string }) =>
+    isGone(error)
+      ? onDeleted()
+      : onRefused(refusalOf(error, "deleteFlag.adminsOnly")),
+  onSuccess: onDeleted,
+});
+
 /** Says why a change did not happen, with the names of the environments that only admins can change. */
 export const refusalText = (
   i18n: Translator,
   refusal: typeof RefusalSchema.Type,
   environments: readonly (typeof EnvironmentSchema.Type)[]
 ) => {
-  if (refusal !== "deleteFlag.adminsOnly" && refusal !== "details.adminsOnly") {
+  if (!isAdminsOnly(refusal)) {
     return i18n.text(refusal);
   }
 

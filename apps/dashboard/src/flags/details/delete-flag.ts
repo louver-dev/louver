@@ -2,7 +2,6 @@ import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Arr from "effect/Array";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -15,7 +14,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 import { KeyQuestion } from "../../components/form/key-question.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
+import { RefusalSchema, deleteAnswers, refusalText } from "./refusal.ts";
 
 const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: {} });
 
@@ -54,18 +53,12 @@ const DeleteFlagNoDeps = Html.component({
 
       return state.evolve({ refusal: Option.none() }).run(
         RunDeleteFlag.make({ flagId, projectId }).pipe(
-          Command.match({
-            onFailure: (error) =>
-              Match.value(error).pipe(
-                Match.tag("FlagNotFound", () => Message.Deleted()),
-                Match.orElse((other) =>
-                  Message.Failed({
-                    refusal: refusalOf(other, "deleteFlag.adminsOnly"),
-                  })
-                )
-              ),
-            onSuccess: () => Message.Deleted(),
-          })
+          Command.match(
+            deleteAnswers({
+              onDeleted: () => Message.Deleted(),
+              onRefused: (why) => Message.Failed({ refusal: why }),
+            })
+          )
         )
       );
     },

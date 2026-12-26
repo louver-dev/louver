@@ -2,7 +2,7 @@
 export const detailsTextsEn = {
   deleteFlag: {
     adminsOnly:
-      "Only admins can delete this flag, because only they can change flags in {{environments}}.",
+      "Only admins can delete it, because only they can make changes in {{environments}}.",
     confirm: "Delete flag",
     isOn: "It is on right now in <environments>{{environments}}</environments>.",
     key: "Enter {{key}} to delete it",

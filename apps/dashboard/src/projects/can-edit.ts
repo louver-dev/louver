@@ -96,8 +96,8 @@ export const rightsIn = (
 };
 
 /**
- * Tells if a person may delete a flag. It goes away in every environment, so they need the right to
- * change flags in all of them.
+ * Tells if a person may delete a flag or a segment. It goes away in every environment, so they need
+ * the right to change all of them.
  */
 export const canDelete = (
   environments: readonly Pick<typeof EnvironmentSchema.Type, "adminsOnly">[],

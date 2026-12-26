@@ -210,23 +210,49 @@ layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {
   );
 });
 
-const forAdmins = { ...inUse, isForAdmins: true, user: jonas };
+const forAdmins = { ...withNewCheckout, isForAdmins: true };
 
-layer(browserAt(page, forAdmins))("a segment that only admins change", (it) => {
-  it.effect("is there to read for an editor", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+layer(browserAt(page, { ...forAdmins, user: jonas }))(
+  "a segment that only admins change",
+  (it) => {
+    it.effect("is there to read for an editor", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* app
-        .expect(Locator.text("Only admins can change", { exact: false }))
-        .toExist();
+        yield* app
+          .expect(Locator.text("Only admins can change", { exact: false }))
+          .toExist();
 
-      yield* app.expect(Locator.text("ben")).toExist();
+        yield* app.expect(Locator.text("ben")).toExist();
 
-      yield* app.expect(button("Add keys")).toBeAbsent();
-    })
-  );
-});
+        yield* app.expect(button("Add keys")).toBeAbsent();
+
+        yield* app.expect(button("Edit details")).toExist();
+
+        yield* app.expect(button("Delete")).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt(page, forAdmins))(
+  "a segment that somebody deletes just after they lost their role",
+  (it) => {
+    it.effect("stays, and the dialog says why", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* app.click(button("Delete segment"));
+
+        yield* app
+          .expect(role("alert").pipe(Locator.inside(role("alertdialog"))))
+          .toHaveText(/Only admins can delete .* in Production\./u);
+      })
+    );
+  }
+);
 
 layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
   "a segment to delete",

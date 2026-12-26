@@ -9,7 +9,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { SubPage } from "../../components/page.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { FlagSummary } from "../../flags/flag-view/flag-summary.ts";
+import { canDelete } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
+import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -30,7 +32,12 @@ export const SegmentView = Html.component({
   model: Schema.Struct({}),
   name: "SegmentView",
   props: SegmentPropsSchema,
-
+  queries: {
+    members: {
+      args: ({ props }) => roleArgs(props.user, props.segment.projectId),
+      query: ListMembers,
+    },
+  },
   reads: { drafts: Drafts, i18n: Texts },
 }).make({
   head: ({ props }) => [Head.title(props.segment.name)],
@@ -54,11 +61,12 @@ export const SegmentView = Html.component({
                 key: "details",
                 props: { projectId: segment.projectId, segment },
               }),
-              Button(html, {
-                isDanger: true,
-                onPress: Message.PressedDelete(),
-                variant: "quiet",
-              }).children(text("delete.open")),
+              canDelete(environments, user, html.queries.members) &&
+                Button(html, {
+                  isDanger: true,
+                  onPress: Message.PressedDelete(),
+                  variant: "quiet",
+                }).children(text("delete.open")),
             ]
           : undefined,
       back: {
