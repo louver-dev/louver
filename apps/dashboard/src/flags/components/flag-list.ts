@@ -29,13 +29,21 @@ import { Texts } from "../../texts/i18n.ts";
 import { facetsOf } from "./facets.ts";
 import { FlagFilterSheet } from "./filter-sheet.ts";
 import { FlagSearch } from "./flag-search.ts";
-import { FlagTable } from "./flag-table.ts";
+import {
+  DrawnFlagsSchema,
+  FlagTable,
+  firstFlags,
+  focusNextFlag,
+  moreFlags,
+} from "./flag-table.ts";
 import { BeyondFilters, NoFlags, NoHits } from "./no-hits.ts";
 import { Toolbar, focusCount } from "./toolbar.ts";
 
 const Message = UiSchema.TaggedEnum({
   Arranged: { search: ListSearchSchema },
   ChangedMenus: { change: MenuChangeSchema },
+  NearedEnd: { isNear: Schema.Boolean },
+  PressedMore: {},
   Reset: { search: ListSearchSchema },
 });
 
@@ -61,7 +69,10 @@ const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
  */
 export const FlagList = Html.component({
   message: Message,
-  model: FilterMenusSchema,
+  model: Schema.Struct({
+    ...FilterMenusSchema.fields,
+    drawn: DrawnFlagsSchema,
+  }),
   name: "FlagList",
   props: Schema.Struct({
     environment: EnvironmentSchema,
@@ -74,15 +85,28 @@ export const FlagList = Html.component({
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["create"],
 }).make({
-  init: () => closedMenus,
+  init: () => ({ ...closedMenus, drawn: firstFlags }),
   update: {
     Arranged: (state, { search }) =>
       state.run(arrange(state.props.route, search)),
-    ChangedMenus: (state, { change }) => changedMenus(state.model, change),
+    ChangedMenus: (state, { change }) =>
+      state.evolve(changedMenus(state.model, change)),
+    NearedEnd: (state, { isNear }) =>
+      isNear
+        ? state.evolve({
+            drawn: moreFlags(state.model.drawn, state.props.route.search.query),
+          })
+        : state.model,
+    PressedMore: (state) =>
+      state
+        .evolve({
+          drawn: moreFlags(state.model.drawn, state.props.route.search.query),
+        })
+        .run(focusNextFlag),
     Reset: (state, { search }) =>
       state.run(arrange(state.props.route, search)).run(focusCount),
   },
-  view: (html, { isSheetOpen, open }) => {
+  view: (html, { drawn, isSheetOpen, open }) => {
     const { drafts, i18n } = html.reads;
 
     const { environment, flags, now, people, route } = html.props;
@@ -151,6 +175,7 @@ export const FlagList = Html.component({
             }),
             list.count > 0 &&
               FlagTable(html, {
+                drawn,
                 i18n,
                 list,
                 now,
@@ -164,6 +189,8 @@ export const FlagList = Html.component({
                   }),
                 hrefOf: (flagKey) =>
                   AppRoute.print(flagRoute({ ...params, flagKey, search })),
+                onMore: Message.PressedMore(),
+                onNearEnd: (isNear) => Message.NearedEnd({ isNear }),
                 onSort: (column) =>
                   Message.Arranged({
                     search: { ...search, ...sortedBy(search, column) },

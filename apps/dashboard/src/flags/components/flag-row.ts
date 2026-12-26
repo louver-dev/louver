@@ -4,6 +4,7 @@ import { Tag } from "@louver/ui/tag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
+import type * as Renderer from "effect/ui/Renderer";
 
 import type { ListedFlag } from "../../domain/flag-list.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -11,21 +12,29 @@ import { servingWords } from "../serving-words.ts";
 import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
 
-export interface FlagRowOptions {
+/** What all rows of the list share. */
+export interface FlagRowsOptions {
   /** Whether the person changed this flag here and did not save it. */
   readonly hasDraft: (flagId: ListedFlag["flag"]["id"]) => boolean;
   /** The address of a flag. */
   readonly hrefOf: (flagKey: EntityKey) => string;
   readonly i18n: Translator;
-  /** Enter in the search opens this flag. */
-  readonly isBest: boolean;
-  /** A list without groups shows the state in each row. */
-  readonly isGrouped: boolean;
-  readonly listed: ListedFlag;
   readonly now: Date;
   readonly personOf: (userId: string | null) => string;
   /** The search, to mark what it found. */
   readonly query: string;
+}
+
+export interface FlagRowOptions extends FlagRowsOptions {
+  /** Enter in the search opens this flag. */
+  readonly isBest: boolean;
+  /** A list without groups shows the state in each row. */
+  readonly isGrouped: boolean;
+  /** A way to the link of the row, for a command that moves the focus there. */
+  readonly linkRef: Option.Option<Renderer.Ref<HTMLAnchorElement>>;
+  readonly listed: ListedFlag;
+  /** The place of the row in the whole table, which screen readers say. */
+  readonly rowIndex: number;
 }
 
 const cell =
@@ -78,9 +87,16 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
   const person = Option.map(changedBy, (userId) => personOf(userId));
   const stateName = i18n.text(`flags.state.${state}`);
 
+  const link = html.a
+    .attr("href", hrefOf(flag.key))
+    .class(
+      "me-1.5 scroll-mt-46 scroll-mb-6 font-semibold text-ink no-underline max-tablet:scroll-mt-28 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+    )
+    .children(Hits(html, flag.name, query));
+
   return html.tr
     .key(flag.id)
-    .attr("role", "row")
+    .attrs({ "aria-rowindex": String(options.rowIndex), role: "row" })
     .class(
       "relative hover:bg-sunk max-tablet:grid max-tablet:border-b max-tablet:border-line max-tablet:grid-cols-[minmax(0,1fr)_auto] max-tablet:gap-x-3 max-tablet:gap-y-1 max-tablet:px-4 max-tablet:py-3",
       isBest && "group-has-[#flag-search:focus]/page:bg-sunk"
@@ -100,12 +116,10 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
                 StateIcon(html, state),
                 html.span.class("sr-only").children(`${stateName}: `)
               ),
-          html.a
-            .attr("href", hrefOf(flag.key))
-            .class(
-              "me-1.5 scroll-mt-46 scroll-mb-6 font-semibold text-ink no-underline max-tablet:scroll-mt-28 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
-            )
-            .children(Hits(html, flag.name, query)),
+          Option.match(options.linkRef, {
+            onNone: () => link,
+            onSome: (ref) => link.ref(ref),
+          }),
           " ",
           html.span
             .class("inline-block max-w-full text-sm text-soft")

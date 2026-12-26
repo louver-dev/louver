@@ -93,6 +93,7 @@ export const flagTextsEn = {
       open: "Show {{name}}",
       title: "This environment does not exist",
     },
+    more: "Show more flags",
     noEnvironment: {
       lead: "A flag has a state in each environment, such as staging or production.",
       open: "Go to settings",

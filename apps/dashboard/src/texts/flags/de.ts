@@ -96,6 +96,7 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       open: "{{name}} zeigen",
       title: "Diese Umgebung gibt es nicht",
     },
+    more: "Mehr Flags zeigen",
     noEnvironment: {
       lead: "Ein Flag hat in jeder Umgebung einen eigenen Stand, zum Beispiel in Staging und Produktion.",
       open: "Zu den Einstellungen",

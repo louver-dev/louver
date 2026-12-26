@@ -3,7 +3,7 @@ import { nobody } from "@louver/contracts/flag/maintainer";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
 import { SegmentDetailsSchema } from "@louver/contracts/segment/segment";
-import { NameSchema } from "@louver/contracts/text";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -146,10 +146,12 @@ const membersOf = ({
 /**
  * Fills a new installation with its first user and the project of the shop Kiosk with its
  * environments, people, segments and flags. The flags show every state, and some of them have no
- * maintainer, no tag, or a long name. One segment is empty, and no flag uses it.
+ * maintainer, no tag, or a long name. One segment is empty, and no flag uses it. For a big project,
+ * `moreFlags` adds that many flags without a configuration: "Part 1", "Part 2" and so on.
  */
 export const addExample = Effect.fnUntraced(function* (
-  app: Effect.Success<ReturnType<typeof startApp>>
+  app: Effect.Success<ReturnType<typeof startApp>>,
+  moreFlags?: number
 ) {
   const { rpc } = yield* setUpOwner(app);
   const { environments, flags, people, segments } = yield* decode(shop);
@@ -207,8 +209,20 @@ export const addExample = Effect.fnUntraced(function* (
     { concurrency: 1 }
   );
 
+  const parts = Array.from({ length: moreFlags ?? 0 }, (_, index) => {
+    const part: (typeof flags)[number] = {
+      description: DescriptionSchema.make(""),
+      key: EntityKeySchema.make(`part-${index + 1}`),
+      name: NameSchema.make(`Part ${index + 1}`),
+      serves: {},
+      tags: [],
+    };
+
+    return part;
+  });
+
   yield* Effect.forEach(
-    flags,
+    [...flags, ...parts],
     Effect.fnUntraced(function* ({
       maintainer,
       serves,

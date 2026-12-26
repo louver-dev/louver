@@ -13,8 +13,8 @@ import * as Str from "effect/String";
 const firstPort = 8940;
 
 export interface Installation {
-  /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. */
-  readonly addShop: () => Promise<void>;
+  /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. `moreFlags` makes it bigger. */
+  readonly addShop: (moreFlags?: number) => Promise<void>;
   readonly address: string;
   /** The code from the log that creates the first user. */
   readonly setupCode: string;
@@ -74,17 +74,18 @@ export const test = base.extend<{
 
       const setupCode = yield* Queue.take(app.setupCodes);
 
-      const addShop = Queue.offer(app.setupCodes, setupCode).pipe(
-        Effect.andThen(addExample(app)),
-        Effect.scoped,
-        Effect.provide(FetchHttpClient.layer)
-      );
+      const addShop = (moreFlags?: number) =>
+        Queue.offer(app.setupCodes, setupCode).pipe(
+          Effect.andThen(addExample(app, moreFlags)),
+          Effect.scoped,
+          Effect.provide(FetchHttpClient.layer)
+        );
 
       yield* Effect.promise(async () => {
         await use({
           address,
-          addShop: async () => {
-            await Effect.runPromise(addShop);
+          addShop: async (moreFlags) => {
+            await Effect.runPromise(addShop(moreFlags));
           },
           setupCode: Redacted.value(setupCode),
         });
