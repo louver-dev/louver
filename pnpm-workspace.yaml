@@ -9,6 +9,7 @@ catalogMode: prefer
 
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
 
 allowBuilds:
   cpu-features: false
