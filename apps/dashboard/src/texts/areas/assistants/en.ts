@@ -1,7 +1,7 @@
 /** The texts for what acts for a person without the password: assistants and tokens. */
 export const assistantsTextsEn = {
   assistant: "Assistant",
-  claudeCodeHint: "Then enter /mcp in Claude Code and sign in to louver.",
+  claudeCodeSignIn: "Then sign in with Claude Code",
   connect: "Connect an assistant",
   connected: "Connected",
   connectedAt: "Connected",

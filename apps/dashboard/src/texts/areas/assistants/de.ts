@@ -5,8 +5,7 @@ import type { assistantsTextsEn } from "./en.ts";
 /** The texts for what acts for a person without the password: assistants and tokens. */
 export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
   assistant: "Assistent",
-  claudeCodeHint:
-    "Gib danach in Claude Code /mcp ein und melde dich bei louver an.",
+  claudeCodeSignIn: "Dann mit Claude Code anmelden",
   connect: "Assistent verbinden",
   connected: "Verbunden",
   connectedAt: "Verbunden",

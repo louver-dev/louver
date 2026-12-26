@@ -35,7 +35,14 @@ docker logs louver 2>&1 | grep "setup code"
 
 After that, the dashboard asks for your first project and its environments.
 
-The page "Assistants" shows how to connect an assistant, such as Claude Code. Then ask it: "Create a project shop with the environment production and a flag new-checkout."
+Now connect an assistant. For Claude Code:
+
+```sh
+claude mcp add --transport http louver http://localhost:8080/louver/mcp
+claude mcp login louver
+```
+
+The second command opens Louver in your browser, where you allow the access. The page "Assistants" shows the commands for other assistants. Then ask: "Create a project shop with the environment production and a flag new-checkout."
 
 If port 8080 is in use, remove the container that did not start, and choose another port:
 

@@ -31,7 +31,6 @@ export const ConnectAssistant = Html.component({
     const line = (
       id: string,
       text: {
-        readonly hint?: string;
         readonly label: string;
         readonly value: string;
       }
@@ -62,9 +61,12 @@ export const ConnectAssistant = Html.component({
           )
           .children(
             line("claude-code", {
-              hint: texts.text("claudeCodeHint"),
               label: "Claude Code",
               value: `claude mcp add --transport http louver ${address}`,
+            }),
+            line("claude-code-sign-in", {
+              label: texts.text("claudeCodeSignIn"),
+              value: "claude mcp login louver",
             }),
             line("codex", {
               label: "Codex",
