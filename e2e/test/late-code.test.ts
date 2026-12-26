@@ -1,6 +1,6 @@
 import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
-import type { Request, Route } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import * as Redacted from "effect/Redacted";
 
 import { shopTest as test } from "./setup/shop.ts";
@@ -233,104 +233,69 @@ test("a person signs in even if the code of the next page never comes", async ({
   ).toBeVisible();
 });
 
-test("a click before the code is there is not lost", async ({
-  page,
-  shop: _shop,
-}) => {
+const holdCode = async (page: Pick<Page, "route">, files: string) => {
   const code = Promise.withResolvers<undefined>();
 
-  await page.route("**/assets/*.js", async (route) => {
+  await page.route(files, async (route) => {
     await code.promise;
 
     await route.continue();
   });
 
+  return () => {
+    code.resolve(undefined);
+  };
+};
+
+test("a click before the code is there is not lost", async ({
+  page,
+  shop: _shop,
+}) => {
+  const loadCode = await holdCode(page, "**/assets/*.js");
+
   await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
 
   await page.getByRole("button", { name: "Dark view" }).click();
 
-  code.resolve(undefined);
+  loadCode();
 
   await expect(page.locator('html[data-theme="dark"]')).toBeVisible();
+});
+
+test("a menu opens that a person chose before the code is there", async ({
+  page,
+  shop: _shop,
+}) => {
+  const loadCode = await holdCode(page, "**/assets/*.js");
+
+  await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+  await page.getByRole("button", { name: "First Owner" }).click();
+
+  loadCode();
+
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
 });
 
 test("a click while only the code of the page is missing counts once", async ({
   page,
   shop: _shop,
 }) => {
-  const code = Promise.withResolvers<undefined>();
-  const darkPage = page.locator('html[data-theme="dark"]');
-
   await page.addInitScript(markStart);
 
-  await page.route(flagsCode, async (route) => {
-    await code.promise;
+  const loadCode = await holdCode(page, flagsCode);
 
-    await route.continue();
-  });
+  const hasPartlyStarted = page.waitForRequest("**/louver/auth/get-session?*");
 
   await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
 
-  await expect(async () => {
-    await page.getByRole("button", { name: "Dark view" }).click();
+  await hasPartlyStarted;
 
-    await expect(darkPage).toBeVisible();
-  }).toPass();
+  await page.getByRole("button", { name: "Dark view" }).click();
 
-  code.resolve(undefined);
+  loadCode();
 
   await expect(page.locator(".started")).toBeVisible();
 
-  await expect(darkPage).toBeVisible();
-});
-
-test.describe("with a file that waits for the code", () => {
-  test.use({ logsErrors: true });
-
-  test("a click on a page without its code is kept after a click on the menu", async ({
-    page,
-    shop: _shop,
-  }) => {
-    const code = Promise.withResolvers<undefined>();
-    const addRule = page.getByRole("button", { exact: true, name: "Add rule" });
-
-    await page.route("**/assets/flag-at-*.js", async (route) => {
-      await code.promise;
-
-      await route.continue();
-    });
-
-    await expect(async () => {
-      await page.goto("/projects/kiosk/flags/new-checkout?env=production", {
-        waitUntil: "commit",
-      });
-
-      await expect(
-        addRule,
-        "a busy server sends the page before its data"
-      ).toBeVisible();
-    }).toPass();
-
-    const signOut = page.getByRole("menuitem", { name: "Sign out" });
-
-    await expect(async () => {
-      await page.getByRole("button", { name: "First Owner" }).click();
-
-      await expect(signOut).toBeVisible();
-    }).toPass();
-
-    await page.keyboard.press("Escape");
-
-    await expect(signOut).toBeHidden();
-
-    await addRule.click();
-
-    code.resolve(undefined);
-
-    await expect(page.getByLabel("Attribute", { exact: true })).toBeVisible();
-
-    await expect(page.getByRole("button", { name: /^Move rule/u })).toHaveCount(
-      2
-    );
-  });
+  await expect(page.locator('html[data-theme="dark"]')).toBeVisible();
 });

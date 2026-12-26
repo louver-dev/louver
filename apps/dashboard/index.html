@@ -12,50 +12,38 @@
     <script>
       {
         const starting = new AbortController();
-        const { signal } = starting;
+        const options = { capture: true, signal: starting.signal };
         let button;
-        let isTaken = false;
         let sent;
 
-        const onInput = () => {
-          isTaken = false;
-        };
-
-        const onTaken = () => {
-          isTaken = true;
-        };
-
-        const keepClick = ({ target }) => {
-          const pressed = target.closest(
+        const holdPress = (event) => {
+          const pressed = event.target.closest(
             'button[type="button"]:not([aria-disabled="true"])'
           );
 
-          if (!isTaken) {
-            button = pressed ?? button;
-          } else if (pressed === button) {
-            button = undefined;
+          if (pressed) {
+            event.stopImmediatePropagation();
+            button = event.type === "click" ? pressed : button;
           }
-
-          isTaken = false;
         };
 
-        const keepSubmit = (event) => {
-          sent = event.defaultPrevented ? undefined : event;
+        const holdSubmit = (event) => {
+          event.stopImmediatePropagation();
           event.preventDefault();
+          sent = event;
         };
 
-        const sendEarly = () => {
+        const sendHeld = () => {
           starting.abort();
           button?.click();
           sent?.target.requestSubmit(sent.submitter);
         };
 
-        addEventListener("pointerdown", onInput, { capture: true, signal });
-        addEventListener("keydown", onInput, { capture: true, signal });
-        addEventListener("louver:taken", onTaken, { signal });
-        addEventListener("click", keepClick, { signal });
-        addEventListener("submit", keepSubmit, { signal });
-        addEventListener("louver:ready", sendEarly, { once: true });
+        addEventListener("pointerdown", holdPress, options);
+        addEventListener("mousedown", holdPress, options);
+        addEventListener("click", holdPress, options);
+        addEventListener("submit", holdSubmit, options);
+        addEventListener("louver:ready", sendHeld, { once: true });
       }
     </script>
     <script>

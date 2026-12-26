@@ -3,14 +3,11 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
-import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as BrowserRouter from "effect/ui/html/BrowserRouter";
 import * as HtmlHydrate from "effect/ui/html/HtmlHydrate";
-import * as MessageLog from "effect/ui/MessageLog";
 
 import {
   BrokenApp,
@@ -33,33 +30,8 @@ const reportBroken = Effect.sync(() => {
   globalThis.dispatchEvent(new Event("louver:broken"));
 });
 
-const isStarting = MutableRef.make(true);
-
 const reportReady = Effect.sync(() => {
-  MutableRef.set(isStarting, false);
-
   globalThis.dispatchEvent(new Event("louver:ready"));
-});
-
-const pressEvents: ReadonlySet<string> = new Set([
-  "click",
-  "mousedown",
-  "pointerdown",
-]);
-
-const TakenPress = Layer.succeed(MessageLog.MessageLog, {
-  get enabled() {
-    return MutableRef.get(isStarting);
-  },
-  record: (entry) => {
-    if (
-      Predicate.isTagged(entry, "Update") &&
-      Predicate.isTagged(entry.source, "DomEvent") &&
-      pressEvents.has(entry.source.name)
-    ) {
-      globalThis.dispatchEvent(new Event("louver:taken"));
-    }
-  },
 });
 
 const rightAddress = (appOrigin: string) =>
@@ -96,7 +68,6 @@ const Dashboard = Effect.gen(function* () {
         routes: AppRoute,
       }),
       FetchHttpClient.layer,
-      TakenPress,
       Layer.succeed(
         RightAddress,
         rightAddress(appOrigin.getAttribute("content") ?? "")
