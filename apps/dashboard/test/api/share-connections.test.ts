@@ -21,7 +21,7 @@ import { LiveClient } from "../../src/api/services/live-client.ts";
 import { shareConnections } from "../../src/api/share-connections.ts";
 import { WatchFlags } from "../../src/flags/queries/watch-flags.ts";
 import { WatchSegments } from "../../src/projects/queries/watch-segments.ts";
-import { kiosk } from "../setup/kiosk.ts";
+import { bakery, kiosk } from "../setup/kiosk.ts";
 import { flagOf } from "../setup/overview.ts";
 
 const project = { projectId: kiosk.id };
@@ -109,6 +109,13 @@ const showing = (name: string, isReconnecting = false) => ({
   isFailure: false,
   names: [name],
 });
+
+type Follow = Effect.Success<
+  ReturnType<typeof shareConnections<ProjectNotFound | Unauthorized>>
+>;
+
+const start = (follow: Follow, followed: Parameters<Follow>[0]) =>
+  follow(followed).pipe(Stream.runDrain, Effect.forkScoped);
 
 const recordingServer = () => {
   const requests = Ref.makeUnsafe(Arr.empty<Request>());
@@ -321,11 +328,7 @@ describe(shareConnections, () => {
 
         yield* Effect.forEach(
           versions,
-          (version) =>
-            follow({ ...project, part: "flags", version }).pipe(
-              Stream.runDrain,
-              Effect.forkScoped
-            ),
+          (version) => start(follow, { ...project, part: "flags", version }),
           { concurrency: 1, discard: true }
         );
 
@@ -342,14 +345,9 @@ describe(shareConnections, () => {
       const { connected, requests, server } = recordingServer();
       const follow = yield* shareConnections(server);
 
-      const start = (part: Request[number]["part"]) =>
-        follow({ ...project, part, version: "old" }).pipe(
-          Stream.runDrain,
-          Effect.forkScoped
-        );
-
-      const flags = yield* start("flags");
-      const segments = yield* start("segments");
+      const known = { ...project, version: "old" };
+      const flags = yield* start(follow, { ...known, part: "flags" });
+      const segments = yield* start(follow, { ...known, part: "segments" });
 
       yield* pass(0);
 
@@ -368,6 +366,30 @@ describe(shareConnections, () => {
       yield* pass("1 second");
 
       assert.strictEqual(yield* Ref.get(connected), 0);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("leaves one project and keeps the connection of the other", () =>
+    Effect.gen(function* () {
+      const { connected, requests, server } = recordingServer();
+      const follow = yield* shareConnections(server);
+
+      const flags = { part: "flags" as const, version: "old" };
+      const left = yield* start(follow, { ...flags, projectId: kiosk.id });
+
+      yield* pass(0);
+
+      yield* start(follow, { ...flags, projectId: bakery.id });
+
+      yield* pass(0);
+
+      yield* Fiber.interrupt(left);
+
+      yield* pass("1 second");
+
+      assert.strictEqual(yield* Ref.get(connected), 1);
+
+      assert.lengthOf(yield* Ref.get(requests), 2);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 });

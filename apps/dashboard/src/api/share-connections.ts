@@ -5,6 +5,7 @@ import type {
 import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
 import * as Record from "effect/Record";
@@ -31,6 +32,10 @@ interface Follower<E> {
 }
 
 type Followers<E> = readonly Follower<E | UiRpc.UiRpcError>[];
+
+type ProjectFollowers<E> = Arr.NonEmptyReadonlyArray<
+  Follower<E | UiRpc.UiRpcError>
+>;
 
 const followedParts = <E>(followers: Followers<E>) =>
   Effect.forEach(
@@ -145,7 +150,7 @@ const keepConnected = <E>(
  * Follows parts of projects, for a `Query.StreamService`. All parts of a project that somebody
  * follows at the same time come over one connection. `version` is what the page already has of the
  * part, so that the server sends only the rest. The connection stays when somebody stops to follow,
- * until nobody is left.
+ * until nobody follows the project any more. Each project has a connection of its own.
  *
  * It is connected while the page is visible, and connects again after a normal end, after an error,
  * and after 35 seconds without a sign of life. A stream fails if the server refuses a new connection,
@@ -171,29 +176,47 @@ export const shareConnections = Effect.fnUntraced(function* <E>(
     (unsubscribe) => Effect.sync(unsubscribe)
   );
 
+  const open = (group: ProjectFollowers<E>) =>
+    keepConnected(
+      (parts) =>
+        connect({ parts, projectId: Arr.headNonEmpty(group).projectId }),
+      group
+    ).pipe(
+      Effect.forkScoped,
+      Effect.map((fiber) => ({ fiber, group }))
+    );
+
   yield* Stream.fromQueue(changes).pipe(
     Stream.mapEffect(() =>
       visibility.get() ? Ref.get(followers) : Effect.succeed([])
     ),
-    Stream.changesWith(canGoOn),
-    Stream.switchMap((current) =>
-      Stream.fromEffect(
-        Effect.forEach(
-          Record.values(Arr.groupBy(current, ({ projectId }) => projectId)),
-          (group) =>
-            keepConnected(
-              (parts) =>
-                connect({
-                  parts,
-                  projectId: Arr.headNonEmpty(group).projectId,
-                }),
-              group
-            ),
+    Stream.map(Arr.groupBy(({ projectId }) => projectId)),
+    Stream.runFoldEffect(
+      () => Record.empty<ProjectId, Effect.Success<ReturnType<typeof open>>>(),
+      (connected, current) => {
+        const staying = Record.filter(connected, ({ group }, project) =>
+          canGoOn(current[project] ?? [], group)
+        );
+
+        const fresh = Record.filter(
+          current,
+          (_, project) => !Record.has(staying, project)
+        );
+
+        return Effect.forEach(
+          Record.values(Record.difference(connected, staying)),
+          ({ fiber }) => Fiber.interrupt(fiber),
           { concurrency: "unbounded", discard: true }
-        )
-      )
+        ).pipe(
+          Effect.andThen(
+            Effect.all(Record.map(fresh, open), {
+              concurrency: "unbounded",
+            })
+          ),
+          Effect.map((opened) => ({ ...staying, ...opened }))
+        );
+      }
     ),
-    Stream.runDrain,
     Effect.forkScoped
   );
 
