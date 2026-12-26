@@ -127,6 +127,6 @@ export const editorTextsEn = {
   targetVariant: "Gets",
   theyGet: "Then they get",
   value: "Value",
-  valueHint: "Several with commas",
+  valueHint: "With commas or on lines",
   values: "Values",
 } as const;

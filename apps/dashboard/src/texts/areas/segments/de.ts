@@ -57,7 +57,7 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     invalid:
       "Louver nimmt das nicht an. Vielleicht ist ein Schlüssel oder eine Bedingung nicht erlaubt.",
     keyHint:
-      "Nimm die Schlüssel, die deine App sendet, zum Beispiel die IDs von Personen, mit Kommas dazwischen. Sie gelten vor allen Regeln.",
+      "Nimm die Schlüssel, die deine App sendet, zum Beispiel die IDs von Personen, getrennt durch Kommas oder Zeilen. Sie gelten vor allen Regeln.",
     keys: "Schlüssel",
     lead: "Louver prüft von oben nach unten. Ein ausgeschlossener Schlüssel ist nie dabei, ein aufgenommener immer. Für alle anderen reicht eine Regel, bei der alle Bedingungen passen.",
     missing: "Dieses Segment oder diese Umgebung gibt es nicht mehr.",

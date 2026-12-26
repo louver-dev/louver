@@ -52,7 +52,7 @@ export const segmentsTextsEn = {
     invalid:
       "Louver does not accept this. Perhaps a key or a condition is not allowed.",
     keyHint:
-      "Use the keys that your app sends, such as the IDs of people, with commas between them. They come before all rules.",
+      "Use the keys that your app sends, such as the IDs of people, separated by commas or lines. They come before all rules.",
     keys: "Keys",
     lead: "Louver looks from top to bottom. A key that is excluded is never in it, and a key that is included always is. For everybody else, one rule is enough if all of its conditions fit.",
     missing: "This segment or this environment does not exist any more.",
