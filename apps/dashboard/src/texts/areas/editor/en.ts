@@ -121,9 +121,9 @@ export const editorTextsEn = {
   },
   switch: "The flag is on",
   targetHint:
-    "An exception comes before all rules. Use the key that your app sends, such as the ID of a person.",
-  targetKey: "Key",
-  targetMissing: "Enter a key.",
+    "An exception comes before all rules. Use the keys that your app sends, such as the IDs of people, separated by commas or lines.",
+  targetKey: "Keys",
+  targetMissing: "Enter at least one key.",
   targetVariant: "Gets",
   theyGet: "Then they get",
   value: "Value",

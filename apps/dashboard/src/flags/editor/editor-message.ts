@@ -23,6 +23,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
     rule: Schema.String,
   },
   PressedAddRule: { condition: EditableConditionSchema },
+  PressedEnter: {},
   PressedMoveRule: { rule: Schema.String, to: Schema.Natural },
   PressedRemoveCondition: { index: Schema.Natural, rule: Schema.String },
   PressedRemoveRule: { rule: Schema.String },

@@ -17,7 +17,12 @@ import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { nextField } from "./next-focus.ts";
 import type { AttributeCondition } from "./operator-choices.ts";
-import { operatorItems, operatorOf, withOperator } from "./operator-choices.ts";
+import {
+  operatorItems,
+  operatorOf,
+  takesSeveral,
+  withOperator,
+} from "./operator-choices.ts";
 
 interface ConditionOptions<C extends EditableCondition> {
   readonly condition: C;
@@ -26,8 +31,6 @@ interface ConditionOptions<C extends EditableCondition> {
 }
 
 type Segment = Extract<EditableCondition, { readonly type: "segment" }>;
-
-const listOperators = ["in", "contains", "startsWith", "endsWith"];
 
 const changeTo = (
   { index, rule }: Omit<ConditionOptions<EditableCondition>, "condition">,
@@ -70,7 +73,6 @@ const AttributeFields = (
 
   const kindPart = part("kind");
   const attributePart = part("attribute");
-  const isList = Arr.contains(listOperators, operator);
 
   const valuePart = {
     ...part("value"),
@@ -110,7 +112,7 @@ const AttributeFields = (
       value: operatorOf(condition),
     }),
     operator !== "exists" &&
-      (isList
+      (takesSeveral(operator)
         ? TextAreaField(html, {
             ...valuePart,
             element: nextField(html, view, valuePart.place).area,

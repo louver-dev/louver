@@ -127,9 +127,9 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
   },
   switch: "Das Flag ist an",
   targetHint:
-    "Eine Ausnahme gilt vor allen Regeln. Nimm den Schlüssel, den deine App schickt, zum Beispiel die ID einer Person.",
+    "Eine Ausnahme gilt vor allen Regeln. Nimm die Schlüssel, die deine App sendet, zum Beispiel die IDs von Personen, getrennt durch Kommas oder Zeilen.",
   targetKey: "Schlüssel",
-  targetMissing: "Gib einen Schlüssel ein.",
+  targetMissing: "Gib mindestens einen Schlüssel ein.",
   targetVariant: "Bekommt",
   theyGet: "Dann bekommen sie",
   value: "Wert",

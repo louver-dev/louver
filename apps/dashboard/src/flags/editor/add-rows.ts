@@ -4,8 +4,11 @@ import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as Str from "effect/String";
+import * as Component from "effect/ui/Component";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
+import { readTexts } from "../../domain/written-values.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { isKind } from "../../flag-config/targets/targets.ts";
 import type { TargetSchema } from "../../flag-config/targets/targets.ts";
@@ -22,36 +25,32 @@ export const targetField = "new-target";
 
 const inForm = (field: string) => ({ field, row: targetField });
 
-/** What the form for new targets asks for, and how a person opens it. */
+const TargetFormElement = Html.ref("TargetForm", "form");
+
+/** Sends the form for new targets, as its button does. */
+export const submitTargetForm = HtmlCommand.requestSubmit(
+  TargetFormElement,
+  () => Component.noop
+);
+
+/** The texts of the form for new targets, and of the button that opens it. */
 export interface TargetFormOptions {
   /** The text of the button that opens the form and of the one that sends it. */
   readonly add: string;
   readonly hint: string;
-  /** Whether the field for the key takes several keys. */
-  readonly isForSeveral: boolean;
   readonly keyLabel: string;
-  /** What the field for the key says while it has none. */
+  /** What the field for the keys says while it has none. */
   readonly missing: string;
-  /** What a filled form changes, or nothing while it has no key. */
-  readonly toEdit: (
-    target: typeof TargetSchema.Type
-  ) => Option.Option<typeof ConfigEdit.Type>;
   readonly variantLabel: string;
 }
 
-/** The form for one key with a variant of its own. */
-export const oneTarget = (i18n: Translator) =>
+/** The form for keys with a variant of their own. */
+export const exceptionForm = (i18n: Translator) =>
   ({
     add: editorTexts(i18n).text("addTarget"),
     hint: editorTexts(i18n).text("targetHint"),
-    isForSeveral: false,
     keyLabel: editorTexts(i18n).text("targetKey"),
     missing: editorTexts(i18n).text("targetMissing"),
-    toEdit: (target) =>
-      Option.map(
-        Option.liftPredicate(Str.trim(target.key), Str.isNonEmpty),
-        (key) => ConfigEdit.AddedTarget({ ...target, key })
-      ),
     variantLabel: editorTexts(i18n).text("targetVariant"),
   }) satisfies TargetFormOptions;
 
@@ -75,21 +74,14 @@ const TargetForm = (
     EditorMessage.TypedTarget({ target: { ...target, ...change } });
 
   const hasTried = Arr.contains(model.left, targetField);
-  const edit = form.toEdit(target);
+
+  const edit = Option.map(
+    Option.liftPredicate(readTexts(key), Arr.isReadonlyArrayNonEmpty),
+    (keys) => ConfigEdit.AddedTargets({ keys, kind, variant })
+  );
+
   const isMissing = hasTried && Option.isNone(edit);
   const isKindWrong = hasTried && !isKind(kind);
-
-  const submitted = EditorMessage.SubmittedTarget({
-    edit: Option.filter(edit, () => isKind(kind)),
-  });
-
-  const keyField = {
-    error: isMissing ? form.missing : undefined,
-    key: "target-key",
-    label: form.keyLabel,
-    onUpdate: (value: string) => typed({ key: value }),
-    value: key,
-  };
 
   return Form(html, {
     children: [
@@ -113,29 +105,26 @@ const TargetForm = (
             onUpdate: (value) => typed({ kind: value }),
             value: kind,
           }),
-          form.isForSeveral
-            ? TextAreaField(html, {
-                ...keyField,
-                element: nextField(html, view, inForm(targetField))
-                  .area.class("font-mono")
-                  .on(
-                    "keydown",
-                    (pressed) =>
-                      pressed.key === "Enter" &&
-                      !pressed.shift &&
-                      !pressed.composing
-                        ? submitted
-                        : undefined,
-                    { preventDefault: true }
-                  ),
-                isLow: true,
-              })
-            : TextField(html, {
-                ...keyField,
-                element: nextField(html, view, inForm(targetField)).input.class(
-                  "font-mono"
-                ),
-              }),
+          TextAreaField(html, {
+            element: nextField(html, view, inForm(targetField))
+              .area.class("font-mono")
+              .on(
+                "keydown",
+                (pressed) =>
+                  pressed.key === "Enter" &&
+                  !pressed.shift &&
+                  !pressed.composing
+                    ? EditorMessage.PressedEnter()
+                    : undefined,
+                { preventDefault: true }
+              ),
+            error: isMissing ? form.missing : undefined,
+            isLow: true,
+            key: "target-key",
+            label: form.keyLabel,
+            onUpdate: (value) => typed({ key: value }),
+            value: key,
+          }),
           SelectField(html, {
             items: Arr.map(flag.variants, ({ id }) => ({
               label: variantName(i18n, flag, id),
@@ -158,7 +147,10 @@ const TargetForm = (
         )
       ),
     ],
-    onSubmit: submitted,
+    element: html.form.ref(TargetFormElement),
+    onSubmit: EditorMessage.SubmittedTarget({
+      edit: Option.filter(edit, () => isKind(kind)),
+    }),
   });
 };
 

@@ -74,9 +74,9 @@ layer(signedIn, { buildPerTest: true })(
 
         yield* app.type(label("Kind"), "organization");
 
-        yield* app.type(label("Key"), "umbrella");
+        yield* app.type(label("Keys"), "umbrella");
 
-        yield* app.submit(label("Key"));
+        yield* app.submit(label("Keys"));
 
         yield* app.click(button("Remove acme"));
 

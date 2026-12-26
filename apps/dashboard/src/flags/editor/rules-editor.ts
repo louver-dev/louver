@@ -17,7 +17,7 @@ import { segmentNameOf } from "../../projects/name-of.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import { targetField } from "./add-rows.ts";
+import { submitTargetForm, targetField } from "./add-rows.ts";
 import { CreateRule } from "./create-rule.ts";
 import {
   EditorEvents,
@@ -108,6 +108,8 @@ export const EditorLogic = Component.define({
 
     PressedAddRule: (state, { condition }) =>
       state.run(CreateRule.make({ condition })),
+
+    PressedEnter: (state) => state.run(submitTargetForm),
 
     PressedMoveRule: (state, { rule, to }) => {
       const { rules } = shown(state.props);

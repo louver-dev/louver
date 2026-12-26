@@ -1,9 +1,6 @@
 import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
 import * as Html from "effect/ui/html/Html";
 
-import { readTexts } from "../../domain/written-values.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
 import { AddRows } from "../../flags/editor/add-rows.ts";
 import type { TargetFormOptions } from "../../flags/editor/add-rows.ts";
@@ -20,20 +17,14 @@ import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { MembersFrame } from "./members-frame.ts";
 
-const severalKeys = (i18n: Translator) => {
+const memberForm = (i18n: Translator) => {
   const { text } = segmentsTexts(i18n);
 
   return {
     add: text("members.add"),
     hint: text("members.keyHint"),
-    isForSeveral: true,
     keyLabel: text("members.keys"),
     missing: text("members.missingKeys"),
-    toEdit: ({ key, kind, variant }) =>
-      Option.map(
-        Option.liftPredicate(readTexts(key), Arr.isReadonlyArrayNonEmpty),
-        (keys) => ConfigEdit.AddedTargets({ keys, kind, variant })
-      ),
     variantLabel: text("members.status"),
   } satisfies TargetFormOptions;
 };
@@ -82,7 +73,7 @@ export const MembersEditor = Html.component(EditorLogic).make({
           TargetRows(html, view),
           Rules(html, view),
           AddRows(html, view, {
-            form: severalKeys(i18n),
+            form: memberForm(i18n),
             standsInFor: everybodyRow,
           }),
           html.ul.children(EverybodyStep(html, view)),

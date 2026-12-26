@@ -57,9 +57,23 @@ test("a user adds a rule and an exception with the keyboard and saves them", asy
   await test.step("add an exception, and keep the focus near", async () => {
     await button(page, "Add exception").press("Enter");
 
-    await page.getByLabel("Key", { exact: true }).fill("zoe");
+    const keys = page.getByLabel("Keys", { exact: true });
 
-    await page.keyboard.press("Enter");
+    const kind = page
+      .getByRole("combobox", { exact: true, name: "Kind" })
+      .last();
+
+    await kind.fill("");
+
+    await keys.fill("zoe");
+
+    await keys.press("Enter");
+
+    await expect(kind).toBeFocused();
+
+    await kind.fill("user");
+
+    await keys.press("Enter");
 
     await expect(button(page, "Add exception")).toBeFocused();
   });

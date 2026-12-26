@@ -129,6 +129,22 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
     })
   );
 
+  it.effect("shows values from several lines in one for a single number", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(button("Add rule"));
+
+      yield* app.type(label("Attribute"), "seats");
+
+      yield* app.type(label("Values", { exact: false }), "10\n\n20\n");
+
+      yield* app.change(label("Comparison"), "greaterThanOrEqual.is");
+
+      yield* app.expect(label("Value")).toHaveValue("10, 20");
+    })
+  );
+
   it.effect("adds and removes exceptions", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
@@ -137,24 +153,24 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
       yield* app.click(button("Add exception"));
 
-      yield* app.expect(Locator.text("Enter a key.")).toExist();
+      yield* app.expect(Locator.text("Enter at least one key.")).toExist();
 
-      yield* app.type(label("Key"), "bob");
+      yield* app.type(label("Keys"), "bob\ncem");
 
-      yield* app.submit(label("Key"));
+      yield* app.submit(label("Keys"));
 
-      yield* app.click(button("Person is ann or bob"));
+      yield* app.click(button("Person is ann, bob, or cem"));
 
       yield* app.click(button("Remove ann"));
 
-      yield* app.expect(button("Person is bob")).toExist();
+      yield* app.expect(button("Person is bob or cem")).toExist();
     })
   );
 
   it.effect("says what a new exception needs until it has it", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
-      const missing = Locator.text("Enter a key.");
+      const missing = Locator.text("Enter at least one key.");
 
       const wrongKind = Locator.text(
         "Enter a kind without spaces, such as user."
@@ -164,19 +180,19 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
       yield* app.type(label("Kind"), "two words");
 
-      yield* app.submit(label("Key"));
+      yield* app.submit(label("Keys"));
 
-      yield* app.focus(label("Key"));
+      yield* app.focus(label("Keys"));
 
       yield* app.focus(label("Kind"));
 
-      yield* app.focus(label("Key"));
+      yield* app.focus(label("Keys"));
 
       yield* app.expect(missing).toExist();
 
       yield* app.expect(wrongKind).toExist();
 
-      yield* app.type(label("Key"), "bob");
+      yield* app.type(label("Keys"), "bob");
 
       yield* app.expect(missing).toBeAbsent();
 
@@ -196,9 +212,9 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
 
       yield* app.click(button("Add exception"));
 
-      yield* app.expect(label("Key")).toExist();
+      yield* app.expect(label("Keys")).toExist();
 
-      yield* app.expect(Locator.text("Enter a key.")).toBeAbsent();
+      yield* app.expect(Locator.text("Enter at least one key.")).toBeAbsent();
     })
   );
 

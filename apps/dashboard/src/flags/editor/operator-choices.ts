@@ -1,6 +1,7 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
+import * as Str from "effect/String";
 
 import type { EditableCondition } from "../../flag-config/editable/condition.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -42,7 +43,19 @@ export const operatorItems = (i18n: Translator) =>
     value,
   }));
 
-/** The condition with another operator. What the person wrote as its value stays. */
+/** Whether a condition with this operator takes several values. */
+export const takesSeveral = (operator: AttributeCondition["operator"]) =>
+  Arr.contains(["in", "contains", "startsWith", "endsWith"], operator);
+
+const inOneLine = (text: string) =>
+  Fn.pipe(
+    Str.split(text, /[\n\r\t]/u),
+    Arr.map((line) => Str.trim(line)),
+    Arr.filter((line) => Str.isNonEmpty(line)),
+    Arr.join(", ")
+  );
+
+/** The condition with another operator. What the person wrote as its value stays, in one line for an operator that takes one value. */
 export const withOperator = (
   condition: AttributeCondition,
   picked: ReturnType<typeof operatorOf>
@@ -52,6 +65,13 @@ export const withOperator = (
     Arr.findFirst(({ value }) => value === picked),
     Option.match({
       onNone: () => condition,
-      onSome: ({ negate, operator }) => ({ ...condition, negate, operator }),
+      onSome: ({ negate, operator }) => ({
+        ...condition,
+        negate,
+        operator,
+        text: takesSeveral(operator)
+          ? condition.text
+          : inOneLine(condition.text),
+      }),
     })
   );
