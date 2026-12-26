@@ -88,6 +88,18 @@ struct State {
     overwrote: Bool,
 }
 
+fn has_parts(config: Config) -> Bool {
+    all part: Part {
+        part in config.keys()
+    }
+}
+
+fn has_parts_and_base(draft: Draft) -> Bool {
+    all part: Part {
+        part in draft.config.keys() && part in draft.base.config.keys()
+    }
+}
+
 fn is_unsaved(draft: Draft) -> Bool {
     draft.config != draft.base.config
 }
@@ -822,36 +834,34 @@ impl State {
     }
 
     fn has_every_part(self) -> Bool {
-        all part: Part {
-            part in self.saved.config.keys()
-            && part in self.page.loaded.config.keys()
-            && (
-                match self.loading {
-                    Some(version) => part in version.config.keys(),
-                    None => true,
-                }
-            )
-            && (
-                match self.page.draft {
-                    Some(draft) => part in draft.config.keys() && part in draft.base.config.keys(),
-                    None => true,
-                }
-            )
-            && (
-                match self.page.discarded {
-                    Some(draft) => part in draft.config.keys() && part in draft.base.config.keys(),
-                    None => true,
-                }
-            )
-            && (
-                match self.page.running {
-                    Some(request) => part in request.config.keys(),
-                    None => true,
-                }
-            )
-            && all request in self.page.unanswered {
-                part in request.config.keys()
+        has_parts(self.saved.config)
+        && has_parts(self.page.loaded.config)
+        && (
+            match self.loading {
+                Some(version) => has_parts(version.config),
+                None => true,
             }
+        )
+        && (
+            match self.page.draft {
+                Some(draft) => has_parts_and_base(draft),
+                None => true,
+            }
+        )
+        && (
+            match self.page.discarded {
+                Some(draft) => has_parts_and_base(draft),
+                None => true,
+            }
+        )
+        && (
+            match self.page.running {
+                Some(request) => has_parts(request.config),
+                None => true,
+            }
+        )
+        && all request in self.page.unanswered {
+            has_parts(request.config)
         }
     }
 }

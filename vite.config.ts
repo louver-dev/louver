@@ -29,6 +29,7 @@ export default defineConfig({
   },
   run: {
     tasks: {
+      check: { cache: false, command: "vp check --continue-on-error" },
       demo: {
         cache: false,
         command: [buildWorker, "vpx apps/worker/test/demo.run.ts"],
@@ -63,11 +64,9 @@ export default defineConfig({
       },
       quality: {
         cache: false,
+        dependsOn: ["check", "fallow", "spock"],
         command: [
-          "vp check --continue-on-error",
-          "vp run fallow",
           "semguard check --no-server",
-          "vp run spock",
           "vp run migrations",
           "vp run settings",
           "vp pack",
@@ -148,7 +147,7 @@ export default defineConfig({
         test: {
           globalSetup: "infra/test/setup/build-worker.ts",
           include: ["{apps,infra}/**/*.integration.test.{ts,tsx}"],
-          name: "worker",
+          name: "app",
         },
       },
     ],

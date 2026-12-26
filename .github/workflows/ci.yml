@@ -68,7 +68,7 @@ jobs:
           persist-credentials: false
       - *setup
       - name: Test
-        run: vp test run --project='!worker' --maxWorkers=2
+        run: vp test run --project='!app' --maxWorkers=2
         env:
           # In memory, because the disk is what the SQLite tests wait for.
           TMPDIR: /dev/shm
@@ -91,7 +91,7 @@ jobs:
       - *checkout
       - *setup
       - name: Test
-        run: vp test run --project=worker --maxWorkers=2
+        run: vp test run --project=app --maxWorkers=2
         env:
           TMPDIR: /dev/shm
 
