@@ -33,11 +33,13 @@ export const flagEvaluator = Effect.gen(function* () {
     const { config, flag } = yield* configs.read(ref);
     const { clientSide, key, salt, variants } = flag;
 
-    const keys = Arr.flatMap(config.rules, ({ conditions }) =>
-      Arr.flatMap(conditions, (condition) =>
-        condition.type === "segment"
-          ? [EntityKeySchema.make(condition.segment)]
-          : []
+    const keys = Arr.dedupe(
+      Arr.flatMap(config.rules, ({ conditions }) =>
+        Arr.flatMap(conditions, (condition) =>
+          condition.type === "segment"
+            ? [EntityKeySchema.make(condition.segment)]
+            : []
+        )
       )
     );
 

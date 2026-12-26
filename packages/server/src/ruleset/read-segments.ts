@@ -7,7 +7,9 @@ import * as Record from "effect/Record";
 
 import { emptySegment, isCurrentSegmentRevision } from "./current-config.ts";
 
-/** Reads the segments of a project as an environment serves them: all of them, or the ones with the given keys. */
+const mostKeysInQuery = 50;
+
+/** Reads the segments of a project as an environment serves them: all of them, or at least the ones with the given keys. SQLite on Cloudflare takes only 100 parameters, so many keys lead to all segments. */
 export const segmentReader = Effect.gen(function* () {
   const { select, tables } = yield* Database;
   const { segmentConfigs, segmentRevisions, segments } = tables;
@@ -37,7 +39,9 @@ export const segmentReader = Effect.gen(function* () {
       .where(
         and(
           eq(segments.projectId, projectId),
-          keys === undefined ? undefined : inArray(segments.key, keys)
+          keys === undefined || keys.length > mostKeysInQuery
+            ? undefined
+            : inArray(segments.key, keys)
         )
       );
 
