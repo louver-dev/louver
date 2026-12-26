@@ -245,12 +245,16 @@ export const startSettings = Effect.fnUntraced(function* (
     "sdkKeys.create": Effect.fnUntraced(function* ({ kind, name, ...place }) {
       yield* allowed;
 
+      const { length } = yield* Ref.get(keys);
+
       const key = SdkKeySchema.make({
         kind,
         name,
         createdAt: yield* DateTime.nowAsDate,
         environmentId: place.environmentId,
-        id: SdkKeyIdSchema.make("019c0000-0000-7000-8000-000000000301"),
+        id: SdkKeyIdSchema.make(
+          `019c0000-0000-7000-8000-00000000030${length + 1}`
+        ),
         lastCharacters: Str.takeRight(secretEnd, 4),
       });
 

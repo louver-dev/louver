@@ -7,7 +7,6 @@ import { SdkKeyRefSchema } from "@louver/contracts/sdk/key";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -28,29 +27,45 @@ import { RunDeleteProject } from "./project.ts";
 import { RunSetRole } from "./role.ts";
 import { RunDeleteSdkKey } from "./sdk-key.ts";
 
-/** A change of the settings that needs a question first. */
+const { projectId } = EnvironmentRefSchema.fields;
+
+/** A change of the settings that needs a question first. The `name` is that of the thing or the person. */
 export const Change = UiSchema.TaggedEnum({
-  DeleteEnvironment: EnvironmentRefSchema.fields,
-  DeleteProject: Struct.pick(EnvironmentRefSchema.fields, ["projectId"]),
-  DeleteSdkKey: SdkKeyRefSchema.fields,
-  RemoveMember: MemberRefSchema.fields,
-  SetRole: MemberSchema.fields,
+  DeleteEnvironment: { name: Schema.String, ref: EnvironmentRefSchema },
+  DeleteProject: { name: Schema.String, ref: Schema.Struct({ projectId }) },
+  DeleteSdkKey: { name: Schema.String, ref: SdkKeyRefSchema },
+  RemoveMember: { name: Schema.String, ref: MemberRefSchema },
+  SetRole: { name: Schema.String, ref: MemberSchema },
 });
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Done: {} });
+const isSame = Schema.toEquivalence(Change);
+
+const Events = UiSchema.TaggedEnum({
+  Closed: {},
+  Done: { change: Change, isAsking: Schema.Boolean },
+  Refused: { name: Schema.String, problem: ChangeProblemSchema },
+});
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
   Confirmed: {},
-  Done: {},
-  Failed: { problem: ChangeProblemSchema },
+  Done: { change: Change },
+  Failed: { change: Change, problem: ChangeProblemSchema },
 });
 
-const answered = answer({
-  onProblem: (problem) =>
-    problem === "missing" ? Message.Done() : Message.Failed({ problem }),
-  onSuccess: () => Message.Done(),
-});
+const answerTo = (change: typeof Change.Type) =>
+  answer({
+    onProblem: (problem) =>
+      problem === "missing"
+        ? Message.Done({ change })
+        : Message.Failed({ change, problem }),
+    onSuccess: () => Message.Done({ change }),
+  });
+
+const isAsking = (
+  props: { readonly change: typeof Change.Type; readonly isOpen: boolean },
+  change: typeof Change.Type
+) => props.isOpen && isSame(props.change, change);
 
 const ChangeQuestionNoDeps = Html.component({
   events: Events,
@@ -79,37 +94,44 @@ const ChangeQuestionNoDeps = Html.component({
   update: {
     Closed: (state) =>
       state.evolve({ problem: Option.none() }).emit(Events.Closed()),
-    Confirmed: (state) =>
-      state.evolve({ problem: Option.none() }).run(
-        Change.match(state.props.change, {
-          DeleteEnvironment: ({ _tag, ...ref }) =>
+    Confirmed: (state) => {
+      const { change } = state.props;
+      const answered = answerTo(change);
+
+      return state.evolve({ problem: Option.none() }).run(
+        Change.match(change, {
+          DeleteEnvironment: ({ ref }) =>
             RunDeleteEnvironment.make(ref).pipe(answered),
-          DeleteProject: ({ _tag, ...ref }) =>
-            RunDeleteProject.make(ref).pipe(answered),
-          DeleteSdkKey: ({ _tag, ...ref }) =>
-            RunDeleteSdkKey.make(ref).pipe(answered),
-          RemoveMember: ({ _tag, ...ref }) =>
-            RunRemoveMember.make(ref).pipe(answered),
-          SetRole: ({ _tag, ...member }) =>
-            RunSetRole.make(member).pipe(answered),
+          DeleteProject: ({ ref }) => RunDeleteProject.make(ref).pipe(answered),
+          DeleteSdkKey: ({ ref }) => RunDeleteSdkKey.make(ref).pipe(answered),
+          RemoveMember: ({ ref }) => RunRemoveMember.make(ref).pipe(answered),
+          SetRole: ({ ref }) => RunSetRole.make(ref).pipe(answered),
         })
+      );
+    },
+    Done: (state, { change }) =>
+      state.emit(
+        Events.Done({ change, isAsking: isAsking(state.props, change) })
       ),
-    Done: (state) => state.emit(Events.Done()),
-    Failed: (state, { problem }) =>
-      state.evolve({ problem: Option.some(problem) }),
+    Failed: (state, { change, problem }) =>
+      isAsking(state.props, change)
+        ? state.evolve({ problem: Option.some(problem) })
+        : state.emit(Events.Refused({ name: change.name, problem })),
   },
   view: (html, model) => {
-    const { confirm, isOpen, needsKey, text, title } = html.props;
+    const { change, confirm, isOpen, needsKey, text, title } = html.props;
     const { i18n } = html.reads;
 
-    const isBusy = [
-      html.props.isBusy,
-      html.isRunning(RunDeleteEnvironment),
-      html.isRunning(RunDeleteProject),
-      html.isRunning(RunDeleteSdkKey),
-      html.isRunning(RunRemoveMember),
-      html.isRunning(RunSetRole),
-    ].includes(true);
+    const isBusy =
+      html.props.isBusy === true ||
+      Change.match(change, {
+        DeleteEnvironment: ({ ref }) =>
+          html.isRunning(RunDeleteEnvironment, ref),
+        DeleteProject: ({ ref }) => html.isRunning(RunDeleteProject, ref),
+        DeleteSdkKey: ({ ref }) => html.isRunning(RunDeleteSdkKey, ref),
+        RemoveMember: ({ ref }) => html.isRunning(RunRemoveMember, ref),
+        SetRole: ({ ref }) => html.isRunning(RunSetRole, ref),
+      });
 
     const problem = model.problem.pipe(
       Option.map((why) => whyUnchanged(i18n, why)),
@@ -129,6 +151,7 @@ const ChangeQuestionNoDeps = Html.component({
           onToggle: () => Message.Closed(),
         })
       : KeyQuestion(html, {
+          key: needsKey.wanted,
           onEmit: {
             Closed: () => Message.Closed(),
             Confirmed: () => Message.Confirmed(),
@@ -152,7 +175,10 @@ const ChangeQuestionNoDeps = Html.component({
  * the thing was already gone. If the server refuses, the question stays and says why. With
  * `needsKey`, the person has to enter a key first, and the `note` stands above it.
  *
- * Keep it on the page until `Done` or `Closed`, and set `isBusy` for what you do after `Done`.
+ * The person can close the question while the server works, and open another one. So `Done` names
+ * the change, and only with `isAsking` its question is still open: close it then, and set `isBusy`
+ * for what you do before that. `Refused` comes instead of a problem in the question. Use one for all
+ * changes of a part, and keep it on the page.
  */
 export const ChangeQuestion = ChangeQuestionNoDeps.pipe(
   Component.provide(

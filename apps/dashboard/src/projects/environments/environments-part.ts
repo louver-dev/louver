@@ -11,37 +11,35 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { AddButton } from "../../components/form/add-button.ts";
-import { ListSection } from "../../components/list-section.ts";
+import { ListSection, focusAfter } from "../../components/list-section.ts";
 import { oneOpen } from "../../components/page-state/one-open.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { ChangeNews, changeNews, opening } from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
   answer,
   reloadSettings,
-  whyUnchanged,
 } from "../changes/change-problem.ts";
-import { Change, ChangeQuestion } from "../changes/change-question.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 import { CreateEnvironment } from "./create-environment.ts";
+import { EnvironmentDialogs } from "./environment-dialogs.ts";
 import { EnvironmentTable } from "./environment-table.ts";
 import { NextStep, NextStepText } from "./next-step.ts";
-import { RenameEnvironment } from "./rename-environment.ts";
 import { RunSetAdminsOnly } from "./run-set-admins-only.ts";
 
 const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
-const News = UiSchema.TaggedEnum({
-  Deleted: { name: Schema.String },
-  Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
-});
-
 const Message = UiSchema.TaggedEnum({
   Closed: {},
   Created: { environment: EnvironmentSchema },
-  Deleted: { environment: EnvironmentSchema },
+  Deleted: {
+    id: EnvironmentIdSchema,
+    isAsking: Schema.Boolean,
+    name: Schema.String,
+  },
   Picked: {
     action: Schema.Literals(["delete", "rename"]),
     environment: EnvironmentSchema,
@@ -63,7 +61,7 @@ const Definition = Html.component({
   model: Schema.Struct({
     created: Schema.Option(EnvironmentSchema),
     dialog: DialogSchema,
-    news: Schema.Option(News),
+    news: Schema.Option(ChangeNews),
     openMenu: Schema.Option(EnvironmentIdSchema),
     subject: Schema.Option(EnvironmentSchema),
   }),
@@ -97,28 +95,28 @@ const EnvironmentsPartNoDeps = Definition.make({
             .run(HtmlCommand.focus(NextStepText, () => Component.noop))
         : next;
     },
-    Deleted: (state, { environment: { id, name } }) =>
-      state
+    Deleted: (state, { id, isAsking, name }) => {
+      const dialog = isAsking ? "none" : state.model.dialog;
+
+      return state
         .evolve({
           created: Option.filter((created) => created.id !== id),
-          dialog: "none",
-          news: Option.some(News.Deleted({ name })),
+          dialog: () => dialog,
+          news: Option.some(ChangeNews.Deleted({ name })),
         })
         .emit(Events.Deleted({ id }))
-        .run(ReloadSettings.make())
-        .run(HtmlCommand.focus(Title, () => Component.noop)),
+        .run(...focusAfter(Title, dialog));
+    },
     Picked: (state, { action, environment }) =>
       state.evolve({
-        dialog: action,
-        news: Option.none(),
+        ...opening(action),
         openMenu: Option.none(),
         subject: Option.some(environment),
       }),
-    PressedCreate: (state) =>
-      state.evolve({ dialog: "create", news: Option.none() }),
+    PressedCreate: (state) => state.evolve(opening("create")),
     PressedRetry: (state) => state.run(ReloadSettings.make()),
-    Refused: (state, { name, problem }) =>
-      state.evolve({ news: Option.some(News.Unchanged({ name, problem })) }),
+    Refused: (state, about) =>
+      state.evolve({ news: Option.some(ChangeNews.Unchanged(about)) }),
     Switched: (state, { environment, isOn }) => {
       const { id: environmentId, name, projectId } = environment;
 
@@ -182,19 +180,7 @@ const EnvironmentsPartNoDeps = Definition.make({
               : undefined,
             labelledBy: "environments",
           }),
-        news: news.pipe(
-          Option.map(
-            News.match({
-              Deleted: (about) => texts.text("deleted", about),
-              Unchanged: ({ name, problem }) =>
-                texts.text("unchanged", {
-                  name,
-                  problem: whyUnchanged(i18n, problem),
-                }),
-            })
-          ),
-          Option.getOrUndefined
-        ),
+        news: changeNews(i18n, news),
         onRetry: Message.PressedRetry(),
         result: environments,
         title: texts.text("environments.title"),
@@ -214,37 +200,14 @@ const EnvironmentsPartNoDeps = Definition.make({
       Option.match(subject, {
         onNone: () => false,
         onSome: (environment) =>
-          html.div.key(environment.id).children(
-            RenameEnvironment(html, {
-              onEmit: { Closed: () => Message.Closed() },
-              props: { environment, isOpen: dialog === "rename" },
-            }),
-            ChangeQuestion(html, {
-              onEmit: {
-                Closed: () => Message.Closed(),
-                Done: () => Message.Deleted({ environment }),
-              },
-              props: {
-                change: Change.DeleteEnvironment({
-                  environmentId: environment.id,
-                  projectId: environment.projectId,
-                }),
-                confirm: texts.text("environments.confirmDelete"),
-                isOpen: dialog === "delete",
-                needsKey: {
-                  label: texts.text("environments.deleteKey", {
-                    key: environment.key,
-                  }),
-                  wanted: environment.key,
-                  wrong: texts.text("environments.keyWrong"),
-                },
-                text: texts.text("environments.deleteLead"),
-                title: texts.text("environments.deleteTitle", {
-                  name: environment.name,
-                }),
-              },
-            })
-          ),
+          EnvironmentDialogs(html, {
+            environment,
+            i18n,
+            onClosed: Message.Closed(),
+            onDeleted: (about) => Message.Deleted(about),
+            onRefused: (about) => Message.Refused(about),
+            open: dialog,
+          }),
       })
     );
   },

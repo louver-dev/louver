@@ -1,5 +1,6 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { Button } from "@louver/ui/button";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
@@ -8,6 +9,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import {
+  ChangeProblemSchema,
+  whyUnchanged,
+} from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
 import { LeaveProject } from "../changes/leave-project.ts";
 
@@ -17,29 +22,37 @@ const Message = UiSchema.TaggedEnum({
   Closed: {},
   Deleted: {},
   PressedDelete: {},
+  Refused: { problem: ChangeProblemSchema },
 });
 
 const DeleteProjectNoDeps = Html.component({
   events: Events,
   message: Message,
-  model: Schema.Struct({ isOpen: Schema.Boolean }),
+  model: Schema.Struct({
+    isOpen: Schema.Boolean,
+    problem: Schema.Option(ChangeProblemSchema),
+  }),
   name: "DeleteProject",
   props: Schema.Struct({ project: ProjectSchema }),
   reads: { i18n: Texts },
   slots: ["contents"],
 }).make({
-  init: () => ({ isOpen: false }),
+  init: () => ({ isOpen: false, problem: Option.none() }),
   update: {
     Closed: (state) => state.evolve({ isOpen: false }),
     Deleted: (state) =>
       state
         .emit(Events.Deleted())
         .run(LeaveProject.make().pipe(Command.asNoop)),
-    PressedDelete: (state) => state.evolve({ isOpen: true }),
+    PressedDelete: (state) =>
+      state.set({ isOpen: true, problem: Option.none() }),
+    Refused: (state, { problem }) =>
+      state.evolve({ problem: Option.some(problem) }),
   },
-  view: (html, { isOpen }) => {
+  view: (html, { isOpen, problem }) => {
     const { id: projectId, key, name } = html.props.project;
-    const texts = settingsTexts(html.reads.i18n);
+    const { i18n } = html.reads;
+    const texts = settingsTexts(i18n);
     const confirm = texts.text("project.confirmDelete");
 
     return html.div.children(
@@ -47,15 +60,25 @@ const DeleteProjectNoDeps = Html.component({
         isDanger: true,
         onPress: Message.PressedDelete(),
       }).children(confirm),
+      html.p
+        .attr("role", "alert")
+        .class("text-danger not-empty:mt-3")
+        .children(
+          problem.pipe(
+            Option.map((why) => whyUnchanged(i18n, why)),
+            Option.getOrUndefined
+          )
+        ),
       ChangeQuestion(html, {
         onEmit: {
           Closed: () => Message.Closed(),
           Done: () => Message.Deleted(),
+          Refused: ({ problem: why }) => Message.Refused({ problem: why }),
         },
         props: {
           confirm,
           isOpen,
-          change: Change.DeleteProject({ projectId }),
+          change: Change.DeleteProject({ name, ref: { projectId } }),
           isBusy: html.isRunning(LeaveProject),
           needsKey: {
             label: texts.text("project.deleteKey", { key }),

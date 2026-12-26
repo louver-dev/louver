@@ -7,39 +7,46 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { AddButton } from "../../components/form/add-button.ts";
-import { ListSection } from "../../components/list-section.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
+import { ListSection, focusAfter } from "../../components/list-section.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { ChangeNews, changeNews, opening } from "../changes/change-news.ts";
+import {
+  ChangeProblemSchema,
+  ReloadSettings,
+} from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
+import { ListSdkKeys } from "../queries/list-sdk-keys.ts";
 import { CreateSdkKey } from "./create-sdk-key.ts";
-import { ListSdkKeys } from "./list-sdk-keys.ts";
 import { SdkKeyTable } from "./sdk-key-table.ts";
 
 const Message = UiSchema.TaggedEnum({
   Asked: { sdkKey: SdkKeySchema },
   Closed: {},
   Created: {},
-  Deleted: { name: Schema.String },
+  Deleted: { isAsking: Schema.Boolean, name: Schema.String },
   Finished: {},
   PressedCreate: {},
   PressedRetry: {},
+  Refused: { name: Schema.String, problem: ChangeProblemSchema },
 });
 
-const Reload = loadAgain(ListSdkKeys);
 const Title = Html.ref("SdkKeysTitle", "h2");
+
+const afterQuestion = ({ hasNewKey }: { readonly hasNewKey: boolean }) =>
+  hasNewKey ? "create" : "none";
 
 const SdkKeysPartNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
     asked: Schema.Option(SdkKeySchema),
-    deleted: Schema.Option(Schema.String),
     dialog: Schema.Literals(["create", "delete", "none"]),
+    hasNewKey: Schema.Boolean,
+    news: Schema.Option(ChangeNews),
   }),
   name: "SdkKeysPart",
   props: Schema.Struct({
@@ -59,32 +66,42 @@ const SdkKeysPartNoDeps = Html.component({
 }).make({
   init: () => ({
     asked: Option.none(),
-    deleted: Option.none(),
     dialog: "none",
+    hasNewKey: false,
+    news: Option.none(),
   }),
   update: {
     Asked: (state, { sdkKey }) =>
-      state.set({
+      state.evolve({
+        ...opening("delete"),
         asked: Option.some(sdkKey),
-        deleted: Option.none(),
-        dialog: "delete",
       }),
-    Closed: (state) => state.evolve({ dialog: "none" }),
-    Created: (state) => state.evolve({ dialog: "create" }),
-    Deleted: (state, { name }) =>
-      state
-        .evolve({ deleted: Option.some(name), dialog: "none" })
-        .run(Reload.make())
-        .run(HtmlCommand.focus(Title, () => Component.noop)),
+    Closed: (state) => state.evolve({ dialog: afterQuestion(state.model) }),
+    Created: (state) =>
+      state.evolve({
+        dialog: (dialog) => (dialog === "none" ? "create" : dialog),
+        hasNewKey: true,
+      }),
+    Deleted: (state, { isAsking, name }) => {
+      const dialog = isAsking ? afterQuestion(state.model) : state.model.dialog;
+
+      return state
+        .evolve({
+          dialog: () => dialog,
+          news: Option.some(ChangeNews.Deleted({ name })),
+        })
+        .run(...focusAfter(Title, dialog));
+    },
     Finished: (state) =>
       state
-        .evolve({ dialog: "none" })
-        .run(HtmlCommand.focus(Title, () => Component.noop)),
-    PressedCreate: (state) =>
-      state.evolve({ deleted: Option.none(), dialog: "create" }),
-    PressedRetry: (state) => state.run(Reload.make()),
+        .evolve({ dialog: "none", hasNewKey: false })
+        .run(...focusAfter(Title, "none")),
+    PressedCreate: (state) => state.evolve(opening("create")),
+    PressedRetry: (state) => state.run(ReloadSettings.make()),
+    Refused: (state, refused) =>
+      state.evolve({ news: Option.some(ChangeNews.Unchanged(refused)) }),
   },
-  view: (html, { asked, deleted, dialog }) => {
+  view: (html, { asked, dialog, news }) => {
     const { canManage, environment } = html.props;
     const { sdkKeys } = html.queries;
     const { i18n } = html.reads;
@@ -119,10 +136,7 @@ const SdkKeysPartNoDeps = Html.component({
               ? (sdkKey) => Message.Asked({ sdkKey })
               : undefined,
           }),
-        news: deleted.pipe(
-          Option.map((name) => texts.text("deleted", { name })),
-          Option.getOrUndefined
-        ),
+        news: changeNews(i18n, news),
         onRetry: Message.PressedRetry(),
         result: sdkKeys,
         title: texts.text("sdkKeys.title"),
@@ -140,16 +154,20 @@ const SdkKeysPartNoDeps = Html.component({
         onNone: () => false,
         onSome: (sdkKey) =>
           ChangeQuestion(html, {
-            key: sdkKey.id,
             onEmit: {
               Closed: () => Message.Closed(),
-              Done: () => Message.Deleted({ name: sdkKey.name }),
+              Done: ({ change, isAsking }) =>
+                Message.Deleted({ isAsking, name: change.name }),
+              Refused: (refused) => Message.Refused(refused),
             },
             props: {
               change: Change.DeleteSdkKey({
-                environmentId: environment.id,
-                projectId: environment.projectId,
-                sdkKeyId: sdkKey.id,
+                name: sdkKey.name,
+                ref: {
+                  environmentId: environment.id,
+                  projectId: environment.projectId,
+                  sdkKeyId: sdkKey.id,
+                },
               }),
               confirm: texts.text("delete"),
               isOpen: dialog === "delete",

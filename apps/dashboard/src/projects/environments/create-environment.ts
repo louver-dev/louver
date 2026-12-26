@@ -23,7 +23,6 @@ import {
   reloadSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
-import { ListEnvironments } from "../queries/list-environments.ts";
 import { EnvironmentFields, NameAndKeyForm } from "./key-form.ts";
 
 class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
@@ -31,7 +30,6 @@ class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
-    invalidates: ({ projectId }) => [ListEnvironments.entry({ projectId })],
     tag: "environments.create",
   }
 ) {}

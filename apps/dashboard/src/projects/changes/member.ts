@@ -6,5 +6,10 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 /** Takes the role of a person in a project away, so that they cannot open it any more. */
 export class RunRemoveMember extends UiRpc.CommandService<RunRemoveMember>()(
   "projects/RemoveMember",
-  { client: LouverClient, group: ManagementRpcs, tag: "members.remove" }
+  {
+    client: LouverClient,
+    group: ManagementRpcs,
+    runGroup: ["userId"],
+    tag: "members.remove",
+  }
 ) {}

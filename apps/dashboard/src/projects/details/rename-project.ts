@@ -23,14 +23,12 @@ import {
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
-import { ListProjects } from "../queries/list-projects.ts";
 
 class RunRenameProject extends UiRpc.CommandService<RunRenameProject>()(
   "projects/RenameProject",
   {
     client: LouverClient,
     group: ManagementRpcs,
-    invalidates: () => [ListProjects],
     tag: "projects.rename",
   }
 ) {}

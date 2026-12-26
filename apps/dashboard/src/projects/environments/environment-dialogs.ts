@@ -1,0 +1,73 @@
+import type { EnvironmentId } from "@louver/contracts/id";
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import type * as Html from "effect/ui/html/Html";
+
+import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
+import type { Translator } from "../../texts/i18n.ts";
+import type { ChangeProblemSchema } from "../changes/change-problem.ts";
+import { Change, ChangeQuestion } from "../changes/change-question.ts";
+import { RenameEnvironment } from "./rename-environment.ts";
+
+/**
+ * The form for another name of an `environment`, and the question before it is deleted. An answer
+ * can be about the environment of an earlier dialog, so the messages name it.
+ */
+export const EnvironmentDialogs = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly environment: typeof EnvironmentSchema.Type;
+    readonly i18n: Translator;
+    readonly onClosed: M;
+    /** With `isAsking`, the question about this environment is still open. */
+    readonly onDeleted: (about: {
+      readonly id: EnvironmentId;
+      readonly isAsking: boolean;
+      readonly name: string;
+    }) => M;
+    readonly onRefused: (about: {
+      readonly name: string;
+      readonly problem: typeof ChangeProblemSchema.Type;
+    }) => M;
+    readonly open: string;
+  }
+) => {
+  const { environment, i18n, onClosed, onDeleted, onRefused, open } = options;
+  const { id, key, name, projectId } = environment;
+  const texts = settingsTexts(i18n);
+
+  return html.div.children(
+    RenameEnvironment(html, {
+      onEmit: { Closed: () => onClosed, Refused: onRefused },
+      props: { environment, isOpen: open === "rename" },
+    }),
+    ChangeQuestion(html, {
+      onEmit: {
+        Closed: () => onClosed,
+        Done: ({ change, isAsking }) =>
+          Change.guards.DeleteEnvironment(change)
+            ? onDeleted({
+                isAsking,
+                id: change.ref.environmentId,
+                name: change.name,
+              })
+            : undefined,
+        Refused: onRefused,
+      },
+      props: {
+        change: Change.DeleteEnvironment({
+          name,
+          ref: { environmentId: id, projectId },
+        }),
+        confirm: texts.text("environments.confirmDelete"),
+        isOpen: open === "delete",
+        needsKey: {
+          label: texts.text("environments.deleteKey", { key }),
+          wanted: key,
+          wrong: texts.text("environments.keyWrong"),
+        },
+        text: texts.text("environments.deleteLead"),
+        title: texts.text("environments.deleteTitle", { name }),
+      },
+    })
+  );
+};

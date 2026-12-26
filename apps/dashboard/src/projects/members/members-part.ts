@@ -4,17 +4,16 @@ import { UserSchema } from "@louver/contracts/user/user";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
-import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { AddButton } from "../../components/form/add-button.ts";
-import { ListSection } from "../../components/list-section.ts";
+import { ListSection, focusAfter } from "../../components/list-section.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { opening } from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
@@ -28,6 +27,7 @@ import { RunSetRole } from "../changes/role.ts";
 import { ListMembers } from "../queries/list-members.ts";
 import { ListPeople } from "../queries/list-people.ts";
 import { AddMember } from "./add-member.ts";
+import { memberQuestion } from "./member-question.ts";
 import { MemberTable, personName } from "./member-table.ts";
 import { PersonSchema, sortPeople } from "./person.ts";
 
@@ -40,29 +40,32 @@ const News = UiSchema.TaggedEnum({
 
 const Events = UiSchema.TaggedEnum({ Left: {} });
 
+const { RemoveMember, SetRole } = Change.cases;
+
 const Message = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
   AskedToRemove: { person: PersonSchema },
+  Changed: { change: Change, isAsking: Schema.Boolean },
   Closed: {},
   FoundMember: { name: Schema.String, role: ProjectRoleSchema },
-  Lowered: {},
   PickedRole: { person: PersonSchema, role: ProjectRoleSchema },
   PressedAdd: {},
   PressedRetry: {},
   Refused: { name: Schema.String, problem: ChangeProblemSchema },
-  Removed: { person: PersonSchema },
 });
 
 const Title = Html.ref("MembersTitle", "h2");
+
+const afterAdding = <D extends string>(dialog: D) =>
+  dialog === "add" ? "none" : dialog;
 
 const Definition = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
-    dialog: Schema.Literals(["add", "lower", "none", "remove"]),
+    asked: Schema.Option(Schema.Union([RemoveMember, SetRole])),
+    dialog: Schema.Literals(["add", "none", "question"]),
     news: Schema.Option(News),
-    role: Schema.Option(ProjectRoleSchema),
-    subject: Schema.Option(PersonSchema),
   }),
   name: "MembersPart",
   props: Schema.Struct({
@@ -82,51 +85,66 @@ const Definition = Html.component({
 
 const MembersPartNoDeps = Definition.make({
   init: () => ({
+    asked: Option.none(),
     dialog: "none",
     news: Option.none(),
-    role: Option.none(),
-    subject: Option.none(),
   }),
   update: {
     Added: (state, { name }) =>
-      state.evolve({ dialog: "none", news: Option.some(News.Added({ name })) }),
-    AskedToRemove: (state, { person }) =>
       state.evolve({
-        dialog: "remove",
-        news: Option.none(),
-        subject: Option.some(person),
+        dialog: afterAdding,
+        news: Option.some(News.Added({ name })),
       }),
+    AskedToRemove: (state, { person }) =>
+      state.set({
+        ...opening("question"),
+        asked: Option.some(
+          Change.RemoveMember({
+            name: personName(state.reads.i18n, person),
+            ref: { projectId: state.props.project.id, userId: person.id },
+          })
+        ),
+      }),
+    Changed: (state, { change, isAsking }) => {
+      if (
+        Change.guards.RemoveMember(change) &&
+        change.ref.userId === state.props.user.id
+      ) {
+        return state.emit(Events.Left()).run(LeaveProject.make());
+      }
+
+      const dialog = isAsking ? "none" : state.model.dialog;
+
+      return state
+        .evolve({
+          dialog: () => dialog,
+          news: (news) =>
+            Change.guards.RemoveMember(change)
+              ? Option.some(News.Removed({ name: change.name }))
+              : news,
+        })
+        .run(...focusAfter(Title, dialog));
+    },
     Closed: (state) => state.evolve({ dialog: "none" }),
     FoundMember: (state, { name, role }) =>
       state.evolve({
-        dialog: "none",
+        dialog: afterAdding,
         news: Option.some(News.FoundMember({ name, role })),
       }),
-    Lowered: (state) =>
-      state
-        .evolve({ dialog: "none" })
-        .run(HtmlCommand.focus(Title, () => Component.noop)),
     PickedRole: (state, { person, role }) => {
-      const next = state.evolve({
-        news: Option.none(),
-      });
+      const { project, user } = state.props;
+      const name = personName(state.reads.i18n, person);
+      const member = { role, projectId: project.id, userId: person.id };
 
-      if (person.id === state.props.user.id) {
-        return next.evolve({
-          dialog: "lower",
-          role: Option.some(role),
-          subject: Option.some(person),
+      if (person.id === user.id) {
+        return state.set({
+          ...opening("question"),
+          asked: Option.some(Change.SetRole({ name, ref: member })),
         });
       }
 
-      const name = personName(state.reads.i18n, person);
-
-      return next.run(
-        RunSetRole.make({
-          role,
-          projectId: state.props.project.id,
-          userId: person.id,
-        }).pipe(
+      return state.evolve({ news: Option.none() }).run(
+        RunSetRole.make(member).pipe(
           answer({
             onProblem: (problem) => Message.Refused({ name, problem }),
             onSuccess: () => Component.noop,
@@ -134,26 +152,12 @@ const MembersPartNoDeps = Definition.make({
         )
       );
     },
-    PressedAdd: (state) => state.evolve({ dialog: "add", news: Option.none() }),
+    PressedAdd: (state) => state.evolve(opening("add")),
     PressedRetry: (state) => state.run(ReloadSettings.make()),
     Refused: (state, { name, problem }) =>
       state.evolve({ news: Option.some(News.Unchanged({ name, problem })) }),
-    Removed: (state, { person }) =>
-      person.id === state.props.user.id
-        ? state
-            .emit(Events.Left())
-            .run(LeaveProject.make().pipe(Command.asNoop))
-        : state
-            .evolve({
-              dialog: "none",
-              news: Option.some(
-                News.Removed({ name: personName(state.reads.i18n, person) })
-              ),
-            })
-            .run(ReloadSettings.make())
-            .run(HtmlCommand.focus(Title, () => Component.noop)),
   },
-  view: (html, { dialog, news, role, subject }) => {
+  view: (html, { asked, dialog, news }) => {
     const { canManage, project, user } = html.props;
     const { members, people } = html.queries;
     const { i18n } = html.reads;
@@ -194,7 +198,11 @@ const MembersPartNoDeps = Definition.make({
                 }
               : undefined,
             labelledBy: "members",
-            ownRole: dialog === "lower" ? role : Option.none(),
+            ownRole: asked.pipe(
+              Option.filter(Change.guards.SetRole),
+              Option.filter(() => dialog === "question"),
+              Option.map(({ ref }) => ref.role)
+            ),
             userId: user.id,
           }),
         news: news.pipe(
@@ -238,58 +246,22 @@ const MembersPartNoDeps = Definition.make({
           projectId: project.id,
         },
       }),
-      Option.match(subject, {
+      Option.match(asked, {
         onNone: () => false,
-        onSome: (person) => {
-          const isSelf = person.id === user.id;
-          const member = { projectId: project.id, userId: person.id };
-
-          return html.div.key(person.id).children(
-            ChangeQuestion(html, {
-              key: "remove",
-              onEmit: {
-                Closed: () => Message.Closed(),
-                Done: () => Message.Removed({ person }),
-              },
-              props: {
-                change: Change.RemoveMember(member),
-                confirm: texts.text(
-                  isSelf ? "members.withdraw" : "members.remove"
-                ),
-                isBusy: html.isRunning(LeaveProject),
-                isOpen: dialog === "remove",
-                text: texts.text(
-                  isSelf ? "members.withdrawText" : "members.removeText"
-                ),
-                title: isSelf
-                  ? texts.text("members.withdrawTitle")
-                  : texts.text("members.removeTitle", {
-                      name: personName(i18n, person),
-                    }),
-              },
-            }),
-            Option.match(role, {
-              onNone: () => false,
-              onSome: (picked) =>
-                ChangeQuestion(html, {
-                  key: "lower",
-                  onEmit: {
-                    Closed: () => Message.Closed(),
-                    Done: () => Message.Lowered(),
-                  },
-                  props: {
-                    change: Change.SetRole({ ...member, role: picked }),
-                    confirm: texts.text("members.lowerConfirm"),
-                    isOpen: dialog === "lower",
-                    text: texts.text("members.lowerText"),
-                    title: texts.text("members.lowerTitle", {
-                      role: texts.text(`members.roles.${picked}`),
-                    }),
-                  },
-                }),
-            })
-          );
-        },
+        onSome: (change) =>
+          ChangeQuestion(html, {
+            onEmit: {
+              Closed: () => Message.Closed(),
+              Done: (done) => Message.Changed(done),
+              Refused: (refused) => Message.Refused(refused),
+            },
+            props: {
+              ...memberQuestion(i18n, change, user.id),
+              change,
+              isBusy: html.isRunning(LeaveProject),
+              isOpen: dialog === "question",
+            },
+          }),
       })
     );
   },

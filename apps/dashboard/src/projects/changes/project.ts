@@ -6,5 +6,10 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 /** Deletes a project with everything in it. */
 export class RunDeleteProject extends UiRpc.CommandService<RunDeleteProject>()(
   "projects/DeleteProject",
-  { client: LouverClient, group: ManagementRpcs, tag: "projects.delete" }
+  {
+    client: LouverClient,
+    group: ManagementRpcs,
+    runGroup: ["projectId"],
+    tag: "projects.delete",
+  }
 ) {}

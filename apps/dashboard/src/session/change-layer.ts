@@ -11,8 +11,10 @@ import { LouverClient } from "../api/services/louver-client.ts";
 /**
  * The layer for a change that only a signed-in user can make:
  * `Component.provide(changeLayer(RunCreateProject))`. When the session is over, the workspace leads
- * to the sign-in and back, and the component that made the change gets no message. `afterError` runs
- * after every other error, for example to load again what the person may do.
+ * to the sign-in and back, and the component that made the change gets no message.
+ *
+ * `reload` runs after every other answer, whether the change worked or not. With it, the change goes
+ * on when the person leaves the component that made it, so no page keeps what is not true any more.
  */
 export const changeLayer = <
   Self,
@@ -31,17 +33,22 @@ export const changeLayer = <
     Schema.Codec<Failure | UiRpc.UiRpcError | Unauthorized>,
     Group
   > & { readonly layer: Layer.Layer<Self, never, LouverClient> },
-  afterError: Effect.Effect<void, never, Query.Cache> = Effect.void
+  reload?: Effect.Effect<void, never, Query.Cache>
 ) =>
   change
     .toLayer(
-      Effect.map(
-        change,
-        (run) => (args: Args) =>
-          run(args).pipe(
-            Effect.tapErrorTag("Unauthorized", () => Effect.interrupt),
-            Effect.tapError(() => afterError)
-          )
-      )
+      Effect.map(change, (run) => (args: Args) => {
+        const answer = run(args).pipe(
+          Effect.tapErrorTag("Unauthorized", () => Effect.interrupt)
+        );
+
+        return reload === undefined
+          ? answer
+          : answer.pipe(
+              Effect.tap(reload),
+              Effect.tapError(() => reload),
+              Effect.uninterruptible
+            );
+      })
     )
     .pipe(Layer.provide(change.layer), Layer.provide(LouverClient.layer));

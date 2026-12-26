@@ -12,6 +12,7 @@ import { ListEnvironments } from "../queries/list-environments.ts";
 import { ListMembers } from "../queries/list-members.ts";
 import { ListPeople } from "../queries/list-people.ts";
 import { ListProjects } from "../queries/list-projects.ts";
+import { ListSdkKeys } from "../queries/list-sdk-keys.ts";
 
 /**
  * Why the settings of a project did not change: the person may not do it, somebody else deleted
@@ -57,10 +58,11 @@ const settings = [
   ListMembers,
   ListPeople,
   ListProjects,
+  ListSdkKeys,
 ];
 
 /** Loads the settings again, and who may change them. */
 export const ReloadSettings = loadAgain(...settings);
 
-/** The same as `ReloadSettings`, for the `changeLayer` of a change that the server can refuse. */
+/** The same as `ReloadSettings`, for the `changeLayer` of every change of the settings. */
 export const reloadSettings = Query.invalidate(...settings);

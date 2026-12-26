@@ -3,7 +3,9 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Component from "effect/ui/Component";
 import type * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
@@ -53,6 +55,16 @@ const failure = <M>(
         onPress: options.onRetry,
       }).children(options.i18n.text("unavailable.retry"))
     );
+
+/**
+ * For `state.run(...)` after a row is gone: focuses the title of its `ListSection`. With another
+ * `dialog` than `"none"` open, the focus stays there.
+ */
+export const focusAfter = (
+  title: Renderer.Ref<HTMLHeadingElement>,
+  dialog: string
+) =>
+  dialog === "none" ? [HtmlCommand.focus(title, () => Component.noop)] : [];
 
 /**
  * A part of a page with one list: the title, news about the last change, and the list from
