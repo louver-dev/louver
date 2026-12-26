@@ -1,5 +1,6 @@
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
+import * as Order from "effect/Order";
 
 import { idOfTarget } from "./targets.ts";
 import type { TargetSchema } from "./targets.ts";
@@ -25,21 +26,34 @@ export const targetsById = (targets: readonly (typeof TargetSchema.Type)[]) =>
     }
   );
 
-/** Puts targets that stand alone into lists. Neighbours of the same kind with the same variant share one. */
-export const inLists = (targets: readonly (typeof TargetSchema.Type)[]) =>
+const inKinds = (targets: readonly (typeof TargetSchema.Type)[]) =>
   Arr.match(targets, {
     onEmpty: () => [],
     onNonEmpty: (known) =>
-      Arr.map(
-        Arr.groupWith(
-          known,
-          (left, right) =>
-            left.kind === right.kind && left.variant === right.variant
+      Arr.groupWith(known, (left, right) => left.kind === right.kind),
+  });
+
+/**
+ * The targets with the neighbours of one kind sorted by key. Their order among themselves decides
+ * nothing, so two lists that serve everybody the same way are the same here.
+ */
+export const sortedInKinds = (targets: readonly (typeof TargetSchema.Type)[]) =>
+  Arr.flatMap(inKinds(targets), (group) =>
+    Arr.sortWith(group, ({ key }) => key, Order.String)
+  );
+
+/** Puts targets that stand alone into lists. Neighbours of one kind get one list for each variant. */
+export const inLists = (targets: readonly (typeof TargetSchema.Type)[]) =>
+  Arr.flatMap(inKinds(targets), (group) =>
+    Arr.map(
+      Arr.dedupe(Arr.map(group, ({ variant }) => variant)),
+      (variant) => ({
+        keys: Arr.map(
+          Arr.filter(group, (target) => target.variant === variant),
+          ({ key }) => key
         ),
-        (group) => ({
-          keys: Arr.map(group, ({ key }) => key),
-          kind: group[0].kind,
-          variant: group[0].variant,
-        })
-      ),
-  }) satisfies FlagConfig["targets"];
+        kind: group[0].kind,
+        variant,
+      })
+    )
+  ) satisfies FlagConfig["targets"];

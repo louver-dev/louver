@@ -1,6 +1,7 @@
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
+import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 
 import { finishCondition } from "./editable/condition.ts";
@@ -9,7 +10,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { finishServe, isSameServe } from "./editable/serve.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { inLists, targetsOf } from "./targets/lists.ts";
+import { inLists, sortedInKinds, targetsOf } from "./targets/lists.ts";
 import { idOfTarget } from "./targets/targets.ts";
 
 type Rule = EditableConfig["rules"][number];
@@ -61,11 +62,6 @@ const insertMissing = (order: readonly string[], other: readonly string[]) => {
   return [...first, ...Arr.flatMap(order, (id) => behind.get(id) ?? [id])];
 };
 
-const orderOnTop = ({ base, mine, theirs }: Versions<readonly string[]>) =>
-  Equal.equals(Arr.intersection(mine, base), Arr.intersection(base, mine))
-    ? insertMissing(theirs, mine)
-    : insertMissing(mine, theirs);
-
 const itemOnTop = <A>(
   { base, mine, theirs }: Versions<Option.Option<A>>,
   onTop: (versions: Versions<A>) => A
@@ -98,10 +94,11 @@ const listOnTop = <A>(
   lists: Versions<readonly A[]>,
   options: {
     readonly idOf: (item: A) => string;
+    readonly inOrder: (items: readonly A[]) => readonly A[];
     readonly onTop: (versions: Versions<A>) => A;
   }
 ) => {
-  const { idOf, onTop } = options;
+  const { idOf, inOrder, onTop } = options;
   const idsOf = (items: readonly A[]) => Arr.map(items, (item) => idOf(item));
 
   const byId = (items: readonly A[]) =>
@@ -111,11 +108,17 @@ const listOnTop = <A>(
   const mine = byId(lists.mine);
   const theirs = byId(lists.theirs);
 
-  const order = orderOnTop({
-    base: idsOf(lists.base),
-    mine: idsOf(lists.mine),
-    theirs: idsOf(lists.theirs),
-  });
+  const orderOf = (items: readonly A[], other: ReadonlyMap<string, A>) =>
+    idsOf(inOrder(Arr.filter(items, (item) => other.has(idOf(item)))));
+
+  const isSameOrder = Equal.equals(
+    orderOf(lists.mine, base),
+    orderOf(lists.base, mine)
+  );
+
+  const order = isSameOrder
+    ? insertMissing(idsOf(lists.theirs), idsOf(lists.mine))
+    : insertMissing(idsOf(lists.mine), idsOf(lists.theirs));
 
   return Arr.flatMap(order, (id) =>
     Option.toArray(
@@ -163,7 +166,11 @@ const targetsOnTop = (versions: Versions<EditableConfig>) => {
             mine: targetsOf(mine),
             theirs: targetsOf(theirs),
           },
-          { idOf: idOfTarget, onTop: (target) => pick(target) }
+          {
+            idOf: idOfTarget,
+            inOrder: sortedInKinds,
+            onTop: (target) => pick(target),
+          }
         )
       );
 };
@@ -198,7 +205,7 @@ export const rebase = (versions: {
     on: pick({ base: base.on, mine: mine.on, theirs: theirs.on }),
     rules: listOnTop(
       { base: base.rules, mine: mine.rules, theirs: theirs.rules },
-      { idOf: ({ id }) => id, onTop: ruleOnTop }
+      { idOf: ({ id }) => id, inOrder: Fn.identity, onTop: ruleOnTop }
     ),
     targets: targetsOnTop({ base, mine, theirs }),
   } satisfies EditableConfig;

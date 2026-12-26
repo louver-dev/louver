@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 import { changesBetween } from "../../src/flag-config/config-changes.ts";
@@ -12,7 +15,16 @@ import {
   unfinishedIn,
 } from "../../src/flag-config/editable/config.ts";
 import { rebase } from "../../src/flag-config/rebase.ts";
-import { AnyEditSchema, anyConfig, editAll } from "../setup/flag-config.ts";
+import { targetsOf } from "../../src/flag-config/targets/lists.ts";
+import type { PersonSchema } from "../setup/flag-config.ts";
+import {
+  AddedTargetSchema,
+  AnyEditSchema,
+  RemovedTargetSchema,
+  answerTo,
+  anyConfig,
+  editAll,
+} from "../setup/flag-config.ts";
 
 const rule = (id: string, variant = "on") => ({
   id,
@@ -29,7 +41,53 @@ const withRules = (...rules: FlagConfig["rules"]) =>
     targets: [],
   }) satisfies FlagConfig;
 
+const ownTargets = (
+  config: Pick<FlagConfig, "targets">,
+  { organization, user }: typeof PersonSchema.Type
+) =>
+  Arr.filter(targetsOf(config), ({ key, kind }) =>
+    Option.contains(kind === "user" ? user : organization, key)
+  );
+
 const base = withRules(rule("r1"), rule("r2"), rule("r3"));
+
+const keys = ["ann", "bob", "cem"] as const;
+const sixTargets = Arr.cartesian(["organization", "user"], keys);
+
+const everybody = Arr.map(
+  Arr.cartesian(keys, keys),
+  ([organization, user]) =>
+    ({
+      hasAttributes: false,
+      organization: Option.some(organization),
+      user: Option.some(user),
+    }) satisfies typeof PersonSchema.Type
+);
+
+const TargetPlacesSchema = Schema.Array(
+  Schema.Struct({
+    place: Schema.Int.check(Schema.isBetween({ maximum: 9, minimum: 0 })),
+    variant: AddedTargetSchema.fields.variant,
+  })
+).check(Schema.isMinLength(6));
+
+const withPlaces = (places: typeof TargetPlacesSchema.Type) => {
+  const targets = Arr.zipWith(
+    sixTargets,
+    places,
+    ([kind, key], { place, variant }) => ({ key, kind, place, variant })
+  );
+
+  const placed = Arr.filter(targets, ({ place }) => place > 0);
+
+  return {
+    ...base,
+    targets: Arr.map(
+      Arr.sortWith(placed, ({ place }) => place, Order.Number),
+      ({ key, kind, variant }) => ({ keys: [key], kind, variant })
+    ),
+  } satisfies FlagConfig;
+};
 
 describe(rebase, () => {
   it.effect.prop(
@@ -61,6 +119,51 @@ describe(rebase, () => {
         ).toStrictEqual([]);
       })
   );
+
+  it.effect.prop(
+    "leaves everybody to the others whose exceptions I did not touch",
+    {
+      added: Schema.Array(AddedTargetSchema),
+      earlier: TargetPlacesSchema,
+      later: TargetPlacesSchema,
+      removed: Schema.Array(RemovedTargetSchema),
+    },
+    ({ added, earlier, later, removed }) =>
+      Effect.sync(() => {
+        const before = withPlaces(earlier);
+        const theirs = withPlaces(later);
+        const mine = editAll(before, [...added, ...removed]);
+        const merged = rebase({ mine, theirs, base: before });
+
+        const untouched = Arr.filter(everybody, (person) =>
+          Equal.equals(ownTargets(mine, person), ownTargets(before, person))
+        );
+
+        const answers = (config: FlagConfig) =>
+          Arr.map(untouched, (person) => answerTo(config, person));
+
+        expect(answers(finish(merged, theirs))).toStrictEqual(answers(theirs));
+      }),
+    { arbitrary: { runs: 500 } }
+  );
+
+  it("takes the new order of the others when I only gave somebody another variant", () => {
+    const users = { keys: ["ann", "bob", "cem"], kind: "user", variant: "on" };
+    const acme = { keys: ["acme"], kind: "organization", variant: "off" };
+    const before = { ...base, targets: [users, acme] };
+
+    const mine = editAll(before, [
+      ConfigEdit.AddedTarget({ key: "bob", kind: "user", variant: "blue" }),
+    ]);
+
+    const theirs = { ...base, targets: [acme, users] };
+
+    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
+      acme,
+      { ...users, keys: ["ann", "cem"] },
+      { ...users, keys: ["bob"], variant: "blue" },
+    ]);
+  });
 
   it.each([
     {

@@ -151,14 +151,23 @@ const place = Schema.Option(RuleIdSchema);
 
 const ShareSchema = Schema.Literals(["0", "1", "12,5", "33.333", "50", "100"]);
 
+/** An exception of `editedFlag` that is new or gets another variant. */
+export const AddedTargetSchema = Schema.Struct({
+  ...cases.AddedTarget.fields,
+  ...TargetSchema.fields,
+});
+
+/** An exception of `editedFlag` that goes away, if it is there. */
+export const RemovedTargetSchema = Schema.Struct({
+  ...cases.RemovedTarget.fields,
+  key: TargetSchema.fields.key,
+  kind: KindSchema,
+});
+
 /** Any edit of the exceptions of `editedFlag`. */
 export const AnyTargetEditSchema = Schema.Union([
-  Schema.Struct({ ...cases.AddedTarget.fields, ...TargetSchema.fields }),
-  Schema.Struct({
-    ...cases.RemovedTarget.fields,
-    key: TargetSchema.fields.key,
-    kind: KindSchema,
-  }),
+  AddedTargetSchema,
+  RemovedTargetSchema,
 ]);
 
 /** Several exceptions for `editedFlag` at once, perhaps with a key that is there already. */
