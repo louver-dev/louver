@@ -9,6 +9,12 @@ export const PersonSchema = UserSchema.mapFields(Struct.pick(["id", "name"]));
 
 const about = { person: PersonSchema };
 
+/** Somebody whom an owner has just invited. */
+export const InvitedSchema = Schema.Struct({
+  isOwner: Schema.Boolean,
+  person: PersonSchema,
+});
+
 /** What an owner can do with the account of a user. */
 export const Change = UiSchema.TaggedEnum({
   GiveOwner: about,

@@ -30,6 +30,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     title: "{{name}} zum Owner machen?",
   },
   invite: {
+    close: "Schließen",
     emailMissing: "Gib eine E-Mail ein.",
     emailTaken: "Mit dieser E-Mail gibt es schon ein Konto.",
     invited: "{{name}} ist eingeladen.",

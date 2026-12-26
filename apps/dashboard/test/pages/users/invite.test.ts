@@ -15,6 +15,75 @@ const name = HtmlLocator.label("Name", { exact: false });
 const submit = button("Create link");
 const text = (part: string) => Locator.text(part, { exact: false });
 
+const actions = button("Actions for Nora Lind");
+const item = (label: string) => HtmlLocator.role("menuitem", { name: label });
+
+const answerIn = (label: string) =>
+  button(label).pipe(Locator.inside(HtmlLocator.role("alertdialog")));
+
+const nextStep = text("Next step: give Nora Lind a role");
+
+const inviteNora = Effect.gen(function* () {
+  const app = yield* openUsers;
+
+  yield* app.click(invite);
+
+  yield* app.type(name, "Nora Lind");
+
+  yield* app.type(email, "nora@kiosk.example");
+
+  yield* app.click(submit);
+
+  yield* app.click(button("Done"));
+
+  yield* app.expect(nextStep).toExist();
+
+  return app;
+});
+
+layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
+  "the next step after an invitation",
+  (it) => {
+    it.effect("stays until the person closes it", () =>
+      Effect.gen(function* () {
+        const app = yield* inviteNora;
+
+        yield* app.click(actions);
+
+        yield* app.click(item("Remove"));
+
+        yield* app.click(answerIn("Cancel"));
+
+        yield* app.expect(nextStep).toExist();
+
+        yield* app.click(button("Close"));
+
+        yield* app.expect(nextStep).toBeAbsent();
+
+        yield* app
+          .expect(HtmlLocator.role("heading", { name: /^All users/u }))
+          .toBeFocused();
+      })
+    );
+
+    it.effect("goes away with the invited person", () =>
+      Effect.gen(function* () {
+        const app = yield* inviteNora;
+
+        yield* app.click(actions);
+
+        yield* app.click(item("Remove"));
+
+        yield* app.click(answerIn("Remove"));
+
+        yield* app.expect(text("Nora Lind is removed.")).toExist();
+
+        yield* app.expect(nextStep).toBeAbsent();
+      })
+    );
+  }
+);
+
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
   "an invitation",
   (it) => {

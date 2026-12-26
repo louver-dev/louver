@@ -18,7 +18,11 @@ import { changeLayer } from "../../session/change-layer.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import { ChangeProblemSchema, changeProblem } from "../changes/change.ts";
+import {
+  ChangeProblemSchema,
+  InvitedSchema,
+  changeProblem,
+} from "../changes/change.ts";
 import {
   LinkShown,
   ShownLinkSchema,
@@ -27,11 +31,6 @@ import {
 } from "../password-link/link-shown.ts";
 import { InviteForm } from "./invite-form.ts";
 import { RunCreateUser } from "./run-create-user.ts";
-
-const InvitedSchema = Schema.Struct({
-  isOwner: Schema.Boolean,
-  name: Schema.String,
-});
 
 const Events = UiSchema.TaggedEnum({ Invited: InvitedSchema.fields });
 
@@ -145,9 +144,9 @@ const InviteUserNoDeps = Definition.make({
   update: {
     Changed: (state, { field, value }) =>
       state.evolve({ form: (form) => InviteForm.change(form, field, value) }),
-    Created: (state, { isOwner, link, name }) =>
+    Created: (state, { isOwner, link, person }) =>
       state.evolve({
-        invited: Option.some({ isOwner, name }),
+        invited: Option.some({ isOwner, person }),
         isOpen: true,
         link: Option.some(shownLink(link)),
       }),
@@ -169,7 +168,11 @@ const InviteUserNoDeps = Definition.make({
                     ? Message.TakenEmail()
                     : Message.Failed({ failure: changeProblem(error) }),
                 onSuccess: ({ link, user }) =>
-                  Message.Created({ isOwner, link, name: user.name }),
+                  Message.Created({
+                    isOwner,
+                    link,
+                    person: { id: user.id, name: user.name },
+                  }),
               })
             )
           ),
@@ -235,7 +238,7 @@ const InviteUserNoDeps = Definition.make({
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
       title: Option.match(invited, {
         onNone: () => texts.text("invite.open"),
-        onSome: ({ name }) => texts.text("link.ready", { name }),
+        onSome: ({ person: { name } }) => texts.text("link.ready", { name }),
       }),
       trigger: (open) =>
         Button(html, { element: open }).children(

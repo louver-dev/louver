@@ -21,6 +21,7 @@ import { changeNews, changeWords } from "../changes/change-words.ts";
 import {
   Change,
   ChangeProblemSchema,
+  InvitedSchema,
   PersonSchema,
 } from "../changes/change.ts";
 import { InviteUser } from "../invite/invite-user.ts";
@@ -36,7 +37,8 @@ const Message = UiSchema.TaggedEnum({
   Confirmed: {},
   FoundAddress: { address: Schema.String },
   LostPerson: {},
-  Invited: { isOwner: Schema.Boolean, name: Schema.String },
+  ClosedNextStep: {},
+  Invited: InvitedSchema.fields,
   PressedRetry: {},
   ToggledMenu: { isOpen: Schema.Boolean, userId: UserIdSchema },
   ToggledQuestion: { isOpen: Schema.Boolean },
@@ -57,9 +59,7 @@ const Definition = Html.component({
   model: Schema.Struct({
     address: Schema.String,
     asked: Schema.Option(Change),
-    invited: Schema.Option(
-      Schema.Struct({ isOwner: Schema.Boolean, name: Schema.String })
-    ),
+    invited: Schema.Option(InvitedSchema),
     isAsking: Schema.Boolean,
     link: Schema.Struct({
       number: Schema.Natural,
@@ -104,6 +104,10 @@ const UsersOverviewNoDeps = Definition.make({
       }
 
       const informed = state.evolve({
+        invited: Option.filter(
+          ({ person }) =>
+            Option.isSome(problem) || person.id !== change.person.id
+        ),
         isAsking: isAsking && !isAsked,
         news: Option.some({ change, problem }),
       });
@@ -115,7 +119,6 @@ const UsersOverviewNoDeps = Definition.make({
     Asked: (state, { change }) =>
       state.evolve({
         asked: Option.some(change),
-        invited: Option.none(),
         isAsking: true,
         news: Option.none(),
         problem: Option.none(),
@@ -128,6 +131,8 @@ const UsersOverviewNoDeps = Definition.make({
         }),
         news: Option.none(),
       }),
+    ClosedNextStep: (state) =>
+      state.evolve({ invited: Option.none() }).run(focusTitle),
     Confirmed: (state) =>
       Option.match(state.model.asked, {
         onNone: () => state.model,
@@ -182,6 +187,7 @@ const UsersOverviewNoDeps = Definition.make({
                 i18n,
                 projects,
                 invited: somebody,
+                onClose: Message.ClosedNextStep(),
               }),
           })
         ),

@@ -26,6 +26,7 @@ export const usersTextsEn = {
     title: "Make {{name}} an owner?",
   },
   invite: {
+    close: "Close",
     emailMissing: "Enter an email.",
     emailTaken: "Somebody with this email already has an account.",
     invited: "{{name}} is invited.",
