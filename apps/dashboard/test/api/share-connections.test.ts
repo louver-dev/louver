@@ -202,6 +202,33 @@ describe(shareConnections, () => {
     }).pipe(Effect.provide(browserWith(() => Stream.fail(lost))))
   );
 
+  it.effect("tries again when the page already knows flags", () =>
+    Effect.gen(function* () {
+      const attempts = yield* Ref.make(0);
+
+      const follow = yield* shareConnections(() =>
+        Ref.updateAndGet(attempts, Num.increment).pipe(
+          Effect.andThen(Effect.fail(lost)),
+          Stream.fromEffect
+        )
+      );
+
+      const events = yield* follow({
+        ...project,
+        part: "flags",
+        version: "known",
+      }).pipe(Stream.runDrain, Effect.forkScoped);
+
+      yield* pass(0);
+
+      yield* pass("1 second");
+
+      assert.strictEqual(yield* Ref.get(attempts), 2);
+
+      assert.isUndefined(events.pollUnsafe());
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
   it.effect("has one connection for all parts, and says what it knows", () => {
     const requests = Ref.makeUnsafe(Arr.empty<Request>());
     const connected = Ref.makeUnsafe(0);
