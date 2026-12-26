@@ -107,6 +107,14 @@ test("the links of a flag and of the list keep the focus", async ({
   page,
   shop: _shop,
 }) => {
+  const open = async (address: string) => {
+    const isAlive = page.waitForRequest("**/louver/live/");
+
+    await page.goto(address);
+
+    await isAlive;
+  };
+
   const follow = async (name: string) => {
     const link = page.getByRole("link", { exact: true, name });
 
@@ -119,13 +127,13 @@ test("the links of a flag and of the list keep the focus", async ({
     await expect(link).toBeFocused();
   };
 
-  await page.goto(flag);
+  await open(flag);
 
   await follow("Variants");
 
   await follow("Rules");
 
-  await page.goto("/projects/kiosk/flags");
+  await open("/projects/kiosk/flags");
 
   await follow("Staging");
 

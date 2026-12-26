@@ -129,6 +129,8 @@ test("a draft survives a closed tab without a question, until the person signs o
     .getByRole("button", { name: "Sign out" })
     .click();
 
+  await expect(next.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
   await expect.poll(kept).toBe(0);
 });
 
