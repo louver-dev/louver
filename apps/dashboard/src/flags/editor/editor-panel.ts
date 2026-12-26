@@ -2,7 +2,9 @@ import { SelectField } from "@louver/ui/field";
 import { Switch } from "@louver/ui/switch";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import type * as View from "effect/ui/View";
 
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { everybodyRow } from "../../flag-config/rows.ts";
@@ -22,8 +24,7 @@ import { TargetRows } from "./target-rows.ts";
 
 const edited = (edit: typeof ConfigEdit.Type) => EditorMessage.Edited({ edit });
 
-/** The kinds and attributes that the configuration already has, for the fields that ask for one. */
-export const Suggestions = (html: EditorHtml, { config }: EditorView) => {
+const Suggestions = (html: EditorHtml, { config }: EditorView) => {
   const conditions = Arr.flatMap(config.rules, (rule) =>
     Arr.filter(rule.conditions, (condition) => condition.type === "attribute")
   );
@@ -83,12 +84,26 @@ const Everybody = (html: EditorHtml, view: EditorView) => {
   );
 };
 
+/** Holds the `panel` of an editor, and what its fields and its focus need. */
+export const EditorFrame = <C extends View.Children<typeof EditorMessage.Type>>(
+  html: EditorHtml,
+  view: EditorView,
+  panel: C
+) =>
+  html.div.class("**:scroll-mt-20 **:scroll-mb-40").children(
+    WhenChanged(html, {
+      onEmit: { Changed: () => EditorMessage.Asked() },
+      props: { value: view.asks },
+    }),
+    Suggestions(html, view),
+    panel
+  );
+
 /** The list of rules with everything in it to change. */
 export const EditorPanel = (html: EditorHtml, view: EditorView) => {
   const { config, flag, i18n } = view;
 
-  return html.div.class("**:scroll-mt-20 **:scroll-mb-40").children(
-    Suggestions(html, view),
+  return EditorFrame(html, view, [
     RulesFrame(html, {
       config,
       flag,
@@ -122,6 +137,6 @@ export const EditorPanel = (html: EditorHtml, view: EditorView) => {
           onToggle: (isOn) => edited(ConfigEdit.Switched({ isOn })),
         }),
       ],
-    })
-  );
+    }),
+  ]);
 };

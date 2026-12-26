@@ -14,7 +14,7 @@ import { TargetSchema } from "../../flag-config/targets/targets.ts";
 
 /** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
 export const EditorMessage = UiSchema.TaggedEnum({
-  Asked: { row: Schema.String },
+  Asked: {},
   CreatedRule: { condition: EditableConditionSchema, id: Schema.String },
   Edited: { edit: ConfigEdit },
   LeftField: { field: Schema.String, row: Schema.String },

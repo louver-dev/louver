@@ -4,7 +4,7 @@ import * as Html from "effect/ui/html/Html";
 import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
 import { AddRows } from "../../flags/editor/add-rows.ts";
 import type { TargetFormOptions } from "../../flags/editor/add-rows.ts";
-import { Suggestions } from "../../flags/editor/editor-panel.ts";
+import { EditorFrame } from "../../flags/editor/editor-panel.ts";
 import { viewOf } from "../../flags/editor/editor-view.ts";
 import type { EditorHtml, EditorView } from "../../flags/editor/editor-view.ts";
 import { RuleToggle } from "../../flags/editor/row-toggle.ts";
@@ -66,8 +66,7 @@ export const MembersEditor = Html.component(EditorLogic).make({
     const { i18n } = html.reads;
     const view = viewOf({ i18n, model, props: html.props });
 
-    return html.div.class("**:scroll-mt-20 **:scroll-mb-40").children(
-      Suggestions(html, view),
+    return EditorFrame(html, view, [
       MembersFrame(html, {
         i18n,
         rows: [
@@ -79,7 +78,7 @@ export const MembersEditor = Html.component(EditorLogic).make({
           }),
           html.ul.children(EverybodyStep(html, view)),
         ],
-      })
-    );
+      }),
+    ]);
   },
 });

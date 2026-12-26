@@ -6,6 +6,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -41,10 +42,6 @@ export const ConfigView = Html.component({
     question: Option.none(),
     retries: 0,
   }),
-  onPropsChange: (props, previous) =>
-    props.place.environmentId === previous.place.environmentId
-      ? undefined
-      : Message.ChangedCheck(),
   update: {
     Asked: (state, { context }) => {
       const attempt = state.model.attempts + 1;
@@ -75,6 +72,10 @@ export const ConfigView = Html.component({
       },
       slots: {
         aside: html.div.class("grid gap-6").children(
+          WhenChanged(html, {
+            onEmit: { Changed: () => Message.ChangedCheck() },
+            props: { value: place.environmentId },
+          }),
           html.div
             .class(partOf(route.search) !== "rules" && "max-wide:hidden")
             .children(

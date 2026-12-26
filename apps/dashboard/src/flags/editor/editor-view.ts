@@ -21,6 +21,8 @@ export type EditorHtml = Html.H<typeof EditorMessage.Type>;
 
 /** What every part of the editor knows. */
 export interface EditorView {
+  /** How often the page asked the person to complete a row. */
+  readonly asks: number;
   readonly config: EditableConfig;
   readonly decidingRow: Option.Option<string>;
   readonly flag: Owner;
@@ -70,7 +72,7 @@ export const viewOf = (options: {
   readonly props: typeof EditorPropsSchema.Type;
 }) => {
   const { i18n, model, props } = options;
-  const { decidingRow, draft, flag, open, scope, segments } = props;
+  const { asked, decidingRow, draft, flag, open, scope, segments } = props;
 
   return {
     flag,
@@ -78,6 +80,7 @@ export const viewOf = (options: {
     model,
     open,
     segments,
+    asks: asked.count,
     decidingRow,
     config: configIn(props),
     markOf: Option.match(draft, {

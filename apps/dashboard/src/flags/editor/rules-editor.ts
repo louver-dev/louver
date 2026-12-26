@@ -63,10 +63,6 @@ export const EditorLogic = Component.define({
       next: missing[0] ?? "",
     };
   },
-  onPropsChange: ({ asked }, previous) =>
-    asked.count === previous.asked.count
-      ? undefined
-      : EditorMessage.Asked({ row: asked.row }),
   update: {
     Asked: (state) => {
       const missing = fieldsToFill(state.props);

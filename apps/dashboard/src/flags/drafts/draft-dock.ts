@@ -8,6 +8,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { changesIn, isOutdated } from "../../flag-config/draft.ts";
 import {
@@ -39,7 +40,7 @@ const Events = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
-  EndedReview: {},
+  ChangedReview: {},
   PressedComplete: { row: Schema.String },
   PressedSave: {},
   Stepped: { step: DraftStep },
@@ -77,10 +78,6 @@ export const DraftDock = Html.component({
   slots: ["review"],
 }).make({
   init: () => ({ isReviewing: false }),
-  onPropsChange: (props, previous) =>
-    canReview(previous) && !canReview(props)
-      ? Message.EndedReview()
-      : undefined,
   subscriptions: ({ props }) => [
     canReview(props) &&
       HtmlSubscription.shortcuts([
@@ -93,8 +90,8 @@ export const DraftDock = Html.component({
       ]),
   ],
   update: {
-    EndedReview: (state) =>
-      state.model.isReviewing
+    ChangedReview: (state) =>
+      state.model.isReviewing && !canReview(state.props)
         ? state.evolve({ isReviewing: false }).run(focusDock)
         : state.model,
     PressedComplete: (state, { row }) =>
@@ -216,6 +213,10 @@ export const DraftDock = Html.component({
     });
 
     return html.div.class("contents").children(
+      WhenChanged(html, {
+        onEmit: { Changed: () => Message.ChangedReview() },
+        props: { value: canReview({ current, entry }) },
+      }),
       html.section
         .ref(Dock)
         .attrs({

@@ -331,10 +331,8 @@ layer(browserAt(page, readOnly))("a segment that only admins change", (it) => {
   );
 });
 
-const longToRead = {
-  ...readOnly,
-  segmentKeys: Arr.makeBy(6000, (index) => `person-${index}`),
-};
+const segmentKeys = Arr.makeBy(6000, (index) => `person-${index}`);
+const longToRead = { ...readOnly, segmentKeys };
 
 layer(browserAt(page, longToRead))("a long list of keys", (it) => {
   it.effect("is there as a whole for somebody who only reads it", () =>

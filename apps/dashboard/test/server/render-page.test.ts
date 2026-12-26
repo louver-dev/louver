@@ -10,9 +10,11 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 import { lena } from "../setup/kiosk.ts";
-import { louverRoutes } from "../setup/louver.ts";
+import { louverRoutes, sessionCookie } from "../setup/louver.ts";
+import { withNewCheckout } from "../setup/new-checkout.ts";
 import { flagOf } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 
@@ -180,6 +182,24 @@ describe("the pages from the server", () => {
         page,
         /<template class="broken" lang="en">.*Reload page.*<\/template>/su
       );
+    })
+  );
+
+  it.effect("have each key of a segment once", () =>
+    Effect.gen(function* () {
+      const segmentKeys = Arr.makeBy(6000, (index) => `person-${index}`);
+
+      const fetchPage = yield* startServer(
+        louverRoutes({ ...withNewCheckout, segmentKeys })
+      );
+
+      const response = yield* fetchPage("/projects/kiosk/segments/beta", {
+        cookie: sessionCookie,
+      });
+
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.lengthOf(Str.split(page, '"person-4000"'), 2);
     })
   );
 });
