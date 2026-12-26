@@ -11,10 +11,13 @@
     <link rel="icon" href="./src/favicon.svg" />
     <script>
       {
-        const started = new AbortController();
+        const button = 'button[type="button"]:not([aria-disabled="true"])';
+        let hasStarted = false;
+        let held;
+        let pressed;
 
         const showBroken = () => {
-          started.abort();
+          hasStarted = true;
 
           const { lang } = document.documentElement;
           const { content } = document.querySelector(`.broken[lang="${lang}"]`);
@@ -28,61 +31,59 @@
         };
 
         const onError = ({ filename = "", target }) => {
-          if (target.type === "module" || filename.startsWith(origin)) {
+          const isOwn = target.type === "module" || filename.startsWith(origin);
+
+          if (isOwn && !hasStarted) {
             showBroken();
           }
         };
 
-        addEventListener("louver:broken", showBroken, { once: true });
-
-        addEventListener("louver:ready", () => started.abort(), {
-          once: true,
-        });
-
-        addEventListener("error", onError, {
-          capture: true,
-          signal: started.signal,
-        });
-      }
-    </script>
-    <script>
-      {
-        const starting = new AbortController();
-        const options = { capture: true, signal: starting.signal };
-        let button;
-        let sent;
-
-        const holdPress = (event) => {
-          const pressed = event.target.closest(
-            'button[type="button"]:not([aria-disabled="true"])'
-          );
-
-          if (event.type === "click") {
-            button = pressed;
-          }
-
-          if (pressed) {
-            event.stopImmediatePropagation();
-          }
-        };
-
-        const holdSubmit = (event) => {
-          event.stopImmediatePropagation();
-          event.preventDefault();
-          sent = event;
-        };
+        const works = (element) =>
+          hasStarted ||
+          Object.getOwnPropertySymbols(element).some((key) => !key.description);
 
         const sendHeld = () => {
-          starting.abort();
-          button?.click();
-          sent?.target.requestSubmit(sent.submitter);
+          const { element, submitter } = held || {};
+
+          if (element && !works(element)) {
+            requestAnimationFrame(sendHeld);
+          } else if (element) {
+            held = pressed = undefined;
+
+            if (submitter) {
+              element.requestSubmit(submitter);
+            } else if (element.matches(button)) {
+              element.click();
+            }
+          }
         };
 
-        addEventListener("pointerdown", holdPress, options);
-        addEventListener("mousedown", holdPress, options);
-        addEventListener("click", holdPress, options);
-        addEventListener("submit", holdSubmit, options);
-        addEventListener("louver:ready", sendHeld, { once: true });
+        const hold = (event) => {
+          const { submitter, target, type } = event;
+          const element = submitter ? target : target.closest(button);
+          const isPressed = element && element === pressed;
+          const isEarly = isPressed || (element && !works(element));
+
+          if (isEarly) {
+            event.stopImmediatePropagation();
+          }
+
+          if (type === "pointerdown") {
+            pressed = isEarly && !event.button && element;
+          } else if (type !== "mouseup" || isPressed) {
+            isEarly && event.preventDefault();
+            held = isEarly && { element, submitter };
+            requestAnimationFrame(sendHeld);
+          }
+        };
+
+        for (const type of ["pointerdown", "mouseup", "click", "submit"]) {
+          addEventListener(type, hold, true);
+        }
+
+        addEventListener("louver:broken", showBroken, { once: true });
+        addEventListener("louver:ready", () => (hasStarted = true));
+        addEventListener("error", onError, true);
       }
     </script>
     <script type="module" src="./src/workspace/client.ts"></script>

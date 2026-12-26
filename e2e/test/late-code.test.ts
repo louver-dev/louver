@@ -281,7 +281,7 @@ test("a menu opens that a person chose before the code is there", async ({
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
 });
 
-test("a click while only the code of the page is missing counts once", async ({
+test("the navigation works while the code of the page hangs, and a click counts once", async ({
   page,
   shop: _shop,
 }) => {
@@ -289,17 +289,61 @@ test("a click while only the code of the page is missing counts once", async ({
 
   const loadCode = await holdCode(page, flagsCode);
 
-  const hasPartlyStarted = page.waitForRequest("**/louver/auth/get-session?*");
-
   await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
 
-  await hasPartlyStarted;
-
   await page.getByRole("button", { name: "Dark view" }).click();
+
+  const dark = page.locator('html[data-theme="dark"]');
+
+  await expect(dark).toBeVisible();
 
   loadCode();
 
   await expect(page.locator(".started")).toBeVisible();
 
-  await expect(page.locator('html[data-theme="dark"]')).toBeVisible();
+  await expect(dark).toBeVisible();
+});
+
+test("a click counts whose press was before the start and whose release was after it", async ({
+  page,
+  shop: _shop,
+}) => {
+  await page.addInitScript(markStart);
+
+  const loadCode = await holdCode(page, "**/assets/*.js");
+
+  await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+  await page.getByRole("button", { name: "First Owner" }).hover();
+
+  await page.mouse.down();
+
+  loadCode();
+
+  await expect(page.locator(".started")).toBeVisible();
+
+  await page.mouse.up();
+
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+});
+
+test("an early click is forgotten when the person clicks somewhere else", async ({
+  page,
+  shop: _shop,
+}) => {
+  await page.addInitScript(markStart);
+
+  const loadCode = await holdCode(page, "**/assets/*.js");
+
+  await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+  await page.getByRole("button", { name: "Dark view" }).click();
+
+  await page.getByRole("heading", { level: 1 }).click();
+
+  loadCode();
+
+  await expect(page.locator(".started")).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Dark view" })).toBeVisible();
 });
