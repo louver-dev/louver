@@ -48,7 +48,7 @@ const start = Effect.fnUntraced(function* (
   return { container, url };
 });
 
-withLayer(Image.layer, {
+withLayer(Image.layer("test"), {
   excludeTestServices: true,
   timeout: "10 minutes",
 })((it) => {

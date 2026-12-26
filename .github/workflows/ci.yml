@@ -72,8 +72,9 @@ jobs:
           persist-credentials: false
       - *setup
       - name: Test
-        run: vp test run --project='!app' --shard=${{ matrix.part }} --maxWorkers=2
+        run: vp test run --project='!app' --shard="$PART" --maxWorkers=2
         env:
+          PART: ${{ matrix.part }}
           # In memory, because the disk is what the SQLite tests wait for.
           TMPDIR: /dev/shm
 
@@ -100,7 +101,11 @@ jobs:
           TMPDIR: /dev/shm
 
   e2e:
-    name: Test the dashboard in browsers
+    name: Test the dashboard in ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -108,16 +113,20 @@ jobs:
     steps:
       - *checkout
       - *setup
-      - name: Install the browsers
-        run: vp exec --filter @louver/e2e playwright install --with-deps
+      - name: Install the browser
+        run: vp exec --filter @louver/e2e playwright install --with-deps "$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
       - name: Test
-        run: vp run e2e
+        run: vp run e2e --project "$BROWSER" --workers 100%
+        env:
+          BROWSER: ${{ matrix.browser }}
       # Open a trace with `vp exec --filter @louver/e2e playwright show-trace <file>`.
       - name: Keep the traces of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-traces
+          name: traces-${{ matrix.browser }}
           path: e2e/node_modules/.playwright
           if-no-files-found: ignore
           include-hidden-files: true

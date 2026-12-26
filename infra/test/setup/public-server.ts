@@ -254,5 +254,5 @@ export class PublicServer extends Context.Service<
           browserClient(reachable.getMappedPort(httpsPort), authority)
         )
       );
-    }).pipe(Layer.unwrap, Layer.provide(Image.layer));
+    }).pipe(Layer.unwrap, Layer.provide(Image.layer("test-proxy")));
 }

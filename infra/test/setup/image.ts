@@ -9,34 +9,35 @@ import type { TestContainer } from "testcontainers";
 
 import { Platform, repository } from "./repository.ts";
 
-/** The id of the image that `infra/docker/Dockerfile` builds from this checkout. */
+/** The id of the image that `infra/docker/Dockerfile` builds from this checkout. Test files run at the same time, so each one needs its own tag: Docker can delete an image when another build takes its tag. */
 export class Image extends Context.Service<Image, string>()(
   "@louver/infra/test/setup/image"
 ) {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  static readonly layer = (tag: string) =>
+    Layer.effect(
+      this,
+      Effect.gen(function* () {
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-      const id = yield* spawner.string(
-        ChildProcess.make(
-          "docker",
-          [
-            "build",
-            "--quiet",
-            "--file=infra/docker/Dockerfile",
-            "--tag=louver:test",
-            ".",
-          ],
-          { cwd: repository, stderr: "inherit" }
-        )
-      );
+        const id = yield* spawner.string(
+          ChildProcess.make(
+            "docker",
+            [
+              "build",
+              "--quiet",
+              "--file=infra/docker/Dockerfile",
+              `--tag=louver:${tag}`,
+              ".",
+            ],
+            { cwd: repository, stderr: "inherit" }
+          )
+        );
 
-      assert.match(id, /^sha256:/u);
+        assert.match(id, /^sha256:/u);
 
-      return Str.trim(id);
-    })
-  ).pipe(Layer.provideMerge(Platform));
+        return Str.trim(id);
+      })
+    ).pipe(Layer.provideMerge(Platform));
 }
 
 /** Starts a container that stops when the scope closes. */
