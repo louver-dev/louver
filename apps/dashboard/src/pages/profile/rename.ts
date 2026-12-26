@@ -18,6 +18,7 @@ import { NameForm } from "../../components/form/name-form.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 
 class RunRename extends UiRpc.CommandService<RunRename>()("session/Rename", {
@@ -80,6 +81,7 @@ const RenameNoDeps = Html.component({
   },
   view: (html, { form, outcome }) => {
     const { i18n } = html.reads;
+    const texts = profileTexts(i18n);
 
     return Form(html, {
       children: [
@@ -107,9 +109,8 @@ const RenameNoDeps = Html.component({
           error:
             outcome === "failed" ? i18n.text("form.unanswered") : undefined,
           isBusy: html.isRunning(RunRename),
-          submit: i18n.text("profile.saveName"),
-          success:
-            outcome === "saved" ? i18n.text("profile.nameSaved") : undefined,
+          submit: texts.text("saveName"),
+          success: outcome === "saved" ? texts.text("nameSaved") : undefined,
           variant: "primary",
         }),
       ],

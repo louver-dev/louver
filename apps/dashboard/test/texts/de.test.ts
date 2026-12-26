@@ -5,18 +5,6 @@ import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Str from "effect/String";
 
-import { assistantsTextsDe } from "../../src/texts/areas/assistants/de.ts";
-import { assistantsTextsEn } from "../../src/texts/areas/assistants/en.ts";
-import { auditLogTextsDe } from "../../src/texts/areas/audit-log/de.ts";
-import { auditLogTextsEn } from "../../src/texts/areas/audit-log/en.ts";
-import { consentTextsDe } from "../../src/texts/areas/consent/de.ts";
-import { consentTextsEn } from "../../src/texts/areas/consent/en.ts";
-import { segmentsTextsDe } from "../../src/texts/areas/segments/de.ts";
-import { segmentsTextsEn } from "../../src/texts/areas/segments/en.ts";
-import { settingsTextsDe } from "../../src/texts/areas/settings/de.ts";
-import { settingsTextsEn } from "../../src/texts/areas/settings/en.ts";
-import { usersTextsDe } from "../../src/texts/areas/users/de.ts";
-import { usersTextsEn } from "../../src/texts/areas/users/en.ts";
 import { de } from "../../src/texts/de.ts";
 import { en } from "../../src/texts/en.ts";
 
@@ -51,23 +39,36 @@ const placeholders = (texts: Texts) =>
     placeholdersOf(value),
   ]);
 
+type Files = Readonly<Record<string, Readonly<Record<string, Texts>>>>;
+
+const byArea = (files: Files) =>
+  Record.mapEntries(files, (file, path) => [
+    Str.replace(/(?:de|en)\.ts$/u, "")(path),
+    placeholders(file),
+  ]);
+
+const withoutLanguage = Str.replace(/(?:De|En)\./u, ".");
+
 describe("the German texts", () => {
-  it.each([
-    { area: "main", english: en, german: de },
-    {
-      area: "assistants",
-      english: assistantsTextsEn,
-      german: assistantsTextsDe,
-    },
-    { area: "audit log", english: auditLogTextsEn, german: auditLogTextsDe },
-    { area: "consent", english: consentTextsEn, german: consentTextsDe },
-    { area: "segments", english: segmentsTextsEn, german: segmentsTextsDe },
-    { area: "settings", english: settingsTextsEn, german: settingsTextsDe },
-    { area: "users", english: usersTextsEn, german: usersTextsDe },
-  ])(
-    "have the values and elements of the English ones: $area",
-    ({ english, german }) => {
-      assert.deepStrictEqual(placeholders(german), placeholders(english));
-    }
-  );
+  it("have the values and elements of the English ones", () => {
+    assert.deepStrictEqual(placeholders(de), placeholders(en));
+  });
+
+  it("have the values and elements of the English ones in each area", () => {
+    const [german, english] = Arr.map(
+      [
+        import.meta.glob<Files[string]>("../../src/texts/areas/*/de.ts", {
+          eager: true,
+        }),
+        import.meta.glob<Files[string]>("../../src/texts/areas/*/en.ts", {
+          eager: true,
+        }),
+      ],
+      (files) => Record.map(byArea(files), Record.mapKeys(withoutLanguage))
+    );
+
+    assert.isNotEmpty(german);
+
+    assert.deepStrictEqual(german, english);
+  });
 });

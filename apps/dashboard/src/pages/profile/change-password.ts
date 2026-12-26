@@ -19,6 +19,7 @@ import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
 import { Question } from "../../components/question.ts";
+import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { PasswordFieldSchema, PasswordForm } from "./password-form.ts";
 import type { PasswordsSchema } from "./run-change-password.ts";
@@ -102,7 +103,9 @@ const field = Definition.fragment(
         ? i18n.text("password.newHint", { length: `${passwordLength.minimum}` })
         : undefined,
       key: name,
-      label: i18n.text(isNew ? "password.new" : "changePassword.current"),
+      label: isNew
+        ? i18n.text("password.new")
+        : profileTexts(i18n).text("changePassword.current"),
       onShow: (isNextShown) =>
         Message.ToggledField({ field: name, isShown: isNextShown }),
       onUpdate: (password) => Message.Changed({ field: name, password }),
@@ -114,17 +117,18 @@ const field = Definition.fragment(
 
 const question = Definition.fragment((html, isOpen: boolean) => {
   const { i18n } = html.reads;
+  const texts = profileTexts(i18n);
 
   const loss = Option.match(lossOf(html.queries), {
-    onNone: () => i18n.text("changePassword.everything"),
+    onNone: () => texts.text("changePassword.everything"),
     onSome: ({ assistants, tokens }) =>
       Arr.join(
         [
           ...(assistants > 0
-            ? [i18n.text("changePassword.assistants", { count: assistants })]
+            ? [texts.text("changePassword.assistants", { count: assistants })]
             : []),
           ...(tokens > 0
-            ? [i18n.text("changePassword.tokens", { count: tokens })]
+            ? [texts.text("changePassword.tokens", { count: tokens })]
             : []),
         ],
         " "
@@ -134,11 +138,11 @@ const question = Definition.fragment((html, isOpen: boolean) => {
   return Question(html, {
     i18n,
     isOpen,
-    confirm: i18n.text("changePassword.submit"),
+    confirm: texts.text("changePassword.submit"),
     onConfirm: Message.Confirmed(),
     onToggle: (isNextOpen) => Message.ToggledQuestion({ isOpen: isNextOpen }),
     text: loss,
-    title: i18n.text("changePassword.question"),
+    title: texts.text("changePassword.question"),
   });
 });
 
@@ -190,6 +194,7 @@ const ChangePasswordNoDeps = Definition.make({
   },
   view: (html, { form, isQuestionOpen, outcome, shown }) => {
     const { i18n } = html.reads;
+    const texts = profileTexts(i18n);
 
     return html.div.children(
       Form(html, {
@@ -212,10 +217,10 @@ const ChangePasswordNoDeps = Definition.make({
                 ? i18n.text("form.unanswered")
                 : undefined,
             isBusy: html.isRunning(RunChangePassword),
-            submit: i18n.text("changePassword.submit"),
+            submit: texts.text("changePassword.submit"),
             success:
               outcome === "changed"
-                ? i18n.text("changePassword.changed")
+                ? texts.text("changePassword.changed")
                 : undefined,
           }),
         ],

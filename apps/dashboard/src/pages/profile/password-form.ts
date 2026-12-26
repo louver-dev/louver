@@ -9,6 +9,7 @@ import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
+import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 const missingCharacters = (password: Redacted.Redacted) =>
@@ -75,7 +76,9 @@ export const PasswordForm = {
           Match.when("tooManyAttempts", () =>
             i18n.text("form.tooManyAttempts")
           ),
-          Match.orElse((other) => i18n.text(`changePassword.${other}`))
+          Match.orElse((other) =>
+            profileTexts(i18n).text(`changePassword.${other}`)
+          )
         )
       ),
       Option.getOrUndefined

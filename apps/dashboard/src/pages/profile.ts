@@ -11,6 +11,7 @@ import { languageNames } from "../components/language-choice.ts";
 import { PagePart } from "../components/page-state/page-part.ts";
 import { Page } from "../components/page.ts";
 import { Theme, ThemeMessage, ThemeSchema } from "../components/theme/theme.ts";
+import { profileTexts } from "../texts/areas/profile/profile-texts.ts";
 import { LanguageSchema, Texts, TextsMessage } from "../texts/i18n.ts";
 import { ChangePassword } from "./profile/change-password.ts";
 import { Rename } from "./profile/rename.ts";
@@ -32,7 +33,7 @@ export const ProfilePage = Html.component({
   props: Schema.Struct({ user: UserSchema }),
   reads: { i18n: Texts, theme: Theme },
 }).make({
-  head: ({ reads }) => [Head.title(reads.i18n.text("profile.title"))],
+  head: ({ reads }) => [Head.title(profileTexts(reads.i18n).text("title"))],
   init: () => ({}),
   update: {
     PickedLanguage: (state, { language }) =>
@@ -44,36 +45,37 @@ export const ProfilePage = Html.component({
   view: (html) => {
     const { i18n, theme } = html.reads;
     const { user } = html.props;
+    const texts = profileTexts(i18n);
 
     return Page(html, {
       children: [
         PagePart(html, {
           children: [Rename(html, { props: { user } })],
           id: "profile-name",
-          lead: i18n.text("profile.nameLead"),
-          title: i18n.text("profile.nameTitle"),
+          lead: texts.text("nameLead"),
+          title: texts.text("nameTitle"),
         }),
         PagePart(html, {
           children: [ChangePassword(html, { props: { user } })],
           id: "profile-password",
-          lead: i18n.text("profile.passwordLead"),
-          title: i18n.text("profile.passwordTitle"),
+          lead: texts.text("passwordLead"),
+          title: texts.text("passwordTitle"),
         }),
         PagePart(html, {
           children: [
             SegmentedControl(html, {
               items: Arr.map(["light", "dark", "system"] as const, (value) => ({
                 value,
-                label: i18n.text(`profile.${value}`),
+                label: texts.text(value),
               })),
               key: "theme",
-              label: i18n.text("profile.themeTitle"),
+              label: texts.text("themeTitle"),
               onPick: (picked) => Message.PickedTheme({ theme: picked }),
               value: theme,
             }),
           ],
           id: "profile-theme",
-          title: i18n.text("profile.themeTitle"),
+          title: texts.text("themeTitle"),
         }),
         PagePart(html, {
           children: [
@@ -99,11 +101,11 @@ export const ProfilePage = Html.component({
             ),
           ],
           id: "profile-sign-out",
-          lead: i18n.text("profile.signOutLead"),
+          lead: texts.text("signOutLead"),
           title: i18n.text("account.signOut"),
         }),
       ],
-      title: i18n.text("profile.title"),
+      title: texts.text("title"),
     });
   },
 });
