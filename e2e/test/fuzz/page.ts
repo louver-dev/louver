@@ -83,7 +83,9 @@ export const shown = extract(({ document }) => {
       numberIn(menu.querySelector('b[aria-hidden="true"]')?.textContent)
     ),
     queries: Array.from(
-      document.querySelectorAll<HTMLInputElement>('input[type="search"]'),
+      document.querySelectorAll<HTMLInputElement>(
+        'search input[type="search"]:not([role="combobox"])'
+      ),
       ({ value }) => value
     ),
   };
