@@ -2,6 +2,7 @@ import { assert } from "@effect/vitest";
 import { AlreadyMember } from "@louver/contracts/project/member";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Members } from "@louver/server/members";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "../setup/databases.ts";
@@ -43,10 +44,19 @@ onEachDatabase(Services, (it) => {
       yield* members.set({ projectId: otherId, role: "admin", userId });
 
       const before = yield* members.list(projectId);
+      const everywhere = yield* members.listAll;
 
       yield* members.removeUser(userId);
 
       assert.deepStrictEqual(before, [{ role: "editor", projectId, userId }]);
+
+      assert.deepStrictEqual(
+        Arr.filter(everywhere, (member) => member.userId === userId),
+        [
+          { role: "editor", projectId, userId },
+          { projectId: otherId, role: "admin", userId },
+        ]
+      );
 
       assert.deepStrictEqual(yield* members.list(projectId), []);
 

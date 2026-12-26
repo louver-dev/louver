@@ -51,6 +51,10 @@ export const members = RpcGroup.make(
     payload: projectRef,
     success: Schema.Array(MemberSchema),
   }),
+  Rpc.make("listAll", {
+    error: Forbidden,
+    success: Schema.Array(MemberSchema),
+  }),
   Rpc.make("add", {
     error: Schema.Union([
       AlreadyMember,

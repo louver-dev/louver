@@ -32,6 +32,7 @@ export const UserTable = <M>(
     /** Whose menu is open. */
     readonly openId: UserId | undefined;
     readonly ownId: UserId;
+    readonly rightsOf: (user: typeof ListedUserSchema.Type) => string;
   }
 ) => {
   const { i18n, items, labelledBy, onPick, onToggle, openId, ownId } = options;
@@ -101,7 +102,7 @@ export const UserTable = <M>(
       rows: Arr.map(items, (user) => ({
         action: menu(user),
         cells: [
-          { text: texts.text(user.owner ? "owner" : "perProject") },
+          { text: options.rightsOf(user) },
           { text: i18n.date(user.createdAt) },
         ],
         key: user.id,

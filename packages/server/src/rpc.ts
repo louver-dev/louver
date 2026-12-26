@@ -42,6 +42,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "flags.update": flags.update,
       "members.add": members.add,
       "members.list": ({ projectId }) => members.list(projectId),
+      "members.listAll": () => members.listAll,
       "members.remove": members.remove,
       "members.set": members.set,
       "projects.create": projects.create,

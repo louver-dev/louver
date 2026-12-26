@@ -8,6 +8,7 @@ import { loadAgain } from "../../components/page-state/load.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
+import { ListAllMembers } from "../queries/list-all-members.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 import { ListMembers } from "../queries/list-members.ts";
 import { ListPeople } from "../queries/list-people.ts";
@@ -60,6 +61,7 @@ export const whyUnchanged = (
 
 const settings = [
   GetCurrentUser,
+  ListAllMembers,
   ListEnvironments,
   ListMembers,
   ListPeople,

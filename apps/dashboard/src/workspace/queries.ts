@@ -11,6 +11,7 @@ import { ListEntries } from "../projects/audit-log/list-entries.ts";
 import { ListNames } from "../projects/audit-log/list-names.ts";
 import { GetSegmentConfig } from "../projects/queries/get-segment-config.ts";
 import { GetSegmentConfigs } from "../projects/queries/get-segment-configs.ts";
+import { ListAllMembers } from "../projects/queries/list-all-members.ts";
 import { ListEnvironments } from "../projects/queries/list-environments.ts";
 import { ListMembers } from "../projects/queries/list-members.ts";
 import { ListPeople } from "../projects/queries/list-people.ts";
@@ -27,6 +28,7 @@ export const Queries = Layer.mergeAll(
   GetCurrentUser.layer,
   GetSegmentConfig.layer,
   GetSegmentConfigs.layer,
+  ListAllMembers.layer,
   ListEntries.layer,
   ListEnvironments.layer,
   ListNames.layer,

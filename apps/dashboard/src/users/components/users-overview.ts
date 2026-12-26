@@ -13,7 +13,6 @@ import { loadAgain } from "../../components/page-state/load.ts";
 import { oneOpen } from "../../components/page-state/one-open.ts";
 import { Question } from "../../components/question.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { ChangeUser } from "../changes/change-user.ts";
@@ -28,6 +27,7 @@ import { InviteUser } from "../invite/invite-user.ts";
 import { CreateLink } from "../password-link/create-link.ts";
 import { findPasswordPage } from "../password-link/find-password-page.ts";
 import { NextStep } from "./next-step.ts";
+import { rightsOf, rightsQueries } from "./rights.ts";
 import { UserTable } from "./user-table.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -77,8 +77,8 @@ const Definition = Html.component({
   name: "UsersOverview",
   props: Schema.Struct({ user: UserSchema }),
   queries: {
+    ...rightsQueries,
     people: { args: () => ({}), query: ListPeople },
-    projects: { args: () => ({}), query: ListProjects },
   },
   reads: { i18n: Texts },
 });
@@ -168,7 +168,7 @@ const UsersOverviewNoDeps = Definition.make({
     const { user } = html.props;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
-    const { people, projects } = html.queries;
+    const { members, people, projects } = html.queries;
 
     const isOwn = ({ person }: typeof Change.Type) => person.id === user.id;
 
@@ -218,6 +218,7 @@ const UsersOverviewNoDeps = Definition.make({
                 Message.ToggledMenu({ isOpen, userId }),
               openId: Option.getOrUndefined(model.openMenu),
               ownId: user.id,
+              rightsOf: rightsOf(i18n, { members, projects }),
             }),
           news: Option.map(news, ({ change, problem }) =>
             changeNews(i18n, change, { isOwn: isOwn(change), problem })

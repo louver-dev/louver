@@ -1,4 +1,8 @@
 import { layer } from "@effect/vitest";
+import { ProjectIdSchema } from "@louver/contracts/id";
+import { MemberSchema } from "@louver/contracts/project/member";
+import { ProjectSchema } from "@louver/contracts/project/project";
+import { NameSchema } from "@louver/contracts/text";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
@@ -6,7 +10,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openUsers } from "../../setup/browser.ts";
-import { jonas, lena, mira, tom } from "../../setup/kiosk.ts";
+import { bakery, jonas, kiosk, lena, mira, tom } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { linkToken } from "../../setup/louver/people.ts";
 
@@ -142,6 +146,55 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
     );
   }
 );
+
+const memberIn = (
+  project: typeof kiosk,
+  person: typeof mira,
+  role: "admin" | "editor" | "viewer"
+) => MemberSchema.make({ role, projectId: project.id, userId: person.id });
+
+const nameIt = (name: string, number: number) =>
+  ProjectSchema.make({
+    ...kiosk,
+    id: ProjectIdSchema.make(`019c0000-0000-7000-8000-00000000000${number}`),
+    name: NameSchema.make(name),
+  });
+
+const shop = nameIt("Shop", 3);
+const blog = nameIt("Blog", 4);
+
+const withRoles = browserAt("/users", {
+  isSignedIn: true,
+  members: [
+    memberIn(kiosk, jonas, "viewer"),
+    memberIn(bakery, jonas, "admin"),
+    memberIn(kiosk, mira, "editor"),
+    memberIn(bakery, mira, "editor"),
+    memberIn(shop, mira, "viewer"),
+    memberIn(blog, mira, "admin"),
+  ],
+  projects: [kiosk, bakery, shop, blog],
+});
+
+layer(withRoles)("the rights in the list of users", (it) => {
+  it.effect("are the roles in the projects, the strongest first", () =>
+    Effect.gen(function* () {
+      const app = yield* openUsers;
+
+      yield* Effect.forEach(
+        [
+          "Owner",
+          "Admin in Bakery, Viewer in Kiosk",
+          "Admin in Blog, Editor in Kiosk, 2 more",
+          "No project yet",
+        ],
+        (rights) =>
+          app.expect(HtmlLocator.role("cell", { name: rights })).toExist(),
+        { concurrency: 1, discard: true }
+      );
+    })
+  );
+});
 
 const twoOwners = browserAt("/users", {
   isSignedIn: true,

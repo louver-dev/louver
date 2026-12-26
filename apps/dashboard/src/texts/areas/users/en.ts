@@ -5,6 +5,8 @@ export const usersTextsEn = {
   all: "All users",
   invited: "Invited",
   lead: "Everyone who can sign in to this installation. Only owners see this page.",
+  moreRoles: "{{count}} more",
+  noProject: "No project yet",
   none: "Nobody can sign in yet.",
   onlyOwner:
     "{{name}} is the only owner who can sign in. To remove this account or the owner rights, make somebody else an owner first. An invited person counts as soon as they set a password.",
@@ -68,6 +70,11 @@ export const usersTextsEn = {
     question:
       "All sessions, access tokens, assistants and roles of {{name}} are gone at once. What {{name}} changed stays in the history.",
     title: "Remove {{name}}?",
+  },
+  roleIn: {
+    admin: "Admin in {{project}}",
+    editor: "Editor in {{project}}",
+    viewer: "Viewer in {{project}}",
   },
   takeOwner: {
     action: "Take owner rights away",

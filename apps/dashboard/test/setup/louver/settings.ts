@@ -73,6 +73,7 @@ export const settingsCalls = RpcGroup.make(
     payload: { projectId },
     success: Schema.Array(MemberSchema),
   }),
+  Rpc.make("members.listAll", { success: Schema.Array(MemberSchema) }),
   Rpc.make("members.remove", {
     error: Schema.Union([Forbidden, MemberNotFound]),
     payload: MemberRefSchema,
@@ -229,6 +230,7 @@ export const startSettings = Effect.fnUntraced(function* (
           ({ userId }, other) => userId === other.userId
         )
       ),
+    "members.listAll": () => Ref.get(members),
     "members.remove": Effect.fnUntraced(function* ({ userId }) {
       yield* allowed;
 

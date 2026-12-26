@@ -9,6 +9,8 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   all: "Alle Nutzer",
   invited: "Eingeladen",
   lead: "Alle, die sich bei dieser Installation anmelden können. Diese Seite sehen nur Owner.",
+  moreRoles: "{{count}} weitere",
+  noProject: "Noch kein Projekt",
   none: "Noch kann sich niemand anmelden.",
   onlyOwner:
     "Nur {{name}} kann sich als Owner anmelden. Mach zuerst jemand anderen zum Owner, wenn du dieses Konto oder die Owner-Rechte entfernen willst. Eingeladene zählen, sobald sie ein Passwort gesetzt haben.",
@@ -72,6 +74,11 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     question:
       "Alle Sitzungen, Tokens, Assistenten und Rollen von {{name}} sind sofort weg. Was {{name}} geändert hat, bleibt im Verlauf.",
     title: "{{name}} entfernen?",
+  },
+  roleIn: {
+    admin: "Admin in {{project}}",
+    editor: "Editor in {{project}}",
+    viewer: "Viewer in {{project}}",
   },
   takeOwner: {
     action: "Owner-Rechte entziehen",
