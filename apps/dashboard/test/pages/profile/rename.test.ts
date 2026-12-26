@@ -111,6 +111,8 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* router.navigate("/users");
 
+        yield* app.expect(name).toBeAbsent();
+
         yield* TestClock.adjust("11 seconds");
 
         yield* app.expect(row(newName)).toExist();
