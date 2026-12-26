@@ -1,4 +1,3 @@
-import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -9,6 +8,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LoadedSection } from "../../components/page-state/guarded-section.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { revisionIn } from "../../domain/serving.ts";
 import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import {
@@ -19,19 +19,17 @@ import {
 import { loadedSegment } from "../../flag-config/drafts/segment-versions.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, isRefused } from "../../projects/check-access.ts";
-import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
+import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { SegmentParts } from "./segment-parts.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 
 const Message = UiSchema.TaggedEnum({
   Arrived: {},
-  ArrivedOverview: {},
-
   PressedRetry: {},
 });
 
-const LoadConfig = loadAgain(GetSegmentConfigs);
+const RetryConfig = loadAgain(GetSegmentConfig);
 
 const PropsSchema = Schema.Struct(
   Struct.pick(SegmentPropsSchema.fields, [
@@ -53,21 +51,18 @@ const placeOf = ({
   segmentId: segment.id,
 });
 
-type Configs = AsyncResult.AsyncResult<
-  typeof GetSegmentConfigs.success.Type,
-  unknown
->;
-
 const currentOf = (
-  configs: Configs,
+  config: AsyncResult.AsyncResult<
+    typeof GetSegmentConfig.success.Type,
+    unknown
+  >,
   options: {
     readonly drafts: typeof AllDraftsSchema.Type;
     readonly props: typeof PropsSchema.Type;
   }
 ) =>
-  AsyncResult.value(configs).pipe(
-    Option.flatMap(Arr.head),
-    Option.map(({ current }) =>
+  AsyncResult.value(config).pipe(
+    Option.map((current) =>
       loadedSegment(current, entryAt(options.drafts, placeOf(options.props)))
     )
   );
@@ -79,14 +74,13 @@ export const SegmentInEnvironment = Html.component({
   name: "SegmentInEnvironment",
   props: PropsSchema,
   queries: {
-    configs: {
-      args: ({ props }) => {
-        const { environmentId, projectId, segmentId } = placeOf(props);
-
-        return { environmentId, projectId, segmentIds: [segmentId] };
-      },
+    config: {
+      args: ({ props }) => ({
+        ...placeOf(props),
+        revision: revisionIn(props.segment, props.environment.id),
+      }),
       onChange: () => Message.Arrived(),
-      query: GetSegmentConfigs,
+      query: GetSegmentConfig,
     },
     members: {
       args: ({ props }) => roleArgs(props.user, props.segment.projectId),
@@ -96,15 +90,13 @@ export const SegmentInEnvironment = Html.component({
   reads: { drafts: Drafts },
 }).make({
   init: () => ({ attempt: 0 }),
-  onPropsChange: ({ segment }, previous) =>
-    segment === previous.segment ? undefined : Message.ArrivedOverview(),
   update: {
     Arrived: (state) => {
       const { props, queries, reads } = state;
-      const { configs } = queries;
-      const next = isRefused(configs) ? state.run(CheckAccess.make()) : state;
+      const { config } = queries;
+      const next = isRefused(config) ? state.run(CheckAccess.make()) : state;
 
-      return Option.match(currentOf(configs, { drafts: reads.drafts, props }), {
+      return Option.match(currentOf(config, { drafts: reads.drafts, props }), {
         onNone: () => next,
         onSome: (current) =>
           next.send(
@@ -118,31 +110,14 @@ export const SegmentInEnvironment = Html.component({
           ),
       });
     },
-    ArrivedOverview: (state) => {
-      const { environment, segment } = state.props;
-
-      const isOld = AsyncResult.value(state.queries.configs).pipe(
-        Option.flatMap(Arr.head),
-        Option.exists(({ current }) =>
-          Arr.some(
-            segment.environments,
-            ({ environmentId, revision }) =>
-              environmentId === environment.id && revision > current.revision
-          )
-        )
-      );
-
-      return isOld ? state.run(LoadConfig.make()) : state;
-    },
-
     PressedRetry: (state) =>
-      state.evolve({ attempt: Num.increment }).run(LoadConfig.make()),
+      state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
   },
   view: (html, { attempt }) => {
     const { environment, flags, people, route, segment, user } = html.props;
-    const { configs, members } = html.queries;
+    const { config, members } = html.queries;
 
-    const view = currentOf(configs, {
+    const view = currentOf(config, {
       drafts: html.reads.drafts,
       props: html.props,
     }).pipe(
@@ -165,7 +140,7 @@ export const SegmentInEnvironment = Html.component({
     return LoadedSection(html, view, {
       attempt,
       onRetry: Message.PressedRetry(),
-      status: loadStatus(configs),
+      status: loadStatus(config),
     });
   },
 });

@@ -150,6 +150,34 @@ layer(browserAt(page, inUse))("a segment that changes elsewhere", (it) => {
   );
 });
 
+const goBack = Effect.flatMap(Router.Router, ({ back }) => back);
+
+layer(browserAt(page, inUse), { buildPerTest: true })(
+  "a segment that changes while the person looks at the list",
+  (it) => {
+    it.effect.each([
+      ["a link", goToBeta()],
+      ["Back", goBack],
+    ] as const)("shows its new members after %s", ([, open]) =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(button("Person is ben")).toExist();
+
+        yield* saveBeta(theirs);
+
+        yield* goToSegments;
+
+        yield* app.expect(role("link", { name: "Beta testers" })).toExist();
+
+        yield* open;
+
+        yield* app.expect(button("Person is ben or cem")).toExist();
+      })
+    );
+  }
+);
+
 const rival = { ...inUse, segmentRival: theirs };
 
 layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {

@@ -73,10 +73,20 @@ const stateOf = (
   return isOff ? ("off" as const) : ("on" as const);
 };
 
-/** The revision of the configuration in an environment. It is 0 until somebody configures the flag there. */
-export const revisionIn = (flag: Flag, environmentId: EnvironmentId) =>
+/** The revision of the configuration of a flag or a segment in an environment. It is 0 until somebody configures it there. */
+export const revisionIn = (
+  {
+    environments,
+  }: {
+    readonly environments: readonly {
+      readonly environmentId: EnvironmentId;
+      readonly revision: number;
+    }[];
+  },
+  environmentId: EnvironmentId
+) =>
   Arr.findFirst(
-    flag.environments,
+    environments,
     (environment) => environment.environmentId === environmentId
   ).pipe(
     Option.map(({ revision }) => revision),
