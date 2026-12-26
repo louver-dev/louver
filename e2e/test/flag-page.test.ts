@@ -189,11 +189,33 @@ test("a long name without a space fits on a phone", async ({
 
   await expect(page.getByText("Name saved.")).toBeVisible();
 
+  await page.goto("/projects/kiosk/settings");
+
+  await page.getByRole("button", { name: "Actions for Staging" }).click();
+
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("button", { name: `Actions for ${name}` })
+  ).toBeVisible();
+
   await page.setViewportSize({ height: 844, width: 390 });
 
   await page.goto(flag);
 
   await expect(page.getByText(`by ${name}`)).toBeVisible();
+
+  const source = page.getByRole("group", { name: "Take over from" });
+
+  await button(source, name).click();
+
+  await button(source, name).click();
+
+  await expect(source.getByRole("status")).toContainText(name);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390

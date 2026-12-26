@@ -148,7 +148,9 @@ const TakeFromNoDeps = Html.component({
         role: "group",
         tabindex: "-1",
       })
-      .class("mt-3 flex flex-wrap items-center gap-1.5 outline-none")
+      .class(
+        "mt-3 flex flex-wrap items-center gap-1.5 wrap-anywhere outline-none"
+      )
       .children(
         html.span
           .class("me-1 text-sm text-soft")
