@@ -34,6 +34,16 @@ export interface Store {
   readonly observe: <Value>(flag: FlagDefinition<Value>) => FlagObserver<Value>;
 }
 
+interface Observers {
+  readonly get: <Value>(
+    flag: FlagDefinition<Value>
+  ) => FlagObserver<Value> | undefined;
+  readonly set: <Value>(
+    flag: FlagDefinition<Value>,
+    observer: FlagObserver<Value>
+  ) => object;
+}
+
 const warnAbout = (url: string) => (error: Error) => {
   // oxlint-disable-next-line no-console -- The default for apps without `onError`.
   console.warn(`Louver could not load the flags from ${url}:`, error);
@@ -83,6 +93,8 @@ export const createStore = ({
   ...options
 }: StoreOptions) => {
   const { listeners, read, replace } = makeValues(initial);
+  const cache = new WeakMap();
+  const observers: Observers = cache;
   const initialValues = new Map(Object.entries(initial?.flags ?? {}));
   let currentContext: string | undefined;
   let shownContext: string | undefined;
@@ -148,6 +160,69 @@ export const createStore = ({
     return loaded;
   };
 
+  const makeObserver = <Value>(flag: FlagDefinition<Value>) => {
+    const parse = (raw: Json | undefined) => {
+      const value = raw === undefined ? undefined : flag.parse(raw);
+
+      if (value === undefined) {
+        return flag.default;
+      }
+
+      return value;
+    };
+
+    const initialRaw = initialValues.get(flag.key);
+    let first: { readonly value: Value } | undefined;
+
+    let latest:
+      | { readonly raw: Json | undefined; readonly value: Value }
+      | undefined;
+
+    const getInitial = () => {
+      first ??= { value: parse(initialRaw) };
+
+      return first.value;
+    };
+
+    const get = () => {
+      const raw = read(flag.key);
+
+      if (raw === initialRaw) {
+        return getInitial();
+      }
+
+      if (latest === undefined || latest.raw !== raw) {
+        latest = { raw, value: parse(raw) };
+      }
+
+      return latest.value;
+    };
+
+    return {
+      get,
+      getInitial,
+      subscribe: (listener: (value: Value) => void) => {
+        let previous = get();
+
+        const notify = () => {
+          const value = get();
+
+          if (value !== previous) {
+            previous = value;
+
+            listener(value);
+          }
+        };
+
+        listeners.add(notify);
+
+        return () => {
+          listeners.delete(notify);
+        };
+      },
+    };
+  };
+
   const store: Store = {
     connect: async (context) => {
       const stopPrevious = stop;
@@ -162,67 +237,18 @@ export const createStore = ({
       stop?.();
     },
 
-    observe: <Value>(flag: FlagDefinition<Value>) => {
-      const parse = (raw: Json | undefined) => {
-        const value = raw === undefined ? undefined : flag.parse(raw);
+    observe: (flag) => {
+      const known = observers.get(flag);
 
-        if (value === undefined) {
-          return flag.default;
-        }
+      if (known !== undefined) {
+        return known;
+      }
 
-        return value;
-      };
+      const observer = makeObserver(flag);
 
-      const initialRaw = initialValues.get(flag.key);
-      let first: { readonly value: Value } | undefined;
+      observers.set(flag, observer);
 
-      let latest:
-        | { readonly raw: Json | undefined; readonly value: Value }
-        | undefined;
-
-      const getInitial = () => {
-        first ??= { value: parse(initialRaw) };
-
-        return first.value;
-      };
-
-      const get = () => {
-        const raw = read(flag.key);
-
-        if (raw === initialRaw) {
-          return getInitial();
-        }
-
-        if (latest === undefined || latest.raw !== raw) {
-          latest = { raw, value: parse(raw) };
-        }
-
-        return latest.value;
-      };
-
-      return {
-        get,
-        getInitial,
-        subscribe: (listener: (value: Value) => void) => {
-          let previous = get();
-
-          const notify = () => {
-            const value = get();
-
-            if (value !== previous) {
-              previous = value;
-
-              listener(value);
-            }
-          };
-
-          listeners.add(notify);
-
-          return () => {
-            listeners.delete(notify);
-          };
-        },
-      };
+      return observer;
     },
   };
 

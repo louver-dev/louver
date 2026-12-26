@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { startServer } from "@louver/client/test-server";
 import { Flag, FlagsProvider, TestFlagsProvider, useFlag } from "@louver/react";
-import { StrictMode, Suspense, use } from "react";
+import { Profiler, StrictMode, Suspense, use } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -9,7 +9,24 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 const color = Flag.string("color", { default: "grey" });
 
+const isLayout = (value: unknown): value is { readonly columns: number } =>
+  typeof value === "object" && value !== null && "columns" in value;
+
 const Color = () => <b>{useFlag(color)}</b>;
+
+const layout = Flag.make("layout", {
+  default: { columns: 1 },
+  schema: {
+    "~standard": {
+      validate: (value) =>
+        isLayout(value)
+          ? { value: { columns: value.columns } }
+          : { issues: [{ message: "not a layout" }] },
+    },
+  },
+});
+
+const Columns = () => <i>{useFlag(layout).columns}</i>;
 
 const LateColor = ({ until }: { readonly until: Promise<undefined> }) => {
   use(until);
@@ -112,6 +129,42 @@ describe(FlagsProvider, () => {
       '{"context":{"user":{"key":"ada"}},"sdkKey":"key"}',
       '{"context":{"user":{"key":"bob"}},"sdkKey":"key"}',
     ]);
+  });
+
+  it("renders a component again only for its own flag", async () => {
+    const { page, server, showsColor } = await start();
+
+    const onRender = vi.fn<() => void>();
+
+    const root = createRoot(page);
+
+    onTestFinished(() => {
+      root.unmount();
+    });
+
+    root.render(
+      <FlagsProvider sdkKey="key" url={server.url}>
+        <Profiler id="layout" onRender={onRender}>
+          <Columns />
+        </Profiler>
+        <Color />
+      </FlagsProvider>
+    );
+
+    const { send } = await server.stream(0);
+
+    send({ flags: { color: "red", layout: { columns: 3 } } });
+
+    await showsColor("red");
+
+    const rendersBefore = onRender.mock.calls.length;
+
+    send({ flags: { color: "blue", layout: { columns: 3 } } });
+
+    await showsColor("blue");
+
+    expect(page.querySelector("i")?.textContent).toBe("3");
+    expect(onRender).toHaveBeenCalledTimes(rendersBefore);
   });
 
   it("hydrates a late part of the page with the values that came with it", async () => {
