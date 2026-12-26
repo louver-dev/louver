@@ -105,7 +105,7 @@ const RenameNoDeps = Html.component({
         ),
         FormEnd(html, {
           error:
-            outcome === "failed" ? i18n.text("form.unavailable") : undefined,
+            outcome === "failed" ? i18n.text("form.unanswered") : undefined,
           isBusy: html.isRunning(RunRename),
           submit: i18n.text("profile.saveName"),
           success:

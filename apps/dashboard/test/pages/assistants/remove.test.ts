@@ -75,7 +75,7 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
 
   it.effect.each([
     { mood: "late", news: "Claude Code 1 is disconnected." },
-    { mood: "fading", news: "Claude Code 1 is still connected." },
+    { mood: "fading", news: "Claude Code 1 may be disconnected anyway." },
   ] as const)(
     "says what became of the assistant during the next question ($mood)",
     ({ mood, news }) =>

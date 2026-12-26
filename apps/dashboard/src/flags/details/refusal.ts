@@ -22,7 +22,7 @@ export const RefusalSchema = Schema.Literals([
   "createFlag.invalid",
   ...AdminsOnlySchema.literals,
   "details.conflict",
-  "form.unavailable",
+  "form.unanswered",
 ]);
 
 const isForAdmins = Schema.is(
@@ -38,7 +38,7 @@ export const refusalOf = (
   adminsOnly: typeof AdminsOnlySchema.Type
 ) => {
   if (!Predicate.isTagged(error, "Forbidden")) {
-    return "form.unavailable";
+    return "form.unanswered";
   }
 
   return isForAdmins(error) ? adminsOnly : "createFlag.forbidden";

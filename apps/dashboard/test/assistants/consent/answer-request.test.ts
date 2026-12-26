@@ -113,7 +113,7 @@ layer(visit(brokenQuery), { buildPerTest: true })(
 
         yield* app
           .expect(HtmlLocator.role("alert"))
-          .toHaveText("Louver does not answer. Try again in a moment.");
+          .toHaveText(/^Louver did not answer\. It may have worked anyway/u);
 
         yield* app.expect(allow).toBeEnabled();
       })

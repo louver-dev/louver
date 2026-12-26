@@ -16,8 +16,7 @@ export const assistantsTextsEn = {
   question:
     "The assistant loses its access at once. You can connect it again at any time.",
   questionTitle: "Disconnect {{name}}?",
-  stays:
-    "{{name}} is still connected. Louver does not answer. Try again in a moment.",
+  unanswered: "Louver did not answer. {{name}} may be disconnected anyway.",
   title: "Assistants (MCP)",
   createToken: {
     copy: "Copy your token",
@@ -47,8 +46,7 @@ export const assistantsTextsEn = {
     none: "No tokens.",
     question: "Everything that uses this token loses its access at once.",
     questionTitle: "Delete “{{name}}”?",
-    stays:
-      "“{{name}}” is still there. Louver does not answer. Try again in a moment.",
+    unanswered: "Louver did not answer. “{{name}}” may be deleted anyway.",
     title: "Personal tokens",
     token: "Token",
   },

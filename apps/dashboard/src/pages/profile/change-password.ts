@@ -209,7 +209,7 @@ const ChangePasswordNoDeps = Definition.make({
           FormEnd(html, {
             error:
               outcome === "unavailable"
-                ? i18n.text("form.unavailable")
+                ? i18n.text("form.unanswered")
                 : undefined,
             isBusy: html.isRunning(RunChangePassword),
             submit: i18n.text("changePassword.submit"),

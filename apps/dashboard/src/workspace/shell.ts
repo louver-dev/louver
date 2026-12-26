@@ -167,11 +167,14 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
         confirm: i18n.text(
           isLosingDrafts ? "draft.signOut.confirm" : "account.signOut"
         ),
-        hasFailed: signingOut.stage === "failed",
         isBusy: signingOut.isRunning,
         isOpen: signingOut.stage !== "idle",
         onConfirm: Message.ConfirmedSignOut(),
         onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
+        problem:
+          signingOut.stage === "failed"
+            ? i18n.text("form.unavailable")
+            : undefined,
         text: i18n.text(
           isLosingDrafts ? "draft.signOut.text" : "account.signOutFailed"
         ),

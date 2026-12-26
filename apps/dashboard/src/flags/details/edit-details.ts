@@ -146,7 +146,7 @@ const EditDetailsNoDeps = Html.component({
     Edited: (state, { edit }) =>
       state.evolve({ form: FlagForm.edit(edit) }).run(focusAfter(state, edit)),
     Failed: (state, { refusal }) => {
-      const isLost = refusal === "form.unavailable";
+      const isLost = refusal === "form.unanswered";
 
       return state
         .evolve({

@@ -13,6 +13,8 @@ export const settingsTextsEn = {
   rename: "Rename",
   save: "Save name",
   title: "Settings",
+  unanswered:
+    "Louver did not answer. Your change for “{{name}}” may still have arrived.",
   unchanged: "“{{name}}” is unchanged. {{problem}}",
   environments: {
     adminsOnly: "Only admins make changes",

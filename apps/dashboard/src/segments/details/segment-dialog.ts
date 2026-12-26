@@ -109,7 +109,7 @@ const whyRefused = (i18n: Translator, refusal: typeof RefusalSchema.Type) =>
   Match.value(refusal).pipe(
     Match.when("forbidden", () => i18n.text("createFlag.forbidden")),
     Match.when("missing", () => segmentsTexts(i18n).text("members.missing")),
-    Match.when("unavailable", () => i18n.text("form.unavailable")),
+    Match.when("unavailable", () => i18n.text("form.unanswered")),
     Match.exhaustive
   );
 

@@ -20,5 +20,6 @@ export const newProjectTextsDe: Translation<typeof newProjectTextsEn> = {
   nameMissing: "Gib einen Namen ein.",
   submit: "Projekt anlegen",
   title: "Neues Projekt",
-  unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
+  unavailable:
+    "Louver hat nicht geantwortet. Vielleicht hat es trotzdem geklappt. Sieh nach, bevor du es noch einmal versuchst.",
 };

@@ -15,6 +15,8 @@ export const usersTextsEn = {
   since: "Since",
   title: "Users",
   unchanged: "Nothing changed for {{name}}.",
+  unanswered:
+    "Louver did not answer. The change for {{name}} may still have arrived.",
   you: "{{name}} (you)",
   giveOwner: {
     action: "Make owner",
@@ -53,7 +55,8 @@ export const usersTextsEn = {
     gone: "This account does not exist any more.",
     lastOwner:
       "No other owner can sign in. Make somebody else an owner first, or wait until an invited owner sets a password.",
-    unavailable: "Louver does not answer. Try again in a moment.",
+    unavailable:
+      "Louver did not answer. It may have worked anyway, so check before you try again.",
   },
   remove: {
     action: "Remove",

@@ -16,5 +16,6 @@ export const newProjectTextsEn = {
   nameMissing: "Enter a name.",
   submit: "Create project",
   title: "New project",
-  unavailable: "Louver does not answer. Try again in a moment.",
+  unavailable:
+    "Louver did not answer. It may have worked anyway, so check before you try again.",
 } as const;

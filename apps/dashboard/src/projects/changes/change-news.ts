@@ -19,6 +19,26 @@ export const opening = <D extends string>(dialog: D) => ({
   news: Option.none(),
 });
 
+/**
+ * Says on the page that a change did not work, and why. `about.name` is that of the thing or the
+ * person, and `outcome` is the text for a change that surely did not happen.
+ */
+export const problemNews = (
+  i18n: Translator,
+  outcome: "members.notAdded" | "notCreated" | "unchanged",
+  about: {
+    readonly name: string;
+    readonly problem: typeof ChangeProblemSchema.Type;
+  }
+) => {
+  const { name, problem } = about;
+  const texts = settingsTexts(i18n);
+
+  return problem === "unavailable"
+    ? texts.text("unanswered", { name })
+    : texts.text(outcome, { name, problem: whyUnchanged(i18n, problem) });
+};
+
 /** The `news` of a `ListSection` after a change. */
 export const changeNews = (
   i18n: Translator,
@@ -30,16 +50,8 @@ export const changeNews = (
     Option.map(
       ChangeNews.match({
         Deleted: (about) => texts.text("deleted", about),
-        NotCreated: ({ name, problem }) =>
-          texts.text("notCreated", {
-            name,
-            problem: whyUnchanged(i18n, problem),
-          }),
-        Unchanged: ({ name, problem }) =>
-          texts.text("unchanged", {
-            name,
-            problem: whyUnchanged(i18n, problem),
-          }),
+        NotCreated: (about) => problemNews(i18n, "notCreated", about),
+        Unchanged: (about) => problemNews(i18n, "unchanged", about),
       })
     ),
     Option.getOrUndefined

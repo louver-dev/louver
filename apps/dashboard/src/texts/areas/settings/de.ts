@@ -17,6 +17,8 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   rename: "Umbenennen",
   save: "Namen speichern",
   title: "Einstellungen",
+  unanswered:
+    "Louver hat nicht geantwortet. Deine Änderung bei „{{name}}“ ist vielleicht trotzdem angekommen.",
   unchanged: "„{{name}}“ ist unverändert. {{problem}}",
   environments: {
     adminsOnly: "Nur Admins dürfen ändern",

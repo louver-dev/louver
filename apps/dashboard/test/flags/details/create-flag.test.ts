@@ -176,7 +176,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
       yield* eventually(
         app
           .expect(alert)
-          .toHaveText("Louver does not answer. Try again in a moment.")
+          .toHaveText(/^Louver did not answer\. It may have worked anyway/u)
       );
 
       yield* Ref.set(mood, "well");

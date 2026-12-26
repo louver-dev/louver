@@ -82,12 +82,12 @@ const question = Definition.fragment(
 
     return Question(html, {
       ...words,
-      hasFailed,
       i18n,
       isOpen,
       isBusy: html.isRunning(RemoveAccess, { subject }),
       onConfirm: Message.Confirmed(),
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+      problem: hasFailed ? i18n.text("form.unanswered") : undefined,
     });
   }
 );
@@ -166,7 +166,7 @@ const AccessOverviewNoDeps = Definition.make({
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Assistant"),
           Option.map(({ isGone, subject: { name } }) =>
-            texts.text(isGone ? "gone" : "stays", { name })
+            texts.text(isGone ? "gone" : "unanswered", { name })
           ),
           Option.getOrUndefined
         ),
@@ -192,7 +192,7 @@ const AccessOverviewNoDeps = Definition.make({
         news: news.pipe(
           Option.filter(({ subject: { _tag } }) => _tag === "Token"),
           Option.map(({ isGone, subject: { name } }) =>
-            texts.text(isGone ? "tokens.gone" : "tokens.stays", { name })
+            texts.text(isGone ? "tokens.gone" : "tokens.unanswered", { name })
           ),
           Option.getOrUndefined
         ),

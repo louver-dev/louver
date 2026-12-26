@@ -108,9 +108,9 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
         yield* app
           .expect(
-            Locator.text("Louver does not answer.", { exact: false }).pipe(
-              Locator.inside(dialog)
-            )
+            Locator.text(
+              /Your draft is still here\. It may be saved anyway/u
+            ).pipe(Locator.inside(dialog))
           )
           .toExist();
 

@@ -144,8 +144,32 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(adminsOnly).toBeChecked();
 
         yield* app
-          .expect(Locator.text(/^“Production” is unchanged\. Louver does not/u))
+          .expect(
+            Locator.text(
+              /^Louver did not answer\. Your change for “Production” may/u
+            )
+          )
           .toExist();
+      })
+    );
+
+    it.effect("may be gone, although the answer got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openMenuItem("Delete");
+
+        yield* app.type(label("Enter staging to delete it"), "staging");
+
+        yield* Ref.set(yield* ServerMood, "mute");
+
+        yield* app.click(button("Delete environment"));
+
+        yield* app
+          .expect(role("alert").pipe(inDialog))
+          .toHaveText(/^Louver did not answer\. It may have worked anyway/u);
+
+        yield* app.click(button("Cancel"));
+
+        yield* app.expect(row("Staging")).toBeAbsent();
       })
     );
 

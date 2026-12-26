@@ -7,6 +7,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt } from "../../setup/browser.ts";
 import { jonas, lena, mira, tom } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { linkToken } from "../../setup/louver/people.ts";
 import { openUsers } from "../../setup/open-page.ts";
 
@@ -83,6 +84,28 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(actions(tom)).toBeAbsent();
 
         yield* app.expect(heading("All users 3")).toBeFocused();
+      })
+    );
+
+    it.effect("may have removed a user, although the answer got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(actions(tom));
+
+        yield* app.click(item("Remove"));
+
+        yield* closeEarly(app, answer("Remove Tom Keller?", "Remove"), {
+          isLost: true,
+        });
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(
+            Locator.text(/^Louver did not answer\. The change for Tom Keller/u)
+          )
+          .toExist();
       })
     );
 

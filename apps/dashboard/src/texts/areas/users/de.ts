@@ -19,6 +19,8 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   since: "Seit",
   title: "Nutzer",
   unchanged: "Für {{name}} hat sich nichts geändert.",
+  unanswered:
+    "Louver hat nicht geantwortet. Die Änderung bei {{name}} ist vielleicht trotzdem angekommen.",
   you: "{{name}} (du)",
   giveOwner: {
     action: "Zum Owner machen",
@@ -57,7 +59,8 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     gone: "Dieses Konto gibt es nicht mehr.",
     lastOwner:
       "Sonst kann sich kein Owner anmelden. Mach zuerst jemand anderen zum Owner, oder warte, bis ein eingeladener Owner ein Passwort gesetzt hat.",
-    unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
+    unavailable:
+      "Louver hat nicht geantwortet. Vielleicht hat es trotzdem geklappt. Sieh nach, bevor du es noch einmal versuchst.",
   },
   remove: {
     action: "Entfernen",

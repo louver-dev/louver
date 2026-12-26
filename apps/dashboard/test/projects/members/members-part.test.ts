@@ -60,7 +60,11 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(roleOfMira).toHaveValue("editor");
 
         yield* app
-          .expect(Locator.text(/^“Mira Baumann” is unchanged\./u))
+          .expect(
+            Locator.text(
+              /^Louver did not answer\. Your change for “Mira Baumann”/u
+            )
+          )
           .toExist();
       })
     );

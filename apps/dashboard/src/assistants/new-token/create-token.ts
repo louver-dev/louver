@@ -114,7 +114,7 @@ const CreateTokenNoDeps = Definition.make({
         .attr("role", "alert")
         .class("text-danger empty:hidden")
         .children(
-          hasFailed && i18n.text("form.unavailable"),
+          hasFailed && i18n.text("form.unanswered"),
           form.lifetime === "latest" && texts.text("createToken.limited")
         ),
     ];

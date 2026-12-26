@@ -21,8 +21,8 @@ export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
   question:
     "Der Assistent hat sofort keinen Zugriff mehr. Du kannst ihn jederzeit neu verbinden.",
   questionTitle: "{{name}} trennen?",
-  stays:
-    "{{name}} ist noch verbunden. Louver antwortet nicht. Versuch es gleich noch einmal.",
+  unanswered:
+    "Louver hat nicht geantwortet. Vielleicht ist {{name}} trotzdem getrennt.",
   title: "Assistenten (MCP)",
   createToken: {
     copy: "Token kopieren",
@@ -52,8 +52,8 @@ export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
     none: "Keine Tokens.",
     question: "Alles, was diesen Token nutzt, verliert sofort den Zugriff.",
     questionTitle: "„{{name}}“ löschen?",
-    stays:
-      "„{{name}}“ ist noch da. Louver antwortet nicht. Versuch es gleich noch einmal.",
+    unanswered:
+      "Louver hat nicht geantwortet. Vielleicht ist „{{name}}“ trotzdem gelöscht.",
     title: "Persönliche Tokens",
     token: "Token",
   },

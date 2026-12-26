@@ -37,7 +37,7 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
       signedOut:
         "Nicht gespeichert, denn deine Sitzung war abgelaufen. Dein Entwurf ist noch da.",
       unavailable:
-        "Louver antwortet nicht. Dein Entwurf ist noch da. Versuch es gleich noch einmal.",
+        "Louver hat nicht geantwortet. Dein Entwurf ist noch da. Vielleicht ist er trotzdem gespeichert. Sieh nach, bevor du es noch einmal versuchst.",
     },
     review: {
       admins:

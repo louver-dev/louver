@@ -45,7 +45,7 @@ export const answer = <A, P, S>(options: {
     onSuccess: options.onSuccess,
   });
 
-/** The sentence that says why nothing changed. */
+/** Says in a form or a question why the change did not work. */
 export const whyUnchanged = (
   i18n: Translator,
   problem: typeof ChangeProblemSchema.Type
@@ -54,7 +54,7 @@ export const whyUnchanged = (
     Match.when("keyTaken", () =>
       settingsTexts(i18n).text("environments.keyTaken")
     ),
-    Match.when("unavailable", () => i18n.text("form.unavailable")),
+    Match.when("unavailable", () => i18n.text("form.unanswered")),
     Match.orElse((known) => settingsTexts(i18n).text(`problem.${known}`))
   );
 

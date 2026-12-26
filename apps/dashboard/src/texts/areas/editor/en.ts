@@ -31,7 +31,7 @@ export const editorTextsEn = {
       signedOut:
         "Not saved, because your session was over. Your draft is still here.",
       unavailable:
-        "Louver does not answer. Your draft is still here. Try again in a moment.",
+        "Louver did not answer. Your draft is still here. It may be saved anyway, so check before you try again.",
     },
     review: {
       admins:

@@ -58,9 +58,14 @@ export const changeNews = (
   return Option.match(result.problem, {
     onNone: () => changeWords(i18n, change, result.isOwn).done,
     onSome: (reason) =>
-      Arr.join(
-        [texts.text("unchanged", { name }), texts.text(`problem.${reason}`)],
-        " "
-      ),
+      reason === "unavailable"
+        ? texts.text("unanswered", { name })
+        : Arr.join(
+            [
+              texts.text("unchanged", { name }),
+              texts.text(`problem.${reason}`),
+            ],
+            " "
+          ),
   });
 };

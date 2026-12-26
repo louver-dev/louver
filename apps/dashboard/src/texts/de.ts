@@ -63,6 +63,8 @@ export const de: Translation<typeof en> = {
     passwordTooShort_one: "Ein Zeichen fehlt noch.",
     passwordTooShort_other: "Es fehlen noch {{count}} Zeichen.",
     tooManyAttempts: "Zu viele Versuche. Warte kurz, dann geht es weiter.",
+    unanswered:
+      "Louver hat nicht geantwortet. Vielleicht hat es trotzdem geklappt. Sieh nach, bevor du es noch einmal versuchst.",
     unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
     waitIsOver: "Du kannst es jetzt noch einmal versuchen.",
     working: "Wird geprüft",

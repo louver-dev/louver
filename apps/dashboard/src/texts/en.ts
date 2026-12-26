@@ -60,6 +60,8 @@ export const en = {
     passwordTooShort_one: "One character is missing.",
     passwordTooShort_other: "{{count}} characters are missing.",
     tooManyAttempts: "Too many attempts. Wait a moment, then try again.",
+    unanswered:
+      "Louver did not answer. It may have worked anyway, so check before you try again.",
     unavailable: "Louver does not answer. Try again in a moment.",
     waitIsOver: "You can try again now.",
     working: "Checking",

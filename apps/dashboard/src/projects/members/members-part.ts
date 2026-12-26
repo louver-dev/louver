@@ -13,13 +13,12 @@ import { ListSection, focusAfter } from "../../components/list-section.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { opening, whenRightsGo } from "../changes/change-news.ts";
+import { opening, problemNews, whenRightsGo } from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
   answer,
   reloadSettings,
-  whyUnchanged,
 } from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
 import { LeaveProject } from "../changes/leave-project.ts";
@@ -228,17 +227,9 @@ const MembersPartNoDeps = Definition.make({
                   name,
                   role: texts.text(`members.roles.${known}`),
                 }),
-              NotAdded: ({ name, problem: why }) =>
-                texts.text("members.notAdded", {
-                  name,
-                  problem: whyUnchanged(i18n, why),
-                }),
+              NotAdded: (about) => problemNews(i18n, "members.notAdded", about),
               Removed: (about) => texts.text("members.gone", about),
-              Unchanged: ({ name, problem: why }) =>
-                texts.text("unchanged", {
-                  name,
-                  problem: whyUnchanged(i18n, why),
-                }),
+              Unchanged: (about) => problemNews(i18n, "unchanged", about),
             })
           ),
           Option.getOrUndefined

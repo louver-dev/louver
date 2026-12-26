@@ -108,7 +108,7 @@ const AnswerRequestNoDeps = Html.component({
             html.p
               .attr("role", "alert")
               .class("min-h-7.5 pt-2.5 text-sm text-danger")
-              .children(hasFailed && i18n.text("form.unavailable")),
+              .children(hasFailed && i18n.text("form.unanswered")),
           ],
           stage: isRunning ? "checking" : "rest",
         });
