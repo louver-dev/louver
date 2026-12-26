@@ -211,7 +211,7 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { select, tables } = yield* Database;
       const { rpc, user } = yield* join();
-      const { id: userId } = user;
+      const { id: userId, name: userName } = user;
       const { token } = yield* rpc("accessTokens.create", newToken);
       const accessTokenId = token.id;
 
@@ -225,8 +225,8 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(
         Arr.map(events, ({ event: { _tag, ...ids } }) => [_tag, ids]),
         [
-          ["accessToken.created", { accessTokenId, userId }],
-          ["accessToken.deleted", { accessTokenId, userId }],
+          ["accessToken.created", { accessTokenId, userId, userName }],
+          ["accessToken.deleted", { accessTokenId, userId, userName }],
         ]
       );
     })

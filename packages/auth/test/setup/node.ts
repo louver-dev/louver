@@ -1,5 +1,5 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import { databaseAudit } from "@louver/server/audit";
+import { auditWithNames } from "@louver/auth/audit";
 import { holdTransactionsOpen } from "@louver/server/test-trace";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
@@ -13,7 +13,7 @@ const OnServer = installationWith(
   }).pipe(Layer.provideMerge(NodeHttpServer.layerTest))
 );
 
-export const Installation = OnServer.pipe(Layer.provide(databaseAudit));
+export const Installation = OnServer.pipe(Layer.provide(auditWithNames));
 
 export const InstallationWithOwner = Owner.layer.pipe(
   Layer.provideMerge(Installation)

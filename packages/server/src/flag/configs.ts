@@ -8,6 +8,7 @@ import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
 import type { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { Forbidden } from "@louver/contracts/project/access";
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { findVariantUses } from "@louver/contracts/ruleset/flag";
@@ -68,6 +69,7 @@ export class FlagConfigs extends Context.Service<
     /** Returns the current configuration. A flag that nobody has configured is off and has revision 0. */
     readonly read: (ref: ConfigRef) => Effect.Effect<
       CurrentConfig & {
+        readonly environmentKey: (typeof EnvironmentSchema.Type)["key"];
         readonly flag: Pick<Flag, "clientSide" | "salt" | "variants"> & {
           readonly key: string;
         };
@@ -115,7 +117,7 @@ export class FlagConfigs extends Context.Service<
       }: ConfigRef) {
         const [row] = yield* select({
           config: flagRevisions.config,
-          environmentId: environments.id,
+          environmentKey: environments.key,
           flag: flags,
           revision: flagRevisions.revision,
         })
@@ -145,19 +147,20 @@ export class FlagConfigs extends Context.Service<
           return yield* new ProjectNotFound({ projectId });
         }
 
-        const { config, flag, revision } = row;
+        const { config, environmentKey, flag, revision } = row;
 
         if (flag === null) {
           return yield* new FlagNotFound({ flagId });
         }
 
-        if (row.environmentId === null) {
+        if (environmentKey === null) {
           return yield* new EnvironmentNotFound({ environmentId });
         }
 
         return {
           config: config ?? unconfigured(flag.defaultVariants),
           revision: revision ?? 0,
+          environmentKey,
           flag,
         };
       });
@@ -193,7 +196,11 @@ export class FlagConfigs extends Context.Service<
         ...ref
       }: ConfigRef &
         Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }) {
-        const { flag, revision: currentRevision } = yield* read(ref);
+        const {
+          environmentKey,
+          flag,
+          revision: currentRevision,
+        } = yield* read(ref);
 
         if (currentRevision !== expectedRevision) {
           return yield* new RevisionConflict({ currentRevision });
@@ -233,7 +240,12 @@ export class FlagConfigs extends Context.Service<
         yield* changeServed(projectId, environmentId);
 
         yield* audit.record(
-          events["flagConfig.saved"].make({ ...ref, key: flag.key, revision })
+          events["flagConfig.saved"].make({
+            ...ref,
+            environmentKey,
+            key: flag.key,
+            revision,
+          })
         );
 
         return { config, revision };

@@ -218,7 +218,7 @@ If more than one process serves your app, use Postgres. Each process then gets a
 | --- | --- | --- |
 | `project` | `"default"` | Separates the flags of apps that share a database |
 | `environment` | `"production"` | Separates environments, such as `staging` |
-| `audit` | `false` | Records each change in the table `louver_audit_log` |
+| `audit` | `false` | Records each change in the table `louver_audit_entries` |
 | `waitAtMost` | `"5 seconds"` | The time that a start waits for the flags |
 
 ## Use flags with other values

@@ -1,5 +1,6 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
+import type { EntityKey } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
@@ -46,10 +47,11 @@ export class SegmentConfigs extends Context.Service<
   SegmentConfigs,
   {
     /** Returns the current configuration. A segment that nobody has configured is empty and has revision 0. */
-    readonly read: (
-      ref: ConfigRef
-    ) => Effect.Effect<
-      CurrentConfig & Pick<typeof ProjectSegmentSchema.Type, "key">,
+    readonly read: (ref: ConfigRef) => Effect.Effect<
+      CurrentConfig &
+        Pick<typeof ProjectSegmentSchema.Type, "key"> & {
+          readonly environmentKey: EntityKey;
+        },
       Missing | QueryFailed
     >;
     /** Returns one page of the saved revisions, newest first. */
@@ -82,7 +84,7 @@ export class SegmentConfigs extends Context.Service<
       }: ConfigRef) {
         const [row] = yield* select({
           config: segmentRevisions.config,
-          environmentId: environments.id,
+          environmentKey: environments.key,
           key: segments.key,
           revision: segmentRevisions.revision,
         })
@@ -110,12 +112,13 @@ export class SegmentConfigs extends Context.Service<
           return yield* new SegmentNotFound({ segmentId });
         }
 
-        if (row.environmentId === null) {
+        if (row.environmentKey === null) {
           return yield* new EnvironmentNotFound({ environmentId });
         }
 
         return {
           config: row.config ?? emptySegment,
+          environmentKey: row.environmentKey,
           key: row.key,
           revision: row.revision ?? 0,
         };
@@ -150,7 +153,11 @@ export class SegmentConfigs extends Context.Service<
         expectedRevision,
         ...ref
       }: Parameters<SegmentConfigs["Service"]["save"]>[0]) {
-        const { key, revision: currentRevision } = yield* read(ref);
+        const {
+          environmentKey,
+          key,
+          revision: currentRevision,
+        } = yield* read(ref);
 
         if (currentRevision !== expectedRevision) {
           return yield* new RevisionConflict({ currentRevision });
@@ -184,7 +191,12 @@ export class SegmentConfigs extends Context.Service<
         yield* changeServed(projectId, environmentId);
 
         yield* audit.record(
-          events["segmentConfig.saved"].make({ ...ref, key, revision })
+          events["segmentConfig.saved"].make({
+            ...ref,
+            environmentKey,
+            key,
+            revision,
+          })
         );
 
         return { config: valid, revision };

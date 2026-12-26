@@ -257,6 +257,8 @@ export class Users extends Context.Service<
 
               yield* links.revoke(userId);
 
+              yield* audit.record(events["user.removed"].make({ userId }));
+
               const removed = yield* db
                 .delete(users)
                 .where(eq(users.id, userId))
@@ -266,11 +268,7 @@ export class Users extends Context.Service<
                 return yield* new UserNotFound({ userId });
               }
 
-              yield* members.removeUser(userId);
-
-              return yield* audit.record(
-                events["user.removed"].make({ userId })
-              );
+              return yield* members.removeUser(userId);
             })
           )
         ),

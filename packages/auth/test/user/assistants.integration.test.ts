@@ -138,7 +138,11 @@ onEachDatabase(Services, (it) => {
 
         assert.isDefined(connected);
 
-        const assistant = { assistantId: connected.id, userId: user.id };
+        const assistant = {
+          assistantId: connected.id,
+          userId: user.id,
+          userName: user.name,
+        };
 
         yield* end === "a disconnect"
           ? rpc("assistants.disconnect", { assistantId: connected.id })

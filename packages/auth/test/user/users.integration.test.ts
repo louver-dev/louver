@@ -161,41 +161,52 @@ onEachDatabase(InstallationWithOwner, (it) => {
     })
   );
 
-  it.effect("changes of users are in the audit log, without a project", () =>
-    Effect.gen(function* () {
-      const { select, tables } = yield* Database;
-      const { rpc, user: owner } = yield* Owner;
-      const { user } = yield* invite();
-      const { id: userId } = user;
+  it.effect(
+    "the audit log has the changes of users with their names at that time",
+    () =>
+      Effect.gen(function* () {
+        const { select, tables } = yield* Database;
+        const { rpc, user: owner } = yield* Owner;
+        const { user } = yield* invite();
+        const { id: userId } = user;
 
-      yield* rpc("users.createPasswordLink", { userId });
+        yield* rpc("users.createPasswordLink", { userId });
 
-      yield* rpc("users.setOwner", { owner: true, userId });
+        yield* rpc("users.setOwner", { owner: true, userId });
 
-      yield* rpc("users.remove", { userId });
+        yield* rpc("users.remove", { userId });
 
-      yield* rpc("users.rename", { name: (yield* newUser).name });
+        const { name } = yield* newUser;
 
-      const rows = yield* select().from(tables.auditEvents);
+        yield* rpc("users.rename", { name });
 
-      const events = Arr.flatMap(
-        rows,
-        ({ actorId, event: { _tag, ...ids }, projectId }) =>
-          "userId" in ids &&
-          Arr.some([owner.id, userId], (id) => id === ids["userId"])
-            ? [[_tag, ids["userId"], actorId, projectId]]
-            : []
-      );
+        const rows = yield* select().from(tables.auditEvents);
 
-      assert.sameDeepMembers(events, [
-        ["user.created", owner.id, null, null],
-        ["user.created", userId, owner.id, null],
-        ["user.passwordLinkCreated", userId, owner.id, null],
-        ["user.ownerSet", userId, owner.id, null],
-        ["user.removed", userId, owner.id, null],
-        ["user.renamed", owner.id, owner.id, null],
-      ]);
-    })
+        const events = Arr.flatMap(
+          rows,
+          ({ actorId, actorName, event, projectId }) =>
+            Arr.contains([owner.id, userId], event["userId"])
+              ? [
+                  [
+                    event["_tag"],
+                    event["userName"],
+                    actorId,
+                    actorName,
+                    projectId,
+                  ],
+                ]
+              : []
+        );
+
+        assert.sameDeepMembers(events, [
+          ["user.created", owner.name, null, null, null],
+          ["user.created", user.name, owner.id, owner.name, null],
+          ["user.passwordLinkCreated", user.name, owner.id, owner.name, null],
+          ["user.ownerSet", user.name, owner.id, owner.name, null],
+          ["user.removed", user.name, owner.id, owner.name, null],
+          ["user.renamed", name, owner.id, name, null],
+        ]);
+      })
   );
 
   it.effect("everybody changes the own name", () =>

@@ -21,7 +21,7 @@ import {
 
 /** The settings of Louver in your app. All of them are optional. */
 export interface AppOptions extends Partial<EnvironmentKeys>, WaitOptions {
-  /** Records who changed what in the table `louver_audit_log`. Defaults to `false`. */
+  /** Records who changed what in the table `louver_audit_entries`. Defaults to `false`. */
   readonly audit?: boolean;
 }
 

@@ -52,6 +52,7 @@ export const entryOf = (
       `019d0000-0000-7000-8000-${Str.padStart(String(number), idLength, "0")}`
     ),
     actorId: lena.id,
+    actorName: lena.name,
     createdAt: DateTime.makeUnsafe(0).pipe(
       DateTime.add({ minutes: number }),
       DateTime.toDateUtc

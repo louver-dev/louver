@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./access-tokens": "./src/user/access-tokens.ts",
+    "./audit": "./src/user/audit.ts",
     "./auth": "./src/session/auth.ts",
     "./max-token-lifetime": "./src/user/max-token-lifetime.ts",
     "./rpc": "./src/rpc.ts",

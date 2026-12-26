@@ -11,6 +11,7 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Order from "effect/Order";
 
 import { storeEntries } from "../setup/audit-entries.ts";
 import { onEachDatabase } from "../setup/databases.ts";
@@ -229,6 +230,23 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         yield* log.ofInstallation({ ...everywhere, before }),
         second
       );
+
+      const byBoth = { actorIds: [actor, "ann", actor], projectId };
+      const latest = yield* log.ofProject(byBoth);
+      const { id: last } = yield* Effect.fromOption(Arr.last(latest));
+      const older = yield* log.ofProject({ ...byBoth, before: last });
+      const { id: oldest } = yield* Effect.fromOption(Arr.last(older));
+      const rest = yield* log.ofProject({ ...byBoth, before: oldest });
+      const ids = Arr.map([...latest, ...older, ...rest], ({ id }) => id);
+
+      assert.deepStrictEqual(
+        [latest.length, older.length, rest.length],
+        [50, 50, 20]
+      );
+
+      assert.deepStrictEqual(ids, Arr.sort(ids, Order.flip(Order.String)));
+
+      assert.strictEqual(new Set(ids).size, 120);
     })
   );
 });

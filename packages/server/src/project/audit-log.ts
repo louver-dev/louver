@@ -1,18 +1,15 @@
 import { AuditEventSchema } from "@louver/contracts/audit-event";
 import type { AuditRecordSchema } from "@louver/contracts/audit-event";
-import { auditPageSize } from "@louver/contracts/audit-filter";
 import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import { Database } from "@louver/db/database";
-import type { AnyColumn } from "drizzle-orm";
-import { and, desc, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import { newestEventsReader } from "../audit/newest-events.ts";
 import { requireOwner, requireVisible } from "./access.ts";
 
 const decodeEvent = Schema.decodeUnknownEffect(AuditEventSchema);
@@ -22,9 +19,6 @@ type AuditRecord = typeof AuditRecordSchema.Type;
 type Page = typeof AuditFilterSchema.Type & {
   readonly before?: AuditRecord["id"];
 };
-
-const isOneOf = (column: AnyColumn, values: readonly string[] = []) =>
-  values.length === 0 ? undefined : inArray(column, values);
 
 /** Reads who changed what. The log is empty if the app does not record changes. */
 export class AuditLog extends Context.Service<
@@ -43,56 +37,12 @@ export class AuditLog extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
-      const { auditEvents } = tables;
+      const readNewest = yield* newestEventsReader;
 
-      const ofAll = (before?: AuditRecord["id"]) => ({
-        order: [desc(auditEvents.id)],
-        where: before === undefined ? undefined : lt(auditEvents.id, before),
-      });
-
-      const ofOneProject = (
-        projectId: ProjectId,
-        before?: AuditRecord["id"]
-      ) => ({
-        order: [desc(auditEvents.projectId), desc(auditEvents.id)],
-        where: and(
-          gte(auditEvents.projectId, projectId),
-          before === undefined
-            ? lte(auditEvents.projectId, projectId)
-            : sql`(${auditEvents.projectId}, ${auditEvents.id}) < (${projectId}, ${before})`
-        ),
-      });
-
-      const readPage = Effect.fnUntraced(function* ({
-        actorIds,
-        before,
-        environmentIds,
-        projectId,
-        subjects,
-      }: Page & { readonly projectId?: ProjectId }) {
-        const { order, where } =
-          projectId === undefined
-            ? ofAll(before)
-            : ofOneProject(projectId, before);
-
-        const rows = yield* select({
-          actorId: auditEvents.actorId,
-          createdAt: auditEvents.createdAt,
-          event: auditEvents.event,
-          id: auditEvents.id,
-        })
-          .from(auditEvents)
-          .where(
-            and(
-              where,
-              isOneOf(auditEvents.actorId, actorIds),
-              isOneOf(auditEvents.environmentId, environmentIds),
-              isOneOf(auditEvents.subject, subjects)
-            )
-          )
-          .orderBy(...order)
-          .limit(auditPageSize);
+      const readPage = Effect.fnUntraced(function* (
+        page: Page & { readonly projectId?: ProjectId }
+      ) {
+        const rows = yield* readNewest(page);
 
         return yield* Effect.forEach(
           rows,

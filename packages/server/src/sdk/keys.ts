@@ -80,7 +80,7 @@ export class SdkKeys extends Context.Service<
         projectId,
       }: typeof EnvironmentRefSchema.Type) {
         const rows = yield* db
-          .select({ key: columns })
+          .select({ environmentKey: environments.key, key: columns })
           .from(environments)
           .leftJoin(sdkKeys, eq(sdkKeys.environmentId, environments.id))
           .where(
@@ -91,9 +91,14 @@ export class SdkKeys extends Context.Service<
           )
           .orderBy(sdkKeys.id);
 
-        return rows.length === 0
+        const [first] = rows;
+
+        return first === undefined
           ? yield* new EnvironmentNotFound({ environmentId })
-          : Arr.flatMapNullishOr(rows, ({ key }) => key);
+          : {
+              environmentKey: first.environmentKey,
+              keys: Arr.flatMapNullishOr(rows, ({ key }) => key),
+            };
       });
 
       const deleteKey = Effect.fnUntraced(function* ({
@@ -143,7 +148,7 @@ export class SdkKeys extends Context.Service<
           (environment) =>
             Effect.andThen(
               requireVisible(environment.projectId),
-              find(environment)
+              Effect.map(find(environment), ({ keys }) => keys)
             ),
           Effect.catchTag("EffectDrizzleQueryError", Effect.die)
         ),
@@ -161,7 +166,7 @@ export class SdkKeys extends Context.Service<
             environment.projectId,
             "admin",
             Effect.gen(function* () {
-              yield* find(environment);
+              const { environmentKey } = yield* find(environment);
 
               const uuid = yield* uuidV7();
 
@@ -179,6 +184,7 @@ export class SdkKeys extends Context.Service<
               yield* audit.record(
                 events["sdkKey.created"].make({
                   ...environment,
+                  environmentKey,
                   kind,
                   lastCharacters,
                   sdkKeyId: key.id,
@@ -194,15 +200,20 @@ export class SdkKeys extends Context.Service<
           writeProject(
             ref.projectId,
             "admin",
-            find(ref).pipe(
-              Effect.andThen(deleteKey(ref)),
-              Effect.tap(() => signal.announce([ref.environmentId])),
-              Effect.flatMap((deleted) =>
-                audit.record(
-                  events["sdkKey.deleted"].make({ ...ref, ...deleted })
-                )
-              )
-            )
+            Effect.gen(function* () {
+              const { environmentKey } = yield* find(ref);
+              const deleted = yield* deleteKey(ref);
+
+              yield* signal.announce([ref.environmentId]);
+
+              return yield* audit.record(
+                events["sdkKey.deleted"].make({
+                  ...ref,
+                  ...deleted,
+                  environmentKey,
+                })
+              );
+            })
           )
         ),
 

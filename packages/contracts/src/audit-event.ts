@@ -18,14 +18,23 @@ import { UserIdSchema } from "./user/user.ts";
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };
 
-const sdkKey = {
+const inEnvironment = {
   ...environment,
+  environmentKey: Schema.optionalKey(EntityKeySchema),
+};
+
+const sdkKey = {
+  ...inEnvironment,
   sdkKeyId: SdkKeyIdSchema,
   kind: Schema.optionalKey(SdkKeySchema.fields.kind),
   lastCharacters: Schema.optionalKey(SdkKeySchema.fields.lastCharacters),
 };
 
-const user = { userId: UserIdSchema };
+const user = {
+  userId: UserIdSchema,
+  userName: Schema.optionalKey(Schema.String),
+};
+
 const accessToken = { ...user, accessTokenId: AccessTokenIdSchema };
 const assistant = { ...user, assistantId: AssistantIdSchema };
 const member = { ...project, ...user };
@@ -38,7 +47,7 @@ const aboutEnvironment = { ...environment, ...withKey };
 const aboutFlag = { ...flag, ...withKey };
 const aboutSegment = { ...segment, ...withKey };
 
-/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. The first version of Louver did not store `key`, `kind`, and `lastCharacters`, so old events do not have them. */
+/** What somebody changed. `key` is the key of the project, environment, flag, or segment that the event is about, so you can name it after somebody deleted it. `environmentKey` and `userName` do the same for the environment and the person of an event. Old events do not have all of these fields. If your app has its own users, no event has a `userName`. */
 export const AuditEventSchema = Schema.TaggedUnion({
   "project.created": aboutProject,
   "project.renamed": aboutProject,
@@ -57,11 +66,11 @@ export const AuditEventSchema = Schema.TaggedUnion({
   "flag.created": aboutFlag,
   "flag.updated": aboutFlag,
   "flag.deleted": aboutFlag,
-  "flagConfig.saved": { ...environment, ...aboutFlag, ...revision },
+  "flagConfig.saved": { ...inEnvironment, ...aboutFlag, ...revision },
   "segment.created": aboutSegment,
   "segment.updated": aboutSegment,
   "segment.deleted": aboutSegment,
-  "segmentConfig.saved": { ...environment, ...aboutSegment, ...revision },
+  "segmentConfig.saved": { ...inEnvironment, ...aboutSegment, ...revision },
   "user.created": user,
   "user.renamed": user,
   "user.ownerSet": { ...user, owner: Schema.Boolean },
@@ -128,10 +137,11 @@ export const AuditRecordIdSchema = UuidSchema.pipe(
   Schema.brand("AuditRecordId")
 );
 
-/** An entry of the audit log. */
+/** An entry of the audit log. `actorName` is the name that the person had at the time of the change. It is `null` in old entries, and if Louver does not manage the users. */
 export const AuditRecordSchema = Schema.Struct({
   id: AuditRecordIdSchema,
   createdAt: Schema.Date,
   actorId: Schema.NullOr(Schema.String),
+  actorName: Schema.NullOr(Schema.String),
   event: AuditEventSchema,
 });
