@@ -19,9 +19,9 @@ import { assetResponse } from "./asset-response.ts";
 import { takeBasePath } from "./base-path.ts";
 import { clientFiles } from "./client-files.ts";
 import { ownClient } from "./own-client.ts";
+import { preferencesAt } from "./preferences.ts";
 import { redirectOf } from "./redirect.ts";
 import { pagesOf } from "./render-page.ts";
-import { savePreference } from "./save-preference.ts";
 import { securityHeaders } from "./security-headers.ts";
 
 interface Pages extends Effect.Success<ReturnType<typeof pagesOf>> {
@@ -120,8 +120,10 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
         )
       );
 
+      const preferences = preferencesAt(appUrl);
+
       const pages = {
-        ...(yield* pagesOf(template)),
+        ...(yield* pagesOf(template, preferences.read)),
         headersOf: yield* Effect.provideContext(securityHeaders, platform),
       };
 
@@ -138,7 +140,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
         )
       );
 
-      yield* router.add("POST", preferencesAddress, savePreference);
+      yield* router.add("POST", preferencesAddress, preferences.save);
 
       yield* router.add("GET", `${basePath}/*`, (request) =>
         LouverClient.layer.pipe(

@@ -84,7 +84,7 @@ it.layer(NewApp.layer)((test) => {
   test.effect("saves a choice only for a page of its own origin", () =>
     Effect.gen(function* () {
       const { href, origin } = yield* NewApp;
-      const german = { name: "louver.language", value: "de" };
+      const german = { name: "language", value: "de" };
 
       const choose = Effect.fnUntraced(function* (sender: string) {
         const { post } = yield* openBrowser(href, sender);

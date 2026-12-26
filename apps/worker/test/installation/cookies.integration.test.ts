@@ -1,0 +1,48 @@
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
+import { assert, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import type * as Cookies from "effect/http/Cookies";
+import * as Ref from "effect/Ref";
+
+import { setUpOwner, settings, startApp } from "../setup/app.ts";
+
+it.layer(NodeHttpClient.layerUndici)((test) => {
+  test.effect("two servers on one computer share no cookies", () =>
+    Effect.gen(function* () {
+      const cookies = yield* Ref.make<readonly Cookies.Cookie[]>([]);
+
+      const open = (port: number) =>
+        startApp({ ...settings, APP_URL: `http://localhost:${port}` }).pipe(
+          Effect.flatMap((app) => setUpOwner(app, cookies))
+        );
+
+      const first = yield* open(8080);
+      const second = yield* open(9000);
+
+      const languageOf = ({ client }: Pick<typeof first, "client">) =>
+        client.get("/profile").pipe(
+          Effect.flatMap(({ text }) => text),
+          Effect.map(
+            (page) => /<html[^>]* lang="(?<language>\w+)"/u.exec(page)?.[1]
+          )
+        );
+
+      yield* first.post("/louver/preferences", {
+        name: "language",
+        value: "de",
+      });
+
+      const users = yield* Effect.forEach(
+        [first, second],
+        ({ rpc }) => rpc("users.current", undefined),
+        { concurrency: 1 }
+      );
+
+      assert.lengthOf(users, 2);
+
+      assert.strictEqual(yield* languageOf(first), "de");
+
+      assert.strictEqual(yield* languageOf(second), "en");
+    })
+  );
+});

@@ -1,12 +1,8 @@
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
-import * as Headers from "effect/http/Headers";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
@@ -14,30 +10,13 @@ import * as Router from "effect/ui/Router";
 import { hasBrokenApp } from "../components/page-state/broken-app.ts";
 import { hasFailedPage } from "../components/page-state/state-frame.ts";
 import { MissingPage } from "../components/placeholder/missing-page.ts";
-import { ThemeSchema, themeCookie } from "../components/theme/theme.ts";
 import { AppRoute } from "../routes.ts";
-import { preferencesOf } from "../texts/i18n.ts";
 import type { LanguageSchema } from "../texts/i18n.ts";
 import { App } from "../workspace/app.ts";
 import { renderBrokenPage } from "./broken-page.ts";
 import { noncePlaceholder } from "./nonce-placeholder.ts";
+import type { preferencesAt } from "./preferences.ts";
 import { preloadCode } from "./preload-code.ts";
-
-const visitorOf = ({
-  cookies,
-  headers,
-}: HttpServerRequest.HttpServerRequest) => ({
-  ...preferencesOf({
-    acceptLanguage: Headers.get(headers, "accept-language").pipe(
-      Option.getOrElse(() => "")
-    ),
-    cookies,
-  }),
-  theme: Record.get(cookies, themeCookie).pipe(
-    Option.filter(Schema.is(ThemeSchema)),
-    Option.getOrElse(() => "system" as const)
-  ),
-});
 
 const sparePage = (language: typeof LanguageSchema.Type) =>
   renderBrokenPage({
@@ -51,14 +30,17 @@ const scripts = /<script\b[\s\S]*?<\/script>/gu;
 
 /**
  * Prepares the pages that go into `template`. Every page carries a spare page along in each
- * language, which the browser shows if the browser app does not start or stops. Both functions use the language and the theme of the visitor.
+ * language, which the browser shows if the browser app does not start or stops. Both functions use the language and the theme that `visitorOf` finds.
  *
  * `render` renders a page with its data. Data that is late loads in the browser. The status says if
  * the visitor gets the "not found" page, if the data of the page failed, so that the page says so
  * and can try again, or if an error left nothing to show. `renderBroken` renders the page for that
  * last error, without scripts.
  */
-export const pagesOf = Effect.fnUntraced(function* (template: string) {
+export const pagesOf = Effect.fnUntraced(function* (
+  template: string,
+  visitorOf: ReturnType<typeof preferencesAt>["read"]
+) {
   const sparePages = yield* Effect.all(
     { de: sparePage("de"), en: sparePage("en") },
     { concurrency: 1 }

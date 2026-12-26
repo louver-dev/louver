@@ -1,3 +1,4 @@
+import { cookiePrefixOf } from "@louver/contracts/server-address";
 import {
   AuthSecretSchema,
   passwordLength,
@@ -110,7 +111,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   const auth = betterAuth({
     basePath,
     advanced: {
-      cookiePrefix: "louver",
+      cookiePrefix: cookiePrefixOf(baseUrl),
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
     },
     baseURL: origin,

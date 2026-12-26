@@ -15,3 +15,14 @@ export const ServerAddressSchema = Schema.URLFromString.check(
     }
   )
 );
+
+/**
+ * What the names of all cookies of the server at `address` start with. A browser does not separate the
+ * cookies of `localhost:8080` and `localhost:9000`, so the names have the port of the address, if it
+ * has one.
+ */
+export const cookiePrefixOf = (address: string) => {
+  const { port } = new URL(address);
+
+  return port === "" ? "louver" : `louver-${port}`;
+};

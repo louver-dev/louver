@@ -8,7 +8,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 /** The view that a user chose. `system` follows the setting of the device. */
 export const ThemeSchema = Schema.Literals(["dark", "light", "system"]);
 
-export const themeCookie = "louver.theme";
+export const themeCookie = "theme";
 
 export const ThemeMessage = UiSchema.TaggedEnum({
   ChangedSystem: { isDark: Schema.Boolean },

@@ -127,7 +127,7 @@ describe("the dashboard on the server", () => {
       const response = yield* fetchPage(
         "/louver/preferences",
         { origin },
-        '{"name":"louver.language","value":"de"}'
+        '{"name":"language","value":"de"}'
       );
 
       assert.strictEqual(
@@ -144,7 +144,7 @@ describe("the dashboard on the server", () => {
       const response = yield* fetchPage(
         "/louver/preferences",
         {},
-        '{"name":"louver.session","value":"a"}'
+        '{"name":"session","value":"a"}'
       );
 
       assert.strictEqual(response.status, HttpStatus.fromLiteral("BadRequest"));

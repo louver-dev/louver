@@ -87,18 +87,19 @@ export const startApp = Effect.fnUntraced(function* (
   return { href, logs, origin, setupCodes };
 });
 
-/** Calls the app like a browser that keeps its cookies. */
+const noCookies = Ref.make<readonly Cookies.Cookie[]>([]);
+
+/** Calls the app like a browser that keeps its cookies. Pass the same `cookies` to open several apps in one browser. */
 export const openBrowser = Effect.fnUntraced(function* (
   href: string,
-  origin: string = appUrl
+  origin: string = appUrl,
+  cookies?: Effect.Success<typeof noCookies>
 ) {
-  const cookies = yield* Ref.make<readonly Cookies.Cookie[]>([]);
-
   const browser = (yield* HttpClient.HttpClient).pipe(
     HttpClient.mapRequest(
       HttpClientRequest.setHeaders({ origin, "x-real-ip": "192.0.2.1" })
     ),
-    HttpClient.withCookiesRef(cookies)
+    HttpClient.withCookiesRef(cookies ?? (yield* noCookies))
   );
 
   const client = HttpClient.mapRequestInput(
@@ -145,15 +146,18 @@ export const signIn = (
   });
 
 /** The first user of a new installation, signed in. */
-export const setUpOwner = Effect.fnUntraced(function* ({
-  href,
-  origin,
-  setupCodes,
-}: Pick<
-  Effect.Success<ReturnType<typeof startApp>>,
-  "href" | "origin" | "setupCodes"
->) {
-  const browser = yield* openBrowser(href, origin);
+export const setUpOwner = Effect.fnUntraced(function* (
+  {
+    href,
+    origin,
+    setupCodes,
+  }: Pick<
+    Effect.Success<ReturnType<typeof startApp>>,
+    "href" | "origin" | "setupCodes"
+  >,
+  cookies?: Parameters<typeof openBrowser>[2]
+) {
+  const browser = yield* openBrowser(href, origin, cookies);
 
   yield* browser.client.get("/health");
 

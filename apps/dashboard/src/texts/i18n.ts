@@ -6,8 +6,8 @@ import { en } from "./en.ts";
 
 /** The cookies that keep the language and the time zone of a visitor. */
 export const preferenceCookies = {
-  language: "louver.language",
-  timeZone: "louver.time-zone",
+  language: "language",
+  timeZone: "time-zone",
 } as const;
 
 /** The texts of the dashboard. A component reads them with `reads: { i18n: Texts }` and `html.reads.i18n.text("signIn.title")`. */
