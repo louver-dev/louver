@@ -74,7 +74,7 @@ export const filtersFor = (people: number) => {
     search,
     environments: AsyncResult.initial(true),
     i18n: english,
-    people: AsyncResult.success([lena]),
+    people: AsyncResult.success([{ ...lena, canSignIn: true }]),
   });
 
   return { isFull: isFull(search), pick, search };

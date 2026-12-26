@@ -15,6 +15,7 @@ import {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/user/credentials";
+import { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import { LastOwner } from "@louver/contracts/user/owner";
 import {
   AlreadySetUp,
@@ -54,7 +55,7 @@ export const SetupRpcs = RpcGroup.make(
 
 const users = RpcGroup.make(
   Rpc.make("current", { success: UserSchema }),
-  Rpc.make("list", { success: Schema.Array(UserSchema) }),
+  Rpc.make("list", { success: Schema.Array(ListedUserSchema) }),
   Rpc.make("create", {
     error: Schema.Union([EmailTaken, Forbidden]),
     payload: { ...newUser, owner },

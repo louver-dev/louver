@@ -4,6 +4,7 @@ import type {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/user/credentials";
+import type { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import type { LastOwner } from "@louver/contracts/user/owner";
 import { AlreadySetUp } from "@louver/contracts/user/setup";
 import type {
@@ -53,7 +54,7 @@ export class Users extends Context.Service<
       owner: NewUser & { readonly password: typeof PasswordSchema.Type }
     ) => Effect.Effect<User, AlreadySetUp>;
     /** All users, oldest first. */
-    readonly list: Effect.Effect<readonly User[]>;
+    readonly list: Effect.Effect<readonly (typeof ListedUserSchema.Type)[]>;
     /** The current role of the user in each project. An owner can do everything. */
     readonly rolesOf: (
       userId: UserId
@@ -96,7 +97,8 @@ export class Users extends Context.Service<
       const { accounts, users } = yield* AuthTables;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
-      const { change, isSetUp, requireOtherOwner, write } = yield* UserWrites;
+      const { canSignIn, change, isSetUp, requireOtherOwner, write } =
+        yield* UserWrites;
 
       const insertUser = Effect.fnUntraced(function* (
         user: Omit<User, "createdAt">
@@ -162,7 +164,7 @@ export class Users extends Context.Service<
         ),
 
         list: db
-          .select(userColumns({ users }))
+          .select({ ...userColumns({ users }), canSignIn })
           .from(users)
           .orderBy(users.createdAt, users.id)
           .pipe(Effect.orDie, Effect.withSpan("Users.list")),

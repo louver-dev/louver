@@ -19,8 +19,7 @@ export const InstallationWithOwner = Owner.layer.pipe(
   Layer.provideMerge(Installation)
 );
 
-/** Each transaction stays open for 50 ms, so that concurrent changes overlap. */
-export const SlowInstallation = Owner.layer.pipe(
-  Layer.provideMerge(OnServer),
-  Layer.provide(holdTransactionsOpen)
-);
+/** A new installation without a user, in which each transaction stays open for 50 ms, so that concurrent changes overlap. */
+export const SlowSetup = OnServer.pipe(Layer.provide(holdTransactionsOpen));
+
+export const SlowInstallation = Owner.layer.pipe(Layer.provideMerge(SlowSetup));

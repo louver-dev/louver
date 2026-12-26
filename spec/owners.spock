@@ -1,9 +1,11 @@
-// Only owners change the list of users, so one of them has to stay. Somebody who takes
-// an owner away first looks for another one. All changes of users share one lock, which
-// keeps what it saw true.
+// Only owners change the list of users, so one who can sign in has to stay. An invited
+// user can sign in after they set a password. Somebody who takes an owner away first
+// looks for another one who can sign in. All changes of users share one lock, which keeps
+// what it saw true. Setting a password needs no lock, because it only adds a way in.
 type User;
 
 const LOCKS: Bool;
+const COUNTS_INVITED: Bool;
 
 type Outcome =
     | Success
@@ -17,6 +19,7 @@ type Role =
 
 struct State {
     roles: Map<User, Role>,
+    can_sign_in: Map<User, Bool>,
     outcome: Outcome,
     // Whether the request that takes the user away as an owner saw another one.
     saw_other: Map<User, Option<Bool>>,
@@ -27,6 +30,7 @@ impl State {
         any first: User {
             State {
                 roles: {user -> if user == first { Owner } else { Outside } for user: User},
+                can_sign_in: {user -> user == first for user: User},
                 outcome: Success,
                 saw_other: {user -> None for user: User},
             },
@@ -44,6 +48,16 @@ impl State {
         require self.roles[user] != Outside;
         require self.saw_other[user] == None;
         self.finish(user, Owner)
+    }
+
+    action set_password(self, user: User) -> State {
+        require self.roles[user] != Outside;
+        require !self.can_sign_in[user];
+        Self {
+            ..self,
+            can_sign_in: self.can_sign_in.update(user, true),
+            outcome: Success,
+        }
     }
 
     action look(self, user: User) -> State {
@@ -79,6 +93,7 @@ impl State {
     fn finish(self, user: User, role: Role) -> State {
         Self {
             roles: self.roles.update(user, role),
+            can_sign_in: self.can_sign_in.update(user, self.can_sign_in[user] && role != Outside),
             outcome: Success,
             saw_other: self.saw_other.update(user, None),
         }
@@ -86,7 +101,9 @@ impl State {
 
     fn has_other_owner(self, user: User) -> Bool {
         exists other: User {
-            other != user && self.roles[other] == Owner
+            other != user
+            && self.roles[other] == Owner
+            && (COUNTS_INVITED || self.can_sign_in[other])
         }
     }
 
@@ -95,6 +112,7 @@ impl State {
             self.invite(user, true),
             self.invite(user, false),
             self.promote(user),
+            self.set_password(user),
             self.look(user),
             self.take(user, Member),
             self.take(user, Outside),
@@ -103,7 +121,7 @@ impl State {
 
     fn has_owner(self) -> Bool {
         exists user: User {
-            self.roles[user] == Owner
+            self.roles[user] == Owner && self.can_sign_in[user]
         }
     }
 }
@@ -111,6 +129,7 @@ impl State {
 model locked {
     type User = {ann, bob, cleo};
     const LOCKS = true;
+    const COUNTS_INVITED = false;
     init = State::init;
     next = State::next;
     invariants = [State::has_owner];
@@ -121,5 +140,11 @@ model locked {
 model unlocked {
     ..locked;
     const LOCKS = false;
+    expect = invariant(State::has_owner);
+}
+
+model invited_counts {
+    ..locked;
+    const COUNTS_INVITED = true;
     expect = invariant(State::has_owner);
 }

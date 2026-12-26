@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-/** The change would remove the last owner. Make another user an owner first. */
+/** Without this user, no owner could sign in. Make another user an owner first. An invited owner counts from the moment they set a password. */
 export class LastOwner extends Schema.TaggedError<
   LastOwner,
   { readonly brand: unique symbol }

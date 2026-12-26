@@ -7,10 +7,11 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   actions: "Aktionen",
   actionsFor: "Aktionen für {{name}}",
   all: "Alle Nutzer",
+  invited: "Eingeladen",
   lead: "Alle, die sich bei dieser Installation anmelden können. Diese Seite sehen nur Owner.",
   none: "Noch kann sich niemand anmelden.",
   onlyOwner:
-    "{{name}} ist der einzige Owner. Mach zuerst jemand anderen zum Owner, wenn du dieses Konto oder die Owner-Rechte entfernen willst.",
+    "Nur {{name}} kann sich als Owner anmelden. Mach zuerst jemand anderen zum Owner, wenn du dieses Konto oder die Owner-Rechte entfernen willst. Eingeladene zählen, sobald sie ein Passwort gesetzt haben.",
   owner: "Owner",
   perProject: "Je Projekt vergeben",
   person: "Person",
@@ -55,7 +56,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     forbidden: "Das können nur Owner.",
     gone: "Dieses Konto gibt es nicht mehr.",
     lastOwner:
-      "Das ist inzwischen der einzige Owner. Mach zuerst jemand anderen zum Owner.",
+      "Sonst kann sich kein Owner anmelden. Mach zuerst jemand anderen zum Owner, oder warte, bis ein eingeladener Owner ein Passwort gesetzt hat.",
     unavailable: "Louver antwortet nicht. Versuch es gleich noch einmal.",
   },
   remove: {

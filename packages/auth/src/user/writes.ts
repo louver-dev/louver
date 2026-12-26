@@ -5,7 +5,17 @@ import { UserNotFound } from "@louver/contracts/user/user";
 import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
 import { requireOwner } from "@louver/server/access";
-import { and, eq, getColumns, inArray, ne, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  getColumns,
+  inArray,
+  isNotNull,
+  ne,
+  sql,
+} from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -23,16 +33,18 @@ export const userColumns = ({
 }: Pick<(typeof AuthTables)["Service"], "users">) =>
   Struct.pick(getColumns(users), ["createdAt", "email", "id", "name", "owner"]);
 
-/** Changes the table of users so that an owner always remains. */
+/** Changes the table of users so that an owner who can sign in always remains. */
 export class UserWrites extends Context.Service<
   UserWrites,
   {
+    /** Whether a row of the table of users has a password. An invited user has none until they use their link. */
+    readonly canSignIn: SQL<boolean>;
     readonly isSetUp: Effect.Effect<boolean>;
     /** Runs a change that only an owner can make, in a transaction. All these changes run one after another. */
     readonly write: <A, E, R>(
       body: Effect.Effect<A, E, R>
     ) => Effect.Effect<A, Forbidden | TransactionError<E>, R>;
-    /** Fails if no owner would remain without this user. */
+    /** Fails if no owner who can sign in would remain without this user. */
     readonly requireOtherOwner: (
       userId: UserId
     ) => Effect.Effect<void, LastOwner | QueryFailed>;
@@ -46,7 +58,16 @@ export class UserWrites extends Context.Service<
     this,
     Effect.gen(function* () {
       const db = yield* Database;
-      const { users } = yield* AuthTables;
+      const { accounts, users } = yield* AuthTables;
+
+      const canSignIn = exists(
+        db
+          .select({ id: accounts.id })
+          .from(accounts)
+          .where(
+            and(eq(accounts.userId, users.id), isNotNull(accounts.password))
+          )
+      ).mapWith(Boolean);
 
       const isSetUp = db
         .select({ id: users.id })
@@ -83,7 +104,7 @@ export class UserWrites extends Context.Service<
       const requireOtherOwner = Effect.fnUntraced(function* (userId: UserId) {
         const others = yield* db.$count(
           users,
-          and(users.owner, ne(users.id, userId))
+          and(users.owner, ne(users.id, userId), canSignIn)
         );
 
         return yield* others > 0 ? Effect.void : new LastOwner();
@@ -102,7 +123,13 @@ export class UserWrites extends Context.Service<
         return user ?? (yield* new UserNotFound({ userId }));
       });
 
-      return UserWrites.of({ change, isSetUp, requireOtherOwner, write });
+      return UserWrites.of({
+        canSignIn,
+        change,
+        isSetUp,
+        requireOtherOwner,
+        write,
+      });
     })
   );
 }

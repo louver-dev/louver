@@ -1,4 +1,5 @@
-import type { UserId, UserSchema } from "@louver/contracts/user/user";
+import type { ListedUserSchema } from "@louver/contracts/user/listed-user";
+import type { UserId } from "@louver/contracts/user/user";
 import { IconButton } from "@louver/ui/button";
 import { Menu } from "@louver/ui/menu";
 import type { MenuItem } from "@louver/ui/menu";
@@ -13,7 +14,7 @@ import type { Translator } from "../../texts/i18n.ts";
 export type UserAction = "GiveOwner" | "Link" | "Remove" | "TakeOwner";
 
 /**
- * Everyone who can sign in, each with a menu of actions. The last owner has no action that would
+ * All users, each with a menu of actions. The last owner who can sign in has no action that would
  * leave the installation without one, and the text below the table says why. People change their
  * own password in the profile, so their own menu has no link for it.
  */
@@ -21,11 +22,11 @@ export const UserTable = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
-    readonly items: readonly (typeof UserSchema.Type)[];
+    readonly items: readonly (typeof ListedUserSchema.Type)[];
     readonly labelledBy: string;
     readonly onPick: (
       action: UserAction,
-      user: typeof UserSchema.Type
+      user: typeof ListedUserSchema.Type
     ) => M | undefined;
     readonly onToggle: (userId: UserId, isOpen: boolean) => M;
     /** Whose menu is open. */
@@ -35,10 +36,15 @@ export const UserTable = <M>(
 ) => {
   const { i18n, items, labelledBy, onPick, onToggle, openId, ownId } = options;
   const texts = usersTexts(i18n);
-  const owners = Arr.filter(items, ({ owner }) => owner);
-  const hasOneOwner = owners.length === 1;
 
-  const actionsOf = ({ id, owner }: typeof UserSchema.Type) => {
+  const owners = Arr.filter(
+    items,
+    ({ canSignIn, owner }) => canSignIn && owner
+  );
+
+  const lastOwner = owners.length === 1 ? owners[0] : undefined;
+
+  const actionsOf = ({ id, owner }: typeof ListedUserSchema.Type) => {
     const link = { label: texts.text("link.action"), value: "Link" as const };
 
     const ownership = owner
@@ -60,11 +66,11 @@ export const UserTable = <M>(
 
     return [
       ...(id === ownId ? [] : [link]),
-      ...(owner && hasOneOwner ? [] : [ownership, remove]),
+      ...(id === lastOwner?.id ? [] : [ownership, remove]),
     ] satisfies readonly MenuItem<UserAction>[];
   };
 
-  const menu = (user: typeof UserSchema.Type) => {
+  const menu = (user: typeof ListedUserSchema.Type) => {
     const actions = actionsOf(user);
 
     return Arr.isReadonlyArrayNonEmpty(actions)
@@ -100,18 +106,16 @@ export const UserTable = <M>(
         ],
         key: user.id,
         note: user.email,
+        tag: user.canSignIn ? undefined : texts.text("invited"),
         title:
           user.id === ownId
             ? texts.text("you", { name: user.name })
             : user.name,
       })),
     }),
-    hasOneOwner &&
-      Arr.map(owners, ({ id, name }) =>
-        html.p
-          .key(id)
-          .class("mt-3 max-w-[68ch] text-pretty text-soft")
-          .children(texts.text("onlyOwner", { name }))
-      )
+    lastOwner !== undefined &&
+      html.p
+        .class("mt-3 max-w-[68ch] text-pretty text-soft")
+        .children(texts.text("onlyOwner", { name: lastOwner.name }))
   );
 };

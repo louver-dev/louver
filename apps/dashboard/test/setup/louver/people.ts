@@ -1,5 +1,6 @@
 import { Forbidden } from "@louver/contracts/project/access";
 import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
+import { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import { LastOwner } from "@louver/contracts/user/owner";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import {
@@ -42,7 +43,7 @@ export const peopleCalls = RpcGroup.make(
     success: PasswordLinkSchema,
   }),
   Rpc.make("users.current", { error: Unauthorized, success: UserSchema }),
-  Rpc.make("users.list", { success: Schema.Array(UserSchema) }),
+  Rpc.make("users.list", { success: Schema.Array(ListedUserSchema) }),
   Rpc.make("users.remove", {
     error: Schema.Union([Forbidden, LastOwner, Unauthorized, UserNotFound]),
     payload: { userId },
@@ -62,6 +63,8 @@ export const peopleCalls = RpcGroup.make(
 export interface PeopleStart {
   /** Who stopped being an owner a moment ago, so the list still has them as one. */
   readonly formerOwner?: UserId;
+  /** Who has not set a password yet. */
+  readonly invited?: UserId;
   /** Everyone who can sign in. */
   readonly people?: readonly (typeof UserSchema.Type)[];
   /** Who is signed in. */
@@ -72,7 +75,7 @@ const everyone = [jonas, lena, mira, tom];
 
 /** Everyone who can sign in. `signedIn` gives the user of a request, or fails without a session. */
 export const startPeople = Effect.fnUntraced(function* (
-  { formerOwner, people = everyone, user = lena }: PeopleStart,
+  { formerOwner, invited, people = everyone, user = lena }: PeopleStart,
   isSignedIn: (cookies?: string) => Effect.Effect<boolean>
 ) {
   const currentId = yield* Ref.make(user.id);
@@ -80,6 +83,11 @@ export const startPeople = Effect.fnUntraced(function* (
   const all = yield* Ref.make(
     Arr.map(people, (person) => (person.id === user.id ? user : person))
   );
+
+  const newId = UserIdSchema.make("new");
+
+  const canSignIn = ({ id }: typeof UserSchema.Type) =>
+    id !== invited && id !== newId;
 
   const find = Effect.fnUntraced(function* (id: UserId) {
     return Arr.findFirst(yield* Ref.get(all), (person) => person.id === id);
@@ -119,7 +127,7 @@ export const startPeople = Effect.fnUntraced(function* (
   const requireOtherOwner = Effect.fnUntraced(function* (id: UserId) {
     const hasOther = Arr.some(
       yield* Ref.get(all),
-      (person) => person.owner && person.id !== id
+      (person) => person.owner && person.id !== id && canSignIn(person)
     );
 
     return hasOther ? undefined : yield* new LastOwner();
@@ -148,7 +156,7 @@ export const startPeople = Effect.fnUntraced(function* (
       const created = {
         ...details,
         createdAt: yield* DateTime.nowAsDate,
-        id: UserIdSchema.make("new"),
+        id: newId,
       };
 
       yield* Ref.update(all, Arr.append(created));
@@ -164,9 +172,11 @@ export const startPeople = Effect.fnUntraced(function* (
     "users.list": () =>
       Ref.get(all).pipe(
         Effect.map(
-          Arr.map((person) =>
-            person.id === formerOwner ? { ...person, owner: true } : person
-          )
+          Arr.map((person) => ({
+            ...person,
+            canSignIn: canSignIn(person),
+            owner: person.owner || person.id === formerOwner,
+          }))
         )
       ),
     "users.remove": Effect.fnUntraced(function* (payload, { headers }) {

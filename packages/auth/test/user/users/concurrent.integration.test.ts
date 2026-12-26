@@ -6,14 +6,9 @@ import type { UserSchema } from "@louver/contracts/user/user";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
-import {
-  holdTransactionsOpen,
-  recordSteps,
-  step,
-} from "@louver/server/test-trace";
+import { recordSteps, step } from "@louver/server/test-trace";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
 import {
@@ -21,9 +16,10 @@ import {
   invite,
   join,
   newUser,
+  openBrowser,
   password,
 } from "../../setup/installation.ts";
-import { SlowInstallation } from "../../setup/node.ts";
+import { SlowInstallation, SlowSetup } from "../../setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
 
@@ -96,10 +92,11 @@ onEachDatabase(SlowInstallation, (it) => {
   );
 });
 
-onEachDatabase(Users.layer.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
+onEachDatabase(SlowSetup, (it) => {
   it.effect("changes of owners at the same time follow the model", () =>
     Effect.gen(function* () {
       const users = yield* Users;
+      const { setPassword } = yield* openBrowser();
 
       yield* users.setUp({ ...accountOf("ann"), password });
 
@@ -109,6 +106,9 @@ onEachDatabase(Users.layer.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
       );
 
       const observe = Effect.map(userByName, (found) => ({
+        can_sign_in: Record.fromEntries(
+          Arr.map(names, (name) => [name, found.get(name)?.canSignIn ?? false])
+        ),
         roles: Record.fromEntries(
           Arr.map(names, (name) => [name, roleOf(found.get(name))])
         ),
@@ -153,6 +153,23 @@ onEachDatabase(Users.layer.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
 
       yield* together(create("bob", true));
 
+      yield* together(demote("ann"));
+
+      const link = yield* Effect.flatMap(idOf("bob"), users.createPasswordLink);
+
+      yield* together(
+        step(
+          "set_password",
+          ["bob"],
+          Effect.map(setPassword(link), (status) =>
+            status === 200 ? "Success" : `status ${status}`
+          )
+        ),
+        demote("ann")
+      );
+
+      yield* together(promote("ann"));
+
       yield* together(demote("ann"), demote("bob"));
 
       yield* together(promote("ann"), promote("bob"));
@@ -165,7 +182,7 @@ onEachDatabase(Users.layer.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
         expect(trace).toConformTo("spec/owners.spock", {
           ...strictly,
           model: "locked",
-          requireActions: ["invite", "promote", "take"],
+          requireActions: ["invite", "promote", "set_password", "take"],
         })
       );
     })

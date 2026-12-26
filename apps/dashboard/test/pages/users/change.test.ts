@@ -33,7 +33,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app
           .expect(
-            Locator.text("Lena Hofmann is the only owner.", { exact: false })
+            Locator.text("Lena Hofmann is the only owner", { exact: false })
           )
           .toExist();
 
@@ -161,6 +161,38 @@ layer(twoOwners, { buildPerTest: true })("an owner among others", (it) => {
   );
 });
 
+const invitedOwner = browserAt("/users", {
+  invited: jonas.id,
+  isSignedIn: true,
+  people: [jonasAsOwner, lena],
+});
+
+layer(invitedOwner)("an owner beside one who is only invited", (it) => {
+  it.effect("cannot go before the other one can sign in", () =>
+    Effect.gen(function* () {
+      const app = yield* openUsers;
+
+      yield* app
+        .expect(
+          Locator.text("Lena Hofmann is the only owner who can sign in.", {
+            exact: false,
+          })
+        )
+        .toExist();
+
+      yield* app.expect(actions(lena)).toBeAbsent();
+
+      yield* app
+        .expect(HtmlLocator.role("row", { name: /Jonas Öztürk/u }))
+        .toHaveText(/Invited/u);
+
+      yield* app.click(actions(jonas));
+
+      yield* app.expect(item("Remove")).toExist();
+    })
+  );
+});
+
 const outdated = browserAt("/users", {
   formerOwner: jonas.id,
   isSignedIn: true,
@@ -179,9 +211,7 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
 
       yield* app
         .expect(HtmlLocator.role("alert"))
-        .toHaveText(
-          "This is the only owner now. Make somebody else an owner first."
-        );
+        .toHaveText(/^No other owner can sign in\./u);
     })
   );
 });

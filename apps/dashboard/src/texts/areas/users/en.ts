@@ -3,10 +3,11 @@ export const usersTextsEn = {
   actions: "Actions",
   actionsFor: "Actions for {{name}}",
   all: "All users",
+  invited: "Invited",
   lead: "Everyone who can sign in to this installation. Only owners see this page.",
   none: "Nobody can sign in yet.",
   onlyOwner:
-    "{{name}} is the only owner. To remove this account or the owner rights, make somebody else an owner first.",
+    "{{name}} is the only owner who can sign in. To remove this account or the owner rights, make somebody else an owner first. An invited person counts as soon as they set a password.",
   owner: "Owner",
   perProject: "Set in each project",
   person: "Person",
@@ -50,7 +51,8 @@ export const usersTextsEn = {
   problem: {
     forbidden: "Only an owner can do this.",
     gone: "This account does not exist any more.",
-    lastOwner: "This is the only owner now. Make somebody else an owner first.",
+    lastOwner:
+      "No other owner can sign in. Make somebody else an owner first, or wait until an invited owner sets a password.",
     unavailable: "Louver does not answer. Try again in a moment.",
   },
   remove: {

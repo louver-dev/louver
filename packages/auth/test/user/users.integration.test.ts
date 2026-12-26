@@ -254,3 +254,50 @@ onEachDatabase(InstallationWithOwner, (it) => {
     })
   );
 });
+
+onEachDatabase(InstallationWithOwner, (it) => {
+  it.effect("an owner counts once they can sign in", () =>
+    Effect.gen(function* () {
+      const { rpc, user: owner } = yield* Owner;
+      const { user: withdrawn } = yield* invite("owner");
+      const { link, setPassword, user: invited } = yield* invite("owner");
+
+      const outcomes = (userId: typeof owner.id) =>
+        Effect.all(
+          [
+            outcomeOf(rpc("users.setOwner", { owner: false, userId })),
+            outcomeOf(rpc("users.remove", { userId })),
+          ],
+          { concurrency: 1 }
+        );
+
+      const whoCanSignIn = rpc("users.list", undefined).pipe(
+        Effect.map(Arr.filter(({ canSignIn }) => canSignIn)),
+        Effect.map(Arr.map(({ id }) => id))
+      );
+
+      assert.deepStrictEqual(yield* outcomes(withdrawn.id), [
+        "Success",
+        "Success",
+      ]);
+
+      yield* rpc("users.createPasswordLink", { userId: owner.id });
+
+      assert.deepStrictEqual(yield* outcomes(owner.id), [
+        "LastOwner",
+        "LastOwner",
+      ]);
+
+      assert.deepStrictEqual(yield* whoCanSignIn, [owner.id]);
+
+      yield* setPassword(link);
+
+      assert.deepStrictEqual(yield* whoCanSignIn, [owner.id, invited.id]);
+
+      assert.strictEqual(
+        yield* outcomeOf(rpc("users.remove", { userId: owner.id })),
+        "Success"
+      );
+    })
+  );
+});
