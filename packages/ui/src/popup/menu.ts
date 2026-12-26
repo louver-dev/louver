@@ -1,7 +1,10 @@
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
+import * as Stream from "effect/Stream";
 import type * as Html from "effect/ui/html/Html";
 import * as KitMenu from "effect/ui/kit/Menu";
+import * as Mount from "effect/ui/Mount";
 import type * as View from "effect/ui/View";
 
 import { pickFrom } from "../choices/pick-from.ts";
@@ -26,11 +29,41 @@ export interface MenuItem<V extends string> {
 const signOf = <V extends string>({ icon, isCurrent }: MenuItem<V>) =>
   isCurrent === true ? "check" : icon;
 
+const CountPressOnce = Mount.makeStream(
+  "CountPressOnce",
+  {},
+  (menu: HTMLElement) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const listening = new AbortController();
+
+        menu.ownerDocument.defaultView?.addEventListener(
+          "mousedown",
+          (event) => {
+            const isFromMouse = event.detail > 0;
+
+            if (!isFromMouse && event.composedPath().includes(menu)) {
+              event.stopImmediatePropagation();
+            }
+          },
+          { capture: true, signal: listening.signal }
+        );
+
+        return listening;
+      }),
+      (listening) =>
+        Effect.sync(() => {
+          listening.abort();
+        })
+    ).pipe(Effect.andThen(Effect.never), Effect.scoped, Stream.fromEffectDrain)
+);
+
 const itemLook =
   "flex min-h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 font-medium no-underline outline-none select-none data-highlighted:bg-press data-highlighted:outline-hidden pointer-coarse:min-h-11";
 
 /**
  * A button that opens a list of actions and links. The caller stores `isOpen`.
+ * A press of VoiceOver in Safari counts once, although Safari sends it as a mouse and as a key.
  *
  * `trigger` is the button with its look and its content, and `heading` stands above the items.
  * A pick closes the menu and sends `onPick`. The browser also follows the `href` of the item.
@@ -65,6 +98,8 @@ export const Menu = <
       ? html.span.class("size-4.5 flex-none")
       : Icon(html, sign);
 
+  const frame = html.div.class("contents").onMount(CountPressOnce());
+
   return KitMenu.Menu(html, {
     key: options.key,
     onEmit: {
@@ -83,7 +118,7 @@ export const Menu = <
       sideOffset: 6,
     },
     view: (menu) =>
-      html.div.class("contents").children(
+      frame.children(
         menu.trigger({ element: menu.finalFocus(options.trigger) }),
         menu
           .positioner(html.div)

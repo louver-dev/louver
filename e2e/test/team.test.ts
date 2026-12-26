@@ -135,3 +135,32 @@ test("an owner creates a second project and goes back with the menu", async ({
     page.getByRole("heading", { level: 1, name: "Segments" })
   ).toBeFocused();
 });
+
+test("a menu opens and closes with the press that VoiceOver sends in Safari", async ({
+  page,
+  shop: _shop,
+}) => {
+  await page.goto("/projects/kiosk/flags");
+
+  const account = page.getByRole("button", { name: "First Owner" });
+
+  const press = async () => {
+    await account.evaluate((button) => {
+      for (const type of ["mousedown", "mouseup", "click"]) {
+        const Kind = type === "click" ? PointerEvent : MouseEvent;
+
+        button.dispatchEvent(
+          new Kind(type, { bubbles: true, cancelable: true, detail: 0 })
+        );
+      }
+    });
+  };
+
+  await press();
+
+  await expect(page.getByRole("menuitem", { name: "Profile" })).toBeFocused();
+
+  await press();
+
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+});
