@@ -202,6 +202,39 @@ test("the code of the other pages comes once the first page works", async ({
   await expect(page.getByText("25 flags")).toBeVisible();
 });
 
+test("a user can go on in an open menu when the next page arrives", async ({
+  page,
+  shop: { openFlags },
+}) => {
+  const code = Promise.withResolvers<undefined>();
+
+  await page.route(flagsCode, async (route) => {
+    await code.promise;
+
+    await route.continue();
+  });
+
+  await page.reload();
+
+  await openFlags();
+
+  await page.getByRole("button", { name: "Project Kiosk" }).click();
+
+  await expect(
+    page.getByRole("menuitem", { name: "New project" })
+  ).toBeVisible();
+
+  code.resolve(undefined);
+
+  await expect(page.getByText("25 flags")).toBeVisible();
+
+  await page.keyboard.press("End");
+
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL("/new-project");
+});
+
 test("a person signs in even if the code of the next page never comes", async ({
   installation: { addShop },
   page,
