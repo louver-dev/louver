@@ -5,6 +5,7 @@ import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -108,6 +109,37 @@ const showing = (name: string, isReconnecting = false) => ({
   isFailure: false,
   names: [name],
 });
+
+const recordingServer = () => {
+  const requests = Ref.makeUnsafe(Arr.empty<Request>());
+  const connected = Ref.makeUnsafe(0);
+
+  const answers = {
+    flags: LiveFlagsSchema.cases.Snapshot.make({
+      flags: [flagOf(1)],
+      version: "first flags",
+    }),
+    segments: LiveFlagsSchema.cases.SegmentsSnapshot.make({
+      segments: [],
+      version: "no segments",
+    }),
+  };
+
+  const server: Server = ({ parts }) =>
+    Stream.fromIterable(parts).pipe(
+      Stream.map(({ part }) => answers[part]),
+      Stream.concat(Stream.never),
+      Stream.onStart(
+        Effect.andThen(
+          Ref.update(requests, Arr.append(parts)),
+          Ref.update(connected, Num.increment)
+        )
+      ),
+      Stream.ensuring(Ref.update(connected, Num.decrement))
+    );
+
+  return { connected, requests, server };
+};
 
 describe(shareConnections, () => {
   it.effect("keeps the last flags while the connection is lost", () =>
@@ -230,32 +262,7 @@ describe(shareConnections, () => {
   );
 
   it.effect("has one connection for all parts, and says what it knows", () => {
-    const requests = Ref.makeUnsafe(Arr.empty<Request>());
-    const connected = Ref.makeUnsafe(0);
-
-    const answers = {
-      flags: LiveFlagsSchema.cases.Snapshot.make({
-        flags: [flagOf(1)],
-        version: "first flags",
-      }),
-      segments: LiveFlagsSchema.cases.SegmentsSnapshot.make({
-        segments: [],
-        version: "no segments",
-      }),
-    };
-
-    const server: Server = ({ parts }) =>
-      Stream.fromIterable(parts).pipe(
-        Stream.map(({ part }) => answers[part]),
-        Stream.concat(Stream.never),
-        Stream.onStart(
-          Effect.andThen(
-            Ref.update(requests, Arr.append(parts)),
-            Ref.update(connected, Num.increment)
-          )
-        ),
-        Stream.ensuring(Ref.update(connected, Num.decrement))
-      );
+    const { connected, requests, server } = recordingServer();
 
     return Effect.gen(function* () {
       yield* open;
@@ -281,4 +288,38 @@ describe(shareConnections, () => {
       assert.strictEqual(yield* Ref.get(connected), 1);
     }).pipe(Effect.provide(browserWith(server)));
   });
+
+  it.effect("stays connected until nobody follows a part any more", () =>
+    Effect.gen(function* () {
+      const { connected, requests, server } = recordingServer();
+      const follow = yield* shareConnections(server);
+
+      const start = (part: Request[number]["part"]) =>
+        follow({ ...project, part, version: "old" }).pipe(
+          Stream.runDrain,
+          Effect.forkScoped
+        );
+
+      const flags = yield* start("flags");
+      const segments = yield* start("segments");
+
+      yield* pass(0);
+
+      const before = yield* Ref.get(requests);
+
+      yield* Fiber.interrupt(flags);
+
+      yield* pass("1 second");
+
+      assert.deepStrictEqual(yield* Ref.get(requests), before);
+
+      assert.strictEqual(yield* Ref.get(connected), 1);
+
+      yield* Fiber.interrupt(segments);
+
+      yield* pass("1 second");
+
+      assert.strictEqual(yield* Ref.get(connected), 0);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
 });

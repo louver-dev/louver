@@ -77,6 +77,10 @@ const tellLost = <E>(followers: Followers<E>, reason: UiRpc.UiRpcError) =>
     )
   );
 
+const canGoOn = <E>(current: Followers<E>, connected: Followers<E>) =>
+  Arr.isReadonlyArrayNonEmpty(current) &&
+  Arr.every(current, (follower) => connected.includes(follower));
+
 const isLost = Schema.is(UiRpc.UiRpcError);
 
 const backoff = Schedule.min([
@@ -134,7 +138,8 @@ const keepConnected = <E>(
 /**
  * Follows parts of projects, for a `Query.StreamService`. All parts of a project that somebody
  * follows at the same time come over one connection. `version` is what the page already has of the
- * part, so that the server sends only the rest.
+ * part, so that the server sends only the rest. The connection stays when somebody stops to follow,
+ * until nobody is left.
  *
  * It is connected while the page is visible, and connects again after a normal end, after an error,
  * and after 35 seconds without a sign of life. A stream fails if the server refuses a new connection,
@@ -164,7 +169,7 @@ export const shareConnections = Effect.fnUntraced(function* <E>(
     Stream.mapEffect(() =>
       visibility.get() ? Ref.get(followers) : Effect.succeed([])
     ),
-    Stream.changesWith((before, current) => before === current),
+    Stream.changesWith(canGoOn),
     Stream.switchMap((current) =>
       Stream.fromEffect(
         Effect.forEach(
@@ -203,7 +208,10 @@ export const shareConnections = Effect.fnUntraced(function* <E>(
     const follower = { ...followed, news, version: yield* Ref.make(version) };
 
     yield* Effect.acquireRelease(setFollowers(Arr.append(follower)), () =>
-      setFollowers(Arr.filter((other) => other !== follower))
+      Effect.andThen(
+        setFollowers(Arr.filter((other) => other !== follower)),
+        Queue.shutdown(news)
+      )
     );
 
     return Stream.fromQueue(news).pipe(
