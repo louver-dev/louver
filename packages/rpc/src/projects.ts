@@ -5,6 +5,7 @@ import {
   EnvironmentNotFound,
   EnvironmentRefSchema,
   EnvironmentSchema,
+  NameTaken,
 } from "@louver/contracts/project/environment";
 import {
   AlreadyMember,
@@ -83,7 +84,7 @@ export const environments = RpcGroup.make(
     success: Schema.Array(EnvironmentSchema),
   }),
   Rpc.make("create", {
-    error: Schema.Union([Forbidden, KeyTaken, ProjectNotFound]),
+    error: Schema.Union([Forbidden, KeyTaken, NameTaken, ProjectNotFound]),
     payload: Struct.pick(EnvironmentSchema.fields, [
       "key",
       "name",
@@ -92,7 +93,7 @@ export const environments = RpcGroup.make(
     success: EnvironmentSchema,
   }),
   Rpc.make("rename", {
-    error: Schema.Union([Forbidden, ...environmentMissing]),
+    error: Schema.Union([Forbidden, NameTaken, ...environmentMissing]),
     payload: {
       ...EnvironmentRefSchema.fields,
       name: EnvironmentSchema.fields.name,

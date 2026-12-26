@@ -17,12 +17,13 @@ import { ListSdkKeys } from "../queries/list-sdk-keys.ts";
 
 /**
  * Why the settings of a project did not change: the person may not do it, another environment has
- * the key, somebody else deleted the thing in the meantime, or the server did not answer.
+ * the key or the name, somebody else deleted the thing in the meantime, or the server did not answer.
  */
 export const ChangeProblemSchema = Schema.Literals([
   "forbidden",
   "keyTaken",
   "missing",
+  "nameTaken",
   "unavailable",
 ]);
 
@@ -31,6 +32,7 @@ export const changeProblem = ({ _tag }: { readonly _tag: string }) =>
   Match.value(_tag).pipe(
     Match.when("Forbidden", () => "forbidden" as const),
     Match.when("KeyTaken", () => "keyTaken" as const),
+    Match.when("NameTaken", () => "nameTaken" as const),
     Match.when(Str.endsWith("NotFound"), () => "missing" as const),
     Match.orElse(() => "unavailable" as const)
   );
@@ -52,8 +54,8 @@ export const whyUnchanged = (
   problem: typeof ChangeProblemSchema.Type
 ) =>
   Match.value(problem).pipe(
-    Match.when("keyTaken", () =>
-      settingsTexts(i18n).text("environments.keyTaken")
+    Match.whenOr("keyTaken", "nameTaken", (taken) =>
+      settingsTexts(i18n).text(`environments.${taken}`)
     ),
     Match.when("unavailable", () => i18n.text("form.unanswered")),
     Match.orElse((known) => settingsTexts(i18n).text(`problem.${known}`))

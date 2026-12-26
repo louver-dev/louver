@@ -2,6 +2,7 @@ import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { Dialog } from "@louver/ui/dialog";
+import { focusInvalid } from "@louver/ui/form";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
@@ -47,6 +48,8 @@ const Message = UiSchema.TaggedEnum({
   Submitted: {},
 });
 
+const FormElement = Html.ref("RenameEnvironmentForm", "form");
+
 const start = ({ name }: { readonly name: string }) => ({
   form: NameForm.init(name),
   problem: Option.none(),
@@ -78,10 +81,17 @@ const RenameEnvironmentNoDeps = Html.component({
       }),
     Closed: (state) =>
       state.evolve({ waitsFor: Option.none() }).emit(Events.Closed()),
-    Failed: (state, { environment, problem }) =>
-      Option.contains(state.model.waitsFor, environment.id)
-        ? state.evolve({ problem: Option.some(problem) })
-        : state.emit(Events.Refused({ name: environment.name, problem })),
+    Failed: (state, { environment, problem }) => {
+      if (!Option.contains(state.model.waitsFor, environment.id)) {
+        return state.emit(Events.Refused({ name: environment.name, problem }));
+      }
+
+      const refused = state.evolve({ problem: Option.some(problem) });
+
+      return problem === "nameTaken"
+        ? refused.run(focusInvalid(FormElement))
+        : refused;
+    },
     Opened: (state) => state.set(start(state.props.environment)),
     Renamed: (state, { environmentId }) =>
       Option.contains(state.model.waitsFor, environmentId)
@@ -116,6 +126,12 @@ const RenameEnvironmentNoDeps = Html.component({
     const { environment, isOpen } = html.props;
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
+    const isTaken = Option.contains(problem, "nameTaken");
+
+    const why = problem.pipe(
+      Option.map((reason) => whyUnchanged(i18n, reason)),
+      Option.getOrUndefined
+    );
 
     return Dialog(html, {
       isOpen,
@@ -128,16 +144,15 @@ const RenameEnvironmentNoDeps = Html.component({
               form,
               i18n,
               onChange: (name) => Message.Changed({ name }),
+              refused: isTaken ? why : undefined,
             }),
           ],
+          formRef: FormElement,
           isBusy: html.isRunning(RunRenameEnvironment, {
             environmentId: environment.id,
           }),
           onSubmit: Message.Submitted(),
-          problem: problem.pipe(
-            Option.map((why) => whyUnchanged(i18n, why)),
-            Option.getOrUndefined
-          ),
+          problem: isTaken ? undefined : why,
           submit: texts.text("save"),
         }),
       ],

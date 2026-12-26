@@ -122,6 +122,48 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         })
     );
 
+    it.effect("refuse a name that is taken, at the field", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        const taken =
+          "Another environment of this project already has this name.";
+
+        yield* app.click(button("New environment"));
+
+        yield* app.type(label("Name"), "Staging");
+
+        yield* app.type(label("Key"), "second-staging");
+
+        yield* app.click(button("Create environment"));
+
+        yield* app.expect(Locator.text(taken)).toExist();
+
+        yield* app.type(label("Name"), "Canary");
+
+        yield* app.click(button("Create environment"));
+
+        yield* app.expect(row("Canary")).toHaveText(/second-staging/u);
+      })
+    );
+
+    it.effect("keep their name if another one has the new name", () =>
+      Effect.gen(function* () {
+        const app = yield* openMenuItem("Rename");
+
+        const taken =
+          "Another environment of this project already has this name.";
+
+        yield* app.type(label("Name"), "Production");
+
+        yield* app.click(button("Save name"));
+
+        yield* app.expect(Locator.text(taken)).toExist();
+
+        yield* app.expect(row("Staging")).toExist();
+      })
+    );
+
     it.effect("switch at once, and back if the server does not answer", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

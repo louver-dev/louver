@@ -59,6 +59,18 @@ const findOrCreate = <Item extends { readonly key: string }, E, R>(
     )
   );
 
+const withFreeName =
+  (create: Environments["Service"]["create"]): typeof create =>
+  (environment) =>
+    create(environment).pipe(
+      Effect.catchTag("NameTaken", () =>
+        withFreeName(create)({
+          ...environment,
+          name: NameSchema.make(`${environment.name} 2`),
+        })
+      )
+    );
+
 /**
  * Finds an environment by its keys. If the project or the environment does not exist, it creates it.
  *
@@ -85,7 +97,7 @@ export const environmentByKeyIn = ({
       const { id: environmentId } = yield* findOrCreate(
         environments.list(projectId),
         environment.key,
-        environments.create({ ...environment, projectId })
+        withFreeName(environments.create)({ ...environment, projectId })
       );
 
       return {

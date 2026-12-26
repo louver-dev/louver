@@ -5,6 +5,7 @@ import {
   EnvironmentNotFound,
   EnvironmentRefSchema,
   EnvironmentSchema,
+  NameTaken,
 } from "@louver/contracts/project/environment";
 import {
   AlreadyMember,
@@ -38,7 +39,7 @@ const { projectId } = EnvironmentRefSchema.fields;
 
 export const settingsCalls = RpcGroup.make(
   Rpc.make("environments.create", {
-    error: Schema.Union([Forbidden, KeyTaken]),
+    error: Schema.Union([Forbidden, KeyTaken, NameTaken]),
     payload: Struct.pick(EnvironmentSchema.fields, [
       "key",
       "name",
@@ -55,7 +56,7 @@ export const settingsCalls = RpcGroup.make(
     success: Schema.Array(EnvironmentSchema),
   }),
   Rpc.make("environments.rename", {
-    error: Schema.Union([EnvironmentNotFound, Forbidden]),
+    error: Schema.Union([EnvironmentNotFound, Forbidden, NameTaken]),
     payload: { ...EnvironmentRefSchema.fields, name: NameSchema },
     success: EnvironmentSchema,
   }),
@@ -167,6 +168,18 @@ export const startSettings = Effect.fnUntraced(function* (
     return changed;
   });
 
+  const requireFreeName = Effect.fnUntraced(function* (
+    name: string,
+    ownId?: Environment["id"]
+  ) {
+    const isTaken = Arr.some(
+      yield* Ref.get(environments),
+      (other) => other.id !== ownId && other.name === name
+    );
+
+    return isTaken ? yield* new NameTaken() : undefined;
+  });
+
   const handlers = settingsCalls.toLayer({
     "environments.create": Effect.fnUntraced(function* (details) {
       yield* allowed;
@@ -176,6 +189,8 @@ export const startSettings = Effect.fnUntraced(function* (
       if (Arr.some(known, ({ key }) => key === details.key)) {
         return yield* new KeyTaken();
       }
+
+      yield* requireFreeName(details.name);
 
       const created = EnvironmentSchema.make({
         ...production,
@@ -203,7 +218,10 @@ export const startSettings = Effect.fnUntraced(function* (
         ? Effect.die("The database is gone")
         : Ref.get(environments),
     "environments.rename": ({ environmentId, name }) =>
-      change(environmentId, { name }),
+      Effect.andThen(
+        requireFreeName(name, environmentId),
+        change(environmentId, { name })
+      ),
     "environments.setAdminsOnly": ({ adminsOnly, environmentId }) =>
       change(environmentId, { adminsOnly }),
     "members.add": Effect.fnUntraced(function* (member) {

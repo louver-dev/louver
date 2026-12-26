@@ -98,9 +98,13 @@ const CreateEnvironmentNoDeps = Html.component({
         return state.emit(Events.Refused({ name, problem }));
       }
 
-      return problem === "keyTaken"
+      return problem === "keyTaken" || problem === "nameTaken"
         ? state
-            .evolve({ form: NameAndKeyForm.refuseKey })
+            .evolve({
+              form: NameAndKeyForm.refuse(
+                problem === "keyTaken" ? "key" : "name"
+              ),
+            })
             .run(focusInvalid(FormElement))
         : state.evolve({ problem: Option.some(problem) });
     },

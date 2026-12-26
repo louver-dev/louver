@@ -47,6 +47,24 @@ it.live("an owner sets up a project, and an admin adds environments", () =>
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
+it.live("a new environment needs a name of its own", () =>
+  Effect.gen(function* () {
+    const { call } = yield* connect("admin");
+
+    assert.deepStrictEqual(
+      yield* call("create_environment", {
+        key: "live",
+        name: "Production",
+        project: "shop",
+      }),
+      {
+        refused:
+          "Another environment of this project already has this name, so nothing was changed. Choose another name, or use the environment that has it.",
+      }
+    );
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
 it.live("a new project starts with all its environments or not at all", () =>
   Effect.gen(function* () {
     const { call } = yield* connect("owner");
@@ -62,7 +80,7 @@ it.live("a new project starts with all its environments or not at all", () =>
 
     assert.deepStrictEqual(refused, {
       refused:
-        'The input is not valid, so nothing was saved. Correct these fields and call the tool again:\n- environments.1.key: environment "staging" already exists',
+        'The input is not valid, so nothing was saved. Correct these fields and call the tool again:\n- environments.1.key: environment "staging" already exists\n- environments.1.name: another environment already has this name',
     });
 
     assert.deepStrictEqual(created, { result: { key: "blog", name: "blog" } });

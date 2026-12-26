@@ -17,7 +17,13 @@ import type { Translator } from "../../texts/i18n.ts";
 const validation = Validation.make(nameAndKeyRules);
 
 const problemOf = fieldProblem(
-  Schema.Literals(["keyInvalid", "keyMissing", "keyTaken", "nameMissing"])
+  Schema.Literals([
+    "keyInvalid",
+    "keyMissing",
+    "keyTaken",
+    "nameMissing",
+    "nameTaken",
+  ])
 );
 
 const FieldSchema = Schema.Literals(["key", "name"]);
@@ -43,13 +49,19 @@ export const NameAndKeyForm = {
     form: validation.init({ key: "", name: "" }),
     isKeyEdited: false,
   }),
-  /** Marks the key after the server said that something else has it. */
-  refuseKey: ({ form, isKeyEdited }: NameAndKeyState) => ({
-    form: Fn.pipe(form, validation.reject({ key: ["keyTaken"] })),
-    isKeyEdited,
-  }),
+  /** Marks the field that the server refused, because something else has this key or this name. */
+  refuse:
+    (field: NameAndKeyField) =>
+    ({ form, isKeyEdited }: NameAndKeyState) => ({
+      form: Fn.pipe(form, validation.reject({ [field]: [`${field}Taken`] })),
+      isKeyEdited,
+    }),
   submit: ({ form, isKeyEdited }: NameAndKeyState) => ({
-    form: Fn.pipe(form, validation.reject({ key: [] }), validation.submit),
+    form: Fn.pipe(
+      form,
+      validation.reject({ key: [], name: [] }),
+      validation.submit
+    ),
     isKeyEdited,
   }),
   /** The name and the key to send, or nothing while one of them is wrong. */

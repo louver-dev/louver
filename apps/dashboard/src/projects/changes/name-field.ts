@@ -17,9 +17,11 @@ export const NameField = <M>(
     readonly form: NameFormState;
     readonly i18n: Translator;
     readonly onChange: (name: string) => M;
+    /** Why the server refused the name. */
+    readonly refused?: string | undefined;
   }
 ) => {
-  const { form, hint, i18n, isLabelHidden, onChange } = options;
+  const { form, hint, i18n, isLabelHidden, onChange, refused } = options;
 
   return TextField(html, {
     hint,
@@ -27,7 +29,7 @@ export const NameField = <M>(
     element: html.input.attr("autocomplete", "off"),
     error: NameForm.problem(form).pipe(
       Option.map((why) => settingsTexts(i18n).text(why)),
-      Option.getOrUndefined
+      Option.getOrElse(() => refused)
     ),
     key: "name",
     label: i18n.text("form.name"),

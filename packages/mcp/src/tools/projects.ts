@@ -50,7 +50,7 @@ const toolkit = Toolkit.make(
         .pipe(Schema.Array, Schema.optionalKey)
         .annotateKey({
           description:
-            'The environments to start with, for example [{"key": "staging"}, {"key": "production"}]. Each needs another key. Without them, the project has no environment.',
+            'The environments to start with, for example [{"key": "staging"}, {"key": "production"}]. Each needs a key and a name of its own. Without them, the project has no environment.',
         }),
       key: newKey,
       name: newName,

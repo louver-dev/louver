@@ -69,7 +69,7 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("creates nothing if two environments have the same key", () =>
+  it.effect("creates nothing if two environments are the same", () =>
     Effect.gen(function* () {
       const projects = yield* Projects;
       const before = yield* projects.list;
@@ -81,6 +81,7 @@ onEachDatabase(Services, (it) => {
             named("staging"),
             named("production"),
             named("staging"),
+            { ...named("live"), name: NameSchema.make("name of PRODUCTION ") },
           ],
         })
         .pipe(Effect.flip, Effect.filterOrFail(Schema.is(InvalidProject)));
@@ -89,6 +90,14 @@ onEachDatabase(Services, (it) => {
         {
           message: 'environment "staging" already exists',
           path: ["environments", 2, "key"],
+        },
+        {
+          message: "another environment already has this name",
+          path: ["environments", 2, "name"],
+        },
+        {
+          message: "another environment already has this name",
+          path: ["environments", 3, "name"],
         },
       ]);
 

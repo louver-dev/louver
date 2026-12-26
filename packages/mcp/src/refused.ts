@@ -6,7 +6,10 @@ import type {
 } from "@louver/contracts/invalid-input";
 import type { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
-import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
+import type {
+  EnvironmentNotFound,
+  NameTaken,
+} from "@louver/contracts/project/environment";
 import type {
   InvalidProject,
   ProjectNotFound,
@@ -31,6 +34,7 @@ export type ManagementError =
   | InvalidFlag
   | InvalidProject
   | KeyTaken
+  | NameTaken
   | ProjectNotFound
   | RevisionConflict
   | SegmentNotFound;
@@ -74,6 +78,11 @@ const explain = (project: string) =>
       "KeyTaken",
       () =>
         "This key is already in use, so nothing was created. Choose another key, or use what already has this key."
+    ),
+    Match.tag(
+      "NameTaken",
+      () =>
+        "Another environment of this project already has this name, so nothing was changed. Choose another name, or use the environment that has it."
     ),
     Match.tag("ProjectNotFound", () => unknownKey.project(project)),
     Match.tag(

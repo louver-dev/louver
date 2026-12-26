@@ -7,7 +7,7 @@ import { findRepeats } from "../internal/repeats.ts";
 import { InvalidConfig } from "../invalid-input.ts";
 import { EntityKeySchema } from "../key.ts";
 import { NameSchema } from "../text.ts";
-import { EnvironmentSchema } from "./environment.ts";
+import { EnvironmentSchema, comparableName } from "./environment.ts";
 
 export const ProjectSchema = Schema.Struct({
   id: ProjectIdSchema,
@@ -22,15 +22,22 @@ const FirstEnvironmentsSchema = Schema.Array(
 
 const hasUniqueEnvironments = Schema.makeFilter<{
   readonly environments?: typeof FirstEnvironmentsSchema.Type;
-}>(({ environments = [] }) =>
-  findRepeats(
+}>(({ environments = [] }) => [
+  ...findRepeats(
     Arr.map(environments, ({ key }, index) => ({
       id: key,
       issue: `environment "${key}" already exists`,
       path: ["environments", index, "key"],
     }))
-  )
-);
+  ),
+  ...findRepeats(
+    Arr.map(environments, ({ name }, index) => ({
+      id: comparableName(name),
+      issue: "another environment already has this name",
+      path: ["environments", index, "name"],
+    }))
+  ),
+]);
 
 /** A project to create. `environments` are created with it, in this order. */
 export const NewProjectSchema = Schema.Struct({
@@ -43,7 +50,7 @@ export class ProjectNotFound extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("ProjectNotFound", { projectId: ProjectIdSchema }) {}
 
-/** The new project is not valid, for example because two environments have the same key. Each issue has a message and the path of the field. */
+/** The new project is not valid, for example because two environments have the same key or the same name. Each issue has a message and the path of the field. */
 export class InvalidProject extends Schema.TaggedError<
   InvalidProject,
   { readonly brand: unique symbol }

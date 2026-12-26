@@ -6,6 +6,7 @@ import { Flag, Flags } from "@louver/effect";
 import { Management } from "@louver/effect/management";
 import * as Louver from "@louver/effect/postgres";
 import * as Sqlite from "@louver/effect/sqlite/node";
+import { Name } from "@louver/effect/text";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
@@ -96,6 +97,33 @@ it.live.each([
       Context.get(shopContext, Management)
     );
   }).pipe(Effect.scoped)
+);
+
+it.live("an app starts although another environment has the name", () =>
+  Effect.gen(function* () {
+    const keys = { environment: "production", project: "shop" };
+    const { environmentByKey, environments } = yield* Management;
+    const { environmentId, projectId } = yield* environmentByKey(keys);
+
+    yield* environments.rename({
+      environmentId,
+      projectId,
+      name: Name.make("Staging"),
+    });
+
+    yield* environmentByKey({ ...keys, environment: "staging" });
+
+    assert.deepStrictEqual(
+      Arr.map(yield* environments.list(projectId), ({ key, name }) => [
+        key,
+        name,
+      ]),
+      [
+        ["production", "Staging"],
+        ["staging", "staging 2"],
+      ]
+    );
+  }).pipe(Effect.provide(Sqlite.layer({ file: ":memory:" })))
 );
 
 const upperCase = Flag.make("color", {

@@ -404,7 +404,7 @@ export const createBlog = Effect.gen(function* () {
 });
 ```
 
-If two environments have the same key, the call fails with `InvalidProject`. If another project has the key, it fails with `KeyTaken`.
+If two environments have the same key or the same name, the call fails with `InvalidProject`. If another project has the key, it fails with `KeyTaken`. If you create or rename an environment later and another one has the name, the call fails with `NameTaken`. Louver ignores case and spaces around the name when it compares names.
 
 ## Limit who can change flags
 
