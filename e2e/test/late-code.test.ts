@@ -222,5 +222,9 @@ test("a person signs in even if the code of the next page never comes", async ({
 
   await page.clock.fastForward("00:11");
 
-  await expect(page.getByText("25 flags")).toBeVisible();
+  await page.waitForURL("/projects/kiosk/flags");
+
+  await expect(
+    page.getByRole("link", { name: "Skip to content" })
+  ).toBeVisible();
 });
