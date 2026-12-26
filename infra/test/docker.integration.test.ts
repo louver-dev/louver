@@ -185,4 +185,19 @@ withLayer(Image.layer, {
       }),
     60_000
   );
+
+  it.effect("the compose file asks for the domain", () =>
+    Effect.gen(function* () {
+      const output = yield* outputOf("env", [
+        "-u",
+        "DOMAIN",
+        "docker",
+        "compose",
+        "--file=infra/docker/compose.yaml",
+        "config",
+      ]);
+
+      assert.include(output, "variable DOMAIN is missing");
+    })
+  );
 });

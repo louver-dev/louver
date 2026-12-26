@@ -16,7 +16,7 @@ import * as Str from "effect/String";
 import {
   PublicServer,
   address,
-  caddy,
+  compose,
   longestSilence,
   nginx,
   nginxOfGuides,
@@ -258,4 +258,7 @@ withLayer(PublicServer.layer(nginxOfGuides), options)(
   behindProxy
 );
 
-withLayer(PublicServer.layer(caddy), options)("Caddy", behindProxy);
+withLayer(PublicServer.layer(compose), options)(
+  "the compose file",
+  behindProxy
+);

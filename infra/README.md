@@ -17,40 +17,44 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 
 It works on a phone too, in English and German, with a light and a dark look.
 
-## Start it with Docker
+## Start it on your computer
 
-There is no published image yet, so build it from this repository. You need [Vite+](https://viteplus.dev) and Docker.
+There is no published image yet, so build it from this repository. You need [Vite+](https://viteplus.dev) and Docker. You need no proxy and no certificate.
 
 ```sh
 vp install
 vp run docker
-docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data louver
+docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data louver:local
 ```
 
-Then open <http://localhost:8080> and create your user. The page asks for a setup code. This code proves that the server is yours. Find it in the log:
+Open <http://localhost:8080> and create your user. The page asks for a setup code, which proves that the server is yours. Find it in the log:
 
 ```sh
 docker logs louver 2>&1 | grep "setup code"
 ```
 
-After that, the dashboard asks for your first project and its environments.
-
-Now connect an assistant. For Claude Code:
-
-```sh
-claude mcp add --transport http louver http://localhost:8080/louver/mcp
-claude mcp login louver
-```
-
-The second command opens Louver in your browser, where you allow the access. The page "Assistants" shows the commands for other assistants. Then ask: "Create a project shop with the environment production and a flag new-checkout."
+Then the dashboard asks for your first project and its environments.
 
 If port 8080 is in use, remove the container that did not start, and choose another port:
 
 ```sh
 docker rm --force louver
 docker run --detach --name louver --publish 127.0.0.1:9000:8080 --volume louver:/data \
-  --env APP_URL=http://localhost:9000 louver
+  --env APP_URL=http://localhost:9000 louver:local
 ```
+
+## Connect an assistant
+
+For Claude Code, run these two commands. The second one opens Louver in your browser, where you allow the access.
+
+```sh
+claude mcp add --transport http louver http://localhost:8080/louver/mcp
+claude mcp login louver
+```
+
+Then ask Claude: "Create a flag new-checkout and turn it on for 10 percent of the users."
+
+The page "Assistants" of the dashboard shows these commands with the address of your server, and how to connect other assistants.
 
 ## Read the flags in your app
 
@@ -65,16 +69,33 @@ docker run --detach --name louver --publish 127.0.0.1:9000:8080 --volume louver:
 
 ## Put it on the internet
 
-Set the address that people use. It must start with `https://`, so put a proxy with a certificate in front of the container. If you already have a container with the name `louver`, first run `docker rm --force louver`. The volume keeps your data.
+You need a server with Docker and Vite+, and a domain that points to it. The ports 80 and 443 must be open and free.
 
 ```sh
-docker run --detach --name louver --publish 127.0.0.1:8080:8080 --volume louver:/data \
-  --env APP_URL=https://flags.example.com \
-  --env CLIENT_IP_HEADER=x-real-ip \
-  louver
+vp install
+vp run docker
+DOMAIN=flags.example.com docker compose --file infra/docker/compose.yaml up --detach
 ```
 
-If your proxy runs on the same computer, this is enough for nginx, with your own certificate:
+This starts Louver and [Caddy](https://caddyserver.com), which gets the certificate for your domain. Open `https://flags.example.com` and create your user. Find the setup code in the log:
+
+```sh
+docker compose --project-name louver logs louver | grep "setup code"
+```
+
+If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env`. `MAX_TOKEN_DAYS` works there too.
+
+### Use your own proxy
+
+If you already have a proxy with a certificate, start only Louver, and tell it the address that people use:
+
+```sh
+docker run --detach --name louver --restart unless-stopped \
+  --publish 127.0.0.1:8080:8080 --volume louver:/data \
+  --env APP_URL=https://flags.example.com --env CLIENT_IP_HEADER=x-real-ip louver:local
+```
+
+For nginx on the same computer, this is enough:
 
 ```nginx
 server {
@@ -90,15 +111,9 @@ server {
 }
 ```
 
-And for Caddy, which gets a certificate by itself:
+## Settings
 
-```caddyfile
-flags.example.com {
-  reverse_proxy 127.0.0.1:8080 {
-    header_up X-Real-IP {remote_host}
-  }
-}
-```
+The compose file sets the first two for you.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -107,13 +122,16 @@ flags.example.com {
 | `MAX_TOKEN_DAYS` | None | The number of days after which every access token expires, from 1 to 9999. It also applies to existing tokens, but not to OAuth |
 | `AUTH_SECRET` | Created on the first start | Signs the sessions. It has at least 32 characters. A new secret signs out all users |
 
-If a setting is not valid, the container stops, and its log names the setting.
+If a setting is not valid, Louver does not start, and its log names the setting.
 
 ## Update and back up
 
-All data is in the volume `louver`. To back it up, stop the container and copy the volume. Never run two containers with the same volume.
+To update Louver, get the new version of this repository, and run `vp install` and `vp run docker` again. Then:
 
-To update Louver, build the new image, and run `docker rm --force louver`. Then start the container again with the same `docker run` command. The volume keeps your data.
+- With `docker compose`, run the same command again.
+- With `docker run`, run `docker rm --force louver` first, and then the same command again.
+
+All data is in a volume, so an update keeps it. The volume has the name `louver`, or `louver_louver` with `docker compose`. To back it up, stop the container and copy the volume. Never run two containers with the same volume.
 
 ## Run it on Cloudflare
 

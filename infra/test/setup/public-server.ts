@@ -2,25 +2,28 @@ import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { buildConnector } from "@effect/platform-node/Undici";
 import { owner, password, setUpOwner } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 import type { StartedTestContainer } from "testcontainers";
-import { GenericContainer, Wait } from "testcontainers";
+import {
+  DockerComposeEnvironment,
+  GenericContainer,
+  Wait,
+} from "testcontainers";
 
 import { Image, startContainer } from "./image.ts";
 import { repository } from "./repository.ts";
 import { setupCodesOf } from "./setup-codes.ts";
 
 const nginxImage = "nginx:1.30.9-alpine";
-const domain = "flags.example.com";
+const domain = "flags.localhost";
 const httpsPort = 443;
+const workerdConfig = "/app/workerd.capnp";
 const certificates = `/etc/letsencrypt/live/${domain}`;
 
 /** The address of the server in the browser. */
@@ -30,72 +33,6 @@ const claimedAddress = "203.0.113.9";
 
 /** After so many seconds without data, nginx ends a connection. */
 export const longestSilence = 20;
-
-/** A proxy in front of Louver. It runs in a container. */
-export interface FrontServer {
-  /** The file in the container with the certificate that a browser has to trust. */
-  readonly authority: string;
-  /** The files of the container. `example` is the configuration in the README, and `certificate` is one for the domain, with its key. */
-  readonly files: (given: {
-    readonly certificate: string;
-    readonly example: string;
-  }) => Readonly<Record<string, string>>;
-  readonly image: string;
-  /** The language of the example in the README. */
-  readonly language: string;
-  /** What the log says when the proxy accepts connections. */
-  readonly ready: RegExp;
-}
-
-/** nginx with the configuration in the README. */
-export const nginx: FrontServer = {
-  authority: `${certificates}/fullchain.pem`,
-  files: ({ certificate, example }) => ({
-    "/etc/nginx/conf.d/default.conf": example,
-    "/etc/nginx/conf.d/usual.conf": `
-      gzip on;
-      gzip_proxied any;
-      gzip_types text/css text/javascript;
-      proxy_read_timeout ${longestSilence}s;
-    `,
-    [`${certificates}/fullchain.pem`]: certificate,
-    [`${certificates}/privkey.pem`]: certificate,
-  }),
-  image: nginxImage,
-  language: "nginx",
-  ready: /start worker process /u,
-};
-
-const usualLines = `
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;`;
-
-/** `nginx` with the lines that most guides add. */
-export const nginxOfGuides: FrontServer = {
-  ...nginx,
-  files: ({ certificate, example }) =>
-    nginx.files({
-      certificate,
-      example: Str.replace(
-        "location / {",
-        `location / {${usualLines}`
-      )(example),
-    }),
-};
-
-/** Caddy with the configuration in the README. */
-export const caddy: FrontServer = {
-  authority: "/data/caddy/pki/authorities/local/root.crt",
-  files: ({ example }) => ({
-    "/etc/caddy/Caddyfile": `{\n  local_certs\n}\n\n${example}`,
-  }),
-  image: "caddy:2.11.9-alpine",
-  language: "caddyfile",
-  ready: /certificate obtained successfully/u,
-};
 
 const outputIn = (container: StartedTestContainer, command: string[]) =>
   Effect.promise(() => container.exec(command)).pipe(
@@ -124,15 +61,6 @@ const website :Workerd.Worker = (
 );
 `;
 
-const contentsOf = (files: Readonly<Record<string, string>>) =>
-  Arr.map(Record.toEntries(files), ([target, content]) => ({
-    content,
-    target,
-  }));
-
-const exampleIn = (readme: string, language: string) =>
-  new RegExp(`(?<=^\`\`\`${language}\\n)[^\`]+`, "mu").exec(readme)?.[0] ?? "";
-
 const browserClient = (port: number, authority: string) => {
   const connect = buildConnector({ ca: authority });
 
@@ -143,59 +71,131 @@ const browserClient = (port: number, authority: string) => {
   }).pipe(Layer.fresh);
 };
 
-const start = Effect.fnUntraced(function* (proxy: FrontServer) {
+/** Louver and a proxy, both in containers. */
+export interface Site {
+  /** The certificate that a browser has to trust. */
+  readonly authority: string;
+  readonly louver: StartedTestContainer;
+  /** The container that has the port of the proxy. */
+  readonly reachable: StartedTestContainer;
+}
+
+const configOfWorkerd = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const name = `louver-proxy-${SecureRandom.uuidV4Unsafe()}`;
-  const readme = yield* fs.readFileString(`${repository}/infra/README.md`);
   const { callback } = yield* openAssistant(address);
 
-  const config = yield* fs.readFileString(
-    `${repository}/infra/docker/workerd.capnp`
-  );
+  return yield* fs
+    .readFileString(`${repository}/infra/docker/workerd.capnp`)
+    .pipe(Effect.map((config) => withoutInternet(config, callback)));
+});
+
+const nginxWith = Effect.fnUntraced(function* (moreLines: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const readme = yield* fs.readFileString(`${repository}/infra/README.md`);
+  const [example = ""] = /(?<=^```nginx\n)[^`]+/mu.exec(readme) ?? [];
 
   const louver = yield* startContainer(
     new GenericContainer(yield* Image)
-      .withName(name)
       .withEnvironment({ APP_URL: address, CLIENT_IP_HEADER: "x-real-ip" })
       .withCopyContentToContainer([
-        {
-          content: withoutInternet(config, callback),
-          target: "/app/workerd.capnp",
-        },
+        { content: yield* configOfWorkerd, target: workerdConfig },
       ])
       .withExposedPorts(httpsPort)
       .withWaitStrategy(Wait.forHealthCheck())
   );
 
-  const inside = `container:${louver.getId()}`;
+  const certificate = yield* createCertificate(louver);
 
-  const running = yield* startContainer(
-    new GenericContainer(proxy.image)
-      .withName(`${name}-front`)
-      .withNetworkMode(inside)
-      .withCopyContentToContainer(
-        contentsOf(
-          proxy.files({
-            certificate: yield* createCertificate(louver),
-            example: exampleIn(readme, proxy.language),
-          })
-        )
-      )
-      .withWaitStrategy(Wait.forLogMessage(proxy.ready))
-  );
-
-  const visitor = yield* startContainer(
+  yield* startContainer(
     new GenericContainer(nginxImage)
-      .withName(`${name}-visitor`)
-      .withNetworkMode(inside)
-      .withCommand(["sleep", "infinity"])
+      .withNetworkMode(`container:${louver.getId()}`)
+      .withCopyContentToContainer([
+        {
+          content: Fn.pipe(
+            example,
+            Str.replaceAll("flags.example.com", domain),
+            Str.replace("location / {", `location / {${moreLines}`)
+          ),
+          target: "/etc/nginx/conf.d/default.conf",
+        },
+        {
+          content: `
+            gzip on;
+            gzip_proxied any;
+            gzip_types text/css text/javascript;
+            proxy_read_timeout ${longestSilence}s;
+          `,
+          target: "/etc/nginx/conf.d/usual.conf",
+        },
+        { content: certificate, target: `${certificates}/fullchain.pem` },
+        { content: certificate, target: `${certificates}/privkey.pem` },
+      ])
+      .withWaitStrategy(Wait.forLogMessage(/start worker process /u))
   );
+
+  return { louver, authority: certificate, reachable: louver };
+});
+
+/** nginx with the configuration in the README. */
+export const nginx = nginxWith("");
+
+/** `nginx` with the lines that most guides add. */
+export const nginxOfGuides = nginxWith(`
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;`);
+
+/** Caddy and Louver as `infra/docker/compose.yaml` starts them, but on a free port. */
+export const compose = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const folder = yield* fs.makeTempDirectoryScoped();
+  const changes = `${folder}/changes.yaml`;
+  const config = `${folder}/workerd.capnp`;
+
+  yield* fs.writeFileString(config, yield* configOfWorkerd);
+
+  yield* fs.writeFileString(
+    changes,
+    `
+services:
+  louver:
+    image: ${yield* Image}
+    configs: [{ source: workerd, target: ${workerdConfig} }]
+  caddy:
+    ports: !override ["127.0.0.1::${httpsPort}"]
+configs:
+  workerd:
+    file: ${config}
+`
+  );
+
+  const running = yield* Effect.acquireRelease(
+    Effect.promise(() =>
+      new DockerComposeEnvironment(`${repository}/infra/docker`, [
+        "compose.yaml",
+        changes,
+      ])
+        .withEnvironment({ DOMAIN: domain })
+        .withWaitStrategy(
+          "caddy-1",
+          Wait.forLogMessage(/certificate obtained successfully/u)
+        )
+        .up()
+    ),
+    (started) => Effect.promise(() => started.down())
+  );
+
+  const caddy = running.getContainer("caddy-1");
 
   return {
-    authority: yield* outputIn(running, ["cat", proxy.authority]),
-    port: louver.getMappedPort(httpsPort),
-    setupCodes: yield* setupCodesOf(louver),
-    visitor,
+    authority: yield* outputIn(caddy, [
+      "cat",
+      "/data/caddy/pki/authorities/local/root.crt",
+    ]),
+    louver: running.getContainer("louver-1"),
+    reachable: caddy,
   };
 });
 
@@ -229,14 +229,20 @@ export class PublicServer extends Context.Service<
     readonly signInAt: (from: string, secret?: string) => Effect.Effect<number>;
   }
 >()("@louver/infra/test/setup/public-server/PublicServer") {
-  static readonly layer = (proxy: FrontServer) =>
+  static readonly layer = <E, R>(start: Effect.Effect<Site, E, R>) =>
     Effect.gen(function* () {
-      const { authority, port, setupCodes, visitor } = yield* start(proxy);
+      const { authority, louver, reachable } = yield* start;
+
+      const visitor = yield* startContainer(
+        new GenericContainer(nginxImage)
+          .withNetworkMode(`container:${reachable.getId()}`)
+          .withCommand(["sleep", "infinity"])
+      );
 
       return setUpOwner({
         href: `${address}/`,
         origin: address,
-        setupCodes,
+        setupCodes: yield* setupCodesOf(louver),
       }).pipe(
         Effect.map((firstUser) => ({
           owner: firstUser,
@@ -244,7 +250,9 @@ export class PublicServer extends Context.Service<
             signInAt(visitor, from, secret),
         })),
         Layer.effect(PublicServer),
-        Layer.provideMerge(browserClient(port, authority))
+        Layer.provideMerge(
+          browserClient(reachable.getMappedPort(httpsPort), authority)
+        )
       );
     }).pipe(Layer.unwrap, Layer.provide(Image.layer));
 }

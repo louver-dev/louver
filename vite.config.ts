@@ -38,7 +38,7 @@ export default defineConfig({
         cache: false,
         command: [
           buildWorker,
-          "docker build --file infra/docker/Dockerfile --tag louver .",
+          "docker build --file infra/docker/Dockerfile --tag louver:local .",
         ],
       },
       e2e: {
