@@ -13,10 +13,6 @@ import * as TestTerminal from "effect/testing/TestTerminal";
 
 import { setup } from "../../setup.ts";
 
-/** The setup code in a line of the log, if it has one. */
-export const setupCodeIn = (line: string) =>
-  /(?<=setup code )[\da-f]{32}/u.exec(line)?.[0];
-
 export const owner = {
   email: "owner@example.com",
   name: "First Owner",

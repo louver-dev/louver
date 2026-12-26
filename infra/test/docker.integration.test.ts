@@ -9,7 +9,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import type { StartedTestContainer } from "testcontainers";
@@ -24,10 +23,10 @@ import {
   connectAssistant,
   owner,
   password,
-  setupCodeIn,
 } from "./setup/first-user.ts";
 import { Image, startContainer } from "./setup/image.ts";
 import { outputOf } from "./setup/repository.ts";
+import { setupCodesOf } from "./setup/setup-codes.ts";
 
 const port = 8080;
 
@@ -78,13 +77,12 @@ withLayer(Image.layer, {
 
         const restart = Effect.promise(() => container.restart());
 
+        yield* setupCodesOf(container).pipe(Effect.flatMap(Queue.take));
+
         yield* restart;
 
-        const log = yield* outputOf("docker", ["logs", container.getId()]);
-
-        const [code = "", codeAfterRestart] = Arr.filterMap(
-          Str.split(log, "\n"),
-          (line) => Result.fromNullishOr(setupCodeIn(line), () => line)
+        const [code, codeAfterRestart] = yield* setupCodesOf(container).pipe(
+          Effect.flatMap(Queue.takeN(2))
         );
 
         const token = yield* answerSetup(url, [
@@ -92,7 +90,7 @@ withLayer(Image.layer, {
           Str.toUpperCase(owner.email),
           Redacted.value(password),
           "wrong code",
-          code,
+          Redacted.value(code ?? password),
           "",
         ]);
 
@@ -110,7 +108,7 @@ withLayer(Image.layer, {
           "",
         ]);
 
-        assert.strictEqual(codeAfterRestart, code, log);
+        assert.deepStrictEqual(codeAfterRestart, code);
 
         assert.strictEqual(yield* connectAssistant(url, token), "louver");
 
@@ -126,15 +124,14 @@ withLayer(Image.layer, {
     () =>
       Effect.gen(function* () {
         const { container, url } = yield* start();
-        const log = yield* outputOf("docker", ["logs", container.getId()]);
-
+        const setupCodes = yield* setupCodesOf(container);
         const { call, signIn } = yield* connectTo(new URL(url));
         const email = EmailSchema.make(owner.email);
 
         yield* call("setup.run", {
           email,
           password,
-          code: Redacted.make(setupCodeIn(log) ?? ""),
+          code: yield* Queue.take(setupCodes),
           name: NameSchema.make(owner.name),
         });
 

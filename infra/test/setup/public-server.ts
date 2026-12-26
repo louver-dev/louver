@@ -8,16 +8,15 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Queue from "effect/Queue";
 import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 import type { StartedTestContainer } from "testcontainers";
 import { GenericContainer, Wait } from "testcontainers";
 
-import { setupCodeIn } from "./first-user.ts";
 import { Image, startContainer } from "./image.ts";
-import { outputOf, repository } from "./repository.ts";
+import { repository } from "./repository.ts";
+import { setupCodesOf } from "./setup-codes.ts";
 
 const nginxImage = "nginx:1.30.9-alpine";
 const domain = "flags.example.com";
@@ -192,12 +191,10 @@ const start = Effect.fnUntraced(function* (proxy: FrontServer) {
       .withCommand(["sleep", "infinity"])
   );
 
-  const log = yield* outputOf("docker", ["logs", louver.getId()]);
-
   return {
     authority: yield* outputIn(running, ["cat", proxy.authority]),
     port: louver.getMappedPort(httpsPort),
-    setupCode: setupCodeIn(log) ?? "",
+    setupCodes: yield* setupCodesOf(louver),
     visitor,
   };
 });
@@ -234,10 +231,7 @@ export class PublicServer extends Context.Service<
 >()("@louver/infra/test/setup/public-server/PublicServer") {
   static readonly layer = (proxy: FrontServer) =>
     Effect.gen(function* () {
-      const { authority, port, setupCode, visitor } = yield* start(proxy);
-      const setupCodes = yield* Queue.unbounded<Redacted.Redacted>();
-
-      yield* Queue.offer(setupCodes, Redacted.make(setupCode));
+      const { authority, port, setupCodes, visitor } = yield* start(proxy);
 
       return setUpOwner({
         href: `${address}/`,

@@ -1,4 +1,5 @@
 import { assert, layer as withLayer } from "@effect/vitest";
+import { setupCodeIn } from "@louver/worker/test-app";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
@@ -15,7 +16,6 @@ import {
   connectAssistant,
   owner,
   password,
-  setupCodeIn,
 } from "./setup/first-user.ts";
 import { Platform, repository } from "./setup/repository.ts";
 

@@ -34,6 +34,10 @@ export const owner = {
 
 export const password = Redacted.make("correct horse battery");
 
+/** The setup code in a line of the log, if it has one. */
+export const setupCodeIn = (line: string) =>
+  /(?<=setup code )[\da-f]{32}/u.exec(line)?.[0];
+
 /** Starts the built Worker in workerd. `setupCodes` has the setup codes from its log, and `logs` all other lines. An app with the same `resourcePersistencePath` finds the data of the app before it. A browser needs an `APP_URL` with the `port`. */
 export const startApp = Effect.fnUntraced(function* (
   bindings: Readonly<Record<string, string>> & {
@@ -58,8 +62,7 @@ export const startApp = Effect.fnUntraced(function* (
               LOUVER: { className: "Louver", useSQLite: true },
             },
             handleStructuredLogs: ({ message }) => {
-              const [setupCode] =
-                /(?<=setup code )[\da-f]{32}/u.exec(message) ?? [];
+              const setupCode = setupCodeIn(message);
 
               if (setupCode === undefined) {
                 Queue.offerUnsafe(logs, message);
