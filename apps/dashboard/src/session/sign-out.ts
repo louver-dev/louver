@@ -1,25 +1,36 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
+import { AskUser } from "./ask-user.ts";
 import { Session } from "./services/session.ts";
+import { Answer } from "./tab-session.ts";
 
-/** Ends the session of this browser. The result is `false` when the person is still signed in. */
+/** Ends the session of this browser, and says who is signed in then. If the answer gets lost, it asks the server again. */
 export class SignOut extends Command.Service<SignOut>()("session/SignOut", {
   args: {},
-  success: Schema.Boolean,
+  success: Answer,
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(
-      Session,
-      ({ signOut }) =>
-        () =>
-          signOut.pipe(
-            Effect.as(true),
-            Effect.catchTag("Unauthorized", () => Effect.succeed(true)),
-            Effect.orElseSucceed(() => false)
+    Effect.gen(function* () {
+      const { signOut } = yield* Session;
+      const ask = yield* AskUser;
+
+      return () =>
+        signOut.pipe(
+          Effect.as(Answer.Nobody()),
+          Effect.catchTag("Unauthorized", () =>
+            Effect.succeed(Answer.Nobody())
+          ),
+          Effect.catch(() =>
+            ask({}).pipe(
+              Effect.timeoutOrElse({
+                duration: "5 seconds",
+                orElse: () => Effect.succeed(Answer.Silence()),
+              })
+            )
           )
-    )
-  ).pipe(Layer.provide(Session.layer));
+        );
+    })
+  ).pipe(Layer.provide([AskUser.layer, Session.layer]));
 }

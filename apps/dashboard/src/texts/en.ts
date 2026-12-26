@@ -11,9 +11,11 @@ export const en = {
   ...flagPageTextsEn,
   ...flagTextsEn,
   account: {
+    maybeSignedOut: "Louver does not know if you are signed out",
     profile: "Profile",
     signOut: "Sign out",
     signOutFailed: "The sign-out did not work.",
+    signOutUnsure: "The server did not say if the sign-out worked.",
     stillSignedIn: "You are still signed in",
   },
   changePassword: {

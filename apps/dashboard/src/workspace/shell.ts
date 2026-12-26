@@ -15,6 +15,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { oneOpen } from "../components/page-state/one-open.ts";
 import { Question } from "../components/question.ts";
+import type { SigningOutSchema } from "../flag-config/drafts/signing-out.ts";
 import {
   SigningOut,
   SigningOutMessage,
@@ -22,6 +23,7 @@ import {
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { Session } from "../session/services/session.ts";
 import { Texts } from "../texts/i18n.ts";
+import type { Translator } from "../texts/i18n.ts";
 import { Account, AccountButton } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 
@@ -57,6 +59,28 @@ const Definition = Html.component({
   reads: { i18n: Texts, signingOut: SigningOut },
   slots: ["page"],
 });
+
+const signOutTexts = (
+  { text }: Translator,
+  { question, stage }: typeof SigningOutSchema.Type
+) => {
+  const isUnsure = stage === "unsure";
+  const silence = isUnsure ? text("form.unavailable") : undefined;
+
+  if (question === "drafts") {
+    return {
+      problem: stage === "failed" ? text("account.signOutFailed") : silence,
+      text: text("draft.signOut.text"),
+      title: text("draft.signOut.title"),
+    };
+  }
+
+  return {
+    problem: silence,
+    text: text(isUnsure ? "account.signOutUnsure" : "account.signOutFailed"),
+    title: text(isUnsure ? "account.maybeSignedOut" : "account.stillSignedIn"),
+  };
+};
 
 const home = Definition.fragment((html, place: "bar" | "drawer" | "rail") =>
   html.a
@@ -159,8 +183,14 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
       html.main
         .ref(Content)
         .id("content")
-        .attr("tabindex", "-1")
-        .class("min-w-0")
+        .attrs({
+          inert:
+            signingOut.isRunning && !AppRoute.guards.Profile(route)
+              ? ""
+              : undefined,
+          tabindex: "-1",
+        })
+        .class("min-w-0 transition-opacity inert:opacity-60 inert:delay-300")
         .children(html.slots.page),
       Question(html, {
         i18n,
@@ -171,16 +201,7 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
         isOpen: signingOut.stage !== "idle",
         onConfirm: Message.ConfirmedSignOut(),
         onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
-        problem:
-          signingOut.stage === "failed"
-            ? i18n.text("form.unavailable")
-            : undefined,
-        text: i18n.text(
-          isLosingDrafts ? "draft.signOut.text" : "account.signOutFailed"
-        ),
-        title: i18n.text(
-          isLosingDrafts ? "draft.signOut.title" : "account.stillSignedIn"
-        ),
+        ...signOutTexts(i18n, signingOut),
       })
     );
 });

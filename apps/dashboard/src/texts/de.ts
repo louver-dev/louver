@@ -14,9 +14,11 @@ export const de: Translation<typeof en> = {
   ...flagPageTextsDe,
   ...flagTextsDe,
   account: {
+    maybeSignedOut: "Louver weiß nicht, ob du abgemeldet bist",
     profile: "Profil",
     signOut: "Abmelden",
     signOutFailed: "Das Abmelden hat nicht geklappt.",
+    signOutUnsure: "Der Server hat nicht gesagt, ob das Abmelden geklappt hat.",
     stillSignedIn: "Du bist noch angemeldet",
   },
   changePassword: {

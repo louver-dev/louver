@@ -22,11 +22,17 @@ const lossOfDrafts = role("alertdialog", {
 
 const failure = role("alertdialog", { name: "You are still signed in" });
 
+const doubt = role("alertdialog", {
+  name: "Louver does not know if you are signed out",
+});
+
+const onOff = role("switch", { name: "The flag is on" });
+
 const openProfileWithDraft = Effect.gen(function* () {
   const app = yield* openApp;
   const router = yield* Router.Router;
 
-  yield* app.click(role("switch", { name: "The flag is on" }));
+  yield* app.click(onOff);
 
   yield* router.navigate("/profile");
 
@@ -57,7 +63,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(role("switch", { name: "The flag is on" }));
+        yield* app.click(onOff);
 
         yield* app.click(role("button", { name: "Review change" }));
 
@@ -99,7 +105,24 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
-    it.effect("says that it did not work, and tries again", () =>
+    it.effect("signs out when only the answer got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* Ref.set(yield* ServerMood, "mute");
+
+        yield* app.click(account);
+
+        yield* app.click(role("menuitem", { name: "Sign out" }));
+
+        yield* app.expect(failure).toBeAbsent();
+
+        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
+      })
+    );
+
+    it.effect("says that it does not know, and tries again", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const loads = yield* PageLoads;
@@ -111,20 +134,21 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(role("menuitem", { name: "Sign out" }));
 
-        yield* app.expect(failure).toExist();
+        yield* app.expect(doubt).toExist();
+
+        yield* app.expect(failure).toBeAbsent();
 
         yield* Ref.set(mood, "well");
 
-        yield* app.click(signOut.pipe(Locator.inside(failure)));
+        yield* app.click(signOut.pipe(Locator.inside(doubt)));
 
         assert.deepStrictEqual(loads.all(), ["/sign-in"]);
       })
     );
 
-    it.effect("asks about a draft from after the first try", () =>
+    it.effect("lets nobody start a draft that would get lost", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const loads = yield* PageLoads;
         const mood = yield* ServerMood;
 
         yield* Ref.set(mood, "fading");
@@ -133,21 +157,23 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(role("menuitem", { name: "Sign out" }));
 
-        yield* app.click(role("switch", { name: "The flag is on" }));
-
-        yield* TestClock.adjust("11 seconds");
+        yield* app.expect(onOff).toBeAbsent();
 
         yield* Ref.set(mood, "well");
 
-        yield* app.click(signOut.pipe(Locator.inside(failure)));
+        yield* TestClock.adjust("11 seconds");
+
+        yield* app.expect(failure).toExist();
+
+        yield* app.click(role("button", { name: "Cancel" }));
+
+        yield* app.click(onOff);
+
+        yield* app.click(account);
+
+        yield* app.click(role("menuitem", { name: "Sign out" }));
 
         yield* app.expect(lossOfDrafts).toExist();
-
-        assert.deepStrictEqual(loads.all(), []);
-
-        yield* app.click(role("button", { name: "Sign out and lose drafts" }));
-
-        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
       })
     );
 
@@ -163,11 +189,11 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(role("menuitem", { name: "Sign out" }));
 
-        yield* TestClock.adjust("31 seconds");
+        yield* TestClock.adjust("36 seconds");
 
         yield* Ref.set(mood, "well");
 
-        yield* app.click(signOut.pipe(Locator.inside(failure)));
+        yield* app.click(signOut.pipe(Locator.inside(doubt)));
 
         assert.deepStrictEqual(loads.all(), ["/sign-in"]);
       })

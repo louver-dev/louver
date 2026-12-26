@@ -6,6 +6,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { AppRoute } from "../../routes.ts";
 import { SignOut } from "../../session/sign-out.ts";
+import { Answer } from "../../session/tab-session.ts";
 import { Drafts, DraftsMessage, hasDrafts } from "./drafts.ts";
 
 const PlaceSchema = Schema.Literals(["menu", "page"]);
@@ -13,36 +14,39 @@ const PlaceSchema = Schema.Literals(["menu", "page"]);
 /**
  * What a page can ask for.
  *
- * - `Answered`: the server has ended the session, or it has not.
+ * - `Answered`: who is signed in after the sign-out.
  * - `Closed`: the person wants to stay.
  * - `Confirmed`: the person signs out, also if they lose the drafts that the question was about.
  * - `Pressed`: the person wants to sign out, with the button at `place`.
  */
 export const SigningOutMessage = UiSchema.TaggedEnum({
-  Answered: { isDone: Schema.Boolean },
+  Answered: { answer: Answer },
   Closed: {},
   Confirmed: {},
   Pressed: { place: PlaceSchema },
 });
 
+/** `question` is what the open question is about: the drafts that the person loses, or a sign-out that did not work. It stays the same while the question is open. */
+export const SigningOutSchema = Schema.Struct({
+  isRunning: Schema.Boolean,
+  place: PlaceSchema,
+  question: Schema.Literals(["drafts", "failure"]),
+  stage: Schema.Literals(["asking", "failed", "idle", "unsure"]),
+});
+
 const signOut = SignOut.make().pipe(
-  Command.map((isDone) => SigningOutMessage.Answered({ isDone }))
+  Command.map((answer) => SigningOutMessage.Answered({ answer }))
 );
 
 /**
  * Ends the session and opens the sign-in. Every button for it sends `Pressed`. The workspace asks
- * the person first if they lose drafts, and says so if it did not work. If there is a new
- * draft by then, the next try asks first.
+ * the person first if they lose drafts, and says so if it did not work, or if the server does not
+ * say it. If there is a new draft by then, the next try asks first. While `isRunning` is true, let
+ * nobody start a draft, because it gets lost.
  */
 export const SigningOut = Component.define({
   message: SigningOutMessage,
-  model: Schema.Struct({
-    isRunning: Schema.Boolean,
-    place: PlaceSchema,
-    /** What the open question is about: the drafts that the person loses, or a sign-out that failed. It stays the same while the question is open. */
-    question: Schema.Literals(["drafts", "failure"]),
-    stage: Schema.Literals(["asking", "failed", "idle"]),
-  }),
+  model: SigningOutSchema,
   name: "SigningOut",
   reads: { drafts: Drafts },
   restore: false,
@@ -58,17 +62,20 @@ export const SigningOut = Component.define({
     stage: "idle",
   }),
   update: {
-    Answered: (state, { isDone }) =>
-      isDone
-        ? state
+    Answered: (state, { answer }) =>
+      Answer.match(answer, {
+        Nobody: () =>
+          state
             .evolve({ stage: "idle" })
             .send(Drafts, DraftsMessage.Forgot())
             .run(
               Router.Load.make({ href: AppRoute.SignIn.href() }).pipe(
                 Command.asNoop
               )
-            )
-        : state.evolve({ isRunning: false, stage: "failed" }),
+            ),
+        Silence: () => state.evolve({ isRunning: false, stage: "unsure" }),
+        Somebody: () => state.evolve({ isRunning: false, stage: "failed" }),
+      }),
     Closed: (state) => state.evolve({ stage: "idle" }),
     Confirmed: (state) => {
       const { isRunning, question } = state.model;
