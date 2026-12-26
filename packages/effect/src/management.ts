@@ -68,6 +68,7 @@ export class Management extends Context.Service<
     /** Reads who changed what. The log is empty without the setting `audit: true`. */
     readonly auditLog: AuditLog["Service"];
     readonly environments: Environments["Service"];
+    /** Manages flags. The users belong to your app, so Louver cannot check a `maintainerId` and accepts any id. */
     readonly flags: Flags["Service"];
     readonly projects: Projects["Service"];
     readonly sdkKeys: SdkKeys["Service"];
