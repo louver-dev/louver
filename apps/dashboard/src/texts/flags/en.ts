@@ -10,6 +10,7 @@ export const flagTextsEn = {
     clientSideHint:
       "Everyone who uses your app can then see the key and the value they get.",
     description: "Description",
+    descriptionTooLong: "Use at most 2,000 characters.",
     forbidden:
       "You can only read this project. Ask an admin for a higher role.",
     invalid: "Louver did not accept these values.",
@@ -28,6 +29,7 @@ export const flagTextsEn = {
     lead: "The new flag is off in every environment until you turn it on.",
     name: "Name",
     nameMissing: "Enter a name.",
+    nameTooLong: "Use at most 100 characters.",
     nameOf: "Name of variant {{number}}",
     open: "New flag",
     optional: "optional",

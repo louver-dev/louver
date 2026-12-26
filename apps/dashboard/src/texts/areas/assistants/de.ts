@@ -32,6 +32,7 @@ export const assistantsTextsDe: Translation<typeof assistantsTextsEn> = {
     month: "In 30 Tagen",
     nameHint: "wofür du ihn brauchst",
     nameMissing: "Gib dem Token einen Namen.",
+    nameTooLong: "Höchstens 100 Zeichen.",
     onlyNow:
       "Du siehst ihn nur jetzt. Danach zeigt Louver nur noch die letzten vier Zeichen.",
     open: "Token anlegen",

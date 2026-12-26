@@ -2,6 +2,10 @@ import { RevisionConflict } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
+import {
+  NewDescriptionSchema,
+  NewNameSchema,
+} from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
 import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
@@ -13,7 +17,6 @@ import {
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import {
   ProjectSegmentSchema,
-  SegmentDetailsSchema,
   SegmentInUse,
   SegmentNotFound,
   SegmentRefSchema,
@@ -23,6 +26,8 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 
 const projectRef = { projectId: ProjectIdSchema };
+
+const details = { description: NewDescriptionSchema, name: NewNameSchema };
 
 const segmentMissing = [ProjectNotFound, SegmentNotFound];
 const configMissing = [EnvironmentNotFound, ...segmentMissing];
@@ -47,14 +52,14 @@ export const segments = RpcGroup.make(
     error: Schema.Union([Forbidden, KeyTaken, ProjectNotFound]),
     payload: {
       ...projectRef,
-      ...SegmentDetailsSchema.fields,
+      ...details,
       key: ProjectSegmentSchema.fields.key,
     },
     success: ProjectSegmentSchema,
   }),
   Rpc.make("update", {
     error: Schema.Union([Forbidden, ...segmentMissing]),
-    payload: { ...SegmentRefSchema.fields, ...SegmentDetailsSchema.fields },
+    payload: { ...SegmentRefSchema.fields, ...details },
     success: ProjectSegmentSchema,
   }),
   Rpc.make("delete", {

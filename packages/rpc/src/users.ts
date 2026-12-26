@@ -1,5 +1,5 @@
+import { NewNameSchema } from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
-import { NameSchema } from "@louver/contracts/text";
 import {
   AccessTokenIdSchema,
   AccessTokenNotFound,
@@ -41,7 +41,7 @@ import { Authenticated } from "./authenticated.ts";
 
 const { id: userId, owner } = UserSchema.fields;
 
-const newUser = { email: EmailSchema, name: NameSchema };
+const newUser = { email: EmailSchema, name: NewNameSchema };
 
 /** The calls that set up a new installation. They do not need a session. `setup.run` needs the setup code from the log of the server. */
 export const SetupRpcs = RpcGroup.make(
@@ -63,7 +63,7 @@ const users = RpcGroup.make(
   }),
   Rpc.make("rename", {
     error: UserNotFound,
-    payload: { name: NameSchema },
+    payload: { name: NewNameSchema },
     success: UserSchema,
   }),
   Rpc.make("createPasswordLink", {
@@ -86,7 +86,7 @@ const accessTokens = RpcGroup.make(
   Rpc.make("list", { success: Schema.Array(AccessTokenSchema) }),
   Rpc.make("create", {
     error: Schema.Union([ExpiryInPast, ExpiryTooLate, UserNotFound]),
-    payload: { expiresAt: ExpirySchema, name: NameSchema },
+    payload: { expiresAt: ExpirySchema, name: NewNameSchema },
     success: Schema.Struct({
       secret: AccessTokenSecretSchema,
       token: AccessTokenSchema,

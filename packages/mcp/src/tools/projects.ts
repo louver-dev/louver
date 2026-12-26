@@ -1,3 +1,5 @@
+import { nameFromKey } from "@louver/contracts/new-text";
+import { NameSchema } from "@louver/contracts/text";
 import { Management } from "@louver/effect/management";
 import { Key, Name } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
@@ -13,7 +15,7 @@ import { Refused, refuse } from "../refused.ts";
 import { project } from "./fields.ts";
 import { creates, reads } from "./hints.ts";
 
-const Named = Schema.Struct({ key: Key, name: Name });
+const Named = Schema.Struct({ key: Key, name: NameSchema });
 
 const newKey = Key.annotate({
   description:
@@ -92,12 +94,12 @@ const handlers = toolkit.toLayer(
       create_project: Effect.fnUntraced(function* ({
         environments: first = [],
         key,
-        name = Name.make(key),
+        name = nameFromKey(key),
       }) {
         return yield* projects
           .create({
             environments: Arr.map(first, (environment) => ({
-              name: Name.make(environment.key),
+              name: nameFromKey(environment.key),
               ...environment,
             })),
             key,
@@ -108,7 +110,7 @@ const handlers = toolkit.toLayer(
 
       create_environment: Effect.fnUntraced(function* ({
         key,
-        name = Name.make(key),
+        name = nameFromKey(key),
         project: projectKey,
       }) {
         const { id: projectId } = yield* findProject(projectKey);

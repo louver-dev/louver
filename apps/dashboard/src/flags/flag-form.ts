@@ -2,7 +2,7 @@ import type { ProjectFlagSchema } from "@louver/contracts/flag/flag";
 import { MaintainerIdSchema, nobody } from "@louver/contracts/flag/maintainer";
 import { TagsSchema } from "@louver/contracts/flag/tags";
 import type { InvalidFlag } from "@louver/contracts/invalid-input";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { DescriptionSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
@@ -16,16 +16,12 @@ import * as Validation from "effect/ui/Validation";
 import { fieldProblem } from "../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
-  nameAndKeyRules,
+  detailsRules,
   typeInto,
 } from "../components/form/name-and-key.ts";
 import { readTexts, writeTexts } from "../domain/written-values.ts";
 import { OwnVariants } from "./own-variants.ts";
 import type { ServedVariants } from "./own-variants.ts";
-
-const isName: (name: string) => boolean = Schema.is(NameSchema);
-
-const isDescription: (text: string) => boolean = Schema.is(DescriptionSchema);
 
 const readTags = (text: string) => Arr.dedupe(readTexts(text));
 
@@ -34,18 +30,18 @@ const isTags = Schema.is(TagsSchema);
 const hasTags = (text: string) => isTags(readTags(text));
 
 const validation = Validation.make({
-  description: { rules: [[isDescription, "textInvalid"]] },
-  key: nameAndKeyRules.key,
-  name: { ...nameAndKeyRules.name, rules: [[isName, "textInvalid"]] },
+  ...detailsRules,
   tags: { rules: [[hasTags, "tagsInvalid"]] },
 });
 
 const problemOf = fieldProblem(
   Schema.Literals([
+    "descriptionTooLong",
     "keyInvalid",
     "keyMissing",
     "keyTaken",
     "nameMissing",
+    "nameTooLong",
     "refused",
     "tagsInvalid",
     "textInvalid",

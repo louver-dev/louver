@@ -10,6 +10,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   delete: "Löschen",
   deleted: "„{{name}}“ ist gelöscht.",
   nameMissing: "Gib einen Namen ein.",
+  nameTooLong: "Höchstens 100 Zeichen.",
   notCreated: "„{{name}}“ wurde nicht angelegt. {{problem}}",
   parts: "Bereiche der Einstellungen",
   readOnly:
@@ -45,6 +46,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     name: "Name",
     nameMissing: "Gib einen Namen ein.",
     nameTaken: "Eine andere Umgebung dieses Projekts hat diesen Namen schon.",
+    nameTooLong: "Höchstens 100 Zeichen.",
     none: "Eine Umgebung ist ein Ort, an dem deine App läuft, zum Beispiel Staging oder Produktion. Jedes Flag hat dort einen eigenen Stand.",
     ready:
       "„{{name}}“ ist bereit. Lege jetzt deine Flags an, und einen Key für die App, die sie liest.",

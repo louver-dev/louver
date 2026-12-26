@@ -33,6 +33,7 @@ const ProblemSchema = Schema.Literals([
   "keyMissing",
   "keyTaken",
   "nameMissing",
+  "nameTooLong",
   "unavailable",
 ]);
 

@@ -40,6 +40,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     lead: "Du bekommst einen Link für die Person. Louver verschickt keine E-Mails.",
     members: "Mitglieder von {{project}}",
     nameMissing: "Gib einen Namen ein.",
+    nameTooLong: "Höchstens 100 Zeichen.",
     nextStep:
       "Nächster Schritt: Gib {{name}} eine Rolle in einem Projekt. Bis dahin sieht {{name}} kein Projekt.",
     open: "Nutzer einladen",

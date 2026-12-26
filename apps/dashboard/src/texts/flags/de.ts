@@ -14,6 +14,7 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     clientSideHint:
       "Alle, die deine App nutzen, können dann den Schlüssel und ihren Wert sehen.",
     description: "Beschreibung",
+    descriptionTooLong: "Höchstens 2.000 Zeichen.",
     forbidden: "Du darfst hier nur lesen. Frag einen Admin nach mehr Rechten.",
     invalid: "Louver hat diese Werte nicht angenommen.",
     key: "Schlüssel",
@@ -31,6 +32,7 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     lead: "Das neue Flag ist in jeder Umgebung aus, bis du es einschaltest.",
     name: "Name",
     nameMissing: "Gib einen Namen ein.",
+    nameTooLong: "Höchstens 100 Zeichen.",
     nameOf: "Name von Variante {{number}}",
     open: "Neues Flag",
     optional: "optional",

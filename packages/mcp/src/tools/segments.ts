@@ -1,10 +1,12 @@
 import type { ProjectId } from "@louver/contracts/id";
+import { nameFromKey } from "@louver/contracts/new-text";
 import type { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import {
   CurrentSegmentConfigSchema,
   SegmentRevisionSchema,
 } from "@louver/contracts/segment/config";
 import type { SegmentInUse } from "@louver/contracts/segment/segment";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { Management } from "@louver/effect/management";
 import { Description, Key, Name } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
@@ -28,8 +30,8 @@ import { before, readHistory } from "./history.ts";
 
 const SegmentDetails = Schema.Struct({
   key: Key,
-  name: Name,
-  description: Description,
+  name: NameSchema,
+  description: DescriptionSchema,
 });
 
 const newDetails = Struct.map(
@@ -188,7 +190,7 @@ const handlers = toolkit.toLayer(
       create_segment: Effect.fnUntraced(function* ({
         description = Description.make(""),
         key,
-        name = Name.make(key),
+        name = nameFromKey(key),
         project: projectKey,
       }) {
         const { id: projectId } = yield* findProject(projectKey);

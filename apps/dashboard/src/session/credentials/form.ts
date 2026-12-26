@@ -7,7 +7,11 @@ import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
-import { isBlank, isEmail } from "../../components/form/written-text.ts";
+import {
+  isBlank,
+  isEmail,
+  nameRules,
+} from "../../components/form/written-text.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { CredentialsSchema, PurposeSchema, fieldsOf } from "./fields.ts";
 import type { Field } from "./fields.ts";
@@ -35,7 +39,7 @@ const validation = Validation.make(
       required: requiredFor("email", "emailMissing"),
       rules: [[isEmail, "emailInvalid"]],
     },
-    name: { isEmpty: isBlank, required: requiredFor("name", "nameMissing") },
+    name: { ...nameRules, required: requiredFor("name", "nameMissing") },
     password: {
       required: requiredFor("password", "passwordMissing"),
       rules: [

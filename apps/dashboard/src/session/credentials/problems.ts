@@ -10,6 +10,7 @@ export const ProblemSchema = Schema.Literals([
   "emailInvalid",
   "emailMissing",
   "nameMissing",
+  "nameTooLong",
   "passwordMissing",
   "passwordTooShort",
   "tooManyAttempts",

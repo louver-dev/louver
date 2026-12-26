@@ -1,4 +1,4 @@
-import { NameSchema } from "@louver/contracts/text";
+import { NewNameSchema } from "@louver/contracts/new-text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
@@ -7,7 +7,11 @@ import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
-import { isBlank, isEmail } from "../../components/form/written-text.ts";
+import {
+  isBlank,
+  isEmail,
+  nameRules,
+} from "../../components/form/written-text.ts";
 
 const validation = Validation.make({
   email: {
@@ -15,15 +19,21 @@ const validation = Validation.make({
     required: "emailMissing",
     rules: [[isEmail, "emailInvalid"]],
   },
-  name: { isEmpty: isBlank, required: "nameMissing" },
+  name: nameRules,
 });
 
 const problemOf = fieldProblem(
-  Schema.Literals(["emailInvalid", "emailMissing", "emailTaken", "nameMissing"])
+  Schema.Literals([
+    "emailInvalid",
+    "emailMissing",
+    "emailTaken",
+    "nameMissing",
+    "nameTooLong",
+  ])
 );
 
 const decode = Schema.decodeOption(
-  Schema.Struct({ email: EmailSchema, name: NameSchema })
+  Schema.Struct({ email: EmailSchema, name: NewNameSchema })
 );
 
 export type InviteFormState = typeof validation.State.Type;

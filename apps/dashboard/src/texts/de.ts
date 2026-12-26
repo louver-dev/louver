@@ -59,6 +59,7 @@ export const de: Translation<typeof en> = {
     emailMissing: "Gib deine E-Mail ein.",
     name: "Name",
     nameMissing: "Gib deinen Namen ein.",
+    nameTooLong: "Höchstens 100 Zeichen.",
     passwordMissing: "Gib dein Passwort ein.",
     passwordTooShort_one: "Ein Zeichen fehlt noch.",
     passwordTooShort_other: "Es fehlen noch {{count}} Zeichen.",

@@ -1,5 +1,6 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { KeyTaken } from "@louver/contracts/key";
+import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { NewNameSchema } from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
 import {
   EnvironmentNotFound,
@@ -23,7 +24,6 @@ import { UserNotFound } from "@louver/contracts/user/user";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 
 const projectRef = { projectId: ProjectIdSchema };
 const environmentMissing = [EnvironmentNotFound, ProjectNotFound];
@@ -37,7 +37,7 @@ export const projects = RpcGroup.make(
   }),
   Rpc.make("rename", {
     error: Schema.Union([Forbidden, ProjectNotFound]),
-    payload: { ...projectRef, name: ProjectSchema.fields.name },
+    payload: { ...projectRef, name: NewNameSchema },
     success: ProjectSchema,
   }),
   Rpc.make("delete", {
@@ -85,19 +85,12 @@ export const environments = RpcGroup.make(
   }),
   Rpc.make("create", {
     error: Schema.Union([Forbidden, KeyTaken, NameTaken, ProjectNotFound]),
-    payload: Struct.pick(EnvironmentSchema.fields, [
-      "key",
-      "name",
-      "projectId",
-    ]),
+    payload: { ...projectRef, key: EntityKeySchema, name: NewNameSchema },
     success: EnvironmentSchema,
   }),
   Rpc.make("rename", {
     error: Schema.Union([Forbidden, NameTaken, ...environmentMissing]),
-    payload: {
-      ...EnvironmentRefSchema.fields,
-      name: EnvironmentSchema.fields.name,
-    },
+    payload: { ...EnvironmentRefSchema.fields, name: NewNameSchema },
     success: EnvironmentSchema,
   }),
   Rpc.make("setAdminsOnly", {

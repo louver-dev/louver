@@ -2,8 +2,9 @@ import { nobody } from "@louver/contracts/flag/maintainer";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import { EntityKeySchema } from "@louver/contracts/key";
+import { nameFromKey } from "@louver/contracts/new-text";
 import type { EnvironmentRefSchema } from "@louver/contracts/project/environment";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { DescriptionSchema } from "@louver/contracts/text";
 import type { FlagDefinition } from "@louver/core/definition";
 import type { FlagConfig, Variant } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
@@ -127,7 +128,7 @@ export const switchesIn = (
             defaultVariants: { off: isOnByDefault ? "on" : "off", on: "on" },
             description: DescriptionSchema.make(""),
             maintainerId: nobody,
-            name: NameSchema.make(key),
+            name: nameFromKey(key),
             tags: [],
             variants: [
               { id: "on", value: true },

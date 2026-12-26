@@ -4,6 +4,7 @@ import type {
 } from "@louver/contracts/flag/flag";
 import { nobody } from "@louver/contracts/flag/maintainer";
 import type { ProjectId } from "@louver/contracts/id";
+import { nameFromKey } from "@louver/contracts/new-text";
 import { UserId } from "@louver/effect/id";
 import { Management } from "@louver/effect/management";
 import { Description, Key, Name } from "@louver/effect/text";
@@ -197,7 +198,7 @@ const handlers = toolkit.toLayer(
         description = Description.make(""),
         key,
         maintainerId = nobody,
-        name = Name.make(key),
+        name = nameFromKey(key),
         project: projectKey,
         tags = [],
         variants = booleanVariants,

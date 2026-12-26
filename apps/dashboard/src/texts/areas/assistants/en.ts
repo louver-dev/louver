@@ -27,6 +27,7 @@ export const assistantsTextsEn = {
     month: "In 30 days",
     nameHint: "what you need it for",
     nameMissing: "Give the token a name.",
+    nameTooLong: "Use at most 100 characters.",
     onlyNow:
       "You see it only now. After that, Louver shows only its last four characters.",
     open: "Create token",

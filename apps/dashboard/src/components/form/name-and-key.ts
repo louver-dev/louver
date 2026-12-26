@@ -1,8 +1,11 @@
 import { EntityKeySchema } from "@louver/contracts/key";
-import { NameSchema } from "@louver/contracts/text";
+import { NewNameSchema } from "@louver/contracts/new-text";
+import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+
+import { isShortDescription, nameRules } from "./written-text.ts";
 
 const maxKeyLength = 128;
 
@@ -27,14 +30,27 @@ const isKey: (key: string) => boolean = Schema.is(EntityKeySchema);
 /** The rules for the name and the key of something new. Spread them into `Validation.make`. */
 export const nameAndKeyRules = {
   key: { required: "keyMissing", rules: [[isKey, "keyInvalid"]] },
-  name: {
-    isEmpty: (name: string) => Str.isEmpty(Str.trim(name)),
-    required: "nameMissing",
+  name: nameRules,
+} as const;
+
+const isName: (name: string) => boolean = Schema.is(NameSchema);
+
+const isDescription: (text: string) => boolean = Schema.is(DescriptionSchema);
+
+/** `nameAndKeyRules`, and the rules for a description next to them. */
+export const detailsRules = {
+  ...nameAndKeyRules,
+  description: {
+    rules: [
+      [isShortDescription, "descriptionTooLong"],
+      [isDescription, "textInvalid"],
+    ],
   },
+  name: { ...nameRules, rules: [...nameRules.rules, [isName, "textInvalid"]] },
 } as const;
 
 const decode = Schema.decodeOption(
-  Schema.Struct({ key: EntityKeySchema, name: NameSchema })
+  Schema.Struct({ key: EntityKeySchema, name: NewNameSchema })
 );
 
 /** The name without spaces around it and the key to send, or nothing if one of them breaks the rules. */

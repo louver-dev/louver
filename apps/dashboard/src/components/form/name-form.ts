@@ -1,21 +1,16 @@
-import { NameSchema } from "@louver/contracts/text";
+import { NewNameSchema } from "@louver/contracts/new-text";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "./field-problem.ts";
-import { isBlank } from "./written-text.ts";
+import { nameRules } from "./written-text.ts";
 
-const validation = Validation.make({
-  name: {
-    isEmpty: isBlank,
-    required: "nameMissing",
-  },
-});
+const validation = Validation.make({ name: nameRules });
 
-const problemOf = fieldProblem(Schema.Literals(["nameMissing"]));
-const decodeName = Schema.decodeOption(NameSchema);
+const problemOf = fieldProblem(Schema.Literals(["nameMissing", "nameTooLong"]));
+const decodeName = Schema.decodeOption(NewNameSchema);
 
 export type NameFormState = typeof validation.State.Type;
 

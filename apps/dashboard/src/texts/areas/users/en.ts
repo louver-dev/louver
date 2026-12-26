@@ -36,6 +36,7 @@ export const usersTextsEn = {
     lead: "You get a link for the person. Louver sends no email.",
     members: "Members of {{project}}",
     nameMissing: "Enter a name.",
+    nameTooLong: "Use at most 100 characters.",
     nextStep:
       "Next step: give {{name}} a role in a project. Until then, {{name}} sees no project.",
     open: "Invite user",

@@ -3,6 +3,7 @@ import { nobody } from "@louver/contracts/flag/maintainer";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
+import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 import { FlagForm } from "../../src/flags/flag-form.ts";
@@ -96,6 +97,27 @@ describe("the name of a flag", () => {
     expect(
       details(type(FlagForm.empty(), "name", "  New checkout ")).name
     ).toBe("New checkout");
+  });
+});
+
+describe("a text that is too long", () => {
+  it.each([
+    { field: "name", max: 100, problem: "nameTooLong" },
+    { field: "description", max: 2000, problem: "descriptionTooLong" },
+  ] as const)("is a problem of the $field", ({ field, max, problem }) => {
+    const named = type(FlagForm.empty(), "name", "Checkout");
+    const longest = type(named, field, Str.repeat("a", max));
+    const tooLong = type(named, field, Str.repeat("a", max + 1));
+
+    expect(FlagForm.problem(FlagForm.submit(longest), field)).toStrictEqual(
+      Option.none()
+    );
+
+    expect(FlagForm.problem(FlagForm.submit(tooLong), field)).toStrictEqual(
+      Option.some(problem)
+    );
+
+    expect(FlagForm.details(tooLong)).toStrictEqual(Option.none());
   });
 });
 

@@ -18,6 +18,7 @@ export const newProjectTextsDe: Translation<typeof newProjectTextsEn> = {
   lead: "Ein Projekt enthält die Flags einer Anwendung, mit einem Stand je Umgebung.",
   name: "Name",
   nameMissing: "Gib einen Namen ein.",
+  nameTooLong: "Höchstens 100 Zeichen.",
   submit: "Projekt anlegen",
   title: "Neues Projekt",
   unavailable:

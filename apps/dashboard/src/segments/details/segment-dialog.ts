@@ -21,10 +21,7 @@ import * as Validation from "effect/ui/Validation";
 
 import { DialogForm } from "../../components/form/dialog-form.ts";
 import { fieldProblem } from "../../components/form/field-problem.ts";
-import {
-  nameAndKeyRules,
-  typeInto,
-} from "../../components/form/name-and-key.ts";
+import { detailsRules, typeInto } from "../../components/form/name-and-key.ts";
 import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -35,10 +32,12 @@ import { RunUpdateSegment } from "./run-update-segment.ts";
 const FieldSchema = Schema.Literals(["description", "key", "name"]);
 
 const ProblemSchema = Schema.Literals([
+  "descriptionTooLong",
   "keyInvalid",
   "keyMissing",
   "keyTaken",
   "nameMissing",
+  "nameTooLong",
   "textInvalid",
 ]);
 
@@ -46,14 +45,7 @@ const RefusalSchema = Schema.Literals(["forbidden", "missing", "unavailable"]);
 
 const { description, name } = SegmentDetailsSchema.fields;
 
-const isDescription: (text: string) => boolean = Schema.is(description);
-const isName: (text: string) => boolean = Schema.is(name);
-
-const validation = Validation.make({
-  ...nameAndKeyRules,
-  description: { rules: [[isDescription, "textInvalid"]] },
-  name: { ...nameAndKeyRules.name, rules: [[isName, "textInvalid"]] },
-});
+const validation = Validation.make(detailsRules);
 
 const problemOf = fieldProblem(ProblemSchema);
 

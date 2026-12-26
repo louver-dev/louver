@@ -23,6 +23,7 @@ const problemOf = fieldProblem(
     "keyTaken",
     "nameMissing",
     "nameTaken",
+    "nameTooLong",
   ])
 );
 

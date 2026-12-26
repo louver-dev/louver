@@ -1,4 +1,5 @@
 import { EntityKeySchema } from "@louver/contracts/key";
+import { nameFromKey } from "@louver/contracts/new-text";
 import type { EnvironmentRefSchema } from "@louver/contracts/project/environment";
 import { NameSchema } from "@louver/contracts/text";
 import type { Environments } from "@louver/server/environments";
@@ -45,7 +46,7 @@ const named = (setting: keyof EnvironmentKeys, value: string) =>
   decodeKey(value).pipe(
     Effect.mapError(() => new InvalidKey({ setting, value })),
     Effect.orDie,
-    Effect.map((key) => ({ key, name: NameSchema.make(key) }))
+    Effect.map((key) => ({ key, name: nameFromKey(key) }))
   );
 
 const findOrCreate = <Item extends { readonly key: string }, E, R>(

@@ -17,6 +17,7 @@
     "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",
     "./server-address": "./src/server-address.ts",
+    "./new-text": "./src/new-text.ts",
     "./text": "./src/text.ts"
   },
   "dependencies": {

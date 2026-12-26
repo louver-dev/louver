@@ -6,6 +6,7 @@ export const settingsTextsEn = {
   delete: "Delete",
   deleted: "“{{name}}” is deleted.",
   nameMissing: "Enter a name.",
+  nameTooLong: "Use at most 100 characters.",
   notCreated: "“{{name}}” was not created. {{problem}}",
   parts: "Parts of the settings",
   readOnly:
@@ -40,6 +41,7 @@ export const settingsTextsEn = {
     name: "Name",
     nameMissing: "Enter a name.",
     nameTaken: "Another environment of this project already has this name.",
+    nameTooLong: "Use at most 100 characters.",
     none: "An environment is a place where your app runs, such as staging or production. Each flag has its own state there.",
     ready:
       "“{{name}}” is ready. Create your flags now, and a key for the app that reads them.",

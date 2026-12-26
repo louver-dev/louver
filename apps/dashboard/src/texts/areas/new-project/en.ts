@@ -14,6 +14,7 @@ export const newProjectTextsEn = {
   lead: "A project holds the flags of one app, with a state for each environment.",
   name: "Name",
   nameMissing: "Enter a name.",
+  nameTooLong: "Use at most 100 characters.",
   submit: "Create project",
   title: "New project",
   unavailable:

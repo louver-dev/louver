@@ -56,6 +56,7 @@ export const en = {
     emailMissing: "Enter your email.",
     name: "Name",
     nameMissing: "Enter your name.",
+    nameTooLong: "Use at most 100 characters.",
     passwordMissing: "Enter your password.",
     passwordTooShort_one: "One character is missing.",
     passwordTooShort_other: "{{count}} characters are missing.",

@@ -1,13 +1,13 @@
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 
 import { ProjectIdSchema } from "../id.ts";
 import { findRepeats } from "../internal/repeats.ts";
 import { InvalidConfig } from "../invalid-input.ts";
 import { EntityKeySchema } from "../key.ts";
+import { NewNameSchema } from "../new-text.ts";
 import { NameSchema } from "../text.ts";
-import { EnvironmentSchema, comparableName } from "./environment.ts";
+import { comparableName } from "./environment.ts";
 
 export const ProjectSchema = Schema.Struct({
   id: ProjectIdSchema,
@@ -16,9 +16,9 @@ export const ProjectSchema = Schema.Struct({
   createdAt: Schema.Date,
 });
 
-const FirstEnvironmentsSchema = Schema.Array(
-  Schema.Struct(Struct.pick(EnvironmentSchema.fields, ["key", "name"]))
-);
+const named = { key: EntityKeySchema, name: NewNameSchema };
+
+const FirstEnvironmentsSchema = Schema.Array(Schema.Struct(named));
 
 const hasUniqueEnvironments = Schema.makeFilter<{
   readonly environments?: typeof FirstEnvironmentsSchema.Type;
@@ -41,7 +41,7 @@ const hasUniqueEnvironments = Schema.makeFilter<{
 
 /** A project to create. `environments` are created with it, in this order. */
 export const NewProjectSchema = Schema.Struct({
-  ...Struct.pick(ProjectSchema.fields, ["key", "name"]),
+  ...named,
   environments: Schema.optionalKey(FirstEnvironmentsSchema),
 }).check(hasUniqueEnvironments);
 

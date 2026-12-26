@@ -2,6 +2,7 @@ import { layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
@@ -242,6 +243,12 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.click(button("Save name"));
 
         yield* app.expect(Locator.text("Enter a name.")).toExist();
+
+        yield* app.type(label("Name"), Str.repeat("a", 101));
+
+        yield* app
+          .expect(Locator.text("Use at most 100 characters."))
+          .toExist();
 
         yield* app.type(label("Name"), "Rehearsal");
 

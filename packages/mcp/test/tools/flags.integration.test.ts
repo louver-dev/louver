@@ -1,5 +1,9 @@
 import { assert, it } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
+import { Management } from "@louver/effect/management";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Str from "effect/String";
 
 import { App, production } from "../setup/app.ts";
 import { connect } from "../setup/client.ts";
@@ -111,5 +115,60 @@ it.live("a refused change of a flag names what stands in the way", () =>
       refused:
         'Environments still use variants that you want to remove, so nothing was saved: "on" in the environment "production". Change their configurations with save_flag_config first, then call this tool again.',
     });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("a new text has a limit, and an old longer one stays usable", () =>
+  Effect.gen(function* () {
+    const { call, versionsOf } = yield* connect("editor");
+    const { environmentByKey, flags } = yield* Management;
+    const oldName = Str.repeat("a", 101);
+    const old = { flag: "old", project: "shop" };
+
+    yield* call("create_flag", { key: "old", project: "shop" });
+
+    const { projectId } = yield* environmentByKey(production);
+
+    const list = yield* flags.list(projectId);
+
+    const {
+      id: flagId,
+      revision: expectedRevision,
+      ...flag
+    } = Arr.getUnsafe(list, 0);
+
+    yield* flags.update({
+      ...flag,
+      name: NameSchema.make(oldName),
+      expectedRevision,
+      flagId,
+    });
+
+    const { flag: expectedVersion } = yield* versionsOf(old);
+
+    const updated = yield* call("update_flag", {
+      ...old,
+      tags: ["shop"],
+      expectedVersion,
+    });
+
+    const { refused: name } = yield* call("create_flag", {
+      ...newCheckout,
+      name: oldName,
+    });
+
+    const { refused: description } = yield* call("create_flag", {
+      ...newCheckout,
+      description: Str.repeat("a", 2001),
+    });
+
+    assert.deepNestedInclude(updated, {
+      "result.name": oldName,
+      "result.tags": ["shop"],
+    });
+
+    assert.include(name, "100");
+
+    assert.include(description, "2000");
   }).pipe(Effect.scoped, Effect.provide(App))
 );

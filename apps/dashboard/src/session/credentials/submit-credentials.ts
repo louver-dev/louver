@@ -1,4 +1,4 @@
-import { NameSchema } from "@louver/contracts/text";
+import { NewNameSchema } from "@louver/contracts/new-text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -19,7 +19,7 @@ import { NextPage } from "./next-page.ts";
 
 type Credentials = typeof CredentialsSchema.Type;
 
-const PersonSchema = Schema.Struct({ email: EmailSchema, name: NameSchema });
+const PersonSchema = Schema.Struct({ email: EmailSchema, name: NewNameSchema });
 
 const decodeEmail = Schema.decodeEffect(EmailSchema);
 const decodePerson = Schema.decodeEffect(PersonSchema);

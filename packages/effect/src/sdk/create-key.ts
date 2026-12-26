@@ -1,10 +1,10 @@
+import { NewNameSchema } from "@louver/contracts/new-text";
 import type { EnvironmentRefSchema } from "@louver/contracts/project/environment";
-import { NameSchema } from "@louver/contracts/text";
 import type { SdkKeys } from "@louver/server/sdk-keys";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-const decodeName = Schema.decodeEffect(NameSchema);
+const decodeName = Schema.decodeEffect(NewNameSchema);
 
 /**
  * Creates SDK keys for one environment.
