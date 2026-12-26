@@ -39,7 +39,7 @@ export const UnseenNotice = Html.component({
     const { text } = unseenTexts(html.reads.i18n);
 
     return html.div
-      .attr("role", "status")
+      .attrs({ "aria-atomic": "true", "aria-live": "polite" })
       .class(
         "pointer-events-none fixed inset-x-4 bottom-5 z-2 flex justify-center"
       )
