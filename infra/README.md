@@ -6,22 +6,16 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 
 ## What the dashboard can do
 
-- Create projects and flags, and change or delete a flag
-- Turn a flag on or off in each environment, and choose who gets which variant
-- See what a user gets and why, and who changed the rules of a flag
-- Connect and disconnect assistants
-- Change your name, your password, the language, and the light or dark look
+- Create projects and flags, and change or delete them
+- Turn a flag on or off in each environment, choose who gets which variant, and see what a user gets and why
+- Put groups of users into segments, and use a segment in the rules of many flags
+- Add environments to a project, and limit the changes in one of them to admins
+- Create and delete the SDK keys of your apps
+- Invite users, and give them a role in each project
+- Read who changed what and when, in the audit log and in the history of each flag and segment
+- Connect assistants, and create access tokens for scripts
 
-These pages are missing:
-
-| Page | What you can do now |
-| --- | --- |
-| Settings of a project | Create an environment with an assistant, and an SDK key with `vp run sdk-key`. You cannot rename or delete a project or an environment, limit an environment to admins, or delete an SDK key. |
-| Segments | Use an assistant. The rules of a flag in the dashboard can use the segments that exist. |
-| Audit log | Ask an assistant who changed what in a project. The page of a flag shows who changed its rules. |
-| Users | You cannot add other users or give them a role yet. |
-
-A new project has no environments, and a flag needs at least one. Create them with an assistant first.
+It works on a phone too, in English and German, with a light and a dark look.
 
 ## Start it with Docker
 
@@ -39,7 +33,9 @@ Then open <http://localhost:8080> and create your user. The page asks for a setu
 docker logs louver 2>&1 | grep "setup code"
 ```
 
-To connect your assistant, run this command and sign in as your user:
+After that, the dashboard asks for your first project and its environments.
+
+The page "Assistants" shows how to connect an assistant that can open a browser. For Claude Code, you can also run this command and sign in as your user:
 
 ```sh
 vp run setup
@@ -58,7 +54,7 @@ vp run setup http://localhost:9000
 
 ## Read the flags in your app
 
-1. Create an SDK key, and select the project and the environment of your app:
+1. Create an SDK key for the environment of your app. In the dashboard, open "Settings" and then "SDK keys". Or use the terminal:
 
    ```sh
    vp run sdk-key
@@ -156,10 +152,10 @@ If your assistant uses an MCP version before `2026-07-28`, it loses its connecti
 
 The first user is an owner. An owner can do everything in all projects. They invite other users on the page "Users" of the dashboard. Everybody else has a role in each project, which its admins give them on the page "Settings".
 
-| Role     | Can                                             |
-| -------- | ----------------------------------------------- |
-| `viewer` | See flags and segments                          |
-| `editor` | Also change flags and segments                  |
-| `admin`  | Also manage environments, SDK keys, and members |
+| Role     | Can                                                           |
+| -------- | ------------------------------------------------------------- |
+| `viewer` | See flags, segments, settings, and the audit log              |
+| `editor` | Also change flags and segments                                |
+| `admin`  | Also change the settings: environments, SDK keys, and members |
 
-An assistant has the rights of its user. When a user gets a new password, all their access tokens stop working. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.
+An assistant has the rights of its user. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.

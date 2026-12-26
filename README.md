@@ -17,14 +17,14 @@ const program = Effect.gen(function* () {
 ```
 
 > [!WARNING]
-> Louver is in development. It is not on npm, and [some pages of its dashboard](infra/README.md#what-the-dashboard-can-do) are missing. It uses unstable parts of Effect, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app, so use fixed versions and back up your data.
+> Louver is in development. It is not on npm. It uses unstable parts of Effect, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app, so use fixed versions and back up your data.
 
 ## Start here
 
 | You want to | Read |
 | --- | --- |
 | Add flags to an [Effect](https://effect.website) app, without another server | [`@louver/effect`](packages/effect/README.md) |
-| Run one Louver server for all your apps, with Docker or on Cloudflare | [Louver server](infra/README.md) |
+| Run one Louver server with a [dashboard](infra/README.md#what-the-dashboard-can-do) for all your apps, with Docker or on Cloudflare | [Louver server](infra/README.md) |
 | Read flags in React | [`@louver/react`](packages/react/README.md) |
 | Read flags in other TypeScript code | [`@louver/client`](packages/client/README.md) |
 | Let an AI assistant manage the flags of your Effect app | [`@louver/mcp`](packages/mcp/README.md) |
@@ -35,6 +35,7 @@ Apps get a change within seconds and do not need a restart. If Louver is not ava
 
 - A project is usually one app. It has flags and environments.
 - An environment is, for example, `production` or `staging`. Each environment turns a flag on or off on its own.
+- A segment is a group, such as beta testers, that the rules of many flags can use. Each environment has its own members.
 - An SDK key lets an app read the flags of one environment. A `client` key is for browsers and public. A `server` key is secret.
 
 ## Work on Louver
