@@ -21,44 +21,61 @@ const decodeQuoted = Schema.decodeOption(QuotedSchema);
 const unquote = (text: string) =>
   startsQuote(text) && endsQuote(text) ? decodeQuoted(text) : Option.none();
 
-const splitAt = (line: string, separator: string) => {
-  const [open, items] = Arr.mapAccum(
-    Str.split(line, separator),
-    "",
-    (before, part) => {
-      const item = before === "" ? part : `${before}${separator}${part}`;
+const partsOf = (line: string) => {
+  const [{ item: last, open }, parts] = Arr.mapAccum(
+    Str.split(line, /(?<=[,;])/u),
+    { item: 0, open: "" },
+    ({ item, open: before }, piece) => {
+      const written = `${before}${piece}`;
+      const text = Str.replace(/[,;]$/u, "")(written);
 
-      const isOpen =
-        (before !== "" || startsQuote(part)) &&
-        !(endsQuote(part) && Option.isSome(unquote(item)));
+      if (startsQuote(text) && Option.isNone(unquote(text))) {
+        return [{ item, open: written }, Option.none()];
+      }
 
-      return isOpen ? [item, Option.none()] : ["", Option.some(item)];
+      return Str.endsWith(",")(written)
+        ? [
+            { item: item + 1, open: "" },
+            Option.some({ item, text, written: text }),
+          ]
+        : [{ item, open: "" }, Option.some({ item, text, written })];
     }
   );
 
-  return open === "" ? Arr.getSomes(items) : [...Arr.getSomes(items), open];
+  return Arr.append(Arr.getSomes(parts), {
+    item: last,
+    text: open,
+    written: open,
+  });
 };
 
 const isWithoutSpace = (part: string) =>
   !/\s/u.test(Str.trim(part)) || Option.isSome(unquote(part));
 
-const splitAtSemicolons = (item: string) => {
-  const parts = splitAt(item, ";");
-
-  return Arr.every(parts, (part) => isWithoutSpace(part)) ? parts : [item];
-};
+const itemsIn = (line: string) =>
+  Arr.flatMap(
+    Arr.groupWith(partsOf(line), (left, right) => left.item === right.item),
+    (parts) =>
+      Arr.every(parts, ({ text }) => isWithoutSpace(text))
+        ? Arr.map(parts, ({ text }) => text)
+        : [
+            Arr.join(
+              Arr.map(parts, ({ written }) => written),
+              ""
+            ),
+          ]
+  );
 
 const itemsOf = (text: string) =>
   Fn.pipe(
     Str.split(text, /[\n\r\t]/u),
-    Arr.flatMap((line) => splitAt(line, ",")),
-    Arr.flatMap((item) => splitAtSemicolons(item)),
+    Arr.flatMap((line) => itemsIn(line)),
     Arr.map((word) => Str.trim(word)),
     Arr.filter((word) => Str.isNonEmpty(word))
   );
 
 const needsQuotes = (text: string) =>
-  Str.startsWith('"')(text) || !Equal.equals(itemsOf(text), [text]);
+  /(?:^|;)\s*"/u.test(text) || !Equal.equals(itemsOf(text), [text]);
 
 const readScalar = (word: string) => {
   if (word === "true" || word === "false") {

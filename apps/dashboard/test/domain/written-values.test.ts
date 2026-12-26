@@ -26,7 +26,14 @@ describe("values that a person writes", () => {
 
   it.effect.prop(
     "are the same after writing and reading as parts of a text",
-    { texts: Schema.Array(Schema.NonEmptyString) },
+    {
+      texts: Schema.Array(
+        Schema.Union([
+          Schema.NonEmptyString,
+          Schema.NonEmptyString.check(Schema.isPattern(/^[ ",;a]{1,4}$/u)),
+        ])
+      ),
+    },
     ({ texts }) =>
       Effect.sync(() => {
         expect(readTexts(writeTexts(texts))).toStrictEqual(texts);
@@ -51,6 +58,9 @@ describe("values that a person writes", () => {
       values: ["Safari (Mac; Intel)", "iPad"],
     },
     { text: '"a;b";c', values: ["a;b", "c"] },
+    { text: 'a;"b,c";d', values: ["a", "b,c", "d"] },
+    { text: '"a";b,c', values: ["a", "b", "c"] },
+    { text: 'a, "b, c', values: ["a", '"b, c'] },
   ])("reads $values from $text", ({ text, values }) => {
     expect(readValues(text)).toStrictEqual(values);
   });
