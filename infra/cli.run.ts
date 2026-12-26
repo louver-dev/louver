@@ -4,12 +4,11 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
 
-import { sdkKey } from "./sdk-key.ts";
 import { setup } from "./setup.ts";
 
 NodeRuntime.runMain(
   Command.make("louver").pipe(
-    Command.withSubcommands([setup, sdkKey]),
+    Command.withSubcommands([setup]),
     Command.run({ version: "0.0.0" }),
     Effect.scoped,
     Effect.provide([NodeServices.layer, NodeHttpClient.layerUndici])

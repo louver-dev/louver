@@ -49,8 +49,7 @@ const printed = Effect.gen(function* () {
 
 const Screen = Layer.merge(TestTerminal.layer(), TestConsole.layer);
 
-/** Runs a command, types the answers, and returns what it prints. */
-export const answer = Effect.fnUntraced(
+const answer = Effect.fnUntraced(
   function* <Name extends string, Input, Context, E, R>(
     command: Command.Command<Name, Input, Context, E, R>,
     options: Run

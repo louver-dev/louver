@@ -54,12 +54,7 @@ vp run setup http://localhost:9000
 
 ## Read the flags in your app
 
-1. Create an SDK key for the environment of your app. In the dashboard, open "Settings" and then "SDK keys". Or use the terminal:
-
-   ```sh
-   vp run sdk-key
-   ```
-
+1. Create an SDK key for the environment of your app. In the dashboard, open "Settings" and then "SDK keys".
 2. Pass the key and the address of the server to an SDK:
 
    | Your app | Kind of key | SDK |

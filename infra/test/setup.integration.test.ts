@@ -10,7 +10,6 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import { CommandFailed } from "../fail.ts";
-import { sdkKey } from "../sdk-key.ts";
 import { setup } from "../setup.ts";
 import { failureOf, owner, password } from "./setup/first-user.ts";
 import { Platform } from "./setup/repository.ts";
@@ -72,22 +71,15 @@ const failSetup = (address: string) =>
     url: address,
   });
 
-const failSdkKey = (address: string) =>
-  failureOf(sdkKey, {
-    answers: [owner.email, Redacted.value(password)],
-    url: address,
-  });
-
 it.live.each([
-  { body: "502 Bad Gateway", fail: failSetup, name: "setup" },
-  { body: '{"error":"no"}', fail: failSetup, name: "setup" },
-  { body: "", fail: failSetup, name: "setup" },
-  { body: "", fail: failSdkKey, name: "sdk-key" },
+  { body: "502 Bad Gateway" },
+  { body: '{"error":"no"}' },
+  { body: "" },
 ])(
-  "$name does not print the password or the code after the answer `$body`",
-  ({ body, fail }) =>
+  "setup does not print the password or the code after the answer `$body`",
+  ({ body }) =>
     Effect.gen(function* () {
-      const { failure, output } = yield* Effect.flatMap(url, fail);
+      const { failure, output } = yield* Effect.flatMap(url, failSetup);
 
       assert.notInclude(output, Redacted.value(password));
 

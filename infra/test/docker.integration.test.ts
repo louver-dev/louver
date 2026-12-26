@@ -1,8 +1,5 @@
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
-import { EntityKeySchema } from "@louver/contracts/key";
-import { NameSchema } from "@louver/contracts/text";
-import { EmailSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -15,10 +12,8 @@ import type { StartedTestContainer } from "testcontainers";
 import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
 import { CommandFailed } from "../fail.ts";
-import { sdkKey } from "../sdk-key.ts";
 import { connectTo } from "../server.ts";
 import {
-  answer,
   answerSetup,
   connectAssistant,
   owner,
@@ -115,53 +110,6 @@ withLayer(Image.layer, {
         assert.strictEqual(yield* connectAssistant(url, secondToken), "louver");
 
         assert.instanceOf(failure, CommandFailed);
-      }),
-    60_000
-  );
-
-  it.effect(
-    "a user creates an SDK key for an environment",
-    () =>
-      Effect.gen(function* () {
-        const { container, url } = yield* start();
-        const setupCodes = yield* setupCodesOf(container);
-        const { call, signIn } = yield* connectTo(new URL(url));
-        const email = EmailSchema.make(owner.email);
-
-        yield* call("setup.run", {
-          email,
-          password,
-          code: yield* Queue.take(setupCodes),
-          name: NameSchema.make(owner.name),
-        });
-
-        yield* signIn({ email, password });
-
-        const credentials = [owner.email, Redacted.value(password)];
-
-        const failure = yield* Effect.flip(
-          answer(sdkKey, { answers: credentials, url })
-        );
-
-        const { id: projectId } = yield* call("projects.create", {
-          key: EntityKeySchema.make("shop"),
-          name: NameSchema.make("Shop"),
-        });
-
-        yield* call("environments.create", {
-          projectId,
-          key: EntityKeySchema.make("production"),
-          name: NameSchema.make("Production"),
-        });
-
-        const output = yield* answer(sdkKey, {
-          answers: [...credentials, "", "", "", "Mail service"],
-          url,
-        });
-
-        assert.instanceOf(failure, CommandFailed);
-
-        assert.match(output, /louver_server_/u);
       }),
     60_000
   );
