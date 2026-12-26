@@ -132,6 +132,17 @@
     opacity: 1;
   }
 
+  input::-webkit-contacts-auto-fill-button {
+    background-color: currentcolor;
+  }
+
+  input[autocomplete="off"]::-webkit-contacts-auto-fill-button,
+  input[autocomplete="one-time-code"]::-webkit-contacts-auto-fill-button {
+    width: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+
   ::selection {
     background: color-mix(in oklab, var(--color-sky) 32%, transparent);
   }

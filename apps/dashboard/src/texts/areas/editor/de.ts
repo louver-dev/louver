@@ -142,6 +142,6 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
   targetVariant: "Bekommt",
   theyGet: "Dann bekommen sie",
   value: "Wert",
-  valueHint: "Mit Komma oder Zeile getrennt",
+  valueHint: "mit Kommas",
   values: "Werte",
 };
