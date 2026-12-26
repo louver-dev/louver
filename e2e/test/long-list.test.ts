@@ -5,6 +5,7 @@ import * as Redacted from "effect/Redacted";
 import { test } from "./setup/app.ts";
 
 test("a user scrolls through a long list, and comes back to the same place", async ({
+  browserName,
   installation,
   page,
 }) => {
@@ -61,13 +62,16 @@ test("a user scrolls through a long list, and comes back to the same place", asy
     expect(await readScroll()).toBe(place);
   });
 
+  const isSafari = browserName === "webkit" && process.platform === "darwin";
+  const toNextLink = isSafari ? "Alt+Tab" : "Tab";
+
   await test.step("go on with the keyboard past the first part", async () => {
     await page.goto("/projects/kiosk/flags");
 
     await link("Part 140").focus();
 
     await expect(async () => {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(toNextLink);
 
       await expect(link("Part 90")).toBeFocused({ timeout: 1 });
     }).toPass({ intervals: [0] });
