@@ -14,15 +14,28 @@
         const starting = new AbortController();
         const { signal } = starting;
         let button;
+        let isTaken = false;
         let sent;
 
+        const onInput = () => {
+          isTaken = false;
+        };
+
+        const onTaken = () => {
+          isTaken = true;
+        };
+
         const keepClick = ({ target }) => {
-          button = target.closest('button[type="button"]') ?? button;
+          const pressed = target.closest(
+            'button[type="button"]:not([aria-disabled="true"])'
+          );
+
+          button = isTaken ? undefined : (pressed ?? button);
         };
 
         const keepSubmit = (event) => {
+          sent = event.defaultPrevented ? undefined : event;
           event.preventDefault();
-          sent = event;
         };
 
         const sendEarly = () => {
@@ -31,6 +44,9 @@
           sent?.target.requestSubmit(sent.submitter);
         };
 
+        addEventListener("pointerdown", onInput, { capture: true, signal });
+        addEventListener("keydown", onInput, { capture: true, signal });
+        addEventListener("louver:taken", onTaken, { signal });
         addEventListener("click", keepClick, { signal });
         addEventListener("submit", keepSubmit, { signal });
         addEventListener("louver:ready", sendEarly, { once: true });

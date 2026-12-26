@@ -9,6 +9,12 @@ const flagsCode = "**/assets/flags-*.js";
 
 const isPageLoad = (request: Request) => request.resourceType() === "document";
 
+const markStart = () => {
+  addEventListener("louver:ready", () => {
+    document.documentElement.classList.add("started");
+  });
+};
+
 const removeFile = async (route: Route) => {
   await route.continue({
     url: new URL("/assets/removed.js", route.request().url()).href,
@@ -44,11 +50,9 @@ for (const { address, title } of [
           document.documentElement.classList.add("flashed");
         }
       }).observe(document, { childList: true, subtree: true });
-
-      addEventListener("louver:ready", () => {
-        document.documentElement.classList.add("started");
-      });
     });
+
+    await page.addInitScript(markStart);
 
     await expect(async () => {
       const response = await page.goto(address, { waitUntil: "commit" });
@@ -248,4 +252,34 @@ test("a click before the code is there is not lost", async ({
   code.resolve(undefined);
 
   await expect(page.locator('html[data-theme="dark"]')).toBeVisible();
+});
+
+test("a click while only the code of the page is missing counts once", async ({
+  page,
+  shop: _shop,
+}) => {
+  const code = Promise.withResolvers<undefined>();
+  const darkPage = page.locator('html[data-theme="dark"]');
+
+  await page.addInitScript(markStart);
+
+  await page.route(flagsCode, async (route) => {
+    await code.promise;
+
+    await route.continue();
+  });
+
+  await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+  await expect(async () => {
+    await page.getByRole("button", { name: "Dark view" }).click();
+
+    await expect(darkPage).toBeVisible();
+  }).toPass();
+
+  code.resolve(undefined);
+
+  await expect(page.locator(".started")).toBeVisible();
+
+  await expect(darkPage).toBeVisible();
 });
