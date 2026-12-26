@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import { createdAt, id, json } from "./columns.ts";
 
 export const auditEvents = snakeCase.table(
-  "louver_audit_entries",
+  "louver_audit_log",
   {
     id: id<typeof AuditRecordIdSchema.Type>(),
     createdAt: createdAt(),
@@ -21,22 +21,19 @@ export const auditEvents = snakeCase.table(
     event: json(Schema.Record(Schema.String, Schema.Json)),
   },
   (table) => [
-    index("louver_audit_entries_project_idx").on(table.projectId, table.id),
-    index("louver_audit_entries_project_actor_idx").on(
+    index("louver_audit_log_project_idx").on(table.projectId, table.id),
+    index("louver_audit_log_project_actor_idx").on(
       table.projectId,
       table.actorId,
       table.id
     ),
-    index("louver_audit_entries_project_subject_idx").on(
+    index("louver_audit_log_project_subject_idx").on(
       table.projectId,
       table.subject,
       table.id
     ),
-    index("louver_audit_entries_environment_idx").on(
-      table.environmentId,
-      table.id
-    ),
-    index("louver_audit_entries_actor_idx").on(table.actorId, table.id),
-    index("louver_audit_entries_subject_idx").on(table.subject, table.id),
+    index("louver_audit_log_environment_idx").on(table.environmentId, table.id),
+    index("louver_audit_log_actor_idx").on(table.actorId, table.id),
+    index("louver_audit_log_subject_idx").on(table.subject, table.id),
   ]
 );

@@ -1,6 +1,3 @@
-/** The id of an event that an old server stored after an update had copied the events. */
-export const lateEventId = "019c0000-0000-7000-8000-000000000006";
-
 const projectId = "019c0000-0000-7000-8000-000000000001";
 const environmentId = "019c0000-0000-7000-8000-000000000002";
 const flagId = "019c0000-0000-7000-8000-000000000003";

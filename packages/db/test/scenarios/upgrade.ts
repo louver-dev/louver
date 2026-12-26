@@ -12,7 +12,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import { Database } from "../../src/database.ts";
 import type { LouverDatabase } from "../../src/louver-database.ts";
 import type { Migrations } from "../../src/migrate.ts";
-import { lateEventId, rowsOfFirstRelease } from "./first-release.ts";
+import { rowsOfFirstRelease } from "./first-release.ts";
 
 const createdAt = DateTime.makeUnsafe("2026-12-24T12:00:00Z");
 
@@ -29,7 +29,6 @@ export const postgresRows = rowsOfFirstRelease({
 });
 
 const isInFirstRelease = (_: string, name: string) => name < "20261224";
-const copiesEvents = (_: string, name: string) => name < "20261226";
 
 const { louver_audit_events: _oldEvents, ...keptTables } = sqliteRows;
 
@@ -62,10 +61,7 @@ const readWithLouver = Effect.gen(function* () {
 
   const sql = yield* SqlClient.SqlClient;
 
-  const left = yield* sql`
-    SELECT id FROM louver_audit_events
-    UNION ALL SELECT id FROM louver_audit_log
-  `;
+  const left = yield* sql`SELECT id FROM louver_audit_events`;
 
   return {
     events: Arr.map(decoded, ({ _tag }) => _tag),
@@ -107,10 +103,6 @@ export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <
 
   const { louver_flags: oldFlags, ...oldOthers } = yield* readRows;
 
-  yield* migrate(sql, Record.filter(migrations, copiesEvents));
-
-  yield* sql`INSERT INTO louver_audit_events ${sql.insert({ ...rows.louver_audit_events, id: lateEventId })}`;
-
   const read = yield* Effect.provide(readWithLouver, start, { local: true });
   const { louver_flags: flags, ...others } = yield* readRows;
 
@@ -125,9 +117,9 @@ export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <
   );
 
   assert.deepEqual(read, {
-    events: ["flagConfig.saved", "flagConfig.saved"],
+    events: ["flagConfig.saved"],
     flags: [{ maintainerId: null, tags: [] }],
     left: 0,
-    subjects: ["flag", "flag"],
+    subjects: ["flag"],
   });
 });

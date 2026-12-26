@@ -112,7 +112,7 @@ const pagesOfBigLog = Effect.gen(function* () {
 
       return statementOf(read).pipe(
         Effect.map((statement) => ({
-          index: `louver_audit_entries_${index}_idx`,
+          index: `louver_audit_log_${index}_idx`,
           statement: Arr.reduce(
             [...place, ...place, start, ...others],
             Str.replace(statement, /(?:\?|\$\d+)$/u, "50"),
@@ -147,7 +147,7 @@ it.live("SQLite finds each page with the index of its filter", () =>
     assert.deepStrictEqual(
       plans,
       Arr.map(pages, ({ index }) => [
-        `SEARCH louver_audit_entries USING INDEX ${index}`,
+        `SEARCH louver_audit_log USING INDEX ${index}`,
       ])
     );
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
@@ -158,7 +158,7 @@ it.live("Postgres finds each page with the index of its filter", () =>
     const { execute, url } = yield* PostgresDatabase.make;
     const pages = yield* Effect.provide(pagesOfBigLog, layerFromUrl(url));
 
-    yield* execute("ANALYZE louver_audit_entries");
+    yield* execute("ANALYZE louver_audit_log");
 
     const plans = yield* Effect.forEach(
       pages,
@@ -176,7 +176,7 @@ it.live("Postgres finds each page with the index of its filter", () =>
       plans,
       Arr.map(pages, ({ index }) => [
         "Limit",
-        `  ->  Index Scan Backward using ${index} on louver_audit_entries`,
+        `  ->  Index Scan Backward using ${index} on louver_audit_log`,
       ])
     );
   })

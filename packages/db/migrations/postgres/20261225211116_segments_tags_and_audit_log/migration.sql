@@ -2,6 +2,7 @@ CREATE TABLE "louver_audit_log" (
 	"id" text PRIMARY KEY,
 	"created_at" timestamp with time zone NOT NULL,
 	"actor_id" text,
+	"actor_name" text,
 	"project_id" text,
 	"environment_id" text,
 	"subject" text NOT NULL,
@@ -17,6 +18,9 @@ SELECT "id", "created_at", "actor_id", "project_id", "environment_id",
 	END,
 	"event"
 FROM "louver_audit_events";
+--> statement-breakpoint
+DELETE FROM "louver_audit_events"
+WHERE EXISTS (SELECT 1 FROM "louver_audit_log" WHERE "louver_audit_log"."id" = "louver_audit_events"."id");
 --> statement-breakpoint
 CREATE TABLE "louver_segment_configs" (
 	"segment_id" text,
@@ -50,6 +54,16 @@ ALTER TABLE "louver_flags" ADD COLUMN "tags" json DEFAULT '[]' NOT NULL;
 ALTER TABLE "louver_flags" ADD COLUMN "maintainer_id" text;
 --> statement-breakpoint
 CREATE INDEX "louver_audit_log_project_idx" ON "louver_audit_log" ("project_id","id");
+--> statement-breakpoint
+CREATE INDEX "louver_audit_log_project_actor_idx" ON "louver_audit_log" ("project_id","actor_id","id");
+--> statement-breakpoint
+CREATE INDEX "louver_audit_log_project_subject_idx" ON "louver_audit_log" ("project_id","subject","id");
+--> statement-breakpoint
+CREATE INDEX "louver_audit_log_environment_idx" ON "louver_audit_log" ("environment_id","id");
+--> statement-breakpoint
+CREATE INDEX "louver_audit_log_actor_idx" ON "louver_audit_log" ("actor_id","id");
+--> statement-breakpoint
+CREATE INDEX "louver_audit_log_subject_idx" ON "louver_audit_log" ("subject","id");
 --> statement-breakpoint
 CREATE INDEX "louver_segment_configs_environment_idx" ON "louver_segment_configs" ("environment_id");
 --> statement-breakpoint
