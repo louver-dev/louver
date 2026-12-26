@@ -6,11 +6,10 @@ import * as Struct from "effect/Struct";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LoadedSection } from "../../components/page-state/guarded-section.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";
-import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
+import { DraftSection } from "../../flag-config/drafts/draft-marks.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import {
   Drafts,
@@ -53,22 +52,6 @@ const placeOf = ({
   segmentId: segment.id,
 });
 
-const currentOf = (
-  config: AsyncResult.AsyncResult<
-    typeof GetSegmentConfig.success.Type,
-    unknown
-  >,
-  options: {
-    readonly drafts: typeof AllDraftsSchema.Type;
-    readonly props: typeof PropsSchema.Type;
-  }
-) =>
-  AsyncResult.value(config).pipe(
-    Option.map((current) =>
-      loadedSegment(current, entryAt(options.drafts, placeOf(options.props)))
-    )
-  );
-
 const Definition = Html.component({
   message: Message,
   model: Schema.Struct({ attempt: Schema.Natural, hasStarted: Schema.Boolean }),
@@ -94,22 +77,22 @@ const Definition = Html.component({
 const tellDrafts = Definition.update((state) => {
   const { props, queries, reads } = state;
   const next = state.evolve({ hasStarted: true });
+  const place = placeOf(props);
 
-  return Option.match(
-    currentOf(queries.config, { drafts: reads.drafts, props }),
-    {
+  return AsyncResult.value(queries.config).pipe(
+    Option.match({
       onNone: () => next,
-      onSome: (current) =>
+      onSome: (loaded) =>
         next.send(
           Drafts,
           DraftsMessage.Stepped({
-            current,
+            place,
+            current: loadedSegment(loaded, entryAt(reads.drafts, place)),
             flagKey: props.segment.key,
-            place: placeOf(props),
             step: DraftStep.Looked(),
           })
         ),
-    }
+    })
   );
 });
 
@@ -135,31 +118,32 @@ export const SegmentInEnvironment = Definition.make({
   view: (html, { attempt }) => {
     const { environment, flags, people, route, segment, user } = html.props;
     const { config, members } = html.queries;
+    const { drafts } = html.reads;
+    const place = placeOf(html.props);
 
-    const view = currentOf(config, {
-      drafts: html.reads.drafts,
-      props: html.props,
-    }).pipe(
-      Option.map((current) =>
+    return DraftSection(
+      html,
+      {
+        attempt,
+        drafts,
+        place,
+        loaded: config,
+        onAsked: Message.Started(),
+        onRetry: Message.PressedRetry(),
+      },
+      (loaded) =>
         SegmentParts(html, {
           props: {
-            current,
             environment,
             flags,
             people,
+            place,
             route,
             segment,
-            place: placeOf(html.props),
+            current: loadedSegment(loaded, entryAt(drafts, place)),
             rights: rightsIn(environment, user, members),
           },
         })
-      )
     );
-
-    return LoadedSection(html, view, {
-      attempt,
-      onRetry: Message.PressedRetry(),
-      status: loadStatus(config),
-    });
   },
 });

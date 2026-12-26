@@ -1,0 +1,301 @@
+// The browser keeps the draft of a person, so that it survives a reload and a closed tab. All tabs of
+// the browser share this storage. When one tab changes it, the others hear of that a moment later. A
+// person looks at one tab at a time, and is slower than this moment.
+//
+// The session belongs to all tabs too. It can end at any time, and somebody else can sign in. A tab
+// that still shows the last person finds out later.
+type Tab;
+
+type Person;
+
+type Edit;
+
+const HEARS_THE_OTHER_TABS: Bool;
+const FORGETS_OTHERS_ONLY_AT_THE_START: Bool;
+const FORGETS_OTHERS: Bool;
+
+struct Page {
+    person: Person,
+    draft: Set<Edit>,
+    // The storage has changed, and the tab does not know it yet.
+    behind: Bool,
+}
+
+struct State {
+    session: Option<Person>,
+    stored: Map<Person, Set<Edit>>,
+    tabs: Map<Tab, Option<Page>>,
+    // What each person changed and did not save, discard or give up with the sign-out.
+    made: Map<Person, Set<Edit>>,
+}
+
+fn only(drafts: Map<Person, Set<Edit>>, owner: Person) -> Map<Person, Set<Edit>> {
+    {person -> if person == owner { drafts[person] } else { {} } for person: Person}
+}
+
+impl State {
+    action init() -> State {
+        State {
+            session: None,
+            stored: {person -> {} for person: Person},
+            tabs: {tab -> None for tab: Tab},
+            made: {person -> {} for person: Person},
+        }
+    }
+
+    // Changes the draft in one tab and in the storage.
+    fn write(self, writer: Tab, page: Page, draft: Set<Edit>) -> State {
+        Self {
+            ..self,
+            stored: self.stored.update(page.person, draft),
+            tabs:
+                {
+                    tab -> match self.tabs[tab] {
+                        Some(other) => if tab == writer {
+                            Some(Page {
+                                ..page,
+                                draft: draft,
+                            })
+                        } else {
+                            Some(Page {
+                                ..other,
+                                behind: other.behind || other.person == page.person,
+                            })
+                        },
+                        None => None,
+                    } for tab: Tab
+                },
+        }
+    }
+
+    action end_session(self) -> State {
+        require self.session != None;
+        Self {
+            ..self,
+            session: None,
+        }
+    }
+
+    // The tab shows the pages of a person. What everybody else has left goes away.
+    fn show(self, tab: Tab, person: Person) -> State {
+        let opened = Some(Page { person: person, draft: self.stored[person], behind: false });
+        if FORGETS_OTHERS {
+            Self {
+                ..self,
+                session: Some(person),
+                stored: only(self.stored, person),
+                tabs:
+                    {
+                        other -> if other == tab {
+                            opened
+                        } else {
+                            match self.tabs[other] {
+                                Some(page) => Some(Page {
+                                    ..page,
+                                    behind: page.behind || page.person != person,
+                                }),
+                                None => None,
+                            }
+                        } for other: Tab
+                    },
+                made: only(self.made, person),
+            }
+        } else {
+            Self {
+                ..self,
+                session: Some(person),
+                tabs: self.tabs.update(tab, opened),
+            }
+        }
+    }
+
+    action sign_in(self, tab: Tab, person: Person) -> State {
+        require self.session == None;
+        self.show(tab, person)
+    }
+
+    // Also a reload.
+    action open(self, tab: Tab) -> State {
+        require let Some(person) = self.session;
+        self.show(tab, person)
+    }
+
+    action close(self, tab: Tab) -> State {
+        require self.tabs[tab] != None;
+        Self {
+            ..self,
+            tabs: self.tabs.update(tab, None),
+        }
+    }
+
+    // A person can also change something after the session has ended.
+    action edit(self, tab: Tab, edit: Edit) -> State {
+        require let Some(page) = self.tabs[tab];
+        require !page.behind && !(edit in page.draft);
+        require self.session == None || self.session == Some(page.person);
+        Self {
+            ..self.write(tab, page, page.draft | {edit}),
+            made: self.made.update(page.person, self.made[page.person] | {edit}),
+        }
+    }
+
+    // Saves or discards the draft, or deletes the flag.
+    action finish(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require !page.behind && page.draft != {} && self.session == Some(page.person);
+        Self {
+            ..self.write(tab, page, {}),
+            made: self.made.update(page.person, {}),
+        }
+    }
+
+    action hear(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require page.behind;
+        let next = Self {
+            ..self,
+            tabs:
+                self.tabs.update(
+                    tab,
+                    Some(Page {
+                        ..page,
+                        draft:
+                            if HEARS_THE_OTHER_TABS {
+                                self.stored[page.person]
+                            } else {
+                                page.draft
+                            },
+                        behind: false,
+                    }),
+                ),
+        };
+        if FORGETS_OTHERS_ONLY_AT_THE_START {
+            next
+        } else {
+            Self {
+                ..next,
+                stored: only(self.stored, page.person),
+            }
+        }
+    }
+
+    action sign_out(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require self.session == Some(page.person);
+        let next = self.write(tab, page, {});
+        Self {
+            ..next,
+            session: None,
+            tabs: next.tabs.update(tab, None),
+            made: self.made.update(page.person, {}),
+        }
+    }
+
+    // The server refuses a request, because somebody else is signed in.
+    action turn_away(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require let Some(person) = self.session;
+        require page.person != person;
+        let next = self.write(tab, page, {});
+        Self {
+            ..next,
+            tabs: next.tabs.update(tab, None),
+            made: self.made.update(page.person, {}),
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.end_session(),
+            any tab: Tab {
+                any person: Person { self.sign_in(tab, person), },
+                self.open(tab),
+                self.close(tab),
+                any edit: Edit { self.edit(tab, edit), },
+                self.finish(tab),
+                self.hear(tab),
+                self.sign_out(tab),
+                self.turn_away(tab),
+            },
+        }
+    }
+
+    fn keeps_every_change(self) -> Bool {
+        all person: Person {
+            all edit in self.made[person] {
+                edit in self.stored[person]
+            }
+        }
+    }
+
+    fn brings_nothing_back(self) -> Bool {
+        all person: Person {
+            all edit in self.stored[person] {
+                edit in self.made[person]
+            }
+        }
+    }
+
+    fn shows_what_is_stored(self) -> Bool {
+        all tab: Tab {
+            match self.tabs[tab] {
+                Some(page) => page.behind || page.draft == self.stored[page.person],
+                None => true,
+            }
+        }
+    }
+
+    // Once a page shows the person who is signed in, nothing of anybody else is left.
+    fn keeps_nothing_of_others(self) -> Bool {
+        all tab: Tab {
+            match self.tabs[tab] {
+                Some(page) => self.session == Some(page.person)
+                ==> all person: Person {
+                    person == page.person || self.stored[person] == {}
+                },
+                None => true,
+            }
+        }
+    }
+}
+
+model stored_drafts {
+    type Tab = {left, right};
+    type Person = {ann, bob};
+    type Edit = {rules, switch};
+    const HEARS_THE_OTHER_TABS = true;
+    const FORGETS_OTHERS_ONLY_AT_THE_START = true;
+    const FORGETS_OTHERS = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::keeps_every_change,
+        State::brings_nothing_back,
+        State::shows_what_is_stored,
+        State::keeps_nothing_of_others,
+    ];
+    symmetry = [
+        Tab,
+        Person,
+        Edit,
+    ];
+}
+
+model writes_over_another_tab {
+    ..stored_drafts;
+    const HEARS_THE_OTHER_TABS = false;
+    invariants = [State::keeps_every_change];
+    expect = invariant(State::keeps_every_change);
+}
+
+model forgets_others_in_an_old_tab {
+    ..stored_drafts;
+    const FORGETS_OTHERS_ONLY_AT_THE_START = false;
+    expect = invariant(State::keeps_every_change);
+}
+
+model leaves_a_draft_to_somebody_else {
+    ..stored_drafts;
+    const FORGETS_OTHERS = false;
+    expect = invariant(State::keeps_nothing_of_others);
+}

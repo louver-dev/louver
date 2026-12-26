@@ -47,7 +47,7 @@ export const de: Translation<typeof en> = {
     name: "Entwurf",
     signOut: {
       confirm: "Abmelden und Entwürfe verlieren",
-      text: "Du hast Änderungen nicht gespeichert. Es gibt sie nur in diesem Tab.",
+      text: "Du hast Änderungen nicht gespeichert. Es gibt sie nur in diesem Browser.",
       title: "Mit offenen Entwürfen abmelden?",
     },
   },

@@ -2,13 +2,13 @@ import * as Layer from "effect/Layer";
 
 import { LiveClient } from "../api/services/live-client.ts";
 import { LouverClient } from "../api/services/louver-client.ts";
-import { GetConfig } from "../flag-config/drafts/get-config.ts";
 import { CurrentTime } from "../flags/queries/current-time.ts";
 import { EvaluateFlag } from "../flags/queries/evaluate-flag.ts";
 import { ListRevisions } from "../flags/queries/list-revisions.ts";
 import { WatchFlags } from "../flags/queries/watch-flags.ts";
 import { ListEntries } from "../projects/audit-log/list-entries.ts";
 import { ListNames } from "../projects/audit-log/list-names.ts";
+import { GetConfig } from "../projects/queries/get-config.ts";
 import { GetSegmentConfig } from "../projects/queries/get-segment-config.ts";
 import { GetSegmentConfigs } from "../projects/queries/get-segment-configs.ts";
 import { ListAllMembers } from "../projects/queries/list-all-members.ts";

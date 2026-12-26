@@ -43,19 +43,21 @@ describe("the drafts of all flags", () => {
 
     expect(
       segmentDraftAfter((messages) =>
-        messages.ArrivedSegments({
+        messages.ArrivedList({
           projectId,
           environmentIds: [],
-          segmentIds: [segmentId],
+          ids: [segmentId],
+          shelf: "segments",
         })
       )
     ).toStrictEqual({ isKept: false, isLost: true });
 
     expect(
       segmentDraftAfter((messages) =>
-        messages.ArrivedFlags({
+        messages.ArrivedList({
           environmentIds: [environmentId],
-          flagIds: [],
+          ids: [],
+          shelf: "flags",
           projectId,
         })
       )

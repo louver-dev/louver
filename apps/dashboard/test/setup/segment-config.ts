@@ -247,12 +247,12 @@ export const renameBeta = (name: string) =>
   );
 
 /** Saves who is in the first segment on the server, like somebody else in another browser. */
-export const saveBeta = (config: Segment) =>
+export const saveBeta = (config: Segment, expectedRevision = 1) =>
   asSomebodyElse((client) =>
     client["segments.saveConfig"]({
       config,
+      expectedRevision,
       environmentId: production.id,
-      expectedRevision: 1,
       projectId: kiosk.id,
       segmentId: beta.id,
     })

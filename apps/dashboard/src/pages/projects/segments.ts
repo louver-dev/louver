@@ -1,6 +1,5 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
-import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -11,7 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { liveItems } from "../../api/live-query.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
@@ -26,6 +25,7 @@ import { WatchSegments } from "../../projects/queries/watch-segments.ts";
 import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { arrivedList } from "./arrived-list.ts";
 import { SegmentsContent } from "./segments-content.ts";
 
 const SegmentsRoute = AppRoute.subset(["Segments", "Segment"]);
@@ -90,21 +90,13 @@ export const SegmentsPage = Html.component({
       const { environments, segments } = state.queries;
       const next = isRefused(segments) ? state.run(CheckAccess.make()) : state;
 
-      return Option.all({
-        environments: AsyncResult.value(environments),
-        segments: segments.pipe(liveItems, AsyncResult.value),
-      }).pipe(
+      return arrivedList(
+        { projectId: state.props.project.id, shelf: "segments" },
+        { environments, items: liveItems(segments) }
+      ).pipe(
         Option.match({
           onNone: () => next,
-          onSome: (known) =>
-            next.send(
-              Drafts,
-              DraftsMessage.ArrivedSegments({
-                environmentIds: Arr.map(known.environments, ({ id }) => id),
-                projectId: state.props.project.id,
-                segmentIds: Arr.map(known.segments, ({ id }) => id),
-              })
-            ),
+          onSome: (message) => next.send(Drafts, message),
         })
       );
     },

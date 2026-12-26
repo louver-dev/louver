@@ -6,7 +6,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "../../components/page.ts";
-import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
+import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { FlagSummary } from "../../flags/flag-view/flag-summary.ts";
 import { Visits } from "../../flags/visits.ts";
 import { canDelete } from "../../projects/can-edit.ts";
@@ -75,20 +75,16 @@ export const SegmentView = Html.component({
       },
       children: [
         ...SegmentTabs(html, {
+          drafts,
           environments,
           i18n,
           route,
+          segment,
           counts: {
             history: state?.revision,
             uses: flagsUsing(segment.uses, { environment, flags }).length,
           },
           current: environment,
-          hasDraft: (environmentId) =>
-            hasDraft(drafts, {
-              environmentId,
-              projectId: segment.projectId,
-              segmentId: segment.id,
-            }),
           sizeIn: (environmentId) => sizeWords(i18n, segment, environmentId),
         }),
         SegmentInEnvironment(html, {

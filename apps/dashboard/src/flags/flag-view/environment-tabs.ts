@@ -1,12 +1,13 @@
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { CardLinks } from "@louver/ui/card-links";
-import { Tag } from "@louver/ui/tag";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
 import { servingIn } from "../../domain/serving.ts";
 import type { Flag } from "../../domain/serving.ts";
+import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
+import { DraftTag } from "../../flag-config/drafts/draft-marks.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { StateIcon } from "../components/state-icon.ts";
 import { servingWords } from "../serving-words.ts";
@@ -16,16 +17,14 @@ export const EnvironmentTabs = <M>(
   html: Html.H<M>,
   options: {
     readonly current: typeof EnvironmentSchema.Type;
+    readonly drafts: typeof AllDraftsSchema.Type;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly flag: Flag;
-    readonly hasDraft: (
-      environmentId: (typeof EnvironmentSchema.Type)["id"]
-    ) => boolean;
     readonly hrefOf: (environmentKey: EntityKey) => string;
     readonly i18n: Translator;
   }
 ) => {
-  const { current, environments, flag, hrefOf, i18n } = options;
+  const { current, drafts, environments, flag, hrefOf, i18n } = options;
 
   return CardLinks(html, {
     items: Arr.map(environments, ({ id, key, name }) => {
@@ -47,8 +46,15 @@ export const EnvironmentTabs = <M>(
                 .class("contents max-tablet:hidden")
                 .children(StateIcon(html, serving.state)),
               html.span.class("min-w-0 wrap-anywhere").children(name),
-              options.hasDraft(id) &&
-                Tag(html).children(i18n.text("draft.name"))
+              DraftTag(html, {
+                drafts,
+                i18n,
+                place: {
+                  environmentId: id,
+                  flagId: flag.id,
+                  projectId: flag.projectId,
+                },
+              })
             ),
           html.span
             .class(

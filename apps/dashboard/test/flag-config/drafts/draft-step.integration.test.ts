@@ -25,6 +25,7 @@ describe("a step of a draft", () => {
         "receive",
         "leave",
         "comeBack",
+        "reload",
       ] as const),
       ...(["missFlag", "findFlag", "othersDelete", "missFlag"] as const)
     );
@@ -103,6 +104,17 @@ describe("a step of a draft", () => {
     const trace = recordByName(
       ...(["editRules", "save", "serve", "othersSaveRules"] as const),
       ...(["startLoad", "finishLoad", "receive"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
+    );
+  });
+
+  it.effect("knows its save after a reload without an answer", () => {
+    const trace = recordByName(
+      ...(["editRules", "save", "serve", "giveUp"] as const),
+      ...(["undoRules", "reload", "startLoad", "finishLoad"] as const)
     );
 
     return Effect.promise(() =>

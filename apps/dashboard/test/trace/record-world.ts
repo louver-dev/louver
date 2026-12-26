@@ -4,22 +4,29 @@ import * as Record from "effect/Record";
 import * as Str from "effect/String";
 import { createTrace } from "vitest-spock";
 
-const actionOf = (name: string, args: readonly string[]) => {
-  const step = Str.camelToSnake(name);
-  const arg = Arr.findFirst(args, (each) => Str.endsWith(`_${each}`)(step));
+interface Step {
+  readonly action: string;
+  readonly args: readonly string[];
+}
 
-  return Option.match(arg, {
-    onNone: () => ({ action: step, args: [] }),
-    onSome: (each) => ({
-      action: Str.slice(0, -each.length - 1)(step),
-      args: [each],
-    }),
-  });
-};
+const splitArgs = ({ action, args }: Step, known: readonly string[]): Step =>
+  Arr.findFirst(known, (each) => Str.endsWith(`_${each}`)(action)).pipe(
+    Option.match({
+      onNone: () => ({ action, args }),
+      onSome: (each) =>
+        splitArgs(
+          {
+            action: Str.slice(0, -each.length - 1)(action),
+            args: [each, ...args],
+          },
+          known
+        ),
+    })
+  );
 
 /**
  * Records what happens to a world in a trace for Spock. Each of the `actions` gives the world after
- * it, or nothing when it cannot happen now. The name of an action can end with one of the `args`, so
+ * it, or nothing when it cannot happen now. The name of an action can end with some of the `args`, so
  * `editRules` is the step `edit("rules")`.
  *
  * A step that `pick` does not choose from the `possible` ones is left out.
@@ -49,9 +56,13 @@ export const recordWorld =
         onNone: () => world,
         onSome: (name) => {
           const next = Option.getOrThrow(actions[name](world));
-          const step = actionOf(name, args);
 
-          trace.step(step.action, step.args, observe(next));
+          const step = splitArgs(
+            { action: Str.camelToSnake(name), args: [] },
+            args
+          );
+
+          trace.step(step.action, [...step.args], observe(next));
 
           return next;
         },

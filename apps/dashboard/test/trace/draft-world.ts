@@ -3,6 +3,7 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { changesIn, isOutdated } from "../../src/flag-config/draft.ts";
@@ -19,6 +20,10 @@ import {
   startSave,
   stepEntry,
 } from "../../src/flag-config/drafts/draft-step.ts";
+import {
+  hearStored,
+  unwritten,
+} from "../../src/flag-config/drafts/kept-drafts.ts";
 import { editedFlag } from "../setup/flag-config.ts";
 
 export type Version = typeof CurrentConfigSchema.Type;
@@ -190,6 +195,26 @@ const whenDraft =
       Option.map(() => stepped(world, step))
     );
 
+const none = { entries: {}, stored: {} };
+
+const here = "project/flags/flag/environment";
+
+const openAgain = (world: World) => {
+  const entries = hearStored(
+    { ...none, isRestored: false, lists: {}, userId: Option.none() },
+    Rec.getSomes(unwritten({ ...none, entries: { [here]: world.entry } }))
+  );
+
+  const entry = Rec.get(entries, here).pipe(Option.getOrElse(() => emptyEntry));
+
+  return {
+    ...world,
+    entry: { ...entry, isMissing: false },
+    loaded: world.saved,
+    loading: Option.none(),
+  } satisfies World;
+};
+
 /** What can happen next. Each one is nothing when it cannot happen now. */
 export const actions = {
   bringBack: (world) =>
@@ -238,6 +263,10 @@ export const actions = {
   othersSaveSwitch: othersSave("switch"),
   receive: (world) =>
     Option.flatMap(world.answer, (answer) => answered(world, answer)),
+  reload: (world) =>
+    !world.isDeleted && !world.isAway && Option.isNone(world.entry.running)
+      ? Option.some(stepped(openAgain(world), DraftStep.Looked()))
+      : Option.none(),
   save: (world) =>
     Option.map(
       whenShown(world, startSave(world.entry)),

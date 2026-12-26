@@ -12,7 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "../../components/page.ts";
 import { revisionIn } from "../../domain/serving.ts";
-import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
+import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { canDelete, canEdit, peopleIn } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
@@ -112,16 +112,11 @@ export const FlagView = Html.component({
       children: [
         html.div.class("mt-5").children(
           EnvironmentTabs(html, {
+            drafts,
             environments,
             flag,
             i18n,
             current: environment,
-            hasDraft: (environmentId) =>
-              hasDraft(drafts, {
-                environmentId,
-                flagId: flag.id,
-                projectId: flag.projectId,
-              }),
             hrefOf: (env) =>
               AppRoute.Flag.href({ params, search: { ...search, env } }),
           })

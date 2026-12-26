@@ -10,6 +10,29 @@
     <meta name="base-path" content="" />
     <link rel="icon" href="./src/favicon.svg" />
     <script>
+      try {
+        const { content } = document.querySelector('meta[name="base-path"]');
+        const prefix = `louver:draft:${content}/:`;
+
+        const drafts = Object.keys(localStorage)
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => JSON.stringify(key.slice(key.lastIndexOf(":") + 1)));
+
+        if (drafts.length > 0) {
+          const sheet = new CSSStyleSheet();
+          const at = (name) => drafts.map((place) => `[${name}=${place}]`);
+
+          sheet.replaceSync(`
+            ${at("data-draft")} { animation: 5s step-end hide-saved; }
+            ${at("data-draft-tag")} { display: contents; }
+            @keyframes hide-saved { from { visibility: hidden; } }
+          `);
+
+          document.adoptedStyleSheets.push(sheet);
+        }
+      } catch {}
+    </script>
+    <script>
       {
         const button = 'button[type="button"]:not([aria-disabled="true"])';
         let hasStarted = false;

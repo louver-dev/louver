@@ -88,18 +88,6 @@ test("a user adds a rule and an exception with the keyboard and saves them", asy
     await expect(page.getByRole("button", { name: /^Review/u })).toBeVisible();
   });
 
-  await test.step("get a warning before the draft is lost", async () => {
-    const warning = page.waitForEvent("dialog");
-
-    await page.close({ runBeforeUnload: true });
-
-    const dialog = await warning;
-
-    expect(dialog.type()).toBe("beforeunload");
-
-    await dialog.dismiss();
-  });
-
   await test.step("save, and see why somebody gets the variant", async () => {
     await save(page);
 
@@ -144,11 +132,19 @@ test("the links of a flag and of the list keep the focus", async ({
   await follow("Production");
 });
 
-test("two windows change the same flag, and no change is lost", async ({
+test("two browsers change the same flag, and no change is lost", async ({
+  browser,
   page,
   shop: _shop,
 }) => {
-  const other = await page.context().newPage();
+  const { cookies } = await page.context().storageState();
+
+  const context = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+    storageState: { cookies, origins: [] },
+  });
+
+  const other = await context.newPage();
 
   await page.goto(flag);
 
@@ -173,6 +169,8 @@ test("two windows change the same flag, and no change is lost", async ({
   await expect(isOn(page)).not.toBeChecked();
 
   await expect(shareOfOn(other)).toHaveValue("50");
+
+  await context.close();
 });
 
 test("a long name without a space fits on a phone", async ({

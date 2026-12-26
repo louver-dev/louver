@@ -44,7 +44,7 @@ export const en = {
     name: "Draft",
     signOut: {
       confirm: "Sign out and lose drafts",
-      text: "There are changes that you did not save. They are only in this tab.",
+      text: "There are changes that you did not save. Only this browser has them.",
       title: "Sign out with unsaved changes?",
     },
   },

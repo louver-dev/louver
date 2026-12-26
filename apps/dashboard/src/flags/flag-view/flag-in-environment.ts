@@ -9,15 +9,15 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { liveItems } from "../../api/live-query.ts";
-import { LoadedSection } from "../../components/page-state/guarded-section.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";
+import { DraftSection } from "../../flag-config/drafts/draft-marks.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
-import { GetConfig } from "../../flag-config/drafts/get-config.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
+import { GetConfig } from "../../projects/queries/get-config.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { WatchSegments } from "../../projects/queries/watch-segments.ts";
 import { AppRoute } from "../../routes.ts";
@@ -74,6 +74,7 @@ const Definition = Html.component({
       query: WatchSegments,
     },
   },
+  reads: { drafts: Drafts },
 });
 
 const tellDrafts = Definition.update((state) => {
@@ -114,9 +115,19 @@ export const FlagInEnvironment = Definition.make({
   view: (html, { attempt }) => {
     const { environment, environments, flag, people, route, user } = html.props;
     const { config, members, segments } = html.queries;
+    const place = placeOf(html.props);
 
-    const view = AsyncResult.value(config).pipe(
-      Option.map((current) =>
+    return DraftSection(
+      html,
+      {
+        attempt,
+        place,
+        drafts: html.reads.drafts,
+        loaded: config,
+        onAsked: Message.Started(),
+        onRetry: Message.PressedRetry(),
+      },
+      (current) =>
         ConfigView(html, {
           props: {
             current,
@@ -124,8 +135,8 @@ export const FlagInEnvironment = Definition.make({
             environments,
             flag,
             people,
+            place,
             route,
-            place: placeOf(html.props),
             rights: rightsIn(environment, user, members),
             segments: liveItems(segments).pipe(
               AsyncResult.value,
@@ -133,13 +144,6 @@ export const FlagInEnvironment = Definition.make({
             ),
           },
         })
-      )
     );
-
-    return LoadedSection(html, view, {
-      attempt,
-      onRetry: Message.PressedRetry(),
-      status: loadStatus(config),
-    });
   },
 });

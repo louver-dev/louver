@@ -105,7 +105,10 @@ export const places = extract(({ document }) => {
   );
 
   return Array.from(links, (link) => {
-    const tags = (link.closest("th") ?? link).querySelectorAll("span");
+    const tags = (link.closest("th") ?? link).querySelectorAll(
+      "span:not([data-draft-tag], [data-draft-tag] *)"
+    );
+
     const subject = subjectOf(link.href);
 
     const environment = [environmentOf(link.href), shownEnvironment].find(

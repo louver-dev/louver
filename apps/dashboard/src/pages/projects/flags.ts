@@ -1,6 +1,5 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
-import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -12,7 +11,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { liveItems } from "../../api/live-query.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { CreateFlag } from "../../flags/details/create-flag.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
@@ -24,6 +23,7 @@ import {
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { arrivedList } from "./arrived-list.ts";
 import { FlagsContent } from "./flags-content.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -87,21 +87,13 @@ export const FlagsPage = Html.component({
     Arrived: (state) => {
       const { environments, flags } = state.queries;
 
-      const next = Option.all({
-        environments: AsyncResult.value(environments),
-        flags: flags.pipe(liveItems, AsyncResult.value),
-      }).pipe(
+      const next = arrivedList(
+        { projectId: state.props.project.id, shelf: "flags" },
+        { environments, items: liveItems(flags) }
+      ).pipe(
         Option.match({
           onNone: () => state,
-          onSome: (known) =>
-            state.send(
-              Drafts,
-              DraftsMessage.ArrivedFlags({
-                environmentIds: Arr.map(known.environments, ({ id }) => id),
-                flagIds: Arr.map(known.flags, ({ id }) => id),
-                projectId: state.props.project.id,
-              })
-            ),
+          onSome: (message) => state.send(Drafts, message),
         })
       );
 

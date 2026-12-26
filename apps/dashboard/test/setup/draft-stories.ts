@@ -164,10 +164,11 @@ export const draftsAfter = (
     Story.start(Drafts, {}).send(switchOn),
     (story, { environmentIds = [production.id], flagIds }) =>
       story.send(
-        DraftsMessage.ArrivedFlags({
+        DraftsMessage.ArrivedList({
           environmentIds,
-          flagIds,
+          ids: flagIds,
           projectId: kiosk.id,
+          shelf: "flags",
         })
       )
   ).current;

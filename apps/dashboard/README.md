@@ -147,7 +147,21 @@ A component with `onPropsChange` puts all its props into the first HTML of the p
 
 ## Drafts
 
-A change to the rules of a flag, or to who belongs to a segment, is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. If somebody else signs in, the page loads again and the drafts are gone. The browser asks before the tab closes with a draft, and the dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`. Drafts are not on the server, and a reload of the page loses them.
+A change to the rules of a flag, or to who belongs to a segment, is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. Drafts are not on the server. The browser keeps them in its `localStorage`, so they also survive a reload and a closed tab. The dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`.
+
+**A draft can hold keys of real users**, for example in an exception. Anybody who can use the browser profile can read it there, under `louver:draft:<base path>/:<user id>:<place>`, until one of these removes it:
+
+- The person saves or discards it, or signs out.
+- Somebody else signs in to this installation in the same browser.
+- The person deletes the flag, the segment, the environment or the project. If somebody else did, the next visit after one day removes it.
+- Nobody has changed it for 30 days. The next visit removes it.
+- This version of Louver cannot read it.
+
+If nobody signs out and nobody comes back, the browser keeps it. If the storage is full or blocked, the drafts are only in the tab, and the browser asks before the tab closes.
+
+All tabs show the same draft of a place, and a change in one tab shows in the others. The history for "Undo" stays in its tab, and a reload ends it. `src/flag-config/drafts/draft-storage.ts` reads and writes the storage, `kept-drafts.ts` beside it decides what a tab does with it. They follow the model in `spec/stored-drafts.spock`.
+
+The server draws the saved version, because it does not know the drafts. The script in `index.html` hides what has `data-draft` before the browser draws it, if there is a stored draft for that place. So nobody sees the saved version for a moment. Put what a new page shows of a draft into `DraftSection`, which has that attribute. `DraftTag` puts the mark "Draft" on a place in the same way.
 
 A save can be slower than the live connection, its answer can get lost, the session can end, and somebody else can save in the meantime. `stepEntry`, `startSave` and `answerSave` in `src/flag-config/drafts/draft-step.ts` decide what happens to the draft then. They follow the model in `spec/flag-drafts.spock`: change the model first, and then the code.
 
@@ -168,9 +182,9 @@ state.send(
 
 A segment has the same drafts and the same editor. For both, it is a flag with two variants: its included keys and its rules get the one, its excluded keys the other. `src/flag-config/drafts/segment-config.ts` translates a saved segment into this form, and the draft back before the save. So a new way to change a draft works for flags and segments, and only the texts in `segmentOwner` from `src/segments/members/segment-owner.ts` are different.
 
-To put a mark on something that has a draft, name `drafts: Drafts` under `reads` and ask `hasDraft`.
+To put a mark on something that has a draft, name `drafts: Drafts` under `reads` and use `DraftTag`, or ask `hasDraft`.
 
-Send `ArrivedFlags` or `ArrivedSegments` when they and the environments of a project have arrived, and `Lost` after you delete a flag, a segment, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
+Send `ArrivedList` when all flags or all segments of a project and its environments have arrived, and `Lost` after you delete a flag, a segment, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
 
 ## Pages that are late, broken or missing
 

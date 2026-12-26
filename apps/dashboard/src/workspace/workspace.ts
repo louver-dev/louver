@@ -93,7 +93,15 @@ const WorkspaceNoDeps = Html.component({
             })
           ).pipe(Command.asNoop)
         ),
-      signedIn: () => next,
+      signedIn: () =>
+        heard.value.userId.pipe(
+          Option.filter(() => Option.isNone(state.model.userId)),
+          Option.match({
+            onNone: () => next,
+            onSome: (userId) =>
+              next.send(Drafts, DraftsMessage.Opened({ userId })),
+          })
+        ),
       silent: () => next,
     }[heard.value.stage]();
   },

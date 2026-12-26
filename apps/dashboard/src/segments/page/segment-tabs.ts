@@ -2,14 +2,16 @@ import type { EnvironmentId } from "@louver/contracts/id";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { CardLinks } from "@louver/ui/card-links";
 import { TabLinks } from "@louver/ui/tab-links";
-import { Tag } from "@louver/ui/tag";
 import * as Arr from "effect/Array";
 import * as Struct from "effect/Struct";
 import type * as Html from "effect/ui/html/Html";
 
+import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
+import { DraftTag } from "../../flag-config/drafts/draft-marks.ts";
 import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
+import type { Segment } from "../list/segment-table.ts";
 
 const searchOf = {
   history: { view: "history" },
@@ -27,16 +29,17 @@ export const SegmentTabs = <M>(
       readonly uses: number;
     };
     readonly current: typeof EnvironmentSchema.Type;
+    readonly drafts: typeof AllDraftsSchema.Type;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
-    readonly hasDraft: (environmentId: EnvironmentId) => boolean;
     readonly i18n: Translator;
     readonly route: ReturnType<typeof AppRoute.Segment>;
+    readonly segment: Pick<Segment, "id" | "projectId">;
     /** Who is in the segment in an environment. */
     readonly sizeIn: (environmentId: EnvironmentId) => string;
   }
 ) => {
-  const { counts, current, environments, hasDraft, i18n, route, sizeIn } =
-    options;
+  const { counts, current, drafts, environments, i18n } = options;
+  const { route, segment, sizeIn } = options;
 
   const { params, search } = route;
   const { text } = segmentsTexts(i18n);
@@ -52,7 +55,15 @@ export const SegmentTabs = <M>(
               )
               .children(
                 html.span.class("min-w-0 wrap-anywhere").children(name),
-                hasDraft(id) && Tag(html).children(i18n.text("draft.name"))
+                DraftTag(html, {
+                  drafts,
+                  i18n,
+                  place: {
+                    environmentId: id,
+                    projectId: segment.projectId,
+                    segmentId: segment.id,
+                  },
+                })
               ),
             html.span
               .class("text-sm font-normal text-soft wrap-anywhere hyphens-auto")
