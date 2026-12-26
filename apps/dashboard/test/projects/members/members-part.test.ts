@@ -11,6 +11,7 @@ import { expect } from "vite-plus/test";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas, kiosk, members, mira, tom } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const { label, role } = HtmlLocator;
@@ -131,6 +132,63 @@ layer(
     })
   );
 });
+
+const withTwoToAdd = {
+  isSignedIn: true,
+  members: [memberIs(jonas.id, "admin")],
+};
+
+const tomComesLate = (news: RegExp) =>
+  Effect.gen(function* () {
+    const app = yield* openApp;
+
+    yield* app.click(button("Add member"));
+
+    yield* app.change(label("Person"), tom.id);
+
+    yield* closeEarly(
+      app,
+      Locator.inside(role("dialog"), button("Add member"))
+    );
+
+    yield* app.click(button("Add member"));
+
+    yield* app.change(label("Person"), mira.id);
+
+    yield* lateAnswer;
+
+    yield* app.expect(Locator.text(news)).toExist();
+
+    yield* app.expect(label("Person")).toHaveValue(mira.id);
+
+    yield* app.expect(role("alert")).toHaveText("");
+  });
+
+layer(browserAt(url, withTwoToAdd))(
+  "a person who becomes a member after the form closed",
+  (it) => {
+    it.effect("leaves the form for the next person as it is", () =>
+      tomComesLate(/^“Tom Keller” can open the project now\.$/u)
+    );
+  }
+);
+
+layer(
+  browserAt(url, { ...withTwoToAdd, latecomer: memberIs(tom.id, "admin") })
+)("a person who was a member already when the form closed", (it) => {
+  it.effect("leaves the form for the next person as it is", () =>
+    tomComesLate(/^“Tom Keller” is already a member/u)
+  );
+});
+
+layer(browserAt(url, { ...withTwoToAdd, isRefusing: true }))(
+  "a person whom the server refused after the form closed",
+  (it) => {
+    it.effect("leaves the form for the next person as it is", () =>
+      tomComesLate(/^“Tom Keller” was not added\. Only admins/u)
+    );
+  }
+);
 
 layer(
   browserAt(url, {

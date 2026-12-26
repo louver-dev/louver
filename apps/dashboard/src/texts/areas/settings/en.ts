@@ -6,6 +6,7 @@ export const settingsTextsEn = {
   delete: "Delete",
   deleted: "“{{name}}” is deleted.",
   nameMissing: "Enter a name.",
+  notCreated: "“{{name}}” was not created. {{problem}}",
   parts: "Parts of the settings",
   readOnly:
     "You can only read these settings. Admins of the project and owners can change them.",
@@ -59,6 +60,7 @@ export const settingsTextsEn = {
     lowerText:
       "You cannot change these settings any more. Only another admin or an owner can give you the role back.",
     lowerTitle: "Change your own role to “{{role}}”?",
+    notAdded: "“{{name}}” was not added. {{problem}}",
     owner: "Owner, can do everything",
     person: "Person",
     personMissing: "Choose a person.",

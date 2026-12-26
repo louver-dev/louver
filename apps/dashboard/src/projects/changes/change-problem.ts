@@ -15,11 +15,12 @@ import { ListProjects } from "../queries/list-projects.ts";
 import { ListSdkKeys } from "../queries/list-sdk-keys.ts";
 
 /**
- * Why the settings of a project did not change: the person may not do it, somebody else deleted
- * the thing in the meantime, or the server did not answer.
+ * Why the settings of a project did not change: the person may not do it, another environment has
+ * the key, somebody else deleted the thing in the meantime, or the server did not answer.
  */
 export const ChangeProblemSchema = Schema.Literals([
   "forbidden",
+  "keyTaken",
   "missing",
   "unavailable",
 ]);
@@ -28,6 +29,7 @@ export const ChangeProblemSchema = Schema.Literals([
 export const changeProblem = ({ _tag }: { readonly _tag: string }) =>
   Match.value(_tag).pipe(
     Match.when("Forbidden", () => "forbidden" as const),
+    Match.when("KeyTaken", () => "keyTaken" as const),
     Match.when(Str.endsWith("NotFound"), () => "missing" as const),
     Match.orElse(() => "unavailable" as const)
   );
@@ -48,9 +50,13 @@ export const whyUnchanged = (
   i18n: Translator,
   problem: typeof ChangeProblemSchema.Type
 ) =>
-  problem === "unavailable"
-    ? i18n.text("form.unavailable")
-    : settingsTexts(i18n).text(`problem.${problem}`);
+  Match.value(problem).pipe(
+    Match.when("keyTaken", () =>
+      settingsTexts(i18n).text("environments.keyTaken")
+    ),
+    Match.when("unavailable", () => i18n.text("form.unavailable")),
+    Match.orElse((known) => settingsTexts(i18n).text(`problem.${known}`))
+  );
 
 const settings = [
   GetCurrentUser,

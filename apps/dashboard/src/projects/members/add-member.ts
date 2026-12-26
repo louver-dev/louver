@@ -29,16 +29,21 @@ import {
 import { RunAddMember } from "./run-add-member.ts";
 
 const Events = UiSchema.TaggedEnum({
-  Added: { name: Schema.String },
+  Added: { isAsking: Schema.Boolean, name: Schema.String },
   Closed: {},
-  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
+  FoundMember: {
+    isAsking: Schema.Boolean,
+    name: Schema.String,
+    role: ProjectRoleSchema,
+  },
+  Refused: { name: Schema.String, problem: ChangeProblemSchema },
 });
 
 const Message = UiSchema.TaggedEnum({
-  Added: { name: Schema.String },
+  Added: { person: UserSchema },
   Closed: {},
-  Failed: { problem: ChangeProblemSchema },
-  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
+  Failed: { person: UserSchema, problem: ChangeProblemSchema },
+  FoundMember: { person: UserSchema, role: ProjectRoleSchema },
   PickedPerson: { userId: Schema.String },
   PickedRole: { role: ProjectRoleSchema },
   Submitted: {},
@@ -52,6 +57,24 @@ const start = () => ({
   role: "viewer" as const,
   userId: "",
 });
+
+type Person = typeof UserSchema.Type;
+
+const withoutPerson = <F extends { readonly userId: string }>(
+  form: F,
+  { id }: Person
+) => (form.userId === id ? start() : form);
+
+const isAsking = (
+  {
+    model,
+    props,
+  }: {
+    readonly model: { readonly userId: string };
+    readonly props: { readonly isOpen: boolean };
+  },
+  { id }: Person
+) => props.isOpen && model.userId === id;
 
 const AddMemberNoDeps = Html.component({
   events: Events,
@@ -73,13 +96,26 @@ const AddMemberNoDeps = Html.component({
 }).make({
   init: start,
   update: {
-    Added: (state, { name }) => state.set(start()).emit(Events.Added({ name })),
+    Added: (state, { person }) =>
+      state
+        .set(withoutPerson(state.model, person))
+        .emit(
+          Events.Added({ isAsking: isAsking(state, person), name: person.name })
+        ),
     Closed: (state) =>
       state.evolve({ problem: Option.none() }).emit(Events.Closed()),
-    Failed: (state, { problem }) =>
-      state.evolve({ problem: Option.some(problem) }),
-    FoundMember: (state, { name, role }) =>
-      state.set(start()).emit(Events.FoundMember({ name, role })),
+    Failed: (state, { person, problem }) =>
+      isAsking(state, person)
+        ? state.evolve({ problem: Option.some(problem) })
+        : state.emit(Events.Refused({ name: person.name, problem })),
+    FoundMember: (state, { person, role }) =>
+      state.set(withoutPerson(state.model, person)).emit(
+        Events.FoundMember({
+          isAsking: isAsking(state, person),
+          name: person.name,
+          role,
+        })
+      ),
     PickedPerson: (state, { userId }) => state.evolve({ userId }),
     PickedRole: (state, { role }) => state.evolve({ role }),
     Submitted: (state) => {
@@ -92,15 +128,18 @@ const AddMemberNoDeps = Html.component({
         Arr.findFirst(people, ({ id }) => id === userId),
         {
           onNone: () => next.run(focusInvalid(FormElement)),
-          onSome: ({ id, name }) =>
+          onSome: (person) =>
             next.run(
-              RunAddMember.make({ projectId, role, userId: id }).pipe(
+              RunAddMember.make({ projectId, role, userId: person.id }).pipe(
                 Command.match({
                   onFailure: (error) =>
                     Predicate.isTagged(error, "AlreadyMember")
-                      ? Message.FoundMember({ name, role: error.role })
-                      : Message.Failed({ problem: changeProblem(error) }),
-                  onSuccess: () => Message.Added({ name }),
+                      ? Message.FoundMember({ person, role: error.role })
+                      : Message.Failed({
+                          person,
+                          problem: changeProblem(error),
+                        }),
+                  onSuccess: () => Message.Added({ person }),
                 })
               )
             ),
@@ -164,7 +203,11 @@ const AddMemberNoDeps = Html.component({
             i18n,
             children: fields(),
             formRef: FormElement,
-            isBusy: html.isRunning(RunAddMember),
+            isBusy: Arr.some(
+              people,
+              ({ id }) =>
+                id === userId && html.isRunning(RunAddMember, { userId: id })
+            ),
             onSubmit: Message.Submitted(),
             problem: problem.pipe(
               Option.map((why) => whyUnchanged(i18n, why)),
@@ -184,8 +227,10 @@ const AddMemberNoDeps = Html.component({
 
 /**
  * The form that gives a person their first role in a project. It keeps the choice until the server
- * took it. `FoundMember` says that the person is already a member, and with which role. `people` are those without a role. If there are none, it says so, and an owner gets a
- * link to the users.
+ * took it. `FoundMember` says that the person is already a member, and with which role. The person
+ * can close the form while the server works, and pick somebody else. So only with `isAsking` the form
+ * is still about the person of the event, and `Refused` comes instead of a problem in the form.
+ * `people` are those without a role. If there are none, it says so, and an owner gets a link to the users.
  */
 export const AddMember = AddMemberNoDeps.pipe(
   Component.provide(changeLayer(RunAddMember, reloadSettings))

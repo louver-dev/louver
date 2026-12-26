@@ -9,6 +9,7 @@ import { ChangeProblemSchema, whyUnchanged } from "./change-problem.ts";
 /** What the last change did to something on a list. */
 export const ChangeNews = UiSchema.TaggedEnum({
   Deleted: { name: Schema.String },
+  NotCreated: { name: Schema.String, problem: ChangeProblemSchema },
   Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
 });
 
@@ -29,6 +30,11 @@ export const changeNews = (
     Option.map(
       ChangeNews.match({
         Deleted: (about) => texts.text("deleted", about),
+        NotCreated: ({ name, problem }) =>
+          texts.text("notCreated", {
+            name,
+            problem: whyUnchanged(i18n, problem),
+          }),
         Unchanged: ({ name, problem }) =>
           texts.text("unchanged", {
             name,

@@ -39,13 +39,14 @@ const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
-  Created: { environment: EnvironmentSchema },
+  Created: { environment: EnvironmentSchema, isAsking: Schema.Boolean },
   Deleted: {
     id: EnvironmentIdSchema,
     isAsking: Schema.Boolean,
     name: Schema.String,
   },
   LostRights: {},
+  NotCreated: { name: Schema.String, problem: ChangeProblemSchema },
   Picked: {
     action: Schema.Literals(["delete", "rename"]),
     environment: EnvironmentSchema,
@@ -96,10 +97,10 @@ const EnvironmentsPartNoDeps = Definition.make({
         ? next
         : next.run(...focusAfter(Title, "none"));
     },
-    Created: (state, { environment }) => {
+    Created: (state, { environment, isAsking }) => {
       const next = state.evolve({ created: Option.some(environment) });
 
-      return state.model.dialog === "create"
+      return isAsking
         ? next
             .evolve({ dialog: "none" })
             .run(HtmlCommand.focus(NextStepText, () => Component.noop))
@@ -117,6 +118,8 @@ const EnvironmentsPartNoDeps = Definition.make({
         .run(...focusAfter(Title, dialog));
     },
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
+    NotCreated: (state, about) =>
+      state.evolve({ news: Option.some(ChangeNews.NotCreated(about)) }),
     Picked: (state, { action, environment }) =>
       state.evolve({
         ...opening(action),
@@ -208,7 +211,8 @@ const EnvironmentsPartNoDeps = Definition.make({
       CreateEnvironment(html, {
         onEmit: {
           Closed: () => Message.Closed(),
-          Created: ({ environment }) => Message.Created({ environment }),
+          Created: (done) => Message.Created(done),
+          Refused: (refused) => Message.NotCreated(refused),
         },
         props: { isOpen: dialog === "create", projectId: project.id },
       }),

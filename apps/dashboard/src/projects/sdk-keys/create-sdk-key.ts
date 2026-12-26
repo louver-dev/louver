@@ -29,13 +29,18 @@ import { RunCreateSdkKey } from "./run-create-sdk-key.ts";
 
 const KindSchema = SdkKeySchema.fields.kind;
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Created: {}, Finished: {} });
+const Events = UiSchema.TaggedEnum({
+  Closed: {},
+  Created: {},
+  Finished: {},
+  Refused: { name: Schema.String, problem: ChangeProblemSchema },
+});
 
 const Message = UiSchema.TaggedEnum({
   Changed: { name: Schema.String },
   Closed: {},
-  Created: { kind: KindSchema, secret: SdkSecretSchema },
-  Failed: { problem: ChangeProblemSchema },
+  Created: { sdkKey: SdkKeySchema, secret: SdkSecretSchema },
+  Failed: { name: Schema.String, problem: ChangeProblemSchema },
   Opened: {},
   Picked: { kind: KindSchema },
   Submitted: {},
@@ -48,6 +53,9 @@ const start = () => ({
   problem: Option.none(),
   secret: Option.none(),
 });
+
+const isAbout = (form: typeof NameForm.State.Type, name: string) =>
+  Option.contains(NameForm.value(form), name);
 
 const Definition = Html.component({
   events: Events,
@@ -81,20 +89,23 @@ const CreateSdkKeyNoDeps = Definition.make({
             ? Events.Finished()
             : Events.Closed()
         ),
-    Created: (state, { kind, secret }) =>
+    Created: (state, { sdkKey, secret }) =>
       state
-        .evolve({
-          createdKind: Option.some(kind),
+        .set({
+          ...(isAbout(state.model.form, sdkKey.name) ? start() : state.model),
+          createdKind: Option.some(sdkKey.kind),
           secret: Option.some(secret),
         })
         .emit(Events.Created()),
-    Failed: (state, { problem }) =>
-      state.evolve({ problem: Option.some(problem) }),
+    Failed: (state, { name, problem }) =>
+      state.props.isOpen && isAbout(state.model.form, name)
+        ? state.evolve({ problem: Option.some(problem) })
+        : state.emit(Events.Refused({ name, problem })),
     Opened: (state) =>
-      Option.isSome(state.model.createdKind) &&
-      Option.isNone(state.model.secret)
-        ? state.set(start())
-        : state.evolve({ problem: Option.none() }),
+      state.evolve({
+        createdKind: Option.filter(() => Option.isSome(state.model.secret)),
+        problem: Option.none(),
+      }),
     Picked: (state, { kind }) => state.evolve({ kind }),
     Submitted: (state) => {
       const { id: environmentId, projectId } = state.props.environment;
@@ -108,9 +119,9 @@ const CreateSdkKeyNoDeps = Definition.make({
           next.run(
             RunCreateSdkKey.make({ environmentId, kind, name, projectId }).pipe(
               answer({
-                onProblem: (problem) => Message.Failed({ problem }),
+                onProblem: (problem) => Message.Failed({ name, problem }),
                 onSuccess: ({ key, secret }) =>
-                  Message.Created({ kind: key.kind, secret }),
+                  Message.Created({ sdkKey: key, secret }),
               })
             )
           ),
@@ -182,7 +193,8 @@ const CreateSdkKeyNoDeps = Definition.make({
 
 /**
  * The form for a new SDK key of an environment. After that it shows the key once, and forgets it
- * when it closes, which sends `Finished`. Open it on `Created`, because the person can close it while the server works.
+ * when it closes, which sends `Finished`. The person can close the form while the server works, and
+ * write the next one. So open it on `Created`, and `Refused` comes instead of a problem in the form.
  */
 export const CreateSdkKey = CreateSdkKeyNoDeps.pipe(
   Component.provide(changeLayer(RunCreateSdkKey, reloadSettings))

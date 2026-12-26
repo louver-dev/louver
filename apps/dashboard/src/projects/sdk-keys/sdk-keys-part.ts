@@ -36,6 +36,7 @@ const Message = UiSchema.TaggedEnum({
   Deleted: { isAsking: Schema.Boolean, name: Schema.String },
   Finished: {},
   LostRights: {},
+  NotCreated: { name: Schema.String, problem: ChangeProblemSchema },
   PressedCreate: {},
   PressedRetry: {},
   Refused: { name: Schema.String, problem: ChangeProblemSchema },
@@ -111,6 +112,8 @@ const SdkKeysPartNoDeps = Html.component({
         .evolve({ dialog: "none", hasNewKey: false })
         .run(...focusAfter(Title, "none")),
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
+    NotCreated: (state, refused) =>
+      state.evolve({ news: Option.some(ChangeNews.NotCreated(refused)) }),
     PressedCreate: (state) => state.evolve(opening("create")),
     PressedRetry: (state) => state.run(ReloadSettings.make()),
     Refused: (state, refused) =>
@@ -162,6 +165,7 @@ const SdkKeysPartNoDeps = Html.component({
           Closed: () => Message.Closed(),
           Created: () => Message.Created(),
           Finished: () => Message.Finished(),
+          Refused: (refused) => Message.NotCreated(refused),
         },
         props: { environment, isOpen: dialog === "create" },
       }),

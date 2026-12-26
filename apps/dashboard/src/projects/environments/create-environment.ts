@@ -1,12 +1,12 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
+import { EntityKeySchema } from "@louver/contracts/key";
+import type { EntityKey } from "@louver/contracts/key";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { Dialog } from "@louver/ui/dialog";
 import { focusInvalid } from "@louver/ui/form";
 import * as Option from "effect/Option";
-import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
-import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiRpc from "effect/ui/UiRpc";
@@ -19,7 +19,7 @@ import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
-  changeProblem,
+  answer,
   reloadSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
@@ -30,21 +30,26 @@ class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    runGroup: ["key"],
     tag: "environments.create",
   }
 ) {}
 
 const Events = UiSchema.TaggedEnum({
   Closed: {},
-  Created: { environment: EnvironmentSchema },
+  Created: { environment: EnvironmentSchema, isAsking: Schema.Boolean },
+  Refused: { name: Schema.String, problem: ChangeProblemSchema },
 });
 
 const Message = UiSchema.TaggedEnum({
   Changed: { field: NameAndKeyForm.Field, text: Schema.String },
   Closed: {},
   Created: { environment: EnvironmentSchema },
-  Failed: { problem: ChangeProblemSchema },
-  FoundKeyTaken: {},
+  Failed: {
+    key: EntityKeySchema,
+    name: Schema.String,
+    problem: ChangeProblemSchema,
+  },
   Opened: {},
   Submitted: {},
 });
@@ -53,17 +58,20 @@ const FormElement = Html.ref("CreateEnvironmentForm", "form");
 
 const start = () => ({
   form: NameAndKeyForm.empty(),
+  isCreated: false,
   problem: Option.none(),
-  stage: "editing" as const,
 });
+
+const isAbout = (form: typeof NameAndKeyForm.State.Type, key: EntityKey) =>
+  Option.exists(NameAndKeyForm.value(form), (sent) => sent.key === key);
 
 const CreateEnvironmentNoDeps = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
     form: NameAndKeyForm.State,
+    isCreated: Schema.Boolean,
     problem: Schema.Option(ChangeProblemSchema),
-    stage: Schema.Literals(["created", "editing", "saving"]),
   }),
   name: "CreateEnvironment",
   props: Schema.Struct({ isOpen: Schema.Boolean, projectId: ProjectIdSchema }),
@@ -73,26 +81,35 @@ const CreateEnvironmentNoDeps = Html.component({
   onPropsChange: whenOpened(() => Message.Opened()),
   update: {
     Changed: (state, { field, text }) =>
-      state.model.stage === "editing"
-        ? state.evolve({
-            form: (form) => NameAndKeyForm.change(form, field, text),
-          })
-        : state.model,
+      state.evolve({
+        form: (form) => NameAndKeyForm.change(form, field, text),
+      }),
     Closed: (state) => state.emit(Events.Closed()),
-    Created: (state, { environment }) =>
-      state.evolve({ stage: "created" }).emit(Events.Created({ environment })),
-    Failed: (state, { problem }) =>
-      state.evolve({ problem: Option.some(problem), stage: "editing" }),
-    FoundKeyTaken: (state) =>
-      state
-        .evolve({ form: NameAndKeyForm.refuseKey, stage: "editing" })
-        .run(focusInvalid(FormElement)),
+    Created: (state, { environment }) => {
+      const isSent = isAbout(state.model.form, environment.key);
+      const isAsking = state.props.isOpen && isSent;
+
+      return state
+        .evolve({ isCreated: (isCreated) => isCreated || isSent })
+        .emit(Events.Created({ environment, isAsking }));
+    },
+    Failed: (state, { key, name, problem }) => {
+      if (!state.props.isOpen || !isAbout(state.model.form, key)) {
+        return state.emit(Events.Refused({ name, problem }));
+      }
+
+      return problem === "keyTaken"
+        ? state
+            .evolve({ form: NameAndKeyForm.refuseKey })
+            .run(focusInvalid(FormElement))
+        : state.evolve({ problem: Option.some(problem) });
+    },
     Opened: (state) =>
-      state.model.stage === "created"
+      state.model.isCreated
         ? state.set(start())
         : state.evolve({ problem: Option.none() }),
     Submitted: (state) => {
-      if (state.model.stage !== "editing") {
+      if (state.model.isCreated) {
         return state.model;
       }
 
@@ -106,16 +123,13 @@ const CreateEnvironmentNoDeps = Html.component({
       return Option.match(NameAndKeyForm.value(form), {
         onNone: () => checked,
         onSome: (details) =>
-          checked.evolve({ stage: "saving" }).run(
+          checked.run(
             RunCreateEnvironment.make({
               ...details,
               projectId: state.props.projectId,
             }).pipe(
-              Command.match({
-                onFailure: (error) =>
-                  Predicate.isTagged(error, "KeyTaken")
-                    ? Message.FoundKeyTaken()
-                    : Message.Failed({ problem: changeProblem(error) }),
+              answer({
+                onProblem: (problem) => Message.Failed({ ...details, problem }),
                 onSuccess: (environment) => Message.Created({ environment }),
               })
             )
@@ -123,7 +137,7 @@ const CreateEnvironmentNoDeps = Html.component({
       });
     },
   },
-  view: (html, { form, problem, stage }) => {
+  view: (html, { form, problem }) => {
     const { i18n } = html.reads;
     const texts = settingsTexts(i18n);
 
@@ -138,7 +152,9 @@ const CreateEnvironmentNoDeps = Html.component({
             onChange: (field, text) => Message.Changed({ field, text }),
           }),
           formRef: FormElement,
-          isBusy: stage === "saving",
+          isBusy: Option.exists(NameAndKeyForm.value(form), ({ key }) =>
+            html.isRunning(RunCreateEnvironment, { key })
+          ),
           onSubmit: Message.Submitted(),
           problem: problem.pipe(
             Option.map((why) => whyUnchanged(i18n, why)),
@@ -155,7 +171,11 @@ const CreateEnvironmentNoDeps = Html.component({
   },
 });
 
-/** The form for a new environment. It keeps what the person typed until the environment is there. */
+/**
+ * The form for a new environment. It keeps what the person typed until the environment is there. The
+ * person can close it while the server works, and write the next one. So only with `isAsking` the
+ * form is still about the environment of `Created`, and `Refused` comes instead of a problem in the form.
+ */
 export const CreateEnvironment = CreateEnvironmentNoDeps.pipe(
   Component.provide(changeLayer(RunCreateEnvironment, reloadSettings))
 );

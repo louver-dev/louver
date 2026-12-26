@@ -7,6 +7,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const { label, role } = HtmlLocator;
@@ -30,6 +31,26 @@ const openMenuItem = (name: string) =>
 
     return app;
   });
+
+const canaryAfter = Effect.fnUntraced(function* (name: string) {
+  const app = yield* openApp;
+
+  yield* app.click(button("New environment"));
+
+  yield* app.type(label("Name"), name);
+
+  yield* closeEarly(app, button("Create environment"));
+
+  yield* app.click(button("New environment"));
+
+  yield* app.type(label("Name"), "Canary");
+
+  yield* lateAnswer;
+
+  yield* app.expect(label("Name")).toHaveValue("Canary");
+
+  return app;
+});
 
 layer(browserAt(url, { environmentsAre: "missing", isSignedIn: true }))(
   "a project without an environment",
@@ -154,6 +175,32 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("come after their form closed, and the next one stays", () =>
+      Effect.gen(function* () {
+        const app = yield* canaryAfter("Preview");
+
+        yield* app.expect(row("Preview")).toExist();
+
+        yield* app.expect(Locator.text(/^“Preview” is ready\./u)).toExist();
+      })
+    );
+
+    it.effect("say outside the next form that a key was taken", () =>
+      Effect.gen(function* () {
+        const app = yield* canaryAfter("Staging");
+
+        yield* app
+          .expect(
+            Locator.text(/^“Staging” was not created\. Another environment/u)
+          )
+          .toExist();
+
+        yield* app
+          .expect(Locator.text(/already has this key/u).pipe(inDialog))
+          .toBeAbsent();
+      })
+    );
+
     it.effect("go away after the person entered the key", () =>
       Effect.gen(function* () {
         const app = yield* openMenuItem("Delete");
@@ -186,24 +233,35 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   }
 );
 
-layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
-  "the environments for somebody who lost the role a moment ago",
-  (it) => {
-    it.effect("stay, and the dialog says why", () =>
-      Effect.gen(function* () {
-        const app = yield* openMenuItem("Delete");
+layer(browserAt(url, { isRefusing: true, isSignedIn: true }), {
+  buildPerTest: true,
+})("the environments for somebody who lost the role a moment ago", (it) => {
+  it.effect("stay, and the dialog says why", () =>
+    Effect.gen(function* () {
+      const app = yield* openMenuItem("Delete");
 
-        yield* app.type(label("Enter staging to delete it"), "staging");
+      yield* app.type(label("Enter staging to delete it"), "staging");
 
-        yield* app.click(button("Delete environment"));
+      yield* app.click(button("Delete environment"));
 
-        yield* app
-          .expect(role("alert").pipe(inDialog))
-          .toHaveText("Only admins of the project and owners can change this.");
-      })
-    );
-  }
-);
+      yield* app
+        .expect(role("alert").pipe(inDialog))
+        .toHaveText("Only admins of the project and owners can change this.");
+    })
+  );
+
+  it.effect("say outside the next form why one was not created", () =>
+    Effect.gen(function* () {
+      const app = yield* canaryAfter("Preview");
+
+      yield* app
+        .expect(Locator.text(/^“Preview” was not created\. Only admins/u))
+        .toExist();
+
+      yield* app.expect(role("alert").pipe(inDialog)).toHaveText("");
+    })
+  );
+});
 
 layer(browserAt(url, { isSignedIn: true, user: jonas }))(
   "the environments for an editor",

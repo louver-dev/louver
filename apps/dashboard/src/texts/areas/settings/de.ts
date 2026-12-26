@@ -10,6 +10,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   delete: "Löschen",
   deleted: "„{{name}}“ ist gelöscht.",
   nameMissing: "Gib einen Namen ein.",
+  notCreated: "„{{name}}“ wurde nicht angelegt. {{problem}}",
   parts: "Bereiche der Einstellungen",
   readOnly:
     "Du kannst diese Einstellungen nur lesen. Ändern können sie Admins des Projekts und Owner.",
@@ -64,6 +65,7 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     lowerText:
       "Du kannst diese Einstellungen dann nicht mehr ändern. Nur andere Admins oder ein Owner können dir die Rolle zurückgeben.",
     lowerTitle: "Deine eigene Rolle auf „{{role}}“ ändern?",
+    notAdded: "„{{name}}“ wurde nicht hinzugefügt. {{problem}}",
     owner: "Owner, darf alles",
     person: "Person",
     personMissing: "Wähle eine Person.",

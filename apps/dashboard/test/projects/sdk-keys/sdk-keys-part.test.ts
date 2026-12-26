@@ -6,6 +6,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { secretEnd } from "../../setup/louver/settings.ts";
 
@@ -86,6 +87,63 @@ layer(browserAt(url, { isSignedIn: true }))("a new SDK key", (it) => {
     })
   );
 });
+
+const tillAfterCheckout = Effect.gen(function* () {
+  const app = yield* openApp;
+  const name = label("Name", { exact: false });
+
+  yield* app.click(button("New SDK key"));
+
+  yield* app.type(name, "Checkout");
+
+  yield* closeEarly(app, button("Create key"));
+
+  yield* app.click(button("New SDK key"));
+
+  yield* app.type(name, "Till");
+
+  yield* lateAnswer;
+
+  return { ...app, name };
+});
+
+layer(browserAt(url, { isSignedIn: true }))(
+  "an SDK key that comes while the form for the next one is open",
+  (it) => {
+    it.effect("shows its secret, and the form keeps what stands in it", () =>
+      Effect.gen(function* () {
+        const app = yield* tillAfterCheckout;
+
+        yield* app.expect(secret).toHaveValue(`louver_server_${secretEnd}`);
+
+        yield* app.click(button("Done"));
+
+        yield* app.click(button("New SDK key"));
+
+        yield* app.expect(app.name).toHaveValue("Till");
+      })
+    );
+  }
+);
+
+layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
+  "an SDK key that the server refused after its form closed",
+  (it) => {
+    it.effect("leaves the form for the next one as it is", () =>
+      Effect.gen(function* () {
+        const app = yield* tillAfterCheckout;
+
+        yield* app
+          .expect(Locator.text(/^“Checkout” was not created\. Only admins/u))
+          .toExist();
+
+        yield* app.expect(app.name).toHaveValue("Till");
+
+        yield* app.expect(role("alert")).toHaveText("");
+      })
+    );
+  }
+);
 
 layer(browserAt(url, { environmentsAre: "missing", isSignedIn: true }))(
   "the SDK keys of a project without an environment",

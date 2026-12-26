@@ -34,6 +34,7 @@ import { PersonSchema, sortPeople } from "./person.ts";
 const News = UiSchema.TaggedEnum({
   Added: { name: Schema.String },
   FoundMember: { name: Schema.String, role: ProjectRoleSchema },
+  NotAdded: { name: Schema.String, problem: ChangeProblemSchema },
   Removed: { name: Schema.String },
   Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
 });
@@ -43,12 +44,17 @@ const Events = UiSchema.TaggedEnum({ Left: {} });
 const { RemoveMember, SetRole } = Change.cases;
 
 const Message = UiSchema.TaggedEnum({
-  Added: { name: Schema.String },
+  Added: { isAsking: Schema.Boolean, name: Schema.String },
   AskedToRemove: { person: PersonSchema },
   Changed: { change: Change, isAsking: Schema.Boolean },
   Closed: {},
-  FoundMember: { name: Schema.String, role: ProjectRoleSchema },
+  FoundMember: {
+    isAsking: Schema.Boolean,
+    name: Schema.String,
+    role: ProjectRoleSchema,
+  },
   LostRights: {},
+  NotAdded: { name: Schema.String, problem: ChangeProblemSchema },
   PickedRole: { person: PersonSchema, role: ProjectRoleSchema },
   PressedAdd: {},
   PressedRetry: {},
@@ -56,9 +62,6 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const Title = Html.ref("MembersTitle", "h2");
-
-const afterAdding = <D extends string>(dialog: D) =>
-  dialog === "add" ? "none" : dialog;
 
 const Definition = Html.component({
   events: Events,
@@ -92,9 +95,9 @@ const MembersPartNoDeps = Definition.make({
   }),
   onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
-    Added: (state, { name }) =>
+    Added: (state, { isAsking, name }) =>
       state.evolve({
-        dialog: afterAdding,
+        dialog: (dialog) => (isAsking ? "none" : dialog),
         news: Option.some(News.Added({ name })),
       }),
     AskedToRemove: (state, { person }) =>
@@ -134,12 +137,14 @@ const MembersPartNoDeps = Definition.make({
         ? next
         : next.run(...focusAfter(Title, "none"));
     },
-    FoundMember: (state, { name, role }) =>
+    FoundMember: (state, { isAsking, name, role }) =>
       state.evolve({
-        dialog: afterAdding,
+        dialog: (dialog) => (isAsking ? "none" : dialog),
         news: Option.some(News.FoundMember({ name, role })),
       }),
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
+    NotAdded: (state, about) =>
+      state.evolve({ news: Option.some(News.NotAdded(about)) }),
     PickedRole: (state, { person, role }) => {
       const { project, user } = state.props;
       const name = personName(state.reads.i18n, person);
@@ -223,6 +228,11 @@ const MembersPartNoDeps = Definition.make({
                   name,
                   role: texts.text(`members.roles.${known}`),
                 }),
+              NotAdded: ({ name, problem: why }) =>
+                texts.text("members.notAdded", {
+                  name,
+                  problem: whyUnchanged(i18n, why),
+                }),
               Removed: (about) => texts.text("members.gone", about),
               Unchanged: ({ name, problem: why }) =>
                 texts.text("unchanged", {
@@ -240,10 +250,10 @@ const MembersPartNoDeps = Definition.make({
       }),
       AddMember(html, {
         onEmit: {
-          Added: ({ name }) => Message.Added({ name }),
+          Added: (added) => Message.Added(added),
           Closed: () => Message.Closed(),
-          FoundMember: ({ name, role: known }) =>
-            Message.FoundMember({ name, role: known }),
+          FoundMember: (found) => Message.FoundMember(found),
+          Refused: (refused) => Message.NotAdded(refused),
         },
         props: {
           isOpen: dialog === "add",
