@@ -3,10 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt } from "../../setup/browser.ts";
+import { browserAt, openUsers } from "../../setup/browser.ts";
 import { mira } from "../../setup/kiosk.ts";
 import { linkToken } from "../../setup/louver/people.ts";
-import { openUsers } from "../../setup/open-page.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const email = HtmlLocator.label("Email", { exact: false });

@@ -34,9 +34,9 @@ const inKinds = (targets: readonly (typeof TargetSchema.Type)[]) =>
   });
 
 /**
- * The targets with the neighbours of one kind in the order that they have in `other`, and those
- * that `other` does not have behind them. Their order among themselves decides nothing, so everybody
- * still gets the same.
+ * The targets with the neighbours of one kind in the order that they have in `other`. Those that
+ * `other` does not have come first, so that they stay in front of the next kind wherever `other` has
+ * their neighbours. The order of neighbours decides nothing, so everybody still gets the same.
  */
 export const alignedInKinds = (
   targets: readonly (typeof TargetSchema.Type)[],
@@ -49,7 +49,7 @@ export const alignedInKinds = (
   return Arr.flatMap(inKinds(targets), (group) =>
     Arr.sortWith(
       group,
-      (target) => places.get(idOfTarget(target)) ?? other.length,
+      (target) => places.get(idOfTarget(target)) ?? -1,
       Order.Number
     )
   );

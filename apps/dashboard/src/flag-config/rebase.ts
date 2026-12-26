@@ -10,7 +10,12 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { finishServe, isSameServe } from "./editable/serve.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { alignedInKinds, inLists, targetsOf } from "./targets/lists.ts";
+import {
+  alignedInKinds,
+  inLists,
+  targetsById,
+  targetsOf,
+} from "./targets/lists.ts";
 import { idOfTarget } from "./targets/targets.ts";
 
 type Rule = EditableConfig["rules"][number];
@@ -161,22 +166,26 @@ const targetsOnTop = (versions: Versions<EditableConfig>) => {
     return theirs.targets;
   }
 
-  return Equal.equals(theirs.targets, base.targets)
-    ? mine.targets
-    : inLists(
-        listOnTop(
-          {
-            base: targetsOf(base),
-            mine: targetsOf(mine),
-            theirs: targetsOf(theirs),
-          },
-          {
-            aligned: alignedInKinds,
-            idOf: idOfTarget,
-            onTop: (target) => pick(target),
-          }
-        )
-      );
+  if (Equal.equals(theirs.targets, base.targets)) {
+    return mine.targets;
+  }
+
+  const merged = listOnTop(
+    {
+      base: targetsOf(base),
+      mine: targetsOf(mine),
+      theirs: targetsOf(theirs),
+    },
+    {
+      aligned: alignedInKinds,
+      idOf: idOfTarget,
+      onTop: (target) => pick(target),
+    }
+  );
+
+  const shown = targetsById([...targetsOf(mine), ...targetsOf(theirs)]);
+
+  return inLists(alignedInKinds(merged, [...shown.values()]));
 };
 
 /**

@@ -4,7 +4,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 import { changesBetween } from "../../src/flag-config/config-changes.ts";
@@ -17,7 +16,17 @@ import {
 import { rebase } from "../../src/flag-config/rebase.ts";
 import { targetsById, targetsOf } from "../../src/flag-config/targets/lists.ts";
 import { idOfTarget } from "../../src/flag-config/targets/targets.ts";
-import type { PersonSchema } from "../setup/flag-config.ts";
+import {
+  AddedUsersSchema,
+  RemovedUserSchema,
+  TargetPlacesSchema,
+  deciders,
+  everybody,
+  listOf,
+  ownTargets,
+  withPlaces,
+  withoutExceptions,
+} from "../setup/exceptions.ts";
 import {
   AddedTargetsSchema,
   AnyEditSchema,
@@ -42,64 +51,7 @@ const withRules = (...rules: FlagConfig["rules"]) =>
     targets: [],
   }) satisfies FlagConfig;
 
-const ownTargets = (
-  config: Pick<FlagConfig, "targets">,
-  { organization, user }: typeof PersonSchema.Type
-) =>
-  Arr.filter(targetsOf(config), ({ key, kind }) =>
-    Option.contains(kind === "user" ? user : organization, key)
-  );
-
-const listOf = (kind: string, variant: string, ...members: string[]) => ({
-  kind,
-  variant,
-  keys: members,
-});
-
 const base = withRules(rule("r1"), rule("r2"), rule("r3"));
-
-const keys = ["ann", "bob", "cem"] as const;
-const sixTargets = Arr.cartesian(["organization", "user"], keys);
-
-const everybody = Arr.map(
-  Arr.cartesian(keys, keys),
-  ([organization, user]) =>
-    ({
-      hasAttributes: false,
-      organization: Option.some(organization),
-      user: Option.some(user),
-    }) satisfies typeof PersonSchema.Type
-);
-
-const deciders = (config: Pick<FlagConfig, "targets">) =>
-  Arr.map(everybody, (person) =>
-    Option.map(Arr.head(ownTargets(config, person)), idOfTarget)
-  );
-
-const TargetPlacesSchema = Schema.Array(
-  Schema.Struct({
-    place: Schema.Int.check(Schema.isBetween({ maximum: 9, minimum: 0 })),
-    variant: AddedTargetsSchema.fields.variant,
-  })
-).check(Schema.isMinLength(6));
-
-const withPlaces = (places: typeof TargetPlacesSchema.Type) => {
-  const targets = Arr.zipWith(
-    sixTargets,
-    places,
-    ([kind, key], { place, variant }) => ({ key, kind, place, variant })
-  );
-
-  const placed = Arr.filter(targets, ({ place }) => place > 0);
-
-  return {
-    ...base,
-    targets: Arr.map(
-      Arr.sortWith(placed, ({ place }) => place, Order.Number),
-      ({ key, kind, variant }) => ({ keys: [key], kind, variant })
-    ),
-  } satisfies FlagConfig;
-};
 
 describe(rebase, () => {
   it.effect.prop(
@@ -131,133 +83,6 @@ describe(rebase, () => {
         ).toStrictEqual([]);
       })
   );
-
-  it.effect.prop(
-    "leaves everybody to the others whose exceptions I did not touch",
-    {
-      added: Schema.Array(AddedTargetsSchema),
-      earlier: TargetPlacesSchema,
-      later: TargetPlacesSchema,
-      removed: Schema.Array(RemovedTargetSchema),
-    },
-    ({ added, earlier, later, removed }) =>
-      Effect.sync(() => {
-        const before = withPlaces(earlier);
-        const theirs = withPlaces(later);
-        const mine = editAll(before, [...added, ...removed]);
-        const merged = rebase({ mine, theirs, base: before });
-
-        const untouched = Arr.filter(everybody, (person) =>
-          Equal.equals(ownTargets(mine, person), ownTargets(before, person))
-        );
-
-        const answers = (config: FlagConfig) =>
-          Arr.map(untouched, (person) => answerTo(config, person));
-
-        expect(answers(finish(merged, theirs))).toStrictEqual(answers(theirs));
-      }),
-    { arbitrary: { runs: 500 } }
-  );
-
-  it("keeps my new exception behind everybody it stood behind", () => {
-    const before = { ...base, targets: [listOf("user", "on", "ann", "bob")] };
-
-    const mine = editAll(before, [
-      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "off" }),
-      ConfigEdit.AddedTargets({
-        keys: ["acme"],
-        kind: "organization",
-        variant: "off",
-      }),
-    ]);
-
-    const theirs = {
-      ...base,
-      targets: [listOf("user", "on", "ann"), listOf("user", "blue", "bob")],
-    };
-
-    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
-      listOf("user", "blue", "bob"),
-      listOf("user", "off", "ann"),
-      listOf("organization", "off", "acme"),
-    ]);
-  });
-
-  it("keeps my new exception in front of one that I took out and added again", () => {
-    const before = {
-      ...base,
-      targets: [listOf("organization", "on", "acme", "beta")],
-    };
-
-    const mine = editAll(before, [
-      ConfigEdit.RemovedTarget({ key: "acme", kind: "organization" }),
-      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "on" }),
-      ConfigEdit.AddedTargets({
-        keys: ["acme"],
-        kind: "organization",
-        variant: "off",
-      }),
-    ]);
-
-    const theirs = {
-      ...base,
-      targets: [
-        listOf("organization", "on", "acme"),
-        listOf("organization", "blue", "beta"),
-      ],
-    };
-
-    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
-      listOf("organization", "blue", "beta"),
-      listOf("user", "on", "ann"),
-      listOf("organization", "off", "acme"),
-    ]);
-  });
-
-  it.effect.prop(
-    "leaves it to the same exception to decide when others only gave somebody another variant",
-    {
-      added: Schema.Array(AddedTargetsSchema),
-      earlier: TargetPlacesSchema,
-      others: Schema.Array(AddedTargetsSchema),
-      removed: Schema.Array(RemovedTargetSchema),
-    },
-    ({ added, earlier, others, removed }) =>
-      Effect.sync(() => {
-        const before = withPlaces(earlier);
-        const mine = editAll(before, [...removed, ...added]);
-
-        const known = targetsById(targetsOf(before));
-
-        const regiven = Arr.filter(others, ({ keys: named, kind }) =>
-          Arr.every(named, (key) => known.has(idOfTarget({ key, kind })))
-        );
-
-        const theirs = finish(editAll(before, regiven), before);
-        const merged = rebase({ mine, theirs, base: before });
-
-        expect(deciders(merged)).toStrictEqual(deciders(mine));
-      }),
-    { arbitrary: { runs: 500 } }
-  );
-
-  it("takes the new order of the others when I only gave somebody another variant", () => {
-    const users = { keys: ["ann", "bob", "cem"], kind: "user", variant: "on" };
-    const acme = { keys: ["acme"], kind: "organization", variant: "off" };
-    const before = { ...base, targets: [users, acme] };
-
-    const mine = editAll(before, [
-      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "blue" }),
-    ]);
-
-    const theirs = { ...base, targets: [acme, users] };
-
-    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
-      acme,
-      { ...users, keys: ["ann", "cem"] },
-      { ...users, keys: ["bob"], variant: "blue" },
-    ]);
-  });
 
   it.each([
     {
@@ -307,5 +132,193 @@ describe(rebase, () => {
     const theirs = withRules(rule("r1", "blue"), rule("r2"), rule("r3"));
 
     expect(rebase({ base, mine, theirs })).toStrictEqual(editable(theirs));
+  });
+});
+
+describe("the exceptions of a rebase", () => {
+  it.effect.prop(
+    "leaves everybody to the others whose exceptions I did not touch",
+    {
+      added: Schema.Array(AddedTargetsSchema),
+      earlier: TargetPlacesSchema,
+      later: TargetPlacesSchema,
+      removed: Schema.Array(RemovedTargetSchema),
+    },
+    ({ added, earlier, later, removed }) =>
+      Effect.sync(() => {
+        const before = withPlaces(earlier);
+        const theirs = withPlaces(later);
+        const mine = editAll(before, [...added, ...removed]);
+        const merged = rebase({ mine, theirs, base: before });
+
+        const untouched = Arr.filter(everybody, (person) =>
+          Equal.equals(ownTargets(mine, person), ownTargets(before, person))
+        );
+
+        const answers = (config: FlagConfig) =>
+          Arr.map(untouched, (person) => answerTo(config, person));
+
+        expect(answers(finish(merged, theirs))).toStrictEqual(answers(theirs));
+      }),
+    { arbitrary: { runs: 500 } }
+  );
+
+  it("keeps my new exception behind everybody it stood behind", () => {
+    const before = {
+      ...withoutExceptions,
+      targets: [listOf("user", "on", "ann", "bob")],
+    };
+
+    const mine = editAll(before, [
+      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "off" }),
+      ConfigEdit.AddedTargets({
+        keys: ["acme"],
+        kind: "organization",
+        variant: "off",
+      }),
+    ]);
+
+    const theirs = {
+      ...withoutExceptions,
+      targets: [listOf("user", "on", "ann"), listOf("user", "blue", "bob")],
+    };
+
+    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
+      listOf("user", "blue", "bob"),
+      listOf("user", "off", "ann"),
+      listOf("organization", "off", "acme"),
+    ]);
+  });
+
+  it("keeps my new exception in front of one that I took out and added again", () => {
+    const before = {
+      ...withoutExceptions,
+      targets: [listOf("organization", "on", "acme", "beta")],
+    };
+
+    const mine = editAll(before, [
+      ConfigEdit.RemovedTarget({ key: "acme", kind: "organization" }),
+      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "on" }),
+      ConfigEdit.AddedTargets({
+        keys: ["acme"],
+        kind: "organization",
+        variant: "off",
+      }),
+    ]);
+
+    const theirs = {
+      ...withoutExceptions,
+      targets: [
+        listOf("organization", "on", "acme"),
+        listOf("organization", "blue", "beta"),
+      ],
+    };
+
+    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
+      listOf("organization", "blue", "beta"),
+      listOf("user", "on", "ann"),
+      listOf("organization", "off", "acme"),
+    ]);
+  });
+
+  it.effect.prop(
+    "leaves it to the same exception to decide when others only gave somebody another variant",
+    {
+      added: Schema.Array(AddedTargetsSchema),
+      earlier: TargetPlacesSchema,
+      others: Schema.Array(AddedTargetsSchema),
+      removed: Schema.Array(RemovedTargetSchema),
+    },
+    ({ added, earlier, others, removed }) =>
+      Effect.sync(() => {
+        const before = withPlaces(earlier);
+        const mine = editAll(before, [...removed, ...added]);
+
+        const known = targetsById(targetsOf(before));
+
+        const regiven = Arr.filter(others, ({ keys: named, kind }) =>
+          Arr.every(named, (key) => known.has(idOfTarget({ key, kind })))
+        );
+
+        const theirs = finish(editAll(before, regiven), before);
+        const merged = rebase({ mine, theirs, base: before });
+
+        expect(deciders(merged)).toStrictEqual(deciders(mine));
+      }),
+    { arbitrary: { runs: 500 } }
+  );
+
+  it("keeps my new exception in front of one that it stood in front of", () => {
+    const acme = listOf("organization", "off", "acme");
+
+    const before = {
+      ...withoutExceptions,
+      targets: [listOf("user", "on", "ann", "bob"), acme],
+    };
+
+    const mine = editAll(before, [
+      ConfigEdit.AddedTargets({ keys: ["cem"], kind: "user", variant: "on" }),
+    ]);
+
+    const theirs = {
+      ...withoutExceptions,
+      targets: [listOf("user", "on", "ann"), acme, listOf("user", "on", "bob")],
+    };
+
+    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
+      listOf("user", "on", "ann", "cem"),
+      acme,
+      listOf("user", "on", "bob"),
+    ]);
+  });
+
+  it.effect.prop(
+    "leaves everybody to me whose exceptions the others did not touch",
+    {
+      added: Schema.Array(AddedUsersSchema),
+      earlier: TargetPlacesSchema,
+      others: Schema.Array(Schema.Union([AddedUsersSchema, RemovedUserSchema])),
+      removed: Schema.Array(RemovedTargetSchema),
+    },
+    ({ added, earlier, others, removed }) =>
+      Effect.sync(() => {
+        const before = withPlaces(earlier);
+        const mine = editAll(before, [...removed, ...added]);
+        const theirs = finish(editAll(before, others), before);
+        const merged = rebase({ mine, theirs, base: before });
+
+        const touched = new Set(
+          Arr.flatMap(others, (edit) =>
+            "key" in edit ? [edit.key] : edit.keys
+          )
+        );
+
+        const untouched = Arr.filter(everybody, ({ user }) =>
+          Option.exists(user, (key) => !touched.has(key))
+        );
+
+        expect(deciders(merged, untouched)).toStrictEqual(
+          deciders(mine, untouched)
+        );
+      }),
+    { arbitrary: { runs: 500 } }
+  );
+
+  it("takes the new order of the others when I only gave somebody another variant", () => {
+    const users = { keys: ["ann", "bob", "cem"], kind: "user", variant: "on" };
+    const acme = { keys: ["acme"], kind: "organization", variant: "off" };
+    const before = { ...withoutExceptions, targets: [users, acme] };
+
+    const mine = editAll(before, [
+      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "blue" }),
+    ]);
+
+    const theirs = { ...withoutExceptions, targets: [acme, users] };
+
+    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
+      acme,
+      { ...users, keys: ["ann", "cem"] },
+      { ...users, keys: ["bob"], variant: "blue" },
+    ]);
   });
 });

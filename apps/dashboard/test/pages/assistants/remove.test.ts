@@ -8,10 +8,9 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt } from "../../setup/browser.ts";
+import { browserAt, openAssistants } from "../../setup/browser.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { openAssistants } from "../../setup/open-page.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
   expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(

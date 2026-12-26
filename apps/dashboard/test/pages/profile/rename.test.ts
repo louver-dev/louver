@@ -6,10 +6,9 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp, openUsers } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { openUsers } from "../../setup/open-page.ts";
 
 const account = (name: string) => HtmlLocator.role("button", { name });
 const name = HtmlLocator.label("Name");

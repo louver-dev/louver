@@ -8,6 +8,7 @@ import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
+import { FindAddress } from "../../src/components/copy/find-address.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { ownClient } from "../../src/server/own-client.ts";
 import { App } from "../../src/workspace/app.ts";
@@ -96,3 +97,14 @@ export const eventually = <A, E, R>(check: Effect.Effect<A, E, R>) =>
     Effect.tapError(() => TestClock.withLive(Effect.sleep("5 millis"))),
     Effect.retry({ times: 100 })
   );
+
+const openWith = (address: string) =>
+  Effect.tap(openApp, (app) =>
+    app.mounted(FindAddress, `https://louver.example${address}`)
+  );
+
+/** Opens the page of the assistants, for a browser that is at its address. */
+export const openAssistants = openWith("/louver/mcp");
+
+/** Opens the page of the users, for a browser that is at its address. */
+export const openUsers = openWith("/set-password");
