@@ -50,6 +50,11 @@ describe("the texts", () => {
     expect(german.text("people.count", { count: 3 })).toBe("3 Personen");
   });
 
+  it("write a number with the separators of the language", () => {
+    expect(english.text("people.count", { count: 6000 })).toBe("6,000 people");
+    expect(german.text("people.count", { count: 6000 })).toBe("6.000 Personen");
+  });
+
   it("put the elements where the language needs them", () => {
     const elements = {
       name: (text: string) => ({ bold: text }),

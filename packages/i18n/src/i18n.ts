@@ -2,6 +2,7 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -16,6 +17,11 @@ import { SaveCookie } from "./save-cookie.ts";
 import type { Texts, Translation } from "./texts.ts";
 import { translatorFor } from "./translator.ts";
 import type { Locale } from "./translator.ts";
+
+const writtenIn =
+  ({ number }: Locale<string>) =>
+  (value: number | string) =>
+    Predicate.isNumber(value) ? number(value) : value;
 
 export type { Translation } from "./texts.ts";
 
@@ -63,7 +69,10 @@ export const make = <
 
     return (locale: Locale<S | L>) =>
       translatorFor<A, S | L>(locale, (key, values = {}) =>
-        texts.getFixedT(locale.language)(key, values)
+        texts.getFixedT(locale.language)(key, {
+          ...values,
+          replace: Record.map(values, writtenIn(locale)),
+        })
       );
   };
 
