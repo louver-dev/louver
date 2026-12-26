@@ -470,7 +470,7 @@ const changesOfAda = Effect.gen(function* () {
 
 A list can have up to 30 values. For the next page, pass the same filters again.
 
-Each change has a time, the `actorId` from `actAs`, and an `event`. For example, the event `flagConfig.saved` has the id of the environment, and the id and the `key` of the flag. You can still show the `key` after somebody deleted the flag.
+Each change has a time, the `actorId` from `actAs`, and an `event`. For example, the event `flagConfig.saved` has the id of the environment, and the id and the `key` of the flag. You can still show the `key` after somebody deleted the flag. `actorName` is always `null`, because the names of your users stay in your app.
 
 `auditLog.ofInstallation({})` returns the changes of all projects. If the user does not have the role `"everything"`, it fails with `Forbidden`.
 

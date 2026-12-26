@@ -3,6 +3,7 @@ import { AuditEventSchema } from "@louver/contracts/audit-event";
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
@@ -75,12 +76,12 @@ const inKiosk = logOf([
       projectId,
       segmentId: SegmentIdSchema.make("019c0000-0000-7000-8000-000000000301"),
     }),
-    { actorId: null }
+    { actorId: null, actorName: null }
   ),
   entryOf(
     7,
     cases["member.set"].make({ projectId, role: "viewer", userId: mira.id }),
-    { actorId: "someone-who-left" }
+    { actorId: "someone-who-left", actorName: null }
   ),
   entryOf(
     8,
@@ -177,11 +178,36 @@ const inDeletedEnvironment = logOf([
       segmentId: SegmentIdSchema.make("019c0000-0000-7000-8000-000000000301"),
     })
   ),
+  entryOf(
+    3,
+    cases["flagConfig.saved"].make({
+      ...ownFlag,
+      environmentId: environmentOf(3),
+      environmentKey: EntityKeySchema.make("load-test"),
+      key: EntityKeySchema.make("old-checkout"),
+      flagId: flagOf(9).id,
+      revision: 5,
+    })
+  ),
 ]);
 
 layer(logAt("", inDeletedEnvironment))(
   "a sentence about an environment that is gone",
   (it) => {
+    it.effect("has the key of the environment, if the log has it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app
+          .expect(
+            Locator.text(
+              "Lena Hofmann changed the rules of old-checkout in load-test."
+            )
+          )
+          .toExist();
+      })
+    );
+
     it.effect("leads to the flag or the segment without a history", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -193,6 +219,45 @@ layer(logAt("", inDeletedEnvironment))(
         yield* app
           .expect(role("link", { name: "Beta testers" }))
           .toHaveAttribute("href", "/projects/kiosk/segments/beta");
+      })
+    );
+  }
+);
+
+const ada = UserIdSchema.make("ada");
+const byAda = { actorId: ada, actorName: "Ada Old" };
+
+const afterRemoval = logOf([
+  entryOf(1, cases["user.created"].make({ userId: ada })),
+  entryOf(2, cases["flag.updated"].make(ownFlag), byAda),
+  entryOf(3, cases["user.renamed"].make({ userId: ada, userName: "Ada New" }), {
+    ...byAda,
+    actorName: "Ada New",
+  }),
+  entryOf(4, cases["user.removed"].make({ userId: ada, userName: "Ada New" })),
+  entryOf(5, cases["user.removed"].make({ userId: UserIdSchema.make("bob") })),
+  entryOf(6, cases["flag.updated"].make(ownFlag), { actorName: "Old name" }),
+]);
+
+layer(logAt("?scope=installation", afterRemoval))(
+  "a sentence about a person who is gone",
+  (it) => {
+    it.effect("has their last name, and says that they are gone", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* Effect.forEach(
+          [
+            "Lena Hofmann created an account for Ada New (removed).",
+            "Ada New (removed) changed the details of Flag 1 in the project Kiosk.",
+            "Ada New (removed) changed their own name.",
+            "Lena Hofmann removed Ada New from this installation.",
+            "Lena Hofmann removed a person from this installation.",
+            "Lena Hofmann changed the details of Flag 1 in the project Kiosk.",
+          ],
+          (sentence) => app.expect(Locator.text(sentence)).toExist(),
+          { concurrency: 1, discard: true }
+        );
       })
     );
   }

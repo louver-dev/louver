@@ -17,8 +17,8 @@ import type { ListNames } from "./list-names.ts";
 export type AuditRecord = typeof AuditRecordSchema.Type;
 
 /**
- * What the dashboard knows about a thing in an entry. The `name` of a deleted thing is its key, if
- * the log has it. `key` is for a link, so a deleted thing and a person have none. A thing is
+ * What the dashboard knows about a thing in an entry. The `name` of a deleted thing is its key, and
+ * the `name` of a removed person is their last name in the entries, if the log has it. `key` is for a link, so a deleted thing and a person have none. A thing is
  * `unknown` until its list has loaded.
  */
 export interface Found {
@@ -61,12 +61,25 @@ const ownId = (event: ProjectEvent) => {
 
 const keysIn = (entries: readonly AuditRecord[]) =>
   new Map<string, EntityKey>(
-    Arr.flatMap(entries, ({ event }) =>
-      "key" in event ? [[ownId(event), event.key] as const] : []
-    )
+    Arr.flatMap(entries, ({ event }) => [
+      ...("key" in event ? [[ownId(event), event.key] as const] : []),
+      ...("environmentKey" in event
+        ? [[event.environmentId, event.environmentKey] as const]
+        : []),
+    ])
   );
 
-/** Finds what each entry is about, with the current names. Pass the names of a project as they load. */
+const lastNamesIn = (entries: readonly AuditRecord[]) =>
+  new Map<string, string>(
+    Arr.flatMap(Arr.reverse(entries), ({ actorId, actorName, event }) => [
+      ...(actorId === null || actorName === null
+        ? []
+        : [[actorId, actorName] as const]),
+      ...("userName" in event ? [[event.userId, event.userName] as const] : []),
+    ])
+  );
+
+/** Finds what each entry is about, with the current names. Pass the newest entry first, and the names of a project as they load. */
 export const directoryOf = (options: {
   readonly entries: readonly AuditRecord[];
   readonly namesOf: (projectId: ProjectId) => Query.Result<typeof ListNames>;
@@ -78,6 +91,7 @@ export const directoryOf = (options: {
 }) => {
   const { entries, namesOf, people, projects } = options;
   const keys = keysIn(entries);
+  const lastNames = lastNamesIn(entries);
 
   const missing = (id: string, state: "gone" | "unknown") =>
     found(state, Option.fromUndefinedOr(keys.get(id)));
@@ -110,17 +124,20 @@ export const directoryOf = (options: {
     );
   };
 
-  const personAt = (id: string) =>
-    AsyncResult.value(people).pipe(
+  const personAt = (id: string) => {
+    const lastName = Option.fromUndefinedOr(lastNames.get(id));
+
+    return AsyncResult.value(people).pipe(
       Option.map(Arr.findFirst((one) => one.id === id)),
       Option.match({
-        onNone: () => nothing,
+        onNone: () => found("unknown", lastName),
         onSome: Option.match({
-          onNone: () => found("gone", Option.none()),
+          onNone: () => found("gone", lastName),
           onSome: ({ name }) => found("here", Option.some(name)),
         }),
       })
     );
+  };
 
   return ({ actorId, event }: AuditRecord) => ({
     actor: actorId === null ? nothing : personAt(actorId),

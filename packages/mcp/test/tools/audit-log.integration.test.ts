@@ -1,6 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import type { AuditRecordSchema } from "@louver/contracts/audit-event";
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import {
+  AuditEventSchema,
+  AuditRecordSchema,
+} from "@louver/contracts/audit-event";
+import { ProjectIdSchema } from "@louver/contracts/id";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -123,30 +127,109 @@ it.live("the assistant filters the changes and reads older ones", () =>
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
-const decodeEvent = Schema.decodeUnknownEffect(AuditEventSchema);
+const decodeRecords = Schema.decodeUnknownEffect(
+  Schema.Array(Schema.toType(AuditRecordSchema))
+);
 
-const withoutKey = (record: typeof AuditRecordSchema.Type) => {
-  const { key, ...event }: { readonly _tag: string; readonly key?: string } =
-    record.event;
-
-  return decodeEvent(event).pipe(
-    Effect.map((old) => ({ ...record, event: old })),
-    Effect.orDie
+const appWithRecords = (
+  change: (record: typeof AuditRecordSchema.Type) => object
+) => {
+  const Changed = Management.pipe(
+    Effect.map((management) => ({
+      ...management,
+      auditLog: {
+        ...management.auditLog,
+        ofProject: Fn.flow(
+          management.auditLog.ofProject,
+          Effect.map((records) => Arr.map(records, (one) => change(one))),
+          Effect.flatMap((records) => decodeRecords(records)),
+          Effect.orDie
+        ),
+      },
+    })),
+    Layer.effect(Management)
   );
+
+  return Mcp.pipe(Layer.provide(Changed), serve);
 };
 
-const FirstRelease = Management.pipe(
-  Effect.map((management) => ({
-    ...management,
-    auditLog: {
-      ...management.auditLog,
-      ofProject: Fn.flow(
-        management.auditLog.ofProject,
-        Effect.flatMap(Effect.forEach(withoutKey, { concurrency: 1 }))
+const FirstRelease = appWithRecords((record) => {
+  const {
+    environmentKey,
+    key,
+    ...event
+  }: {
+    readonly _tag: string;
+    readonly environmentKey?: string;
+    readonly key?: string;
+  } = record.event;
+
+  return { ...record, event };
+});
+
+const WithNames = appWithRecords((record) => ({
+  ...record,
+  actorName: "Ada",
+  event: AuditEventSchema.cases["member.set"].make({
+    projectId: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
+    role: "viewer",
+    userId: UserIdSchema.make("bob"),
+    userName: "Bob",
+  }),
+}));
+
+const environmentIdOf = Effect.fnUntraced(function* (key: string) {
+  const { environments, projects } = yield* Management;
+
+  const [{ id: projectId }] = yield* Effect.filterOrFail(
+    projects.list,
+    Arr.isReadonlyArrayNonEmpty
+  );
+
+  const { id: environmentId } = yield* environments
+    .list(projectId)
+    .pipe(
+      Effect.map(Arr.findFirst((one) => one.key === key)),
+      Effect.flatMap(Effect.fromOption)
+    );
+
+  return { environmentId, projectId };
+});
+
+it.live("the assistant gets the key of an environment that is gone", () =>
+  Effect.gen(function* () {
+    const { entries } = yield* connectWithChanges;
+    const { environments } = yield* Management;
+
+    yield* environments.delete(yield* environmentIdOf("staging"));
+
+    assert.deepStrictEqual(
+      Arr.map(
+        yield* entries({ actorIds: ["admin"], subjects: ["flag"] }),
+        ({ environment }) => environment
       ),
-    },
-  })),
-  Layer.effect(Management)
+      ["staging"]
+    );
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("the assistant gets the names of people, if the log has them", () =>
+  Effect.gen(function* () {
+    const { entries } = yield* connectWithChanges;
+    const log = yield* entries({ subjects: ["project"] });
+
+    assert.deepStrictEqual(
+      Arr.map(log, Struct.pick(["actorName", "type", "userId", "userName"])),
+      [
+        {
+          actorName: "Ada",
+          type: "member.set",
+          userId: "bob",
+          userName: "Bob",
+        },
+      ]
+    );
+  }).pipe(Effect.scoped, Effect.provide(WithNames))
 );
 
 it.live(
@@ -155,25 +238,16 @@ it.live(
     Effect.gen(function* () {
       const { entries } = yield* connectWithChanges;
       const admin = yield* connect("admin");
-      const { environments, projects } = yield* Management;
+      const { environments } = yield* Management;
 
       yield* admin.call("create_flag", { ...project, key: "dark-mode" });
 
       yield* admin.call("create_segment", { ...project, key: "beta" });
 
-      const [{ id: projectId }] = yield* Effect.filterOrFail(
-        projects.list,
-        Arr.isReadonlyArrayNonEmpty
-      );
+      const staging = yield* environmentIdOf("staging");
+      const { environmentId } = staging;
 
-      const { id: environmentId } = yield* environments
-        .list(projectId)
-        .pipe(
-          Effect.map(Arr.findFirst(({ key }) => key === "staging")),
-          Effect.flatMap(Effect.fromOption)
-        );
-
-      yield* environments.delete({ environmentId, projectId });
+      yield* environments.delete(staging);
 
       const log = yield* entries();
       const flagId = log[3]?.["flagId"] ?? "no id";
@@ -202,8 +276,5 @@ it.live(
           { key: "shop", type: "project.created" },
         ]
       );
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(Mcp.pipe(Layer.provide(FirstRelease), serve))
-    )
+    }).pipe(Effect.scoped, Effect.provide(FirstRelease))
 );

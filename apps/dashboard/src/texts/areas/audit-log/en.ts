@@ -24,7 +24,7 @@ export const auditLogTextsEn = {
       },
       passwordLinkCreated:
         "{{person}} created a link for a new password for <user/>.",
-      removed: "{{person}} removed a person from this installation.",
+      removed: "{{person}} removed <theUser/> from this installation.",
       renamed: "{{person}} changed the name of <user/>.",
       renamedSelf: "{{person}} changed their own name.",
     },
@@ -109,6 +109,7 @@ export const auditLogTextsEn = {
     person: {
       gone: "A removed person",
       nobody: "The server or an app",
+      removed: "{{name}} (removed)",
       unknown: "A person",
     },
     project: {
@@ -137,7 +138,14 @@ export const auditLogTextsEn = {
       named: "the segment <name/>",
       unknown: "a segment",
     },
-    user: { gone: "a removed person", unknown: "a person" },
+    theUser: {
+      gone: "a removed person",
+      unknown: "a person",
+    },
+    user: {
+      gone: "a removed person",
+      unknown: "a person",
+    },
   },
   project: {
     environment: {

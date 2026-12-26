@@ -28,7 +28,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
       },
       passwordLinkCreated:
         "{{person}} hat <user/> einen Link für ein neues Passwort erstellt.",
-      removed: "{{person}} hat eine Person aus dieser Installation entfernt.",
+      removed: "{{person}} hat <theUser/> aus dieser Installation entfernt.",
       renamed: "{{person}} hat den Namen von <user/> geändert.",
       renamedSelf: "{{person}} hat den eigenen Namen geändert.",
     },
@@ -118,6 +118,7 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     person: {
       gone: "Eine entfernte Person",
       nobody: "Der Server oder eine App",
+      removed: "{{name}} (entfernt)",
       unknown: "Eine Person",
     },
     project: {
@@ -146,7 +147,14 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
       named: "das Segment <name/>",
       unknown: "ein Segment",
     },
-    user: { gone: "einer entfernten Person", unknown: "einer Person" },
+    theUser: {
+      gone: "eine entfernte Person",
+      unknown: "eine Person",
+    },
+    user: {
+      gone: "einer entfernten Person",
+      unknown: "einer Person",
+    },
   },
   project: {
     environment: {

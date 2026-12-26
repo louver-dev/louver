@@ -30,6 +30,10 @@ import { reads } from "./hints.ts";
 
 const Entry = Schema.Struct({
   ...Struct.pick(AuditRecordSchema.fields, ["id", "createdAt", "actorId"]),
+  actorName: Schema.optionalKey(Schema.String).annotateKey({
+    description:
+      "The name that the user with actorId had at that time. The user can be removed by now.",
+  }),
   type: Schema.String.annotate({
     description:
       'What happened, for example "flag.updated", "flagConfig.saved" or "member.set".',
@@ -50,7 +54,10 @@ const Entry = Schema.Struct({
   }),
   environmentId: Schema.optionalKey(EnvironmentIdSchema).annotateKey({
     description:
-      "The id of the environment. It stands here instead of the key if the environment does not exist any more.",
+      "The id of the environment. It stands here instead of the key if the environment is deleted and the entry is too old to have a key.",
+  }),
+  userName: Schema.optionalKey(Schema.String).annotateKey({
+    description: "The name that the user with userId had at that time.",
   }),
   ...Struct.map(
     {
@@ -67,7 +74,7 @@ type Event = typeof AuditEventSchema.Type;
 
 type Details = Omit<
   typeof Entry.Type,
-  "actorId" | "createdAt" | "id" | "type"
+  "actorId" | "actorName" | "createdAt" | "id" | "type"
 > &
   Pick<Event, "_tag"> & { readonly projectId?: ProjectId };
 
@@ -87,7 +94,10 @@ const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
     }
 
     const { environmentId } = event;
-    const place = keys[environmentId];
+
+    const place =
+      keys[environmentId] ??
+      ("environmentKey" in event ? event.environmentKey : undefined);
 
     return place === undefined ? { environmentId } : { environment: place };
   };
@@ -116,13 +126,16 @@ const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
       : {};
   };
 
-  return ({ event, ...record }: typeof AuditRecordSchema.Type) => {
+  return ({ actorName, event, ...record }: typeof AuditRecordSchema.Type) => {
     const { _tag, environmentId, flagId, segmentId, ...details }: Details =
       event;
+
+    const actor = actorName === null ? {} : { actorName };
 
     return {
       ...details,
       ...record,
+      ...actor,
       ...placeIn(event),
       ...subjectIn(event),
       type: _tag,
@@ -133,7 +146,7 @@ const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
 const toolkit = Toolkit.make(
   Tool.make("audit_log", {
     description:
-      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time and the id of the user. An entry must match all filters that you pass, and one value of a filter is enough. To see what somebody saved, call flag_history or segment_history. The list is empty if the app does not record changes.",
+      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time and the id of the user, and also the name if the app knows it. An entry must match all filters that you pass, and one value of a filter is enough. To see what somebody saved, call flag_history or segment_history. The list is empty if the app does not record changes.",
     failure: Refused,
     parameters: Schema.Struct({
       actorIds: AuditFilterSchema.fields.actorIds.annotateKey({

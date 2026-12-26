@@ -45,7 +45,7 @@ const idLength = 12;
 export const entryOf = (
   number: number,
   event: typeof AuditEventSchema.Type,
-  details: Partial<Pick<Entry, "actorId" | "createdAt">> = {}
+  details: Partial<Pick<Entry, "actorId" | "actorName" | "createdAt">> = {}
 ) =>
   AuditRecordSchema.make({
     id: AuditRecordIdSchema.make(

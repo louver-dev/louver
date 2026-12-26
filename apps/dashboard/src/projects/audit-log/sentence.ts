@@ -21,12 +21,11 @@ type AuditEvent = typeof AuditEventSchema.Type;
 
 type LogTexts = ReturnType<typeof auditLogTexts>;
 
-type Phrase = Extract<
-  keyof typeof auditLogTextsEn.part,
-  "project" | `the${string}`
->;
-
 type Thing = Exclude<keyof Things, "actor">;
+
+type Named = Exclude<Thing, "project"> | "theUser";
+
+type Phrase = Exclude<keyof typeof auditLogTextsEn.part, Named | "person">;
 
 const sentenceKey = (
   event: AuditEvent,
@@ -147,11 +146,13 @@ const personIn = (texts: LogTexts, actorId: string | null, actor: Found) => {
     return texts.text("part.person.nobody");
   }
 
-  return Option.getOrElse(actor.name, () =>
-    texts.text(
-      actor.state === "gone" ? "part.person.gone" : "part.person.unknown"
-    )
-  );
+  const isGone = actor.state === "gone";
+
+  return Option.match(actor.name, {
+    onNone: () => texts.text(`part.person.${isGone ? "gone" : "unknown"}`),
+    onSome: (name) =>
+      isGone ? texts.text("part.person.removed", { name }) : name,
+  });
 };
 
 /** Says in one sentence who changed what. The name of what it is about leads there, if it still exists. */
@@ -171,10 +172,20 @@ export const sentenceOf = <M>(
   const things = directory(entry);
   const href = hrefOf(event, things, isOwner);
   const linked = linkedThing[subjectOf(event)];
-  const isDeletion = Str.endsWith(".deleted")(event._tag);
+
+  const isDeletion =
+    Predicate.isTagged(event, "user.removed") ||
+    Str.endsWith(".deleted")(event._tag);
+
+  const missing = (thing: Thing) =>
+    things[thing].state === "gone" && !isDeletion ? "gone" : "unknown";
 
   const draw = (thing: Thing, name: string) => () => {
-    const text = html.bdi.class("font-semibold wrap-anywhere").children(name);
+    const isRemoved = thing === "user" && missing(thing) === "gone";
+
+    const text = html.bdi
+      .class("font-semibold wrap-anywhere")
+      .children(isRemoved ? texts.text("part.person.removed", { name }) : name);
 
     return href.pipe(
       Option.filter(() => linked === thing),
@@ -191,12 +202,9 @@ export const sentenceOf = <M>(
     );
   };
 
-  const missing = (thing: Thing) =>
-    things[thing].state === "gone" && !isDeletion ? "gone" : "unknown";
-
-  const name = (thing: Exclude<Thing, "project">) => () => [
+  const name = (role: Named, thing: Thing) => () => [
     Option.match(things[thing].name, {
-      onNone: () => texts.text(`part.${thing}.${missing(thing)}`),
+      onNone: () => texts.text(`part.${role}.${missing(thing)}`),
       onSome: (known) => draw(thing, known)(),
     }),
   ];
@@ -219,16 +227,17 @@ export const sentenceOf = <M>(
       characters: () => [
         html.bdi.class("font-mono").children(`…${characters}`),
       ],
-      environment: name("environment"),
-      flag: name("flag"),
+      environment: name("environment", "environment"),
+      flag: name("flag", "flag"),
       project: phrase("project", "project"),
       role: () => ("role" in event ? [texts.text(`role.${event.role}`)] : []),
-      segment: name("segment"),
+      segment: name("segment", "segment"),
       theEnvironment: phrase("theEnvironment", "environment"),
       theFlag: phrase("theFlag", "flag"),
       theProject: phrase("theProject", "project"),
       theSegment: phrase("theSegment", "segment"),
-      user: name("user"),
+      theUser: name("theUser", "user"),
+      user: name("user", "user"),
     },
     { person: personIn(texts, actorId, things.actor) }
   );
