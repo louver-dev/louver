@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
+import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
@@ -12,6 +13,7 @@ import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserAt, eventually, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   flagPage,
   turnOffNewCheckout,
@@ -151,6 +153,40 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
       yield* app.click(role("menuitem", { name: "Sign out" }));
 
       yield* app.click(role("button", { name: "Sign out and lose drafts" }));
+
+      assert.deepStrictEqual(yield* storedKeys, []);
+    })
+  );
+
+  it.effect("does not come back from a tab that still saves it", () =>
+    Effect.gen(function* () {
+      const left = yield* openApp;
+      const right = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* left.click(onOff);
+
+      yield* eventually(right.expect(review).toExist());
+
+      yield* left.click(review);
+
+      yield* Ref.set(mood, "fading");
+
+      yield* left.click(button("Save in Production"));
+
+      yield* TestHost.settle;
+
+      yield* Ref.set(mood, "well");
+
+      yield* right.click(button(lena.name));
+
+      yield* right.click(role("menuitem", { name: "Sign out" }));
+
+      yield* right.click(button("Sign out and lose drafts"));
+
+      yield* TestClock.adjust("31 seconds");
+
+      yield* TestHost.settle;
 
       assert.deepStrictEqual(yield* storedKeys, []);
     })

@@ -132,14 +132,12 @@ export const markMissing = (
 const replaced = (entry: DraftEntry, stored: StoredDraft) =>
   Option.match(stored, {
     onNone: () =>
-      Option.isSome(entry.running)
-        ? entry
-        : ({
-            ...entry,
-            draft: Option.none(),
-            outcome: Option.none(),
-            unanswered: [],
-          } satisfies DraftEntry),
+      ({
+        ...entry,
+        draft: Option.none(),
+        outcome: Option.none(),
+        unanswered: [],
+      }) satisfies DraftEntry,
     onSome: (known) =>
       ({
         ...entry,
