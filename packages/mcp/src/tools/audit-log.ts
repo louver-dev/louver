@@ -1,10 +1,16 @@
 import {
   AuditRecordIdSchema,
   AuditRecordSchema,
+  subjectOf,
 } from "@louver/contracts/audit-event";
+import type { AuditEventSchema } from "@louver/contracts/audit-event";
 import { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import { EnvironmentIdSchema, FlagIdSchema } from "@louver/contracts/id";
+import type { ProjectId } from "@louver/contracts/id";
+import type { EntityKey } from "@louver/contracts/key";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { SdkKeySchema } from "@louver/contracts/sdk/key";
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { Management } from "@louver/effect/management";
 import { Key } from "@louver/effect/text";
 import * as McpServer from "effect/ai/McpServer";
@@ -32,9 +38,19 @@ const Entry = Schema.Struct({
     description:
       "The key of the project, environment, flag or segment that changed. It can be deleted by now.",
   }),
-  environment: Schema.optionalKey(Key).annotateKey({
+  flagId: Schema.optionalKey(FlagIdSchema).annotateKey({
     description:
-      "The key of the environment in which something changed. It is missing if the environment does not exist any more.",
+      "The id of the flag that changed. It stands here instead of the key if the flag is deleted and the entry is too old to have a key.",
+  }),
+  segmentId: Schema.optionalKey(SegmentIdSchema).annotateKey({
+    description: "The same as flagId, for a segment.",
+  }),
+  environment: Schema.optionalKey(Key).annotateKey({
+    description: "The key of the environment in which something changed.",
+  }),
+  environmentId: Schema.optionalKey(EnvironmentIdSchema).annotateKey({
+    description:
+      "The id of the environment. It stands here instead of the key if the environment does not exist any more.",
   }),
   ...Struct.map(
     {
@@ -46,6 +62,73 @@ const Entry = Schema.Struct({
     Schema.optionalKey
   ),
 });
+
+type Event = typeof AuditEventSchema.Type;
+
+type Details = Omit<
+  typeof Entry.Type,
+  "actorId" | "createdAt" | "id" | "type"
+> &
+  Pick<Event, "_tag"> & { readonly projectId?: ProjectId };
+
+const needsKey = (event: Event) =>
+  !("key" in event) && ("flagId" in event || "segmentId" in event);
+
+const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
+  const named = <O extends object>(id: string, otherwise: O) => {
+    const key = keys[id];
+
+    return key === undefined ? otherwise : { key };
+  };
+
+  const placeIn = (event: Event) => {
+    if (!("environmentId" in event)) {
+      return {};
+    }
+
+    const { environmentId } = event;
+    const place = keys[environmentId];
+
+    return place === undefined ? { environmentId } : { environment: place };
+  };
+
+  const subjectIn = (event: Event) => {
+    if ("key" in event) {
+      return { key: event.key };
+    }
+
+    if ("flagId" in event) {
+      return named(event.flagId, { flagId: event.flagId });
+    }
+
+    if ("segmentId" in event) {
+      return named(event.segmentId, { segmentId: event.segmentId });
+    }
+
+    const subject = subjectOf(event);
+
+    if (subject === "environment" && "environmentId" in event) {
+      return named(event.environmentId, {});
+    }
+
+    return subject === "project" && "projectId" in event
+      ? named(event.projectId, {})
+      : {};
+  };
+
+  return ({ event, ...record }: typeof AuditRecordSchema.Type) => {
+    const { _tag, environmentId, flagId, segmentId, ...details }: Details =
+      event;
+
+    return {
+      ...details,
+      ...record,
+      ...placeIn(event),
+      ...subjectIn(event),
+      type: _tag,
+    };
+  };
+};
 
 const toolkit = Toolkit.make(
   Tool.make("audit_log", {
@@ -79,7 +162,7 @@ const toolkit = Toolkit.make(
 const handlers = toolkit.toLayer(
   Effect.gen(function* () {
     const management = yield* Management;
-    const { auditLog, environments } = management;
+    const { auditLog, environments, flags, segments } = management;
     const { findEnvironment, findProject } = findByKeyIn(management);
 
     return toolkit.of({
@@ -88,7 +171,8 @@ const handlers = toolkit.toLayer(
         project: projectKey,
         ...page
       }) {
-        const { id: projectId } = yield* findProject(projectKey);
+        const shown = yield* findProject(projectKey);
+        const { id: projectId } = shown;
 
         const chosen = yield* Effect.forEach(
           environmentKeys,
@@ -112,18 +196,19 @@ const handlers = toolkit.toLayer(
           { concurrency: "unbounded" }
         ).pipe(Effect.mapError(refuse(projectKey)));
 
-        const keys = Record.fromIterableWith(known, ({ id, key }) => [id, key]);
+        const old = Arr.some(records, ({ event }) => needsKey(event))
+          ? yield* Effect.all(
+              [flags.list(projectId), segments.list(projectId)],
+              { concurrency: "unbounded" }
+            ).pipe(Effect.mapError(refuse(projectKey)))
+          : [];
 
-        return {
-          entries: Arr.map(records, ({ event, ...record }) => {
-            const entry = { ...event, ...record, type: event._tag };
+        const keys = Record.fromIterableWith(
+          [shown, ...known, ...Arr.flatten(old)],
+          ({ id, key }) => [id, key]
+        );
 
-            const key =
-              "environmentId" in event ? keys[event.environmentId] : undefined;
-
-            return key === undefined ? entry : { ...entry, environment: key };
-          }),
-        };
+        return { entries: Arr.map(records, entryIn(keys)) };
       }),
     });
   })

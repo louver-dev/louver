@@ -1,11 +1,16 @@
 import { assert, it } from "@effect/vitest";
+import type { AuditRecordSchema } from "@louver/contracts/audit-event";
+import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { Management } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { App, production } from "../setup/app.ts";
+import { App, Mcp, production, serve } from "../setup/app.ts";
 import { connect } from "../setup/client.ts";
 
 const project = { project: "shop" };
@@ -116,4 +121,89 @@ it.live("the assistant filters the changes and reads older ones", () =>
       }
     );
   }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+const decodeEvent = Schema.decodeUnknownEffect(AuditEventSchema);
+
+const withoutKey = (record: typeof AuditRecordSchema.Type) => {
+  const { key, ...event }: { readonly _tag: string; readonly key?: string } =
+    record.event;
+
+  return decodeEvent(event).pipe(
+    Effect.map((old) => ({ ...record, event: old })),
+    Effect.orDie
+  );
+};
+
+const FirstRelease = Management.pipe(
+  Effect.map((management) => ({
+    ...management,
+    auditLog: {
+      ...management.auditLog,
+      ofProject: Fn.flow(
+        management.auditLog.ofProject,
+        Effect.flatMap(Effect.forEach(withoutKey, { concurrency: 1 }))
+      ),
+    },
+  })),
+  Layer.effect(Management)
+);
+
+it.live(
+  "the assistant finds out what an entry of the first release is about",
+  () =>
+    Effect.gen(function* () {
+      const { entries } = yield* connectWithChanges;
+      const admin = yield* connect("admin");
+      const { environments, projects } = yield* Management;
+
+      yield* admin.call("create_flag", { ...project, key: "dark-mode" });
+
+      yield* admin.call("create_segment", { ...project, key: "beta" });
+
+      const [{ id: projectId }] = yield* Effect.filterOrFail(
+        projects.list,
+        Arr.isReadonlyArrayNonEmpty
+      );
+
+      const { id: environmentId } = yield* environments
+        .list(projectId)
+        .pipe(
+          Effect.map(Arr.findFirst(({ key }) => key === "staging")),
+          Effect.flatMap(Effect.fromOption)
+        );
+
+      yield* environments.delete({ environmentId, projectId });
+
+      const log = yield* entries();
+      const flagId = log[3]?.["flagId"] ?? "no id";
+
+      assert.deepStrictEqual(
+        Arr.map(log, Struct.omit(["actorId", "createdAt", "id"])),
+        [
+          { environmentId, type: "environment.deleted" },
+          { key: "beta", type: "segment.created" },
+          { key: "dark-mode", type: "flag.created" },
+          { flagId, type: "flag.deleted" },
+          { environmentId, flagId, revision: 1, type: "flagConfig.saved" },
+          {
+            flagId,
+            environment: "production",
+            revision: 1,
+            type: "flagConfig.saved",
+          },
+          { flagId, type: "flag.created" },
+          { environmentId, type: "environment.created" },
+          {
+            environment: "production",
+            key: "production",
+            type: "environment.created",
+          },
+          { key: "shop", type: "project.created" },
+        ]
+      );
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Mcp.pipe(Layer.provide(FirstRelease), serve))
+    )
 );
