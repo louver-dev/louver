@@ -55,7 +55,11 @@ jobs:
         run: vp exec fallow audit --base HEAD^1 --no-cache --quiet
 
   test:
-    name: Test the packages
+    name: Test the packages, part ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/2, 2/2]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -68,7 +72,7 @@ jobs:
           persist-credentials: false
       - *setup
       - name: Test
-        run: vp test run --project='!app' --maxWorkers=2
+        run: vp test run --project='!app' --shard=${{ matrix.part }} --maxWorkers=2
         env:
           # In memory, because the disk is what the SQLite tests wait for.
           TMPDIR: /dev/shm
