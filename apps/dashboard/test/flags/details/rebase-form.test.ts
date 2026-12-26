@@ -164,7 +164,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
-    it.effect("know a save that arrives after the person cancelled", () =>
+    it.effect("take over a save that arrives after the person cancelled", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -180,11 +180,11 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(open);
 
+        yield* app.expect(name).toHaveValue("New checkout");
+
         yield* findLiveList;
 
-        yield* eventually(app.expect(title).toExist());
-
-        yield* app.expect(dialog).toBeAbsent();
+        yield* eventually(app.expect(name).toHaveValue(newName));
       })
     );
 
@@ -210,11 +210,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(description).toHaveValue(theirs);
 
-        yield* app.click(save);
-
-        yield* eventually(app.expect(title).toExist());
-
-        yield* app.expect(Locator.text(theirs)).toExist();
+        yield* app.expect(name).toHaveValue("New checkout");
       })
     );
   }

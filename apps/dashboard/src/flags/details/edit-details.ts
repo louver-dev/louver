@@ -44,14 +44,16 @@ const Message = UiSchema.TaggedEnum({
 
 const FormElement = Html.ref("EditDetailsForm", "form");
 
+const done = { isSaving: false, sent: Option.none() };
+
 const start = (flag: typeof FlagOverviewSchema.Type) => ({
   base: flag,
   contested: Option.none(),
   form: FlagForm.open(flag),
   isPartlySaved: false,
   refusal: Option.none(),
-  sent: Option.none(),
   uses: [],
+  ...done,
 });
 
 const ModelSchema = Schema.Struct({
@@ -60,6 +62,7 @@ const ModelSchema = Schema.Struct({
   form: FlagForm.Schema,
   isOpen: Schema.Boolean,
   isPartlySaved: Schema.Boolean,
+  isSaving: Schema.Boolean,
   refusal: Schema.Option(RefusalSchema),
   sent: Schema.Option(
     Schema.Struct({ base: FlagOverviewSchema, form: FlagForm.Schema })
@@ -150,6 +153,7 @@ const EditDetailsNoDeps = Html.component({
 
       return state
         .evolve({
+          isSaving: false,
           refusal: Option.some(refusal),
           sent: isLost ? state.model.sent : Option.none(),
         })
@@ -157,13 +161,10 @@ const EditDetailsNoDeps = Html.component({
     },
     FoundInvalid: (state, { issues }) =>
       state
-        .evolve({
-          ...refuseForm(state.model.form, issues),
-          sent: Option.none(),
-        })
+        .evolve({ ...refuseForm(state.model.form, issues), ...done })
         .run(focusInvalid(FormElement)),
     FoundUses: (state, found) =>
-      state.evolve({ sent: Option.none(), uses: found.uses }).run(showNotes),
+      state.evolve({ ...done, uses: found.uses }).run(showNotes),
     Saved: (state, { flag }) => {
       const { base, isOpen, sent } = state.model;
 
@@ -183,7 +184,7 @@ const EditDetailsNoDeps = Html.component({
         ...model,
         isOpen: !isSaved,
         isPartlySaved: !isSaved,
-        sent: Option.none(),
+        ...done,
       });
 
       return isSaved ? next : next.run(showNotes);
@@ -203,50 +204,54 @@ const EditDetailsNoDeps = Html.component({
         Option.match({
           onNone: () => next,
           onSome: (details) =>
-            next.evolve({ sent: Option.some({ base, form }) }).run(
-              RunUpdateFlag.make({
-                ...Struct.omit(details, ["key"]),
-                expectedRevision: base.revision,
-                flagId: base.id,
-                projectId: base.projectId,
-              }).pipe(
-                Command.match({
-                  onFailure: (error) =>
-                    Match.value(error).pipe(
-                      Match.tag("InvalidFlag", ({ issues }) =>
-                        Message.FoundInvalid({ issues })
+            next
+              .evolve({ isSaving: true, sent: Option.some({ base, form }) })
+              .run(
+                RunUpdateFlag.make({
+                  ...Struct.omit(details, ["key"]),
+                  expectedRevision: base.revision,
+                  flagId: base.id,
+                  projectId: base.projectId,
+                }).pipe(
+                  Command.match({
+                    onFailure: (error) =>
+                      Match.value(error).pipe(
+                        Match.tag("InvalidFlag", ({ issues }) =>
+                          Message.FoundInvalid({ issues })
+                        ),
+                        Match.tag("VariantInUse", (found) =>
+                          Message.FoundUses({ uses: found.uses })
+                        ),
+                        Match.tag("RevisionConflict", () =>
+                          Message.Failed({ refusal: "details.conflict" })
+                        ),
+                        Match.orElse((other) =>
+                          Message.Failed({
+                            refusal: refusalOf(other, "details.adminsOnly"),
+                          })
+                        )
                       ),
-                      Match.tag("VariantInUse", (found) =>
-                        Message.FoundUses({ uses: found.uses })
-                      ),
-                      Match.tag("RevisionConflict", () =>
-                        Message.Failed({ refusal: "details.conflict" })
-                      ),
-                      Match.orElse((other) =>
-                        Message.Failed({
-                          refusal: refusalOf(other, "details.adminsOnly"),
-                        })
-                      )
-                    ),
-                  onSuccess: (flag) => Message.Saved({ flag }),
-                })
-              )
-            ),
+                    onSuccess: (flag) => Message.Saved({ flag }),
+                  })
+                )
+              ),
         })
       );
     },
     Toggled: (state, { isOpen }) => {
-      const { refusal, sent } = state.model;
+      const { base, isSaving, sent } = state.model;
 
       if (!isOpen) {
-        return Option.match(sent, {
-          onNone: () => state.evolve({ isOpen }),
-          onSome: ({ base, form }) =>
-            state.set({ ...start(base), form, isOpen, refusal, sent }),
+        return state.set({
+          ...start(base),
+          ...(isSaving && Option.getOrUndefined(sent)),
+          isOpen,
+          isSaving,
+          sent: Option.filter(sent, () => isSaving),
         });
       }
 
-      const flag = newest(state.props.flag, state.model.base);
+      const flag = newest(state.props.flag, base);
       const { hasNews, isSaved, model } = catchUp(state.model, flag);
 
       if (isSaved || Option.isNone(sent)) {
@@ -314,7 +319,7 @@ const EditDetailsNoDeps = Html.component({
  * The button that opens the form for what is the same in every environment: the name, the tags,
  * the variants and so on. When somebody else saves meanwhile, the form keeps what the person
  * changed, takes over the rest, and says so. A person who closes the form gives up what they
- * typed. Only what they sent is there again, until it is clear whether the server has saved it.
+ * typed. Only while the server still saves is what they sent there again.
  * `tags` are the ones of the project, as suggestions, and `maintainers` are the people who can look
  * after the flag.
  */

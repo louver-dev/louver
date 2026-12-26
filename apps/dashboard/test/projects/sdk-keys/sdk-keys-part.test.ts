@@ -127,6 +127,32 @@ layer(browserAt(url, { isSignedIn: true }))(
 );
 
 layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
+  "an SDK key that the server refused",
+  (it) => {
+    it.effect("is not in the form any more after it closed", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const name = label("Name", { exact: false });
+
+        yield* app.click(button("New SDK key"));
+
+        yield* app.type(name, "Checkout");
+
+        yield* app.click(button("Create key"));
+
+        yield* app.expect(role("alert")).toHaveText(/^Only admins/u);
+
+        yield* app.click(button("Cancel"));
+
+        yield* app.click(button("New SDK key"));
+
+        yield* app.expect(name).toHaveValue("");
+      })
+    );
+  }
+);
+
+layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
   "an SDK key that the server refused after its form closed",
   (it) => {
     it.effect("leaves the form for the next one as it is", () =>

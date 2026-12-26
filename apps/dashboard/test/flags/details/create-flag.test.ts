@@ -189,6 +189,28 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
     })
   );
 
+  it.effect("starts again after the person cancelled a failed one", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Gift cards");
+
+      yield* Ref.set(yield* ServerMood, "gone");
+
+      yield* app.click(submit);
+
+      yield* eventually(app.expect(alert).toExist());
+
+      yield* app.click(HtmlLocator.role("button", { name: "Cancel" }));
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("");
+    })
+  );
+
   it.effect("shows at each field what the server refused", () =>
     Effect.gen(function* () {
       const app = yield* openApp;

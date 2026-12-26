@@ -102,8 +102,7 @@ const AddMemberNoDeps = Html.component({
         .emit(
           Events.Added({ isAsking: isAsking(state, person), name: person.name })
         ),
-    Closed: (state) =>
-      state.evolve({ problem: Option.none() }).emit(Events.Closed()),
+    Closed: (state) => state.set(start()).emit(Events.Closed()),
     Failed: (state, { person, problem }) =>
       isAsking(state, person)
         ? state.evolve({ problem: Option.some(problem) })
@@ -226,8 +225,8 @@ const AddMemberNoDeps = Html.component({
 });
 
 /**
- * The form that gives a person their first role in a project. It keeps the choice until the server
- * took it. `FoundMember` says that the person is already a member, and with which role. The person
+ * The form that gives a person their first role in a project, empty each time it opens. `FoundMember`
+ * says that the person is already a member, and with which role. The person
  * can close the form while the server works, and pick somebody else. So only with `isAsking` the form
  * is still about the person of the event, and `Refused` comes instead of a problem in the form.
  * `people` are those without a role. If there are none, it says so, and an owner gets a link to the users.

@@ -157,7 +157,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
           yield* app.click(open);
 
-          yield* app.expect(name).toHaveValue("One-page checkout");
+          yield* app.expect(name).toHaveValue("New checkout");
 
           yield* app.expect(description).toHaveValue("The new way to pay.");
         })

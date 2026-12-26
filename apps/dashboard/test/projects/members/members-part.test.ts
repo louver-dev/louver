@@ -194,6 +194,31 @@ layer(browserAt(url, { ...withTwoToAdd, isRefusing: true }))(
   }
 );
 
+layer(browserAt(url, { ...withTwoToAdd, isRefusing: true }))(
+  "a person whom the server refused",
+  (it) => {
+    it.effect("is not picked any more after the form closed", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Add member"));
+
+        yield* app.change(label("Person"), tom.id);
+
+        yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+
+        yield* app.expect(role("alert")).toHaveText(/^Only admins/u);
+
+        yield* app.click(button("Cancel"));
+
+        yield* app.click(button("Add member"));
+
+        yield* app.expect(label("Person")).toHaveValue("");
+      })
+    );
+  }
+);
+
 layer(
   browserAt(url, {
     isSignedIn: true,

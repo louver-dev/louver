@@ -108,10 +108,7 @@ const CreateEnvironmentNoDeps = Html.component({
             .run(focusInvalid(FormElement))
         : state.evolve({ problem: Option.some(problem) });
     },
-    Opened: (state) =>
-      state.model.isCreated
-        ? state.set(start())
-        : state.evolve({ problem: Option.none() }),
+    Opened: (state) => state.set(start()),
     Submitted: (state) => {
       if (state.model.isCreated) {
         return state.model;
@@ -176,9 +173,9 @@ const CreateEnvironmentNoDeps = Html.component({
 });
 
 /**
- * The form for a new environment. It keeps what the person typed until the environment is there. The
- * person can close it while the server works, and write the next one. So only with `isAsking` the
- * form is still about the environment of `Created`, and `Refused` comes instead of a problem in the form.
+ * The form for a new environment, empty each time it opens. The person can close it while the server
+ * works, and write the next one. So only with `isAsking` the form is still about the environment of
+ * `Created`, and `Refused` comes instead of a problem in the form.
  */
 export const CreateEnvironment = CreateEnvironmentNoDeps.pipe(
   Component.provide(changeLayer(RunCreateEnvironment, reloadSettings))

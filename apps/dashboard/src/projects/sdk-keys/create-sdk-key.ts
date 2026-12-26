@@ -82,13 +82,9 @@ const CreateSdkKeyNoDeps = Definition.make({
   update: {
     Changed: (state, { name }) => state.evolve({ form: NameForm.change(name) }),
     Closed: (state) =>
-      state
-        .evolve({ secret: Option.none() })
-        .emit(
-          Option.isSome(state.model.createdKind)
-            ? Events.Finished()
-            : Events.Closed()
-        ),
+      Option.isSome(state.model.createdKind)
+        ? state.evolve({ secret: Option.none() }).emit(Events.Finished())
+        : state.set(start()).emit(Events.Closed()),
     Created: (state, { sdkKey, secret }) =>
       state
         .set({

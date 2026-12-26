@@ -100,7 +100,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "the environments of a project",
   (it) => {
     it.effect(
-      "refuse a key that is taken, and keep what the person typed",
+      "refuse a key that is taken, and keep the form until it is cancelled",
       () =>
         Effect.gen(function* () {
           const app = yield* openApp;
@@ -120,6 +120,12 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
             .toExist();
 
           yield* app.expect(label("Name")).toHaveValue("Staging");
+
+          yield* app.click(button("Cancel"));
+
+          yield* app.click(button("New environment"));
+
+          yield* app.expect(label("Name")).toHaveValue("");
         })
     );
 

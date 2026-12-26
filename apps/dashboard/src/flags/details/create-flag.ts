@@ -143,9 +143,9 @@ const CreateFlagNoDeps = Html.component({
       );
     },
     Toggled: (state, { isOpen }) =>
-      Option.isSome(state.model.created)
-        ? state.set({ ...start(), isOpen })
-        : state.evolve({ isOpen, refusal: Option.none() }),
+      isOpen || state.model.isSaving
+        ? state.evolve({ isOpen })
+        : state.set(start()),
   },
   view: (html, { form, refusal, ...model }) => {
     const { created, isOpen } = model;
@@ -221,7 +221,8 @@ const CreateFlagNoDeps = Html.component({
 /**
  * The button that opens the form for a new flag, and then the page of that flag. The new flag is
  * off everywhere, and `user` looks after it. While the server creates the flag, the form takes no
- * more changes, because they would get lost. People who can only read the project see nothing.
+ * more changes, because they would get lost. A person who closes the form gives up what they typed,
+ * unless the server still works on it. People who can only read the project see nothing.
  */
 export const CreateFlag = CreateFlagNoDeps.pipe(
   Component.provide(RunCreateFlag.live)
