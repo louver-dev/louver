@@ -34,13 +34,26 @@ const inKinds = (targets: readonly (typeof TargetSchema.Type)[]) =>
   });
 
 /**
- * The targets with the neighbours of one kind sorted by key. Their order among themselves decides
- * nothing, so two lists that serve everybody the same way are the same here.
+ * The targets with the neighbours of one kind in the order that they have in `other`, and those
+ * that `other` does not have behind them. Their order among themselves decides nothing, so everybody
+ * still gets the same.
  */
-export const sortedInKinds = (targets: readonly (typeof TargetSchema.Type)[]) =>
-  Arr.flatMap(inKinds(targets), (group) =>
-    Arr.sortWith(group, ({ key }) => key, Order.String)
+export const alignedInKinds = (
+  targets: readonly (typeof TargetSchema.Type)[],
+  other: readonly (typeof TargetSchema.Type)[]
+) => {
+  const places = new Map(
+    Arr.map(other, (target, index) => [idOfTarget(target), index])
   );
+
+  return Arr.flatMap(inKinds(targets), (group) =>
+    Arr.sortWith(
+      group,
+      (target) => places.get(idOfTarget(target)) ?? other.length,
+      Order.Number
+    )
+  );
+};
 
 /** Puts targets that stand alone into lists. Neighbours of one kind get one list for each variant. */
 export const inLists = (targets: readonly (typeof TargetSchema.Type)[]) =>

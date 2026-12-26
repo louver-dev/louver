@@ -1,6 +1,7 @@
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
@@ -14,7 +15,11 @@ import {
   stepEntry,
 } from "../../src/flag-config/drafts/draft-step.ts";
 import { editable, finish } from "../../src/flag-config/editable/config.ts";
-import { targetsOf } from "../../src/flag-config/targets/lists.ts";
+import {
+  alignedInKinds,
+  targetsOf,
+} from "../../src/flag-config/targets/lists.ts";
+import { idOfTarget } from "../../src/flag-config/targets/targets.ts";
 import { editAll, editedFlag } from "./flag-config.ts";
 
 const { AddedRule, AddedTargets, MovedRule } = ConfigEdit.cases;
@@ -108,10 +113,15 @@ export const endOfSave = (
       onSome: (kept) => kept.config,
     });
 
+    const targets = targetsOf(config);
+
     return {
       ...config,
       hasDraft: Option.isSome(seen.draft),
-      targets: targetsOf(config),
+      targets: alignedInKinds(
+        targets,
+        Arr.sortWith(targets, idOfTarget, Order.String)
+      ),
     };
   });
 };

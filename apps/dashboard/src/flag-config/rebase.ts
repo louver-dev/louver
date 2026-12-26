@@ -10,7 +10,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { finishServe, isSameServe } from "./editable/serve.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { inLists, sortedInKinds, targetsOf } from "./targets/lists.ts";
+import { alignedInKinds, inLists, targetsOf } from "./targets/lists.ts";
 import { idOfTarget } from "./targets/targets.ts";
 
 type Rule = EditableConfig["rules"][number];
@@ -94,11 +94,14 @@ const listOnTop = <A>(
   lists: Versions<readonly A[]>,
   options: {
     readonly idOf: (item: A) => string;
-    readonly inOrder: (items: readonly A[]) => readonly A[];
+    readonly aligned: (
+      items: readonly A[],
+      other: readonly A[]
+    ) => readonly A[];
     readonly onTop: (versions: Versions<A>) => A;
   }
 ) => {
-  const { idOf, inOrder, onTop } = options;
+  const { aligned, idOf, onTop } = options;
   const idsOf = (items: readonly A[]) => Arr.map(items, (item) => idOf(item));
 
   const byId = (items: readonly A[]) =>
@@ -108,17 +111,18 @@ const listOnTop = <A>(
   const mine = byId(lists.mine);
   const theirs = byId(lists.theirs);
 
-  const orderOf = (items: readonly A[], other: ReadonlyMap<string, A>) =>
-    idsOf(inOrder(Arr.filter(items, (item) => other.has(idOf(item)))));
+  const common = Arr.filter(lists.base, (item) => mine.has(idOf(item)));
 
-  const isSameOrder = Equal.equals(
-    orderOf(lists.mine, base),
-    orderOf(lists.base, mine)
+  const kept = Arr.filter(aligned(lists.mine, common), (item) =>
+    base.has(idOf(item))
   );
 
-  const order = isSameOrder
-    ? insertMissing(idsOf(lists.theirs), idsOf(lists.mine))
-    : insertMissing(idsOf(lists.mine), idsOf(lists.theirs));
+  const [first, second] = Equal.equals(idsOf(kept), idsOf(common))
+    ? [lists.theirs, lists.mine]
+    : [lists.mine, lists.theirs];
+
+  const leading = aligned(first, second);
+  const order = insertMissing(idsOf(leading), idsOf(aligned(second, leading)));
 
   return Arr.flatMap(order, (id) =>
     Option.toArray(
@@ -167,8 +171,8 @@ const targetsOnTop = (versions: Versions<EditableConfig>) => {
             theirs: targetsOf(theirs),
           },
           {
+            aligned: alignedInKinds,
             idOf: idOfTarget,
-            inOrder: sortedInKinds,
             onTop: (target) => pick(target),
           }
         )
@@ -205,7 +209,7 @@ export const rebase = (versions: {
     on: pick({ base: base.on, mine: mine.on, theirs: theirs.on }),
     rules: listOnTop(
       { base: base.rules, mine: mine.rules, theirs: theirs.rules },
-      { idOf: ({ id }) => id, inOrder: Fn.identity, onTop: ruleOnTop }
+      { aligned: Fn.identity, idOf: ({ id }) => id, onTop: ruleOnTop }
     ),
     targets: targetsOnTop({ base, mine, theirs }),
   } satisfies EditableConfig;
