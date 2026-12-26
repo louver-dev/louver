@@ -3,6 +3,7 @@ import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
 
 import { finishCondition } from "./editable/condition.ts";
 import type { EditableCondition } from "./editable/condition.ts";
@@ -16,7 +17,6 @@ import {
   targetsById,
   targetsOf,
 } from "./targets/lists.ts";
-import { idOfTarget } from "./targets/targets.ts";
 
 type Rule = EditableConfig["rules"][number];
 
@@ -53,18 +53,17 @@ const insertMissing = (order: readonly string[], other: readonly string[]) => {
     return [after, { after, id }];
   });
 
-  const behind = Arr.match(placed, {
-    onEmpty: () => new Map<string, readonly string[]>(),
-    onNonEmpty: (all) =>
-      new Map(
-        Arr.map(
-          Arr.groupWith(all, (left, right) => left.after === right.after),
-          (group) => [group[0].after, Arr.map(group, ({ id }) => id)]
-        )
-      ),
-  });
+  const behind = Arr.groupBy(placed, ({ after }) => after);
 
-  return [...first, ...Arr.flatMap(order, (id) => behind.get(id) ?? [id])];
+  return [
+    ...first,
+    ...Arr.flatMap(order, (id) =>
+      Option.match(Rec.get(behind, id), {
+        onNone: () => [id],
+        onSome: Arr.map((item) => item.id),
+      })
+    ),
+  ];
 };
 
 const itemOnTop = <A>(
@@ -178,7 +177,7 @@ const targetsOnTop = (versions: Versions<EditableConfig>) => {
     },
     {
       aligned: alignedInKinds,
-      idOf: idOfTarget,
+      idOf: ({ id }) => id,
       onTop: (target) => pick(target),
     }
   );

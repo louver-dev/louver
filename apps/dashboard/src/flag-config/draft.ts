@@ -1,4 +1,5 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
+import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -36,7 +37,7 @@ export const draftOf = (base: typeof CurrentConfigSchema.Type) =>
   }) satisfies Draft;
 
 /** What a draft changes in the revision that it is based on, and what in it is not finished. */
-export const changesIn = ({ base, config }: Draft) => {
+export const changesIn = Fn.memoize(({ base, config }: Draft) => {
   const finished = finish(config, base.config);
   const unfinished = unfinishedIn(config);
   const changes = changesBetween(base.config, finished);
@@ -47,7 +48,7 @@ export const changesIn = ({ base, config }: Draft) => {
     unfinished,
     isChanged: changes.length + unfinished.length > 0,
   };
-};
+});
 
 /** Whether `current` is newer than the revision that the draft is based on. */
 export const isOutdated = (

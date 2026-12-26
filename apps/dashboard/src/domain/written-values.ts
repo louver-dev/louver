@@ -8,6 +8,8 @@ import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { groupNeighbours } from "./neighbours.ts";
+
 const QuotedSchema = Schema.fromJsonString(Schema.String);
 
 const quote = (text: string) =>
@@ -54,8 +56,8 @@ const isWithoutSpace = (part: string) =>
 
 const itemsIn = (line: string) =>
   Arr.flatMap(
-    Arr.groupWith(partsOf(line), (left, right) => left.item === right.item),
-    (parts) =>
+    groupNeighbours(partsOf(line), ({ item }) => item),
+    ({ items: parts }) =>
       Arr.every(parts, ({ text }) => isWithoutSpace(text))
         ? Arr.map(parts, ({ text }) => text)
         : [

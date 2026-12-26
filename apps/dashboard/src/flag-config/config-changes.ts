@@ -5,8 +5,8 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
-import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -14,7 +14,6 @@ import { withoutNobody } from "./editable/config.ts";
 import { isSameServe } from "./editable/serve.ts";
 import { hasOnlyFallthrough } from "./rows.ts";
 import { targetsById, targetsOf } from "./targets/lists.ts";
-import { idOfTarget } from "./targets/targets.ts";
 
 const PlacedRuleSchema = Schema.Struct({
   place: Schema.Natural,
@@ -234,22 +233,17 @@ const hasOtherOrder = (before: Targets, after: Targets) => {
   ).isFound;
 };
 
-const kindsBefore = (lists: FlagConfig["targets"], left: Targets) => {
+const kindsBefore = (targets: ReturnType<typeof targetsOf>, left: Targets) => {
   const [, named] = Arr.mapAccum(
-    lists,
+    targets,
     Arr.empty<string>(),
-    (kinds, { keys, kind }) => {
-      const ids = Arr.map(keys, (key) => idOfTarget({ key, kind }));
-      const others = Arr.filter(kinds, (known) => known !== kind);
-
-      return [
-        Arr.some(ids, (id) => left.has(id)) ? Arr.union(kinds, [kind]) : kinds,
-        Arr.map(ids, (id) => [id, others] as const),
-      ];
-    }
+    (kinds, { id, kind }) => [
+      left.has(id) && !Arr.contains(kinds, kind) ? [...kinds, kind] : kinds,
+      [id, kinds] as const,
+    ]
   );
 
-  return new Map(Arr.reverse(Arr.flatten(named)));
+  return new Map(Arr.reverse(named));
 };
 
 const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
@@ -259,44 +253,44 @@ const changesOfTargets = (before: FlagConfig, after: FlagConfig) => {
 
   const earlier = targetsById(targetsOf(before));
   const now = targetsById(targetsOf(after));
-  const kindsNow = kindsBefore(after.targets, now);
-  const kindsEarlier = kindsBefore(before.targets, now);
+  const kindsNow = kindsBefore(targetsOf(after), now);
+  const kindsEarlier = kindsBefore(targetsOf(before), now);
 
-  const differences = Arr.map(
-    Arr.filter(
-      Arr.fromIterable(new Map([...earlier, ...now])),
-      ([id]) => earlier.get(id)?.variant !== now.get(id)?.variant
-    ),
-    ([id, { key, kind }]) => {
-      const kinds = now.has(id) ? kindsNow : kindsEarlier;
-
-      return {
-        key,
-        switched: {
-          after: variantIn(now, id),
-          before: variantIn(earlier, id),
-          firstKinds: kinds.get(id) ?? [],
-          kind,
-        },
-      };
-    }
+  const differences = Arr.filter(
+    Arr.fromIterable(new Map([...earlier, ...now]).values()),
+    ({ id }) => earlier.get(id)?.variant !== now.get(id)?.variant
   );
 
-  const changed = Fn.pipe(
-    Arr.map(differences, ({ switched }) => switched),
-    Arr.dedupe,
-    Arr.map((switched) =>
-      ConfigChange.ChangedTargets({
-        ...switched,
-        keys: Fn.pipe(
-          Arr.filter(differences, (other) =>
-            Equal.equals(other.switched, switched)
-          ),
-          Arr.map(({ key }) => key)
-        ),
-      })
+  const firstKindsOf = ({ id, kind }: (typeof differences)[number]) =>
+    Arr.filter(
+      (now.has(id) ? kindsNow : kindsEarlier).get(id) ?? [],
+      (known) => known !== kind
+    );
+
+  const alike = Arr.groupBy(differences, (target) =>
+    Arr.join(
+      [
+        target.kind,
+        earlier.get(target.id)?.variant ?? "",
+        now.get(target.id)?.variant ?? "",
+        ...firstKindsOf(target),
+      ],
+      " "
     )
   );
+
+  const changed = Arr.map(Rec.values(alike), (group) => {
+    const [target] = group;
+    const { id, kind } = target;
+
+    return ConfigChange.ChangedTargets({
+      kind,
+      after: variantIn(now, id),
+      before: variantIn(earlier, id),
+      firstKinds: firstKindsOf(target),
+      keys: Arr.map(group, ({ key }) => key),
+    });
+  });
 
   return hasOtherOrder(earlier, now)
     ? [

@@ -300,3 +300,21 @@ describe(editConfig, () => {
     expect(finish(next, empty)).toStrictEqual(empty);
   });
 });
+
+describe("thousands of exceptions", () => {
+  it("can all get another variant at once, although their kinds alternate", () => {
+    const people = Arr.makeBy(3000, (index) => `person-${index}`);
+
+    const alternating = (variant: string) =>
+      Arr.flatMap(people, (key) => [
+        listOf("user", variant, key),
+        listOf("organization", "on", key),
+      ]);
+
+    const next = editAll({ ...empty, targets: alternating("on") }, [
+      ConfigEdit.AddedTargets({ keys: people, kind: "user", variant: "off" }),
+    ]);
+
+    expect(next.targets).toStrictEqual(alternating("off"));
+  });
+});

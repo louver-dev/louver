@@ -1,6 +1,7 @@
 import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
+import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 
 import { editConfig, fieldOf } from "./config-edit.ts";
@@ -74,19 +75,29 @@ export const undoDraft = (draft: Draft) =>
     Option.getOrElse(() => draft)
   );
 
+const putOnTopOf = Fn.memoize((draft: Draft) =>
+  Fn.memoize(
+    (current: typeof CurrentConfigSchema.Type) =>
+      ({
+        ...draftOf(current),
+        firstVariant: draft.firstVariant,
+        config: rebaseInOrder(
+          {
+            base: draft.base.config,
+            mine: draft.config,
+            theirs: current.config,
+          },
+          draft.firstVariant
+        ),
+      }) satisfies Draft
+  )
+);
+
 /** Puts the changes of a draft on top of `current`, which somebody else has saved. */
 export const putOnTop = (
-  { base, config, firstVariant }: Draft,
+  draft: Draft,
   current: typeof CurrentConfigSchema.Type
-) =>
-  ({
-    ...draftOf(current),
-    firstVariant,
-    config: rebaseInOrder(
-      { base: base.config, mine: config, theirs: current.config },
-      firstVariant
-    ),
-  }) satisfies Draft;
+) => putOnTopOf(draft)(current);
 
 /**
  * Moves a draft on after a save without an answer, on top of which others may have saved `current`.

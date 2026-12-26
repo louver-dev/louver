@@ -186,7 +186,10 @@ export const stepEntry = (
   const { draft, outcome, running } = entry;
   const newest = Option.getOrElse(entry.newest, () => current);
 
-  if (Option.isSome(running) && isLocked(step)) {
+  if (
+    DraftStep.guards.Looked(step) ||
+    (Option.isSome(running) && isLocked(step))
+  ) {
     return entry;
   }
 

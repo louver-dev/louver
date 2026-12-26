@@ -4,6 +4,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { groupNeighbours } from "../../domain/neighbours.ts";
+
 /** Somebody, or something, that always gets the same variant. */
 export const TargetSchema = Schema.Struct({
   key: Schema.String,
@@ -36,18 +38,6 @@ export const withoutTarget = (
     )
   );
 
-const areSameKind = (
-  lists: FlagConfig["targets"],
-  [left, right]: readonly [number, number]
-) => {
-  const between = Arr.take(
-    Arr.drop(lists, Math.min(left, right)),
-    Math.abs(left - right) + 1
-  );
-
-  return Arr.every(between, ({ kind }) => kind === between[0]?.kind);
-};
-
 /**
  * Adds a target for each key, one after the other. One that is there already gets the new variant
  * and keeps its place before or after the targets of other kinds, because the first one that fits
@@ -64,61 +54,75 @@ export const withTargets = (
     "key"
   >
 ) => {
-  const own = Arr.filter(targets, (list) => list.kind === kind);
+  const groups = groupNeighbours(
+    [...targets, { keys: [], kind, variant }],
+    (list) => list.kind
+  );
 
-  const listOf = new Map(
-    Arr.flatMap(Arr.reverse(own), (list) =>
-      Arr.map(list.keys, (key) => [key, list] as const)
+  const known = new Map(
+    Arr.reverse(
+      Arr.flatMap(groups, ({ items, name }, index) =>
+        name === kind
+          ? Arr.flatMap(items, (list) =>
+              Arr.map(list.keys, (key) => [key, index] as const)
+            )
+          : []
+      )
     )
   );
 
-  const placed = Arr.reduce(
+  const start = Arr.findFirstIndex(
+    groups,
+    ({ items, name }) =>
+      name === kind && Arr.some(items, (list) => list.variant === variant)
+  );
+
+  const { places } = Arr.reduce(
     keys,
     {
-      lists: targets,
-      movedTo: new Map<string, FlagConfig["targets"][number]>(),
+      first: Option.getOrElse(start, () => groups.length),
+      places: new Map<string, number>(),
     },
-    ({ lists, movedTo }, key) => {
-      const from = movedTo.get(key) ?? listOf.get(key);
-      const place = from === undefined ? lists.length : lists.indexOf(from);
+    (added, key) => {
+      const { first } = added;
+      const place = added.places.get(key) ?? known.get(key) ?? first;
 
-      const same = Arr.findFirst(
-        lists,
-        (list, index) =>
-          list.kind === kind &&
-          list.variant === variant &&
-          (from === undefined || areSameKind(lists, [place, index]))
-      );
-
-      const to = Option.getOrElse(same, () => ({ keys: [], kind, variant }));
-
-      movedTo.delete(key);
+      added.places.delete(key);
 
       return {
-        lists: Option.isSome(same)
-          ? lists
-          : [...Arr.take(lists, place + 1), to, ...Arr.drop(lists, place + 1)],
-        movedTo: movedTo.set(key, to),
+        first: Math.min(first, place),
+        places: added.places.set(key, place),
       };
     }
   );
 
-  const moved = Arr.fromIterable(placed.movedTo);
+  const addedTo = Arr.groupBy(
+    Arr.fromIterable(places),
+    ([, place]) => `${place}`
+  );
 
   return withoutEmpty(
-    Arr.map(placed.lists, (list) =>
-      list.kind === kind
-        ? {
-            ...list,
-            keys: [
-              ...Arr.filter(list.keys, (key) => !placed.movedTo.has(key)),
-              ...Arr.map(
-                Arr.filter(moved, ([, to]) => to === list),
-                ([key]) => key
-              ),
-            ],
-          }
-        : list
-    )
+    Arr.flatMap(groups, ({ items }, index) => {
+      const added = addedTo[`${index}`];
+
+      if (added === undefined) {
+        return items;
+      }
+
+      const lists = [...items, { keys: [], kind, variant }];
+
+      const goal = Arr.findFirstIndex(
+        lists,
+        (list) => list.variant === variant
+      );
+
+      return Arr.map(lists, (list, at) => ({
+        ...list,
+        keys: [
+          ...Arr.filter(list.keys, (key) => !places.has(key)),
+          ...(Option.contains(goal, at) ? Arr.map(added, ([key]) => key) : []),
+        ],
+      }));
+    })
   );
 };

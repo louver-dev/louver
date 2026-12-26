@@ -36,12 +36,15 @@ export type EditableConfig = typeof EditableConfigSchema.Type;
 type EditableRule = EditableConfig["rules"][number];
 
 /** Leaves out the exceptions for nobody, which the API accepts and which decide nothing. */
-export const withoutNobody = (config: FlagConfig) => ({
-  ...config,
-  targets: Arr.filter(config.targets, ({ keys }) =>
+export const withoutNobody = (config: FlagConfig) => {
+  const targets = Arr.filter(config.targets, ({ keys }) =>
     Arr.isReadonlyArrayNonEmpty(keys)
-  ),
-});
+  );
+
+  return targets.length === config.targets.length
+    ? config
+    : { ...config, targets };
+};
 
 /** Opens a saved configuration for changes, without the exceptions for nobody. */
 export const editable = (config: FlagConfig) =>
