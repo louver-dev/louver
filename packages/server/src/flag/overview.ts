@@ -13,7 +13,7 @@ import { eachEnvironmentReader } from "../ruleset/in-each-environment.ts";
 const summaryOf = ({ rules, targets, ...config }: FlagConfig) => ({
   ...Struct.pick(config, ["on", "offVariant", "fallthrough"]),
   rules: rules.length,
-  targets: targets.length,
+  targets: Arr.countBy(targets, ({ keys }) => keys.length > 0),
 });
 
 /** Reads all flags of a project with an overview of each environment. It does not check the role of the caller. */

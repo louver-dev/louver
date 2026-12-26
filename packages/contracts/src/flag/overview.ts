@@ -19,7 +19,7 @@ const EnvironmentOverviewSchema = Schema.Struct({
   ),
 });
 
-/** A flag with what each environment of its project serves. `rules` and `targets` count the entries of the configuration. If nobody has configured the flag in an environment, `revision` is 0 and `lastChange` is missing. */
+/** A flag with what each environment of its project serves. `rules` and `targets` count the entries of the configuration, without targets that have no keys. If nobody has configured the flag in an environment, `revision` is 0 and `lastChange` is missing. */
 export const FlagOverviewSchema = Schema.Struct({
   ...ProjectFlagSchema.fields,
   environments: Schema.Array(EnvironmentOverviewSchema),

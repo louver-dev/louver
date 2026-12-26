@@ -44,6 +44,7 @@ onEachDatabase(Services, (it) => {
         targets: [
           { keys: ["ada", "bob"], kind: "user", variant: "off" },
           { keys: ["kiosk"], kind: "company", variant: "on" },
+          { keys: [], kind: "device", variant: "on" },
         ],
       };
 
