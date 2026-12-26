@@ -153,7 +153,7 @@ export const editedOnTop = ({
     (draft: Draft, edit) =>
       editDraft(
         draft,
-        ConfigEdit.guards.AddedTarget(edit)
+        ConfigEdit.guards.AddedTargets(edit)
           ? {
               ...edit,
               variant:

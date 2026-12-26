@@ -18,7 +18,7 @@ import { rebase } from "../../src/flag-config/rebase.ts";
 import { targetsOf } from "../../src/flag-config/targets/lists.ts";
 import type { PersonSchema } from "../setup/flag-config.ts";
 import {
-  AddedTargetSchema,
+  AddedTargetsSchema,
   AnyEditSchema,
   RemovedTargetSchema,
   answerTo,
@@ -67,7 +67,7 @@ const everybody = Arr.map(
 const TargetPlacesSchema = Schema.Array(
   Schema.Struct({
     place: Schema.Int.check(Schema.isBetween({ maximum: 9, minimum: 0 })),
-    variant: AddedTargetSchema.fields.variant,
+    variant: AddedTargetsSchema.fields.variant,
   })
 ).check(Schema.isMinLength(6));
 
@@ -123,7 +123,7 @@ describe(rebase, () => {
   it.effect.prop(
     "leaves everybody to the others whose exceptions I did not touch",
     {
-      added: Schema.Array(AddedTargetSchema),
+      added: Schema.Array(AddedTargetsSchema),
       earlier: TargetPlacesSchema,
       later: TargetPlacesSchema,
       removed: Schema.Array(RemovedTargetSchema),
@@ -153,7 +153,7 @@ describe(rebase, () => {
     const before = { ...base, targets: [users, acme] };
 
     const mine = editAll(before, [
-      ConfigEdit.AddedTarget({ key: "bob", kind: "user", variant: "blue" }),
+      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "blue" }),
     ]);
 
     const theirs = { ...base, targets: [acme, users] };

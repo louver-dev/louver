@@ -143,7 +143,9 @@ describe(editConfig, () => {
         const config = { ...any, on: true };
 
         const edits = Arr.flatMap(config.targets, ({ keys, kind }) =>
-          Arr.map(keys, (key) => ConfigEdit.AddedTarget({ key, kind, variant }))
+          Arr.map(keys, (key) =>
+            ConfigEdit.AddedTargets({ keys: [key], kind, variant })
+          )
         );
 
         expect(
@@ -166,7 +168,7 @@ describe(editConfig, () => {
           editAll(
             config,
             Arr.map(keys, (key) =>
-              ConfigEdit.AddedTarget({ key, kind, variant })
+              ConfigEdit.AddedTargets({ keys: [key], kind, variant })
             )
           )
         );
@@ -184,8 +186,8 @@ describe(editConfig, () => {
     };
 
     const next = editAll(config, [
-      ConfigEdit.AddedTarget({ key: "ann", kind: "user", variant: "off" }),
-      ConfigEdit.AddedTarget({ key: "bob", kind: "user", variant: "off" }),
+      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "off" }),
+      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "off" }),
     ]);
 
     expect(next.targets).toStrictEqual([
@@ -204,7 +206,7 @@ describe(editConfig, () => {
     const config = { ...empty, targets };
 
     const next = editAll(config, [
-      ConfigEdit.AddedTarget({ key: "bob", kind: "user", variant: "on" }),
+      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "on" }),
     ]);
 
     const theirs = {

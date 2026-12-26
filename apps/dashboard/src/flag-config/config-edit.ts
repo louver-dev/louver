@@ -11,7 +11,7 @@ import { editable } from "./editable/config.ts";
 import type { EditableConfig } from "./editable/config.ts";
 import { divideInHalves, typeShare } from "./editable/serve-edit.ts";
 import type { EditableServe } from "./editable/serve.ts";
-import { TargetSchema, withTargets, withoutTarget } from "./targets/targets.ts";
+import { withTargets, withoutTarget } from "./targets/targets.ts";
 
 type EditableRule = EditableConfig["rules"][number];
 
@@ -21,7 +21,6 @@ const PlaceSchema = Schema.Option(Schema.String);
 export const ConfigEdit = UiSchema.TaggedEnum({
   AddedCondition: { condition: EditableConditionSchema, rule: Schema.String },
   AddedRule: { condition: EditableConditionSchema, id: Schema.String },
-  AddedTarget: TargetSchema.fields,
   AddedTargets: {
     keys: Schema.Array(Schema.String),
     kind: Schema.String,
@@ -124,10 +123,6 @@ export const editConfig = (
           serve: { type: "variant" as const, variant: flag.defaultVariants.on },
         },
       ],
-    }),
-    AddedTarget: ({ key, ...target }) => ({
-      ...config,
-      targets: withTargets(config.targets, { ...target, keys: [key] }),
     }),
     AddedTargets: (added) => ({
       ...config,

@@ -17,14 +17,14 @@ import { editable, finish } from "../../src/flag-config/editable/config.ts";
 import { targetsOf } from "../../src/flag-config/targets/lists.ts";
 import { editAll, editedFlag } from "./flag-config.ts";
 
-const { AddedRule, AddedTarget, MovedRule } = ConfigEdit.cases;
+const { AddedRule, AddedTargets, MovedRule } = ConfigEdit.cases;
 
 /** Any edit with which others add something of their own. */
 export const EditOfOthersSchema = Schema.Union([
   AddedRule.mapFields((fields) => ({ ...fields, id: Schema.Literal("r5") })),
-  AddedTarget.mapFields((fields) => ({
+  AddedTargets.mapFields((fields) => ({
     ...fields,
-    key: Schema.Literal("dan"),
+    keys: Schema.Tuple([Schema.Literal("dan")]),
     kind: Schema.Literals(["organization", "user"]),
   })),
   MovedRule.mapFields((fields) => ({

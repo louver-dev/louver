@@ -151,10 +151,12 @@ const place = Schema.Option(RuleIdSchema);
 
 const ShareSchema = Schema.Literals(["0", "1", "12,5", "33.333", "50", "100"]);
 
-/** An exception of `editedFlag` that is new or gets another variant. */
-export const AddedTargetSchema = Schema.Struct({
-  ...cases.AddedTarget.fields,
-  ...TargetSchema.fields,
+/** Exceptions of `editedFlag` that are new or get another variant. */
+export const AddedTargetsSchema = Schema.Struct({
+  ...cases.AddedTargets.fields,
+  keys: Schema.Array(TargetSchema.fields.key).check(short),
+  kind: KindSchema,
+  variant: VariantSchema,
 });
 
 /** An exception of `editedFlag` that goes away, if it is there. */
@@ -166,23 +168,14 @@ export const RemovedTargetSchema = Schema.Struct({
 
 /** Any edit of the exceptions of `editedFlag`. */
 export const AnyTargetEditSchema = Schema.Union([
-  AddedTargetSchema,
+  AddedTargetsSchema,
   RemovedTargetSchema,
 ]);
-
-/** Several exceptions for `editedFlag` at once, perhaps with a key that is there already. */
-export const AddedTargetsSchema = Schema.Struct({
-  ...cases.AddedTargets.fields,
-  keys: Schema.Array(TargetSchema.fields.key).check(short),
-  kind: KindSchema,
-  variant: VariantSchema,
-});
 
 /** Any edit of a configuration of `editedFlag`, also one of a rule that is not there. */
 export const AnyEditSchema = Schema.Union([
   Schema.Struct({ ...cases.AddedCondition.fields, ...rule }),
   AnyTargetEditSchema,
-  AddedTargetsSchema,
   Schema.Struct({ ...cases.ChangedCondition.fields, ...rule, index }),
   Schema.Struct({
     ...cases.ChangedShare.fields,
