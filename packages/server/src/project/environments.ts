@@ -39,7 +39,7 @@ export class Environments extends Context.Service<
       input: typeof EnvironmentRefSchema.Type &
         Pick<typeof EnvironmentSchema.Type, "name">
     ) => Effect.Effect<typeof EnvironmentSchema.Type, EnvironmentMissing>;
-    /** If `adminsOnly` is `true`, only admins can change the flags that the environment serves. Editors can still create flags. New flags are off. */
+    /** If `adminsOnly` is `true`, only admins can change the flags and the segments that the environment serves. Editors can still create both. New flags are off, and new segments are empty. */
     readonly setAdminsOnly: (
       input: typeof EnvironmentRefSchema.Type &
         Pick<typeof EnvironmentSchema.Type, "adminsOnly">

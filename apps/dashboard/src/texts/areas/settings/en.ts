@@ -14,15 +14,15 @@ export const settingsTextsEn = {
   title: "Settings",
   unchanged: "“{{name}}” is unchanged. {{problem}}",
   environments: {
-    adminsOnly: "Only admins change flags",
-    adminsOnlyIn: "Only admins change flags in {{name}}",
+    adminsOnly: "Only admins make changes",
+    adminsOnlyIn: "Only admins change flags and segments in {{name}}",
     confirmDelete: "Delete environment",
     create: "New environment",
     createLead:
-      "Every flag of the project is off there at first, until somebody switches it on.",
+      "At first, every flag of the project is off there, and every segment is empty.",
     deleteKey: "Enter {{key}} to delete it",
     deleteLead:
-      "All rules that flags have there are lost, and so are its SDK keys. Apps that use one of these keys get no flags any more.",
+      "You lose all rules that flags have there, who belongs to each segment there, and the SDK keys. Apps that use one of these keys get no flags any more.",
     deleteTitle: "Delete {{name}}?",
     environment: "Environment",
     everyEditor: "No",

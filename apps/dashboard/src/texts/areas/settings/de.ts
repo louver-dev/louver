@@ -18,15 +18,15 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
   title: "Einstellungen",
   unchanged: "„{{name}}“ ist unverändert. {{problem}}",
   environments: {
-    adminsOnly: "Nur Admins ändern Flags",
-    adminsOnlyIn: "Nur Admins ändern Flags in {{name}}",
+    adminsOnly: "Nur Admins dürfen ändern",
+    adminsOnlyIn: "Nur Admins ändern Flags und Segmente in {{name}}",
     confirmDelete: "Umgebung löschen",
     create: "Neue Umgebung",
     createLead:
-      "Dort ist zuerst jedes Flag des Projekts aus, bis es jemand einschaltet.",
+      "Dort ist zuerst jedes Flag des Projekts aus und jedes Segment leer.",
     deleteKey: "Gib zum Löschen {{key}} ein",
     deleteLead:
-      "Alle Regeln, die Flags dort haben, gehen verloren, und auch die SDK-Keys. Apps mit einem dieser Keys bekommen keine Flags mehr.",
+      "Du verlierst alle Regeln, die Flags dort haben, wer dort zu welchem Segment gehört, und die SDK-Keys. Apps mit einem dieser Keys bekommen keine Flags mehr.",
     deleteTitle: "{{name}} löschen?",
     environment: "Umgebung",
     everyEditor: "Nein",

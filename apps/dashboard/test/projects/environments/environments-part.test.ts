@@ -17,7 +17,7 @@ const inDialog = Locator.inside(role("dialog"));
 const row = (name: string) => role("row", { name: new RegExp(name, "u") });
 
 const adminsOnly = role("switch", {
-  name: "Only admins change flags in Production",
+  name: "Only admins change flags and segments in Production",
 });
 
 const openMenuItem = (name: string) =>
@@ -135,6 +135,10 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
     it.effect("go away after the person entered the key", () =>
       Effect.gen(function* () {
         const app = yield* openMenuItem("Delete");
+
+        yield* app
+          .expect(Locator.text(/who belongs to each segment/u))
+          .toExist();
 
         yield* app.type(label("Enter staging to delete it"), "Staging");
 

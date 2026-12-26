@@ -50,9 +50,7 @@ layer(demotedAt(""), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(
-          role("switch", { name: "Only admins change flags in Production" })
-        );
+        yield* app.click(role("switch", { name: /in Production$/u }));
 
         yield* app.expect(title("Environments")).toBeFocused();
       })

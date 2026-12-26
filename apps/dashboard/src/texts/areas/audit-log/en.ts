@@ -46,7 +46,7 @@ export const auditLogTextsEn = {
   installation: {
     environment: {
       adminsOnlySet: {
-        off: "{{person}} let editors change flags in <environment/> <project/> again.",
+        off: "{{person}} let editors make changes in <environment/> <project/> again.",
         on: "{{person}} limited changes in <environment/> <project/> to admins.",
       },
       created: "{{person}} created <theEnvironment/> <project/>.",
@@ -142,7 +142,7 @@ export const auditLogTextsEn = {
   project: {
     environment: {
       adminsOnlySet: {
-        off: "{{person}} let editors change flags in <environment/> again.",
+        off: "{{person}} let editors make changes in <environment/> again.",
         on: "{{person}} limited changes in <environment/> to admins.",
       },
       created: "{{person}} created <theEnvironment/>.",
