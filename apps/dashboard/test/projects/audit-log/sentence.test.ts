@@ -166,6 +166,38 @@ layer(logAt("", inKiosk), { buildPerTest: true })(
   }
 );
 
+const saved = { projectId, environmentId: preview, revision: 3 };
+
+const inDeletedEnvironment = logOf([
+  entryOf(1, cases["flagConfig.saved"].make({ ...ownFlag, ...saved })),
+  entryOf(
+    2,
+    cases["segmentConfig.saved"].make({
+      ...saved,
+      segmentId: SegmentIdSchema.make("019c0000-0000-7000-8000-000000000301"),
+    })
+  ),
+]);
+
+layer(logAt("", inDeletedEnvironment))(
+  "a sentence about an environment that is gone",
+  (it) => {
+    it.effect("leads to the flag or the segment without a history", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app
+          .expect(role("link", { name: "Flag 1" }))
+          .toHaveAttribute("href", "/projects/kiosk/flags/flag-1");
+
+        yield* app
+          .expect(role("link", { name: "Beta testers" }))
+          .toHaveAttribute("href", "/projects/kiosk/segments/beta");
+      })
+    );
+  }
+);
+
 const everywhere = logOf(
   Arr.map(
     [

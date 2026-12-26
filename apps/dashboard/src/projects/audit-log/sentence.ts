@@ -73,20 +73,19 @@ const sentenceKey = (
   );
 };
 
-const searchOf = ({ environment }: Things) =>
+const searchOf = <S extends object>({ environment }: Things, search: S) =>
   Option.match(environment.key, {
     onNone: () => ({}),
-    onSome: (env) => ({ env }),
+    onSome: (env) => ({ ...search, env }),
   });
 
 const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
   const { environment, flag, project, segment, user } = things;
-  const inEnvironment = searchOf(things);
 
-  const search =
-    "revision" in event
-      ? { ...inEnvironment, view: "history" as const }
-      : inEnvironment;
+  const search = searchOf(
+    things,
+    "revision" in event ? { view: "history" as const } : {}
+  );
 
   const settings = (
     { state }: Found,
@@ -115,7 +114,7 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
       ),
     sdkKey: () =>
       settings(environment, {
-        search: { ...inEnvironment, view: "sdk-keys" },
+        search: searchOf(things, { view: "sdk-keys" as const }),
       }),
     segment: () =>
       Option.map(
