@@ -207,6 +207,8 @@ The page that works without the app is part of every answer, in a `<template>`. 
 
 The address of the flag list holds the search, the filters, the sort order and the environment, for example `/projects/kiosk/flags?query=cart&state=off&tag=Checkout`. A link to it shows the same flags, and the back button takes the last filter away. To lead to a filtered list from another page, print the address with `AppRoute.Flags.href({ params, search })`.
 
+A long list draws only its first flags, and more when a person scrolls or tabs near them. A test that needs a flag further down searches for it first.
+
 ## Test it
 
 `test/setup/browser.ts` opens the whole app at an address, against a server with one user and one project:
