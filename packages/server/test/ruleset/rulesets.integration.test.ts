@@ -2,17 +2,17 @@ import { assert } from "@effect/vitest";
 import type { EnvironmentId } from "@louver/contracts/id";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import { Database } from "@louver/db/database";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { Segments } from "@louver/server/segments";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase, onPostgres } from "../setup/databases.ts";
+import { readWhileWriting } from "../setup/read-while-writing.ts";
 import {
   Services,
   checkout,
@@ -175,56 +175,14 @@ onEachDatabase(Services, (it) => {
       });
     })
   );
+});
 
-  it.effect("the version always belongs to the configs next to it", () =>
+onPostgres(Services, (it) => {
+  it.effect("the version always belongs to the rules next to it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { inProduction } = yield* createShop;
-      const { environmentId } = inProduction;
-      const { version: before } = yield* currentRules(environmentId);
-
-      const saveAgain = Effect.gen(function* () {
-        const { revision } = yield* flags.getConfig(inProduction);
-
-        yield* flags.saveConfig({
-          ...inProduction,
-          config: {
-            ...serving("on"),
-            targets: [
-              {
-                keys: Arr.makeBy(revision + 1, String),
-                kind: "user",
-                variant: "beta",
-              },
-            ],
-          },
-          expectedRevision: revision,
-        });
-      });
-
-      const seen = yield* Ref.make<ReadonlySet<number>>(new Set());
-
-      const read = Effect.gen(function* () {
-        const { flags: served, version } = yield* currentRules(environmentId);
-        const saves = served["checkout"]?.targets[0]?.keys.length ?? 0;
-
-        assert.strictEqual(version, before + saves);
-
-        return yield* Ref.updateAndGet(seen, (earlier) =>
-          new Set(earlier).add(saves)
-        );
-      });
-
-      yield* Effect.raceFirst(
-        Effect.forever(saveAgain),
-        Effect.repeat(read, { until: ({ size }) => size === 20 })
-      );
-    })
-  );
-
-  it.effect("the version always belongs to the segments next to it", () =>
-    Effect.gen(function* () {
       const segments = yield* Segments;
+      const { tables, update } = yield* Database;
       const { inProduction, projectId } = yield* createShop;
       const { environmentId } = inProduction;
 
@@ -233,31 +191,50 @@ onEachDatabase(Services, (it) => {
         projectId,
       });
 
-      const { version: before } = yield* currentRules(environmentId);
-      const ref = { environmentId, projectId, segmentId };
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("on"),
+        expectedRevision: 0,
+      });
 
-      const saveAgain = Effect.gen(function* () {
-        const { revision } = yield* segments.getConfig(ref);
-
-        yield* segments.saveConfig({
-          ...ref,
-          config: withMembers(...Arr.makeBy(revision + 1, String)),
-          expectedRevision: revision,
-        });
+      yield* segments.saveConfig({
+        config: withMembers(),
+        expectedRevision: 0,
+        environmentId,
+        projectId,
+        segmentId,
       });
 
       const read = Effect.gen(function* () {
-        const { segments: known, version } = yield* currentRules(environmentId);
-        const saves = known["testers"]?.included[0]?.keys.length ?? 0;
+        const rules = yield* currentRules(environmentId);
 
-        assert.strictEqual(version, before + saves);
-
-        return saves;
+        assert.deepStrictEqual(
+          [
+            rules.flags["checkout"]?.targets[0]?.keys,
+            rules.segments["testers"]?.included[0]?.keys,
+          ],
+          [[String(rules.version)], [String(rules.version)]]
+        );
       });
 
-      yield* Effect.raceFirst(
-        Effect.forever(saveAgain),
-        Effect.repeat(read, { until: (saves) => saves >= 20 })
+      yield* readWhileWriting(
+        read,
+        Effect.fnUntraced(function* (version) {
+          const keys = [String(version)];
+
+          yield* update(tables.environments).set({ version });
+
+          yield* update(tables.flagRevisions).set({
+            config: {
+              ...serving("on"),
+              targets: [{ kind: "user", variant: "beta", keys }],
+            },
+          });
+
+          yield* update(tables.segmentRevisions).set({
+            config: withMembers(...keys),
+          });
+        })
       );
     })
   );

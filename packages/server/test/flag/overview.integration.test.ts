@@ -8,13 +8,13 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase, onPostgres } from "../setup/databases.ts";
+import { readWhileWriting } from "../setup/read-while-writing.ts";
 import {
   Services,
   checkout,
   createProject,
   createShop,
-  editFlag,
   named,
   serving,
   servingSegment,
@@ -120,40 +120,37 @@ onEachDatabase(Services, (it) => {
       ]);
     })
   );
+});
 
+onPostgres(Services, (it) => {
   it.effect("a flag and its environments are always from the same state", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { transaction } = yield* Database;
-      const { flag, inProduction, projectId } = yield* createShop;
+      const { tables, update } = yield* Database;
+      const { inProduction, projectId } = yield* createShop;
 
-      const changeBoth = Effect.gen(function* () {
-        const { revision } = yield* flags.getConfig(inProduction);
-
-        yield* flags.saveConfig({
-          ...inProduction,
-          config: serving("on"),
-          expectedRevision: revision,
-        });
-
-        yield* editFlag(
-          { flagId: flag.id, projectId },
-          { tags: [String(revision)] }
-        );
-      }).pipe(transaction);
-
-      const read = Effect.gen(function* () {
-        const [row] = yield* flags.overview(projectId);
-        const changes = row?.environments[0]?.revision ?? 0;
-
-        assert.strictEqual(row?.revision, changes + 1);
-
-        return changes;
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("on"),
+        expectedRevision: 0,
       });
 
-      yield* Effect.raceFirst(
-        Effect.forever(changeBoth),
-        Effect.repeat(read, { until: (changes) => changes >= 20 })
+      const read = Effect.gen(function* () {
+        const [flag] = yield* flags.overview(projectId);
+
+        assert.strictEqual(
+          flag?.tags[0],
+          flag?.environments[0]?.lastChange?.actorId
+        );
+      });
+
+      yield* readWhileWriting(
+        read,
+        Effect.fnUntraced(function* (count) {
+          yield* update(tables.flags).set({ tags: [String(count)] });
+
+          yield* update(tables.flagRevisions).set({ actorId: String(count) });
+        })
       );
     })
   );

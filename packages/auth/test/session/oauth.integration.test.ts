@@ -152,7 +152,9 @@ onEachDatabase(Services, (it) => {
 
   it.effect("several users can sign in to a new assistant at once", () =>
     Effect.gen(function* () {
-      const users = [yield* join(), yield* join(), yield* join()];
+      const users = yield* Effect.all([join(), join(), join()], {
+        concurrency: "unbounded",
+      });
 
       const pages = yield* Effect.forEach(
         users,

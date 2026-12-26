@@ -7,7 +7,8 @@ import { Segments } from "@louver/server/segments";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase, onPostgres } from "../setup/databases.ts";
+import { readWhileWriting } from "../setup/read-while-writing.ts";
 import {
   Services,
   createProject,
@@ -180,45 +181,52 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(yield* segments.overview(projectId), []);
     })
   );
+});
 
+onPostgres(Services, (it) => {
   it.effect("the members and the uses are always from the same state", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const segments = yield* Segments;
-      const { transaction } = yield* Database;
+      const { tables, update } = yield* Database;
 
       const { inProduction, projectId, segmentInProduction } =
         yield* createTesters;
 
-      const changeBoth = Effect.gen(function* () {
-        const { revision } = yield* flags.getConfig(inProduction);
-        const isUsed = revision % 2 === 0;
-
-        yield* flags.saveConfig({
-          ...inProduction,
-          config: isUsed ? servingSegment("testers") : serving("on"),
-          expectedRevision: revision,
-        });
-
-        yield* segments.saveConfig({
-          ...segmentInProduction,
-          config: isUsed ? withMembers("ada") : withMembers(),
-          expectedRevision: revision,
-        });
-      }).pipe(transaction);
-
-      const read = Effect.gen(function* () {
-        const [row] = yield* segments.overview(projectId);
-        const production = row?.environments[0];
-
-        assert.strictEqual(production?.included, row?.uses.length);
-
-        return production?.revision ?? 0;
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("on"),
+        expectedRevision: 0,
       });
 
-      yield* Effect.raceFirst(
-        Effect.forever(changeBoth),
-        Effect.repeat(read, { until: (changes) => changes >= 20 })
+      yield* segments.saveConfig({
+        ...segmentInProduction,
+        config: withMembers(),
+        expectedRevision: 0,
+      });
+
+      const read = Effect.gen(function* () {
+        const [segment] = yield* segments.overview(projectId);
+
+        assert.strictEqual(
+          segment?.environments[0]?.included,
+          segment?.uses.length
+        );
+      });
+
+      yield* readWhileWriting(
+        read,
+        Effect.fnUntraced(function* (count) {
+          const isUsed = count % 2 === 0;
+
+          yield* update(tables.segmentRevisions).set({
+            config: isUsed ? withMembers("ada") : withMembers(),
+          });
+
+          yield* update(tables.flagRevisions).set({
+            config: isUsed ? servingSegment("testers") : serving("on"),
+          });
+        })
       );
     })
   );

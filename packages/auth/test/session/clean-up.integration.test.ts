@@ -35,8 +35,11 @@ onEachDatabase(Services, (it) => {
         oauthRefreshTokens,
       } = yield* AuthTables;
 
-      const old = yield* connectUser();
-      const current = yield* connectUser();
+      const { current, old } = yield* Effect.all(
+        { current: connectUser(), old: connectUser() },
+        { concurrency: "unbounded" }
+      );
+
       const expiresAt = yield* DateTime.nowAsDate;
 
       yield* Effect.forEach(
@@ -100,8 +103,11 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { delete: deleteFrom, select, update } = yield* Database;
       const { oauthClients, oauthConsents } = yield* AuthTables;
-      const { client: browser } = yield* join();
-      const { token, user } = yield* connectUser();
+
+      const [{ client: browser }, { token, user }] = yield* Effect.all(
+        [join(), connectUser()],
+        { concurrency: "unbounded" }
+      );
 
       const old = "https://old.test/client.json";
       const recent = "https://recent.test/client.json";
