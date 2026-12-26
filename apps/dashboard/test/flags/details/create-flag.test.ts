@@ -242,6 +242,31 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
   );
 });
 
+layer(browserAt(url, { flags: [], isSignedIn: true }))(
+  "the first flag of a project",
+  (it) => {
+    it.effect("opens after a person created it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(Locator.text("No flag yet")).toExist();
+
+        yield* app.click(open);
+
+        yield* app.type(name, "Night checkout");
+
+        yield* app.click(submit);
+
+        yield* eventually(
+          app
+            .expect(HtmlLocator.role("heading", { name: "Night checkout" }))
+            .toExist()
+        );
+      })
+    );
+  }
+);
+
 describe("the role of a person", () => {
   layer(browserAt(url, { isSignedIn: true, user: jonas }))((it) => {
     it.effect("lets an editor create a flag", () =>

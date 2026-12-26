@@ -7,13 +7,13 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
+import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { Page } from "../../components/page.ts";
-import { Empty } from "../../components/placeholder/empty.ts";
 import { isMatch, isSearch } from "../../domain/search.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
@@ -23,7 +23,7 @@ import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { CreateSegment } from "./create-segment.ts";
-import { NoHits, SegmentTable } from "./segment-table.ts";
+import { NoHits, NoSegments, SegmentTable } from "./segment-table.ts";
 
 const Message = UiSchema.TaggedEnum({ Typed: { query: Schema.String } });
 
@@ -31,6 +31,11 @@ const SearchInput = Html.ref("SegmentSearch", "input");
 
 /** The segments of a project with who is in them in one environment, and the search that the address has. */
 export const SegmentList = Html.component({
+  children: ({ props: { environment, rights, route, segments } }) => ({
+    create: Component.child(CreateSegment, {
+      props: { projectId: environment.projectId, rights, route, segments },
+    }),
+  }),
   message: Message,
   model: Schema.Struct({}),
   name: "SegmentList",
@@ -63,27 +68,16 @@ export const SegmentList = Html.component({
   },
   view: (html) => {
     const { environment, environments, now, people } = html.props;
-    const { rights, route, segments } = html.props;
+    const { route, segments } = html.props;
     const { drafts, i18n } = html.reads;
     const { text } = segmentsTexts(i18n);
     const { params, search } = route;
     const { projectId } = environment;
 
-    const create = CreateSegment(html, {
-      props: { projectId, rights, route, segments },
-    });
+    const create = html.children.create();
 
     if (Arr.isReadonlyArrayEmpty(segments)) {
-      return Page(html, {
-        children: [
-          Empty(html, {
-            action: [create],
-            lead: text("list.none"),
-            title: text("list.noneTitle"),
-          }),
-        ],
-        title: text("title"),
-      });
+      return NoSegments(html, { create: [create], i18n });
     }
 
     const shown = Arr.filter(segments, ({ description, key, name }) =>

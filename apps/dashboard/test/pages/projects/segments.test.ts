@@ -1,5 +1,7 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
@@ -12,6 +14,7 @@ import {
 } from "../../setup/browser.ts";
 import { mira, staging } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 import {
@@ -155,6 +158,61 @@ layer(browserAt(list, reader))("a project without segments", (it) => {
     })
   );
 });
+
+const connectionLost = Locator.text("Connection lost.", { exact: false });
+const members = role("heading", { name: "Who belongs to the segment" });
+
+const createStaff = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.click(button("New segment"));
+
+  yield* app.type(label("Name"), "Staff");
+
+  yield* app.submit(label("Name"));
+});
+
+const empty = { isSignedIn: true, withoutSegments: true };
+
+layer(browserAt(list, empty), { buildPerTest: true })(
+  "the first segment of a project",
+  (it) => {
+    it.effect("opens after a person created it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* createStaff(app);
+
+        yield* eventually(app.expect(members).toExist());
+      })
+    );
+
+    it.effect("opens as soon as a lost connection is there again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "deaf");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* eventually(app.expect(connectionLost).toExist());
+
+        yield* createStaff(app);
+
+        yield* app.expect(members).toBeAbsent();
+
+        yield* Ref.set(mood, "well");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* eventually(app.expect(members).toExist());
+
+        yield* eventually(app.expect(connectionLost).toBeAbsent());
+      })
+    );
+  }
+);
 
 const page = `${list}/beta`;
 const forAdmins = { ...withNewCheckout, isForAdmins: true };

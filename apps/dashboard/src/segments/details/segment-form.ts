@@ -85,15 +85,17 @@ export const SegmentForm = {
       return { details: Option.none(), form, isSaving, refusal };
     }
 
-    const submitted = validation.submit(validation.reject(form, { key: [] }));
+    const submitted = validation.submit(
+      validation.change(
+        validation.reject(form, { key: [] }),
+        "name",
+        Str.trim(form.values.name)
+      )
+    );
 
     const details = validation
       .validate(submitted)
-      .value.pipe(
-        Option.flatMap((values) =>
-          decode({ ...values, name: Str.trim(values.name) })
-        )
-      );
+      .value.pipe(Option.flatMap((values) => decode(values)));
 
     return {
       details,

@@ -108,7 +108,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* app.click(button("Edit details"));
 
-      yield* app.type(name, "Early birds");
+      yield* app.type(name, "Early birds ");
 
       yield* Ref.set(yield* ServerMood, "mute");
 

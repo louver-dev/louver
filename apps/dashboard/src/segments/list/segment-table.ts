@@ -7,7 +7,9 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
+import type * as View from "effect/ui/View";
 
+import { Page } from "../../components/page.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -47,6 +49,26 @@ const lastChange = (
       },
     })
   );
+
+/** The page for a project without a segment. `create` is the button for the first one. */
+export const NoSegments = <M, C extends View.Children<M>>(
+  html: Html.H<M>,
+  options: { readonly create: C; readonly i18n: Translator }
+) => {
+  const { create, i18n } = options;
+  const { text } = segmentsTexts(i18n);
+
+  return Page(html, {
+    children: [
+      Empty(html, {
+        action: create,
+        lead: text("list.none"),
+        title: text("list.noneTitle"),
+      }),
+    ],
+    title: text("title"),
+  });
+};
 
 /** Takes the place of the table when a search finds nothing. */
 export const NoHits = <M>(

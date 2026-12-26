@@ -5,6 +5,7 @@ import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 
+import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
@@ -71,22 +72,25 @@ export const SegmentsContent = <M>(
 
       const { flags, isLoading, user } = options;
 
-      return SegmentsRoute.match(route, {
-        Segment: (one) =>
-          guardedPage(
-            html,
-            LateSegmentAt(html, {
-              props: { ...shared, flags, isLoading, user, route: one },
-            }),
-            guard
-          ),
-        Segments: (list) =>
-          guardedPage(
-            html,
-            SegmentList(html, { props: { ...shared, route: list } }),
-            guard
-          ),
-      });
+      return html.div.children(
+        SegmentsRoute.match(route, {
+          Segment: (one) =>
+            guardedPage(
+              html,
+              LateSegmentAt(html, {
+                props: { ...shared, flags, isLoading, user, route: one },
+              }),
+              guard
+            ),
+          Segments: (list) =>
+            guardedPage(
+              html,
+              SegmentList(html, { props: { ...shared, route: list } }),
+              guard
+            ),
+        }),
+        ConnectionNotice(html, { i18n, isLost: isLoading })
+      );
     },
   });
 };
