@@ -141,6 +141,37 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("a key counts once, and only as excluded if it is both", () =>
+    Effect.gen(function* () {
+      const segments = yield* Segments;
+      const { projectId, segmentInProduction } = yield* createTesters;
+
+      yield* segments.saveConfig({
+        ...segmentInProduction,
+        config: {
+          excluded: [
+            { keys: ["eve", "eve"], kind: "user" },
+            { keys: ["eve"], kind: "user" },
+          ],
+          included: [
+            { keys: ["ada", "ada", "eve"], kind: "user" },
+            { keys: ["ada"], kind: "user" },
+            { keys: ["ada", "eve"], kind: "company" },
+          ],
+          rules: [],
+        },
+        expectedRevision: 0,
+      });
+
+      const [overview] = yield* segments.overview(projectId);
+      const production = overview?.environments[0];
+
+      assert.strictEqual(production?.excluded, 1);
+
+      assert.strictEqual(production?.included, 3);
+    })
+  );
+
   it.effect("a project can have no segments", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;

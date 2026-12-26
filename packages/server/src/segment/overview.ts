@@ -13,14 +13,22 @@ import {
 import { eachEnvironmentReader } from "../ruleset/in-each-environment.ts";
 import { segmentUsesReader } from "./uses.ts";
 
-const countKeys = (lists: readonly KeyList[]) =>
-  Arr.reduce(lists, 0, (count, { keys }) => count + keys.length);
+const keysIn = (lists: readonly KeyList[]) =>
+  new Set(
+    Arr.flatMap(lists, ({ keys, kind }) =>
+      Arr.map(keys, (key) => `${kind} ${key}`)
+    )
+  );
 
-const summaryOf = ({ excluded, included, rules }: Segment) => ({
-  excluded: countKeys(excluded),
-  included: countKeys(included),
-  rules: rules.length,
-});
+const summaryOf = ({ excluded, included, rules }: Segment) => {
+  const never = keysIn(excluded);
+
+  return {
+    excluded: never.size,
+    included: keysIn(included).difference(never).size,
+    rules: rules.length,
+  };
+};
 
 /** Reads all segments of a project with an overview of each environment and the flags that use them. It does not check the role of the caller. */
 export const segmentOverviewReader = Effect.gen(function* () {
