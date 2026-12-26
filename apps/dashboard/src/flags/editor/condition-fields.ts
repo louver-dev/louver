@@ -1,5 +1,5 @@
 import { IconButton } from "@louver/ui/button";
-import { SelectField, TextField } from "@louver/ui/field";
+import { SelectField, TextAreaField, TextField } from "@louver/ui/field";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
@@ -15,7 +15,7 @@ import { ruleRow } from "../../flag-config/rows.ts";
 import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { nextInput } from "./next-focus.ts";
+import { nextField } from "./next-focus.ts";
 import type { AttributeCondition } from "./operator-choices.ts";
 import { operatorItems, operatorOf, withOperator } from "./operator-choices.ts";
 
@@ -50,6 +50,7 @@ const AttributeFields = (
 
   const part = (name: ConditionPart) => {
     const field = conditionField({ index, rule }, name);
+    const place = { field, row: ruleRow(rule) };
 
     const isWrong =
       Option.exists(gap, (found) => partOfGap(found) === name) &&
@@ -57,7 +58,7 @@ const AttributeFields = (
 
     return {
       isLabelHidden,
-      element: nextInput(html, view, { field, row: ruleRow(rule) }),
+      place,
       error: gap.pipe(
         Option.filter(() => isWrong),
         Option.map((found) => editorTexts(i18n).text(`gap.${found}`)),
@@ -69,20 +70,32 @@ const AttributeFields = (
 
   const kindPart = part("kind");
   const attributePart = part("attribute");
-  const valuePart = part("value");
   const isList = Arr.contains(listOperators, operator);
+
+  const valuePart = {
+    ...part("value"),
+    onUpdate: (value: string) =>
+      changeTo(options, { ...condition, text: value }),
+    value: text,
+  };
 
   return [
     TextField(html, {
       ...kindPart,
-      element: kindPart.element.attr("list", "known-kinds"),
+      element: nextField(html, view, kindPart.place).input.attr(
+        "list",
+        "known-kinds"
+      ),
       label: editorTexts(i18n).text("kind"),
       onUpdate: (value) => changeTo(options, { ...condition, kind: value }),
       value: kind,
     }),
     TextField(html, {
       ...attributePart,
-      element: attributePart.element.attr("list", "known-attributes"),
+      element: nextField(html, view, attributePart.place).input.attr(
+        "list",
+        "known-attributes"
+      ),
       label: editorTexts(i18n).text("attribute"),
       onUpdate: (value) =>
         changeTo(options, { ...condition, attribute: value }),
@@ -97,17 +110,22 @@ const AttributeFields = (
       value: operatorOf(condition),
     }),
     operator !== "exists" &&
-      TextField(html, {
-        ...valuePart,
-        element: valuePart.element.attr(
-          "inputmode",
-          isList ? undefined : "decimal"
-        ),
-        hint: isList ? editorTexts(i18n).text("valueHint") : undefined,
-        label: editorTexts(i18n).text(isList ? "values" : "value"),
-        onUpdate: (value) => changeTo(options, { ...condition, text: value }),
-        value: text,
-      }),
+      (isList
+        ? TextAreaField(html, {
+            ...valuePart,
+            element: nextField(html, view, valuePart.place).area,
+            hint: editorTexts(i18n).text("valueHint"),
+            isLow: true,
+            label: editorTexts(i18n).text("values"),
+          })
+        : TextField(html, {
+            ...valuePart,
+            element: nextField(html, view, valuePart.place).input.attr(
+              "inputmode",
+              "decimal"
+            ),
+            label: editorTexts(i18n).text("value"),
+          })),
   ];
 };
 

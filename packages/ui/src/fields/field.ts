@@ -114,21 +114,27 @@ export const TextField = <M, R = never>(
     })
   );
 
-/** A text input with several lines, which grows with the text. */
+/** A text input with several lines, which grows with the text. With `isLow` it starts with one line, like the fields beside it. */
 export const TextAreaField = <M>(
   html: Html.H<M>,
   options: FieldFrame & {
+    /** The input to draw, for attributes and a ref: `html.textarea.attr("autocapitalize", "none")`. */
+    readonly element?: Html.H<M>["textarea"] | undefined;
+    readonly isLow?: boolean | undefined;
     readonly onUpdate: (value: string) => M;
     readonly value: string;
   }
 ) =>
   Frame(html, options, (control) =>
-    control(html.textarea)
-      .attrs({ ...validity(options), rows: "2" })
+    control(options.element ?? html.textarea)
+      .attrs({ ...validity(options), rows: options.isLow === true ? "1" : "2" })
       .class(
         cn(
           controlLook(options.size),
-          "block field-sizing-content h-auto max-h-48 min-h-16 resize-y py-1.5 pointer-coarse:h-auto"
+          "block field-sizing-content h-auto max-h-48 resize-y py-1.5 pointer-coarse:h-auto",
+          options.isLow === true
+            ? "min-h-9 supports-[field-sizing:content]:resize-none pointer-coarse:min-h-11 pointer-coarse:py-2"
+            : "min-h-16"
         )
       )
       .value(options.value)

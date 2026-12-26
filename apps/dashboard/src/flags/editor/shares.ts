@@ -15,7 +15,7 @@ import { Outcomes } from "../rules/outcomes.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { nextInput } from "./next-focus.ts";
+import { nextField } from "./next-focus.ts";
 
 /** What a row serves, and its place: the id of its rule, or nothing for everybody else. */
 export interface SharesOptions<S extends EditableServe> {
@@ -79,7 +79,7 @@ const ShareFields = (
           )
           .children(name),
         PercentInput(html, {
-          element: nextInput(html, view, { field, row }),
+          element: nextField(html, view, { field, row }).input,
           errorId: isWrong ? errorId : undefined,
           key: variant,
           label: editorTexts(i18n).text("share.label", { variant: name }),

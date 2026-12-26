@@ -16,7 +16,7 @@ import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { nextInput } from "./next-focus.ts";
+import { nextField } from "./next-focus.ts";
 
 const heaviest = (
   { split }: Extract<EditableServe, { readonly type: "rollout" }>,
@@ -115,7 +115,7 @@ export const ServeFields = (
             ),
           html.div.class("w-48").children(
             TextField(html, {
-              element: nextInput(html, view, { field, row }).attr(
+              element: nextField(html, view, { field, row }).input.attr(
                 "list",
                 "known-kinds"
               ),

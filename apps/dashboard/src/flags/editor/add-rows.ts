@@ -1,5 +1,5 @@
 import { Button, LinkButton } from "@louver/ui/button";
-import { SelectField, TextField } from "@louver/ui/field";
+import { SelectField, TextAreaField, TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
@@ -14,7 +14,7 @@ import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
-import { buttonNames, nextButton, nextInput } from "./next-focus.ts";
+import { buttonNames, nextButton, nextField } from "./next-focus.ts";
 import { emptyCondition, segmentCondition } from "./rule-fields.ts";
 
 /** The name of the field for the key of a new exception. */
@@ -27,6 +27,8 @@ export interface TargetFormOptions {
   /** The text of the button that opens the form and of the one that sends it. */
   readonly add: string;
   readonly hint: string;
+  /** Whether the field for the key takes several keys. */
+  readonly isForSeveral: boolean;
   readonly keyLabel: string;
   /** What the field for the key says while it has none. */
   readonly missing: string;
@@ -42,6 +44,7 @@ export const oneTarget = (i18n: Translator) =>
   ({
     add: editorTexts(i18n).text("addTarget"),
     hint: editorTexts(i18n).text("targetHint"),
+    isForSeveral: false,
     keyLabel: editorTexts(i18n).text("targetKey"),
     missing: editorTexts(i18n).text("targetMissing"),
     toEdit: (target) =>
@@ -76,6 +79,18 @@ const TargetForm = (
   const isMissing = hasTried && Option.isNone(edit);
   const isKindWrong = hasTried && !isKind(kind);
 
+  const submitted = EditorMessage.SubmittedTarget({
+    edit: Option.filter(edit, () => isKind(kind)),
+  });
+
+  const keyField = {
+    error: isMissing ? form.missing : undefined,
+    key: "target-key",
+    label: form.keyLabel,
+    onUpdate: (value: string) => typed({ key: value }),
+    value: key,
+  };
+
   return Form(html, {
     children: [
       html.p
@@ -87,26 +102,40 @@ const TargetForm = (
         )
         .children(
           TextField(html, {
-            element: nextInput(html, view, inForm("new-target/kind")).attr(
-              "list",
-              "known-kinds"
-            ),
+            element: nextField(
+              html,
+              view,
+              inForm("new-target/kind")
+            ).input.attr("list", "known-kinds"),
             error: isKindWrong ? editorTexts(i18n).text("gap.kind") : undefined,
             key: "target-kind",
             label: editorTexts(i18n).text("kind"),
             onUpdate: (value) => typed({ kind: value }),
             value: kind,
           }),
-          TextField(html, {
-            element: nextInput(html, view, inForm(targetField)).class(
-              "font-mono"
-            ),
-            error: isMissing ? form.missing : undefined,
-            key: "target-key",
-            label: form.keyLabel,
-            onUpdate: (value) => typed({ key: value }),
-            value: key,
-          }),
+          form.isForSeveral
+            ? TextAreaField(html, {
+                ...keyField,
+                element: nextField(html, view, inForm(targetField))
+                  .area.class("font-mono")
+                  .on(
+                    "keydown",
+                    (pressed) =>
+                      pressed.key === "Enter" &&
+                      !pressed.shift &&
+                      !pressed.composing
+                        ? submitted
+                        : undefined,
+                    { preventDefault: true }
+                  ),
+                isLow: true,
+              })
+            : TextField(html, {
+                ...keyField,
+                element: nextField(html, view, inForm(targetField)).input.class(
+                  "font-mono"
+                ),
+              }),
           SelectField(html, {
             items: Arr.map(flag.variants, ({ id }) => ({
               label: variantName(i18n, flag, id),
@@ -129,9 +158,7 @@ const TargetForm = (
         )
       ),
     ],
-    onSubmit: EditorMessage.SubmittedTarget({
-      edit: Option.filter(edit, () => isKind(kind)),
-    }),
+    onSubmit: submitted,
   });
 };
 

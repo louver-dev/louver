@@ -27,7 +27,7 @@ import {
 } from "./editor-message.ts";
 import { EditorPanel } from "./editor-panel.ts";
 import type { EditorView } from "./editor-view.ts";
-import { buttonNames, focusNextButton, focusNextInput } from "./next-focus.ts";
+import { buttonNames, focusNextButton, focusNextField } from "./next-focus.ts";
 import { isRowOpen } from "./row-toggle.ts";
 
 const emitEdit = (edit: typeof ConfigEdit.Type) =>
@@ -74,7 +74,7 @@ export const EditorLogic = Component.define({
           left: (left) => Arr.union(left, missing),
           next: missing[0] ?? "",
         })
-        .run(focusNextInput);
+        .run(focusNextField);
     },
 
     CreatedRule: (state, { condition, id }) =>

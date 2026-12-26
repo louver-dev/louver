@@ -26,6 +26,7 @@ const severalKeys = (i18n: Translator) => {
   return {
     add: text("members.add"),
     hint: text("members.keyHint"),
+    isForSeveral: true,
     keyLabel: text("members.keys"),
     missing: text("members.missingKeys"),
     toEdit: ({ key, kind, variant }) =>

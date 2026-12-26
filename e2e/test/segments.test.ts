@@ -34,14 +34,28 @@ test("a segment decides who gets a flag, and cannot be deleted while it does", a
     ).toBeFocused();
   });
 
-  await test.step("add two keys at once and save them", async () => {
+  await test.step("put a copied column of keys in it", async () => {
     await button(page, "Add keys").click();
 
-    await page.getByLabel("Keys", { exact: true }).fill("ann, bob");
+    await page.getByLabel("Keys", { exact: true }).fill("ann\nbob smith\n");
 
     await page.keyboard.press("Enter");
 
     await expect(button(page, "Add keys")).toBeFocused();
+
+    await expect(button(page, "Person is ann or bob smith")).toBeVisible();
+  });
+
+  await test.step("do the same with the values of a rule, and save both", async () => {
+    await button(page, "Add rule").click();
+
+    await page.getByRole("combobox", { name: "Attribute" }).fill("country");
+
+    await page.getByRole("textbox", { name: "Values" }).fill("DE\nAT\nCH");
+
+    await expect(
+      page.getByRole("button", { name: /country is DE, AT, or CH/u })
+    ).toBeVisible();
 
     await save(page);
   });

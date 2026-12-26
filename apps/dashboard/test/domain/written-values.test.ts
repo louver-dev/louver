@@ -43,6 +43,14 @@ describe("values that a person writes", () => {
     },
     { text: 'say "hi", "open', values: ['say "hi"', '"open'] },
     { text: " , ", values: [] },
+    { text: "anna berta\r\ncarl\r\n", values: ["anna berta", "carl"] },
+    { text: "DE\tAT\tCH", values: ["DE", "AT", "CH"] },
+    { text: "a@app.de; b@app.de;", values: ["a@app.de", "b@app.de"] },
+    {
+      text: "Safari (Mac; Intel), iPad",
+      values: ["Safari (Mac; Intel)", "iPad"],
+    },
+    { text: '"a;b";c', values: ["a;b", "c"] },
   ])("reads $values from $text", ({ text, values }) => {
     expect(readValues(text)).toStrictEqual(values);
   });

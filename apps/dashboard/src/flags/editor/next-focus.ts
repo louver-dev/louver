@@ -9,7 +9,10 @@ import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 
 const NextButton = Html.ref("NextButton", "button");
-const NextInput = Html.ref("NextInput", "input");
+
+const fieldName = "NextField";
+const NextInput = Html.ref(fieldName, "input");
+const NextArea = Html.ref(fieldName, "textarea");
 
 /** The names of the buttons in the editor that can get the focus, next to the rows with their own names. */
 export const buttonNames = {
@@ -46,23 +49,37 @@ export const nextButton = (
   name: string
 ) => (model.next === name ? html.button.ref(NextButton) : html.button);
 
-/** A plain input for a text of the app. It takes the focus when it appears and `next` names it, and otherwise with `focusNextInput`. A person who leaves it sees its mistake, so the editor has to know its `row`. */
-export const nextInput = (
+const plain = {
+  autocapitalize: "none",
+  autocomplete: "off",
+  autocorrect: "off",
+  spellcheck: "false",
+} as const;
+
+/**
+ * A plain field for a text of the app: an `input`, or an `area` for a list, which keeps the lines of
+ * a copied column. It takes the focus when it appears and `next` names it, and otherwise with
+ * `focusNextField`. A person who leaves it sees its mistake, so the editor has to know its `row`.
+ */
+export const nextField = (
   html: EditorHtml,
   { model }: Pick<EditorView, "model">,
   { field, row }: { readonly field: string; readonly row: string }
 ) => {
   const isNext = model.next === field;
+  const left = EditorMessage.LeftField({ field, row });
+  const focus = FocusWhenNext({ isNext });
 
-  return (isNext ? html.input.ref(NextInput) : html.input)
-    .attrs({
-      autocapitalize: "none",
-      autocomplete: "off",
-      autocorrect: "off",
-      spellcheck: "false",
-    })
-    .on("blur", EditorMessage.LeftField({ field, row }))
-    .onMount(FocusWhenNext({ isNext }));
+  return {
+    area: (isNext ? html.textarea.ref(NextArea) : html.textarea)
+      .attrs(plain)
+      .on("blur", left)
+      .onMount(focus),
+    input: (isNext ? html.input.ref(NextInput) : html.input)
+      .attrs(plain)
+      .on("blur", left)
+      .onMount(focus),
+  };
 };
 
 export const focusNextButton = HtmlCommand.focus(
@@ -70,7 +87,7 @@ export const focusNextButton = HtmlCommand.focus(
   () => Component.noop
 );
 
-export const focusNextInput = HtmlCommand.focus(
+export const focusNextField = HtmlCommand.focus(
   NextInput,
   () => Component.noop
 );
