@@ -11,7 +11,6 @@ import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import type { StartedTestContainer } from "testcontainers";
 import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
 import { Image, startContainer } from "./setup/image.ts";
@@ -47,14 +46,6 @@ const start = Effect.fnUntraced(function* (
 
   return { container, url };
 });
-
-const dataOf = (
-  container: StartedTestContainer,
-  ...conditions: readonly string[]
-) =>
-  Effect.promise(() =>
-    container.exec(["find", "/data", "-mindepth", "1", ...conditions])
-  ).pipe(Effect.map(({ output }) => output));
 
 withLayer(Image.layer, {
   excludeTestServices: true,
@@ -100,19 +91,32 @@ withLayer(Image.layer, {
   );
 
   it.effect(
-    "only the server can read its data, also with a secret from outside",
+    "only the server can read its data, also in a volume with open files",
     () =>
       Effect.gen(function* () {
-        const { container, url } = yield* start({ AUTH_SECRET: authSecret });
+        const { container } = yield* start({ AUTH_SECRET: authSecret });
 
-        yield* HttpClient.get(`${url}/health`);
+        const files = (user: string, ...conditions: readonly string[]) =>
+          Effect.promise(() =>
+            container.exec(["find", "/data", ...conditions], { user })
+          ).pipe(Effect.map(({ stdout }) => stdout));
 
-        const databases = yield* dataOf(container, "-name", "*.sqlite");
-        const readable = yield* dataOf(container, "-perm", "/077");
+        const readable = yield* files("louver", "-type", "f", "-perm", "/077");
 
-        assert.isNotEmpty(databases);
+        yield* Effect.promise(() =>
+          container.exec(["chmod", "--recursive", "a+rX", "/data"])
+        );
+
+        yield* Effect.promise(() => container.restart());
+
+        const all = yield* files("louver", "-name", "*.sqlite");
+        const forOthers = yield* files("nobody", "-name", "*.sqlite");
 
         assert.isEmpty(readable);
+
+        assert.isNotEmpty(all);
+
+        assert.isEmpty(forOthers);
       }),
     60_000
   );

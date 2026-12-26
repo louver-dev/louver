@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+chmod 700 /data
 
 secret_file=/data/auth-secret
 
