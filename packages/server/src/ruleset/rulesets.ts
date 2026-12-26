@@ -3,11 +3,11 @@ import type { EnvironmentNotFound } from "@louver/contracts/project/environment"
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
-import type * as Stream from "effect/Stream";
+import * as Stream from "effect/Stream";
 
 import { watchChanges } from "../watch/watch-changes.ts";
+import type { ServedRules } from "./read-ruleset.ts";
 import { rulesetReader } from "./read-ruleset.ts";
 
 export class Rulesets extends Context.Service<
@@ -24,12 +24,15 @@ export class Rulesets extends Context.Service<
     Effect.gen(function* () {
       const read = yield* rulesetReader;
 
-      const changes = yield* watchChanges({
-        isSame: (left: Ruleset, right) => Equal.equals(left, right),
+      const served = yield* watchChanges({
+        isSame: (left: ServedRules, right) => left.id === right.id,
         read,
       });
 
-      return { changes };
+      return {
+        changes: (environmentId) =>
+          Stream.map(served(environmentId), ({ ruleset }) => ruleset),
+      };
     })
   );
 }

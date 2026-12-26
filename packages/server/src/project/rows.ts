@@ -8,6 +8,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -46,10 +47,11 @@ export class ProjectRows extends Context.Service<
       const { announce } = yield* ChangeSignal;
       const { select, tables, transaction, update } = yield* Database;
       const { environments, projects } = tables;
+      const { uuidV4 } = yield* SecureRandom.SecureRandom;
 
       const lockProject = Effect.fnUntraced(function* (projectId: ProjectId) {
         const [project] = yield* update(projects)
-          .set({ name: sql`${projects.name}` })
+          .set({ versionId: yield* uuidV4() })
           .where(eq(projects.id, projectId))
           .returning();
 
@@ -91,12 +93,15 @@ export class ProjectRows extends Context.Service<
           : rows;
       });
 
-      const raiseVersions = (
+      const raiseVersions = Effect.fnUntraced(function* (
         projectId: ProjectId,
         environmentId?: EnvironmentId
-      ) =>
-        update(environments)
-          .set({ version: sql`${environments.version} + 1` })
+      ) {
+        const changed = yield* update(environments)
+          .set({
+            version: sql`${environments.version} + 1`,
+            versionId: yield* uuidV4(),
+          })
           .where(
             and(
               eq(environments.projectId, projectId),
@@ -108,10 +113,12 @@ export class ProjectRows extends Context.Service<
           .returning({
             adminsOnly: environments.adminsOnly,
             id: environments.id,
-          })
-          .pipe(
-            Effect.tap((changed) => announce(Arr.map(changed, ({ id }) => id)))
-          );
+          });
+
+        yield* announce(Arr.map(changed, ({ id }) => id));
+
+        return changed;
+      });
 
       const changeServed = Effect.fnUntraced(function* (
         projectId: ProjectId,
@@ -131,5 +138,5 @@ export class ProjectRows extends Context.Service<
         writeProject,
       });
     })
-  );
+  ).pipe(Layer.provide(SecureRandom.layerWebCrypto));
 }

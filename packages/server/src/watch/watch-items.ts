@@ -1,5 +1,7 @@
 import { keepEqual } from "@louver/contracts/flag/live";
 import type { ProjectId } from "@louver/contracts/id";
+import { Database } from "@louver/db/database";
+import { eq } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Cache from "effect/Cache";
@@ -16,6 +18,11 @@ import { watchChanges } from "./watch-changes.ts";
 interface Overview<Item> {
   readonly items: readonly Item[];
   readonly version: string;
+}
+
+interface Remembered<Item> {
+  readonly overviews: readonly Overview<Item>[];
+  readonly projectVersion?: string | undefined;
 }
 
 const rememberedProjects = 32;
@@ -61,24 +68,20 @@ export const watchItems = Effect.fnUntraced(function* <
   ) => Effect.Effect<readonly Item[], E | EffectDrizzleQueryError>;
 }) {
   const { digestHex } = yield* Digest.Digest;
+  const { select, tables } = yield* Database;
+  const { projects } = tables;
   const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(item)));
 
   const remembered = yield* Cache.make({
     capacity: rememberedProjects,
-    lookup: (_: ProjectId) => Ref.make(Arr.empty<Overview<Item>>()),
+    lookup: (_: ProjectId) => Ref.make<Remembered<Item>>({ overviews: [] }),
   });
 
-  const readOverview = Effect.fnUntraced(function* (projectId: ProjectId) {
-    const versions = yield* Cache.get(remembered, projectId);
-
-    const last = yield* versions.pipe(
-      Ref.get,
-      Effect.map((known) => Arr.last(known))
-    );
-
-    const items = yield* Effect.map(read(projectId), (found) =>
-      keepEqual(Option.isSome(last) ? last.value.items : [], found)
-    );
+  const nextOverview = Effect.fnUntraced(function* (
+    last: Option.Option<Overview<Item>>,
+    found: readonly Item[]
+  ) {
+    const items = keepEqual(Option.isSome(last) ? last.value.items : [], found);
 
     if (Option.isSome(last) && isSameList(last.value.items, items)) {
       return last.value;
@@ -86,14 +89,35 @@ export const watchItems = Effect.fnUntraced(function* <
 
     const text = yield* Effect.orDie(encode(items));
 
-    const latest = {
+    return {
       items,
       version: yield* digestHex(Digest.sha256, new TextEncoder().encode(text)),
     };
+  });
 
-    yield* Ref.update(versions, (known) =>
-      Arr.takeRight([...known, latest], rememberedVersions)
-    );
+  const readOverview = Effect.fnUntraced(function* (projectId: ProjectId) {
+    const memory = yield* Cache.get(remembered, projectId);
+    const known = yield* Ref.get(memory);
+    const last = Arr.last(known.overviews);
+
+    const [project] = yield* select({ version: projects.versionId })
+      .from(projects)
+      .where(eq(projects.id, projectId));
+
+    if (Option.isSome(last) && project?.version === known.projectVersion) {
+      return last.value;
+    }
+
+    const items = yield* read(projectId);
+    const latest = yield* nextOverview(last, items);
+
+    yield* Ref.set(memory, {
+      overviews:
+        Option.getOrUndefined(last) === latest
+          ? known.overviews
+          : Arr.takeRight([...known.overviews, latest], rememberedVersions),
+      projectVersion: project?.version,
+    });
 
     return latest;
   });
@@ -107,8 +131,8 @@ export const watchItems = Effect.fnUntraced(function* <
     projectId: ProjectId,
     version: string | undefined
   ) {
-    const versions = yield* Cache.get(remembered, projectId);
-    const known = yield* Ref.get(versions);
+    const memory = yield* Cache.get(remembered, projectId);
+    const { overviews: known } = yield* Ref.get(memory);
     const isKnown = (overview: Overview<Item>) => overview.version === version;
 
     return overviews(projectId).pipe(

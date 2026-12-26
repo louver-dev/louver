@@ -9,7 +9,7 @@ import {
   ProjectNotFound,
 } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
-import { eq } from "drizzle-orm";
+import { eq, getColumns } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -17,6 +17,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 import { Audit, events } from "../audit/audit.ts";
 import { issuesOf } from "../input/issues.ts";
@@ -56,11 +57,16 @@ export class Projects extends Context.Service<
       const addEnvironment = yield* environmentAdder;
       const { raiseVersions, writeProject } = yield* ProjectRows;
       const { projects } = db.tables;
+      const columns = Struct.omit(getColumns(projects), ["versionId"]);
 
       return Projects.of({
         list: Effect.gen(function* () {
           const roles = yield* currentRoles;
-          const all = yield* db.select().from(projects).orderBy(projects.id);
+
+          const all = yield* db
+            .select(columns)
+            .from(projects)
+            .orderBy(projects.id);
 
           return roles === "everything"
             ? all
@@ -118,7 +124,7 @@ export class Projects extends Context.Service<
                 .update(projects)
                 .set({ name })
                 .where(eq(projects.id, projectId))
-                .returning();
+                .returning(columns);
 
               if (renamed === undefined) {
                 return yield* new ProjectNotFound({ projectId });

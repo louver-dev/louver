@@ -3,34 +3,52 @@ import { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 
-import {
-  emptySegment,
-  isCurrentRevision,
-  isCurrentSegmentRevision,
-  unconfigured,
-} from "./current-config.ts";
+import { isCurrentRevision, unconfigured } from "./current-config.ts";
+import { segmentReader } from "./read-segments.ts";
 
-/** Reads everything that an environment serves. */
+/** The rules of an environment. Other rules always have another `id`, even if they have the same `version`. */
+export interface ServedRules {
+  readonly id: string;
+  readonly ruleset: Ruleset;
+}
+
+/** Reads everything that an environment serves. Pass what you read last: if nothing changed since then, you get it back for the price of one row. */
 export const rulesetReader = Effect.gen(function* () {
   const { select, snapshot, tables } = yield* Database;
+  const { environments, flagConfigs, flagRevisions, flags } = tables;
+  const readSegments = yield* segmentReader;
 
-  const {
-    environments,
-    flagConfigs,
-    flagRevisions,
-    flags,
-    segmentConfigs,
-    segmentRevisions,
-    segments,
-  } = tables;
-
-  const readFlags = Effect.fnUntraced(function* (environmentId: EnvironmentId) {
-    const rows = yield* select({
+  const findEnvironment = Effect.fnUntraced(function* (
+    environmentId: EnvironmentId
+  ) {
+    const [environment] = yield* select({
+      projectId: environments.projectId,
       version: environments.version,
+      versionId: environments.versionId,
+    })
+      .from(environments)
+      .where(eq(environments.id, environmentId));
+
+    return environment ?? (yield* new EnvironmentNotFound({ environmentId }));
+  });
+
+  return Effect.fnUntraced(function* (
+    environmentId: EnvironmentId,
+    latest?: ServedRules
+  ) {
+    const { projectId, version, versionId } =
+      yield* findEnvironment(environmentId);
+
+    const id = `${versionId} ${version}`;
+
+    if (latest?.id === id) {
+      return latest;
+    }
+
+    const flagRows = yield* select({
       key: flags.key,
       defaultVariants: flags.defaultVariants,
       flag: {
@@ -40,67 +58,29 @@ export const rulesetReader = Effect.gen(function* () {
       },
       config: flagRevisions.config,
     })
-      .from(environments)
-      .leftJoin(flags, eq(flags.projectId, environments.projectId))
+      .from(flags)
       .leftJoin(
         flagConfigs,
         and(
           eq(flagConfigs.flagId, flags.id),
-          eq(flagConfigs.environmentId, environments.id)
+          eq(flagConfigs.environmentId, environmentId)
         )
       )
       .leftJoin(flagRevisions, isCurrentRevision(tables))
-      .where(eq(environments.id, environmentId));
+      .where(eq(flags.projectId, projectId));
 
-    const [first] = rows;
+    const ruleset = {
+      flags: Record.fromIterableWith(
+        flagRows,
+        ({ config, defaultVariants, flag, key }) => [
+          key,
+          { ...flag, ...(config ?? unconfigured(defaultVariants)) },
+        ]
+      ),
+      segments: yield* readSegments({ environmentId, projectId }),
+      version,
+    } satisfies Ruleset;
 
-    if (first === undefined) {
-      return yield* new EnvironmentNotFound({ environmentId });
-    }
-
-    const served = Arr.flatMap(rows, ({ config, defaultVariants, flag, key }) =>
-      flag === null || key === null || defaultVariants === null
-        ? []
-        : [
-            [
-              key,
-              { ...flag, ...(config ?? unconfigured(defaultVariants)) },
-            ] as const,
-          ]
-    );
-
-    return { version: first.version, flags: Record.fromEntries(served) };
-  });
-
-  const readSegments = Effect.fnUntraced(function* (
-    environmentId: EnvironmentId
-  ) {
-    const rows = yield* select({
-      key: segments.key,
-      config: segmentRevisions.config,
-    })
-      .from(environments)
-      .innerJoin(segments, eq(segments.projectId, environments.projectId))
-      .leftJoin(
-        segmentConfigs,
-        and(
-          eq(segmentConfigs.segmentId, segments.id),
-          eq(segmentConfigs.environmentId, environments.id)
-        )
-      )
-      .leftJoin(segmentRevisions, isCurrentSegmentRevision(tables))
-      .where(eq(environments.id, environmentId));
-
-    return Record.fromIterableWith(rows, ({ config, key }) => [
-      key,
-      config ?? emptySegment,
-    ]);
-  });
-
-  return Effect.fnUntraced(function* (environmentId: EnvironmentId) {
-    const served = yield* readFlags(environmentId);
-    const known = yield* readSegments(environmentId);
-
-    return { ...served, segments: known } satisfies Ruleset;
+    return { id, ruleset } satisfies ServedRules;
   }, snapshot);
 });

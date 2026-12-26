@@ -12,12 +12,13 @@ import {
 } from "@louver/contracts/project/environment";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { Database } from "@louver/db/database";
-import { and, eq } from "drizzle-orm";
+import { and, eq, getColumns } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Struct from "effect/Struct";
 
 import { Audit, events } from "../audit/audit.ts";
 import { environmentAdder } from "./new-environment.ts";
@@ -64,6 +65,7 @@ export class Environments extends Context.Service<
       const addEnvironment = yield* environmentAdder;
       const { listOfProject, raiseVersions, writeProject } = yield* ProjectRows;
       const { environments } = db.tables;
+      const columns = Struct.omit(getColumns(environments), ["versionId"]);
 
       const isEnvironment = ({
         environmentId,
@@ -104,7 +106,7 @@ export class Environments extends Context.Service<
           .update(environments)
           .set(changes)
           .where(isEnvironment(ref))
-          .returning();
+          .returning(columns);
 
         if (environment === undefined) {
           return yield* new EnvironmentNotFound({ environmentId });
@@ -120,7 +122,7 @@ export class Environments extends Context.Service<
           listOfProject(
             projectId,
             db
-              .select()
+              .select(columns)
               .from(environments)
               .where(eq(environments.projectId, projectId))
               .orderBy(environments.id)

@@ -41,6 +41,15 @@ const readRows = Effect.gen(function* () {
   );
 });
 
+const withoutVersionIds = Record.map(
+  Arr.map(
+    ({
+      version_id: _versionId,
+      ...row
+    }: Record.ReadonlyRecord<string, unknown>) => row
+  )
+);
+
 const readWithLouver = Effect.gen(function* () {
   const { select, tables } = yield* Database;
 
@@ -106,7 +115,7 @@ export const keepsRowsOfFirstRelease = Effect.fnUntraced(function* <
   const read = yield* Effect.provide(readWithLouver, start, { local: true });
   const { louver_flags: flags, ...others } = yield* readRows;
 
-  assert.deepEqual(others, oldOthers);
+  assert.deepEqual(withoutVersionIds(others), withoutVersionIds(oldOthers));
 
   assert.deepEqual(
     Arr.map(

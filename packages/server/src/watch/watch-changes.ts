@@ -4,6 +4,7 @@ import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as RcMap from "effect/RcMap";
 import * as Schedule from "effect/Schedule";
 import * as Scope from "effect/Scope";
@@ -16,7 +17,7 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
-/** Creates streams that read a project or an environment again after each change. All readers of the same id share the reads. If a read fails, the stream tries again every second. */
+/** Creates streams that read a project or an environment again after each change. `read` also gets what it returned last, so it can return the same value without a complete read. All readers of the same id share the reads. If a read fails, the stream tries again every second. */
 export const watchChanges = Effect.fnUntraced(function* <
   Id extends EnvironmentId | ProjectId,
   A,
@@ -26,13 +27,16 @@ export const watchChanges = Effect.fnUntraced(function* <
   read,
 }: {
   readonly isSame: (left: A, right: A) => boolean;
-  readonly read: (id: Id) => Effect.Effect<A, E | EffectDrizzleQueryError>;
+  readonly read: (
+    id: Id,
+    latest: A | undefined
+  ) => Effect.Effect<A, E | EffectDrizzleQueryError>;
 }) {
   const signal = yield* ChangeSignal;
   const ownContext = yield* Effect.context();
 
-  const readUntilItWorks = (id: Id) =>
-    read(id).pipe(
+  const readUntilItWorks = (id: Id, latest: A | undefined) =>
+    read(id, latest).pipe(
       Effect.catchTag("EffectDrizzleQueryError", Effect.die),
       Effect.tapDefect((defect) =>
         Effect.logWarning(
@@ -57,7 +61,12 @@ export const watchChanges = Effect.fnUntraced(function* <
       signal.changes(id).pipe(
         Stream.merge(Stream.drop(Stream.tick(longestDelayOfLostSignals), 1)),
         Stream.buffer({ capacity: 1, strategy: "sliding" }),
-        Stream.mapEffect(() => readUntilItWorks(id)),
+        Stream.mapAccumEffect(Option.none<A>, (latest) =>
+          Effect.map(
+            readUntilItWorks(id, Option.getOrUndefined(latest)),
+            (next) => [Option.some(next), [next]]
+          )
+        ),
         Stream.changesWith(isSame),
         Stream.tapCause(() => RcMap.invalidate(watched, id)),
         Stream.broadcast({ capacity: 1, replay: 1, strategy: "sliding" }),

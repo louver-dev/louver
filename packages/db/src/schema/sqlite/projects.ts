@@ -21,6 +21,7 @@ export const projects = snakeCase.table("louver_projects", {
   id: id<ProjectId>(),
   key: key().unique(),
   name: name(),
+  versionId: text().notNull().default(""),
   createdAt: createdAt(),
 });
 
@@ -39,6 +40,7 @@ export const environments = snakeCase.table(
     name: name(),
     adminsOnly: integer({ mode: "boolean" }).notNull().default(false),
     version: integer().notNull(),
+    versionId: text().notNull().default(""),
     createdAt: createdAt(),
   },
   (table) => [unique().on(table.projectId, table.key)]

@@ -31,9 +31,12 @@ export const environmentAdder = Effect.gen(function* () {
       projectId,
     };
 
-    yield* expectUnique(insert(tables.environments).values(environment)).pipe(
-      Effect.catchTag("UniqueViolation", () => new KeyTaken())
-    );
+    yield* insert(tables.environments)
+      .values({ ...environment, versionId: uuid })
+      .pipe(
+        expectUnique,
+        Effect.catchTag("UniqueViolation", () => new KeyTaken())
+      );
 
     yield* audit.record(
       events["environment.created"].make({

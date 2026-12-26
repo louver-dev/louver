@@ -113,6 +113,8 @@ onSqlite(Services, (it) => {
           const versions = yield* versionsOf(inProduction.environmentId);
           const first = yield* Queue.take(versions);
 
+          yield* update(tables.environments).set({ versionId: "newer" });
+
           yield* update(tables.flagRevisions).set({
             config: sql`'{"on":"a newer format"}'`,
           });
@@ -173,9 +175,37 @@ onSqlite(Services, (it) => {
 
           yield* update(tables.flags).set({ salt: "of the backup" });
 
+          yield* update(tables.environments).set({
+            versionId: "of the backup",
+          });
+
           yield* TestClock.adjust("30 seconds");
 
           assert.strictEqual(yield* Queue.take(versions), first);
+        }).pipe(
+          Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
+            local: true,
+          })
+        );
+      }).pipe(Effect.provide(TestClock.layer()))
+  );
+
+  it.effect(
+    "a change arrives from a server that does not know version ids yet",
+    () =>
+      Effect.gen(function* () {
+        const { tables, update } = yield* Database;
+        const { inProduction } = yield* createShop;
+
+        yield* Effect.gen(function* () {
+          const versions = yield* versionsOf(inProduction.environmentId);
+          const first = yield* Queue.take(versions);
+
+          yield* update(tables.environments).set({ version: first + 1 });
+
+          yield* TestClock.adjust("30 seconds");
+
+          assert.strictEqual(yield* Queue.take(versions), first + 1);
         }).pipe(
           Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
             local: true,

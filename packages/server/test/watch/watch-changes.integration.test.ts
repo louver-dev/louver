@@ -106,6 +106,37 @@ onSqlite(Services, (it) => {
     })
   );
 
+  it.effect("while nothing changes, a look costs one query", () =>
+    Effect.gen(function* () {
+      const { inProduction } = yield* createShop;
+      const database = { ...(yield* Database) };
+      const queries = vi.spyOn(database, "select");
+      const looks = vi.spyOn(database, "snapshot");
+
+      yield* Effect.gen(function* () {
+        const versions = yield* versionsOf(inProduction.environmentId);
+
+        yield* Queue.take(versions);
+
+        queries.mockClear();
+
+        looks.mockClear();
+
+        yield* TestClock.adjust("5 minutes");
+      }).pipe(
+        Effect.provide(
+          Rulesets.layer.pipe(Layer.provide(Layer.succeed(Database, database))),
+          { local: true }
+        )
+      );
+
+      assert.deepStrictEqual(
+        [looks.mock.calls.length, queries.mock.calls.length],
+        [10, 10]
+      );
+    }).pipe(Effect.provide(TestClock.layer()))
+  );
+
   it.effect("nothing reads after the last reader left", () =>
     Effect.gen(function* () {
       const { inProduction } = yield* createShop;

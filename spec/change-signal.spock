@@ -1,15 +1,25 @@
 // A process keeps the ruleset of an environment current. Each write announces itself, but
 // the database only tells listeners that are connected at that moment. The process
-// therefore reads again after each announcement and after each new connection.
+// therefore reads again after each announcement and after each new connection. It reads
+// the rules only if the database has other rules than the process. A restored backup
+// counts its versions from an older one, so the same number can stand for other rules.
+// Therefore each write also gives the rules a new id.
 const ANNOUNCES_ON_COMMIT: Bool;
 const READS_ON_CONNECT: Bool;
+const COMPARES_IDS: Bool;
 const LAST: Nat;
 
+// `rules` is the id of the rules, and `writes` is the id that was given last.
 // `on_the_way` is an announcement that the listener has not received yet. `outdated` says
-// that the process has to read. `served` is the version it read last.
+// that the process has to look. `served` and `served_rules` are what it read last.
 struct State {
     version: Nat,
+    rules: Nat,
+    writes: Nat,
+    backup_version: Nat,
+    backup_rules: Nat,
     served: Nat,
+    served_rules: Nat,
     writing: Bool,
     connected: Bool,
     on_the_way: Bool,
@@ -20,7 +30,12 @@ impl State {
     action init() -> State {
         State {
             version: 0,
+            rules: 0,
+            writes: 0,
+            backup_version: 0,
+            backup_rules: 0,
             served: 0,
+            served_rules: 0,
             writing: false,
             connected: false,
             on_the_way: false,
@@ -29,7 +44,7 @@ impl State {
     }
 
     action write(self) -> State {
-        require !self.writing && self.version < LAST;
+        require !self.writing && self.writes < LAST;
         Self {
             ..self,
             writing: true,
@@ -42,6 +57,8 @@ impl State {
         Self {
             ..self,
             version: self.version + 1,
+            rules: self.writes + 1,
+            writes: self.writes + 1,
             writing: false,
             on_the_way: self.on_the_way || (ANNOUNCES_ON_COMMIT && self.connected),
         }
@@ -52,6 +69,25 @@ impl State {
         Self {
             ..self,
             writing: false,
+        }
+    }
+
+    action back_up(self) -> State {
+        Self {
+            ..self,
+            backup_version: self.version,
+            backup_rules: self.rules,
+        }
+    }
+
+    // Nobody announces a backup. The process looks again after 30 seconds, like after a
+    // new connection.
+    action restore(self) -> State {
+        require !self.writing && !self.connected;
+        Self {
+            ..self,
+            version: self.backup_version,
+            rules: self.backup_rules,
         }
     }
 
@@ -87,8 +123,13 @@ impl State {
         Self {
             ..self,
             served: self.version,
+            served_rules: if self.has_other_rules() { self.rules } else { self.served_rules },
             outdated: false,
         }
+    }
+
+    fn has_other_rules(self) -> Bool {
+        if COMPARES_IDS { self.rules != self.served_rules } else { self.version != self.served }
     }
 
     action next(self) -> State {
@@ -96,6 +137,8 @@ impl State {
             self.write(),
             self.commit(),
             self.rollback(),
+            self.back_up(),
+            self.restore(),
             self.connect(),
             self.disconnect(),
             self.receive(),
@@ -104,7 +147,10 @@ impl State {
     }
 
     fn serves_the_last_version(self) -> Bool {
-        self.connected && !self.on_the_way && !self.outdated ==> self.served == self.version
+        self.connected
+        && !self.on_the_way
+        && !self.outdated
+        ==> self.served == self.version && self.served_rules == self.rules
     }
 }
 
@@ -112,6 +158,7 @@ impl State {
 model any_number {
     const ANNOUNCES_ON_COMMIT = true;
     const READS_ON_CONNECT = true;
+    const COMPARES_IDS = true;
     init = State::init;
     next = State::next;
     deadlock = false;
@@ -124,6 +171,7 @@ model signal {
     deadlock = true;
     hidden = [
         State::write,
+        State::back_up,
         State::connect,
         State::receive,
     ];
@@ -138,5 +186,11 @@ model announced_early {
 model no_read_on_connect {
     ..signal;
     const READS_ON_CONNECT = false;
+    expect = invariant(State::serves_the_last_version);
+}
+
+model compares_only_versions {
+    ..signal;
+    const COMPARES_IDS = false;
     expect = invariant(State::serves_the_last_version);
 }
