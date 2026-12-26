@@ -39,24 +39,24 @@ export const DraftBar = <M>(
   const line = Option.match(gap, {
     onNone: () =>
       html.span.children(
-        Arr.map(Arr.take(words, 1), ({ after, before, title }) =>
-          html.span
-            .key("first")
-            .children(
-              html.span.class("font-semibold").children(title),
-              Option.isSome(after) &&
-                html.span
-                  .class("text-soft")
-                  .children(
-                    ": ",
-                    Option.isSome(before) && [
-                      html.bdi.children(before.value),
-                      " → ",
-                    ],
-                    html.bdi.class("text-ink").children(after.value)
-                  )
+        Arr.map(Arr.take(words, 1), ({ after, before, title }) => {
+          const values = Arr.getSomes([before, after]);
+
+          return html.span.key("first").children(
+            html.span.class("font-semibold").children(title),
+            Arr.map(values, (value, index) =>
+              html.span
+                .key(`${index}`)
+                .class("text-soft")
+                .children(
+                  index === 0 ? ": " : " → ",
+                  html.bdi
+                    .class(index === values.length - 1 && "text-ink")
+                    .children(value)
+                )
             )
-        ),
+          );
+        }),
         more > 0 &&
           html.span
             .class("text-soft")

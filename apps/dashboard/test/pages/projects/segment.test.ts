@@ -24,6 +24,7 @@ const { label, role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
 const ruleButton = role("button", { name: /plan is beta/u });
+const draft = role("region", { name: "Your draft" });
 const heading = (name: string) => role("heading", { name });
 const review = role("dialog", { name: "Save in Production?" });
 const page = "/projects/kiosk/segments/beta";
@@ -64,6 +65,28 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
         yield* app.click(button("Undo"));
 
         yield* app.expect(button("Person is ben")).toExist();
+      })
+    );
+
+    it.effect("are named in the draft when they go away", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(ruleButton);
+
+        yield* app.click(button("Delete rule"));
+
+        yield* app
+          .expect(draft)
+          .toHaveText(/Rule 1 removed: .*plan is beta.*: In it/u);
+
+        yield* app.click(button("Person is ben"));
+
+        yield* app.click(button("Remove ben"));
+
+        yield* app
+          .expect(draft)
+          .toHaveText(/Removed: ben: In it and 1 more change/u);
       })
     );
 
