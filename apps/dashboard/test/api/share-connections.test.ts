@@ -11,6 +11,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import * as Query from "effect/ui/Query";
 import * as TestQuery from "effect/ui/testing/TestQuery";
 import * as UiRpc from "effect/ui/UiRpc";
 
@@ -26,6 +27,13 @@ const project = { projectId: kiosk.id };
 
 const lost = new UiRpc.UiRpcError({ kind: "DecodeError" });
 
+const visibility = Query.makeSignal();
+
+const setVisible = (isVisible: boolean) =>
+  Effect.sync(() => {
+    visibility.set(isVisible);
+  });
+
 type Request = Parameters<Server>[0]["parts"];
 
 type Server = Parameters<
@@ -40,7 +48,7 @@ const browserWith = (server: Server) =>
         Effect.gen(function* () {
           return { follow: yield* shareConnections(server) };
         })
-      )
+      ).pipe(Layer.provide(Layer.succeed(Query.Visibility, visibility)))
     ),
     Layer.merge(TestQuery.layer())
   );
@@ -172,13 +180,13 @@ describe(shareConnections, () => {
     Effect.gen(function* () {
       yield* open;
 
-      yield* TestQuery.setVisible(false);
+      yield* setVisible(false);
 
       yield* pass("5 minutes");
 
       assert.deepStrictEqual(yield* shown, showing("Flag 1"));
 
-      yield* TestQuery.setVisible(true);
+      yield* setVisible(true);
 
       yield* pass(0);
 
@@ -227,11 +235,11 @@ describe(shareConnections, () => {
 
       yield* watch(WatchSegments.changes(project));
 
-      yield* TestQuery.setVisible(false);
+      yield* setVisible(false);
 
       yield* pass(0);
 
-      yield* TestQuery.setVisible(true);
+      yield* setVisible(true);
 
       yield* pass(0);
 
