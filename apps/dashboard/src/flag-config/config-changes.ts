@@ -13,7 +13,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { withoutNobody } from "./editable/config.ts";
 import { isSameServe } from "./editable/serve.ts";
 import { hasOnlyFallthrough } from "./rows.ts";
-import { idOfTarget, targetsOf } from "./targets/targets.ts";
+import { targetsOf } from "./targets/lists.ts";
+import { idOfTarget } from "./targets/targets.ts";
 
 const PlacedRuleSchema = Schema.Struct({
   place: Schema.Natural,

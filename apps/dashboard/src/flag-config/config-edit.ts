@@ -49,9 +49,13 @@ export const ConfigEdit = UiSchema.TaggedEnum({
   Switched: { isOn: Schema.Boolean },
 });
 
-/** What an edit has to know about the flag: its variants, and which ones are the defaults for on and off. */
+/**
+ * What an edit has to know about the flag: its variants, and which ones are the defaults for on and
+ * off. The exceptions with the `firstVariant` always come before all others.
+ */
 export const EditedFlagSchema = Schema.Struct({
   defaultVariants: Schema.Struct({ off: Schema.String, on: Schema.String }),
+  firstVariant: Schema.optionalKey(Schema.String),
   variants: Schema.Array(Schema.Struct({ id: Schema.String })),
 });
 

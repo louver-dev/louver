@@ -176,6 +176,34 @@ describe(editConfig, () => {
     ]);
   });
 
+  it("leaves the exceptions where they are, whatever the name of their variant is", () => {
+    const targets = [
+      listOf("user", "on", "ann"),
+      listOf("organization", "louver.segment.excluded", "acme"),
+    ];
+
+    const config = { ...empty, targets };
+
+    const next = editAll(config, [
+      ConfigEdit.AddedTarget({ key: "bob", kind: "user", variant: "on" }),
+    ]);
+
+    const theirs = {
+      ...empty,
+      targets: [...targets, listOf("team", "on", "blue")],
+    };
+
+    expect(next.targets).toStrictEqual([
+      listOf("user", "on", "ann", "bob"),
+      listOf("organization", "louver.segment.excluded", "acme"),
+    ]);
+
+    expect(rebase({ theirs, base: config, mine: next }).targets).toStrictEqual([
+      ...next.targets,
+      listOf("team", "on", "blue"),
+    ]);
+  });
+
   it("still needs a key when everybody of another kind gets one variant", () => {
     const config = rolledOutBy("team");
     const next = finish(editAll(config, [share("on", "100")]), config);

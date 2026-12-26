@@ -25,6 +25,8 @@ const WordsSchema = Schema.Struct({
  */
 export const OwnerSchema = Schema.Struct({
   defaultVariants: Schema.Struct({ off: Schema.String, on: Schema.String }),
+  /** The variant whose exceptions Louver asks for before all others, whatever their order is. */
+  firstVariant: Schema.optionalKey(Schema.String),
   key: Schema.String,
   projectId: ProjectIdSchema,
   variants: Schema.Array(

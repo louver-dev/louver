@@ -8,7 +8,10 @@ import type { Translator } from "../../texts/i18n.ts";
 /** A segment as the owner of a draft. Its two variants say whether somebody is in it. */
 export const segmentOwner = (
   i18n: Translator,
-  { key, projectId }: typeof SegmentOverviewSchema.Type
+  {
+    key,
+    projectId,
+  }: Pick<typeof SegmentOverviewSchema.Type, "key" | "projectId">
 ) => {
   const { text } = segmentsTexts(i18n);
 
@@ -16,6 +19,7 @@ export const segmentOwner = (
     key,
     projectId,
     defaultVariants: { off: membership.excluded, on: membership.included },
+    firstVariant: membership.excluded,
     variants: [
       { id: membership.included, name: text("members.always"), value: true },
       { id: membership.excluded, name: text("members.never"), value: false },

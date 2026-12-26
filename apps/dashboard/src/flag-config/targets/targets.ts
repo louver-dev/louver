@@ -4,8 +4,6 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { excludedFirst } from "./membership.ts";
-
 /** Somebody, or something, that always gets the same variant. */
 export const TargetSchema = Schema.Struct({
   key: Schema.String,
@@ -21,15 +19,6 @@ export const idOfTarget = ({
   key,
   kind,
 }: Pick<typeof TargetSchema.Type, "key" | "kind">) => `${kind} ${key}`;
-
-/** Every target on its own, instead of a list of keys for each variant. */
-export const targetsOf = ({ targets }: Pick<FlagConfig, "targets">) =>
-  Arr.flatMap(targets, ({ keys, kind, variant }) =>
-    Arr.map(
-      keys,
-      (key) => ({ key, kind, variant }) satisfies typeof TargetSchema.Type
-    )
-  );
 
 const withoutKey = (
   targets: FlagConfig["targets"],
@@ -103,7 +92,6 @@ export const withTarget = (
           index === at ? { ...list, keys: [...list.keys, key] } : list
         ),
     }),
-    withoutEmpty,
-    excludedFirst
+    withoutEmpty
   );
 };

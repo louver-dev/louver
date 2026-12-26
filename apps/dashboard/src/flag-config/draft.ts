@@ -14,12 +14,14 @@ export const DraftSchema = Schema.Struct({
   base: CurrentConfigSchema,
   config: EditableConfigSchema,
   field: Schema.Option(Schema.String),
+  firstVariant: Schema.Option(Schema.String),
   past: Schema.Array(EditableConfigSchema),
 });
 
 /**
  * What a person changed in one environment of a flag and did not save yet. `base` is the revision
  * that the person saw, `past` is what "undo" goes back to, and `field` is where the person types.
+ * The exceptions with the `firstVariant` always come before all others.
  */
 export type Draft = typeof DraftSchema.Type;
 
@@ -29,6 +31,7 @@ export const draftOf = (base: typeof CurrentConfigSchema.Type) =>
     base,
     config: editable(base.config),
     field: Option.none(),
+    firstVariant: Option.none(),
     past: [],
   }) satisfies Draft;
 

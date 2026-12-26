@@ -8,7 +8,27 @@ import type { ConfigEdit, EditedFlagSchema } from "./config-edit.ts";
 import { changesIn, draftOf } from "./draft.ts";
 import type { Draft } from "./draft.ts";
 import { editable, finish } from "./editable/config.ts";
+import type { EditableConfig } from "./editable/config.ts";
 import { rebase } from "./rebase.ts";
+
+type FirstVariant = Draft["firstVariant"];
+
+const inOrder = (config: EditableConfig, firstVariant: FirstVariant) =>
+  Option.match(firstVariant, {
+    onNone: () => config,
+    onSome: (first) => ({
+      ...config,
+      targets: [
+        ...Arr.filter(config.targets, ({ variant }) => variant === first),
+        ...Arr.filter(config.targets, ({ variant }) => variant !== first),
+      ],
+    }),
+  });
+
+const rebaseInOrder = (
+  versions: Parameters<typeof rebase>[0],
+  firstVariant: FirstVariant
+) => inOrder(rebase(versions), firstVariant);
 
 /** Changes the draft. Everything that a person types into one field is one step for `undoDraft`. */
 export const editDraft = (
@@ -16,7 +36,8 @@ export const editDraft = (
   edit: typeof ConfigEdit.Type,
   flag: typeof EditedFlagSchema.Type
 ) => {
-  const config = editConfig(draft.config, edit, flag);
+  const firstVariant = Option.fromUndefinedOr(flag.firstVariant);
+  const config = inOrder(editConfig(draft.config, edit, flag), firstVariant);
 
   if (Equal.equals(config, draft.config)) {
     return draft;
@@ -28,6 +49,7 @@ export const editDraft = (
   return {
     config,
     field,
+    firstVariant,
     base: draft.base,
     past: isSameField ? draft.past : [...draft.past, draft.config],
   } satisfies Draft;
@@ -43,8 +65,8 @@ export const undoDraft = (draft: Draft) =>
     Option.map(
       (config) =>
         ({
+          ...draft,
           config,
-          base: draft.base,
           field: Option.none(),
           past: Arr.dropRight(draft.past, 1),
         }) satisfies Draft
@@ -54,16 +76,16 @@ export const undoDraft = (draft: Draft) =>
 
 /** Puts the changes of a draft on top of `current`, which somebody else has saved. */
 export const putOnTop = (
-  { base, config }: Draft,
+  { base, config, firstVariant }: Draft,
   current: typeof CurrentConfigSchema.Type
 ) =>
   ({
     ...draftOf(current),
-    config: rebase({
-      base: base.config,
-      mine: config,
-      theirs: current.config,
-    }),
+    firstVariant,
+    config: rebaseInOrder(
+      { base: base.config, mine: config, theirs: current.config },
+      firstVariant
+    ),
   }) satisfies Draft;
 
 /**
@@ -78,17 +100,19 @@ export const countSent = (
 ) => {
   const { config: base } = draft.base;
 
-  const withoutSent = rebase({
-    base: sent.config,
-    mine: editable(base),
-    theirs: current.config,
-  });
+  const withoutSent = rebaseInOrder(
+    { base: sent.config, mine: editable(base), theirs: current.config },
+    draft.firstVariant
+  );
 
-  const known = rebase({
-    base: finish(withoutSent, base),
-    mine: editable(current.config),
-    theirs: base,
-  });
+  const known = rebaseInOrder(
+    {
+      base: finish(withoutSent, base),
+      mine: editable(current.config),
+      theirs: base,
+    },
+    draft.firstVariant
+  );
 
   return {
     ...draft,

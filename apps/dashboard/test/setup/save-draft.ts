@@ -14,7 +14,7 @@ import {
   stepEntry,
 } from "../../src/flag-config/drafts/draft-step.ts";
 import { editable, finish } from "../../src/flag-config/editable/config.ts";
-import { targetsOf } from "../../src/flag-config/targets/targets.ts";
+import { targetsOf } from "../../src/flag-config/targets/lists.ts";
 import { editAll, editedFlag } from "./flag-config.ts";
 
 const { AddedRule, AddedTarget, MovedRule } = ConfigEdit.cases;
