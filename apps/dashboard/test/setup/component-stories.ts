@@ -1,12 +1,14 @@
 import { SaveCookie } from "@louver/i18n/save-cookie";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
+import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { NameForm } from "../../src/components/form/name-form.ts";
 import { PageState } from "../../src/components/page-state/page-state.ts";
 import { Theme } from "../../src/components/theme/theme.ts";
 import { preferencesAddress } from "../../src/routes.ts";
@@ -52,3 +54,22 @@ export const SwitchedSection = Component.provide(Section, [
   },
   { props: () => ({ theme: "light" as const }), provider: Theme },
 ]).pipe(Component.provide(SaveCookie.layer(preferencesAddress)));
+
+/** The text in the field for the name `start`, after a person sent `typed` and Louver saved each name in `saved`. */
+export const nameAfter = ({
+  saved,
+  start,
+  typed,
+}: {
+  readonly saved: readonly string[];
+  readonly start: string;
+  readonly typed?: string;
+}) => {
+  const form =
+    typed === undefined
+      ? NameForm.init(start)
+      : Fn.pipe(NameForm.init(start), NameForm.change(typed), NameForm.submit);
+
+  return Arr.reduce(saved, form, (now, name) => NameForm.follow(name)(now))
+    .values.name;
+};

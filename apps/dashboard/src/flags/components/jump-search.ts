@@ -104,6 +104,7 @@ export const JumpSearch = Html.component({
     },
   },
   reads: { i18n: Texts, visits: Visits },
+  restore: (model) => (model.isOpen ? model : start()),
 }).make({
   init: start,
   onPropsChange: (props, previous) =>
@@ -125,7 +126,7 @@ export const JumpSearch = Html.component({
     ChangedPage: (state) =>
       isLoading(state.queries) ? start() : state.evolve({ isOpen: false }),
     ClearedSearch: (state) => state.evolve({ query: "" }).run(focusInput),
-    Closed: start,
+    Closed: (state) => (state.model.isOpen ? state.model : start()),
     PickedResult: (state, { value }) => {
       const { project, route } = state.props;
       const params = { projectKey: project.key };

@@ -7,6 +7,8 @@ import * as Str from "effect/String";
 import { shopTest as test } from "./setup/shop.ts";
 
 const notFound = HttpStatus.fromLiteral("NotFound");
+const serverError = HttpStatus.fromLiteral("InternalServerError");
+const live = "**/louver/live/";
 const scripts = "**/assets/*.js";
 const allFlags = "25 flags";
 const untilLateNotice = 12_000;
@@ -81,7 +83,7 @@ test.describe("the states of a page", () => {
   }) => {
     const call = Promise.withResolvers<Route>();
 
-    await page.route("**/louver/live/", call.resolve, { times: 1 });
+    await page.route(live, call.resolve, { times: 1 });
 
     await openFlags();
 
@@ -94,6 +96,40 @@ test.describe("the states of a page", () => {
     await route.continue();
 
     await expect(page.getByText(allFlags)).toBeVisible();
+  });
+
+  test("the search opens again after it loaded what was missing", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const search = page.getByRole("combobox", { name: "Go to a flag" });
+    const list = page.getByRole("listbox", { name: "Go to a flag" });
+
+    await page.route(live, async (route) => {
+      await route.fulfill({ status: serverError });
+    });
+
+    await search.click();
+
+    await expect(
+      page.getByText("Something went wrong. It is not your fault.")
+    ).toBeVisible();
+
+    await page.unroute(live);
+
+    const call = Promise.withResolvers<Route>();
+
+    await page.route(live, call.resolve);
+
+    await search.press("ControlOrMeta+k");
+
+    await expect(list).toHaveCount(0);
+
+    const route = await call.promise;
+
+    await route.continue();
+
+    await expect(list.getByRole("option")).not.toHaveCount(0);
   });
 
   test.describe("after an error of the browser app", () => {

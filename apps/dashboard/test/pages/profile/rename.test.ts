@@ -62,6 +62,27 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("keeps the old name that a person typed again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.type(name, newName);
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(save);
+
+        yield* app.type(name, lena.name);
+
+        yield* TestClock.adjust("30 seconds");
+
+        yield* app.expect(account(newName)).toExist();
+
+        yield* app.expect(name).toHaveValue(lena.name);
+      })
+    );
+
     it.effect("does not call a name saved that came after the save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

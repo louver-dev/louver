@@ -40,7 +40,7 @@ const Outcome = UiSchema.TaggedEnum({
 
 const Message = UiSchema.TaggedEnum({
   ChangedName: { name: Schema.String },
-  ChangedSavedName: { name: Schema.String, previous: Schema.String },
+  ChangedSavedName: { name: Schema.String },
   CompletedRunRenameProject: { outcome: Outcome },
   SubmittedForm: {},
 });
@@ -63,17 +63,15 @@ const RenameProjectNoDeps = Html.component({
     outcome: Option.none(),
   }),
   onPropsChange: ({ project: { name } }, { project: { name: previous } }) =>
-    name === previous
-      ? undefined
-      : Message.ChangedSavedName({ name, previous }),
+    name === previous ? undefined : Message.ChangedSavedName({ name }),
   update: {
     ChangedName: (state, { name }) =>
       state.evolve({
         form: NameForm.change(name),
         outcome: Option.none(),
       }),
-    ChangedSavedName: (state, saved) =>
-      state.evolve({ form: NameForm.follow(saved) }),
+    ChangedSavedName: (state, { name }) =>
+      state.evolve({ form: NameForm.follow(name) }),
     CompletedRunRenameProject: (state, { outcome }) =>
       state.evolve({ outcome: Option.some(outcome) }),
     SubmittedForm: (state) => {

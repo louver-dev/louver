@@ -64,6 +64,8 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
         yield* app.click(open);
 
         yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+
+        yield* app.expect(name).toHaveValue("New checkout");
       })
     );
 

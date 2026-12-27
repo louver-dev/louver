@@ -8,9 +8,9 @@ import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserAt, goToSignIn, openApp } from "../../setup/browser.ts";
+import { SwitchedSection, switchTo } from "../../setup/component-stories.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
-import { SwitchedSection, switchTo } from "../../setup/switched-section.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const problem = heading("This page cannot load");

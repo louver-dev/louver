@@ -1,4 +1,5 @@
 import { NewNameSchema } from "@louver/contracts/new-text";
+import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -24,17 +25,11 @@ export const NameForm = {
   State: validation.State,
   change: (name: string) => (form: NameFormState) =>
     validation.change(form, "name", name),
-  /** The form after somebody else changed the saved name. It keeps what the person typed. */
-  follow:
-    ({
-      name,
-      previous,
-    }: {
-      readonly name: string;
-      readonly previous: string;
-    }) =>
-    (form: NameFormState) =>
-      form.values.name === previous ? validation.init({ name }) : form,
+  /** The form after the saved name changed to `name`. It keeps what the person typed since then. */
+  follow: (name: string) => (form: NameFormState) =>
+    Arr.isReadonlyArrayEmpty(form.edited) || form.values.name === name
+      ? validation.init({ name })
+      : form,
   init: (name: string) => validation.init({ name }),
   /** What is wrong with the name, as soon as the user should see it. */
   problem: (form: NameFormState) =>

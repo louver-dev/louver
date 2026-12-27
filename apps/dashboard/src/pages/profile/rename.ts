@@ -29,7 +29,7 @@ class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
 
 const Message = UiSchema.TaggedEnum({
   ChangedName: { name: Schema.String },
-  ChangedSavedName: { name: Schema.String, previous: Schema.String },
+  ChangedSavedName: { name: Schema.String },
   FailedRunRename: {},
   SubmittedForm: {},
   SucceededRunRename: { name: NameSchema },
@@ -50,17 +50,15 @@ const RenameNoDeps = Html.component({
     outcome: "none",
   }),
   onPropsChange: ({ user: { name } }, { user: { name: previous } }) =>
-    name === previous
-      ? undefined
-      : Message.ChangedSavedName({ name, previous }),
+    name === previous ? undefined : Message.ChangedSavedName({ name }),
   update: {
     ChangedName: (state, { name }) =>
       state.evolve({
         form: NameForm.change(name),
         outcome: "none",
       }),
-    ChangedSavedName: (state, saved) =>
-      state.evolve({ form: NameForm.follow(saved) }),
+    ChangedSavedName: (state, { name }) =>
+      state.evolve({ form: NameForm.follow(name) }),
     FailedRunRename: (state) => state.evolve({ outcome: "failed" }),
     SubmittedForm: (state) => {
       const form = NameForm.submit(state.model.form);
