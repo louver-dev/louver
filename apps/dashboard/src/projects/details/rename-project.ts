@@ -39,10 +39,10 @@ const Outcome = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { outcome: Outcome },
-  Changed: { name: Schema.String },
+  ChangedName: { name: Schema.String },
   ChangedSavedName: { name: Schema.String, previous: Schema.String },
-  Submitted: {},
+  CompletedRunRenameProject: { outcome: Outcome },
+  SubmittedForm: {},
 });
 
 const RenameProjectNoDeps = Html.component({
@@ -67,16 +67,16 @@ const RenameProjectNoDeps = Html.component({
       ? undefined
       : Message.ChangedSavedName({ name, previous }),
   update: {
-    Answered: (state, { outcome }) =>
-      state.evolve({ outcome: Option.some(outcome) }),
-    Changed: (state, { name }) =>
+    ChangedName: (state, { name }) =>
       state.evolve({
         form: NameForm.change(name),
         outcome: Option.none(),
       }),
     ChangedSavedName: (state, saved) =>
       state.evolve({ form: NameForm.follow(saved) }),
-    Submitted: (state) => {
+    CompletedRunRenameProject: (state, { outcome }) =>
+      state.evolve({ outcome: Option.some(outcome) }),
+    SubmittedForm: (state) => {
       const { form, name: sent } = NameForm.send(state.model.form);
       const next = state.evolve({ form: () => form, outcome: Option.none() });
       const { id: projectId } = state.props.project;
@@ -88,11 +88,13 @@ const RenameProjectNoDeps = Html.component({
             RunRenameProject.make({ name, projectId }).pipe(
               Command.match({
                 onFailure: (error) =>
-                  Message.Answered({
+                  Message.CompletedRunRenameProject({
                     outcome: Outcome.Failed({ problem: changeProblem(error) }),
                   }),
                 onSuccess: () =>
-                  Message.Answered({ outcome: Outcome.Saved({ name }) }),
+                  Message.CompletedRunRenameProject({
+                    outcome: Outcome.Saved({ name }),
+                  }),
               })
             )
           ),
@@ -110,7 +112,7 @@ const RenameProjectNoDeps = Html.component({
           form,
           i18n,
           isLabelHidden: true,
-          onChange: (name) => Message.Changed({ name }),
+          onChange: (name) => Message.ChangedName({ name }),
         }),
         FormEnd(html, {
           i18n,
@@ -132,7 +134,7 @@ const RenameProjectNoDeps = Html.component({
       element: html.form
         .attrs({ "aria-labelledby": html.props.labelledBy, novalidate: "" })
         .class("grid gap-4"),
-      onSubmit: Message.Submitted(),
+      onSubmit: Message.SubmittedForm(),
     });
   },
 });

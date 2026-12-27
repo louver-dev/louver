@@ -28,20 +28,20 @@ import { RunCreateSdkKey } from "./run-create-sdk-key.ts";
 const KindSchema = SdkKeySchema.fields.kind;
 
 const Events = UiSchema.TaggedEnum({
-  Closed: {},
-  Created: {},
-  Finished: {},
-  Refused: { name: Schema.String, problem: ChangeProblemSchema },
+  CreatedSdkKey: {},
+  FinishedCreation: {},
+  RefusedSdkKey: { name: Schema.String, problem: ChangeProblemSchema },
+  RequestedClose: {},
 });
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { name: Schema.String },
-  Closed: {},
-  Created: { sdkKey: SdkKeySchema, secret: SdkSecretSchema },
-  Failed: { name: Schema.String, problem: ChangeProblemSchema },
+  ChangedName: { name: Schema.String },
+  FailedRunCreateSdkKey: { name: Schema.String, problem: ChangeProblemSchema },
   Opened: {},
-  Picked: { kind: KindSchema },
-  Submitted: {},
+  PickedKind: { kind: KindSchema },
+  RequestedClose: {},
+  SubmittedForm: {},
+  SucceededRunCreateSdkKey: { sdkKey: SdkKeySchema, secret: SdkSecretSchema },
 });
 
 const start = () => ({
@@ -78,30 +78,25 @@ const CreateSdkKeyNoDeps = Definition.make({
   init: start,
   onPropsChange: whenOpened(() => Message.Opened()),
   update: {
-    Changed: (state, { name }) => state.evolve({ form: NameForm.change(name) }),
-    Closed: (state) =>
-      Option.isSome(state.model.createdKind)
-        ? state.evolve({ secret: Option.none() }).emit(Events.Finished())
-        : state.set(start()).emit(Events.Closed()),
-    Created: (state, { sdkKey, secret }) =>
-      state
-        .set({
-          ...(isAbout(state.model.form, sdkKey.name) ? start() : state.model),
-          createdKind: Option.some(sdkKey.kind),
-          secret: Option.some(secret),
-        })
-        .emit(Events.Created()),
-    Failed: (state, { name, problem }) =>
+    ChangedName: (state, { name }) =>
+      state.evolve({ form: NameForm.change(name) }),
+    FailedRunCreateSdkKey: (state, { name, problem }) =>
       state.props.isOpen && isAbout(state.model.form, name)
         ? state.evolve({ problem: Option.some(problem) })
-        : state.emit(Events.Refused({ name, problem })),
+        : state.emit(Events.RefusedSdkKey({ name, problem })),
     Opened: (state) =>
       state.evolve({
         createdKind: Option.filter(() => Option.isSome(state.model.secret)),
         problem: Option.none(),
       }),
-    Picked: (state, { kind }) => state.evolve({ kind }),
-    Submitted: (state) => {
+    PickedKind: (state, { kind }) => state.evolve({ kind }),
+    RequestedClose: (state) =>
+      Option.isSome(state.model.createdKind)
+        ? state
+            .evolve({ secret: Option.none() })
+            .emit(Events.FinishedCreation())
+        : state.set(start()).emit(Events.RequestedClose()),
+    SubmittedForm: (state) => {
       const { id: environmentId, projectId } = state.props.environment;
       const { kind } = state.model;
       const { form, name: sent } = NameForm.send(state.model.form);
@@ -113,14 +108,23 @@ const CreateSdkKeyNoDeps = Definition.make({
           next.run(
             RunCreateSdkKey.make({ environmentId, kind, name, projectId }).pipe(
               answer({
-                onProblem: (problem) => Message.Failed({ name, problem }),
+                onProblem: (problem) =>
+                  Message.FailedRunCreateSdkKey({ name, problem }),
                 onSuccess: ({ key, secret }) =>
-                  Message.Created({ sdkKey: key, secret }),
+                  Message.SucceededRunCreateSdkKey({ sdkKey: key, secret }),
               })
             )
           ),
       });
     },
+    SucceededRunCreateSdkKey: (state, { sdkKey, secret }) =>
+      state
+        .set({
+          ...(isAbout(state.model.form, sdkKey.name) ? start() : state.model),
+          createdKind: Option.some(sdkKey.kind),
+          secret: Option.some(secret),
+        })
+        .emit(Events.CreatedSdkKey()),
   },
   view: (html, { createdKind, form, kind, problem, secret }) => {
     const { i18n } = html.reads;
@@ -131,7 +135,7 @@ const CreateSdkKeyNoDeps = Definition.make({
         form,
         i18n,
         hint: texts.text("sdkKeys.nameHint"),
-        onChange: (name) => Message.Changed({ name }),
+        onChange: (name) => Message.ChangedName({ name }),
       }),
       RadioList(html, {
         items: Arr.map(KindSchema.literals, (value) => ({
@@ -141,7 +145,7 @@ const CreateSdkKeyNoDeps = Definition.make({
         })),
         label: texts.text("sdkKeys.kind"),
         name: "sdk-key-kind",
-        onPick: (picked) => Message.Picked({ kind: picked }),
+        onPick: (picked) => Message.PickedKind({ kind: picked }),
         value: kind,
       }),
     ];
@@ -156,7 +160,7 @@ const CreateSdkKeyNoDeps = Definition.make({
             i18n,
             children: fields(),
             isBusy: html.isRunning(RunCreateSdkKey),
-            onSubmit: Message.Submitted(),
+            onSubmit: Message.SubmittedForm(),
             problem: problem.pipe(
               Option.map((why) => whyUnchanged(i18n, why)),
               Option.getOrUndefined
@@ -179,7 +183,7 @@ const CreateSdkKeyNoDeps = Definition.make({
       ],
       isLocked: isCreated,
       isOpen: html.props.isOpen,
-      onToggle: () => Message.Closed(),
+      onToggle: () => Message.RequestedClose(),
       title: texts.text(isCreated ? "sdkKeys.copyTitle" : "sdkKeys.create"),
     });
   },
@@ -187,8 +191,8 @@ const CreateSdkKeyNoDeps = Definition.make({
 
 /**
  * The form for a new SDK key of an environment. After that it shows the key once, and forgets it
- * when it closes, which sends `Finished`. The person can close the form while the server works, and
- * write the next one. So open it on `Created`, and `Refused` comes instead of a problem in the form.
+ * when it closes, which sends `FinishedCreation`. The person can close the form while the server works, and
+ * write the next one. So open it on `CreatedSdkKey`, and `RefusedSdkKey` comes instead of a problem in the form.
  */
 export const CreateSdkKey = CreateSdkKeyNoDeps.pipe(
   Component.provide(RunCreateSdkKey.live)

@@ -36,22 +36,25 @@ class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
 ) {}
 
 const Events = UiSchema.TaggedEnum({
-  Closed: {},
-  Created: { environment: EnvironmentSchema, isAsking: Schema.Boolean },
-  Refused: { name: Schema.String, problem: ChangeProblemSchema },
+  CreatedEnvironment: {
+    environment: EnvironmentSchema,
+    isAsking: Schema.Boolean,
+  },
+  RefusedEnvironment: { name: Schema.String, problem: ChangeProblemSchema },
+  RequestedClose: {},
 });
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { field: NameAndKeyForm.Field, text: Schema.String },
-  Closed: {},
-  Created: { environment: EnvironmentSchema },
-  Failed: {
+  ChangedField: { field: NameAndKeyForm.Field, text: Schema.String },
+  FailedRunCreateEnvironment: {
     key: EntityKeySchema,
     name: Schema.String,
     problem: ChangeProblemSchema,
   },
   Opened: {},
-  Submitted: {},
+  RequestedClose: {},
+  SubmittedForm: {},
+  SucceededRunCreateEnvironment: { environment: EnvironmentSchema },
 });
 
 const FormElement = Html.ref("CreateEnvironmentForm", "form");
@@ -80,22 +83,13 @@ const CreateEnvironmentNoDeps = Html.component({
   init: start,
   onPropsChange: whenOpened(() => Message.Opened()),
   update: {
-    Changed: (state, { field, text }) =>
+    ChangedField: (state, { field, text }) =>
       state.evolve({
         form: (form) => NameAndKeyForm.change(form, field, text),
       }),
-    Closed: (state) => state.emit(Events.Closed()),
-    Created: (state, { environment }) => {
-      const isSent = isAbout(state.model.form, environment.key);
-      const isAsking = state.props.isOpen && isSent;
-
-      return state
-        .evolve({ isCreated: (isCreated) => isCreated || isSent })
-        .emit(Events.Created({ environment, isAsking }));
-    },
-    Failed: (state, { key, name, problem }) => {
+    FailedRunCreateEnvironment: (state, { key, name, problem }) => {
       if (!state.props.isOpen || !isAbout(state.model.form, key)) {
-        return state.emit(Events.Refused({ name, problem }));
+        return state.emit(Events.RefusedEnvironment({ name, problem }));
       }
 
       return problem === "keyTaken" || problem === "nameTaken"
@@ -109,7 +103,8 @@ const CreateEnvironmentNoDeps = Html.component({
         : state.evolve({ problem: Option.some(problem) });
     },
     Opened: (state) => state.set(start()),
-    Submitted: (state) => {
+    RequestedClose: (state) => state.emit(Events.RequestedClose()),
+    SubmittedForm: (state) => {
       if (state.model.isCreated) {
         return state.model;
       }
@@ -130,12 +125,22 @@ const CreateEnvironmentNoDeps = Html.component({
               projectId: state.props.projectId,
             }).pipe(
               answer({
-                onProblem: (problem) => Message.Failed({ ...details, problem }),
-                onSuccess: (environment) => Message.Created({ environment }),
+                onProblem: (problem) =>
+                  Message.FailedRunCreateEnvironment({ ...details, problem }),
+                onSuccess: (environment) =>
+                  Message.SucceededRunCreateEnvironment({ environment }),
               })
             )
           ),
       });
+    },
+    SucceededRunCreateEnvironment: (state, { environment }) => {
+      const isSent = isAbout(state.model.form, environment.key);
+      const isAsking = state.props.isOpen && isSent;
+
+      return state
+        .evolve({ isCreated: (isCreated) => isCreated || isSent })
+        .emit(Events.CreatedEnvironment({ environment, isAsking }));
     },
   },
   view: (html, { form, problem }) => {
@@ -150,13 +155,13 @@ const CreateEnvironmentNoDeps = Html.component({
           children: EnvironmentFields(html, {
             form,
             i18n,
-            onChange: (field, text) => Message.Changed({ field, text }),
+            onChange: (field, text) => Message.ChangedField({ field, text }),
           }),
           formRef: FormElement,
           isBusy: Option.exists(NameAndKeyForm.value(form), ({ key }) =>
             html.isRunning(RunCreateEnvironment, { key })
           ),
-          onSubmit: Message.Submitted(),
+          onSubmit: Message.SubmittedForm(),
           problem: problem.pipe(
             Option.map((why) => whyUnchanged(i18n, why)),
             Option.getOrUndefined
@@ -166,7 +171,7 @@ const CreateEnvironmentNoDeps = Html.component({
       ],
       description: texts.text("environments.createLead"),
       isOpen: html.props.isOpen,
-      onToggle: () => Message.Closed(),
+      onToggle: () => Message.RequestedClose(),
       title: texts.text("environments.create"),
     });
   },
@@ -175,7 +180,7 @@ const CreateEnvironmentNoDeps = Html.component({
 /**
  * The form for a new environment, empty each time it opens. The person can close it while the server
  * works, and write the next one. So only with `isAsking` the form is still about the environment of
- * `Created`, and `Refused` comes instead of a problem in the form.
+ * `CreatedEnvironment`, and `RefusedEnvironment` comes instead of a problem in the form.
  */
 export const CreateEnvironment = CreateEnvironmentNoDeps.pipe(
   Component.provide(changeLayer(RunCreateEnvironment, reloadSettings))

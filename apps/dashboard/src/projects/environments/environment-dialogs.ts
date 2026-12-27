@@ -17,7 +17,7 @@ export const EnvironmentDialogs = <M>(
   options: {
     readonly environment: typeof EnvironmentSchema.Type;
     readonly i18n: Translator;
-    readonly onClosed: M;
+    readonly onClose: M;
     /** With `isAsking`, the question about this environment is still open. */
     readonly onDeleted: (about: {
       readonly id: EnvironmentId;
@@ -31,19 +31,18 @@ export const EnvironmentDialogs = <M>(
     readonly open: string;
   }
 ) => {
-  const { environment, i18n, onClosed, onDeleted, onRefused, open } = options;
+  const { environment, i18n, onClose, onDeleted, onRefused, open } = options;
   const { id, key, name, projectId } = environment;
   const texts = settingsTexts(i18n);
 
   return html.div.children(
     RenameEnvironment(html, {
-      onEmit: { Closed: () => onClosed, Refused: onRefused },
+      onEmit: { RefusedRename: onRefused, RequestedClose: () => onClose },
       props: { environment, isOpen: open === "rename" },
     }),
     ChangeQuestion(html, {
       onEmit: {
-        Closed: () => onClosed,
-        Done: ({ change, isAsking }) =>
+        MadeChange: ({ change, isAsking }) =>
           Change.guards.DeleteEnvironment(change)
             ? onDeleted({
                 isAsking,
@@ -51,7 +50,8 @@ export const EnvironmentDialogs = <M>(
                 name: change.name,
               })
             : undefined,
-        Refused: onRefused,
+        RefusedChange: onRefused,
+        RequestedClose: () => onClose,
       },
       props: {
         change: Change.DeleteEnvironment({

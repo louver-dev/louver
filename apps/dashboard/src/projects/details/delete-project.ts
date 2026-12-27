@@ -16,13 +16,13 @@ import {
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
 import { LeaveProject } from "../changes/leave-project.ts";
 
-const Events = UiSchema.TaggedEnum({ Deleted: {} });
+const Events = UiSchema.TaggedEnum({ DeletedProject: {} });
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Deleted: {},
+  DeletedProject: {},
   PressedDelete: {},
-  Refused: { problem: ChangeProblemSchema },
+  RefusedDeletion: { problem: ChangeProblemSchema },
+  RequestedCloseQuestion: {},
 });
 
 const DeleteProjectNoDeps = Html.component({
@@ -39,15 +39,15 @@ const DeleteProjectNoDeps = Html.component({
 }).make({
   init: () => ({ isOpen: false, problem: Option.none() }),
   update: {
-    Closed: (state) => state.evolve({ isOpen: false }),
-    Deleted: (state) =>
+    DeletedProject: (state) =>
       state
-        .emit(Events.Deleted())
+        .emit(Events.DeletedProject())
         .run(LeaveProject.make().pipe(Command.asNoop)),
     PressedDelete: (state) =>
       state.set({ isOpen: true, problem: Option.none() }),
-    Refused: (state, { problem }) =>
+    RefusedDeletion: (state, { problem }) =>
       state.evolve({ problem: Option.some(problem) }),
+    RequestedCloseQuestion: (state) => state.evolve({ isOpen: false }),
   },
   view: (html, { isOpen, problem }) => {
     const { id: projectId, key, name } = html.props.project;
@@ -71,9 +71,10 @@ const DeleteProjectNoDeps = Html.component({
         ),
       ChangeQuestion(html, {
         onEmit: {
-          Closed: () => Message.Closed(),
-          Done: () => Message.Deleted(),
-          Refused: ({ problem: why }) => Message.Refused({ problem: why }),
+          MadeChange: () => Message.DeletedProject(),
+          RefusedChange: ({ problem: why }) =>
+            Message.RefusedDeletion({ problem: why }),
+          RequestedClose: () => Message.RequestedCloseQuestion(),
         },
         props: {
           confirm,

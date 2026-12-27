@@ -11,7 +11,11 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { AddButton } from "../../components/form/add-button.ts";
-import { ListSection, focusAfter } from "../../components/list-section.ts";
+import {
+  ListSection,
+  focusAfter,
+  focusAfterClose,
+} from "../../components/list-section.ts";
 import { oneOpen } from "../../components/page-state/one-open.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
@@ -38,24 +42,27 @@ import { RunSetAdminsOnly } from "./run-set-admins-only.ts";
 const DialogSchema = Schema.Literals(["create", "delete", "none", "rename"]);
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: { ids: Schema.Array(EnvironmentIdSchema) },
-  Closed: {},
-  Created: { environment: EnvironmentSchema, isAsking: Schema.Boolean },
-  Deleted: {
+  ArrivedEnvironments: { ids: Schema.Array(EnvironmentIdSchema) },
+  CreatedEnvironment: {
+    environment: EnvironmentSchema,
+    isAsking: Schema.Boolean,
+  },
+  DeletedEnvironment: {
     id: EnvironmentIdSchema,
     isAsking: Schema.Boolean,
     name: Schema.String,
   },
   LostRights: {},
-  NotCreated: { name: Schema.String, problem: ChangeProblemSchema },
-  Picked: {
+  PickedAction: {
     action: Schema.Literals(["delete", "rename"]),
     environment: EnvironmentSchema,
   },
   PressedCreate: {},
   PressedRetry: {},
-  Refused: { name: Schema.String, problem: ChangeProblemSchema },
-  Switched: { environment: EnvironmentSchema, isOn: Schema.Boolean },
+  RefusedChange: { name: Schema.String, problem: ChangeProblemSchema },
+  RefusedEnvironment: { name: Schema.String, problem: ChangeProblemSchema },
+  RequestedCloseDialog: {},
+  SwitchedAdminsOnly: { environment: EnvironmentSchema, isOn: Schema.Boolean },
   ToggledMenu: { environmentId: EnvironmentIdSchema, isOpen: Schema.Boolean },
 });
 
@@ -77,7 +84,9 @@ const Definition = Html.component({
       args: ({ props }) => ({ projectId: props.project.id }),
       onChange: (result) =>
         AsyncResult.isSuccess(result) && !result.waiting
-          ? Message.Arrived({ ids: Arr.map(result.value, ({ id }) => id) })
+          ? Message.ArrivedEnvironments({
+              ids: Arr.map(result.value, ({ id }) => id),
+            })
           : undefined,
       query: ListEnvironments,
     },
@@ -95,18 +104,11 @@ const EnvironmentsPartNoDeps = Definition.make({
   }),
   onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
-    Arrived: (state, { ids }) =>
+    ArrivedEnvironments: (state, { ids }) =>
       state.evolve({
         created: Option.filter(({ id }) => Arr.contains(ids, id)),
       }),
-    Closed: (state) => {
-      const next = state.evolve({ dialog: "none" });
-
-      return state.props.canManage
-        ? next
-        : next.run(...focusAfter(Title, "none"));
-    },
-    Created: (state, { environment, isAsking }) => {
+    CreatedEnvironment: (state, { environment, isAsking }) => {
       const next = state.evolve({ created: Option.some(environment) });
 
       return isAsking
@@ -115,7 +117,7 @@ const EnvironmentsPartNoDeps = Definition.make({
             .run(HtmlCommand.focus(NextStepText, () => Component.noop))
         : next;
     },
-    Deleted: (state, { id, isAsking, name }) => {
+    DeletedEnvironment: (state, { id, isAsking, name }) => {
       const dialog = isAsking ? "none" : state.model.dialog;
 
       return state
@@ -127,9 +129,7 @@ const EnvironmentsPartNoDeps = Definition.make({
         .run(...focusAfter(Title, dialog));
     },
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
-    NotCreated: (state, about) =>
-      state.evolve({ news: Option.some(ChangeNews.NotCreated(about)) }),
-    Picked: (state, { action, environment }) =>
+    PickedAction: (state, { action, environment }) =>
       state.evolve({
         ...opening(action),
         openMenu: Option.none(),
@@ -137,9 +137,15 @@ const EnvironmentsPartNoDeps = Definition.make({
       }),
     PressedCreate: (state) => state.evolve(opening("create")),
     PressedRetry: (state) => state.run(ReloadSettings.make()),
-    Refused: (state, about) =>
+    RefusedChange: (state, about) =>
       state.evolve({ news: Option.some(ChangeNews.Unchanged(about)) }),
-    Switched: (state, { environment, isOn }) => {
+    RefusedEnvironment: (state, about) =>
+      state.evolve({ news: Option.some(ChangeNews.NotCreated(about)) }),
+    RequestedCloseDialog: (state) =>
+      state
+        .evolve({ dialog: "none" })
+        .run(...focusAfterClose(Title, "none", state.props)),
+    SwitchedAdminsOnly: (state, { environment, isOn }) => {
       const { id: environmentId, name, projectId } = environment;
 
       return state.evolve({ news: Option.none() }).run(
@@ -149,7 +155,7 @@ const EnvironmentsPartNoDeps = Definition.make({
           projectId,
         }).pipe(
           answer({
-            onProblem: (problem) => Message.Refused({ name, problem }),
+            onProblem: (problem) => Message.RefusedChange({ name, problem }),
             onSuccess: () => Component.noop,
           })
         )
@@ -197,9 +203,9 @@ const EnvironmentsPartNoDeps = Definition.make({
                   isBusy: ({ id }) =>
                     html.isRunning(RunSetAdminsOnly, { environmentId: id }),
                   onPick: (environment, action) =>
-                    Message.Picked({ action, environment }),
+                    Message.PickedAction({ action, environment }),
                   onSwitch: (environment, isOn) =>
-                    Message.Switched({ environment, isOn }),
+                    Message.SwitchedAdminsOnly({ environment, isOn }),
                   onToggleMenu: ({ id }, isOpen) =>
                     Message.ToggledMenu({ environmentId: id, isOpen }),
                   openMenu,
@@ -219,9 +225,9 @@ const EnvironmentsPartNoDeps = Definition.make({
       }),
       CreateEnvironment(html, {
         onEmit: {
-          Closed: () => Message.Closed(),
-          Created: (done) => Message.Created(done),
-          Refused: (refused) => Message.NotCreated(refused),
+          CreatedEnvironment: (done) => Message.CreatedEnvironment(done),
+          RefusedEnvironment: (refused) => Message.RefusedEnvironment(refused),
+          RequestedClose: () => Message.RequestedCloseDialog(),
         },
         props: { isOpen: dialog === "create", projectId: project.id },
       }),
@@ -231,9 +237,9 @@ const EnvironmentsPartNoDeps = Definition.make({
           EnvironmentDialogs(html, {
             environment,
             i18n,
-            onClosed: Message.Closed(),
-            onDeleted: (about) => Message.Deleted(about),
-            onRefused: (about) => Message.Refused(about),
+            onClose: Message.RequestedCloseDialog(),
+            onDeleted: (about) => Message.DeletedEnvironment(about),
+            onRefused: (about) => Message.RefusedChange(about),
             open: dialog,
           }),
       })

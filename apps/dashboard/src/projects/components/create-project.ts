@@ -42,11 +42,14 @@ const ProblemSchema = Schema.Literals([
 const problemOf = fieldProblem(ProblemSchema);
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { field: Schema.Literals(["key", "name"]), value: Schema.String },
-  Created: { projectKey: EntityKeySchema },
-  Failed: { problem: ProblemSchema },
+  ChangedField: {
+    field: Schema.Literals(["key", "name"]),
+    value: Schema.String,
+  },
+  FailedRunCreateProject: { problem: ProblemSchema },
   PickedEnvironments: { names: Schema.Array(Schema.String) },
-  Submitted: {},
+  SubmittedForm: {},
+  SucceededRunCreateProject: { projectKey: EntityKeySchema },
 });
 
 const validation = Validation.make(nameAndKeyRules);
@@ -79,7 +82,7 @@ const CreateProjectNoDeps = Html.component({
     isSaving: false,
   }),
   update: {
-    Changed: (state, { field, value }) => {
+    ChangedField: (state, { field, value }) => {
       if (state.model.isSaving) {
         return state.model;
       }
@@ -88,16 +91,7 @@ const CreateProjectNoDeps = Html.component({
         typeInto(state.model, { field, change: validation.change, text: value })
       );
     },
-    Created: (state, { projectKey }) =>
-      state
-        .set(state.model)
-        .run(
-          Router.replace(
-            AppRoute,
-            AppRoute.Flags({ params: { projectKey } })
-          ).pipe(Command.asNoop)
-        ),
-    Failed: (state, { problem }) =>
+    FailedRunCreateProject: (state, { problem }) =>
       state
         .evolve({
           form: validation.reject({ key: [problem] }),
@@ -108,7 +102,7 @@ const CreateProjectNoDeps = Html.component({
       state.model.isSaving
         ? state.model
         : state.evolve({ environments: names }),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       if (state.model.isSaving) {
         return state.model;
       }
@@ -131,8 +125,11 @@ const CreateProjectNoDeps = Html.component({
               }).pipe(
                 Command.match({
                   onFailure: (error) =>
-                    Message.Failed({ problem: problemAfter(error._tag) }),
-                  onSuccess: ({ key }) => Message.Created({ projectKey: key }),
+                    Message.FailedRunCreateProject({
+                      problem: problemAfter(error._tag),
+                    }),
+                  onSuccess: ({ key }) =>
+                    Message.SucceededRunCreateProject({ projectKey: key }),
                 }),
                 Command.afterRefetch("10 seconds")
               )
@@ -140,6 +137,15 @@ const CreateProjectNoDeps = Html.component({
         })
       );
     },
+    SucceededRunCreateProject: (state, { projectKey }) =>
+      state
+        .set(state.model)
+        .run(
+          Router.replace(
+            AppRoute,
+            AppRoute.Flags({ params: { projectKey } })
+          ).pipe(Command.asNoop)
+        ),
   },
   view: (html, { environments, form, isSaving }) => {
     const { i18n } = html.reads;
@@ -155,7 +161,7 @@ const CreateProjectNoDeps = Html.component({
               Option.getOrUndefined
             ),
             label: texts.text(field),
-            onUpdate: (value) => Message.Changed({ field, value }),
+            onUpdate: (value) => Message.ChangedField({ field, value }),
             value: form.values[field],
           }),
           keyHint: texts.text("keyHint"),
@@ -178,7 +184,7 @@ const CreateProjectNoDeps = Html.component({
         .ref(FormElement)
         .attr("novalidate", "")
         .class("grid max-w-90 gap-4"),
-      onSubmit: Message.Submitted(),
+      onSubmit: Message.SubmittedForm(),
     });
   },
 });

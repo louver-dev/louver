@@ -65,7 +65,7 @@ export const SettingsContent = <M>(
       guarded(
         MembersPart(html, {
           key: view,
-          onEmit: { Left: () => onLeft },
+          onEmit: { LeftProject: () => onLeft },
           props: { canManage, project, user: options.user },
         })
       ),
@@ -73,7 +73,7 @@ export const SettingsContent = <M>(
       guarded(
         ProjectPart(html, {
           key: view,
-          onEmit: { Deleted: () => onLeft },
+          onEmit: { DeletedProject: () => onLeft },
           props: { canManage, project },
           slots: { contents: ProjectContents(html, { props: { project } }) },
         })

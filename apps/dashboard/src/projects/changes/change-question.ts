@@ -42,25 +42,25 @@ export const Change = UiSchema.TaggedEnum({
 const isSame = Schema.toEquivalence(Change);
 
 const Events = UiSchema.TaggedEnum({
-  Closed: {},
-  Done: { change: Change, isAsking: Schema.Boolean },
-  Refused: { name: Schema.String, problem: ChangeProblemSchema },
+  MadeChange: { change: Change, isAsking: Schema.Boolean },
+  RefusedChange: { name: Schema.String, problem: ChangeProblemSchema },
+  RequestedClose: {},
 });
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Confirmed: {},
-  Done: { change: Change },
-  Failed: { change: Change, problem: ChangeProblemSchema },
+  ConfirmedChange: {},
+  FailedChange: { change: Change, problem: ChangeProblemSchema },
+  RequestedClose: {},
+  SucceededChange: { change: Change },
 });
 
 const answerTo = (change: typeof Change.Type) =>
   answer({
     onProblem: (problem) =>
       problem === "missing"
-        ? Message.Done({ change })
-        : Message.Failed({ change, problem }),
-    onSuccess: () => Message.Done({ change }),
+        ? Message.SucceededChange({ change })
+        : Message.FailedChange({ change, problem }),
+    onSuccess: () => Message.SucceededChange({ change }),
   });
 
 const isAsking = (
@@ -93,9 +93,7 @@ const ChangeQuestionNoDeps = Html.component({
 }).make({
   init: () => ({ problem: Option.none() }),
   update: {
-    Closed: (state) =>
-      state.evolve({ problem: Option.none() }).emit(Events.Closed()),
-    Confirmed: (state) => {
+    ConfirmedChange: (state) => {
       const { change } = state.props;
       const answered = answerTo(change);
 
@@ -110,14 +108,16 @@ const ChangeQuestionNoDeps = Html.component({
         })
       );
     },
-    Done: (state, { change }) =>
-      state.emit(
-        Events.Done({ change, isAsking: isAsking(state.props, change) })
-      ),
-    Failed: (state, { change, problem }) =>
+    FailedChange: (state, { change, problem }) =>
       isAsking(state.props, change)
         ? state.evolve({ problem: Option.some(problem) })
-        : state.emit(Events.Refused({ name: change.name, problem })),
+        : state.emit(Events.RefusedChange({ name: change.name, problem })),
+    RequestedClose: (state) =>
+      state.evolve({ problem: Option.none() }).emit(Events.RequestedClose()),
+    SucceededChange: (state, { change }) =>
+      state.emit(
+        Events.MadeChange({ change, isAsking: isAsking(state.props, change) })
+      ),
   },
   view: (html, model) => {
     const { change, confirm, isOpen, needsKey, text, title } = html.props;
@@ -148,14 +148,14 @@ const ChangeQuestionNoDeps = Html.component({
           problem,
           text,
           title,
-          onConfirm: Message.Confirmed(),
-          onToggle: () => Message.Closed(),
+          onConfirm: Message.ConfirmedChange(),
+          onToggle: () => Message.RequestedClose(),
         })
       : KeyQuestion(html, {
           key: needsKey.wanted,
           onEmit: {
-            Confirmed: () => Message.Confirmed(),
-            RequestedClose: () => Message.Closed(),
+            Confirmed: () => Message.ConfirmedChange(),
+            RequestedClose: () => Message.RequestedClose(),
           },
           props: {
             confirm,
@@ -172,13 +172,13 @@ const ChangeQuestionNoDeps = Html.component({
 });
 
 /**
- * Asks before a `change`, and then makes it. `Done` comes when the server made it, and also when
+ * Asks before a `change`, and then makes it. `MadeChange` comes when the server made it, and also when
  * the thing was already gone. If the server refuses, the question stays and says why. With
  * `needsKey`, the person has to enter a key first, and the `note` stands above it.
  *
- * The person can close the question while the server works, and open another one. So `Done` names
+ * The person can close the question while the server works, and open another one. So `MadeChange` names
  * the change, and only with `isAsking` its question is still open: close it then, and set `isBusy`
- * for what you do before that. `Refused` comes instead of a problem in the question. Use one for all
+ * for what you do before that. `RefusedChange` comes instead of a problem in the question. Use one for all
  * changes of a part, and keep it on the page.
  */
 export const ChangeQuestion = ChangeQuestionNoDeps.pipe(

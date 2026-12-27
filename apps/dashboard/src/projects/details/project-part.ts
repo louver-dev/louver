@@ -14,9 +14,9 @@ import { whenRightsGo } from "../changes/change-news.ts";
 import { DeleteProject } from "./delete-project.ts";
 import { RenameProject } from "./rename-project.ts";
 
-const Events = UiSchema.TaggedEnum({ Deleted: {} });
+const Events = UiSchema.TaggedEnum({ DeletedProject: {} });
 
-const Message = UiSchema.TaggedEnum({ Deleted: {}, LostRights: {} });
+const Message = UiSchema.TaggedEnum({ DeletedProject: {}, LostRights: {} });
 
 const NameTitle = Html.ref("ProjectNameTitle", "h2");
 
@@ -36,7 +36,7 @@ export const ProjectPart = Html.component({
   init: () => ({}),
   onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
-    Deleted: (state) => state.emit(Events.Deleted()),
+    DeletedProject: (state) => state.emit(Events.DeletedProject()),
     LostRights: (state) =>
       state.run(HtmlCommand.focus(NameTitle, () => Component.noop)),
   },
@@ -72,7 +72,7 @@ export const ProjectPart = Html.component({
         PagePart(html, {
           children: [
             DeleteProject(html, {
-              onEmit: { Deleted: () => Message.Deleted() },
+              onEmit: { DeletedProject: () => Message.DeletedProject() },
               props: { project },
               slots: { contents: html.slots.contents },
             }),

@@ -66,6 +66,13 @@ export const focusAfter = (
 ) =>
   dialog === "none" ? [HtmlCommand.focus(title, () => Component.noop)] : [];
 
+/** The same for a person who closes a dialog themselves. The browser gives the focus back to its button, unless the button went away with `canManage`. */
+export const focusAfterClose = (
+  title: Renderer.Ref<HTMLHeadingElement>,
+  dialog: string,
+  { canManage }: { readonly canManage: boolean }
+) => (canManage ? [] : focusAfter(title, dialog));
+
 /**
  * A part of a page with one list: the title, news about the last change, and the list from
  * `result`. While there is no list, it says that the list loads, or that the server does not

@@ -23,8 +23,8 @@ import { Texts } from "../../texts/i18n.ts";
 import { SettingsContent } from "./settings-content.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
-  Left: {},
+  ArrivedEnvironments: {},
+  LeftProject: {},
   LostAccess: {},
   PressedRetry: {},
 });
@@ -44,7 +44,7 @@ export const SettingsPage = Html.component({
   queries: {
     environments: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: (result) => refused(result) ?? Message.Arrived(),
+      onChange: (result) => refused(result) ?? Message.ArrivedEnvironments(),
       query: ListEnvironments,
     },
     members: {
@@ -58,7 +58,7 @@ export const SettingsPage = Html.component({
   head: ({ reads }) => [Head.title(settingsTexts(reads.i18n).text("title"))],
   init: () => ({ attempt: 0 }),
   update: {
-    Arrived: (state) =>
+    ArrivedEnvironments: (state) =>
       AsyncResult.value(state.queries.environments).pipe(
         Option.match({
           onNone: () => state,
@@ -72,7 +72,7 @@ export const SettingsPage = Html.component({
             ),
         })
       ),
-    Left: (state) =>
+    LeftProject: (state) =>
       state.send(
         Drafts,
         DraftsMessage.LostSubject({ id: state.props.project.id })
@@ -98,7 +98,7 @@ export const SettingsPage = Html.component({
           canManage: canManage(user, members),
           environments: known.environments,
           i18n: html.reads.i18n,
-          onLeft: Message.Left(),
+          onLeft: Message.LeftProject(),
           onRetry: Message.PressedRetry(),
         })
       ),
