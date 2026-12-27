@@ -13,11 +13,12 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const readRules = Fn.flow(
   Effect.fn(function* (address: string, sdkKey: string) {
-    const client = HttpClient.withScope(yield* HttpClient.HttpClient);
+    const client = yield* HttpClient.HttpClient;
 
-    const { status } = yield* client.get(`${address}/louver/sdk/rulesets`, {
-      headers: { authorization: `Bearer ${sdkKey}` },
-    });
+    const { status } = yield* HttpClient.withScope(client).get(
+      `${address}/louver/sdk/rulesets`,
+      { headers: { authorization: `Bearer ${sdkKey}` } }
+    );
 
     return status;
   }),

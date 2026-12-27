@@ -80,7 +80,8 @@ export const test = base.extend<{
 
       const setupCode = yield* Queue.take(app.setupCodes);
 
-      const run = Effect.runPromiseWith(yield* Effect.context());
+      const context = yield* Effect.context();
+      const run = Effect.runPromiseWith(context);
 
       const addShop = (moreFlags?: number) =>
         Queue.offer(app.setupCodes, setupCode).pipe(
