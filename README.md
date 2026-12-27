@@ -49,3 +49,7 @@ vp run test:changed # tests for the files that you changed
 vp run ready        # all checks and tests, except those in browsers
 vp run e2e          # the tests in browsers
 ```
+
+## Security and license
+
+Report security problems [privately](SECURITY.md), not in an issue. Louver has the [ISC license](LICENSE).
