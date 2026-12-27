@@ -2,12 +2,20 @@ import type { FlagDefinition } from "@louver/core/definition";
 import { simpleFlags } from "@louver/core/definition";
 import type { Json } from "@louver/core/ruleset/flag";
 
-/** The value if it is valid, or the reasons why it is not. */
+/**
+ * The value if it is valid, or the reasons why it is not.
+ *
+ * @typeParam Value - The type of a valid value.
+ */
 export type StandardResult<Value> =
   | { readonly issues?: undefined; readonly value: Value }
   | { readonly issues: readonly object[] };
 
-/** The validation part of the [Standard Schema](https://standardschema.dev) interface. */
+/**
+ * The validation part of the [Standard Schema](https://standardschema.dev) interface.
+ *
+ * @typeParam Value - The type of a valid value.
+ */
 export interface StandardSchema<Value> {
   readonly "~standard": {
     readonly validate: (

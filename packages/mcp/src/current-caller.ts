@@ -19,7 +19,12 @@ export interface Caller {
   readonly roles: Effect.Effect<Roles> | Roles;
 }
 
-/** @stability unstable */
+/**
+ * Finds the user who sent a request from its headers.
+ *
+ * @typeParam R - The services that the function needs.
+ * @stability unstable
+ */
 export type Authenticate<R> = (
   headers: Headers.Headers
 ) => Effect.Effect<Option.Option<Caller>, never, R>;

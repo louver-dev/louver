@@ -1,6 +1,7 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Record from "effect/Record";
+import { selectJsPlugins } from "ultracite/oxlint/js-plugins";
 import type { UserConfig } from "vite-plus";
 
 /** The rules of the linter with their levels and options. */
@@ -8,7 +9,6 @@ export type Rules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 
 const offInPresets: Readonly<Record<string, readonly string[]>> = {
   "Asks for the opposite of another active rule": [
-    "capitalized-comments",
     "import/exports-last",
     "import/group-exports",
     "import/no-named-export",
@@ -78,6 +78,26 @@ export const disable = (reasons: Readonly<Record<string, readonly string[]>>) =>
     "off" as const,
   ]);
 
+/**
+ * Turns on every rule of a plugin that looks for security problems.
+ *
+ * @param plugin - The plugin.
+ * @returns The rules with the level `error`.
+ */
+export const enableSecurity = ({
+  meta: { name },
+  rules,
+}: {
+  readonly meta: { readonly name: string };
+  readonly rules: Readonly<Record<string, { readonly category?: string }>>;
+}) =>
+  Record.fromIterableWith(
+    Record.keys(
+      Record.filter(rules, ({ category }) => category === "Security")
+    ),
+    (rule) => [`${name}/${rule}`, "error" as const]
+  );
+
 /** The rules that are off in code with Effect. */
 export const inEffectCode = disable({
   "Asks for the opposite of another active rule": [
@@ -105,19 +125,54 @@ export const inEffectCode = disable({
   ],
 });
 
-/** The rules that are off in tests. */
-export const inTests = disable({
-  "Asks for the opposite of another active rule": [
-    "vitest/prefer-to-be-falsy",
-    "vitest/prefer-to-be-truthy",
-  ],
-  "Asks for the opposite of the Effect documentation": [
-    "effecttsgo/strict-effect-provide",
-    "effecttsgo/yield-in-call-argument",
-  ],
-  "Protects code that runs for users": [
-    "import/no-nodejs-modules",
-    "no-magic-numbers",
-    "unicorn/no-null",
-  ],
-});
+/** The rules for the documentation of the packages for other people. */
+export const publicDocs: Rules = {
+  ...enableAll(selectJsPlugins(["jsdoc-js", "tsdoc"]).overrides),
+  ...Record.fromIterableWith(
+    [
+      "check-access",
+      "check-alignment",
+      "check-indentation",
+      "check-line-alignment",
+      "check-property-names",
+      "check-syntax",
+      "check-template-names",
+      "check-values",
+      "convert-to-jsdoc-comments",
+      "empty-tags",
+      "escape-inline-tags",
+      "implements-on-classes",
+      "imports-as-dependencies",
+      "informative-docs",
+      "multiline-blocks",
+      "no-bad-blocks",
+      "no-blank-block-descriptions",
+      "no-blank-blocks",
+      "no-defaults",
+      "no-multi-asterisks",
+      "no-types",
+      "no-undefined-types",
+      "normalize-see-links",
+      "reject-any-type",
+      "reject-function-type",
+      "require-asterisk-prefix",
+      "require-description",
+      "require-description-complete-sentence",
+      "require-hyphen-before-param-description",
+      "require-param-description",
+      "require-param-name",
+      "require-rejects",
+      "require-returns-check",
+      "require-returns-description",
+      "require-template",
+      "require-template-description",
+      "require-throws",
+      "require-throws-description",
+      "sort-tags",
+    ],
+    (rule) => [`jsdoc-js/${rule}`, "error" as const]
+  ),
+  "jsdoc-js/check-param-names": ["error", { checkDestructured: false }],
+  "jsdoc-js/tag-lines": ["error", "never", { startLines: 1 }],
+  "jsdoc/check-tag-names": ["error", { definedTags: ["stability"] }],
+};

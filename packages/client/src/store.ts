@@ -16,7 +16,11 @@ export interface StoreOptions extends ConnectionOptions {
   readonly onError?: ((error: Error) => void) | undefined;
 }
 
-/** Reads one flag and gets its changes. */
+/**
+ * Reads one flag and gets its changes.
+ *
+ * @typeParam Value - The type of the flag.
+ */
 export interface FlagObserver<Value> {
   /** Returns the same reference until the value changes. */
   readonly get: () => Value;

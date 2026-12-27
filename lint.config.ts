@@ -1,10 +1,12 @@
 import { presets as effectPresets } from "@effect/tsgo/oxlint-presets";
 import * as Record from "effect/Record";
+import reactDoctor from "oxlint-plugin-react-doctor";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import { jsPluginSettings, selectJsPlugins } from "ultracite/oxlint/js-plugins";
 import landmines from "ultracite/oxlint/landmines";
 import react from "ultracite/oxlint/react";
+import shadcn from "ultracite/oxlint/shadcn";
 import typedJavascript from "ultracite/oxlint/typed-javascript";
 import vitest from "ultracite/oxlint/vitest";
 import type { UserConfig } from "vite-plus";
@@ -13,9 +15,11 @@ import type { Rules } from "./lint-presets.config.ts";
 import {
   disable,
   enableAll,
+  enableSecurity,
   inEffectCode,
-  inTests,
+  publicDocs,
 } from "./lint-presets.config.ts";
+import { effectTests, testRules } from "./lint-tests.config.ts";
 
 export const ignorePatterns = [
   ...core.ignorePatterns,
@@ -45,26 +49,35 @@ const restrictedImports = (message: string, regex: string) =>
     ],
   }) satisfies Rules;
 
-const effectTests = {
-  additionalTestBlockFunctions: ["it.effect", "it.live", "it.effect.prop"],
-};
-
 export const lint: NonNullable<UserConfig["lint"]> = {
   ignorePatterns,
   env: core.env,
-  extends: [core, typedJavascript, vitest, plugins, antiSlop, landmines],
+  extends: [
+    core,
+    typedJavascript,
+    vitest,
+    plugins,
+    antiSlop,
+    landmines,
+    shadcn,
+  ],
   jsPlugins: [
     { name: "durability", specifier: "@durability/lint" },
     { name: "github", specifier: "eslint-plugin-github" },
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
     { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
+    { name: "shadcn", specifier: "@shadcn/lint" },
     { name: "sonarjs", specifier: "eslint-plugin-sonarjs" },
     { name: "tsdoc", specifier: "eslint-plugin-tsdoc" },
     { name: "landmines", specifier: "@interfere/landmines" },
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
   ],
   options: { denyWarnings: true, typeAware: true, typeCheck: true },
-  settings: jsPluginSettings,
+  settings: {
+    ...jsPluginSettings,
+    shadcn: { mergeFunctions: ["class"], ui: "packages/ui/src" },
+    jsdoc: { tagNamePreference: { template: "typeParam" } },
+  },
   overrides: [
     {
       excludeFiles: withoutEffect,
@@ -96,11 +109,8 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       files: ["packages/{client,effect,mcp,react}/src/**"],
       plugins: ["effecttsgo"],
       rules: {
-        ...enableAll(selectJsPlugins(["jsdoc-js", "tsdoc"]).overrides),
         "effecttsgo/api-stability-leak": "error",
-        "jsdoc-js/informative-docs": "error",
-        "jsdoc-js/require-throws": "error",
-        "jsdoc/check-tag-names": ["error", { definedTags: ["stability"] }],
+        ...publicDocs,
       },
     },
     {
@@ -111,7 +121,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       ),
     },
     {
-      files: ["apps/dashboard/**", "packages/{i18n,ui}/**"],
+      files: ["apps/dashboard/**", "packages/{i18n,react,ui}/**"],
       rules: {
         "sonarjs/function-name": [
           "error",
@@ -131,13 +141,6 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         ],
         "react/jsx-filename-extension": ["error", { extensions: [".tsx"] }],
       },
-    },
-    {
-      files: ["packages/react/test/**"],
-      plugins: react.plugins,
-      rules: disable({
-        "A test has several small components": ["react/no-multi-comp"],
-      }),
     },
     {
       files: ["packages/core/src/evaluate/bucket.ts"],
@@ -163,34 +166,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       files: ["**/test/**"],
       plugins: ["effecttsgo", "vitest"],
       rules: {
-        ...enableAll(vitest.overrides),
-        "vitest/expect-expect": ["error", effectTests],
-        "vitest/prefer-expect-assertions": [
-          "error",
-          {
-            onlyFunctionsWithExpectInCallback: true,
-            onlyFunctionsWithExpectInLoop: true,
-          },
-        ],
-        "vitest/require-hook": [
-          "error",
-          {
-            allowedFunctionCalls: [
-              "NodeRuntime.runMain",
-              "layer",
-              "onEachDatabase",
-              "onPostgres",
-              "onSqlite",
-              "withLayer",
-            ],
-          },
-        ],
-        "max-lines-per-function": ["error", 400],
-        "max-statements": ["error", 25],
-        "vitest/no-standalone-expect": ["error", effectTests],
-        "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }],
-        "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
-        ...inTests,
+        ...testRules,
       },
     },
     {
@@ -215,6 +191,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   ],
   rules: {
     ...enableAll([core, plugins, antiSlop, landmines]),
+    ...enableSecurity(reactDoctor),
     "durability/abort-after-sync": "error",
     "durability/no-alarm-changes-in-alarm-handler": "error",
     "durability/no-alarm-changes-in-constructor": "error",
@@ -296,6 +273,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "unicorn/max-nested-calls": ["error", { max: 6 }],
     "unicorn/no-useless-iterator-to-array": "error",
     "vite-plus/prefer-vite-plus-imports": "error",
+    "vite-plus/vitest-matcher-types": "error",
     ...disable({
       "Tests mirror the src folder": ["landmines/colocated-tests"],
     }),

@@ -10,7 +10,7 @@ import { StoreContext } from "./store-context.ts";
  *
  * @param flag - The flag to read.
  * @returns The current value, or the default value if Louver has none.
- * @throws {@link Error} if no `FlagsProvider` is around the component.
+ * @throws {@link Error} If no `FlagsProvider` is around the component.
  */
 export const useFlag = <Value>(flag: FlagDefinition<Value>) => {
   const store = useContext(StoreContext);

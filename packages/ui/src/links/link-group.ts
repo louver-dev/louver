@@ -38,7 +38,7 @@ export const LinkGroup = <M, C extends View.Children<M>>(
                     "flex rounded-sm px-3 text-soft no-underline hover:text-ink focus-visible:-outline-offset-2",
                     options.itemClass,
                     isCurrent &&
-                      "bg-panel text-ink shadow-[0_1px_2px_#1914101f] ring ring-line dark:bg-press dark:shadow-none dark:ring-field"
+                      "bg-panel text-ink shadow-sm ring ring-line dark:bg-press dark:shadow-none dark:ring-field"
                   )
                 )
                 .children(children)

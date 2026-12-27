@@ -6,7 +6,7 @@ import { Icon } from "./icon.ts";
 import type { IconName } from "./icon.ts";
 
 const press =
-  "transition-[scale,background-color] duration-140 ease-out select-none active:not-aria-disabled:not-focus-visible:scale-97 motion-reduce:transition-none motion-reduce:active:scale-100!";
+  "transition-press duration-140 ease-out select-none active:not-aria-disabled:not-focus-visible:scale-97 motion-reduce:transition-none motion-reduce:active:scale-100!";
 
 const variants = {
   framed: "border-edge bg-panel not-aria-disabled:hover:bg-sunk",

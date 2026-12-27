@@ -32,7 +32,11 @@ export class NotBoolean extends Schema.TaggedError<
   NotBoolean,
   { readonly brand: unique symbol }
 >()("NotBoolean", { key: Schema.String }) {
-  /** @returns The text that appears in the log. */
+  /**
+   * Explains the error.
+   *
+   * @returns The text that appears in the log.
+   */
   override get message() {
     return `The flag ${this.key} does not have the variants true and false`;
   }

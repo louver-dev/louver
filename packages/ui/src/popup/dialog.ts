@@ -11,7 +11,7 @@ import type * as View from "effect/ui/View";
 
 const popupLook = cn(
   "flex max-h-full w-full max-w-140 scroll-pb-18 flex-col overflow-y-auto overscroll-contain rounded-xl bg-panel p-6 pb-0 text-start shadow-lg ring ring-transparent outline-none dark:ring-edge",
-  "transition-[opacity,scale,translate] duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-140 data-starting-style:scale-98 data-starting-style:opacity-0",
+  "transition-pop duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-140 data-starting-style:scale-98 data-starting-style:opacity-0",
   "max-tablet:max-w-none max-tablet:rounded-b-none max-tablet:px-4 max-tablet:pt-5 max-tablet:duration-280 max-tablet:ease-drawer max-tablet:data-ending-style:duration-200",
   "max-tablet:data-ending-style:translate-y-full max-tablet:data-ending-style:scale-100 max-tablet:data-ending-style:opacity-100 max-tablet:data-starting-style:translate-y-full max-tablet:data-starting-style:scale-100 max-tablet:data-starting-style:opacity-100",
   "motion-reduce:translate-none! motion-reduce:scale-100! motion-reduce:transition-opacity"
@@ -113,5 +113,5 @@ export const Dialog = <
 /** The row of buttons at the end of a dialog. It stays in view while the content scrolls. */
 export const DialogActions = <M>(html: Html.H<M>) =>
   html.div.class(
-    "sticky bottom-0 -mx-6 mt-3 flex flex-none justify-end gap-2 bg-panel px-6 pt-3 pb-6 max-tablet:-mx-4 max-tablet:px-4 max-tablet:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-tablet:*:flex-1"
+    "sticky bottom-0 -mx-6 mt-3 flex flex-none justify-end gap-2 bg-panel px-6 pt-3 pb-6 max-tablet:-mx-4 max-tablet:px-4 max-tablet:pb-safe-5 max-tablet:*:flex-1"
   );

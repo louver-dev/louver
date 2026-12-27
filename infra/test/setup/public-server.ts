@@ -136,7 +136,7 @@ const nginxWith = Effect.fnUntraced(function* (moreLines: string) {
   return { louver, authority: certificate, reachable: louver };
 });
 
-/** nginx with the configuration in the README. */
+/** Nginx with the configuration in the README. */
 export const nginx = nginxWith("");
 
 /** `nginx` with the lines that most guides add. */

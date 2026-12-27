@@ -34,7 +34,7 @@ export const Page = <
     .children(
       html.header
         .class(
-          "sticky top-0 z-1 flex h-15 items-center gap-5 border-b border-line bg-page px-[max(1.5rem,calc((100%-90rem)/2+1.5rem))] max-tablet:px-4",
+          "sticky top-0 z-1 flex h-15 items-center gap-5 border-b border-line bg-page px-page max-tablet:px-4",
           hasBar ? "max-tablet:contents" : "max-tablet:static",
           isFlush && "tablet:border-transparent"
         )
@@ -85,7 +85,7 @@ export const SubPage = <
   return html.div.children(
     html.div
       .class(
-        "sticky top-0 z-1 flex h-15 items-center border-b border-line bg-page px-[max(1.5rem,calc((100%-90rem)/2+1.5rem))] max-tablet:static max-tablet:h-12 max-tablet:px-4"
+        "sticky top-0 z-1 flex h-15 items-center border-b border-line bg-page px-page max-tablet:static max-tablet:h-12 max-tablet:px-4"
       )
       .children(
         html.a

@@ -2,6 +2,8 @@ import { Flag, FlagsProvider, TestFlagsProvider, useFlag } from "@louver/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
+import { ShowFlag } from "./setup/show-flag.tsx";
+
 const checkout = Flag.boolean("checkout", { default: false });
 const color = Flag.string("color", { default: "grey" });
 
@@ -24,8 +26,6 @@ const limit = Flag.make("limit", {
     },
   },
 });
-
-const Limit = () => <b>{`limit ${useFlag(limit)}`}</b>;
 
 const evaluated = { flags: { checkout: true } };
 
@@ -53,7 +53,7 @@ describe(useFlag, () => {
     const html = renderToStaticMarkup(
       <TestFlagsProvider values={fixed}>
         <Shop />
-        <Limit />
+        <ShowFlag flag={limit}>{(value) => <b>{`limit ${value}`}</b>}</ShowFlag>
       </TestFlagsProvider>
     );
 

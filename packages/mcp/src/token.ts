@@ -20,7 +20,11 @@ export class InvalidToken extends Schema.TaggedError<
   InvalidToken,
   { readonly brand: unique symbol }
 >()("InvalidToken", { reason: Schema.String }) {
-  /** @returns The text that appears in the log. */
+  /**
+   * Explains the error.
+   *
+   * @returns The text that appears in the log.
+   */
   override get message() {
     return `The token ${this.reason}. To create a token, run: openssl rand -hex 32`;
   }

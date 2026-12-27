@@ -8,7 +8,7 @@
     "composite": true,
     "emitDeclarationOnly": true,
     "outDir": "${configDir}/dist",
-    "skipLibCheck": true,
+    "skipLibCheck": false,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "isolatedModules": true,

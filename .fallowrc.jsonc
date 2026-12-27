@@ -25,9 +25,11 @@
       "toolingDependencies": [
         "@durability/lint",
         "@interfere/landmines",
+        "@shadcn/lint",
         "@tanstack/intent",
         "eslint-plugin-github",
         "eslint-plugin-jsdoc",
+        "eslint-plugin-playwright",
         "eslint-plugin-sonarjs",
         "eslint-plugin-tsdoc",
         "oxlint-plugin-react-doctor",

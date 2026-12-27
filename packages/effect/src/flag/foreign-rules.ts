@@ -8,7 +8,11 @@ export class RulesWouldBeLost extends Schema.TaggedError<
   RulesWouldBeLost,
   { readonly brand: unique symbol }
 >()("RulesWouldBeLost", { key: Schema.String }) {
-  /** @returns The text that appears in the log. */
+  /**
+   * Explains the error.
+   *
+   * @returns The text that appears in the log.
+   */
   override get message() {
     return `Somebody set rules or exceptions for the flag ${this.key}, and turnOn would delete them. Change the flag where they set them, or pass \`replace: true\``;
   }

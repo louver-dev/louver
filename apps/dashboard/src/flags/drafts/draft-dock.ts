@@ -231,7 +231,7 @@ export const DraftDock = Html.component({
           content !== false &&
             html.div
               .class(
-                "mt-5 rounded-lg border border-edge bg-panel px-4 py-3 shadow-lg max-tablet:rounded-none max-tablet:border-x-0 max-tablet:border-b-0 max-tablet:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                "mt-5 rounded-lg border border-edge bg-panel px-4 py-3 shadow-lg max-tablet:rounded-none max-tablet:border-x-0 max-tablet:border-b-0 max-tablet:pb-safe-3"
               )
               .children(content)
         ),
