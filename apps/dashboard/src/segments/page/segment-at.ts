@@ -56,7 +56,11 @@ export const SegmentAt = Html.component({
     Closed: (state) => state.evolve({ question: closeQuestion }),
     Deleted: (state, { segmentId }) => {
       const { route, segments } = state.props;
-      const next = state.send(Drafts, DraftsMessage.Lost({ id: segmentId }));
+
+      const next = state.send(
+        Drafts,
+        DraftsMessage.LostSubject({ id: segmentId })
+      );
 
       if (
         Option.exists(

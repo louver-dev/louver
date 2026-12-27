@@ -40,23 +40,18 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  * What a page can ask for. `place` is an environment of a flag or of a segment, `flagKey` is the key
  * of either, and `current` is the newest revision that the page has loaded.
  *
- * - `Answered`: the server has answered to a save.
+ * - `CompletedSaveDraft`: the server has answered to a save.
  * - `ArrivedEnvironments`: the page has loaded all environments of a project. The drafts in all others are out of sight.
  * - `ArrivedList`: the page has loaded all flags, or all segments, and all environments of a project. The drafts of all others are out of sight until they and their environment are on a list again.
- * - `Forgot`: throws all drafts away.
- * - `Kept`: the browser keeps these places like this.
- * - `Lost`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
- * - `Opened`: the server says that this person is signed in.
+ * - `ForgotDrafts`: throws all drafts away.
+ * - `CompletedKeepDrafts`: the browser keeps these places like this.
+ * - `LostSubject`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
+ * - `SignedIn`: the server says that this person is signed in.
  * - `PressedSave`: saves the draft. A page can close meanwhile.
- * - `Restored`: what the browser keeps for this person now.
- * - `Stepped`: changes the draft.
+ * - `RestoredDrafts`: what the browser keeps for this person now.
+ * - `SteppedDraft`: changes the draft.
  */
 export const DraftsMessage = UiSchema.TaggedEnum({
-  Answered: {
-    answer: SaveAnswer,
-    expectedRevision: Schema.Natural,
-    place: DraftPlaceSchema,
-  },
   ArrivedEnvironments: {
     environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
     projectId: FlagConfigRefSchema.fields.projectId,
@@ -72,14 +67,19 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     projectId: FlagConfigRefSchema.fields.projectId,
     shelf: Schema.Literals(["flags", "segments"]),
   },
-  Forgot: {},
-  Kept: {
+  CompletedKeepDrafts: {
     drafts: Schema.Record(
       Schema.String,
       KeptDraftsSchema.fields.stored.value.pipe(Schema.Option)
     ),
   },
-  Lost: {
+  CompletedSaveDraft: {
+    answer: SaveAnswer,
+    expectedRevision: Schema.Natural,
+    place: DraftPlaceSchema,
+  },
+  ForgotDrafts: {},
+  LostSubject: {
     id: Schema.Union([
       FlagConfigRefSchema.fields.environmentId,
       FlagConfigRefSchema.fields.flagId,
@@ -87,10 +87,10 @@ export const DraftsMessage = UiSchema.TaggedEnum({
       SegmentConfigRefSchema.fields.segmentId,
     ]),
   },
-  Opened: { userId: UserSchema.fields.id },
   PressedSave: { place: DraftPlaceSchema },
-  Restored: { drafts: KeptDraftsSchema.fields.stored },
-  Stepped: {
+  RestoredDrafts: { drafts: KeptDraftsSchema.fields.stored },
+  SignedIn: { userId: UserSchema.fields.id },
+  SteppedDraft: {
     current: CurrentConfigSchema,
     flagKey: Schema.String,
     place: DraftPlaceSchema,
@@ -146,7 +146,7 @@ export const hasLostDraft = (
   );
 
 const hearDeleted = hearTab(TabEvent.guards.Deleted, ({ id }) =>
-  DraftsMessage.Lost({ id })
+  DraftsMessage.LostSubject({ id })
 );
 
 const keep = ({
@@ -161,7 +161,9 @@ const keep = ({
     Option.filter(() => isRestored && !Rec.isEmptyReadonlyRecord(drafts)),
     Option.map((owner) =>
       KeepDrafts.make({ drafts, userId: owner }).pipe(
-        Command.map((kept) => DraftsMessage.Kept({ drafts: kept }))
+        Command.map((kept) =>
+          DraftsMessage.CompletedKeepDrafts({ drafts: kept })
+        )
       )
     ),
     Option.toArray
@@ -183,11 +185,11 @@ export const Drafts = Component.define({
     receives: [
       "ArrivedEnvironments",
       "ArrivedList",
-      "Forgot",
-      "Lost",
-      "Opened",
+      "ForgotDrafts",
+      "LostSubject",
       "PressedSave",
-      "Stepped",
+      "SignedIn",
+      "SteppedDraft",
     ],
     value: ({ model: { entries, isRestored } }) => ({ entries, isRestored }),
   },
@@ -203,21 +205,11 @@ export const Drafts = Component.define({
     hearDeleted,
     Option.isSome(model.userId) &&
       keptDrafts(model.userId.value, (drafts) =>
-        DraftsMessage.Restored({ drafts })
+        DraftsMessage.RestoredDrafts({ drafts })
       ),
     isAtRisk(model) && warnBeforeLeaving,
   ],
   update: {
-    Answered: (state, { answer, expectedRevision, place }) => {
-      const entries = changeAt(state.model, place, (entry) =>
-        answerSave(entry, expectedRevision, answer)
-      );
-
-      const next = state.evolve({ entries });
-
-      return next.run(...keep(next.model), ...loadAfter(place, answer));
-    },
-
     ArrivedEnvironments: (state, { environmentIds, projectId }) => {
       const entries = Rec.map(state.model.entries, (entry, place) =>
         isAbout(place, projectId) &&
@@ -242,15 +234,7 @@ export const Drafts = Component.define({
       return next.run(...keep(next.model));
     },
 
-    Forgot: (state) =>
-      state.evolve({ entries: {}, stored: {} }).run(
-        ...state.model.userId.pipe(
-          Option.map((userId) => ForgetDrafts.make({ userId })),
-          Option.toArray
-        )
-      ),
-
-    Kept: (state, { drafts }) =>
+    CompletedKeepDrafts: (state, { drafts }) =>
       state.evolve({
         stored: (stored) => ({
           ...Rec.filter(stored, (_draft, place) => !Rec.has(drafts, place)),
@@ -258,7 +242,25 @@ export const Drafts = Component.define({
         }),
       }),
 
-    Lost: (state, { id }) => {
+    CompletedSaveDraft: (state, { answer, expectedRevision, place }) => {
+      const entries = changeAt(state.model, place, (entry) =>
+        answerSave(entry, expectedRevision, answer)
+      );
+
+      const next = state.evolve({ entries });
+
+      return next.run(...keep(next.model), ...loadAfter(place, answer));
+    },
+
+    ForgotDrafts: (state) =>
+      state.evolve({ entries: {}, stored: {} }).run(
+        ...state.model.userId.pipe(
+          Option.map((userId) => ForgetDrafts.make({ userId })),
+          Option.toArray
+        )
+      ),
+
+    LostSubject: (state, { id }) => {
       const entries = Rec.filter(
         state.model.entries,
         (_entry, place) => !isAbout(place, id)
@@ -269,9 +271,6 @@ export const Drafts = Component.define({
       return next.run(...keep(next.model));
     },
 
-    Opened: (state, { userId }) =>
-      state.evolve({ userId: Option.some(userId) }),
-
     PressedSave: (state, { place }) =>
       Option.match(startSave(entryAt(state.model, place)), {
         onNone: () => state.model,
@@ -280,7 +279,11 @@ export const Drafts = Component.define({
           const entries = changeAt(state.model, place, () => entry);
 
           const save = Command.map(saveDraft(place, request), (answer) =>
-            DraftsMessage.Answered({ answer, expectedRevision, place })
+            DraftsMessage.CompletedSaveDraft({
+              answer,
+              expectedRevision,
+              place,
+            })
           );
 
           const next = state.evolve({ entries });
@@ -289,7 +292,7 @@ export const Drafts = Component.define({
         },
       }),
 
-    Restored: (state, { drafts }) => {
+    RestoredDrafts: (state, { drafts }) => {
       const entries = hearStored(state.model, drafts);
 
       const next = state.evolve({
@@ -301,7 +304,10 @@ export const Drafts = Component.define({
       return next.run(...keep(next.model));
     },
 
-    Stepped: (state, { current, flagKey, place, step }) => {
+    SignedIn: (state, { userId }) =>
+      state.evolve({ userId: Option.some(userId) }),
+
+    SteppedDraft: (state, { current, flagKey, place, step }) => {
       const entries = changeAt(state.model, place, (entry) =>
         stepEntry({ ...entry, flagKey }, step, current)
       );

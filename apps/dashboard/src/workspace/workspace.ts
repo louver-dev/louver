@@ -83,7 +83,7 @@ const WorkspaceNoDeps = Html.component({
         ),
       changed: () =>
         next
-          .send(Drafts, DraftsMessage.Forgot())
+          .send(Drafts, DraftsMessage.ForgotDrafts())
           .run(Router.Load.make({ href: address }).pipe(Command.asNoop)),
       over: () =>
         next.run(
@@ -100,7 +100,7 @@ const WorkspaceNoDeps = Html.component({
           Option.match({
             onNone: () => next,
             onSome: (userId) =>
-              next.send(Drafts, DraftsMessage.Opened({ userId })),
+              next.send(Drafts, DraftsMessage.SignedIn({ userId })),
           })
         ),
       silent: () => next,

@@ -60,7 +60,11 @@ export const FlagAt = Html.component({
     Deleted: (state, { flagId }) => {
       const { isAsking, toDelete } = state.model;
       const { flags, route } = state.props;
-      const next = state.send(Drafts, DraftsMessage.Lost({ id: flagId }));
+
+      const next = state.send(
+        Drafts,
+        DraftsMessage.LostSubject({ id: flagId })
+      );
 
       if (Option.exists(flagOfRoute(flags, route), ({ id }) => id !== flagId)) {
         return next.evolve({

@@ -14,16 +14,16 @@ const PlaceSchema = Schema.Literals(["menu", "page"]);
 /**
  * What a page can ask for.
  *
- * - `Answered`: who is signed in after the sign-out.
- * - `Closed`: the person wants to stay.
- * - `Confirmed`: the person signs out, also if they lose the drafts that the question was about.
- * - `Pressed`: the person wants to sign out, with the button at `place`.
+ * - `CompletedSignOut`: who is signed in after the sign-out.
+ * - `ClosedQuestion`: the person wants to stay.
+ * - `ConfirmedSignOut`: the person signs out, also if they lose the drafts that the question was about.
+ * - `PressedSignOut`: the person wants to sign out, with the button at `place`.
  */
 export const SigningOutMessage = UiSchema.TaggedEnum({
-  Answered: { answer: Answer },
-  Closed: {},
-  Confirmed: {},
-  Pressed: { place: PlaceSchema },
+  ClosedQuestion: {},
+  CompletedSignOut: { answer: Answer },
+  ConfirmedSignOut: {},
+  PressedSignOut: { place: PlaceSchema },
 });
 
 /** `question` is what the open question is about: the drafts that the person loses, or a sign-out that did not work. It stays the same while the question is open. */
@@ -35,11 +35,11 @@ export const SigningOutSchema = Schema.Struct({
 });
 
 const signOut = SignOut.make().pipe(
-  Command.map((answer) => SigningOutMessage.Answered({ answer }))
+  Command.map((answer) => SigningOutMessage.CompletedSignOut({ answer }))
 );
 
 /**
- * Ends the session and opens the sign-in. Every button for it sends `Pressed`. The workspace asks
+ * Ends the session and opens the sign-in. Every button for it sends `PressedSignOut`. The workspace asks
  * the person first if they lose drafts, and says so if it did not work, or if the server does not
  * say it. If there is a new draft by then, the next try asks first. While `isRunning` is true, let
  * nobody start a draft, because it gets lost.
@@ -51,7 +51,7 @@ export const SigningOut = Component.define({
   reads: { drafts: Drafts },
   restore: false,
   shares: {
-    receives: ["Closed", "Confirmed", "Pressed"],
+    receives: ["ClosedQuestion", "ConfirmedSignOut", "PressedSignOut"],
     value: ({ model }) => model,
   },
 }).make({
@@ -62,12 +62,13 @@ export const SigningOut = Component.define({
     stage: "idle",
   }),
   update: {
-    Answered: (state, { answer }) =>
+    ClosedQuestion: (state) => state.evolve({ stage: "idle" }),
+    CompletedSignOut: (state, { answer }) =>
       Answer.match(answer, {
         Nobody: () =>
           state
             .evolve({ stage: "idle" })
-            .send(Drafts, DraftsMessage.Forgot())
+            .send(Drafts, DraftsMessage.ForgotDrafts())
             .run(
               Router.Load.make({ href: AppRoute.SignIn.href() }).pipe(
                 Command.asNoop
@@ -76,8 +77,7 @@ export const SigningOut = Component.define({
         Silence: () => state.evolve({ isRunning: false, stage: "unsure" }),
         Somebody: () => state.evolve({ isRunning: false, stage: "failed" }),
       }),
-    Closed: (state) => state.evolve({ stage: "idle" }),
-    Confirmed: (state) => {
+    ConfirmedSignOut: (state) => {
       const { isRunning, question } = state.model;
 
       if (isRunning) {
@@ -88,7 +88,7 @@ export const SigningOut = Component.define({
         ? state.evolve({ question: "drafts", stage: "asking" })
         : state.evolve({ isRunning: true }).run(signOut);
     },
-    Pressed: (state, { place }) => {
+    PressedSignOut: (state, { place }) => {
       if (state.model.isRunning) {
         return state.model;
       }

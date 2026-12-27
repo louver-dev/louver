@@ -39,7 +39,7 @@ export const place = {
 };
 
 const step = (next: typeof DraftStep.Type, on = current) =>
-  DraftsMessage.Stepped({
+  DraftsMessage.SteppedDraft({
     place,
     current: on,
     flagKey: flag.key,
@@ -56,10 +56,10 @@ const isSavedAs = (drafts: AllDrafts, config: FlagConfig) =>
 const canEndDraft = (drafts: AllDrafts) =>
   DraftsMessage.matchOrElse(
     {
-      Answered: ({ answer }) =>
+      CompletedSaveDraft: ({ answer }) =>
         SaveAnswer.guards.Saved(answer) &&
         isSavedAs(drafts, answer.result.config),
-      Stepped: (message) =>
+      SteppedDraft: (message) =>
         DraftStep.guards.Discarded(message.step) ||
         isSavedAs(drafts, message.current.config),
     },
@@ -179,8 +179,9 @@ export const draftsAfter = (
 /** What is left of that draft after the person deleted the flag or the project with this `id`. */
 export const draftsAfterDelete = (id: (typeof place)["flagId" | "projectId"]) =>
   whatIsLeft(
-    Story.start(Drafts, {}).send(switchOn).send(DraftsMessage.Lost({ id }))
-      .current.model
+    Story.start(Drafts, {})
+      .send(switchOn)
+      .send(DraftsMessage.LostSubject({ id })).current.model
   );
 
 /** Where the draft of `segmentDraftAfter` belongs. */

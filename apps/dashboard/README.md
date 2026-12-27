@@ -159,7 +159,7 @@ A component with `onPropsChange` puts all its props into the first HTML of the p
 
 ## Drafts
 
-A change to the rules of a flag, or to who belongs to a segment, is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. Drafts are not on the server. The browser keeps them in its `localStorage`, so they also survive a reload and a closed tab. The dashboard asks before the sign-out: every button for it sends `Pressed` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`.
+A change to the rules of a flag, or to who belongs to a segment, is a draft until the person saves it. `Drafts` in `src/flag-config/drafts/drafts.ts` keeps all drafts above the pages, so they survive a change of the page, a lost connection and a new sign-in after the end of the session. Drafts are not on the server. The browser keeps them in its `localStorage`, so they also survive a reload and a closed tab. The dashboard asks before the sign-out: every button for it sends `PressedSignOut` to `SigningOut` in `src/flag-config/drafts/signing-out.ts`.
 
 **A draft can hold keys of real users**, for example in an exception. Anybody who can use the browser profile can read it there, under `louver:draft:<base path>/:<user id>:<place>`, until one of these removes it:
 
@@ -184,7 +184,7 @@ To change a draft from another place, send an edit. `current` is the newest revi
 ```ts
 state.send(
   Drafts,
-  DraftsMessage.Stepped({
+  DraftsMessage.SteppedDraft({
     current,
     place,
     step: DraftStep.Edited({ edit, flag }),
@@ -196,7 +196,7 @@ A segment has the same drafts and the same editor. For both, it is a flag with t
 
 To put a mark on something that has a draft, name `drafts: Drafts` under `reads` and use `DraftTag`, or ask `hasDraft`.
 
-Send `ArrivedList` when all flags or all segments of a project and its environments have arrived, and `Lost` after you delete a flag, a segment, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
+Send `ArrivedList` when all flags or all segments of a project and its environments have arrived, and `LostSubject` after you delete a flag, a segment, an environment or a project. Drafts of what is gone go away then, so nobody has to answer for them at the sign-out.
 
 ## Pages that are late, broken or missing
 

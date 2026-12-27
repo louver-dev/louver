@@ -225,9 +225,12 @@ const ShellNoDeps = Definition.make({
     ChangedPage: (state) =>
       state.evolve({ isDrawerOpen: false, openMenu: Option.none() }),
     ConfirmedSignOut: (state) =>
-      state.send(SigningOut, SigningOutMessage.Confirmed()),
+      state.send(SigningOut, SigningOutMessage.ConfirmedSignOut()),
     PressedSignOut: (state) =>
-      state.send(SigningOut, SigningOutMessage.Pressed({ place: "menu" })),
+      state.send(
+        SigningOut,
+        SigningOutMessage.PressedSignOut({ place: "menu" })
+      ),
     PressedSkip: (state) =>
       state.run(HtmlCommand.focus(Content, () => Component.noop)),
     ToggledDrawer: (state, { isOpen }) =>
@@ -241,7 +244,7 @@ const ShellNoDeps = Definition.make({
         return state.model;
       }
 
-      const closed = state.send(SigningOut, SigningOutMessage.Closed());
+      const closed = state.send(SigningOut, SigningOutMessage.ClosedQuestion());
 
       return state.reads.signingOut.place === "menu"
         ? closed.run(focusAccount)

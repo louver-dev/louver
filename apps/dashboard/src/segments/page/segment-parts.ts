@@ -63,7 +63,7 @@ export const SegmentParts = Html.component({
 
       return state.send(
         Drafts,
-        DraftsMessage.Stepped({
+        DraftsMessage.SteppedDraft({
           current,
           place,
           flagKey: segment.key,

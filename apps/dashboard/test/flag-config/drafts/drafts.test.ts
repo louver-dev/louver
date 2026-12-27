@@ -69,7 +69,7 @@ describe("the drafts of all flags", () => {
     (part) => {
       expect(
         segmentDraftAfter((messages) =>
-          messages.Lost({ id: segmentPlace[part] })
+          messages.LostSubject({ id: segmentPlace[part] })
         )
       ).toStrictEqual({ isKept: false, isLost: false });
     }

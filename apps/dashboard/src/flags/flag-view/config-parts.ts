@@ -78,7 +78,7 @@ export const ConfigParts = Html.component({
 
       return state.send(
         Drafts,
-        DraftsMessage.Stepped({
+        DraftsMessage.SteppedDraft({
           current,
           place,
           flagKey: flag.key,

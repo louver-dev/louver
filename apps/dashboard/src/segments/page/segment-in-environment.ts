@@ -85,7 +85,7 @@ const tellDrafts = Definition.update((state) => {
       onSome: (loaded) =>
         next.send(
           Drafts,
-          DraftsMessage.Stepped({
+          DraftsMessage.SteppedDraft({
             place,
             current: loadedSegment(loaded, entryAt(reads.drafts, place)),
             flagKey: props.segment.key,

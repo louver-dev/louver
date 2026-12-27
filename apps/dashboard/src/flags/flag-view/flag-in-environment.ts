@@ -88,7 +88,7 @@ const tellDrafts = Definition.update((state) => {
       onSome: (current) =>
         next.send(
           Drafts,
-          DraftsMessage.Stepped({
+          DraftsMessage.SteppedDraft({
             current,
             flagKey: state.props.flag.key,
             place: placeOf(state.props),

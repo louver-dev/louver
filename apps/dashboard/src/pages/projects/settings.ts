@@ -73,7 +73,10 @@ export const SettingsPage = Html.component({
         })
       ),
     Left: (state) =>
-      state.send(Drafts, DraftsMessage.Lost({ id: state.props.project.id })),
+      state.send(
+        Drafts,
+        DraftsMessage.LostSubject({ id: state.props.project.id })
+      ),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(ReloadSettings.make()),

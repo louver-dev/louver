@@ -104,7 +104,7 @@ export const DraftDock = Html.component({
     Stepped: (state, { step }) => {
       const next = state.send(
         Drafts,
-        DraftsMessage.Stepped({
+        DraftsMessage.SteppedDraft({
           step,
           current: state.props.current,
           flagKey: state.props.flag.key,

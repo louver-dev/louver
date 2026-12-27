@@ -127,7 +127,10 @@ export const WorkspacePages = Html.component({
       state.evolve({ lastProjectKey: Option.some(key) }),
     LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
     PressedSignOut: (state) =>
-      state.send(SigningOut, SigningOutMessage.Pressed({ place: "page" })),
+      state.send(
+        SigningOut,
+        SigningOutMessage.PressedSignOut({ place: "page" })
+      ),
     Retried: (state) =>
       state.evolve({ attempt: Num.increment }).run(RetryWorkspace.make()),
   },
