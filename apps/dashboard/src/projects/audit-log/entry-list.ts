@@ -32,10 +32,10 @@ import {
 } from "./log-data.ts";
 import { EntryDays, LogEnd, LogStart, NoEntries } from "./log-view.ts";
 
-const Events = UiSchema.TaggedEnum({ Reset: {} });
+const Events = UiSchema.TaggedEnum({ RequestedReset: {} });
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
+  ArrivedEntries: {},
   BlurredMore: {},
   ChangedLog: {},
   FocusedMore: {},
@@ -118,7 +118,8 @@ const Definition = Html.component({
           : args;
       },
       onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ?? Message.Arrived(),
+        whenRefused(() => Message.LostAccess())(result) ??
+        Message.ArrivedEntries(),
       query: ListEntries,
     },
     environments: {
@@ -136,7 +137,7 @@ const Definition = Html.component({
   restore: (model) => ({ ...model, isOnMore: false }),
 });
 
-const focusOlder = Definition.update("Arrived", (state) => {
+const focusOlder = Definition.update("ArrivedEntries", (state) => {
   const { isOnMore, lastBeforeMore } = state.model;
   const { entries } = state.queries;
   const more = moreOf(entries);
@@ -168,7 +169,7 @@ const focusOlder = Definition.update("Arrived", (state) => {
     : state.model;
 });
 
-const showArrived = Definition.update("Arrived", (state) => {
+const showArrived = Definition.update("ArrivedEntries", (state) => {
   const { entries } = state.queries;
 
   if (!AsyncResult.isSuccess(entries) || entries.waiting) {
@@ -243,7 +244,7 @@ const nothing = Definition.fragment((html) =>
   })
 );
 
-/** The entries of the audit log that fit the `search`, in groups by day. `Reset` asks for the log without filters. */
+/** The entries of the audit log that fit the `search`, in groups by day. `RequestedReset` asks for the log without filters. */
 export const EntryList = Definition.make({
   init: () => start,
   onPropsChange: (props, previous) =>
@@ -251,7 +252,7 @@ export const EntryList = Definition.make({
       ? undefined
       : Message.ChangedLog(),
   update: {
-    Arrived: (state) => state.combine(focusOlder, showArrived),
+    ArrivedEntries: (state) => state.combine(focusOlder, showArrived),
     BlurredMore: (state) => state.evolve({ isOnMore: false }),
     ChangedLog: () => ({ ...start, isChanging: true }),
     FocusedMore: (state) => state.evolve({ isOnMore: true }),
@@ -274,7 +275,7 @@ export const EntryList = Definition.make({
         .evolve({ marked: newest, newestShown: newest })
         .run(HtmlCommand.focus(Marked, () => Component.noop));
     },
-    PressedReset: (state) => state.emit(Events.Reset()),
+    PressedReset: (state) => state.emit(Events.RequestedReset()),
     PressedRetry: (state) => state.run(RetryEntries.make()),
   },
   view: (html, model) => {

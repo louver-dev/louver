@@ -36,7 +36,7 @@ import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arranged: { isReset: Schema.Boolean, search: LogSearchSchema },
+  ArrangedLog: { isReset: Schema.Boolean, search: LogSearchSchema },
   ChangedMenus: { change: MenuChangeSchema },
 });
 
@@ -94,7 +94,7 @@ export const AuditLogPage = Html.component({
   head: ({ reads }) => [Head.title(auditLogTexts(reads.i18n).text("title"))],
   init: () => closedMenus,
   update: {
-    Arranged: (state, { isReset, search }) => {
+    ArrangedLog: (state, { isReset, search }) => {
       const arranged = state.run(arrange(state.props.route, search));
 
       return isReset ? arranged.run(focusEntries) : arranged;
@@ -119,8 +119,8 @@ export const AuditLogPage = Html.component({
       facets,
       i18n,
       onPick: (filter: LogFilter, value: string) =>
-        Message.Arranged({ isReset: false, search: pick(filter, value) }),
-      onReset: Message.Arranged({
+        Message.ArrangedLog({ isReset: false, search: pick(filter, value) }),
+      onReset: Message.ArrangedLog({
         isReset: true,
         search: { ...search, ...withoutLogFilters },
       }),
@@ -175,7 +175,7 @@ export const AuditLogPage = Html.component({
               ...shared,
               isFull: isFull(search),
               onClear: (filter) =>
-                Message.Arranged({
+                Message.ArrangedLog({
                   isReset: true,
                   search: { ...search, [filter]: withoutLogFilters[filter] },
                 }),
@@ -193,7 +193,7 @@ export const AuditLogPage = Html.component({
               .children(
                 EntryList(html, {
                   key: project?.id ?? "",
-                  onEmit: { Reset: () => shared.onReset },
+                  onEmit: { RequestedReset: () => shared.onReset },
                   props: {
                     project,
                     search,
