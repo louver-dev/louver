@@ -6,7 +6,9 @@ import { Secrets } from "@louver/server/secrets";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
@@ -15,6 +17,16 @@ import { onEachDatabase } from "../setup/databases.ts";
 import { Services, createShop, named, outcomeOf } from "../setup/shop.ts";
 
 const { name } = named("backend");
+
+const runMigration = Effect.fnUntraced(function* (
+  migration: string,
+  statement: string
+) {
+  const { addTables } = yield* Database;
+  const added = { migrations: { [migration]: statement }, tables: {} };
+
+  yield* addTables({ postgres: added, sqlite: added });
+});
 
 onEachDatabase(Services, (it) => {
   it.effect("a secret opens its environment until its key is deleted", () =>
@@ -173,5 +185,66 @@ onEachDatabase(Services, (it) => {
         ]
       );
     })
+  );
+
+  it.effect(
+    "a deleted key ends its connection, even if the first check of it fails",
+    () =>
+      Effect.gen(function* () {
+        const {
+          authenticate,
+          awaitDeletion,
+          create,
+          delete: remove,
+        } = yield* SdkKeys;
+
+        const { inProduction, projectId } = yield* createShop;
+
+        const production = {
+          environmentId: inProduction.environmentId,
+          projectId,
+        };
+
+        const connected = yield* create({
+          ...production,
+          kind: "server",
+          name,
+        });
+
+        const deleted = yield* create({ ...production, kind: "server", name });
+        const connectedKey = yield* authenticate(connected.secret);
+        const deletedKey = yield* authenticate(deleted.secret);
+
+        yield* Effect.forkScoped(awaitDeletion(connectedKey), {
+          startImmediately: true,
+        });
+
+        yield* remove({ ...production, sdkKeyId: deletedKey.id });
+
+        yield* awaitDeletion(deletedKey);
+
+        yield* runMigration(
+          "louver_lose_keys",
+          "ALTER TABLE louver_sdk_keys RENAME TO louver_lost_keys"
+        );
+
+        const connection = yield* Effect.forkScoped(awaitDeletion(deletedKey), {
+          startImmediately: true,
+        });
+
+        yield* Effect.sleep("200 millis");
+
+        yield* runMigration(
+          "louver_restore_keys",
+          "ALTER TABLE louver_lost_keys RENAME TO louver_sdk_keys"
+        );
+
+        const ended = yield* connection.pipe(
+          Fiber.join,
+          Effect.timeoutOption("3 seconds")
+        );
+
+        assert.isTrue(Option.isSome(ended));
+      })
   );
 });

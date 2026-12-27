@@ -29,7 +29,7 @@ import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
 import { Secrets } from "../secret/secrets.ts";
-import { watchChanges } from "../watch/watch-changes.ts";
+import { retryRead, watchChanges } from "../watch/watch-changes.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 
@@ -128,7 +128,8 @@ export class SdkKeys extends Context.Service<
           .where(eq(sdkKeys.id, id))
           .pipe(
             Effect.map((rows) => rows.length === 0),
-            Effect.orElseSucceed(() => false)
+            retryRead,
+            Effect.annotateLogs({ id })
           );
 
       const existingKeys = yield* watchChanges({

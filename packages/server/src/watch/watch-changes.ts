@@ -17,6 +17,26 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
+/** Runs a read again every second until the database answers. */
+export const retryRead = <A, E extends { readonly _tag: string } = never>(
+  read: Effect.Effect<A, E | EffectDrizzleQueryError>
+) =>
+  read.pipe(
+    Effect.catchTag("EffectDrizzleQueryError", Effect.die),
+    Effect.tapDefect((defect) =>
+      Effect.logWarning(
+        "Could not read after a change. Trying again in 1 second",
+        defect
+      )
+    ),
+    Effect.sandbox,
+    Effect.retry({
+      schedule: Schedule.spaced("1 second"),
+      while: (cause) => Cause.hasDies(cause),
+    }),
+    Effect.catch(Effect.failCause)
+  );
+
 /** Creates streams that read a project or an environment again after each change. `read` also gets what it returned last, so it can return the same value without a complete read. All readers of the same id share the reads. If a read fails, the stream tries again every second. */
 export const watchChanges = Effect.fnUntraced(function* <
   Id extends EnvironmentId | ProjectId,
@@ -35,24 +55,6 @@ export const watchChanges = Effect.fnUntraced(function* <
   const signal = yield* ChangeSignal;
   const ownContext = yield* Effect.context();
 
-  const readUntilItWorks = (id: Id, latest: A | undefined) =>
-    read(id, latest).pipe(
-      Effect.catchTag("EffectDrizzleQueryError", Effect.die),
-      Effect.tapDefect((defect) =>
-        Effect.logWarning(
-          "Could not read after a change. Trying again in 1 second",
-          defect
-        )
-      ),
-      Effect.sandbox,
-      Effect.retry({
-        schedule: Schedule.spaced("1 second"),
-        while: (cause) => Cause.hasDies(cause),
-      }),
-      Effect.catch(Effect.failCause),
-      Effect.annotateLogs({ id })
-    );
-
   const watched: RcMap.RcMap<
     Id,
     Stream.Stream<A, Expected<E>>
@@ -63,7 +65,10 @@ export const watchChanges = Effect.fnUntraced(function* <
         Stream.buffer({ capacity: 1, strategy: "sliding" }),
         Stream.mapAccumEffect(Option.none<A>, (latest) =>
           Effect.map(
-            readUntilItWorks(id, Option.getOrUndefined(latest)),
+            read(id, Option.getOrUndefined(latest)).pipe(
+              retryRead,
+              Effect.annotateLogs({ id })
+            ),
             (next) => [Option.some(next), [next]]
           )
         ),
