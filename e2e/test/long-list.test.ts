@@ -75,11 +75,13 @@ test("the keyboard goes on past the first part of a long list", async ({
   const isSafari = browserName === "webkit" && process.platform === "darwin";
   const toNextLink = isSafari ? "Alt+Tab" : "Tab";
 
+  await expect(link("Part 125")).toBeHidden();
+
   await link("Part 140").focus();
 
   await expect(async () => {
     await page.keyboard.press(toNextLink);
 
-    await expect(link("Part 90")).toBeFocused({ timeout: 1 });
+    await expect(link("Part 125")).toBeFocused({ timeout: 1 });
   }).toPass({ intervals: [0] });
 });

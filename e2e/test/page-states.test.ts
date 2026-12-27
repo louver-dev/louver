@@ -1,10 +1,12 @@
 import { owner } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import type { ConsoleMessage, Route } from "@playwright/test";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
 import { shopTest as test } from "./setup/shop.ts";
 
+const notFound = HttpStatus.fromLiteral("NotFound");
 const scripts = "**/assets/*.js";
 const allFlags = "25 flags";
 
@@ -21,13 +23,13 @@ test("a user finds the way back from an address that does not exist", async ({
 
   const unknownPage = await page.goto("/nowhere");
 
-  expect(unknownPage?.status()).toBe(404);
+  expect(unknownPage?.status()).toBe(notFound);
 
   await expect(missing).toBeVisible();
 
   const unknownProject = await page.goto("/projects/unknown/flags");
 
-  expect(unknownProject?.status()).toBe(404);
+  expect(unknownProject?.status()).toBe(notFound);
 
   await expect(missing).toBeVisible();
 
@@ -125,7 +127,7 @@ test.describe("after an error of the browser app", () => {
     shop: { problem },
   }) => {
     await page.route(scripts, async (route) => {
-      await route.abort();
+      await route.fulfill({ status: notFound });
     });
 
     await page.reload();
