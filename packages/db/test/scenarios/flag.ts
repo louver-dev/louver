@@ -37,9 +37,13 @@ export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
 export const createFlag = Effect.gen(function* () {
   const { insert, tables } = yield* Database;
   const createdAt = yield* DateTime.nowAsDate;
-  const project = ProjectIdSchema.make(yield* newId);
-  const environment = EnvironmentIdSchema.make(yield* newId);
-  const flag = FlagIdSchema.make(yield* newId);
+  const project = yield* Effect.map(newId, (id) => ProjectIdSchema.make(id));
+
+  const environment = yield* Effect.map(newId, (id) =>
+    EnvironmentIdSchema.make(id)
+  );
+
+  const flag = yield* Effect.map(newId, (id) => FlagIdSchema.make(id));
 
   yield* insert(tables.projects).values({
     id: project,

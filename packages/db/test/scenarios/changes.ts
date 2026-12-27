@@ -40,9 +40,13 @@ export const changeScenarios = {
 
       assert.deepEqual(Arr.sort(outcomes, Order.String), ["conflict", "saved"]);
 
-      assert.deepEqual(yield* Ref.get(signals), [2]);
+      const sentSignals = yield* Ref.get(signals);
 
-      assert.equal(yield* readVersion(flag), 2);
+      assert.deepEqual(sentSignals, [2]);
+
+      const savedVersion = yield* readVersion(flag);
+
+      assert.equal(savedVersion, 2);
     }
   ),
 

@@ -42,7 +42,9 @@ const program = Effect.gen(function* () {
     Exit.isSuccess(exit) ? "passed" : Cause.pretty(exit.cause)
   );
 
-  yield* Console.log(yield* encodeFailures(outcomes));
+  const report = yield* encodeFailures(outcomes);
+
+  yield* Console.log(report);
 });
 
 NodeRuntime.runMain(program);

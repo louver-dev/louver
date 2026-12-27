@@ -34,13 +34,19 @@ const keepsNothing = Effect.fnUntraced(function* <E>(
 
   assert.ok(Exit.isFailure(exit));
 
-  assert.equal(yield* readVersion(flag), 1);
+  const versionAfterRollback = yield* readVersion(flag);
 
-  assert.equal(yield* Ref.get(signals), 0);
+  assert.equal(versionAfterRollback, 1);
+
+  const signalsAfterRollback = yield* Ref.get(signals);
+
+  assert.equal(signalsAfterRollback, 0);
 
   yield* transaction(bumpVersion(flag, 4));
 
-  assert.equal(yield* readVersion(flag), 4);
+  const versionAfterRetry = yield* readVersion(flag);
+
+  assert.equal(versionAfterRetry, 4);
 
   return exit.cause;
 });
@@ -74,7 +80,9 @@ export const transactionScenarios = {
 
     yield* Fiber.interrupt(fiber);
 
-    assert.equal(yield* readVersion(flag), 1);
+    const versionAfterInterruption = yield* readVersion(flag);
+
+    assert.equal(versionAfterInterruption, 1);
   }),
 
   "all queries of a snapshot see the same state": Effect.gen(function* () {
@@ -103,7 +111,9 @@ export const transactionScenarios = {
 
     assert.deepEqual(versions, [1, 1]);
 
-    assert.equal(yield* readVersion(flag), 2);
+    const versionAfterSnapshot = yield* readVersion(flag);
+
+    assert.equal(versionAfterSnapshot, 2);
   }),
 
   "a caught nested failure undoes only the nested part": Effect.gen(
@@ -128,13 +138,19 @@ export const transactionScenarios = {
             )
           ).pipe(Effect.ignore);
 
-          assert.deepEqual(yield* Ref.get(signals), []);
+          const signalsBeforeCommit = yield* Ref.get(signals);
+
+          assert.deepEqual(signalsBeforeCommit, []);
         })
       );
 
-      assert.equal(yield* readVersion(flag), 2);
+      const committedVersion = yield* readVersion(flag);
 
-      assert.deepEqual(yield* Ref.get(signals), ["outer"]);
+      assert.equal(committedVersion, 2);
+
+      const signalsAfterCommit = yield* Ref.get(signals);
+
+      assert.deepEqual(signalsAfterCommit, ["outer"]);
     }
   ),
 };

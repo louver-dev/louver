@@ -33,7 +33,10 @@ export const constraintScenarios = {
     Effect.gen(function* () {
       const { expectUnique, insert, tables, transaction } = yield* Database;
       const flag = yield* createFlag;
-      const id = EnvironmentIdSchema.make(yield* newId);
+
+      const id = yield* Effect.map(newId, (uuid) =>
+        EnvironmentIdSchema.make(uuid)
+      );
 
       const isKeyTaken = yield* transaction(
         Effect.gen(function* () {
@@ -57,7 +60,9 @@ export const constraintScenarios = {
 
       assert.ok(isKeyTaken);
 
-      assert.equal(yield* readVersion(flag), 2);
+      const versionAfterConflict = yield* readVersion(flag);
+
+      assert.equal(versionAfterConflict, 2);
     }),
 
   "a taken primary key is a unique violation": Effect.gen(function* () {
@@ -82,7 +87,10 @@ export const constraintScenarios = {
   "a missing parent is a defect that does not repeat the values": Effect.gen(
     function* () {
       const { expectUnique, insert, tables, transaction } = yield* Database;
-      const id = EnvironmentIdSchema.make(yield* newId);
+
+      const id = yield* Effect.map(newId, (uuid) =>
+        EnvironmentIdSchema.make(uuid)
+      );
 
       const write = insert(tables.environments).values({
         createdAt: epoch,
@@ -115,10 +123,14 @@ export const constraintScenarios = {
       const { auditEvents, flagConfigs, projects } = db.tables;
       const { flag, project } = yield* createFlag;
 
+      const auditRecordId = yield* Effect.map(newId, (id) =>
+        AuditRecordIdSchema.make(id)
+      );
+
       yield* db.insert(auditEvents).values({
         createdAt: epoch,
         event: { type: "project.deleted" },
-        id: AuditRecordIdSchema.make(yield* newId),
+        id: auditRecordId,
         projectId: project,
         subject: "project",
       });
@@ -132,9 +144,11 @@ export const constraintScenarios = {
 
       assert.equal(configs?.left, 0);
 
-      assert.equal(
-        yield* db.$count(auditEvents, eq(auditEvents.projectId, project)),
-        1
+      const remainingEvents = yield* db.$count(
+        auditEvents,
+        eq(auditEvents.projectId, project)
       );
+
+      assert.equal(remainingEvents, 1);
     }),
 };

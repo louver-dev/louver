@@ -77,7 +77,9 @@ const undoes = Effect.fnUntraced(function* (
 
   assert.equal(error.message, message);
 
-  assert.deepEqual(yield* readState, afterFirst);
+  const stateAfterFailure = yield* readState;
+
+  assert.deepEqual(stateAfterFailure, afterFirst);
 });
 
 const cases = {
@@ -88,7 +90,9 @@ const cases = {
 
     yield* migrateSqlite(sql, { ...first, "2_rebuild": rebuildParents });
 
-    assert.deepEqual(yield* readState, afterRebuild);
+    const stateAfterRebuild = yield* readState;
+
+    assert.deepEqual(stateAfterRebuild, afterRebuild);
   }),
 
   "a failing migration leaves the database as it was": undoes(
@@ -117,7 +121,9 @@ const cases = {
 
       assert.equal(error.message, "SQLite ignored PRAGMA foreign_keys=0");
 
-      assert.deepEqual(yield* readState, afterFirst);
+      const stateAfterStop = yield* readState;
+
+      assert.deepEqual(stateAfterStop, afterFirst);
     }),
 
   "broken foreign keys of the host do not stop a migration": Effect.gen(
@@ -136,7 +142,9 @@ const cases = {
 
       yield* migrateSqlite(sql, first);
 
-      assert.deepEqual(yield* readState, afterFirst);
+      const stateAfterMigration = yield* readState;
+
+      assert.deepEqual(stateAfterMigration, afterFirst);
     }
   ),
 

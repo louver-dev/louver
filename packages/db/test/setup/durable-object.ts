@@ -36,7 +36,9 @@ const failedStartNextToGoodOne = Effect.gen(function* () {
     { concurrency: "unbounded" }
   );
 
-  assert.deepEqual(yield* readState, afterRebuild);
+  const stateAfterBothStarts = yield* readState;
+
+  assert.deepEqual(stateAfterBothStarts, afterRebuild);
 });
 
 export const Louver: DurableObject = durableObject({

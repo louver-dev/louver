@@ -27,7 +27,9 @@ const temporaryFile = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return path.join(yield* fs.makeTempDirectoryScoped(), "louver.sqlite");
+  const directory = yield* fs.makeTempDirectoryScoped();
+
+  return path.join(directory, "louver.sqlite");
 });
 
 const HostClient = temporaryFile.pipe(
@@ -86,7 +88,9 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
         concurrency: "unbounded",
       });
 
-      assert.deepStrictEqual(yield* sql`SELECT * FROM posts`, []);
+      const remainingPosts = yield* sql`SELECT * FROM posts`;
+
+      assert.deepStrictEqual(remainingPosts, []);
     }).pipe(
       Effect.provide(SqliteClient.layer({ filename: ":memory:" }), {
         local: true,

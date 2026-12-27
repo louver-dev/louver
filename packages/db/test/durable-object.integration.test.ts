@@ -23,7 +23,9 @@ withLayer(Workerd.layer(entry), { excludeTestServices: true })(
       Effect.gen(function* () {
         const run = yield* Workerd;
 
-        assert.strictEqual(yield* run(test), "");
+        const failure = yield* run(test);
+
+        assert.strictEqual(failure, "");
       })
     );
 

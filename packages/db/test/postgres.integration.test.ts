@@ -76,7 +76,9 @@ withLayer(EmbeddedDatabase, {
         Effect.ignore
       );
 
-      assert.strictEqual(yield* readVersion(flag), 1);
+      const versionAfterRollback = yield* readVersion(flag);
+
+      assert.strictEqual(versionAfterRollback, 1);
     })
   );
 
@@ -95,9 +97,9 @@ withLayer(EmbeddedDatabase, {
 
       yield* transaction(afterCommit(readLevel));
 
-      assert.deepStrictEqual(yield* Deferred.await(level), [
-        ["repeatable read"],
-      ]);
+      const levelAfterCommit = yield* Deferred.await(level);
+
+      assert.deepStrictEqual(levelAfterCommit, [["repeatable read"]]);
     })
   );
 
@@ -127,7 +129,9 @@ withLayer(EmbeddedDatabase, {
 
       assert.isTrue(Exit.isFailure(exit) && Cause.hasDies(exit.cause));
 
-      assert.strictEqual(yield* readVersion(flag), 2);
+      const versionOfHolder = yield* readVersion(flag);
+
+      assert.strictEqual(versionOfHolder, 2);
     })
   );
 

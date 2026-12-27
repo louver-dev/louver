@@ -49,7 +49,10 @@ export const valueScenarios = {
 
     assert.deepEqual(read, written);
 
-    assert.equal(yield* toJson(read.variants), yield* toJson(written.variants));
+    const readJson = yield* toJson(read.variants);
+    const writtenJson = yield* toJson(written.variants);
+
+    assert.equal(readJson, writtenJson);
   }),
 
   "stored JSON that breaks the contract is a defect": Effect.gen(function* () {
