@@ -19,7 +19,11 @@ import {
   inEffectCode,
   publicDocs,
 } from "./lint-presets.config.ts";
-import { effectTests, testRules } from "./lint-tests.config.ts";
+import {
+  browserTestOverrides,
+  effectTests,
+  testRules,
+} from "./lint-tests.config.ts";
 
 export const ignorePatterns = [
   ...core.ignorePatterns,
@@ -65,6 +69,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     { name: "durability", specifier: "@durability/lint" },
     { name: "github", specifier: "eslint-plugin-github" },
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
+    { name: "playwright", specifier: "eslint-plugin-playwright" },
     { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
     { name: "shadcn", specifier: "@shadcn/lint" },
     { name: "sonarjs", specifier: "eslint-plugin-sonarjs" },
@@ -169,6 +174,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         ...testRules,
       },
     },
+    ...browserTestOverrides,
     {
       files: ["packages/{i18n,ui}/test/**"],
       plugins: ["vitest"],

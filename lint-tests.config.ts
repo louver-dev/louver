@@ -1,3 +1,4 @@
+import { scopePlaywright } from "ultracite/oxlint/playwright/js-plugins";
 import vitest from "ultracite/oxlint/vitest";
 
 import { disable, enableAll } from "./lint-presets.config.ts";
@@ -68,3 +69,32 @@ export const testRules: Rules = {
     ],
   }),
 };
+
+const browserTests = ["e2e/test/**"];
+
+/** The rules for the browser tests, and for the program that fuzzes the dashboard. */
+export const browserTestOverrides: { files: string[]; rules: Rules }[] = [
+  {
+    files: browserTests,
+    rules: {
+      ...enableAll(scopePlaywright({ files: browserTests }).overrides),
+      ...disable({
+        "Lets a test go on after a step that failed": [
+          "playwright/require-soft-assertions",
+        ],
+        "Wants tags, but every run takes all tests": [
+          "playwright/require-tags",
+        ],
+      }),
+    },
+  },
+  {
+    files: ["e2e/test/fuzz/fuzz.run.ts"],
+    rules: disable({
+      "Reports correct code: this program has no tests": [
+        "playwright/no-nth-methods",
+        "playwright/require-hook",
+      ],
+    }),
+  },
+];
