@@ -147,7 +147,7 @@ const TargetForm = (
         )
       ),
     ],
-    element: html.form.ref(TargetFormElement),
+    element: html.form.ref(TargetFormElement).attr("aria-label", form.add),
     onSubmit: EditorMessage.SubmittedTarget({
       edit: Option.filter(edit, () => isKind(kind)),
     }),
