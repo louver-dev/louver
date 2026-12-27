@@ -47,9 +47,9 @@
   );
 
   display: block;
+  overflow: hidden;
   width: 100%;
   height: 100%;
-  overflow: hidden;
   pointer-events: none;
 
   &[data-state="loading"] {
@@ -247,22 +247,22 @@
 }
 
 .louver-lights {
-  visibility: hidden;
   opacity: 0;
   transition:
     opacity 260ms ease,
     visibility 0s 260ms;
+  visibility: hidden;
 
   [data-state="loading"] > & {
-    visibility: visible;
     opacity: 1;
     transition:
       opacity 500ms ease 300ms,
       visibility 0s 300ms;
+    visibility: visible;
 
     @starting-style {
-      visibility: hidden;
       opacity: 0;
+      visibility: hidden;
     }
   }
 }
@@ -272,9 +272,9 @@
   --count: 9;
   --at: 0;
 
-  opacity: 0;
   animation: louver-walk calc(var(--count) * var(--step)) linear
     calc((var(--at) - 9) * var(--step)) infinite paused;
+  opacity: 0;
 
   &:nth-child(2) {
     --at: 1;
@@ -361,14 +361,14 @@
 
 .louver-seam {
   stroke: var(--lip-4);
-  stroke-width: 2;
   stroke-linecap: round;
+  stroke-width: 2;
 }
 
 .louver-mark {
   overflow: visible;
 
-  > path {
+  & > path {
     --at: 0;
     --slip: 0deg;
 
@@ -409,13 +409,13 @@
 
 @keyframes louver-walk {
   0% {
-    opacity: 0;
     animation-timing-function: ease-out;
+    opacity: 0;
   }
 
   16% {
-    opacity: 1;
     animation-timing-function: ease-in-out;
+    opacity: 1;
   }
 
   56%,
@@ -426,13 +426,13 @@
 
 @keyframes louver-blink {
   0% {
-    opacity: 1;
     animation-timing-function: ease-out;
+    opacity: 1;
   }
 
   16% {
-    opacity: 0.24;
     animation-timing-function: ease-in-out;
+    opacity: 0.24;
   }
 
   60%,
@@ -483,12 +483,12 @@
   }
 
   .louver-blade {
-    fill: CanvasText;
     clip-path: inset(96% 0 0);
+    fill: CanvasText;
   }
 
   .louver-light {
-    fill: Highlight;
     clip-path: inset(4% 0 88%);
+    fill: Highlight;
   }
 }

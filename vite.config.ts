@@ -64,7 +64,7 @@ export default defineConfig({
       },
       quality: {
         cache: false,
-        dependsOn: ["check", "fallow"],
+        dependsOn: ["check", "fallow", "styles"],
         command: [
           "semguard check --no-server",
           "vp run migrations",
@@ -94,6 +94,7 @@ export default defineConfig({
       "spock:prove": {
         command: "spock prove spec --model any_number --timeout 60",
       },
+      styles: { command: 'stylelint "{apps,packages}/**/*.css"' },
       "test:changed": { cache: false, command: "vp test run --changed" },
       "web-guidance": {
         cache: false,
@@ -104,6 +105,7 @@ export default defineConfig({
   },
   staged: {
     "{package.json,pnpm-workspace.yaml}": () => "vp install --frozen-lockfile",
+    "*.css": "stylelint",
     "spec/**/*.spock": ["spock fmt", () => "vp run spock"],
     "*": [
       "vp check --fix",

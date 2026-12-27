@@ -1,7 +1,7 @@
 @property --tilt {
-  syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
+  syntax: "<angle>";
 }
 
 .entrance-page {
@@ -45,11 +45,11 @@
     --power: 0;
 
     position: fixed;
-    inset: 0;
     z-index: 10;
     overflow: hidden;
-    pointer-events: none;
     background: none;
+    inset: 0;
+    pointer-events: none;
   }
 
   @media (width < 53.8125rem) {
@@ -64,9 +64,9 @@
 
 .entrance-window {
   position: absolute;
-  inset: 0 0 auto;
-  height: 100svh;
   overflow: hidden;
+  height: 100svh;
+  inset: 0 0 auto;
   perspective: 105vw;
   perspective-origin: 50% 60%;
 
@@ -81,7 +81,6 @@
 
 .entrance-sky {
   position: absolute;
-  inset: 0;
   background:
     radial-gradient(
       ellipse 46% 46% at 74% 42%,
@@ -97,6 +96,7 @@
       light-dark(#ffd79c, #3d3229) 75%,
       light-dark(#c99a6b, #231e1c)
     );
+  inset: 0;
 
   [data-stage="open"] & {
     opacity: 0;
@@ -108,8 +108,6 @@
   --at: calc(58px + env(safe-area-inset-top));
 
   position: absolute;
-  inset: 0;
-  pointer-events: none;
   background: linear-gradient(
     90deg,
     var(--color-page) 34%,
@@ -119,13 +117,15 @@
     color-mix(in srgb, var(--color-page) 10%, transparent) 71%,
     transparent 80%
   );
+  inset: 0;
+  pointer-events: none;
   transition: opacity 220ms ease 120ms;
 
   &::before {
     position: absolute;
+    content: "";
     inset: 0 54% 0 0;
     pointer-events: auto;
-    content: "";
   }
 
   @media (width < 53.8125rem) {
@@ -145,11 +145,10 @@
 
 .entrance-recess {
   position: absolute;
-  inset: 0;
   background:
     linear-gradient(
       to bottom,
-      rgb(66 52 33 / 57.3%) 0svh,
+      rgb(66 52 33 / 57.3%) 0,
       rgb(62 49 32 / 40.1%) 1.5svh,
       rgb(60 48 31 / 23.5%) 3svh,
       rgb(60 48 31 / 7.9%) 5svh,
@@ -157,7 +156,7 @@
     ),
     linear-gradient(
       to right,
-      rgb(75 59 37 / 59.5%) 0svh,
+      rgb(75 59 37 / 59.5%) 0,
       rgb(69 54 34 / 39.8%) 1.5svh,
       rgb(63 50 32 / 23.4%) 3svh,
       rgb(60 48 31 / 10%) 5svh,
@@ -165,19 +164,20 @@
     ),
     linear-gradient(
       to left,
-      rgb(86 67 41 / 45.8%) 0svh,
+      rgb(86 67 41 / 45.8%) 0,
       rgb(80 62 39 / 22.6%) 1.5svh,
       rgb(69 55 34 / 7.9%) 3svh,
       transparent 5.5svh
     ),
     linear-gradient(
       to top,
-      rgb(99 76 46 / 51.2%) 0svh,
+      rgb(99 76 46 / 51.2%) 0,
       rgb(102 78 47 / 37.3%) 1svh,
       rgb(101 77 46 / 22.6%) 2svh,
       rgb(88 68 41 / 7.5%) 3.5svh,
       transparent 5.5svh
     );
+  inset: 0;
 
   [data-stage="open"] & {
     opacity: 0;
@@ -191,9 +191,9 @@
   left: -2%;
   width: 104%;
   height: 100%;
+  pointer-events: none;
   transform: translateZ(5.4svh);
   transform-style: preserve-3d;
-  pointer-events: none;
 }
 
 .entrance-blade {
@@ -201,9 +201,6 @@
   top: calc(var(--index) * 100% / var(--blades) - 0.12%);
   width: 100%;
   height: calc(102.4% / var(--blades));
-  transform: rotateX(calc(var(--angle) + var(--tilt)));
-  pointer-events: var(--pointer, none);
-  isolation: isolate;
   border-radius: 3px;
   background:
     url("./grain.svg"),
@@ -224,6 +221,9 @@
       light-dark(#fff6df, #736b60)
     );
   box-shadow: inset 0 1px #ffffff47;
+  isolation: isolate;
+  pointer-events: var(--pointer, none);
+  transform: rotateX(calc(var(--angle) + var(--tilt)));
   transition: transform 300ms var(--ease-out);
 
   &:nth-child(1) {
@@ -308,7 +308,6 @@
 
   &::before {
     position: absolute;
-    inset: auto 0 -1px;
     z-index: 1;
     height: 0.9svh;
     border-radius: 1px;
@@ -320,17 +319,18 @@
       light-dark(#423930, #131313)
     );
     content: "";
+    inset: auto 0 -1px;
   }
 
   &::after {
     position: absolute;
-    inset: 0;
     background:
       linear-gradient(172deg, #0b0906a1, transparent 50%),
       linear-gradient(90deg, transparent, #ffdfa324 38%, transparent 72%);
+    content: "";
+    inset: 0;
     opacity: calc(var(--shade, 0.7) * (1.1 - var(--power) * 0.35));
     transition: opacity 300ms ease;
-    content: "";
   }
 
   &[data-lit] {

@@ -34,6 +34,9 @@
         "eslint-plugin-tsdoc",
         "oxlint-plugin-react-doctor",
         "spock-cli",
+        "stylelint",
+        "stylelint-config-standard",
+        "stylelint-order",
       ],
       "usedExports": [
         {

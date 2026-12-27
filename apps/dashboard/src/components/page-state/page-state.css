@@ -11,35 +11,35 @@
 
   @media (forced-colors: active) and (width >= 53.8125rem) {
     position: absolute;
-    inset: 0 0 0 55%;
     width: 45%;
+    inset: 0 0 0 55%;
   }
 }
 
 .state-page {
   position: relative;
-  isolation: isolate;
-  min-height: 24rem;
   overflow: clip;
+  min-height: 24rem;
+  isolation: isolate;
 
   &[data-state="open"] {
     position: absolute;
-    inset: 0 0 auto;
     z-index: 2;
+    inset: 0 0 auto;
     pointer-events: none;
   }
 }
 
 .state-window {
   position: absolute;
-  inset: 0 0 auto auto;
   z-index: -1;
   width: min(56%, 38rem, 100% - 22rem);
   height: 21rem;
+  inset: 0 0 auto auto;
+  mask-composite: intersect;
   mask-image:
     linear-gradient(#000 46%, transparent 97%),
     linear-gradient(90deg, transparent, #0000002e 20%, #000000b3 52%, #000 78%);
-  mask-composite: intersect;
 
   @media (width < 40rem) {
     width: 100%;
