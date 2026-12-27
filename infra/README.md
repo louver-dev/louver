@@ -179,14 +179,23 @@ Nobody can connect an assistant without an account, and each connection needs th
 
 Each user can turn on two-factor authentication on the page "Profile". A sign-in then needs the password and a code from an authenticator app. This includes the sign-in that connects an assistant. Access tokens and connected assistants do not ask for a code.
 
-A user who lost the phone signs in with a backup code. If the backup codes are lost too, an owner opens the page "Users" and picks "Turn off two-factor authentication" for that user.
+Each code works for one sign-in. A user who lost the phone signs in with a backup code. If the backup codes are lost too, an owner opens the page "Users" and picks "Turn off two-factor authentication" for that user.
 
-If no owner can sign in any more, turn it off in the database, with the email of the owner:
+If no owner can sign in any more, turn it off in the database, with the email of the owner. With Docker, stop the container, change the database in its volume, and start the container again:
 
-```sql
+```sh
+docker stop louver
+docker run --rm --interactive --volume louver:/data debian:13-slim bash -c \
+  'apt-get -qq update && apt-get -qq install sqlite3 >/dev/null 2>&1 && sqlite3 /data/louver/[0-9a-f]*.sqlite' <<'SQL'
 DELETE FROM louver_two_factors
   WHERE user_id = (SELECT id FROM louver_users WHERE email = 'owner@example.com');
 UPDATE louver_users SET two_factor_enabled = false WHERE email = 'owner@example.com';
+SQL
+docker start louver
 ```
+
+With `docker compose`, the container is `louver-louver-1` and the volume is `louver_louver`.
+
+On Cloudflare, open "Durable Objects" in the dashboard of Cloudflare, pick the namespace of Louver, and open "Data Studio". Enter the name `louver`, and run the two SQL statements there. Your account needs the role Editor for the Worker.
 
 You also need this after you changed `AUTH_SECRET`, because the old codes stop working.
