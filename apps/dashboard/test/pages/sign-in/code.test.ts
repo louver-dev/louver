@@ -165,10 +165,11 @@ layer(browserAt(address, { user }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openCodeStep;
         const back = button("Back");
+        const mood = yield* ServerMood;
 
         yield* app.type(codeField, "654321");
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(signIn);
 

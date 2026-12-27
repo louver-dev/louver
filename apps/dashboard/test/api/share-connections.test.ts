@@ -22,6 +22,7 @@ import { shareConnections } from "../../src/api/share-connections.ts";
 import { WatchFlags } from "../../src/flags/queries/watch-flags.ts";
 import { WatchSegments } from "../../src/projects/queries/watch-segments.ts";
 import { bakery, kiosk } from "../setup/kiosk.ts";
+import { recordingServer } from "../setup/louver/live-server.ts";
 import { flagOf } from "../setup/overview.ts";
 
 const project = { projectId: kiosk.id };
@@ -34,8 +35,6 @@ const setVisible = (isVisible: boolean) =>
   Effect.sync(() => {
     visibility.set(isVisible);
   });
-
-type Request = Parameters<Server>[0]["parts"];
 
 type Server = Parameters<
   typeof shareConnections<ProjectNotFound | Unauthorized>
@@ -117,37 +116,6 @@ type Follow = Effect.Success<
 const start = (follow: Follow, followed: Parameters<Follow>[0]) =>
   follow(followed).pipe(Stream.runDrain, Effect.forkScoped);
 
-const recordingServer = () => {
-  const requests = Ref.makeUnsafe(Arr.empty<Request>());
-  const connected = Ref.makeUnsafe(0);
-
-  const answers = {
-    flags: LiveFlagsSchema.cases.Snapshot.make({
-      flags: [flagOf(1)],
-      version: "first flags",
-    }),
-    segments: LiveFlagsSchema.cases.SegmentsSnapshot.make({
-      segments: [],
-      version: "no segments",
-    }),
-  };
-
-  const server: Server = ({ parts }) =>
-    Stream.fromIterable(parts).pipe(
-      Stream.map(({ part }) => answers[part]),
-      Stream.concat(Stream.never),
-      Stream.onStart(
-        Effect.andThen(
-          Ref.update(requests, Arr.append(parts)),
-          Ref.update(connected, Num.increment)
-        )
-      ),
-      Stream.ensuring(Ref.update(connected, Num.decrement))
-    );
-
-  return { connected, requests, server };
-};
-
 describe(shareConnections, () => {
   it.effect("keeps the last flags while the connection is lost", () =>
     Effect.gen(function* () {
@@ -155,11 +123,15 @@ describe(shareConnections, () => {
 
       yield* pass("1 second");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 1", true));
+      const whileLost = yield* shown;
+
+      assert.deepStrictEqual(whileLost, showing("Flag 1", true));
 
       yield* pass("1 second");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 2"));
+      const afterReconnect = yield* shown;
+
+      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
     }).pipe(Effect.provide(serverWith(lostAfterOneSecond)))
   );
 
@@ -169,15 +141,21 @@ describe(shareConnections, () => {
 
       yield* pass("30 seconds");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 1"));
+      const whileSilent = yield* shown;
+
+      assert.deepStrictEqual(whileSilent, showing("Flag 1"));
 
       yield* pass("5 seconds");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 1", true));
+      const whileLost = yield* shown;
+
+      assert.deepStrictEqual(whileLost, showing("Flag 1", true));
 
       yield* pass("1 second");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 2"));
+      const afterReconnect = yield* shown;
+
+      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
     }).pipe(Effect.provide(serverWith(Stream.never)))
   );
 
@@ -187,7 +165,9 @@ describe(shareConnections, () => {
     return Effect.gen(function* () {
       yield* open;
 
-      assert.isTrue(AsyncResult.isInitial(yield* WatchFlags.peek(project)));
+      const afterSignOfLife = yield* WatchFlags.peek(project);
+
+      assert.isTrue(AsyncResult.isInitial(afterSignOfLife));
     }).pipe(
       Effect.provide(
         browserWith(() =>
@@ -204,11 +184,15 @@ describe(shareConnections, () => {
     Effect.gen(function* () {
       yield* open;
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 1"));
+      const beforeReconnect = yield* shown;
+
+      assert.deepStrictEqual(beforeReconnect, showing("Flag 1"));
 
       yield* pass("1 second");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 2"));
+      const afterReconnect = yield* shown;
+
+      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
     }).pipe(Effect.provide(serverWith(Stream.empty)))
   );
 
@@ -216,11 +200,15 @@ describe(shareConnections, () => {
     Effect.gen(function* () {
       yield* open;
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 1"));
+      const beforeReconnect = yield* shown;
+
+      assert.deepStrictEqual(beforeReconnect, showing("Flag 1"));
 
       yield* pass("1 second");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 2"));
+      const afterReconnect = yield* shown;
+
+      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
     }).pipe(Effect.provide(serverWith(refused)))
   );
 
@@ -242,13 +230,17 @@ describe(shareConnections, () => {
 
       yield* pass("5 minutes");
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 1"));
+      const whileHidden = yield* shown;
+
+      assert.deepStrictEqual(whileHidden, showing("Flag 1"));
 
       yield* setVisible(true);
 
       yield* pass(0);
 
-      assert.deepStrictEqual(yield* shown, showing("Flag 2"));
+      const visibleAgain = yield* shown;
+
+      assert.deepStrictEqual(visibleAgain, showing("Flag 2"));
     }).pipe(Effect.provide(serverWith(Stream.never)))
   );
 
@@ -281,7 +273,9 @@ describe(shareConnections, () => {
 
       yield* pass("1 second");
 
-      assert.strictEqual(yield* Ref.get(attempts), 2);
+      const tried = yield* Ref.get(attempts);
+
+      assert.strictEqual(tried, 2);
 
       assert.isUndefined(events.pollUnsafe());
     }).pipe(Effect.provide(TestQuery.layer()))
@@ -305,13 +299,17 @@ describe(shareConnections, () => {
 
       const flags = { part: "flags" as const, version: "first flags" };
 
-      assert.deepStrictEqual(yield* Ref.get(requests), [
+      const asked = yield* Ref.get(requests);
+
+      assert.deepStrictEqual(asked, [
         [{ part: "flags" }],
         [flags, { part: "segments" }],
         [flags, { part: "segments", version: "no segments" }],
       ]);
 
-      assert.strictEqual(yield* Ref.get(connected), 1);
+      const openConnections = yield* Ref.get(connected);
+
+      assert.strictEqual(openConnections, 1);
     }).pipe(Effect.provide(browserWith(server)));
   });
 
@@ -357,15 +355,21 @@ describe(shareConnections, () => {
 
       yield* pass("1 second");
 
-      assert.deepStrictEqual(yield* Ref.get(requests), before);
+      const askedAfterFlagsLeft = yield* Ref.get(requests);
 
-      assert.strictEqual(yield* Ref.get(connected), 1);
+      assert.deepStrictEqual(askedAfterFlagsLeft, before);
+
+      const openForSegments = yield* Ref.get(connected);
+
+      assert.strictEqual(openForSegments, 1);
 
       yield* Fiber.interrupt(segments);
 
       yield* pass("1 second");
 
-      assert.strictEqual(yield* Ref.get(connected), 0);
+      const openForNobody = yield* Ref.get(connected);
+
+      assert.strictEqual(openForNobody, 0);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 
@@ -387,9 +391,13 @@ describe(shareConnections, () => {
 
       yield* pass("1 second");
 
-      assert.strictEqual(yield* Ref.get(connected), 1);
+      const openForBakery = yield* Ref.get(connected);
 
-      assert.lengthOf(yield* Ref.get(requests), 2);
+      assert.strictEqual(openForBakery, 1);
+
+      const asked = yield* Ref.get(requests);
+
+      assert.lengthOf(asked, 2);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 });

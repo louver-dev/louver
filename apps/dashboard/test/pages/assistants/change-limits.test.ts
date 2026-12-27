@@ -83,6 +83,7 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
   it.effect("stays as it is if the server does not answer", () =>
     Effect.gen(function* () {
       const app = yield* openAssistants;
+      const mood = yield* ServerMood;
 
       yield* app.click(
         button("Change what Release script can do: Read and change")
@@ -90,7 +91,7 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
 
       yield* app.change(field("Read only"), { checked: true });
 
-      yield* Ref.set(yield* ServerMood, "gone");
+      yield* Ref.set(mood, "gone");
 
       yield* app.click(save);
 
@@ -107,6 +108,7 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
     () =>
       Effect.gen(function* () {
         const app = yield* openAssistants;
+        const mood = yield* ServerMood;
 
         const release = button(
           "Change what Release script can do: Read and change"
@@ -114,7 +116,7 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
 
         yield* app.click(release);
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(save);
 

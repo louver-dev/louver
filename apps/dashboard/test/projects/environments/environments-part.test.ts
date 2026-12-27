@@ -223,10 +223,11 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
     it.effect("may be gone, although the answer got lost", () =>
       Effect.gen(function* () {
         const app = yield* openMenuItem("Delete");
+        const mood = yield* ServerMood;
 
         yield* app.type(label("Enter staging to delete it"), "staging");
 
-        yield* Ref.set(yield* ServerMood, "mute");
+        yield* Ref.set(mood, "mute");
 
         yield* app.click(button("Delete environment"));
 

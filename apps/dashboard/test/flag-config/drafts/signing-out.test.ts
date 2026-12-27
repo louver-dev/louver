@@ -62,12 +62,13 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
     it.effect("keeps its question when the last draft gets saved", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         yield* app.click(onOff);
 
         yield* app.click(role("button", { name: "Review change" }));
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(role("button", { name: "Save in Production" }));
 
@@ -109,8 +110,9 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
         const loads = yield* PageLoads;
+        const mood = yield* ServerMood;
 
-        yield* Ref.set(yield* ServerMood, "mute");
+        yield* Ref.set(mood, "mute");
 
         yield* app.click(account);
 

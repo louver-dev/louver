@@ -86,6 +86,13 @@ export const louverRoutes = (start: Start = {}) =>
       }),
     });
 
+    const session = yield* sessionRoutes({
+      isSignedIn,
+      people,
+      assistant: start.assistant,
+      endAccess: access.endAll,
+    });
+
     return Layer.mergeAll(
       RpcServer.layerHttp({
         group: calls.merge(
@@ -112,11 +119,6 @@ export const louverRoutes = (start: Start = {}) =>
       ),
       isSignedIn.pipe(Ref.get, consentRoutes),
       flags.live,
-      yield* sessionRoutes({
-        isSignedIn,
-        people,
-        assistant: start.assistant,
-        endAccess: access.endAll,
-      })
+      session
     );
   }).pipe(Layer.unwrap);

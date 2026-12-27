@@ -240,10 +240,11 @@ layer(visit(signedQuery), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
         const loads = yield* PageLoads;
+        const mood = yield* ServerMood;
 
         yield* TestClock.adjust("500 millis");
 
-        yield* Ref.set(yield* ServerMood, "taken");
+        yield* Ref.set(mood, "taken");
 
         yield* app.click(allow);
 

@@ -162,10 +162,11 @@ const answers = {
 
 /** Calls the server as it feels. */
 export const moodyClient = Effect.gen(function* () {
+  const calmClient = yield* HttpClient.HttpClient;
   const mood = yield* ServerMood;
 
   return HttpClient.transform(
-    yield* HttpClient.HttpClient,
+    calmClient,
     Effect.fnUntraced(function* (response, request) {
       const now = yield* Ref.get(mood);
 

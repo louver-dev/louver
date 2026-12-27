@@ -96,7 +96,9 @@ export const startPeople = Effect.fnUntraced(function* (
     id !== invited && id !== newId;
 
   const find = Effect.fnUntraced(function* (id: UserId) {
-    return Arr.findFirst(yield* Ref.get(all), (person) => person.id === id);
+    const everybody = yield* Ref.get(all);
+
+    return Arr.findFirst(everybody, (person) => person.id === id);
   });
 
   const signedIn = Effect.fnUntraced(function* (cookies?: string) {
@@ -122,8 +124,10 @@ export const startPeople = Effect.fnUntraced(function* (
       Arr.map((person) => (person.id === id ? next(person) : person))
     );
 
+    const changed = yield* find(id);
+
     return yield* Effect.fromOption(
-      yield* find(id),
+      changed,
       () => new UserNotFound({ userId: id })
     );
   });
@@ -131,8 +135,10 @@ export const startPeople = Effect.fnUntraced(function* (
   const known = (id: UserId) => change(id, Fn.identity);
 
   const requireOtherOwner = Effect.fnUntraced(function* (id: UserId) {
+    const everybody = yield* Ref.get(all);
+
     const hasOther = Arr.some(
-      yield* Ref.get(all),
+      everybody,
       (person) => person.owner && person.id !== id && canSignIn(person)
     );
 
@@ -150,8 +156,10 @@ export const startPeople = Effect.fnUntraced(function* (
     "users.create": Effect.fnUntraced(function* (details, { headers }) {
       yield* asOwner(headers["cookie"]);
 
+      const everybody = yield* Ref.get(all);
+
       const isTaken = Arr.some(
-        yield* Ref.get(all),
+        everybody,
         ({ email }) => email === details.email
       );
 

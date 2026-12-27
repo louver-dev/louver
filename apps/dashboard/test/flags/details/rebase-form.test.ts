@@ -34,26 +34,32 @@ const newName = "One-page checkout";
 const title = role("heading", { name: newName });
 
 const loseLiveList = Effect.gen(function* () {
-  yield* Ref.set(yield* ServerMood, "deaf");
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "deaf");
 
   yield* TestClock.adjust("1 minute");
 });
 
 const findLiveList = Effect.gen(function* () {
-  yield* Ref.set(yield* ServerMood, "well");
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "well");
 
   yield* TestClock.adjust("1 minute");
 });
 
 const saveNewName = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
-  mood: Mood
+  moodAtSave: Mood
 ) {
+  const mood = yield* ServerMood;
+
   yield* app.click(open);
 
   yield* app.type(name, newName);
 
-  yield* Ref.set(yield* ServerMood, mood);
+  yield* Ref.set(mood, moodAtSave);
 
   yield* app.click(save);
 });
@@ -118,12 +124,13 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
     it.effect("stay open when the live list catches up after a save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         yield* loseLiveList;
 
         yield* saveNewName(app, "late");
 
-        yield* Ref.set(yield* ServerMood, "deaf");
+        yield* Ref.set(mood, "deaf");
 
         yield* app.click(cancel);
 
@@ -194,12 +201,13 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
     it.effect("keep what somebody else saved before the person cancelled", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         yield* saveNewName(app, "gone");
 
         yield* app.expect(error).toExist();
 
-        yield* Ref.set(yield* ServerMood, "well");
+        yield* Ref.set(mood, "well");
 
         yield* describeNewCheckout(theirs);
 

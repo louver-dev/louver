@@ -68,12 +68,13 @@ layer(browserAt(url, { isSignedIn: true }))("a new SDK key", (it) => {
   it.effect("comes with the code for its kind, whatever is picked later", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
+      const mood = yield* ServerMood;
 
       yield* app.click(button("New SDK key"));
 
       yield* app.type(label("Name", { exact: false }), "Checkout");
 
-      yield* Ref.set(yield* ServerMood, "late");
+      yield* Ref.set(mood, "late");
 
       yield* app.click(button("Create key"));
 

@@ -120,6 +120,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
         const loads = yield* PageLoads;
+        const mood = yield* ServerMood;
 
         yield* app.click(flagSwitch);
 
@@ -133,7 +134,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
           HttpClient.execute
         );
 
-        yield* Ref.set(yield* ServerMood, "taken");
+        yield* Ref.set(mood, "taken");
 
         yield* app.click(button("Save in Production"));
 

@@ -64,7 +64,9 @@ describe("a file of the browser app", () => {
     Effect.gen(function* () {
       const { accepted, body, encoding } = example;
 
-      assert.deepStrictEqual(yield* load("app.js", accepted), {
+      const app = yield* load("app.js", accepted);
+
+      assert.deepStrictEqual(app, {
         ...found,
         body,
         encoding,
@@ -84,7 +86,9 @@ describe("a file of the browser app", () => {
 
   it.effect("stays as it is when it is a font", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* load("text.woff2", "gzip, br"), {
+      const font = yield* load("text.woff2", "gzip, br");
+
+      assert.deepStrictEqual(font, {
         ...found,
         body: Base64.encode("letters"),
         encoding: null,

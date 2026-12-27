@@ -65,10 +65,11 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
     it.effect("does not call a name saved that came after the save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         yield* app.type(name, newName);
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(save);
 

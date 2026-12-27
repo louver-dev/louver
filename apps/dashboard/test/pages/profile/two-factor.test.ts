@@ -223,8 +223,9 @@ layer(on, { buildPerTest: true })(
     it.effect("is off on the page if the answer gets lost", () =>
       Effect.gen(function* () {
         const app = yield* askToTurnOff;
+        const mood = yield* ServerMood;
 
-        yield* Ref.set(yield* ServerMood, "mute");
+        yield* Ref.set(mood, "mute");
 
         yield* app.click(inDialog(question, button("Turn off")));
 

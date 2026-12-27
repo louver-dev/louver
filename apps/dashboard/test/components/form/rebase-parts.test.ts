@@ -107,12 +107,13 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
   it.effect("are saved although the answer gets lost", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
+      const mood = yield* ServerMood;
 
       yield* app.click(button("Edit details"));
 
       yield* app.type(name, "Early birds ");
 
-      yield* Ref.set(yield* ServerMood, "mute");
+      yield* Ref.set(mood, "mute");
 
       yield* app.click(button("Save details"));
 

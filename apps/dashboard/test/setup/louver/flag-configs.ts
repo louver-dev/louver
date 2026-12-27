@@ -120,9 +120,9 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
   const segments = yield* startSegments(start);
 
   const revisionNow = Effect.gen(function* () {
-    const last = Arr.last(yield* Ref.get(revisions));
+    const saved = yield* Ref.get(revisions);
 
-    return Option.match(last, {
+    return Option.match(Arr.last(saved), {
       onNone: () => 0,
       onSome: ({ revision }) => revision,
     });
@@ -156,9 +156,9 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
   const configOf = Effect.fnUntraced(function* (
     ref: Parameters<typeof isFirst>[0]
   ) {
-    const last = Arr.last(yield* Ref.get(revisions));
+    const saved = yield* Ref.get(revisions);
 
-    return Option.filter(last, () => isFirst(ref)).pipe(
+    return Option.filter(Arr.last(saved), () => isFirst(ref)).pipe(
       Option.getOrElse(() => ({ config: untouched, revision: 0 }))
     );
   });

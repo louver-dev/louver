@@ -22,8 +22,9 @@ layer(client)("a refused request", (it) => {
       const louver = yield* LouverClient;
       const { refused } = yield* SessionNews;
       const count = yield* Ref.make(0);
+      const mood = yield* ServerMood;
 
-      yield* Ref.set(yield* ServerMood, "forgetful");
+      yield* Ref.set(mood, "forgetful");
 
       yield* refused.pipe(
         Stream.runForEach(() => Ref.update(count, Num.increment)),
@@ -34,13 +35,17 @@ layer(client)("a refused request", (it) => {
 
       yield* TestClock.adjust("1 second");
 
-      assert.strictEqual(yield* Ref.get(count), 0);
+      const newsAfterQuestion = yield* Ref.get(count);
+
+      assert.strictEqual(newsAfterQuestion, 0);
 
       yield* Effect.exit(louver["projects.list"]());
 
       yield* TestClock.adjust("1 second");
 
-      assert.strictEqual(yield* Ref.get(count), 1);
+      const newsAfterRefusal = yield* Ref.get(count);
+
+      assert.strictEqual(newsAfterRefusal, 1);
     })
   );
 });

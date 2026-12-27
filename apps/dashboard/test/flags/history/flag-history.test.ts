@@ -68,10 +68,11 @@ layer(longHistory, { buildPerTest: true })("a long history", (it) => {
       const app = yield* openApp;
       const showOlder = role("button", { name: "Show older ones" });
       const person = label("Person");
+      const mood = yield* ServerMood;
 
       yield* app.expect(showOlder).toExist();
 
-      yield* Ref.set(yield* ServerMood, "late");
+      yield* Ref.set(mood, "late");
 
       yield* app.click(showOlder);
 

@@ -52,6 +52,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
     it.effect("never shows the answer for another person", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         yield* app.type(person, "ann");
 
@@ -59,7 +60,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(decides).toExist();
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.type(person, "anna");
 

@@ -75,12 +75,13 @@ layer(signedIn, { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
         const flagSwitch = role("switch", { name: "The flag is on" });
+        const mood = yield* ServerMood;
 
         const anyway = role("button", {
           name: "Replace them with the version from Staging",
         });
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(fromStaging);
 
@@ -130,12 +131,13 @@ layer(signedIn, { buildPerTest: true })(
     it.effect("forgets the other version together with the draft", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         const notice = Locator.text(
           "You changed something in the meantime. Your changes are still here."
         );
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(fromStaging);
 
@@ -158,10 +160,11 @@ layer(signedIn, { buildPerTest: true })(
     it.effect("takes over what loads after the person discards the draft", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
 
         yield* app.click(role("switch", { name: "The flag is on" }));
 
-        yield* Ref.set(yield* ServerMood, "late");
+        yield* Ref.set(mood, "late");
 
         yield* app.click(fromStaging);
 

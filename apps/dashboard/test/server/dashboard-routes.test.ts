@@ -228,7 +228,9 @@ describe("the dashboard on the server", () => {
 
       assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));
 
-      assert.match(yield* Effect.promise(() => response.text()), /<nav\b/u);
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.match(page, /<nav\b/u);
     })
   );
 

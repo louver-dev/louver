@@ -172,8 +172,10 @@ export const startSettings = Effect.fnUntraced(function* (
     name: string,
     ownId?: Environment["id"]
   ) {
+    const all = yield* Ref.get(environments);
+
     const isTaken = Arr.some(
-      yield* Ref.get(environments),
+      all,
       (other) => other.id !== ownId && other.name === name
     );
 
@@ -227,8 +229,10 @@ export const startSettings = Effect.fnUntraced(function* (
     "members.add": Effect.fnUntraced(function* (member) {
       yield* allowed;
 
+      const team = yield* Ref.get(members);
+
       const known = Arr.findFirst(
-        yield* Ref.get(members),
+        team,
         ({ userId }) => userId === member.userId
       );
 

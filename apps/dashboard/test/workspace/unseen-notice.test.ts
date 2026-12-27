@@ -68,8 +68,9 @@ layer(browserAt(sdkKeys, { isSignedIn: true }), { buildPerTest: true })(
     it.effect("of an SDK key stays with it if the server is gone", () =>
       Effect.gen(function* () {
         const app = yield* leaveBeforeTheKey;
+        const mood = yield* ServerMood;
 
-        yield* Ref.set(yield* ServerMood, "gone");
+        yield* Ref.set(mood, "gone");
 
         yield* lateAnswer;
 

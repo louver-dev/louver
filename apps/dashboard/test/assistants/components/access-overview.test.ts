@@ -18,8 +18,9 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
         const router = yield* Router.Router;
+        const mood = yield* ServerMood;
 
-        yield* Ref.set(yield* ServerMood, "silent");
+        yield* Ref.set(mood, "silent");
 
         yield* router.navigate("/assistants");
 

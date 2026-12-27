@@ -97,7 +97,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* app.expect(review).toBeAbsent();
 
-      assert.deepStrictEqual(yield* storedKeys, []);
+      const afterThirtyDays = yield* storedKeys;
+
+      assert.deepStrictEqual(afterThirtyDays, []);
     })
   );
 
@@ -116,7 +118,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* app.expect(review).toBeAbsent();
 
-      assert.deepStrictEqual(yield* storedKeys, []);
+      const afterUnreadable = yield* storedKeys;
+
+      assert.deepStrictEqual(afterUnreadable, []);
     })
   );
 
@@ -154,7 +158,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* app.click(role("button", { name: "Sign out and lose drafts" }));
 
-      assert.deepStrictEqual(yield* storedKeys, []);
+      const afterSignOut = yield* storedKeys;
+
+      assert.deepStrictEqual(afterSignOut, []);
     })
   );
 
@@ -188,7 +194,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* TestHost.settle;
 
-      assert.deepStrictEqual(yield* storedKeys, []);
+      const afterLateSave = yield* storedKeys;
+
+      assert.deepStrictEqual(afterLateSave, []);
     })
   );
 
@@ -204,7 +212,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* app.expect(review).toBeAbsent();
 
-      assert.deepStrictEqual(yield* storedKeys, []);
+      const afterSameSave = yield* storedKeys;
+
+      assert.deepStrictEqual(afterSameSave, []);
     })
   );
 
@@ -239,7 +249,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* left.expect(review).toBeAbsent();
 
-      assert.deepStrictEqual(yield* storedKeys, []);
+      const afterDiscard = yield* storedKeys;
+
+      assert.deepStrictEqual(afterDiscard, []);
     })
   );
 

@@ -229,6 +229,7 @@ layer(twoProjects)("the search after a change of the project", (it) => {
   it.effect("never offers the flags of the project before", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
+      const mood = yield* ServerMood;
 
       yield* app.click(search);
 
@@ -240,7 +241,7 @@ layer(twoProjects)("the search after a change of the project", (it) => {
 
       yield* goToAuditLog(bakery);
 
-      yield* Ref.set(yield* ServerMood, "silent");
+      yield* Ref.set(mood, "silent");
 
       yield* app.click(search);
 

@@ -77,8 +77,9 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
       const app = yield* openAssistants;
       const asked = question("Disconnect Claude Code 1?");
       const next = button("Delete: Release script");
+      const mood = yield* ServerMood;
 
-      yield* Ref.set(yield* ServerMood, "late");
+      yield* Ref.set(mood, "late");
 
       yield* app.click(button("Disconnect: Claude Code 1"));
 
