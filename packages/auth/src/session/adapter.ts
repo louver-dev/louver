@@ -12,13 +12,13 @@ import { and, asc, desc, getColumns, inArray, sql } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as FiberSet from "effect/FiberSet";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "../auth-tables.ts";
+import { callBetterAuth, requestRunner } from "./request-context.ts";
 import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
 
 type Query<
@@ -165,7 +165,7 @@ const makeQueries = Effect.gen(function* () {
 
 const makeAdapter = Effect.gen(function* () {
   const queries = yield* makeQueries;
-  const run = yield* FiberSet.makeRuntimePromise();
+  const run = yield* requestRunner();
 
   const runFirst = <A, E>(rows: Effect.Effect<readonly A[], E>) =>
     rows.pipe(
@@ -226,7 +226,7 @@ const runJoined = <A>(
 ) =>
   makeAdapter.pipe(
     Effect.flatMap((adapter) =>
-      Effect.promise(() => body(makeDatabase(adapter, false)(options)))
+      callBetterAuth(() => body(makeDatabase(adapter, false)(options)))
     ),
     Effect.scoped
   );
@@ -236,7 +236,7 @@ export const betterAuthDatabase = Effect.gen(function* () {
   const { transaction } = yield* Database;
   const adapter = yield* makeAdapter;
 
-  const run = yield* FiberSet.makeRuntimePromise<AuthTables | LouverDatabase>();
+  const run = yield* requestRunner<AuthTables | LouverDatabase>();
 
   return (options: BetterAuthOptions) =>
     makeDatabase(adapter, (body) => run(transaction(runJoined(options, body))))(

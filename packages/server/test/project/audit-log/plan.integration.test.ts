@@ -16,45 +16,16 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import * as Tracer from "effect/Tracer";
 
 import { storeEntries } from "../../setup/audit-entries.ts";
 import { newId } from "../../setup/shop.ts";
-
-const isText = Schema.is(Schema.String);
+import { statementsOf } from "../../setup/trace.ts";
 
 const decodePlan = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
 );
 
 const manyActors = Arr.makeBy(2000, () => "ann");
-
-const statementOf = Effect.fnUntraced(function* <E>(
-  read: Effect.Effect<unknown, E>
-) {
-  const spans: Tracer.NativeSpan[] = [];
-
-  const tracer = Tracer.make({
-    span: (options) => {
-      const span = new Tracer.NativeSpan(options);
-
-      spans.push(span);
-
-      return span;
-    },
-  });
-
-  yield* Effect.provideService(read, Tracer.Tracer, tracer);
-
-  return Arr.join(
-    Arr.flatMap(spans, ({ attributes }) => {
-      const text = attributes.get("db.query.text");
-
-      return isText(text) ? [text] : [];
-    }),
-    ";"
-  );
-});
 
 const pagesOfBigLog = Effect.gen(function* () {
   const { ofInstallation, ofProject } = yield* AuditLog;
@@ -110,7 +81,8 @@ const pagesOfBigLog = Effect.gen(function* () {
         ? ofInstallation(page)
         : ofProject({ ...page, projectId });
 
-      return statementOf(read).pipe(
+      return statementsOf(read).pipe(
+        Effect.map(Arr.join(";")),
         Effect.map((statement) => ({
           index: `louver_audit_log_${index}_idx`,
           statement: Arr.reduce(

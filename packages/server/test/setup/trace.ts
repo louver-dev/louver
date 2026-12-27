@@ -4,7 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Record from "effect/Record";
-import type * as Schema from "effect/Schema";
+import * as Schema from "effect/Schema";
+import * as Tracer from "effect/Tracer";
 import { createTrace } from "vitest-spock";
 
 interface Step {
@@ -60,4 +61,31 @@ export const recordSteps = Effect.fnUntraced(function* <
   };
 
   return { strictly, together, trace };
+});
+
+const isText = Schema.is(Schema.String);
+
+/** The SQL that an effect runs, as the trace of its caller shows it. */
+export const statementsOf = Effect.fnUntraced(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>
+) {
+  const spans: Tracer.NativeSpan[] = [];
+
+  const tracer = Tracer.make({
+    span: (options) => {
+      const span = new Tracer.NativeSpan(options);
+
+      spans.push(span);
+
+      return span;
+    },
+  });
+
+  yield* Effect.provideService(effect, Tracer.Tracer, tracer);
+
+  return Arr.flatMap(spans, ({ attributes }) => {
+    const text = attributes.get("db.query.text");
+
+    return isText(text) ? [text] : [];
+  });
 });

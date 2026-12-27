@@ -242,6 +242,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         ],
       },
     ],
+    "import/no-nodejs-modules": ["error", { allow: ["node:async_hooks"] }],
     "import/max-dependencies": ["error", { max: 25 }],
     "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
     "landmines/no-comments": ["error", { allow: ["SAFETY"] }],

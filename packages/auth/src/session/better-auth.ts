@@ -24,6 +24,7 @@ import { isCodeSignIn, requireNewCode } from "./code-sign-in.ts";
 import { consentPath, lacksLimits } from "./consent.ts";
 import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { oauthPlugins } from "./oauth.ts";
+import { inRequest, requestRunner } from "./request-context.ts";
 import { endTurn, startTurn } from "./turns.ts";
 
 export const basePath = "/louver/auth";
@@ -59,7 +60,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
   const secrets = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
 
-  const runPromise = yield* FiberSet.makeRuntimePromise<
+  const runPromise = yield* requestRunner<
     AuthTables | LouverDatabase | Secrets
   >();
 
@@ -114,14 +115,12 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
     logger: {
       level: "error",
       log: (level, message, ...details) => {
-        run(
-          Effect.logWithLevel(logLevels[level])(
-            message,
-            ...Arr.flatMap(details, (detail) =>
-              Predicate.isError(detail) ? [Cause.die(detail)] : []
-            )
+        Effect.logWithLevel(logLevels[level])(
+          message,
+          ...Arr.flatMap(details, (detail) =>
+            Predicate.isError(detail) ? [Cause.die(detail)] : []
           )
-        );
+        ).pipe(inRequest, run);
       },
     },
     onAPIError: { throw: true },

@@ -24,6 +24,7 @@ import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { queryFor } from "./consent.ts";
 import { FollowUps } from "./follow-ups.ts";
 import { resourceMetadataPath } from "./oauth.ts";
+import { callBetterAuth } from "./request-context.ts";
 
 type Path = `/${string}`;
 
@@ -134,7 +135,7 @@ export class Auth extends Context.Service<
             return yield* new Unauthorized();
           }
 
-          const session = yield* Effect.promise(() =>
+          const session = yield* callBetterAuth(() =>
             auth.api.getSession({
               headers: new Headers({ cookie: headers["cookie"] ?? "" }),
               query: { disableRefresh: true },
@@ -149,7 +150,7 @@ export class Auth extends Context.Service<
         });
 
         const endSession = ({ cookie = "" }: EffectHeaders.Headers) =>
-          Effect.promise(() =>
+          callBetterAuth(() =>
             auth.api.signOut({ headers: new Headers({ cookie }) })
           );
 
@@ -176,7 +177,7 @@ export class Auth extends Context.Service<
 
               const read = yield* readRequest(request, path);
 
-              const response = yield* Effect.promise(() => auth.handler(read));
+              const response = yield* callBetterAuth(() => auth.handler(read));
 
               if (path === "/sign-in/email" && response.ok) {
                 yield* endSession(request.headers);

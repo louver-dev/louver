@@ -4,12 +4,12 @@ import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
 import type { BetterAuthPlugin } from "better-auth";
 import * as Effect from "effect/Effect";
-import * as FiberSet from "effect/FiberSet";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import type { AuthTables } from "../auth-tables.ts";
 import { assistantScope } from "../user/assistants.ts";
 import { cleanUp } from "./clean-up.ts";
+import { requestRunner } from "./request-context.ts";
 
 const mcpPath = "/louver/mcp";
 
@@ -21,9 +21,7 @@ export const oauthPlugins = Effect.fnUntraced(function* (origin: string) {
   const { hash } = yield* Secrets;
   const fetch = yield* FetchHttpClient.Fetch;
 
-  const runPromise = yield* FiberSet.makeRuntimePromise<
-    AuthTables | LouverDatabase
-  >();
+  const runPromise = yield* requestRunner<AuthTables | LouverDatabase>();
 
   const plugins: BetterAuthPlugin[] = [
     mcp({

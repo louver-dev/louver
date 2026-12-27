@@ -6,11 +6,12 @@ import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
 
 import { claim, release } from "./claims.ts";
+import { callBetterAuth } from "./request-context.ts";
 
 const findUserId = Effect.fnUntraced(function* (
   request: GenericEndpointContext
 ) {
-  const session = yield* Effect.promise(() => getSessionFromCtx(request));
+  const session = yield* callBetterAuth(() => getSessionFromCtx(request));
 
   if (Predicate.isNotNullish(session)) {
     return Option.some(session.user.id);
@@ -19,12 +20,12 @@ const findUserId = Effect.fnUntraced(function* (
   const { internalAdapter, secret } = request.context;
   const { name } = request.context.createAuthCookie("two_factor");
 
-  const signIn = yield* Effect.promise(() =>
+  const signIn = yield* callBetterAuth(() =>
     request.getSignedCookie(name, secret)
   );
 
   const pending = Str.isString(signIn)
-    ? yield* Effect.promise(() => internalAdapter.findVerificationValue(signIn))
+    ? yield* callBetterAuth(() => internalAdapter.findVerificationValue(signIn))
     : undefined;
 
   return Option.map(Option.fromNullishOr(pending), ({ value }) => value);

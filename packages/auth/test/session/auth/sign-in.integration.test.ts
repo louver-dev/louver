@@ -2,6 +2,7 @@ import { assert } from "@effect/vitest";
 import { Auth } from "@louver/auth/auth";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
+import { statementsOf } from "@louver/server/test-trace";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -45,6 +46,13 @@ const handleDirectly = Effect.fnUntraced(function* (
 
   return { status: response.status, body };
 });
+
+const wrongSignIn = (email: string, headers = {}) =>
+  handleDirectly("/sign-in/email", {
+    body: `{"email":"${email}","password":"${Redacted.value(newPassword)}"}`,
+    headers: { "content-type": "application/json", ...headers },
+    method: "POST",
+  });
 
 onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("each address gets three sign-ins in ten seconds", () =>
@@ -91,15 +99,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       const withoutProxy = yield* Effect.forEach(
         ["2001:db8:2::1", "2001:db8:3::1", "2001:db8:4::1", "2001:db8:5::1"],
-        (claimed) =>
-          handleDirectly("/sign-in/email", {
-            body: `{"email":"${user.email}","password":"${Redacted.value(newPassword)}"}`,
-            headers: {
-              "content-type": "application/json",
-              "x-louver-client-ip": claimed,
-            },
-            method: "POST",
-          }),
+        (claimed) => wrongSignIn(user.email, { "x-louver-client-ip": claimed }),
         { concurrency: 1 }
       );
 
@@ -164,6 +164,15 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const huge = Redacted.make(Str.repeat("x", 100_000));
 
       assert.strictEqual(yield* signIn(user.email, huge), tooLarge);
+    })
+  );
+
+  it.effect("the trace of a sign-in shows what it reads", () =>
+    Effect.gen(function* () {
+      const { user } = yield* Owner;
+      const statements = yield* statementsOf(wrongSignIn(user.email));
+
+      assert.include(Arr.join(statements, ";"), "louver_rate_limits");
     })
   );
 
