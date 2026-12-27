@@ -11,12 +11,12 @@ export const ThemeSchema = Schema.Literals(["dark", "light", "system"]);
 export const themeCookie = "theme";
 
 export const ThemeMessage = UiSchema.TaggedEnum({
-  ChangedSystem: { isDark: Schema.Boolean },
+  ChangedSystemTheme: { isDark: Schema.Boolean },
   ChoseTheme: { theme: ThemeSchema },
-  PressedOther: {},
+  PressedOtherTheme: {},
 });
 
-/** Keeps the chosen view for all pages. `ChoseTheme` sets it, and `PressedOther` switches between light and dark. */
+/** Keeps the chosen view for all pages. `ChoseTheme` sets it, and `PressedOtherTheme` switches between light and dark. */
 export const Theme = Component.define({
   message: ThemeMessage,
   model: Schema.Struct({
@@ -27,18 +27,18 @@ export const Theme = Component.define({
   props: Schema.Struct({ theme: ThemeSchema }),
   restore: false,
   shares: {
-    receives: ["ChoseTheme", "PressedOther"],
+    receives: ["ChoseTheme", "PressedOtherTheme"],
     value: ({ model }) => model.theme,
   },
 }).make({
   init: ({ props }) => ({ isSystemDark: false, theme: props.theme }),
   subscriptions: () => [
     HtmlSubscription.onMediaQuery("(prefers-color-scheme: dark)", (isDark) =>
-      ThemeMessage.ChangedSystem({ isDark })
+      ThemeMessage.ChangedSystemTheme({ isDark })
     ),
   ],
   update: {
-    ChangedSystem: (state, { isDark }) =>
+    ChangedSystemTheme: (state, { isDark }) =>
       state.evolve({ isSystemDark: isDark }),
 
     ChoseTheme: (state, { theme }) =>
@@ -46,7 +46,7 @@ export const Theme = Component.define({
         .evolve({ theme })
         .run(SaveCookie.make({ name: themeCookie, value: theme })),
 
-    PressedOther: (state) => {
+    PressedOtherTheme: (state) => {
       const { isSystemDark, theme } = state.model;
       const isDark = theme === "system" ? isSystemDark : theme === "dark";
       const other = isDark ? "light" : "dark";

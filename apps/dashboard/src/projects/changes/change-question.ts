@@ -154,8 +154,8 @@ const ChangeQuestionNoDeps = Html.component({
       : KeyQuestion(html, {
           key: needsKey.wanted,
           onEmit: {
-            Closed: () => Message.Closed(),
             Confirmed: () => Message.Confirmed(),
+            RequestedClose: () => Message.Closed(),
           },
           props: {
             confirm,

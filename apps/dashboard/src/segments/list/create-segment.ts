@@ -60,7 +60,7 @@ export const CreateSegment = Html.component({
 
     return html.div.children(
       WhenChanged(html, {
-        onEmit: { Changed: () => Message.ChangedList() },
+        onEmit: { ChangedValue: () => Message.ChangedList() },
         props: {
           value: Arr.some(segments, ({ key }) => Option.contains(created, key)),
         },

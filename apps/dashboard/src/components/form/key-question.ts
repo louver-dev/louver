@@ -8,12 +8,12 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { Texts } from "../../texts/i18n.ts";
 import { DialogForm } from "./dialog-form.ts";
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Confirmed: {} });
+const Events = UiSchema.TaggedEnum({ Confirmed: {}, RequestedClose: {} });
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Submitted: {},
-  Typed: { text: Schema.String },
+  RequestedClose: {},
+  SubmittedKey: {},
+  TypedKey: { text: Schema.String },
 });
 
 const start = () => ({ hasTried: false, typed: "" });
@@ -47,15 +47,16 @@ export const KeyQuestion = Html.component({
 }).make({
   init: start,
   update: {
-    Closed: (state) => state.set(start()).emit(Events.Closed()),
-    Submitted: (state) => {
+    RequestedClose: (state) => state.set(start()).emit(Events.RequestedClose()),
+    SubmittedKey: (state) => {
       const next = state.evolve({ hasTried: true });
 
       return Str.trim(state.model.typed) === state.props.wanted
         ? next.emit(Events.Confirmed())
         : next;
     },
-    Typed: (state, { text }) => state.evolve({ hasTried: false, typed: text }),
+    TypedKey: (state, { text }) =>
+      state.evolve({ hasTried: false, typed: text }),
   },
   view: (html, { hasTried, typed }) => {
     const { isOpen, lead, title, wanted, ...props } = html.props;
@@ -81,20 +82,20 @@ export const KeyQuestion = Html.component({
               error: isWrong ? props.wrong : undefined,
               key: "wanted-key",
               label: props.label,
-              onUpdate: (text) => Message.Typed({ text }),
+              onUpdate: (text) => Message.TypedKey({ text }),
               value: typed,
             }),
           ],
           i18n: html.reads.i18n,
           isBusy: props.isBusy,
           isDanger: true,
-          onSubmit: Message.Submitted(),
+          onSubmit: Message.SubmittedKey(),
           problem: props.problem,
           submit: props.confirm,
         }),
       ],
       description: lead,
-      onToggle: () => Message.Closed(),
+      onToggle: () => Message.RequestedClose(),
     });
   },
 });

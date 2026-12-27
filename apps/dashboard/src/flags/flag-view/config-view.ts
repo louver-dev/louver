@@ -85,7 +85,7 @@ export const ConfigView = Html.component({
       slots: {
         aside: html.div.class("grid gap-6").children(
           WhenChanged(html, {
-            onEmit: { Changed: () => Message.ChangedCheck() },
+            onEmit: { ChangedValue: () => Message.ChangedCheck() },
             props: { value: place.environmentId },
           }),
           html.div

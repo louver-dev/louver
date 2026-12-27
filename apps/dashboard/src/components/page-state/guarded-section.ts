@@ -9,17 +9,18 @@ import { Texts } from "../../texts/i18n.ts";
 import type { LoadStatusSchema } from "./load.ts";
 import { PageState } from "./page-state.ts";
 
-const Retried = UiSchema.TaggedEnum({ Retried: {} });
+const Events = UiSchema.TaggedEnum({ Retried: {} });
+const Message = UiSchema.TaggedEnum({ PressedRetry: {} });
 
 const SectionProblem = Html.component({
-  events: Retried,
-  message: Retried,
+  events: Events,
+  message: Message,
   model: Schema.Struct({}),
   name: "SectionProblem",
   reads: { i18n: Texts },
 }).make({
   init: () => ({}),
-  update: { Retried: (state) => state.emit(Retried.Retried()) },
+  update: { PressedRetry: (state) => state.emit(Events.Retried()) },
   view: (html) => {
     const { i18n } = html.reads;
 
@@ -32,7 +33,7 @@ const SectionProblem = Html.component({
           .attr("role", "alert")
           .class("text-pretty")
           .children(i18n.text("unavailable.unknown")),
-        Button(html, { onPress: Retried.Retried() }).children(
+        Button(html, { onPress: Message.PressedRetry() }).children(
           i18n.text("unavailable.retry")
         )
       );

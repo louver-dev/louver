@@ -214,7 +214,7 @@ export const DraftDock = Html.component({
 
     return html.div.class("contents").children(
       WhenChanged(html, {
-        onEmit: { Changed: () => Message.ChangedReview() },
+        onEmit: { ChangedValue: () => Message.ChangedReview() },
         props: { value: canReview({ current, entry }) },
       }),
       html.section

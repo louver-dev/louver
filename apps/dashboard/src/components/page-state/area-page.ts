@@ -11,7 +11,7 @@ import type { Translator } from "../../texts/i18n.ts";
 import { Page } from "../page.ts";
 import { guardedSection } from "./guarded-section.ts";
 
-const Message = UiSchema.TaggedEnum({ Retried: {} });
+const Message = UiSchema.TaggedEnum({ PressedRetry: {} });
 
 /**
  * A page with a title, a sentence below it, and one section. If the section fails, the page stays
@@ -38,7 +38,7 @@ export const areaPage = <R>(options: {
     head: ({ reads }) => [Head.title(options.texts(reads.i18n).text("title"))],
     init: () => ({ attempt: 0 }),
     update: {
-      Retried: (state) => state.evolve({ attempt: Num.increment }),
+      PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
     },
     view: (html, { attempt }) => {
       const texts = options.texts(html.reads.i18n);
@@ -50,7 +50,7 @@ export const areaPage = <R>(options: {
             .children(texts.text("lead")),
           guardedSection(html, options.section(html, html.props.user), {
             attempt,
-            onRetry: Message.Retried(),
+            onRetry: Message.PressedRetry(),
           }),
         ],
         title: texts.text("title"),

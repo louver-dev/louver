@@ -26,11 +26,11 @@ const PageStateEvents = UiSchema.TaggedEnum({ Retried: {} });
 
 const Message = UiSchema.TaggedEnum({
   ChangedStatus: {},
-  Failed: { at: Schema.DateTimeUtc },
-  Opened: {},
+  CompletedReadClock: { at: Schema.DateTimeUtc },
+  CompletedStraighten: {},
+  FinishedOpening: {},
   PressedRetry: {},
-  Straightened: {},
-  Waited: { wait: Schema.Literals(["late", "long"]) },
+  ProlongedWait: { wait: Schema.Literals(["late", "long"]) },
 });
 
 const ModelSchema = Schema.Struct({
@@ -54,11 +54,11 @@ const Definition = Html.component({
 const isProblem = Schema.is(ProblemSchema);
 
 const Straighten = Command.make("Straighten", {}, () =>
-  Effect.as(Effect.sleep("600 millis"), Message.Straightened())
+  Effect.as(Effect.sleep("600 millis"), Message.CompletedStraighten())
 );
 
 const ReadClock = Command.make("ReadClock", {}, () =>
-  Effect.map(DateTime.now, (at) => Message.Failed({ at }))
+  Effect.map(DateTime.now, (at) => Message.CompletedReadClock({ at }))
 );
 
 const changeStatus = Definition.update("ChangedStatus", (state) => {
@@ -86,14 +86,14 @@ const changeStatus = Definition.update("ChangedStatus", (state) => {
 
   const opening = changed
     .evolve({ hasPressed: false })
-    .run(HtmlCommand.waitForAnimations(Frame, () => Message.Opened()));
+    .run(HtmlCommand.waitForAnimations(Frame, () => Message.FinishedOpening()));
 
   return hasPressed
     ? opening.run(HtmlCommand.focus(Content, () => Component.noop))
     : opening;
 });
 
-const fail = Definition.update("Failed", (state, { at }) => {
+const fail = Definition.update("CompletedReadClock", (state, { at }) => {
   const { status } = state.props;
 
   if (!isProblem(status)) {
@@ -182,7 +182,7 @@ const waits = Subscription.make(
     { after: "7 seconds", wait: "late" } as const
   ).pipe(
     Stream.mapEffect(({ after, wait }) =>
-      Effect.sleep(after).pipe(Effect.as(Message.Waited({ wait })))
+      Effect.sleep(after).pipe(Effect.as(Message.ProlongedWait({ wait })))
     )
   )
 );
@@ -207,17 +207,8 @@ export const PageState = Definition.make({
   subscriptions: ({ model }) => [isWaiting(model.phase) && waits],
   update: {
     ChangedStatus: changeStatus,
-    Failed: fail,
-    Opened: (state) =>
-      state.evolve({
-        phase: (phase) => (phase === "opening" ? "gone" : phase),
-      }),
-    PressedRetry: (state) =>
-      state
-        .evolve({ hasPressed: true, phase: "straightening", wait: "short" })
-        .emit(PageStateEvents.Retried())
-        .run(Straighten.make()),
-    Straightened: (state) => {
+    CompletedReadClock: fail,
+    CompletedStraighten: (state) => {
       if (state.model.phase !== "straightening") {
         return state.model;
       }
@@ -226,7 +217,16 @@ export const PageState = Definition.make({
 
       return isProblem(state.props.status) ? next.run(ReadClock.make()) : next;
     },
-    Waited: (state, { wait }) => state.evolve({ wait }),
+    FinishedOpening: (state) =>
+      state.evolve({
+        phase: (phase) => (phase === "opening" ? "gone" : phase),
+      }),
+    PressedRetry: (state) =>
+      state
+        .evolve({ hasPressed: true, phase: "straightening", wait: "short" })
+        .emit(PageStateEvents.Retried())
+        .run(Straighten.make()),
+    ProlongedWait: (state, { wait }) => state.evolve({ wait }),
   },
   view: (html, model) => {
     const { size } = html.props;

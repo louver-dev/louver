@@ -93,7 +93,7 @@ export const EditorFrame = <C extends View.Children<typeof EditorMessage.Type>>(
 ) =>
   html.div.class("**:scroll-mt-20 **:scroll-mb-40").children(
     WhenChanged(html, {
-      onEmit: { Changed: () => EditorMessage.Asked() },
+      onEmit: { ChangedValue: () => EditorMessage.Asked() },
       props: { value: view.asks },
     }),
     Suggestions(html, view),

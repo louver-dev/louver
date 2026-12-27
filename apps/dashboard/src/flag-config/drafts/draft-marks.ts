@@ -36,7 +36,7 @@ export const DraftSection = <M, R, A>(
     .attr("data-draft", isRestored ? undefined : keyOf(place))
     .children(
       WhenChanged(html, {
-        onEmit: { Changed: () => onAsked },
+        onEmit: { ChangedValue: () => onAsked },
         props: { value: isAsking },
       }),
       LoadedSection(html, Option.map(AsyncResult.value(loaded), section), {

@@ -17,7 +17,8 @@ export const ThemeSwitch = Html.component({
 }).make({
   init: () => ({}),
   update: {
-    PressedTheme: (state) => state.send(Theme, ThemeMessage.PressedOther()),
+    PressedTheme: (state) =>
+      state.send(Theme, ThemeMessage.PressedOtherTheme()),
   },
   view: (html) =>
     ThemeButton(html, {

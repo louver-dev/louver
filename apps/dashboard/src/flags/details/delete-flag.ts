@@ -89,8 +89,8 @@ const DeleteFlagNoDeps = Html.component({
 
     return KeyQuestion(html, {
       onEmit: {
-        Closed: () => Message.Closed(),
         Confirmed: () => Message.Confirmed(),
+        RequestedClose: () => Message.Closed(),
       },
       props: {
         isOpen,
