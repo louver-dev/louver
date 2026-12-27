@@ -18,7 +18,11 @@ To work on the dashboard, use this instead:
 vp run dev
 ```
 
-It has the same data at <http://localhost:8931>. After each change of a source file, it builds and starts the worker again, and the browser loads the page again. You stay signed in, and your data stays until you stop it.
+It has the same data at <http://localhost:8931>. The browser shows a change of a source file at once and keeps what you typed, if it can. If it cannot, it loads the page again. You stay signed in, and your data stays until you stop it.
+
+The content security policy does not block anything here. The console of the browser names what it blocks in the built app. The reports about `@vite/client`, the devtools and port 4774 come from the tools.
+
+The button at the top left opens the [Effect UI devtools](https://www.npmjs.com/package/@effect/ui-devtools). They show each message, the state after it, and each request of the page.
 
 ## Where things are
 

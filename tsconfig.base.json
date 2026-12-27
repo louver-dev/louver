@@ -31,7 +31,7 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "allowedExperimentalApis": ["effect/ui"],
+        "allowedExperimentalApis": ["@effect/ui-devtools", "effect/ui"],
         "allowedUnstableApis": [
           "@effect/platform-node",
           "@effect/platform-node-shared",

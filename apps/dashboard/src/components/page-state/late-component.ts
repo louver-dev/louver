@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
@@ -11,6 +12,22 @@ class CodeNotLoaded extends Schema.TaggedError<
 
 const runtime = ManagedRuntime.make(Layer.empty);
 
+const codeToLoad = new Set<() => Promise<void>>();
+
+/** Loads the code of all components from `lateComponent`, also of those inside of others. After it, a page that a development server loads again keeps what a person typed. */
+export const loadLateCode: Effect.Effect<void> = Effect.suspend(() => {
+  const loads = [...codeToLoad];
+
+  codeToLoad.clear();
+
+  return Arr.isReadonlyArrayEmpty(loads)
+    ? Effect.void
+    : Effect.forEach(loads, (load) => Effect.promise(load), {
+        concurrency: "unbounded",
+        discard: true,
+      }).pipe(Effect.andThen(loadLateCode));
+});
+
 /**
  * A component whose code loads when a page first shows it. `name` is its export from the module.
  * On the first visit, the HTML links to the code of every such component that the page shows.
@@ -21,8 +38,8 @@ export const lateComponent = <
 >(
   name: K,
   load: () => Promise<Readonly<Record<K, C>>>
-) =>
-  Component.lazy(name, () =>
+) => {
+  const component = Component.lazy(name, () =>
     Effect.tryPromise({
       catch: (cause) => new CodeNotLoaded({ cause }),
       try: load,
@@ -31,3 +48,10 @@ export const lateComponent = <
       runtime.runPromise
     )
   );
+
+  if (import.meta.env.DEV) {
+    codeToLoad.add(component.preload);
+  }
+
+  return component;
+};

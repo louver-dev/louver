@@ -14,6 +14,7 @@ import {
   brokenFallback,
 } from "../components/page-state/broken-app.ts";
 import { RenewApp } from "../components/page-state/guarded-page.ts";
+import { loadLateCode } from "../components/page-state/late-component.ts";
 import { renewApp } from "../components/page-state/renew-app.ts";
 import { AppRoute } from "../routes.ts";
 import { RightAddress } from "../session/right-address.ts";
@@ -49,6 +50,10 @@ const Dashboard = Effect.gen(function* () {
   const state = yield* Schema.decodeEffect(StateSchema)(textContent);
   const appOrigin = yield* elementOf('meta[name="app-origin"]');
   const basePath = yield* elementOf('meta[name="base-path"]');
+
+  if (import.meta.env.DEV) {
+    yield* loadLateCode;
+  }
 
   return HtmlHydrate.hydrateEffect(
     App,

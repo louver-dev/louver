@@ -29,6 +29,7 @@
     "vite-plus": "catalog:"
   },
   "devDependencies": {
+    "@effect/ui-devtools": "catalog:",
     "@effect/vitest": "catalog:",
     "vitest-spock": "catalog:"
   }

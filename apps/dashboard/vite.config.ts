@@ -1,3 +1,4 @@
+import { DevToolsVite } from "@effect/ui-devtools/node";
 import tailwindcss from "@tailwindcss/vite";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -6,6 +7,7 @@ import * as Record from "effect/Record";
 import { defineConfig } from "vite-plus";
 import type { IndexHtmlTransformContext, Plugin } from "vite-plus";
 
+import { sourceFiles } from "./source-files.ts";
 import { noncePlaceholder } from "./src/server/nonce-placeholder.ts";
 
 const latinFont = /public-sans-latin-wght-normal-.+\.woff2$/u;
@@ -152,5 +154,15 @@ export default defineConfig({
     },
   },
   html: { cspNonce: noncePlaceholder },
-  plugins: [tailwindcss(), preloadFont, preloadPages],
+  optimizeDeps: { include: ["@effect/ui-devtools"] },
+  plugins: [
+    tailwindcss(),
+    preloadFont,
+    preloadPages,
+    sourceFiles(),
+    DevToolsVite.plugin({
+      dispatch: true,
+      overlay: { position: "TopLeft" },
+    }),
+  ],
 });

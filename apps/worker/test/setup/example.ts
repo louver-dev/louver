@@ -13,7 +13,6 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { setUpOwner } from "./app.ts";
-import type { startApp } from "./app.ts";
 import shop from "./example.json" with { type: "json" };
 
 const named = { key: EntityKeySchema, name: NameSchema };
@@ -150,7 +149,7 @@ const membersOf = ({
  * `moreFlags` adds that many flags without a configuration: "Part 1", "Part 2" and so on.
  */
 export const addExample = Effect.fnUntraced(function* (
-  app: Effect.Success<ReturnType<typeof startApp>>,
+  app: Parameters<typeof setUpOwner>[0],
   moreFlags?: number
 ) {
   const { rpc } = yield* setUpOwner(app);
