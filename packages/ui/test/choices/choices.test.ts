@@ -10,7 +10,7 @@ import * as HtmlScene from "effect/ui/html/testing/HtmlScene";
 import * as UiSchema from "effect/ui/UiSchema";
 
 const Message = UiSchema.TaggedEnum({
-  Picked: { size: Schema.String },
+  PickedSize: { size: Schema.String },
   ToggledGift: {},
 });
 
@@ -23,7 +23,7 @@ const Sizes = Html.component({
 }).make({
   init: () => ({ isGift: false, size: "small" }),
   update: {
-    Picked: (state, { size }) => state.evolve({ size }),
+    PickedSize: (state, { size }) => state.evolve({ size }),
     ToggledGift: (state) => state.evolve({ isGift: Bool.not }),
   },
   view: (html, { isGift, size }) =>
@@ -36,7 +36,7 @@ const Sizes = Html.component({
         })),
         label: "Size",
         name: "size",
-        onPick: (value) => Message.Picked({ size: value }),
+        onPick: (value) => Message.PickedSize({ size: value }),
       }),
       Check(html, {
         hint: "We wrap it for you.",

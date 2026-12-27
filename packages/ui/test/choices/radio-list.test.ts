@@ -9,7 +9,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 const SpeedSchema = Schema.Literals(["express", "normal"]);
 
-const Message = UiSchema.TaggedEnum({ Picked: { speed: SpeedSchema } });
+const Message = UiSchema.TaggedEnum({ PickedSpeed: { speed: SpeedSchema } });
 
 const Speeds = Html.component({
   message: Message,
@@ -17,7 +17,7 @@ const Speeds = Html.component({
   name: "Speeds",
 }).make({
   init: () => ({ speed: "normal" }),
-  update: { Picked: (state, { speed }) => state.evolve({ speed }) },
+  update: { PickedSpeed: (state, { speed }) => state.evolve({ speed }) },
   view: (html, { speed }) =>
     RadioList(html, {
       items: [
@@ -26,7 +26,7 @@ const Speeds = Html.component({
       ],
       label: "Delivery",
       name: "speed",
-      onPick: (picked) => Message.Picked({ speed: picked }),
+      onPick: (picked) => Message.PickedSpeed({ speed: picked }),
       value: speed,
     }),
 });

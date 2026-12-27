@@ -32,10 +32,10 @@ export const CopyText = Html.component({
   init: () => ({ isRepeat: false, outcome: "none" }),
   subscriptions: ({ model }) => expiry(model),
   update: {
-    Answered: (state, { outcome }) =>
+    CompletedCopy: (state, { outcome }) =>
       state.evolve({ isRepeat: Bool.not, outcome }),
-    Expired: (state) => state.evolve({ outcome: "none" }),
-    Pressed: (state) =>
+    ExpiredConfirmation: (state) => state.evolve({ outcome: "none" }),
+    PressedCopy: (state) =>
       state.run(Copy.make({ text: Redacted.make(state.props.value) })),
   },
   view: (html, copying) => {
@@ -46,7 +46,7 @@ export const CopyText = Html.component({
     return html.span
       .class("inline-flex max-w-full flex-wrap items-center gap-x-2")
       .children(
-        KitButton.Button(html, { onPress: CopyingMessage.Pressed() })
+        KitButton.Button(html, { onPress: CopyingMessage.PressedCopy() })
           .attr("title", texts.copy)
           .class(
             "inline-flex min-h-6 max-w-full items-center gap-1 rounded-sm text-start text-ink wrap-anywhere pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:text-soft hover:[&_svg]:text-ink"

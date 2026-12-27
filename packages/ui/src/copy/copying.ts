@@ -11,9 +11,9 @@ const unspoken = "\u00A0";
 
 /** What happens to a control that copies a text. */
 export const CopyingMessage = UiSchema.TaggedEnum({
-  Answered: { outcome: Schema.Literals(["copied", "failed"]) },
-  Expired: {},
-  Pressed: {},
+  CompletedCopy: { outcome: Schema.Literals(["copied", "failed"]) },
+  ExpiredConfirmation: {},
+  PressedCopy: {},
 });
 
 /** What the last copy did. `isRepeat` changes with every copy. */
@@ -53,8 +53,8 @@ export const Copy = Command.make(
       try: () => navigator.clipboard.writeText(Redacted.value(text)),
     }).pipe(
       Effect.match({
-        onFailure: () => CopyingMessage.Answered({ outcome: "failed" }),
-        onSuccess: () => CopyingMessage.Answered({ outcome: "copied" }),
+        onFailure: () => CopyingMessage.CompletedCopy({ outcome: "failed" }),
+        onSuccess: () => CopyingMessage.CompletedCopy({ outcome: "copied" }),
       })
     )
 );
@@ -64,7 +64,7 @@ export const expiry = ({ isRepeat, outcome }: typeof CopyingSchema.Type) => [
   outcome === "copied" &&
     Subscription.make("Expiry", isRepeat, () =>
       Effect.sleep(confirmedFor).pipe(
-        Effect.as(CopyingMessage.Expired()),
+        Effect.as(CopyingMessage.ExpiredConfirmation()),
         Stream.fromEffect
       )
     ),

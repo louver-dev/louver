@@ -12,10 +12,10 @@ import * as TestHost from "effect/ui/testing/TestHost";
 import * as UiSchema from "effect/ui/UiSchema";
 
 const Message = UiSchema.TaggedEnum({
-  Cleared: {},
-  Picked: { value: Schema.String },
-  Searched: { query: Schema.String },
+  ClearedFilter: {},
+  PickedFruit: { value: Schema.String },
   Toggled: { isOpen: Schema.Boolean },
+  TypedQuery: { query: Schema.String },
 });
 
 const fruits = ["Apple", "Pear"];
@@ -31,16 +31,16 @@ const Fruits = Html.component({
 }).make({
   init: () => ({ isOpen: false, picked: [], query: "" }),
   update: {
-    Cleared: (state) => state.evolve({ picked: [] }),
-    Picked: (state, { value }) =>
+    ClearedFilter: (state) => state.evolve({ picked: [] }),
+    PickedFruit: (state, { value }) =>
       state.evolve({ picked: (picked) => [...picked, value] }),
-    Searched: (state, { query }) => state.evolve({ query }),
     Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
+    TypedQuery: (state, { query }) => state.evolve({ query }),
   },
   view: (html, { isOpen, picked, query }) =>
     FilterMenu(html, {
       isOpen,
-      clear: { label: "Remove the filter", onPress: Message.Cleared() },
+      clear: { label: "Remove the filter", onPress: Message.ClearedFilter() },
       items: Arr.map(Arr.filter(fruits, Str.includes(query)), (fruit) => ({
         count: "3",
         isPicked: Arr.contains(picked, fruit),
@@ -49,7 +49,7 @@ const Fruits = Html.component({
       })),
       key: "fruit",
       label: "Fruit",
-      onPick: (value) => Message.Picked({ value }),
+      onPick: (value) => Message.PickedFruit({ value }),
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
       picked: Arr.isReadonlyArrayNonEmpty(picked)
         ? { count: `${picked.length}`, text: Arr.join(picked, ", ") }
@@ -57,7 +57,7 @@ const Fruits = Html.component({
       search: {
         label: "Search fruits",
         none: "Nothing found",
-        onUpdate: (text) => Message.Searched({ query: text }),
+        onUpdate: (text) => Message.TypedQuery({ query: text }),
         value: query,
       },
     }),

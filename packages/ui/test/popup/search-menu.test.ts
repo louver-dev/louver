@@ -15,9 +15,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
-  Picked: { fruit: Schema.String },
+  PickedFruit: { fruit: Schema.String },
   Toggled: { isOpen: Schema.Boolean },
-  Typed: { query: Schema.String },
+  TypedQuery: { query: Schema.String },
 });
 
 const fruits = ["Apple", "Pear", "Pineapple"];
@@ -35,9 +35,9 @@ const Fruits = Html.component({
   init: () => ({ isGone: false, isOpen: false, picked: "nothing", query: "" }),
   update: {
     Closed: (state) => state.evolve({ isGone: true }),
-    Picked: (state, { fruit }) => state.evolve({ picked: fruit }),
+    PickedFruit: (state, { fruit }) => state.evolve({ picked: fruit }),
     Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
-    Typed: (state, { query }) => state.evolve({ query }),
+    TypedQuery: (state, { query }) => state.evolve({ query }),
   },
   view: (html, { isGone, isOpen, picked, query }) =>
     html.div(
@@ -55,9 +55,9 @@ const Fruits = Html.component({
         label: "Go to a fruit",
         none: "No fruit fits",
         onClosed: Message.Closed(),
-        onPick: (fruit) => Message.Picked({ fruit }),
+        onPick: (fruit) => Message.PickedFruit({ fruit }),
         onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
-        onUpdate: (text) => Message.Typed({ query: text }),
+        onUpdate: (text) => Message.TypedQuery({ query: text }),
         value: query,
       }),
       html.p.children(`Picked ${picked}`),

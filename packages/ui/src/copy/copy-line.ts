@@ -80,7 +80,7 @@ export const CopyLine = Html.component({
   },
   subscriptions: ({ model }) => expiry(model),
   update: {
-    Answered: (state, { outcome }) => {
+    CompletedCopy: (state, { outcome }) => {
       const next = state.evolve({ outcome, isRepeat: Bool.not });
 
       if (outcome !== "failed") {
@@ -91,8 +91,8 @@ export const CopyLine = Html.component({
         ? next.run(...selectAll(LinesElement))
         : next.run(...selectAll(TextElement));
     },
-    Expired: (state) => state.evolve({ outcome: "none" }),
-    Pressed: (state) => {
+    ExpiredConfirmation: (state) => state.evolve({ outcome: "none" }),
+    PressedCopy: (state) => {
       const text = Redacted.make(plain(state.props));
 
       return state.run(Copy.make({ text }));
@@ -131,7 +131,7 @@ export const CopyLine = Html.component({
               .prop("value", plain(html.props)),
         Button(html, {
           element: html.button.ref(ButtonElement),
-          onPress: CopyingMessage.Pressed(),
+          onPress: CopyingMessage.PressedCopy(),
         })
           .attr(
             "aria-describedby",
