@@ -24,6 +24,14 @@ The content security policy does not block anything here. The console of the bro
 
 The button at the top left opens the [Effect UI devtools](https://www.npmjs.com/package/@effect/ui-devtools). They show each message, the state after it, and each request of the page.
 
+Claude Code and Codex can use the devtools too, as the MCP server `effect-ui`. The repository has the configuration for both.
+
+1. Start `vp run dev` and open the dashboard in a browser.
+2. Start Claude Code or Codex in this repository. Claude Code asks once if it can use `effect-ui`.
+3. Ask, for example, "Which messages does the open page get when I turn a flag off?".
+
+If the assistant started before `vp run dev`, connect the server again. In Claude Code, use `/mcp`.
+
 ## Where things are
 
 | Folder | What it has |

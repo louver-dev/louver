@@ -26,6 +26,7 @@ Use the repository’s installed Intent. If it is unavailable, report the missin
 ## Development
 
 - Use `vp` for workspace commands and `vpx` for TypeScript files. Read the relevant guide in `node_modules/vite-plus/docs/guide/` first.
+- To debug the dashboard, start `vp run dev`, open the page in a browser, and read its messages, state and requests with the `effect-ui` MCP server. The server exists only while `vp run dev` runs. If its tools are missing, ask the user to connect it again.
 - Use `vp run test:changed` while iterating. Run `vp run ready` before finishing code changes.
 - Fix lint, Fallow and semguard violations. Ask before disabling rules or suppressing findings.
 - Ask before adding dependencies or services. Merge, deploy, or contact others only on request.
