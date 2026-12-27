@@ -5,7 +5,8 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { leaveWhileSaving } from "../../setup/away.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas, mira } from "../../setup/kiosk.ts";
 import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -52,13 +53,31 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
 
       yield* app
         .expect(HtmlLocator.role("heading", { name: "New checkout" }))
         .toExist();
 
       yield* app.expect(Locator.text("checkout-2027")).toExist();
+    })
+  );
+
+  it.effect("starts over after a person left the page during a save", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Night checkout");
+
+      yield* leaveWhileSaving(app, ["Create flag", "Cancel"]);
+
+      yield* app.click(open);
+
+      yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
+
+      yield* app.expect(name).toHaveValue("");
     })
   );
 
@@ -100,7 +119,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
     })
   );
 
@@ -121,7 +140,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* TestClock.adjust("11 seconds");
 
-      yield* eventually(app.expect(Locator.text("Gift cards")).toExist());
+      yield* app.expect(Locator.text("Gift cards")).toExist();
 
       yield* app.click(open);
 
@@ -150,11 +169,9 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* TestClock.adjust("11 seconds");
 
-      yield* eventually(
-        app
-          .expect(HtmlLocator.role("heading", { name: "Gift cards" }))
-          .toExist()
-      );
+      yield* app
+        .expect(HtmlLocator.role("heading", { name: "Gift cards" }))
+        .toExist();
     })
   );
 
@@ -173,11 +190,9 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* TestClock.adjust("31 seconds");
 
-      yield* eventually(
-        app
-          .expect(alert)
-          .toHaveText(/^Louver did not answer\. It may have worked anyway/u)
-      );
+      yield* app
+        .expect(alert)
+        .toHaveText(/^Louver did not answer\. It may have worked anyway/u);
 
       yield* Ref.set(mood, "well");
 
@@ -185,7 +200,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
     })
   );
 
@@ -201,7 +216,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(submit);
 
-      yield* eventually(app.expect(alert).toExist());
+      yield* app.expect(alert).toExist();
 
       yield* app.click(HtmlLocator.role("button", { name: "Cancel" }));
 
@@ -235,7 +250,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.expect(name).toHaveAttribute("aria-invalid", "true");
 
-      yield* app.expect(firstValue).toHaveAttribute("aria-invalid", "false");
+      yield* app.expect(firstValue).toHaveAttribute("aria-invalid", false);
 
       yield* app.expect(secondValue).toHaveAttribute("aria-invalid", "true");
     })
@@ -257,11 +272,9 @@ layer(browserAt(url, { flags: [], isSignedIn: true }))(
 
         yield* app.click(submit);
 
-        yield* eventually(
-          app
-            .expect(HtmlLocator.role("heading", { name: "Night checkout" }))
-            .toExist()
-        );
+        yield* app
+          .expect(HtmlLocator.role("heading", { name: "Night checkout" }))
+          .toExist();
       })
     );
   }

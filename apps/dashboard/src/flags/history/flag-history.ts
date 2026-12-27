@@ -12,6 +12,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
+import * as UiStruct from "effect/ui/UiStruct";
 
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
@@ -27,8 +28,9 @@ const Events = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
+  BlurredMore: {},
+  FocusedMore: {},
   LoadedMore: {},
-  MovedFocus: { isOnMore: Schema.Boolean },
   PressedMore: {},
   PressedRestore: { config: FlagConfigSchema },
   PressedRetry: {},
@@ -37,7 +39,7 @@ const Message = UiSchema.TaggedEnum({
 const FirstOlder = Html.ref("FirstOlder", "h3");
 const MoreButton = Html.ref("MoreButton", "button");
 
-const RetryHistory = loadAgain(ListRevisions);
+const RetryHistory = loadAgain("flags/RetryHistory", ListRevisions);
 
 /** Puts each version next to the configuration before it. `start` comes before the first one. */
 export const withEarlier = (
@@ -89,9 +91,12 @@ export const historyOf = (options: {
       },
     },
     reads: { i18n: Texts },
+    restore: (model) => UiStruct.evolve(model, { isOnMore: false }),
   }).make({
     init: () => ({ isOnMore: false }),
     update: {
+      BlurredMore: (state) => state.evolve({ isOnMore: false }),
+      FocusedMore: (state) => state.evolve({ isOnMore: true }),
       LoadedMore: (state) => {
         const isComplete = AsyncResult.value(state.queries.revisions).pipe(
           Option.exists(({ more }) => Predicate.isTagged(more, "End"))
@@ -103,7 +108,6 @@ export const historyOf = (options: {
               .run(HtmlCommand.focus(FirstOlder, () => Component.noop))
           : state.model;
       },
-      MovedFocus: (state, { isOnMore }) => state.evolve({ isOnMore }),
       PressedMore: (state) =>
         state
           .evolve({
@@ -175,8 +179,8 @@ export const historyOf = (options: {
                       busy: Predicate.isTagged(more, "Loading"),
                       element: html.button
                         .ref(MoreButton)
-                        .on("focus", Message.MovedFocus({ isOnMore: true }))
-                        .on("blur", Message.MovedFocus({ isOnMore: false })),
+                        .on("focus", Message.FocusedMore())
+                        .on("blur", Message.BlurredMore()),
                       onPress: Message.PressedMore(),
                     }).children(i18n.text("history.more")),
                     Predicate.isTagged(more, "Failed") &&

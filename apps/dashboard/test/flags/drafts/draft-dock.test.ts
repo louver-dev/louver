@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
@@ -54,9 +54,7 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* app.expect(Locator.text("Saved in Production")).toExist();
 
-      yield* eventually(
-        app.expect(role("link", { name: "History 3" })).toExist()
-      );
+      yield* app.expect(role("link", { name: "History 3" })).toExist();
 
       yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
 
@@ -66,9 +64,7 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* saveDraft(app);
 
-      yield* eventually(
-        app.expect(role("link", { name: "History 4" })).toExist()
-      );
+      yield* app.expect(role("link", { name: "History 4" })).toExist();
     })
   );
 
@@ -83,9 +79,7 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* saveDraft(app);
 
-      yield* eventually(
-        app.expect(Locator.text("Saved in Production")).toExist()
-      );
+      yield* app.expect(Locator.text("Saved in Production")).toExist();
 
       yield* app.expect(button("Undo the save")).toExist();
     })
@@ -143,9 +137,7 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* turnOffNewCheckout;
 
-      yield* eventually(
-        app.expect(role("link", { name: "History 3" })).toExist()
-      );
+      yield* app.expect(role("link", { name: "History 3" })).toExist();
 
       yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "true");
 
@@ -195,15 +187,13 @@ layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
 
       yield* deleteNewCheckout;
 
-      yield* eventually(
-        app
-          .expect(
-            Locator.text(
-              "Somebody deleted it. Your unsaved changes to it are gone too."
-            )
+      yield* app
+        .expect(
+          Locator.text(
+            "Somebody deleted it. Your unsaved changes to it are gone too."
           )
-          .toExist()
-      );
+        )
+        .toExist();
 
       yield* app.click(role("button", { name: "Lena Hofmann" }));
 
@@ -230,15 +220,13 @@ layer(overtaken, { buildPerTest: true })(
 
         yield* saveDraft(app);
 
-        yield* eventually(
-          app
-            .expect(
-              role("heading", {
-                name: "In the meantime, Jonas Öztürk saved a change",
-              })
-            )
-            .toExist()
-        );
+        yield* app
+          .expect(
+            role("heading", {
+              name: "In the meantime, Jonas Öztürk saved a change",
+            })
+          )
+          .toExist();
 
         yield* app.expect(Locator.text("Person is ann")).toExist();
 

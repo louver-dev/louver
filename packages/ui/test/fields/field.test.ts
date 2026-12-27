@@ -89,7 +89,7 @@ describe(TextField, () => {
         .expect(name)
         .toHaveValue("Mira")
         .expect(name)
-        .toHaveAttribute("aria-invalid", "false")
+        .toHaveAttribute("aria-invalid", false)
         .expect(HtmlLocator.role("alert"))
         .toBeAbsent();
     })

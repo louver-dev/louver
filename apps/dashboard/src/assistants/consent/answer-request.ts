@@ -24,7 +24,12 @@ import { RequestNotice, focusNotice } from "./request-notice.ts";
 import { SendAnswer } from "./send-answer.ts";
 import { ConsentServices } from "./services.ts";
 
-const Retry = loadAgain(GetApplicant, GetCurrentUser, ListProjects);
+const RetryRequest = loadAgain(
+  "assistants/RetryRequest",
+  GetApplicant,
+  GetCurrentUser,
+  ListProjects
+);
 
 const AnswerRequestNoDeps = Html.component({
   message: AnswerMessage,
@@ -94,7 +99,7 @@ const AnswerRequestNoDeps = Html.component({
         ? checked.run(SendAnswer.make({ limits }))
         : checked;
     },
-    PressedRetry: (state) => state.run(Retry.make()),
+    PressedRetry: (state) => state.run(RetryRequest.make()),
   },
   view: (html, { hasFailed, limits, outcome }) => {
     const { i18n } = html.reads;

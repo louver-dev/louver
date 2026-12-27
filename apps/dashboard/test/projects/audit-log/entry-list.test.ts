@@ -9,7 +9,8 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
+import { bakery, kiosk } from "../../setup/kiosk.ts";
 import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
 import type { Entry } from "../../setup/louver/audit-log.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -66,7 +67,7 @@ layer(long.page, { buildPerTest: true })("a long log", (it) => {
 
       yield* app.click(showOlder);
 
-      yield* eventually(app.expect(status("70 changes shown")).toExist());
+      yield* app.expect(status("70 changes shown")).toExist();
 
       yield* app.expect(changeOf("Flag 20")).toBeFocused();
 
@@ -86,9 +87,9 @@ layer(long.page, { buildPerTest: true })("a long log", (it) => {
 
       yield* app.click(showOlder);
 
-      yield* eventually(
-        app.expect(role("alert")).toHaveText("The older changes did not load.")
-      );
+      yield* app
+        .expect(role("alert"))
+        .toHaveText("The older changes did not load.");
 
       yield* app.expect(status("50 changes shown")).toExist();
 
@@ -98,7 +99,7 @@ layer(long.page, { buildPerTest: true })("a long log", (it) => {
 
       yield* app.click(tryAgain);
 
-      yield* eventually(app.expect(changeOf("Flag 20")).toBeFocused());
+      yield* app.expect(changeOf("Flag 20")).toBeFocused();
     })
   );
 });
@@ -121,7 +122,7 @@ layer(live.page)("an open log", (it) => {
 
       yield* TestHost.setVisible(true);
 
-      yield* eventually(app.expect(showNew).toExist());
+      yield* app.expect(showNew).toExist();
 
       yield* app.expect(changeOf("Flag 3")).toBeAbsent();
 
@@ -130,6 +131,40 @@ layer(live.page)("an open log", (it) => {
       yield* app.expect(changeOf("Flag 3")).toBeFocused();
 
       yield* app.expect(showNew).toBeAbsent();
+    })
+  );
+});
+
+const updated = (index: number, projectId: typeof kiosk.id) =>
+  entryOf(
+    index,
+    AuditEventSchema.cases["flag.updated"].make({
+      projectId,
+      flagId: flagOf(index).id,
+      key: flagOf(index).key,
+    })
+  );
+
+const twoProjects = browserAt("/projects/kiosk/audit-log", {
+  isSignedIn: true,
+  log: logOf([
+    updated(1, kiosk.id),
+    updated(2, bakery.id),
+    updated(3, bakery.id),
+  ]),
+  projects: [kiosk, bakery],
+});
+
+layer(twoProjects)("the log of the next project", (it) => {
+  it.effect("shows all entries, also the ones that are newer", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(status("1 change shown")).toExist();
+
+      yield* goToAuditLog(bakery);
+
+      yield* app.expect(status("2 changes shown")).toExist();
     })
   );
 });

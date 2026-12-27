@@ -12,13 +12,13 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { flagCalls, startFlags } from "./flag-configs.ts";
-import type { FlagsStart } from "./flag-configs.ts";
 import { kiosk, lena } from "./kiosk.ts";
 import { accessCalls, startAccess } from "./louver/access.ts";
 import { logCalls, logHandlers, logOf } from "./louver/audit-log.ts";
 import type { Entry } from "./louver/audit-log.ts";
 import { consentRoutes } from "./louver/consent.ts";
+import { flagCalls, startFlags } from "./louver/flag-configs.ts";
+import type { FlagsStart } from "./louver/flag-configs.ts";
 import { peopleCalls, startPeople } from "./louver/people.ts";
 import type { PeopleStart } from "./louver/people.ts";
 import { projectCalls, startProjects } from "./louver/projects.ts";

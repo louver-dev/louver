@@ -37,7 +37,12 @@ const Message = UiSchema.TaggedEnum({
   PressedRetry: {},
 });
 
-const Retry = loadAgain(ListEnvironments, WatchSegments, WatchFlags);
+const RetrySegments = loadAgain(
+  "segments/RetrySegments",
+  ListEnvironments,
+  WatchSegments,
+  WatchFlags
+);
 
 /** The list of all segments of a project, or the page of the one in the address. */
 export const SegmentsPage = Html.component({
@@ -102,7 +107,7 @@ export const SegmentsPage = Html.component({
     },
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     PressedRetry: (state) =>
-      state.evolve({ attempt: (count) => count + 1 }).run(Retry.make()),
+      state.evolve({ attempt: (count) => count + 1 }).run(RetrySegments.make()),
   },
   view: (html, { attempt, crashedKey }) => {
     const { i18n } = html.reads;

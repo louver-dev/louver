@@ -1,11 +1,14 @@
 import { layer } from "@effect/vitest";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { savedByJonas, untouched } from "../../setup/louver/flag-configs.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 import { renameBeta, saveBeta } from "../../setup/segment-config.ts";
 
@@ -41,6 +44,30 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         yield* app.expect(decides).toBeAbsent();
 
         yield* app.submit(person);
+
+        yield* app.expect(answer).toHaveText("What anna gets:OffNo rule fits.");
+      })
+    );
+
+    it.effect("never shows the answer for another person", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.type(person, "ann");
+
+        yield* app.submit(person);
+
+        yield* app.expect(decides).toExist();
+
+        yield* Ref.set(yield* ServerMood, "late");
+
+        yield* app.type(person, "anna");
+
+        yield* app.submit(person);
+
+        yield* app.expect(answer).toHaveText("");
+
+        yield* TestClock.adjust("11 seconds");
 
         yield* app.expect(answer).toHaveText("What anna gets:OffNo rule fits.");
       })
@@ -104,7 +131,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
           rules: [],
         });
 
-        yield* eventually(app.expect(nameInAnswer).toExist());
+        yield* app.expect(nameInAnswer).toExist();
       })
     );
 

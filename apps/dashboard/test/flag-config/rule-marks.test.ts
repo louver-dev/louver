@@ -8,7 +8,7 @@ import { draftOf } from "../../src/flag-config/draft.ts";
 import type { Draft } from "../../src/flag-config/draft.ts";
 import { ruleMarks } from "../../src/flag-config/rule-marks.ts";
 import { editedFlag } from "../setup/flag-config.ts";
-import { untouched } from "../setup/flag-configs.ts";
+import { untouched } from "../setup/louver/flag-configs.ts";
 
 const ruleFor = (id: string) => ({
   id,

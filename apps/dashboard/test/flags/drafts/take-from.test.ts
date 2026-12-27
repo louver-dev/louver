@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
@@ -35,13 +35,13 @@ layer(signedIn, { buildPerTest: true })(
 
         yield* app.click(fromStaging);
 
-        yield* eventually(app.expect(problem).toExist());
+        yield* app.expect(problem).toExist();
 
         yield* Ref.set(mood, "well");
 
         yield* app.click(fromStaging);
 
-        yield* eventually(app.expect(discard).toExist());
+        yield* app.expect(discard).toExist();
 
         yield* app.expect(problem).toBeAbsent();
       })
@@ -57,13 +57,13 @@ layer(signedIn, { buildPerTest: true })(
 
         yield* app.click(fromStaging);
 
-        yield* eventually(app.expect(discard).toExist());
+        yield* app.expect(discard).toExist();
 
         yield* app.expect(same).toBeAbsent();
 
         yield* app.click(fromStaging);
 
-        yield* eventually(app.expect(same).toExist());
+        yield* app.expect(same).toExist();
 
         yield* app.click(discard);
 
@@ -121,9 +121,7 @@ layer(signedIn, { buildPerTest: true })(
 
         yield* app.click(fromStaging);
 
-        yield* eventually(
-          app.expect(flagSwitch).toHaveAttribute("aria-checked", "false")
-        );
+        yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
 
         yield* app.expect(label("Attribute")).toBeAbsent();
       })
@@ -183,7 +181,7 @@ layer(signedIn, { buildPerTest: true })(
 
         yield* app.click(fromStaging);
 
-        yield* eventually(app.expect(discard).toExist());
+        yield* app.expect(discard).toExist();
 
         yield* app.click(discard);
 
@@ -191,7 +189,7 @@ layer(signedIn, { buildPerTest: true })(
 
         yield* app.click(fromStaging);
 
-        yield* eventually(app.expect(discard).toExist());
+        yield* app.expect(discard).toExist();
       })
     );
   }

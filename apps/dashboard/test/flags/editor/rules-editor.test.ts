@@ -4,7 +4,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
-import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
+import { savedByJonas, untouched } from "../../setup/louver/flag-configs.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
 

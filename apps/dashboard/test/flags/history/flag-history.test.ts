@@ -5,8 +5,8 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { savedByJonas, untouched } from "../../setup/flag-configs.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { savedByJonas, untouched } from "../../setup/louver/flag-configs.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   flagPage,
@@ -34,9 +34,7 @@ layer(browserAt(flagPage, withNewCheckout))("the history of a flag", (it) => {
 
       yield* app.click(tryAgain);
 
-      yield* eventually(
-        app.expect(role("region", { name: "History" })).toExist()
-      );
+      yield* app.expect(role("region", { name: "History" })).toExist();
     })
   );
 });
@@ -55,11 +53,11 @@ layer(longHistory, { buildPerTest: true })("a long history", (it) => {
       const app = yield* openApp;
       const showOlder = role("button", { name: "Show older ones" });
 
-      yield* eventually(app.expect(showOlder).toExist());
+      yield* app.expect(showOlder).toExist();
 
       yield* app.click(showOlder);
 
-      yield* eventually(app.expect(showOlder).toBeAbsent());
+      yield* app.expect(showOlder).toBeAbsent();
 
       yield* app.expect(role("heading", { name: "Version 6" })).toBeFocused();
     })
@@ -71,7 +69,7 @@ layer(longHistory, { buildPerTest: true })("a long history", (it) => {
       const showOlder = role("button", { name: "Show older ones" });
       const person = label("Person");
 
-      yield* eventually(app.expect(showOlder).toExist());
+      yield* app.expect(showOlder).toExist();
 
       yield* Ref.set(yield* ServerMood, "late");
 
@@ -83,7 +81,7 @@ layer(longHistory, { buildPerTest: true })("a long history", (it) => {
 
       yield* TestClock.adjust("11 seconds");
 
-      yield* eventually(app.expect(showOlder).toBeAbsent());
+      yield* app.expect(showOlder).toBeAbsent();
 
       yield* app.expect(person).toBeFocused();
     })

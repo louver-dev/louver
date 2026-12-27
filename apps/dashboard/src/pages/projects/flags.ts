@@ -35,7 +35,7 @@ const Message = UiSchema.TaggedEnum({
 
 const Events = UiSchema.TaggedEnum({ Loaded: {} });
 
-const Retry = loadAgain(ListEnvironments, WatchFlags);
+const RetryFlags = loadAgain("flags/RetryFlags", ListEnvironments, WatchFlags);
 
 const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
 
@@ -104,7 +104,9 @@ export const FlagsPage = Html.component({
     Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
-      state.evolve({ attempt: (attempt) => attempt + 1 }).run(Retry.make()),
+      state
+        .evolve({ attempt: (attempt) => attempt + 1 })
+        .run(RetryFlags.make()),
   },
   view: (html, { attempt, crashedKey }) => {
     const { project, route, user } = html.props;

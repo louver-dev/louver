@@ -30,7 +30,7 @@ const Message = UiSchema.TaggedEnum({
   Started: {},
 });
 
-const RetryConfig = loadAgain(GetSegmentConfig);
+const RetryConfig = loadAgain("segments/RetryConfig", GetSegmentConfig);
 
 const PropsSchema = Schema.Struct(
   Struct.pick(SegmentPropsSchema.fields, [

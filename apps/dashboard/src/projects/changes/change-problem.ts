@@ -72,7 +72,7 @@ const settings = [
 ];
 
 /** Loads the settings again, and who may change them. */
-export const ReloadSettings = loadAgain(...settings);
+export const ReloadSettings = loadAgain("projects/ReloadSettings", ...settings);
 
 /** The same as `ReloadSettings`, for the `changeLayer` of every change of the settings. */
 export const reloadSettings = Query.invalidate(...settings);

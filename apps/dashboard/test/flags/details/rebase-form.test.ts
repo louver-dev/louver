@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import {
@@ -21,7 +21,12 @@ const description = label("Description", { exact: false });
 const dialog = role("dialog", { name: "Edit details" });
 const error = role("alert").pipe(Locator.inside(dialog));
 const name = label("Name");
-const news = role("status").pipe(Locator.inside(dialog));
+
+const news = role("status").pipe(
+  Locator.inside(dialog),
+  Locator.and(Locator.not(Locator.className("sr-only")))
+);
+
 const open = role("button", { name: "Edit details" });
 const save = role("button", { name: "Save details" });
 
@@ -76,13 +81,11 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* TestClock.adjust("11 seconds");
 
-        yield* eventually(
-          app
-            .expect(news)
-            .toHaveText(
-              "Saved, except for what you have changed since then. Save again to keep it."
-            )
-        );
+        yield* app
+          .expect(news)
+          .toHaveText(
+            "Saved, except for what you have changed since then. Save again to keep it."
+          );
 
         yield* app.expect(description).toHaveValue("Typed after that");
       })
@@ -96,7 +99,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* saveNewName(app, "deaf");
 
-        yield* eventually(app.expect(dialog).toBeAbsent());
+        yield* app.expect(dialog).toBeAbsent();
 
         yield* app.expect(title).toBeAbsent();
 
@@ -106,7 +109,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* findLiveList;
 
-        yield* eventually(app.expect(title).toExist());
+        yield* app.expect(title).toExist();
 
         yield* app.expect(news).toHaveText("");
       })
@@ -132,7 +135,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* findLiveList;
 
-        yield* eventually(app.expect(title).toExist());
+        yield* app.expect(title).toExist();
 
         yield* app.expect(dialog).toExist();
 
@@ -148,13 +151,13 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* saveNewName(app, "mute");
 
-        yield* eventually(app.expect(error).toExist());
+        yield* app.expect(error).toExist();
 
         yield* app.click(cancel);
 
         yield* findLiveList;
 
-        yield* eventually(app.expect(title).toExist());
+        yield* app.expect(title).toExist();
 
         yield* app.click(open);
 
@@ -172,7 +175,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* saveNewName(app, "mute");
 
-        yield* eventually(app.expect(error).toExist());
+        yield* app.expect(error).toExist();
 
         yield* app.type(name, "Never mind");
 
@@ -184,7 +187,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* findLiveList;
 
-        yield* eventually(app.expect(name).toHaveValue(newName));
+        yield* app.expect(name).toHaveValue(newName);
       })
     );
 
@@ -194,7 +197,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* saveNewName(app, "gone");
 
-        yield* eventually(app.expect(error).toExist());
+        yield* app.expect(error).toExist();
 
         yield* Ref.set(yield* ServerMood, "well");
 
@@ -202,7 +205,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* TestClock.adjust("1 minute");
 
-        yield* eventually(app.expect(description).toHaveValue(theirs));
+        yield* app.expect(description).toHaveValue(theirs);
 
         yield* app.click(cancel);
 

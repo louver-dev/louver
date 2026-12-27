@@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { changesBetween } from "../../flag-config/config-changes.ts";
 import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
@@ -84,6 +85,7 @@ export const OutdatedDraft = Html.component({
     );
 
     return html.div.class("grid gap-3").children(
+      BusyStatus(html, { i18n, isBusy: isSaving }),
       html.div.children(
         html.h2.class("font-bold text-pretty wrap-anywhere").children(title),
         html.p

@@ -15,6 +15,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import {
   RefusalSchema,
   deleteAnswers,
@@ -148,17 +149,20 @@ const DeleteSegmentNoDeps = Html.component({
               onSome: (why) => refusalText(i18n, why, environments),
             })
           ),
-        DialogActions(html).children(
-          Button(html, { element: close }).children(
-            i18n.text(isUsed ? "copy.done" : "question.cancel")
-          ),
-          !isUsed &&
-            Button(html, {
-              busy: html.isRunning(RunDeleteSegment, { segmentId: segment.id }),
+        isUsed
+          ? DialogActions(html).children(
+              Button(html, { element: close }).children(i18n.text("copy.done"))
+            )
+          : DialogButtons(html, {
+              close,
+              i18n,
+              confirm: text("delete.confirm"),
+              isBusy: html.isRunning(RunDeleteSegment, {
+                segmentId: segment.id,
+              }),
               isDanger: true,
               onPress: Message.PressedDelete(),
-            }).children(text("delete.confirm"))
-        ),
+            }),
       ],
       description: text(isUsed ? "delete.inUse" : "delete.lead"),
       isQuestion: true,

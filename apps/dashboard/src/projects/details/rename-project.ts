@@ -25,7 +25,7 @@ import {
 import { NameField } from "../changes/name-field.ts";
 
 class RunRenameProject extends UiRpc.CommandService<RunRenameProject>()(
-  "projects/RenameProject",
+  "projects/RunRenameProject",
   {
     client: LouverClient,
     group: ManagementRpcs,
@@ -41,6 +41,7 @@ const Outcome = UiSchema.TaggedEnum({
 const Message = UiSchema.TaggedEnum({
   Answered: { outcome: Outcome },
   Changed: { name: Schema.String },
+  ChangedSavedName: { name: Schema.String, previous: Schema.String },
   Submitted: {},
 });
 
@@ -61,6 +62,10 @@ const RenameProjectNoDeps = Html.component({
     form: NameForm.init(props.project.name),
     outcome: Option.none(),
   }),
+  onPropsChange: ({ project: { name } }, { project: { name: previous } }) =>
+    name === previous
+      ? undefined
+      : Message.ChangedSavedName({ name, previous }),
   update: {
     Answered: (state, { outcome }) =>
       state.evolve({ outcome: Option.some(outcome) }),
@@ -69,6 +74,8 @@ const RenameProjectNoDeps = Html.component({
         form: NameForm.change(name),
         outcome: Option.none(),
       }),
+    ChangedSavedName: (state, saved) =>
+      state.evolve({ form: NameForm.follow(saved) }),
     Submitted: (state) => {
       const { form, name: sent } = NameForm.send(state.model.form);
       const next = state.evolve({ form: () => form, outcome: Option.none() });
@@ -106,6 +113,7 @@ const RenameProjectNoDeps = Html.component({
           onChange: (name) => Message.Changed({ name }),
         }),
         FormEnd(html, {
+          i18n,
           error:
             now !== undefined && Outcome.guards.Failed(now)
               ? whyUnchanged(i18n, now.problem)

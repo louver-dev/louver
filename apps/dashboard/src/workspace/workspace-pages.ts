@@ -77,7 +77,11 @@ const signedIn = <A, E>(
     : AsyncResult.initial<A, E>(true);
 };
 
-const Retry = loadAgain(GetCurrentUser, ListProjects);
+const RetryWorkspace = loadAgain(
+  "workspace/RetryWorkspace",
+  GetCurrentUser,
+  ListProjects
+);
 
 /**
  * The navigation, and the page of the `route` beside it. Until `isSignedIn` is true, it shows
@@ -125,7 +129,7 @@ export const WorkspacePages = Html.component({
     PressedSignOut: (state) =>
       state.send(SigningOut, SigningOutMessage.Pressed({ place: "page" })),
     Retried: (state) =>
-      state.evolve({ attempt: Num.increment }).run(Retry.make()),
+      state.evolve({ attempt: Num.increment }).run(RetryWorkspace.make()),
   },
   view: (html, { attempt, crashedKey, hasLoadedFlags, lastProjectKey }) => {
     const { isSignedIn, route } = html.props;

@@ -130,11 +130,12 @@ export const LogEnd = <M>(
     readonly isFiltered: boolean;
     readonly more: ReturnType<typeof moreOf>;
     readonly moreRef: Renderer.Ref<HTMLButtonElement>;
-    readonly onFocus: (isOnMore: boolean) => M;
+    readonly onBlur: M;
+    readonly onFocus: M;
     readonly onMore: M;
   }
 ) => {
-  const { endRef, i18n, isFiltered, more, moreRef, onFocus, onMore } = options;
+  const { endRef, i18n, isFiltered, more, moreRef } = options;
   const texts = auditLogTexts(i18n);
   const hasFailed = more === "Failed";
 
@@ -153,9 +154,9 @@ export const LogEnd = <M>(
         busy: more === "Loading",
         element: html.button
           .ref(moreRef)
-          .on("focus", onFocus(true))
-          .on("blur", onFocus(false)),
-        onPress: onMore,
+          .on("focus", options.onFocus)
+          .on("blur", options.onBlur),
+        onPress: options.onMore,
       }).children(
         hasFailed ? i18n.text("unavailable.retry") : texts.text("more")
       ),

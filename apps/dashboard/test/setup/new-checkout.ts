@@ -5,9 +5,9 @@ import * as Router from "effect/ui/Router";
 
 import { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
-import { savedByJonas, untouched } from "./flag-configs.ts";
 import { jonas, kiosk, production } from "./kiosk.ts";
 import type { Start } from "./louver.ts";
+import { savedByJonas, untouched } from "./louver/flag-configs.ts";
 import { flagOf, serves } from "./overview.ts";
 
 /** What the flag "New checkout" serves in production: one rule and one exception. */

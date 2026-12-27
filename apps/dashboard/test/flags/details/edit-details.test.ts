@@ -7,7 +7,8 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { leaveWhileSaving } from "../../setup/away.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas, mira, tom } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
@@ -25,7 +26,12 @@ const dialog = role("dialog", { name: "Edit details" });
 const maintainer = label("Maintainer");
 const name = label("Name");
 const open = role("button", { name: "Edit details" });
-const news = role("status").pipe(Locator.inside(dialog));
+
+const news = role("status").pipe(
+  Locator.inside(dialog),
+  Locator.and(Locator.not(Locator.className("sr-only")))
+);
+
 const save = role("button", { name: "Save details" });
 const tags = label("Tags");
 
@@ -45,6 +51,22 @@ const rivalDetails = {
 layer(browserAt(flagPage, start), { buildPerTest: true })(
   "the details of a flag",
   (it) => {
+    it.effect("can change after a person left the page during a save", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(open);
+
+        yield* app.type(name, "One-page checkout");
+
+        yield* leaveWhileSaving(app, ["Save details", "Cancel"]);
+
+        yield* app.click(open);
+
+        yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+      })
+    );
+
     it.effect("do not go to another flag that got the same key", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -55,9 +77,9 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* replaceNewCheckout;
 
-        yield* eventually(
-          app.expect(role("heading", { name: "Night checkout" })).toExist()
-        );
+        yield* app
+          .expect(role("heading", { name: "Night checkout" }))
+          .toExist();
 
         yield* app.expect(dialog).toBeAbsent();
       })
@@ -83,11 +105,11 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* eventually(app.expect(dialog).toBeAbsent());
+        yield* app.expect(dialog).toBeAbsent();
 
-        yield* eventually(
-          app.expect(role("heading", { name: "One-page checkout" })).toExist()
-        );
+        yield* app
+          .expect(role("heading", { name: "One-page checkout" }))
+          .toExist();
 
         yield* app.expect(Locator.text("shop, payment")).toExist();
       })
@@ -112,19 +134,17 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* Ref.set(mood, "well");
 
-        yield* eventually(
-          app
-            .expect(news)
-            .toHaveText(
-              "Saved, except for what you have changed since then. Save again to keep it."
-            )
-        );
+        yield* app
+          .expect(news)
+          .toHaveText(
+            "Saved, except for what you have changed since then. Save again to keep it."
+          );
 
         yield* app.expect(description).toHaveValue("Typed too late");
 
         yield* app.click(save);
 
-        yield* eventually(app.expect(dialog).toBeAbsent());
+        yield* app.expect(dialog).toBeAbsent();
 
         yield* app.expect(Locator.text("Typed too late")).toExist();
       })
@@ -145,9 +165,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
           yield* app.click(save);
 
-          yield* eventually(
-            app.expect(alert.pipe(Locator.inside(dialog))).toExist()
-          );
+          yield* app.expect(alert.pipe(Locator.inside(dialog))).toExist();
 
           yield* Ref.set(mood, "well");
 
@@ -176,7 +194,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* eventually(app.expect(dialog).toBeAbsent());
+        yield* app.expect(dialog).toBeAbsent();
 
         yield* app.expect(Locator.text("shop, pay")).toExist();
       })
@@ -194,13 +212,11 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* eventually(
-          app
-            .expect(alert.pipe(Locator.inside(dialog)))
-            .toHaveText(
-              "The variant off is still in use in Production. Take it out there first."
-            )
-        );
+        yield* app
+          .expect(alert.pipe(Locator.inside(dialog)))
+          .toHaveText(
+            "The variant off is still in use in Production. Take it out there first."
+          );
       })
     );
   }
@@ -228,7 +244,7 @@ layer(
 
       yield* app.expect(maintainer).toHaveValue(tom.id);
 
-      yield* eventually(app.expect(choice("Jonas Öztürk")).toExist());
+      yield* app.expect(choice("Jonas Öztürk")).toExist();
 
       yield* app.change(maintainer, jonas.id);
 
@@ -236,7 +252,7 @@ layer(
 
       yield* app.click(save);
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
 
       yield* app.click(open);
 
@@ -253,13 +269,13 @@ layer(
 
       yield* app.click(open);
 
-      yield* eventually(app.expect(choice("Mira Baumann")).toExist());
+      yield* app.expect(choice("Mira Baumann")).toExist();
 
       yield* app.change(maintainer, mira.id);
 
       yield* app.click(save);
 
-      yield* eventually(app.expect(Locator.text(refused)).toExist());
+      yield* app.expect(Locator.text(refused)).toExist();
 
       yield* app.expect(maintainer).toHaveAttribute("aria-invalid", "true");
 
@@ -269,7 +285,7 @@ layer(
 
       yield* app.click(save);
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
     })
   );
 });
@@ -287,9 +303,7 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* eventually(
-          app.expect(description).toHaveValue("Pay on one page.")
-        );
+        yield* app.expect(description).toHaveValue("Pay on one page.");
 
         yield* app.expect(name).toHaveValue("One-page checkout");
 
@@ -301,9 +315,9 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* eventually(
-          app.expect(role("heading", { name: "One-page checkout" })).toExist()
-        );
+        yield* app
+          .expect(role("heading", { name: "One-page checkout" }))
+          .toExist();
       })
     );
   }
@@ -322,13 +336,11 @@ layer(browserAt(flagPage, { ...start, isForAdmins: true, user: jonas }))(
 
         yield* app.click(save);
 
-        yield* eventually(
-          app
-            .expect(alert.pipe(Locator.inside(dialog)))
-            .toHaveText(
-              "Only admins can change flags in Production. You can still change the name, the description, the tags and the maintainer."
-            )
-        );
+        yield* app
+          .expect(alert.pipe(Locator.inside(dialog)))
+          .toHaveText(
+            "Only admins can change flags in Production. You can still change the name, the description, the tags and the maintainer."
+          );
       })
     );
   }

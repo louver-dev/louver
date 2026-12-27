@@ -88,10 +88,6 @@ const Frame = <M, R, C extends View.Content<M, R>>(
         ),
   });
 
-const validity = ({ error }: FieldFrame) => ({
-  "aria-invalid": `${error !== undefined}` as const,
-});
-
 const inputOf = <M, R>(html: Html.H<M>, options: FieldOptions<M, R>) => {
   const element: Input.InputElement<M, R> = options.element ?? html.input;
 
@@ -108,7 +104,7 @@ export const TextField = <M, R = never>(
 ) =>
   Frame(html, options, (control) =>
     Input.Input(html, {
-      element: control(inputOf(html, options)).attrs(validity(options)),
+      element: control(inputOf(html, options)),
       onUpdate: ({ value }) => options.onUpdate(value),
       props: { value: options.value },
     })
@@ -127,7 +123,7 @@ export const TextAreaField = <M>(
 ) =>
   Frame(html, options, (control) =>
     control(options.element ?? html.textarea)
-      .attrs({ ...validity(options), rows: options.isLow === true ? "1" : "2" })
+      .attrs({ rows: options.isLow === true ? "1" : "2" })
       .class(
         cn(
           controlLook(options.size),
@@ -161,7 +157,6 @@ export const PasswordField = <M, R = never>(
       Input.Input(html, {
         element: control(inputOf(html, options))
           .attrs({
-            ...validity(options),
             autocapitalize: "none",
             autocorrect: "off",
             spellcheck: "false",
@@ -202,7 +197,6 @@ export const SelectField = <M, V extends string>(
     html.div.class("relative").children(
       control(html.select)
         .attrs({
-          ...validity(options),
           "aria-busy": options.isBusy === true ? "true" : undefined,
         })
         .class(cn(controlLook(options.size), "appearance-none pr-9"))

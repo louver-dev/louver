@@ -222,7 +222,9 @@ test("a long name without a space fits on a phone", async ({
 
   await button(source, name).click();
 
-  await expect(source.getByRole("status")).toContainText(name);
+  await expect(
+    source.getByRole("status").filter({ hasText: name })
+  ).toBeVisible();
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390

@@ -36,9 +36,10 @@ const Events = UiSchema.TaggedEnum({ Reset: {} });
 
 const Message = UiSchema.TaggedEnum({
   Arrived: {},
+  BlurredMore: {},
   ChangedLog: {},
+  FocusedMore: {},
   LostAccess: {},
-  MovedFocus: { isOnMore: Schema.Boolean },
   PressedMore: {},
   PressedNewer: {},
   PressedReset: {},
@@ -49,8 +50,20 @@ const End = Html.ref("EndOfLog", "p");
 const Marked = Html.ref("MarkedEntry", "li");
 const MoreButton = Html.ref("OlderEntries", "button");
 
-const Retry = loadAgain(ListEntries, ListEnvironments, ListNames, ListPeople);
-const LoadNames = loadAgain(ListNames, ListPeople, ListProjects);
+const RetryEntries = loadAgain(
+  "projects/RetryEntries",
+  ListEntries,
+  ListEnvironments,
+  ListNames,
+  ListPeople
+);
+
+const LoadNames = loadAgain(
+  "projects/LoadNames",
+  ListNames,
+  ListPeople,
+  ListProjects
+);
 
 const EntryIdSchema = Schema.Option(AuditRecordIdSchema);
 
@@ -120,6 +133,7 @@ const Definition = Html.component({
     projects: { args: () => ({}), query: ListProjects },
   },
   reads: { i18n: Texts },
+  restore: (model) => ({ ...model, isOnMore: false }),
 });
 
 const focusOlder = Definition.update("Arrived", (state) => {
@@ -213,7 +227,8 @@ const list = Definition.fragment(
         isFiltered: isLogFiltered(search),
         more: moreOf(entries),
         moreRef: MoreButton,
-        onFocus: (isOnMore) => Message.MovedFocus({ isOnMore }),
+        onBlur: Message.BlurredMore(),
+        onFocus: Message.FocusedMore(),
         onMore: Message.PressedMore(),
       })
     );
@@ -237,9 +252,10 @@ export const EntryList = Definition.make({
       : Message.ChangedLog(),
   update: {
     Arrived: (state) => state.combine(focusOlder, showArrived),
+    BlurredMore: (state) => state.evolve({ isOnMore: false }),
     ChangedLog: () => ({ ...start, isChanging: true }),
+    FocusedMore: (state) => state.evolve({ isOnMore: true }),
     LostAccess: (state) => state.run(CheckAccess.make()),
-    MovedFocus: (state, { isOnMore }) => state.evolve({ isOnMore }),
     PressedMore: (state) =>
       state
         .evolve({
@@ -259,7 +275,7 @@ export const EntryList = Definition.make({
         .run(HtmlCommand.focus(Marked, () => Component.noop));
     },
     PressedReset: (state) => state.emit(Events.Reset()),
-    PressedRetry: (state) => state.run(Retry.make()),
+    PressedRetry: (state) => state.run(RetryEntries.make()),
   },
   view: (html, model) => {
     const { now, project, search } = html.props;

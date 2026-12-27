@@ -7,11 +7,14 @@ import * as Str from "effect/String";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
+import * as HtmlScene from "effect/ui/html/testing/HtmlScene";
+import * as Combobox from "effect/ui/kit/Combobox";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 import * as UiSchema from "effect/ui/UiSchema";
 
 const Message = UiSchema.TaggedEnum({
+  Closed: {},
   Picked: { fruit: Schema.String },
   Toggled: { isOpen: Schema.Boolean },
   Typed: { query: Schema.String },
@@ -22,19 +25,21 @@ const fruits = ["Apple", "Pear", "Pineapple"];
 const Fruits = Html.component({
   message: Message,
   model: Schema.Struct({
+    isGone: Schema.Boolean,
     isOpen: Schema.Boolean,
     picked: Schema.String,
     query: Schema.String,
   }),
   name: "Fruits",
 }).make({
-  init: () => ({ isOpen: false, picked: "nothing", query: "" }),
+  init: () => ({ isGone: false, isOpen: false, picked: "nothing", query: "" }),
   update: {
+    Closed: (state) => state.evolve({ isGone: true }),
     Picked: (state, { fruit }) => state.evolve({ picked: fruit }),
     Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
     Typed: (state, { query }) => state.evolve({ query }),
   },
-  view: (html, { isOpen, picked, query }) =>
+  view: (html, { isGone, isOpen, picked, query }) =>
     html.div(
       SearchMenu(html, {
         isOpen,
@@ -49,12 +54,14 @@ const Fruits = Html.component({
         ],
         label: "Go to a fruit",
         none: "No fruit fits",
+        onClosed: Message.Closed(),
         onPick: (fruit) => Message.Picked({ fruit }),
         onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
         onUpdate: (text) => Message.Typed({ query: text }),
         value: query,
       }),
-      html.p.children(`Picked ${picked}`)
+      html.p.children(`Picked ${picked}`),
+      isGone && html.p.children("The list is gone")
     ),
 });
 
@@ -77,6 +84,26 @@ layer(TestHost.layer(), { buildPerTest: true })("SearchMenu", (it) => {
       yield* play.expect(input).toHaveAttribute("aria-expanded", "false");
 
       yield* play.expect(input).toHaveValue("Pi");
+    })
+  );
+
+  it.effect("says when the list is gone from the screen", () =>
+    Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(Fruits, {});
+
+      scene
+        .childEmit(
+          Combobox.Combobox,
+          Combobox.ComboboxEvents.Settled({ open: true })
+        )
+        .expect(Locator.text("The list is gone"))
+        .toBeAbsent()
+        .childEmit(
+          Combobox.Combobox,
+          Combobox.ComboboxEvents.Settled({ open: false })
+        )
+        .expect(Locator.text("The list is gone"))
+        .toExist();
     })
   );
 

@@ -31,7 +31,7 @@ const Message = UiSchema.TaggedEnum({
   Started: {},
 });
 
-const RetryConfig = loadAgain(GetConfig, WatchSegments);
+const RetryConfig = loadAgain("flags/RetryConfig", GetConfig, WatchSegments);
 
 /** What the page of a flag needs to show the flag in one environment. */
 export const InEnvironmentPropsSchema = Schema.Struct({

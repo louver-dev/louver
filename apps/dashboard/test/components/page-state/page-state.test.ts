@@ -7,12 +7,7 @@ import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import {
-  browserAt,
-  eventually,
-  goToSignIn,
-  openApp,
-} from "../../setup/browser.ts";
+import { browserAt, goToSignIn, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import { SwitchedSection, switchTo } from "../../setup/switched-section.ts";
@@ -101,11 +96,9 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
     Effect.gen(function* () {
       const { app } = yield* openWith("deaf");
 
-      yield* eventually(
-        app
-          .expect(message)
-          .toHaveText("An error happened on the server. It is not your fault.")
-      );
+      yield* app
+        .expect(message)
+        .toHaveText("An error happened on the server. It is not your fault.");
     })
   );
 

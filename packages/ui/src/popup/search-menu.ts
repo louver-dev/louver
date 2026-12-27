@@ -35,6 +35,8 @@ export const SearchMenu = <M, R = never>(
     }[];
     readonly isOpen: boolean;
     readonly none: string;
+    /** Runs when the list is gone from the screen. Until then, keep the results as they are. */
+    readonly onClosed: M;
     readonly onPick: (value: string) => M;
     readonly onToggle: (isOpen: boolean) => M;
     readonly onUpdate: (value: string) => M;
@@ -52,7 +54,7 @@ export const SearchMenu = <M, R = never>(
       RequestedInputValue: ({ inputValue, reason }) =>
         reason === "item-press" ? undefined : options.onUpdate(inputValue),
       RequestedOpen: () => options.onToggle(true),
-      Settled: Fn.constUndefined,
+      Settled: ({ open }) => (open ? undefined : options.onClosed),
     },
     props: {
       items,

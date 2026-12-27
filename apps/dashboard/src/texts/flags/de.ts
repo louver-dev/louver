@@ -9,7 +9,6 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
   },
   createFlag: {
     addVariant: "Variante hinzufügen",
-    cancel: "Abbrechen",
     clientSide: "Auch für Browser und mobile Apps",
     clientSideHint:
       "Alle, die deine App nutzen, können dann den Schlüssel und ihren Wert sehen.",

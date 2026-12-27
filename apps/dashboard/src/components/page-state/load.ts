@@ -83,8 +83,11 @@ export const loadStatus = (...results: readonly QueryResult[]) => {
   );
 };
 
-/** The command that loads these queries again, for a retry. */
-export const loadAgain = (...queries: readonly Query.Target[]) =>
-  Command.make("LoadAgain", {}, () =>
+/** The command `name` that loads these queries again, for a retry. */
+export const loadAgain = (
+  name: `${string}/${string}`,
+  ...queries: readonly Query.Target[]
+) =>
+  Command.make(name, {}, () =>
     Query.invalidate(...queries).pipe(Effect.as(Component.noop))
   );

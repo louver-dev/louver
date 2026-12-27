@@ -1,10 +1,10 @@
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import type { changeWords } from "../change-words.ts";
@@ -51,18 +51,16 @@ export const ReviewDialog = <M, C extends View.Children<M>>(
         .attr("role", "alert")
         .class("text-pretty text-danger not-empty:mt-4")
         .children(Option.getOrElse(problem, () => "")),
-      DialogActions(html).children(
-        Button(html, { element: close }).children(
-          editorTexts(i18n).text("draft.review.back")
-        ),
-        Button(html, {
-          busy: isSaving,
-          onPress: options.onSave,
-          variant: "primary",
-        }).children(
-          editorTexts(i18n).text("draft.review.save", { environment: name })
-        )
-      ),
+      DialogButtons(html, {
+        close,
+        i18n,
+        cancel: editorTexts(i18n).text("draft.review.back"),
+        confirm: editorTexts(i18n).text("draft.review.save", {
+          environment: name,
+        }),
+        isBusy: isSaving,
+        onPress: options.onSave,
+      }),
     ],
     description: options.lead,
     key: "review",

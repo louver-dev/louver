@@ -128,7 +128,7 @@ export const logFilters = (options: {
 
   const facetOf = (filter: LogFilter) => {
     const items = Arr.map(named[filter], ({ label, value }) => ({
-      isPicked: Arr.some(search[filter], (picked) => picked === value),
+      isPicked: Arr.contains(search[filter], value),
       label,
       value,
     }));

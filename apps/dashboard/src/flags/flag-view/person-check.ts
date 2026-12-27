@@ -118,6 +118,7 @@ export const PersonCheck = Html.component({
           },
           question
         ),
+      dropPrevious: true,
       onChange: (answer) =>
         Message.Answered({ served: AsyncResult.value(answer) }),
       query: EvaluateFlag,

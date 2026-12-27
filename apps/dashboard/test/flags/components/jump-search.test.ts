@@ -9,8 +9,8 @@ import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
-import { staging } from "../../setup/kiosk.ts";
+import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
+import { bakery, kiosk, staging } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagOf, serves } from "../../setup/overview.ts";
 
@@ -21,6 +21,10 @@ const flags = Arr.append(
 
 const { role } = HtmlLocator;
 const search = role("combobox", { name: "Go to a flag" });
+
+const result = role("option").pipe(
+  Locator.inside(role("listbox", { name: "Go to a flag" }))
+);
 
 const segments = browserAt("/projects/kiosk/segments", {
   flags,
@@ -44,6 +48,24 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       yield* app.expect(role("heading", { name: "New checkout" })).toExist();
 
       yield* app.expect(Locator.attr("aria-busy", "true")).toBeAbsent();
+    })
+  );
+
+  it.effect("keeps its results until the list is gone", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(search);
+
+      yield* app.type(search, "check");
+
+      yield* app.keydown(search, "Enter");
+
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
+
+      yield* app
+        .expect(Locator.text("Not configured: New checkoutflag-9"))
+        .toExist();
     })
   );
 
@@ -79,7 +101,7 @@ const closeWithProblem = Effect.gen(function* () {
 
   yield* app.click(search);
 
-  yield* eventually(app.expect(problem).toExist());
+  yield* app.expect(problem).toExist();
 
   yield* Ref.set(mood, "well");
 
@@ -95,9 +117,9 @@ const findCheckout = Effect.fnUntraced(function* (
 ) {
   yield* app.type(search, "check");
 
-  yield* eventually(
-    app.expect(role("option")).toHaveText("Not configured: New checkoutflag-9")
-  );
+  yield* app
+    .expect(role("option"))
+    .toHaveText("Not configured: New checkoutflag-9");
 });
 
 layer(segments.pipe(Layer.provideMerge(TestGlobalEvents.layer)), {
@@ -141,7 +163,7 @@ describe.each(reasons)("the search with %s environments", (state, reason) => {
 
         yield* app.type(search, "check");
 
-        yield* eventually(app.expect(Locator.text(reason)).toExist());
+        yield* app.expect(Locator.text(reason)).toExist();
       })
     );
   });
@@ -165,17 +187,11 @@ layer(inStaging, { buildPerTest: true })(
         const app = yield* openApp;
         const router = yield* Router.Router;
 
-        const result = role("option").pipe(
-          Locator.inside(role("listbox", { name: "Go to a flag" }))
-        );
-
         yield* app.click(search);
 
         yield* app.type(search, "dark");
 
-        yield* eventually(
-          app.expect(result).toHaveText("Off: Dark modeflag-2")
-        );
+        yield* app.expect(result).toHaveText("Off: Dark modeflag-2");
 
         yield* app.keydown(search, "Enter");
 
@@ -202,3 +218,35 @@ layer(inStaging, { buildPerTest: true })(
     );
   }
 );
+
+const twoProjects = browserAt("/projects/kiosk/audit-log", {
+  flags: [flagOf(9)],
+  isSignedIn: true,
+  projects: [kiosk, bakery],
+});
+
+layer(twoProjects)("the search after a change of the project", (it) => {
+  it.effect("never offers the flags of the project before", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(search);
+
+      yield* app.type(search, "flag");
+
+      yield* app.expect(role("option")).toExist();
+
+      yield* app.keydown(search, "Escape");
+
+      yield* goToAuditLog(bakery);
+
+      yield* Ref.set(yield* ServerMood, "silent");
+
+      yield* app.click(search);
+
+      yield* app.type(search, "flag");
+
+      yield* app.expect(role("option")).toBeAbsent();
+    })
+  );
+});

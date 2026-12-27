@@ -99,6 +99,7 @@ export const de: Translation<typeof en> = {
   },
   question: {
     cancel: "Abbrechen",
+    running: "Einen Moment",
   },
   requestNotice: {
     allowed: "Zugriff erlaubt",

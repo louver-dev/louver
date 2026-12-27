@@ -9,7 +9,11 @@ import { ListProjects } from "./queries/list-projects.ts";
  * Asks again who is signed in and which projects they see, after the server refused a request. The
  * workspace then leads to the sign-in or says that the project is not there.
  */
-export const CheckAccess = loadAgain(GetCurrentUser, ListProjects);
+export const CheckAccess = loadAgain(
+  "projects/CheckAccess",
+  GetCurrentUser,
+  ListProjects
+);
 
 /** Whether the server refused the request of a query. If it could not be reached, that is not a refusal. */
 export const isRefused = (

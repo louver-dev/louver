@@ -11,7 +11,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
@@ -166,7 +166,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* left.click(onOff);
 
-      yield* eventually(right.expect(review).toExist());
+      yield* right.expect(review).toExist();
 
       yield* left.click(review);
 
@@ -233,11 +233,11 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* left.click(onOff);
 
-      yield* eventually(right.expect(review).toExist());
+      yield* right.expect(review).toExist();
 
       yield* right.click(role("button", { name: "Discard" }));
 
-      yield* eventually(left.expect(review).toBeAbsent());
+      yield* left.expect(review).toBeAbsent();
 
       assert.deepStrictEqual(yield* storedKeys, []);
     })
@@ -329,17 +329,17 @@ layer(atSegment, { buildPerTest: true })(
 
         yield* saveBeta(rulesFor("alpha", "beta"));
 
-        yield* eventually(app.expect(ruleFor("alpha")).toExist());
+        yield* app.expect(ruleFor("alpha")).toExist();
 
         yield* removeRow(ruleFor("beta"), "Delete rule");
 
-        yield* eventually(app.expect(review).toExist());
+        yield* app.expect(review).toExist();
 
         yield* saveBeta(rulesFor("alpha", "beta", "gamma"), 2);
 
         const onTop = button("Put mine on top");
 
-        yield* eventually(app.expect(onTop).toExist());
+        yield* app.expect(onTop).toExist();
 
         yield* app.click(onTop);
 

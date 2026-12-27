@@ -7,6 +7,7 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
+import * as UiStruct from "effect/ui/UiStruct";
 
 import { rebaseParts } from "../../components/form/rebase-parts.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -90,6 +91,7 @@ const EditSegmentNoDeps = Html.component({
   name: "EditSegment",
   props: Schema.Struct({ segment: ProjectSegmentSchema }),
   reads: { i18n: Texts },
+  restore: (model) => UiStruct.evolve(model, { isSaving: false }),
 }).make({
   init: ({ props }) => start(props.segment),
   onPropsChange: ({ segment }, previous) =>

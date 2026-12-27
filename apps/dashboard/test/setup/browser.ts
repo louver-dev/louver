@@ -1,9 +1,9 @@
+import type { ProjectSchema } from "@louver/contracts/project/project";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
-import * as TestClock from "effect/testing/TestClock";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -47,9 +47,8 @@ export const browserAt = (url: string, louver: Start = {}) =>
             louverRoutes(louver).pipe(Layer.provideMerge(HttpRouter.layer))
           ),
           Layer.provideMerge(serverMood)
-        ),
-        TestHost.layer()
-      );
+        )
+      ).pipe(Layer.provideMerge(TestHost.layer()));
     })
   );
 
@@ -85,20 +84,16 @@ export const goToSignIn = Effect.flatMap(Router.Router, (router) =>
   router.push(AppRoute.SignIn())
 );
 
+/** Opens the audit log of a project without a page load, like a link. */
+export const goToAuditLog = ({ key }: typeof ProjectSchema.Type) =>
+  Effect.flatMap(Router.Router, (router) =>
+    router.push(AppRoute.AuditLog({ params: { projectKey: key } }))
+  );
+
 /** Leaves the tab of the dashboard and returns to it, which loads old data again. */
 export const comeBack = TestHost.setVisible(false).pipe(
   Effect.andThen(TestHost.setVisible(true))
 );
-
-/**
- * Checks again until it is true, for what comes over the live connection. A test only waits by
- * itself for answers to requests.
- */
-export const eventually = <A, E, R>(check: Effect.Effect<A, E, R>) =>
-  check.pipe(
-    Effect.tapError(() => TestClock.withLive(Effect.sleep("5 millis"))),
-    Effect.retry({ times: 100 })
-  );
 
 const openWith = (address: string) =>
   Effect.tap(openApp, (app) =>

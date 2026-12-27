@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { renameBeta } from "../../setup/segment-config.ts";
@@ -18,7 +18,11 @@ const dialog = role("dialog", { name: "Edit details" });
 const description = label("Description", { exact: false });
 const error = role("alert").pipe(Locator.inside(dialog));
 const name = label("Name");
-const news = role("status").pipe(Locator.inside(dialog));
+
+const news = role("status").pipe(
+  Locator.inside(dialog),
+  Locator.and(Locator.not(Locator.className("sr-only")))
+);
 
 layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
   buildPerTest: true,
@@ -33,7 +37,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* renameBeta("Night owls");
 
-      yield* eventually(app.expect(name).toHaveValue("Night owls"));
+      yield* app.expect(name).toHaveValue("Night owls");
 
       yield* app
         .expect(news)
@@ -43,9 +47,9 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* app.click(button("Save details"));
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
 
-      yield* eventually(app.expect(heading("Night owls")).toExist());
+      yield* app.expect(heading("Night owls")).toExist();
 
       yield* app.expect(Locator.text("They try it first.")).toExist();
     })
@@ -61,15 +65,13 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* renameBeta("Night owls");
 
-      yield* eventually(
-        app
-          .expect(news)
-          .toHaveText(/your version applies:Name, now Night owls/u)
-      );
+      yield* app
+        .expect(news)
+        .toHaveText(/your version applies:Name, now Night owls/u);
 
       yield* app.click(button("Save details"));
 
-      yield* eventually(app.expect(heading("Early birds")).toExist());
+      yield* app.expect(heading("Early birds")).toExist();
     })
   );
 
@@ -96,7 +98,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* TestClock.adjust("1 minute");
 
-      yield* eventually(app.expect(name).toHaveValue("Night owls"));
+      yield* app.expect(name).toHaveValue("Night owls");
 
       yield* app.expect(description).toHaveValue("They try it first.");
     })
@@ -114,9 +116,9 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* app.click(button("Save details"));
 
-      yield* eventually(app.expect(dialog).toBeAbsent());
+      yield* app.expect(dialog).toBeAbsent();
 
-      yield* eventually(app.expect(heading("Early birds")).toExist());
+      yield* app.expect(heading("Early birds")).toExist();
     })
   );
 });

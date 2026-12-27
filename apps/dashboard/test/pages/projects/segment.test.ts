@@ -5,12 +5,8 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import {
-  browserAt,
-  comeBack,
-  eventually,
-  openApp,
-} from "../../setup/browser.ts";
+import { leaveWhileSaving } from "../../setup/away.ts";
+import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
 import { jonas, production } from "../../setup/kiosk.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
@@ -204,9 +200,9 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
 
         yield* renameBeta("Night owls");
 
-        yield* eventually(app.expect(button("Person is ben or cem")).toExist());
+        yield* app.expect(button("Person is ben or cem")).toExist();
 
-        yield* eventually(app.expect(heading("Night owls")).toExist());
+        yield* app.expect(heading("Night owls")).toExist();
       })
     );
 
@@ -218,7 +214,7 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
 
         yield* saveBeta(theirs);
 
-        yield* eventually(app.expect(button("Put mine on top")).toExist());
+        yield* app.expect(button("Put mine on top")).toExist();
 
         yield* app.expect(button("Person is ben or ann")).toExist();
       })
@@ -288,15 +284,13 @@ layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {
 
       yield* save(app);
 
-      yield* eventually(
-        app
-          .expect(
-            role("heading", {
-              name: "In the meantime, Jonas Öztürk saved a change",
-            })
-          )
-          .toExist()
-      );
+      yield* app
+        .expect(
+          role("heading", {
+            name: "In the meantime, Jonas Öztürk saved a change",
+          })
+        )
+        .toExist();
 
       yield* app.click(button("Put mine on top"));
 
@@ -349,3 +343,27 @@ layer(browserAt(page, longToRead))("a long list of keys", (it) => {
     })
   );
 });
+
+layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout))(
+  "the form for the details of a segment",
+  (it) => {
+    it.effect("is free again after a person left the page during a save", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const open = role("button", { name: "Edit details" });
+
+        yield* app.click(open);
+
+        yield* app.type(label("Name"), "Night owls");
+
+        yield* leaveWhileSaving(app, ["Save details", "Cancel"]);
+
+        yield* app.click(open);
+
+        yield* app
+          .expect(role("button", { name: "Save details" }))
+          .toHaveAttribute("aria-disabled", false);
+      })
+    );
+  }
+);

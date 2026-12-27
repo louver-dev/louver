@@ -1,6 +1,5 @@
 import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
-import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -8,6 +7,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import {
@@ -84,16 +84,13 @@ const CreateLinkNoDeps = Html.component({
                   texts.text(`problem.${reason}`)
                 ).pipe(Option.getOrUndefined)
               ),
-            DialogActions(html).children(
-              Button(html, { element: close }).children(
-                i18n.text("question.cancel")
-              ),
-              Button(html, {
-                busy: html.isRunning(RunCreateLink),
-                onPress: Message.Confirmed(),
-                variant: "primary",
-              }).children(texts.text("invite.submit"))
-            ),
+            DialogButtons(html, {
+              close,
+              i18n,
+              confirm: texts.text("invite.submit"),
+              isBusy: html.isRunning(RunCreateLink),
+              onPress: Message.Confirmed(),
+            }),
           ],
           onSome: (shown) => [
             LinkShown(html, { address, close, i18n, link: shown }),

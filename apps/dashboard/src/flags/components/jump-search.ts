@@ -33,6 +33,7 @@ import { searchTarget } from "./search-target.ts";
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
   Cleared: {},
+  Closed: {},
   Picked: { value: Schema.String },
   PressedShortcut: {},
   Toggled: { isOpen: Schema.Boolean },
@@ -47,15 +48,23 @@ const focusInput = HtmlCommand.Focus.make({ ref: JumpInput }).pipe(
   Command.asNoop
 );
 
-const Retry = loadAgain(ListEnvironments, WatchFlags);
+const RetrySearch = loadAgain(
+  "flags/RetrySearch",
+  ListEnvironments,
+  WatchFlags
+);
 
 const isProblem = Schema.is(ProblemSchema);
 
-const retryAfterProblem = ({
-  environments,
-  flags,
-}: Readonly<Record<"environments" | "flags", QueryResult>>) =>
-  isProblem(loadStatus(environments, flags)) ? [Retry.make()] : [];
+type Loaded = Readonly<Record<"environments" | "flags", QueryResult>>;
+
+const retryAfterProblem = ({ environments, flags }: Loaded) =>
+  isProblem(loadStatus(environments, flags)) ? [RetrySearch.make()] : [];
+
+const start = () => ({ isOpen: false, isUsed: false, query: "" });
+
+const isLoading = ({ environments, flags }: Loaded) =>
+  loadStatus(environments, flags) === "loading";
 
 const flagOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route)
@@ -80,11 +89,13 @@ export const JumpSearch = Html.component({
     environments: {
       args: ({ model, props }) =>
         model.isUsed ? { projectId: props.project.id } : undefined,
+      dropPrevious: true,
       query: ListEnvironments,
     },
     flags: {
       args: ({ model, props }) =>
         model.isUsed ? { projectId: props.project.id } : undefined,
+      dropPrevious: true,
       query: WatchFlags,
     },
     people: {
@@ -94,7 +105,7 @@ export const JumpSearch = Html.component({
   },
   reads: { i18n: Texts, visits: Visits },
 }).make({
-  init: () => ({ isOpen: false, isUsed: false, query: "" }),
+  init: start,
   onPropsChange: (props, previous) =>
     AppRoute.printPath(props.route) === AppRoute.printPath(previous.route)
       ? undefined
@@ -111,8 +122,10 @@ export const JumpSearch = Html.component({
     ]),
   ],
   update: {
-    ChangedPage: () => ({ isOpen: false, isUsed: false, query: "" }),
+    ChangedPage: (state) =>
+      isLoading(state.queries) ? start() : state.evolve({ isOpen: false }),
     Cleared: (state) => state.evolve({ query: "" }).run(focusInput),
+    Closed: start,
     Picked: (state, { value }) => {
       const { project, route } = state.props;
       const params = { projectKey: project.key };
@@ -124,7 +137,7 @@ export const JumpSearch = Html.component({
         route
       );
 
-      return state.evolve({ isOpen: false, query: "" }).run(
+      return state.evolve({ isOpen: false }).run(
         Router.push(
           AppRoute,
           isKey(value)
@@ -146,13 +159,19 @@ export const JumpSearch = Html.component({
       state
         .evolve({ isOpen: true, isUsed: true })
         .run(focusInput, ...retryAfterProblem(state.queries)),
-    Toggled: (state, { isOpen }) =>
-      state
-        .evolve({ isOpen, isUsed: true })
-        .run(...(isOpen ? retryAfterProblem(state.queries) : [])),
+    Toggled: (state, { isOpen }) => {
+      if (isOpen) {
+        return state
+          .evolve({ isOpen, isUsed: true })
+          .run(...retryAfterProblem(state.queries));
+      }
+
+      return isLoading(state.queries) ? start() : state.evolve({ isOpen });
+    },
     Typed: (state, { query }) => state.evolve({ query }),
   },
-  view: (html, { isOpen, query }) => {
+  view: (html, model) => {
+    const { query } = model;
     const { i18n, visits } = html.reads;
     const { flags, environments, people } = html.queries;
     const { route } = html.props;
@@ -204,9 +223,10 @@ export const JumpSearch = Html.component({
                 "aria-keyshortcuts": "/ Meta+K Control+K",
                 enterkeyhint: "go",
               }),
-              isOpen: isOpen && status !== "loading",
+              isOpen: model.isOpen && !isLoading(html.queries),
               label: i18n.text("jump.label"),
               none: hasNoEnvironment ? i18n.text("jump.noEnvironment") : none,
+              onClosed: Message.Closed(),
               onPick: (value) => Message.Picked({ value }),
               onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
               onUpdate: (text) => Message.Typed({ query: text }),

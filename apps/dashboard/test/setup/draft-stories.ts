@@ -21,8 +21,8 @@ import {
   hasLostDraft,
 } from "../../src/flag-config/drafts/drafts.ts";
 import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
-import { untouched } from "./flag-configs.ts";
 import { kiosk, production } from "./kiosk.ts";
+import { untouched } from "./louver/flag-configs.ts";
 import { beta } from "./louver/segments.ts";
 import { flagOf } from "./overview.ts";
 

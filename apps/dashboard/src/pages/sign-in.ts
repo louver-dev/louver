@@ -31,7 +31,7 @@ const Message = UiSchema.TaggedEnum({
 
 const opensAnApp = (href: string) => !/^(?:https?:|\/)/u.test(href);
 
-const Retry = loadAgain(IsSetUp);
+const RetrySignIn = loadAgain("session/RetrySignIn", IsSetUp);
 
 const SignInEvents = UiSchema.TaggedEnum({ Admitted: {}, Opened: {} });
 
@@ -50,7 +50,7 @@ export const SignInPage = Html.component({
     update: {
       Admitted: (state) => state.emit(SignInEvents.Admitted()),
       Opened: (state) => state.emit(SignInEvents.Opened()),
-      Retried: (state) => state.run(Retry.make()),
+      Retried: (state) => state.run(RetrySignIn.make()),
       Returned: (state, { href }) => {
         const next = state.run(Router.Load.make({ href }).pipe(Command.asNoop));
 

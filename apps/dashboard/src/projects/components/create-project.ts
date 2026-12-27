@@ -10,8 +10,10 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
+import * as UiStruct from "effect/ui/UiStruct";
 import * as Validation from "effect/ui/Validation";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { fieldProblem } from "../../components/form/field-problem.ts";
 import {
   decodeNameAndKey,
@@ -68,6 +70,7 @@ const CreateProjectNoDeps = Html.component({
   }),
   name: "CreateProject",
   reads: { i18n: Texts },
+  restore: (model) => UiStruct.evolve(model, { isSaving: false }),
 }).make({
   init: () => ({
     environments: environmentNames,
@@ -162,6 +165,7 @@ const CreateProjectNoDeps = Html.component({
           onPick: (names) => Message.PickedEnvironments({ names }),
           picked: environments,
         }),
+        BusyStatus(html, { i18n, isBusy: isSaving }),
         Button(html, {
           busy: isSaving,
           type: "submit",

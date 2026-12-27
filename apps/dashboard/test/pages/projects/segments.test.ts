@@ -6,12 +6,8 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import {
-  browserAt,
-  comeBack,
-  eventually,
-  openApp,
-} from "../../setup/browser.ts";
+import { leaveWhileSaving } from "../../setup/away.ts";
+import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
 import { mira, staging } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -55,9 +51,7 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
 
         yield* renameBeta("Night owls");
 
-        yield* eventually(
-          app.expect(role("link", { name: "Night owls" })).toExist()
-        );
+        yield* app.expect(role("link", { name: "Night owls" })).toExist();
 
         yield* app.expect(role("cell", { name: "empty" })).toExist();
       })
@@ -183,7 +177,7 @@ layer(browserAt(list, empty), { buildPerTest: true })(
 
         yield* createStaff(app);
 
-        yield* eventually(app.expect(members).toExist());
+        yield* app.expect(members).toExist();
       })
     );
 
@@ -196,7 +190,7 @@ layer(browserAt(list, empty), { buildPerTest: true })(
 
         yield* TestClock.adjust("1 minute");
 
-        yield* eventually(app.expect(connectionLost).toExist());
+        yield* app.expect(connectionLost).toExist();
 
         yield* createStaff(app);
 
@@ -206,9 +200,9 @@ layer(browserAt(list, empty), { buildPerTest: true })(
 
         yield* TestClock.adjust("1 minute");
 
-        yield* eventually(app.expect(members).toExist());
+        yield* app.expect(members).toExist();
 
-        yield* eventually(app.expect(connectionLost).toBeAbsent());
+        yield* app.expect(connectionLost).toBeAbsent();
       })
     );
   }
@@ -380,6 +374,30 @@ layer(browserAt(page, { ...withNewCheckout, newUses }))(
           .toHaveAttribute("href", "/projects/kiosk/flags/flag-1?env=staging");
 
         yield* app.expect(button("Delete segment")).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }))(
+  "the form for a new segment",
+  (it) => {
+    it.effect("is free again after a person left the page during a save", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const open = role("button", { name: "New segment" });
+
+        yield* app.click(open);
+
+        yield* app.type(label("Name"), "Night owls");
+
+        yield* leaveWhileSaving(app, ["Create segment", "Cancel"]);
+
+        yield* app.click(open);
+
+        yield* app
+          .expect(role("button", { name: "Create segment" }))
+          .toHaveAttribute("aria-disabled", false);
       })
     );
   }

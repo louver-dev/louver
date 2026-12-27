@@ -1,11 +1,11 @@
-import { Button } from "@louver/ui/button";
-import { DialogActions } from "@louver/ui/dialog";
+import type { Button } from "@louver/ui/button";
 import { Form } from "@louver/ui/form";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
 import type { Translator } from "../../texts/i18n.ts";
+import { DialogButtons } from "./dialog-buttons.ts";
 
 /**
  * The form inside a `Dialog`: its fields, what went wrong, the button that closes the dialog, and
@@ -37,17 +37,13 @@ export const DialogForm = <M, C extends View.Children<M>>(
         .attr("role", "alert")
         .class("text-danger empty:hidden")
         .children(problem),
-      DialogActions(html).children(
-        Button(html, { element: options.close }).children(
-          i18n.text("question.cancel")
-        ),
-        Button(html, {
-          isDanger,
-          busy: options.isBusy,
-          type: "submit",
-          variant: isDanger === true ? "framed" : "primary",
-        }).children(options.submit)
-      ),
+      DialogButtons(html, {
+        i18n,
+        isDanger,
+        close: options.close,
+        confirm: options.submit,
+        isBusy: options.isBusy,
+      }),
     ],
     element: (formRef === undefined ? html.form : html.form.ref(formRef))
       .attr("novalidate", "")

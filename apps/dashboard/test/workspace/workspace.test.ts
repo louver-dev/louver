@@ -7,7 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { PageLoads, browserAt, eventually, openApp } from "../setup/browser.ts";
+import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
 import { jonas, lena } from "../setup/kiosk.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
 import { passphrase } from "../setup/louver/session.ts";
@@ -36,7 +36,7 @@ const saveWithoutSession = Effect.fnUntraced(function* (app: OpenApp) {
 
   yield* app.click(button("Save in Production"));
 
-  yield* eventually(app.expect(button("Sign in")).toExist());
+  yield* app.expect(button("Sign in")).toExist();
 });
 
 const signInAs = Effect.fnUntraced(function* (
@@ -103,11 +103,9 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signInAs(app, jonas);
 
-        yield* eventually(
-          Effect.sync(() => {
-            assert.deepStrictEqual(loads.all(), [flagPage]);
-          })
-        );
+        yield* Effect.sync(() => {
+          assert.deepStrictEqual(loads.all(), [flagPage]);
+        });
 
         yield* app.expect(currentDraft).toBeAbsent();
       })
@@ -139,11 +137,9 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(button("Save in Production"));
 
-        yield* eventually(
-          Effect.sync(() => {
-            assert.deepStrictEqual(loads.all(), [flagPage]);
-          })
-        );
+        yield* Effect.sync(() => {
+          assert.deepStrictEqual(loads.all(), [flagPage]);
+        });
 
         yield* app.expect(currentDraft).toBeAbsent();
       })
@@ -192,7 +188,7 @@ layer(browserAt("/users", withNewCheckout), { buildPerTest: true })(
 
           yield* router.navigate(address);
 
-          yield* eventually(app.expect(button("Sign in")).toExist());
+          yield* app.expect(button("Sign in")).toExist();
 
           yield* signInAs(app, lena);
 
@@ -217,7 +213,7 @@ layer(browserAt("/users", withNewCheckout), { buildPerTest: true })(
 
         yield* router.navigate("/assistants");
 
-        yield* eventually(app.expect(button("Sign in")).toExist());
+        yield* app.expect(button("Sign in")).toExist();
 
         yield* Ref.set(mood, "gone");
 
@@ -229,7 +225,7 @@ layer(browserAt("/users", withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(button("Try again"));
 
-        yield* eventually(app.expect(button("Sign in")).toExist());
+        yield* app.expect(button("Sign in")).toExist();
       })
     );
   }

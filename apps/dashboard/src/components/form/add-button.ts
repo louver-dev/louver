@@ -6,12 +6,17 @@ import type * as Html from "effect/ui/html/Html";
 export const AddButton = <M>(
   html: Html.H<M>,
   options: {
+    /** The trigger of a popup, in place of `onPress`. */
+    readonly element?: Parameters<typeof Button<M>>[1]["element"];
     readonly label: string;
-    readonly onPress: M;
+    readonly onPress?: M | undefined;
     readonly variant?: "framed" | "primary";
   }
 ) => {
-  const { label, onPress, variant } = options;
+  const { element, label, onPress, variant } = options;
 
-  return Button(html, { onPress, variant }).children(Icon(html, "plus"), label);
+  return Button(html, { element, onPress, variant }).children(
+    Icon(html, "plus"),
+    label
+  );
 };

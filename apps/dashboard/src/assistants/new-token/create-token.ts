@@ -1,5 +1,5 @@
 import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import { SelectField, TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
@@ -11,6 +11,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
 import { ShownOnce } from "../../components/copy/shown-once.ts";
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
 import { ListProjects } from "../../projects/queries/list-projects.ts";
@@ -140,16 +141,12 @@ const CreateTokenNoDeps = Definition.make({
           Form(html, {
             children: [
               ...fields(),
-              DialogActions(html).children(
-                Button(html, { element: close }).children(
-                  i18n.text("question.cancel")
-                ),
-                Button(html, {
-                  busy: html.isRunning(SendNewToken),
-                  type: "submit",
-                  variant: "primary",
-                }).children(texts.text("createToken.submit"))
-              ),
+              DialogButtons(html, {
+                close,
+                i18n,
+                confirm: texts.text("createToken.submit"),
+                isBusy: html.isRunning(SendNewToken),
+              }),
             ],
             element: html.form.attr("novalidate", "").class("mt-4 grid gap-4"),
             onSubmit: NewTokenMessage.Submitted(),

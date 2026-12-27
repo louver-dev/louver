@@ -89,6 +89,7 @@ const Pages = Html.component({
   reads: { i18n: Texts, theme: Theme },
 }).make({
   head: ({ reads: { i18n, theme } }) => [
+    Head.title(`${i18n.text("unavailable.loading")} · Louver`),
     Head.titleTemplate((title) => `${title} · Louver`),
     HtmlHead.lang(i18n.language),
     ...themeHead(theme),

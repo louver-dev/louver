@@ -24,6 +24,17 @@ export const NameForm = {
   State: validation.State,
   change: (name: string) => (form: NameFormState) =>
     validation.change(form, "name", name),
+  /** The form after somebody else changed the saved name. It keeps what the person typed. */
+  follow:
+    ({
+      name,
+      previous,
+    }: {
+      readonly name: string;
+      readonly previous: string;
+    }) =>
+    (form: NameFormState) =>
+      form.values.name === previous ? validation.init({ name }) : form,
   init: (name: string) => validation.init({ name }),
   /** What is wrong with the name, as soon as the user should see it. */
   problem: (form: NameFormState) =>

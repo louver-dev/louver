@@ -2,10 +2,8 @@ import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { UserSchema } from "@louver/contracts/user/user";
-import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
-import { Icon } from "@louver/ui/icon";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -14,6 +12,8 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { AddButton } from "../../components/form/add-button.ts";
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { canEdit } from "../../projects/can-edit.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
@@ -80,6 +80,10 @@ const CreateFlagNoDeps = Html.component({
     },
   },
   reads: { i18n: Texts },
+  restore: (model) =>
+    model.isOpen && Option.isNone(model.created)
+      ? { ...model, isSaving: false }
+      : start(),
 }).make({
   init: start,
   update: {
@@ -92,7 +96,7 @@ const CreateFlagNoDeps = Html.component({
         ? state.model
         : state
             .evolve({ form: FlagForm.edit(edit) })
-            .run(focusAfter(state, edit)),
+            .run(...focusAfter(state, edit)),
     Failed: (state, { refusal }) =>
       state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
     FoundInvalid: (state, { issues }) =>
@@ -188,16 +192,12 @@ const CreateFlagNoDeps = Html.component({
                   },
                 }),
             }),
-            DialogActions(html).children(
-              Button(html, { element: close }).children(
-                i18n.text("createFlag.cancel")
-              ),
-              Button(html, {
-                busy: isLocked(model),
-                type: "submit",
-                variant: "primary",
-              }).children(i18n.text("createFlag.submit"))
-            ),
+            DialogButtons(html, {
+              close,
+              i18n,
+              confirm: i18n.text("createFlag.submit"),
+              isBusy: isLocked(model),
+            }),
           ],
           element: html.form
             .ref(FormElement)
@@ -210,10 +210,10 @@ const CreateFlagNoDeps = Html.component({
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
       title: i18n.text("createFlag.open"),
       trigger: (open) =>
-        Button(html, { element: open }).children(
-          Icon(html, "plus"),
-          i18n.text("createFlag.open")
-        ),
+        AddButton(html, {
+          element: open,
+          label: i18n.text("createFlag.open"),
+        }),
     });
   },
 });

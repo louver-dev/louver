@@ -1,7 +1,7 @@
 import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import { Button } from "@louver/ui/button";
 import { Check } from "@louver/ui/choices";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
@@ -14,6 +14,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -205,16 +206,12 @@ const InviteUserNoDeps = Definition.make({
             Form(html, {
               children: [
                 ...fields(html, { failure, form, isOwner }),
-                DialogActions(html).children(
-                  Button(html, { element: close }).children(
-                    i18n.text("question.cancel")
-                  ),
-                  Button(html, {
-                    busy: html.isRunning(RunCreateUser),
-                    type: "submit",
-                    variant: "primary",
-                  }).children(texts.text("invite.submit"))
-                ),
+                DialogButtons(html, {
+                  close,
+                  i18n,
+                  confirm: texts.text("invite.submit"),
+                  isBusy: html.isRunning(RunCreateUser),
+                }),
               ],
               element: html.form
                 .ref(FormElement)

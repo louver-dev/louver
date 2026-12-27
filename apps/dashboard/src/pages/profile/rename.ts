@@ -21,7 +21,7 @@ import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 
-class RunRename extends UiRpc.CommandService<RunRename>()("session/Rename", {
+class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
   client: LouverClient,
   group: UserRpcs,
   tag: "users.rename",
@@ -29,6 +29,7 @@ class RunRename extends UiRpc.CommandService<RunRename>()("session/Rename", {
 
 const Message = UiSchema.TaggedEnum({
   Changed: { name: Schema.String },
+  ChangedSavedName: { name: Schema.String, previous: Schema.String },
   Failed: {},
   Renamed: { name: NameSchema },
   Submitted: {},
@@ -48,12 +49,18 @@ const RenameNoDeps = Html.component({
     form: NameForm.init(props.user.name),
     outcome: "none",
   }),
+  onPropsChange: ({ user: { name } }, { user: { name: previous } }) =>
+    name === previous
+      ? undefined
+      : Message.ChangedSavedName({ name, previous }),
   update: {
     Changed: (state, { name }) =>
       state.evolve({
         form: NameForm.change(name),
         outcome: "none",
       }),
+    ChangedSavedName: (state, saved) =>
+      state.evolve({ form: NameForm.follow(saved) }),
     Failed: (state) => state.evolve({ outcome: "failed" }),
     Renamed: (state, { name }) =>
       Option.contains(NameForm.value(state.model.form), name)
@@ -106,6 +113,7 @@ const RenameNoDeps = Html.component({
           html.p.class("wrap-anywhere").children(html.props.user.email)
         ),
         FormEnd(html, {
+          i18n,
           error:
             outcome === "failed" ? i18n.text("form.unanswered") : undefined,
           isBusy: html.isRunning(RunRename),

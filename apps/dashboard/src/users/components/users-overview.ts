@@ -44,7 +44,7 @@ const Message = UiSchema.TaggedEnum({
   ToggledQuestion: { isOpen: Schema.Boolean },
 });
 
-const Retry = loadAgain(ListPeople);
+const RetryPeople = loadAgain("users/RetryPeople", ListPeople);
 const Title = Html.ref("UsersTitle", "h2");
 const focusTitle = HtmlCommand.focus(Title, () => Component.noop);
 
@@ -150,7 +150,7 @@ const UsersOverviewNoDeps = Definition.make({
     Invited: (state, invited) =>
       state.evolve({ invited: Option.some(invited), news: Option.none() }),
     LostPerson: (state) => state.run(focusTitle),
-    PressedRetry: (state) => state.run(Retry.make()),
+    PressedRetry: (state) => state.run(RetryPeople.make()),
     ToggledMenu: (state, { isOpen, userId }) =>
       state.evolve({
         openMenu: oneOpen(userId, isOpen),

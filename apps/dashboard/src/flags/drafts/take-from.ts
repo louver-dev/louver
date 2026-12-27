@@ -13,6 +13,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { DraftSchema, changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
@@ -152,6 +153,7 @@ const TakeFromNoDeps = Html.component({
         "mt-3 flex flex-wrap items-center gap-1.5 wrap-anywhere outline-none"
       )
       .children(
+        BusyStatus(html, { i18n, isBusy: isLoading }),
         html.span
           .class("me-1 text-sm text-soft")
           .children(editorTexts(i18n).text("draft.takeFrom")),

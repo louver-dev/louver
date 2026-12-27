@@ -5,7 +5,6 @@ export const flagTextsEn = {
   },
   createFlag: {
     addVariant: "Add a variant",
-    cancel: "Cancel",
     clientSide: "Also for browsers and mobile apps",
     clientSideHint:
       "Everyone who uses your app can then see the key and the value they get.",

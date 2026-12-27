@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -6,6 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { changeElsewhere } from "../../setup/away.ts";
 import { browserAt, openApp, openUsers } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -43,6 +45,20 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(Locator.text("Name saved.")).toExist();
 
         yield* app.expect(account(newName)).toExist();
+      })
+    );
+
+    it.effect("follows a new name from another tab", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* changeElsewhere((louver) =>
+          louver["users.rename"]({ name: NameSchema.make(newName) })
+        );
+
+        yield* app.expect(account(newName)).toExist();
+
+        yield* app.expect(name).toHaveValue(newName);
       })
     );
 

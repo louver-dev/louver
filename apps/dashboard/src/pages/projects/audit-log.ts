@@ -192,6 +192,7 @@ export const AuditLogPage = Html.component({
               .class("outline-none")
               .children(
                 EntryList(html, {
+                  key: project?.id ?? "",
                   onEmit: { Reset: () => shared.onReset },
                   props: {
                     project,

@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { canUndo, undoDraft } from "../../flag-config/draft-edit.ts";
 import { changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
@@ -84,6 +85,7 @@ export const DraftBar = <M>(
   return html.div
     .class("flex flex-wrap items-center gap-x-3 gap-y-2.5")
     .children(
+      BusyStatus(html, { i18n, isBusy: isSaving }),
       Tag(html).children(i18n.text("draft.name")),
       html.div.class("min-w-52 flex-1 text-pretty").children(
         html.p.class("line-clamp-2 wrap-anywhere").children(line),

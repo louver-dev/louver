@@ -1,12 +1,14 @@
 import { layer } from "@effect/vitest";
+import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import { expect } from "vite-plus/test";
 
+import { changeElsewhere } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas } from "../../setup/kiosk.ts";
+import { jonas, kiosk } from "../../setup/kiosk.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -33,6 +35,21 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app
           .expect(role("navigation", { name: "Sections" }))
           .toHaveText(/Corner shop/u);
+      })
+    );
+
+    it.effect("follows a new name from another person", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* changeElsewhere((louver) =>
+          louver["projects.rename"]({
+            name: NameSchema.make("Corner shop"),
+            projectId: kiosk.id,
+          })
+        );
+
+        yield* app.expect(name).toHaveValue("Corner shop");
       })
     );
 

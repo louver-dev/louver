@@ -4,7 +4,7 @@ import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
@@ -16,6 +16,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { DetailsFields, showNotes } from "./details-fields.ts";
@@ -123,6 +124,10 @@ const EditDetailsNoDeps = Html.component({
     tags: Schema.Array(Schema.String),
   }),
   reads: { i18n: Texts },
+  restore: (model) =>
+    model.isOpen
+      ? { ...model, isSaving: false }
+      : { ...start(model.base), isOpen: false },
 }).make({
   init: ({ props }) => ({ ...start(props.flag), isOpen: false }),
   onPropsChange: ({ flag }, previous) =>
@@ -147,7 +152,9 @@ const EditDetailsNoDeps = Html.component({
       return hasNews ? next.run(showNotes) : next;
     },
     Edited: (state, { edit }) =>
-      state.evolve({ form: FlagForm.edit(edit) }).run(focusAfter(state, edit)),
+      state
+        .evolve({ form: FlagForm.edit(edit) })
+        .run(...focusAfter(state, edit)),
     Failed: (state, { refusal }) => {
       const isLost = refusal === "form.unanswered";
 
@@ -289,16 +296,12 @@ const EditDetailsNoDeps = Html.component({
               onEdit: (edit) => Message.Edited({ edit }),
               uses: found,
             }),
-            DialogActions(html).children(
-              Button(html, { element: close }).children(
-                i18n.text("question.cancel")
-              ),
-              Button(html, {
-                busy: html.isRunning(RunUpdateFlag),
-                type: "submit",
-                variant: "primary",
-              }).children(i18n.text("details.save"))
-            ),
+            DialogButtons(html, {
+              close,
+              i18n,
+              confirm: i18n.text("details.save"),
+              isBusy: html.isRunning(RunUpdateFlag),
+            }),
           ],
           element: html.form
             .ref(FormElement)

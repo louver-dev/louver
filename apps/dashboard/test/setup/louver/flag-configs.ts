@@ -19,14 +19,13 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { startConfig } from "../../src/flag-config/start-config.ts";
-import { jonas, lena, production } from "./kiosk.ts";
-import { listCalls, listHandlers, liveRoute } from "./louver/flags.ts";
-import type { Flags, ListStart } from "./louver/flags.ts";
-import { segmentCalls } from "./louver/segment-calls.ts";
-import { startSegments } from "./louver/segments.ts";
-import type { SegmentsStart } from "./louver/segments.ts";
-import { flagOf, serves } from "./overview.ts";
+import { jonas, lena, production } from "../kiosk.ts";
+import { flagOf, serves } from "../overview.ts";
+import { listCalls, listHandlers, liveRoute } from "./flags.ts";
+import type { Flags, ListStart } from "./flags.ts";
+import { segmentCalls } from "./segment-calls.ts";
+import { startSegments } from "./segments.ts";
+import type { SegmentsStart } from "./segments.ts";
 
 const pageSize = 20;
 
@@ -61,7 +60,13 @@ export const flagCalls = RpcGroup.make(
 ).merge(listCalls, segmentCalls);
 
 /** The configuration of a flag of `flagOf` that nobody has configured. */
-export const untouched = startConfig({ off: "off", on: "on" });
+export const untouched = {
+  fallthrough: { type: "variant", variant: "on" },
+  offVariant: "off",
+  on: false,
+  rules: [],
+  targets: [],
+} satisfies FlagConfig;
 
 /** What Jonas saved for the first flag in production, one hour after the other, the oldest first. */
 export const savedByJonas = (configs: readonly FlagConfig[]) =>

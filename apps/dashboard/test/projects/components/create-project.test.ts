@@ -5,7 +5,8 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { leaveWhileSaving } from "../../setup/away.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, kiosk, lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
@@ -86,6 +87,8 @@ layer(browserAt("/", empty), { buildPerTest: true })(
 
         yield* app.click(submit);
 
+        yield* app.expect(HtmlLocator.role("status")).toHaveText("One moment");
+
         yield* app.type(name, "Typed too late");
 
         yield* app.expect(name).toHaveValue(kiosk.name);
@@ -98,7 +101,7 @@ layer(browserAt("/", empty), { buildPerTest: true })(
 
         yield* TestClock.adjust("11 seconds");
 
-        yield* eventually(app.expect(heading("Flags")).toExist());
+        yield* app.expect(heading("Flags")).toExist();
       })
     );
 
@@ -170,6 +173,25 @@ layer(browserAt("/", guest), { buildPerTest: true })(
         yield* app.expect(heading("No project yet")).toExist();
 
         yield* app.expect(submit).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt("/new-project", { isSignedIn: true }))(
+  "the form for a new project",
+  (it) => {
+    it.effect("is free again after a person left the page during a save", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.type(name, "Night shop");
+
+        yield* leaveWhileSaving(app, ["Create project"]);
+
+        yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
+
+        yield* app.expect(name).toHaveValue("Night shop");
       })
     );
   }

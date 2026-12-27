@@ -30,7 +30,11 @@ const Message = UiSchema.TaggedEnum({
   Toggled: { isOpen: Schema.Boolean },
 });
 
-const Retry = loadAgain(ListAccessTokens, ListAssistants);
+const RetryAccess = loadAgain(
+  "assistants/RetryAccess",
+  ListAccessTokens,
+  ListAssistants
+);
 
 const AssistantsTitle = Html.ref("AssistantsTitle", "h2");
 const TokensTitle = Html.ref("TokensTitle", "h2");
@@ -141,7 +145,7 @@ const AccessOverviewNoDeps = Definition.make({
               )
             ),
       }),
-    PressedRetry: (state) => state.run(Retry.make()),
+    PressedRetry: (state) => state.run(RetryAccess.make()),
     Toggled: (state, { isOpen }) =>
       state.evolve({ stage: isOpen ? "asking" : "closed" }),
   },

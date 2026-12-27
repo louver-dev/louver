@@ -4,7 +4,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, eventually, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import {
@@ -42,7 +42,7 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout), {
 
       yield* app.submit(key);
 
-      yield* eventually(app.expect(Locator.text("No flag yet")).toExist());
+      yield* app.expect(Locator.text("No flag yet")).toExist();
 
       yield* app.expect(role("dialog")).toBeAbsent();
     })
@@ -59,7 +59,7 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout), {
 
       yield* app.submit(key);
 
-      yield* eventually(app.expect(Locator.text("No flag yet")).toExist());
+      yield* app.expect(Locator.text("No flag yet")).toExist();
 
       yield* router.back;
 
@@ -102,11 +102,9 @@ layer(browserAt(flagPage, forAdmins))(
 
         yield* app.submit(key);
 
-        yield* eventually(
-          app
-            .expect(role("alert").pipe(Locator.inside(role("dialog"))))
-            .toHaveText(/Only admins can delete .* in Production\./u)
-        );
+        yield* app
+          .expect(role("alert").pipe(Locator.inside(role("dialog"))))
+          .toHaveText(/Only admins can delete .* in Production\./u);
       })
     );
   }
@@ -127,9 +125,7 @@ const deleteAndReplace = Effect.fnUntraced(function* (
 
   yield* replaceNewCheckout;
 
-  yield* eventually(
-    app.expect(role("heading", { name: "Night checkout" })).toExist()
-  );
+  yield* app.expect(role("heading", { name: "Night checkout" })).toExist();
 });
 
 layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(

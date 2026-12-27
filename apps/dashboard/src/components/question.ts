@@ -1,8 +1,8 @@
-import { Button } from "@louver/ui/button";
-import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { Dialog } from "@louver/ui/dialog";
 import type * as Html from "effect/ui/html/Html";
 
 import type { Translator } from "../texts/i18n.ts";
+import { DialogButtons } from "./form/dialog-buttons.ts";
 
 /**
  * Asks before the user loses something. `confirm` is the text of the button that goes on.
@@ -34,14 +34,15 @@ export const Question = <M>(
         .attr("role", "alert")
         .class("text-danger not-empty:mt-3")
         .children(options.problem),
-      DialogActions(html).children(
-        Button(html, { element: close }).children(i18n.text("question.cancel")),
-        Button(html, {
-          busy: options.isBusy,
-          isDanger: options.isDanger ?? true,
-          onPress: options.onConfirm,
-        }).children(options.confirm)
-      ),
+      DialogButtons(html, {
+        close,
+        i18n,
+        confirm: options.confirm,
+        isBusy: options.isBusy ?? false,
+        isDanger: options.isDanger ?? true,
+        onPress: options.onConfirm,
+        variant: "framed",
+      }),
     ],
     description: options.text,
     isOpen: options.isOpen,

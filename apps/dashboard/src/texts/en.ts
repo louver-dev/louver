@@ -96,6 +96,7 @@ export const en = {
   },
   question: {
     cancel: "Cancel",
+    running: "One moment",
   },
   requestNotice: {
     allowed: "Access allowed",

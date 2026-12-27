@@ -204,6 +204,7 @@ const ChangePasswordNoDeps = Definition.make({
           field(html, { form, name: "current", isShown: shown.current }),
           field(html, { form, name: "next", isShown: shown.next }),
           FormEnd(html, {
+            i18n,
             error:
               outcome === "unavailable"
                 ? i18n.text("form.unanswered")
