@@ -23,7 +23,9 @@ it.live("a viewer sees who can see their project", () =>
     const viewer = yield* connect("viewer");
     const stranger = yield* connect("stranger");
 
-    assert.deepStrictEqual(yield* viewer.call("list_members", shop), {
+    const forViewer = yield* viewer.call("list_members", shop);
+
+    assert.deepStrictEqual(forViewer, {
       result: {
         members: [
           { name: "Ada", role: "owner", userId: "ada" },
@@ -32,7 +34,9 @@ it.live("a viewer sees who can see their project", () =>
       },
     });
 
-    assert.property(yield* stranger.call("list_members", shop), "refused");
+    const forStranger = yield* stranger.call("list_members", shop);
+
+    assert.property(forStranger, "refused");
   }).pipe(Effect.scoped, Effect.provide(AppWithMembers))
 );
 
@@ -40,6 +44,8 @@ it.live("an app that does not tell its users has no tool for them", () =>
   Effect.gen(function* () {
     const { toolNames } = yield* connect("owner");
 
-    assert.notInclude(yield* toolNames, "list_members");
+    const ownerTools = yield* toolNames;
+
+    assert.notInclude(ownerTools, "list_members");
   }).pipe(Effect.scoped, Effect.provide(App))
 );

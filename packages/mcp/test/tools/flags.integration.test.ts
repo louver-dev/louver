@@ -58,7 +58,9 @@ it.live("an update changes only the fields that it names", () =>
 
     assert.deepStrictEqual(updated, { result: changed });
 
-    assert.deepStrictEqual(yield* call("list_flags", { project: "shop" }), {
+    const listed = yield* call("list_flags", { project: "shop" });
+
+    assert.deepStrictEqual(listed, {
       result: { flags: [{ ...changed, onIn: [] }] },
     });
   }).pipe(Effect.scoped, Effect.provide(App))

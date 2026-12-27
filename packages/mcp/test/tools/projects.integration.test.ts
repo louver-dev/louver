@@ -25,7 +25,9 @@ it.live("an owner sets up a project, and an admin adds environments", () =>
         "Only an owner can do this, with a connection that can use everything. Nothing was changed. Tell the user.",
     });
 
-    assert.deepStrictEqual(yield* owner.call("list_projects"), {
+    const allProjects = yield* owner.call("list_projects");
+
+    assert.deepStrictEqual(allProjects, {
       result: {
         projects: [
           {
@@ -51,17 +53,16 @@ it.live("a new environment needs a name of its own", () =>
   Effect.gen(function* () {
     const { call } = yield* connect("admin");
 
-    assert.deepStrictEqual(
-      yield* call("create_environment", {
-        key: "live",
-        name: "Production",
-        project: "shop",
-      }),
-      {
-        refused:
-          "Another environment of this project already has this name, so nothing was changed. Choose another name, or use the environment that has it.",
-      }
-    );
+    const withTakenName = yield* call("create_environment", {
+      key: "live",
+      name: "Production",
+      project: "shop",
+    });
+
+    assert.deepStrictEqual(withTakenName, {
+      refused:
+        "Another environment of this project already has this name, so nothing was changed. Choose another name, or use the environment that has it.",
+    });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
@@ -85,7 +86,9 @@ it.live("a new project starts with all its environments or not at all", () =>
 
     assert.deepStrictEqual(created, { result: { key: "blog", name: "blog" } });
 
-    assert.deepStrictEqual(yield* call("list_projects"), {
+    const allProjects = yield* call("list_projects");
+
+    assert.deepStrictEqual(allProjects, {
       result: {
         projects: [
           {

@@ -36,7 +36,8 @@ export type User = keyof Effect.Success<typeof usersOf>;
 export const authenticate = Effect.fnUntraced(function* (
   headers: Headers.Headers
 ) {
-  const users = Record.toEntries(yield* usersOf);
+  const rolesByUser = yield* usersOf;
+  const users = Record.toEntries(rolesByUser);
 
   return Arr.findFirst(
     users,

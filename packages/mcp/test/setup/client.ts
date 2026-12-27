@@ -101,7 +101,8 @@ export const connect = Effect.fnUntraced(function* (
     headers: Readonly<Record<string, string>> = {}
   ) {
     const response = yield* send(method, params, { ...session, ...headers });
-    const { result } = yield* decodeAnswer(yield* response.json);
+    const body = yield* response.json;
+    const { result } = yield* decodeAnswer(body);
 
     return result;
   });
@@ -110,13 +111,13 @@ export const connect = Effect.fnUntraced(function* (
     name: string,
     input: Readonly<Record<string, Schema.Json>> = {}
   ) {
-    const outcome = yield* decodeOutcome(
-      yield* request(
-        "tools/call",
-        { arguments: input, name },
-        { "mcp-name": name }
-      )
+    const toolOutput = yield* request(
+      "tools/call",
+      { arguments: input, name },
+      { "mcp-name": name }
     );
+
+    const outcome = yield* decodeOutcome(toolOutput);
 
     return outcome.isError === true
       ? {

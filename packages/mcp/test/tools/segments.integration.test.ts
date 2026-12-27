@@ -114,7 +114,8 @@ it.live("a flag serves a variant to the users in a segment", () =>
     const { call, created, saveMembers, useTesters, versionOfTesters } =
       yield* connectWithTesters;
 
-    const saved = yield* saveMembers(yield* versionOfTesters);
+    const createdVersion = yield* versionOfTesters;
+    const saved = yield* saveMembers(createdVersion);
     const version = yield* versionOfTesters;
 
     yield* useTesters;
@@ -133,14 +134,18 @@ it.live("a flag serves a variant to the users in a segment", () =>
 
     assert.deepStrictEqual(saved, { result: { version } });
 
-    assert.deepStrictEqual(yield* call("get_segment", testers), {
+    const savedSegment = yield* call("get_segment", testers);
+
+    assert.deepStrictEqual(savedSegment, {
       result: {
         ...segment,
         environments: [{ config: members, environment: "production", version }],
       },
     });
 
-    assert.deepStrictEqual(yield* call("list_segments", { project: "shop" }), {
+    const listed = yield* call("list_segments", { project: "shop" });
+
+    assert.deepStrictEqual(listed, {
       result: { segments: [segment] },
     });
   }).pipe(Effect.scoped, Effect.provide(App))
@@ -151,14 +156,18 @@ it.live("the assistant learns why a user gets a variant", () =>
     const { call, saveMembers, useTesters, versionOfTesters } =
       yield* connectWithTesters;
 
-    yield* saveMembers(yield* versionOfTesters);
+    const createdVersion = yield* versionOfTesters;
+
+    yield* saveMembers(createdVersion);
 
     yield* useTesters;
 
     const explain = (user: Readonly<Record<string, string>>) =>
       call("explain_flag", { ...flag, ...production, context: { user } });
 
-    assert.deepStrictEqual(yield* explain({ country: "DE", key: "bob" }), {
+    const forGerman = yield* explain({ country: "DE", key: "bob" });
+
+    assert.deepStrictEqual(forGerman, {
       result: {
         reason: { rollout: false, rule: "testers", type: "rule" },
         value: true,
@@ -166,7 +175,9 @@ it.live("the assistant learns why a user gets a variant", () =>
       },
     });
 
-    assert.deepStrictEqual(yield* explain({ key: "bob" }), {
+    const withoutCountry = yield* explain({ key: "bob" });
+
+    assert.deepStrictEqual(withoutCountry, {
       result: {
         reason: { rollout: false, type: "fallthrough" },
         value: false,
@@ -219,7 +230,9 @@ it.live("a new name keeps the description and the users of a segment", () =>
   Effect.gen(function* () {
     const { call, saveMembers, versionOfTesters } = yield* connectWithTesters;
 
-    yield* saveMembers(yield* versionOfTesters);
+    const createdVersion = yield* versionOfTesters;
+
+    yield* saveMembers(createdVersion);
 
     const version = yield* versionOfTesters;
 
@@ -236,7 +249,9 @@ it.live("a new name keeps the description and the users of a segment", () =>
 
     assert.deepStrictEqual(renamed, { result: segment });
 
-    assert.deepStrictEqual(yield* call("get_segment", testers), {
+    const afterRenaming = yield* call("get_segment", testers);
+
+    assert.deepStrictEqual(afterRenaming, {
       result: {
         ...segment,
         environments: [{ config: members, environment: "production", version }],
@@ -249,9 +264,13 @@ it.live("the assistant finds out who was in a segment", () =>
   Effect.gen(function* () {
     const { call, saveMembers, versionOfTesters } = yield* connectWithTesters;
 
-    yield* saveMembers(yield* versionOfTesters);
+    const createdVersion = yield* versionOfTesters;
 
-    yield* saveMembers(yield* versionOfTesters);
+    yield* saveMembers(createdVersion);
+
+    const savedVersion = yield* versionOfTesters;
+
+    yield* saveMembers(savedVersion);
 
     const history = (page: { readonly before?: number }) =>
       call("segment_history", { ...production, ...testers, ...page }).pipe(
@@ -261,13 +280,15 @@ it.live("the assistant finds out who was in a segment", () =>
 
     const saved = { actorId: "editor", config: members };
 
-    assert.deepStrictEqual(yield* history({}), [
+    const fullHistory = yield* history({});
+
+    assert.deepStrictEqual(fullHistory, [
       { ...saved, revision: 2 },
       { ...saved, revision: 1 },
     ]);
 
-    assert.deepStrictEqual(yield* history({ before: 2 }), [
-      { ...saved, revision: 1 },
-    ]);
+    const olderRevisions = yield* history({ before: 2 });
+
+    assert.deepStrictEqual(olderRevisions, [{ ...saved, revision: 1 }]);
   }).pipe(Effect.scoped, Effect.provide(App))
 );

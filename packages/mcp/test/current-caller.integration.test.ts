@@ -95,7 +95,9 @@ it.live("a viewer reads a flag but cannot change it", () =>
 
     assert.deepStrictEqual(answers, [needsEditor, needsEditor, needsEditor]);
 
-    assert.deepStrictEqual(yield* owner.call("get_flag", flag), before);
+    const afterRefusals = yield* owner.call("get_flag", flag);
+
+    assert.deepStrictEqual(afterRefusals, before);
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
@@ -134,9 +136,13 @@ it.live(
 
       assert.deepStrictEqual(hidden, [unknown, unknown, unknown, unknown]);
 
-      assert.deepStrictEqual(yield* askFor("missing"), hidden);
+      const missing = yield* askFor("missing");
 
-      assert.deepStrictEqual(yield* call("list_projects"), {
+      assert.deepStrictEqual(missing, hidden);
+
+      const visibleProjects = yield* call("list_projects");
+
+      assert.deepStrictEqual(visibleProjects, {
         result: { projects: [] },
       });
     }).pipe(Effect.scoped, Effect.provide(App))

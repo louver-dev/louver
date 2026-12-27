@@ -104,26 +104,32 @@ it.live("the assistant filters the changes and reads older ones", () =>
       ["flag.deleted", "flagConfig.saved", "flag.created"]
     );
 
-    assert.deepStrictEqual(
-      yield* entries({ ...byEditor, before: matches[0]?.["id"] ?? "" }),
-      Arr.drop(matches, 1)
-    );
+    const olderMatches = yield* entries({
+      ...byEditor,
+      before: matches[0]?.["id"] ?? "",
+    });
+
+    assert.deepStrictEqual(olderMatches, Arr.drop(matches, 1));
+
+    const stagingEntries = yield* entries({
+      environments: ["staging"],
+      subjects: ["flag"],
+    });
 
     assert.deepStrictEqual(
-      Arr.map(
-        yield* entries({ environments: ["staging"], subjects: ["flag"] }),
-        ({ actorId, type }) => [actorId, type]
-      ),
+      Arr.map(stagingEntries, ({ actorId, type }) => [actorId, type]),
       [["admin", "flagConfig.saved"]]
     );
 
-    assert.deepStrictEqual(
-      yield* call("audit_log", { ...project, environments: ["missing"] }),
-      {
-        refused:
-          'The project "shop" has no environment with this key. Call list_projects to see its environments.',
-      }
-    );
+    const withMissingEnvironment = yield* call("audit_log", {
+      ...project,
+      environments: ["missing"],
+    });
+
+    assert.deepStrictEqual(withMissingEnvironment, {
+      refused:
+        'The project "shop" has no environment with this key. Call list_projects to see its environments.',
+    });
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
@@ -201,13 +207,17 @@ it.live("the assistant gets the key of an environment that is gone", () =>
     const { entries } = yield* connectWithChanges;
     const { environments } = yield* Management;
 
-    yield* environments.delete(yield* environmentIdOf("staging"));
+    const staging = yield* environmentIdOf("staging");
+
+    yield* environments.delete(staging);
+
+    const afterDeletion = yield* entries({
+      actorIds: ["admin"],
+      subjects: ["flag"],
+    });
 
     assert.deepStrictEqual(
-      Arr.map(
-        yield* entries({ actorIds: ["admin"], subjects: ["flag"] }),
-        ({ environment }) => environment
-      ),
+      Arr.map(afterDeletion, ({ environment }) => environment),
       ["staging"]
     );
   }).pipe(Effect.scoped, Effect.provide(App))

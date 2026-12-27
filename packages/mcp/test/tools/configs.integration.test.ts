@@ -88,11 +88,15 @@ it.live("a saved configuration reaches the app and the history", () =>
 
     assert.deepStrictEqual(saved, { result: { version } });
 
-    assert.deepNestedInclude(yield* call("get_flag", ref), {
+    const savedFlag = yield* call("get_flag", ref);
+
+    assert.deepNestedInclude(savedFlag, {
       "result.environments": [{ environment: "production", config, version }],
     });
 
-    assert.deepNestedInclude(yield* call("flag_history", place), {
+    const history = yield* call("flag_history", place);
+
+    assert.deepNestedInclude(history, {
       "result.revisions[0].actorId": "editor",
       "result.revisions[0].config": config,
     });
@@ -125,7 +129,9 @@ it.live("a change of a replaced flag or environment is refused", () =>
       name: "Stale",
     });
 
-    yield* environments.delete(yield* environmentByKey(production));
+    const oldEnvironment = yield* environmentByKey(production);
+
+    yield* environments.delete(oldEnvironment);
 
     yield* environmentByKey(production);
 
@@ -210,6 +216,8 @@ it.live("a stale or invalid configuration changes nothing and says why", () =>
       ),
     });
 
-    assert.deepStrictEqual(yield* call("get_flag", ref), before);
+    const afterRefusals = yield* call("get_flag", ref);
+
+    assert.deepStrictEqual(afterRefusals, before);
   }).pipe(Effect.scoped, Effect.provide(App))
 );
