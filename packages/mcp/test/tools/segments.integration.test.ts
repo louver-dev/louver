@@ -51,7 +51,7 @@ const onlyForTesters = {
 const decodeVersion = Schema.decodeUnknownEffect(
   Schema.Struct({
     result: Schema.Struct({
-      environments: Schema.Tuple([Schema.Struct({ version: Schema.Int })]),
+      environments: Schema.Tuple([Schema.Struct({ version: Schema.String })]),
     }),
   })
 );
@@ -85,7 +85,7 @@ const connectWithTesters = Effect.gen(function* () {
     Effect.map(({ result }) => result.environments[0].version)
   );
 
-  const saveMembers = (expectedVersion: number) =>
+  const saveMembers = (expectedVersion: string) =>
     call("save_segment", {
       ...production,
       ...testers,

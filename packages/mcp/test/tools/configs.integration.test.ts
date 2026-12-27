@@ -104,7 +104,7 @@ it.live("a change of a replaced flag or environment is refused", () =>
     const { call, versionsOf } = yield* connect("editor");
     const { environmentByKey, environments } = yield* Management;
 
-    const saveConfig = (expectedVersion: number) =>
+    const saveConfig = (expectedVersion: string) =>
       call("save_flag_config", { ...place, config, expectedVersion });
 
     yield* call("create_flag", newColor);

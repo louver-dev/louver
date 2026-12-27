@@ -28,8 +28,8 @@ const decodeTools = Schema.decodeUnknownEffect(
 const decodeVersions = Schema.decodeUnknownEffect(
   Schema.Struct({
     result: Schema.Struct({
-      environments: Schema.Tuple([Schema.Struct({ version: Schema.Int })]),
-      version: Schema.Int,
+      environments: Schema.Tuple([Schema.Struct({ version: Schema.String })]),
+      version: Schema.String,
     }),
   })
 );
