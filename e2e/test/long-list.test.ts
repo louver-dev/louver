@@ -1,14 +1,14 @@
 import { owner, password } from "@louver/worker/test-app";
+import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import * as Redacted from "effect/Redacted";
 
 import { test } from "./setup/app.ts";
 
-test("a user scrolls through a long list, and comes back to the same place", async ({
-  browserName,
-  installation,
-  page,
-}) => {
+const linkIn = (page: Page) => (name: string) =>
+  page.getByRole("link", { exact: true, name });
+
+test.beforeEach(async ({ installation, page }) => {
   await installation.addShop(150);
 
   await page.request.post("/louver/auth/sign-in/email", {
@@ -19,8 +19,12 @@ test("a user scrolls through a long list, and comes back to the same place", asy
   await page.goto("/projects/kiosk/flags");
 
   await expect(page.getByText("175 flags", { exact: true })).toBeVisible();
+});
 
-  const link = (name: string) => page.getByRole("link", { exact: true, name });
+test("a user scrolls through a long list, and comes back to the same place", async ({
+  page,
+}) => {
+  const link = linkIn(page);
 
   const readScroll = async () => await page.evaluate(() => Math.round(scrollY));
 
@@ -61,19 +65,21 @@ test("a user scrolls through a long list, and comes back to the same place", asy
 
     expect(await readScroll()).toBe(place);
   });
+});
 
+test("the keyboard goes on past the first part of a long list", async ({
+  browserName,
+  page,
+}) => {
+  const link = linkIn(page);
   const isSafari = browserName === "webkit" && process.platform === "darwin";
   const toNextLink = isSafari ? "Alt+Tab" : "Tab";
 
-  await test.step("go on with the keyboard past the first part", async () => {
-    await page.goto("/projects/kiosk/flags");
+  await link("Part 140").focus();
 
-    await link("Part 140").focus();
+  await expect(async () => {
+    await page.keyboard.press(toNextLink);
 
-    await expect(async () => {
-      await page.keyboard.press(toNextLink);
-
-      await expect(link("Part 90")).toBeFocused({ timeout: 1 });
-    }).toPass({ intervals: [0] });
-  });
+    await expect(link("Part 90")).toBeFocused({ timeout: 1 });
+  }).toPass({ intervals: [0] });
 });

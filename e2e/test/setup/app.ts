@@ -120,7 +120,12 @@ export const test = base.extend<{
             text
           );
 
-        if (isProblem && !isFromTest && !isMissingFile) {
+        const isSlowFont =
+          /^\[JavaScript Warning: "The resource at .+\.woff2” preloaded with link preload was not used within a few seconds/u.test(
+            text
+          );
+
+        if (isProblem && !isFromTest && !isMissingFile && !isSlowFont) {
           problems.push(text);
         }
       });
