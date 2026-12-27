@@ -45,45 +45,47 @@ onEachDatabase(Services, (it) => {
       const client = yield* create({ ...production, kind: "client", name });
       const other = yield* create({ ...staging, kind: "server", name });
 
-      assert.deepStrictEqual(yield* list(production), [server.key, client.key]);
+      const bothKeys = yield* list(production);
 
-      assert.deepStrictEqual(
-        yield* Effect.forEach(
-          [server, client, other],
-          ({ secret }) => authenticate(secret),
-          { concurrency: 1 }
-        ),
-        [
-          {
-            environmentId: production.environmentId,
-            id: server.key.id,
-            kind: "server",
-          },
-          {
-            environmentId: production.environmentId,
-            id: client.key.id,
-            kind: "client",
-          },
-          {
-            environmentId: staging.environmentId,
-            id: other.key.id,
-            kind: "server",
-          },
-        ]
+      assert.deepStrictEqual(bothKeys, [server.key, client.key]);
+
+      const callers = yield* Effect.forEach(
+        [server, client, other],
+        ({ secret }) => authenticate(secret),
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(callers, [
+        {
+          environmentId: production.environmentId,
+          id: server.key.id,
+          kind: "server",
+        },
+        {
+          environmentId: production.environmentId,
+          id: client.key.id,
+          kind: "client",
+        },
+        {
+          environmentId: staging.environmentId,
+          id: other.key.id,
+          kind: "server",
+        },
+      ]);
 
       yield* remove({ ...production, sdkKeyId: server.key.id });
 
-      assert.deepStrictEqual(yield* list(production), [client.key]);
+      const remainingKeys = yield* list(production);
 
-      assert.deepStrictEqual(
-        yield* Effect.forEach(
-          [server, client],
-          ({ secret }) => outcomeOf(authenticate(secret)),
-          { concurrency: 1 }
-        ),
-        ["SdkKeyRejected", "Success"]
+      assert.deepStrictEqual(remainingKeys, [client.key]);
+
+      const outcomes = yield* Effect.forEach(
+        [server, client],
+        ({ secret }) => outcomeOf(authenticate(secret)),
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(outcomes, ["SdkKeyRejected", "Success"]);
     })
   );
 
@@ -139,10 +141,9 @@ onEachDatabase(Services, (it) => {
 
       yield* environments.delete(production);
 
-      assert.strictEqual(
-        yield* outcomeOf(authenticate(secret)),
-        "SdkKeyRejected"
-      );
+      const outcome = yield* outcomeOf(authenticate(secret));
+
+      assert.strictEqual(outcome, "SdkKeyRejected");
     })
   );
 
@@ -165,25 +166,24 @@ onEachDatabase(Services, (it) => {
       const sdkKeyId = key.id;
       const inStaging = { ...shop.inStaging, projectId, sdkKeyId };
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(list(elsewhere)),
-            outcomeOf(create({ ...elsewhere, kind: "server", name })),
-            outcomeOf(remove({ ...elsewhere, sdkKeyId })),
-            outcomeOf(remove(inStaging)),
-            outcomeOf(authenticate(secret)),
-          ],
-          { concurrency: 1 }
-        ),
+      const outcomes = yield* Effect.all(
         [
-          "EnvironmentNotFound",
-          "EnvironmentNotFound",
-          "EnvironmentNotFound",
-          "SdkKeyNotFound",
-          "Success",
-        ]
+          outcomeOf(list(elsewhere)),
+          outcomeOf(create({ ...elsewhere, kind: "server", name })),
+          outcomeOf(remove({ ...elsewhere, sdkKeyId })),
+          outcomeOf(remove(inStaging)),
+          outcomeOf(authenticate(secret)),
+        ],
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(outcomes, [
+        "EnvironmentNotFound",
+        "EnvironmentNotFound",
+        "EnvironmentNotFound",
+        "SdkKeyNotFound",
+        "Success",
+      ]);
     })
   );
 

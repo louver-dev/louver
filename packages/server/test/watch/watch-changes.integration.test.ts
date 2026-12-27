@@ -195,7 +195,9 @@ onSqlite(Services, (it) => {
 
         yield* Deferred.await(closing);
 
-        yield* Queue.take(yield* versionsOf(inProduction.environmentId));
+        const versions = yield* versionsOf(inProduction.environmentId);
+
+        yield* Queue.take(versions);
 
         yield* Deferred.succeed(closed, undefined);
 
@@ -208,7 +210,9 @@ onSqlite(Services, (it) => {
         })
       );
 
-      assert.strictEqual(yield* Ref.get(watches), 2);
+      const watchCount = yield* Ref.get(watches);
+
+      assert.strictEqual(watchCount, 2);
     })
   );
 });

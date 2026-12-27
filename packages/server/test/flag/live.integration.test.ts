@@ -76,14 +76,19 @@ const watchFlags = Effect.fnUntraced(function* (
   const isConnected = yield* Ref.make(false);
 
   const observe = Effect.gen(function* () {
+    const connected = yield* Ref.get(isConnected);
+    const { flags: shown } = yield* Ref.get(page);
+    const stored = yield* flags.list(projectId);
+
     return {
-      connected: yield* Ref.get(isConnected),
-      known: revisionsOf((yield* Ref.get(page)).flags),
-      rows: revisionsOf(yield* flags.list(projectId)),
+      known: revisionsOf(shown),
+      rows: revisionsOf(stored),
+      connected,
     };
   });
 
-  const trace = createTrace(yield* observe);
+  const atTheStart = yield* observe;
+  const trace = createTrace(atTheStart);
 
   const record = Effect.fnUntraced(function* (
     action: string,
@@ -294,7 +299,9 @@ onSqlite(WithLive, (it) => {
 
       assert.strictEqual(_tag, "ProjectNotFound");
 
-      assert.strictEqual(yield* Queue.size(elements), 0);
+      const unreadElements = yield* Queue.size(elements);
+
+      assert.strictEqual(unreadElements, 0);
     }).pipe(Effect.provide(TestClock.layer()))
   );
 

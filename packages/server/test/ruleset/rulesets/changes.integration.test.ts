@@ -53,7 +53,9 @@ onEachDatabase(Services, (it) => {
 
       assert.strictEqual(outcome, "EnvironmentNotFound");
 
-      assert.deepStrictEqual(yield* Ref.get(seen), [2, 3, 4]);
+      const seenVersions = yield* Ref.get(seen);
+
+      assert.deepStrictEqual(seenVersions, [2, 3, 4]);
     })
   );
 
@@ -91,10 +93,9 @@ onEachDatabase(Services, (it) => {
         expectedRevision: 0,
       });
 
-      assert.strictEqual(
-        yield* Effect.timeout(Queue.take(versions), "10 seconds"),
-        first + 1
-      );
+      const next = yield* Effect.timeout(Queue.take(versions), "10 seconds");
+
+      assert.strictEqual(next, first + 1);
     })
   );
 
@@ -127,14 +128,13 @@ onEachDatabase(Services, (it) => {
 
       yield* Fiber.join(deletion).pipe(Effect.timeout("10 seconds"));
 
-      assert.strictEqual(
-        yield* changes(environmentId).pipe(
-          Stream.runHead,
-          outcomeOf,
-          Effect.timeout("10 seconds")
-        ),
-        "EnvironmentNotFound"
+      const lateOutcome = yield* changes(environmentId).pipe(
+        Stream.runHead,
+        outcomeOf,
+        Effect.timeout("10 seconds")
       );
+
+      assert.strictEqual(lateOutcome, "EnvironmentNotFound");
     })
   );
 
@@ -177,7 +177,9 @@ onEachDatabase(Services, (it) => {
 
       yield* Deferred.succeed(isFast, undefined);
 
-      assert.strictEqual(yield* Queue.take(seen), first + 5);
+      const newest = yield* Queue.take(seen);
+
+      assert.strictEqual(newest, first + 5);
     })
   );
 });

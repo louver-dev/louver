@@ -29,16 +29,21 @@ const manyActors = Arr.makeBy(2000, () => "ann");
 
 const pagesOfBigLog = Effect.gen(function* () {
   const { ofInstallation, ofProject } = yield* AuditLog;
-  const projectId = ProjectIdSchema.make(yield* newId);
-  const environmentId = EnvironmentIdSchema.make(yield* newId);
+  const projectId = yield* Effect.map(newId, (id) => ProjectIdSchema.make(id));
+
+  const environmentId = yield* Effect.map(newId, (id) =>
+    EnvironmentIdSchema.make(id)
+  );
 
   yield* storeEntries(projectId, manyActors);
 
-  const projectWithNewerEntries = ProjectIdSchema.make(yield* newId);
+  const projectWithNewerEntries = yield* Effect.map(newId, (id) =>
+    ProjectIdSchema.make(id)
+  );
 
   yield* storeEntries(projectWithNewerEntries, manyActors);
 
-  const before = AuditRecordIdSchema.make(yield* newId);
+  const before = yield* Effect.map(newId, (id) => AuditRecordIdSchema.make(id));
   const actor = { actorIds: ["bob"] };
   const environment = { environmentIds: [environmentId] };
   const subject = { subjects: ["member"] } as const;
@@ -101,7 +106,8 @@ it.live("SQLite finds each page with the index of its filter", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const file = path.join(yield* fs.makeTempDirectoryScoped(), "louver.db");
+    const directory = yield* fs.makeTempDirectoryScoped();
+    const file = path.join(directory, "louver.db");
     const pages = yield* Effect.provide(pagesOfBigLog, layerFromFile(file));
 
     const plans = yield* Effect.forEach(

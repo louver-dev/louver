@@ -27,15 +27,16 @@ onEachDatabase(Services, (it) => {
       const second = yield* createProject;
       const renamed = { ...first, name: NameSchema.make("Shop") };
 
-      assert.strictEqual(
-        yield* outcomeOf(projects.create(named(second.key))),
-        "KeyTaken"
-      );
+      const duplicate = yield* outcomeOf(projects.create(named(second.key)));
 
-      assert.deepStrictEqual(
-        yield* projects.rename({ name: renamed.name, projectId: first.id }),
-        renamed
-      );
+      assert.strictEqual(duplicate, "KeyTaken");
+
+      const afterRenaming = yield* projects.rename({
+        name: renamed.name,
+        projectId: first.id,
+      });
+
+      assert.deepStrictEqual(afterRenaming, renamed);
 
       assert.deepStrictEqual((yield* projects.list).slice(-2), [
         renamed,
@@ -54,13 +55,17 @@ onEachDatabase(Services, (it) => {
       const projects = yield* Projects;
       const first = [named("staging"), named("production")];
 
+      const projectKey = yield* newId;
+
       const { id: projectId } = yield* projects.create({
-        ...named(yield* newId),
+        ...named(projectKey),
         environments: first,
       });
 
+      const stored = yield* environments.list(projectId);
+
       assert.deepStrictEqual(
-        Arr.map(yield* environments.list(projectId), ({ key, name }) => ({
+        Arr.map(stored, ({ key, name }) => ({
           key,
           name,
         })),
@@ -74,9 +79,11 @@ onEachDatabase(Services, (it) => {
       const projects = yield* Projects;
       const before = yield* projects.list;
 
+      const projectKey = yield* newId;
+
       const { issues } = yield* projects
         .create({
-          ...named(yield* newId),
+          ...named(projectKey),
           environments: [
             named("staging"),
             named("production"),
@@ -101,7 +108,9 @@ onEachDatabase(Services, (it) => {
         },
       ]);
 
-      assert.deepStrictEqual(yield* projects.list, before);
+      const afterRefusal = yield* projects.list;
+
+      assert.deepStrictEqual(afterRefusal, before);
     })
   );
 });
@@ -117,16 +126,20 @@ onEachDatabase(Services.pipe(Layer.provide(failsForEnvironments)), (it) => {
       const projects = yield* Projects;
       const before = yield* projects.list;
 
-      assert.isTrue(
-        yield* isDefect(
-          projects.create({
-            ...named(yield* newId),
-            environments: [named("staging")],
-          })
-        )
+      const projectKey = yield* newId;
+
+      const hasDied = yield* isDefect(
+        projects.create({
+          ...named(projectKey),
+          environments: [named("staging")],
+        })
       );
 
-      assert.deepStrictEqual(yield* projects.list, before);
+      assert.isTrue(hasDied);
+
+      const afterFailure = yield* projects.list;
+
+      assert.deepStrictEqual(afterFailure, before);
     })
   );
 });

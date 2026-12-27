@@ -102,24 +102,23 @@ onEachDatabase(Services, (it) => {
       const other = yield* createShop;
       const { environmentId } = other.inProduction;
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(
-              flags.evaluate({
-                ...inProduction,
-                context: {},
-                flagId: other.flag.id,
-              })
-            ),
-            outcomeOf(
-              flags.evaluate({ ...inProduction, context: {}, environmentId })
-            ),
-          ],
-          { concurrency: 1 }
-        ),
-        ["FlagNotFound", "EnvironmentNotFound"]
+      const outcomes = yield* Effect.all(
+        [
+          outcomeOf(
+            flags.evaluate({
+              ...inProduction,
+              context: {},
+              flagId: other.flag.id,
+            })
+          ),
+          outcomeOf(
+            flags.evaluate({ ...inProduction, context: {}, environmentId })
+          ),
+        ],
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(outcomes, ["FlagNotFound", "EnvironmentNotFound"]);
     })
   );
 });

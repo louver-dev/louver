@@ -178,7 +178,9 @@ onEachDatabase(Services, (it) => {
       const segments = yield* Segments;
       const { id: projectId } = yield* createProject;
 
-      assert.deepStrictEqual(yield* segments.overview(projectId), []);
+      const ofEmptyProject = yield* segments.overview(projectId);
+
+      assert.deepStrictEqual(ofEmptyProject, []);
     })
   );
 });

@@ -17,6 +17,8 @@ import {
 } from "../setup/shop.ts";
 import { holdTransactionsOpen, recordSteps, step } from "../setup/trace.ts";
 
+const newSegmentId = Effect.map(newId, (id) => SegmentIdSchema.make(id));
+
 onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
   it.effect("concurrent writes on one segment follow the model", () =>
     Effect.gen(function* () {
@@ -51,7 +53,9 @@ onEachDatabase(Services.pipe(Layer.provide(holdTransactionsOpen)), (it) => {
           [admin],
           Effect.gen(function* () {
             const [segment] = yield* Effect.orDie(segments.list(projectId));
-            const segmentId = segment?.id ?? SegmentIdSchema.make(yield* newId);
+
+            const unknownId = yield* newSegmentId;
+            const segmentId = segment?.id ?? unknownId;
 
             return yield* outcomeOf(segments.delete({ projectId, segmentId }));
           })

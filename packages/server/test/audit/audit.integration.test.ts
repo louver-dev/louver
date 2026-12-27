@@ -318,7 +318,9 @@ onEachDatabase(Services, (it) => {
         Arr.makeBy(19, () => true)
       );
 
-      assert.deepStrictEqual(yield* everything, before);
+      const afterFailures = yield* everything;
+
+      assert.deepStrictEqual(afterFailures, before);
     })
   );
 });

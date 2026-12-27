@@ -26,6 +26,18 @@ import {
 
 const name = NameSchema.make("New");
 
+const storeEntriesOfTwoActors = Effect.gen(function* () {
+  const { id: projectId } = yield* createProject;
+  const actor = `actor of ${projectId}`;
+
+  yield* storeEntries(
+    projectId,
+    Arr.flatten(Arr.makeBy(60, () => [actor, "ann"]))
+  );
+
+  return { actor, projectId };
+});
+
 onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("shows the changes of one project, newest first and in pages", () =>
     Effect.gen(function* () {
@@ -103,8 +115,10 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         lastEvents
       );
 
+      const ofProject = yield* log.ofProject({ projectId });
+
       assert.deepStrictEqual(
-        Arr.map(yield* log.ofProject({ projectId }), ({ event }) => event),
+        Arr.map(ofProject, ({ event }) => event),
         Arr.take(lastEvents, 2)
       );
     })
@@ -200,16 +214,10 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
     })
   );
 
-  it.effect("pages of a filter have every match once", () =>
+  it.effect("pages of one actor have every match once", () =>
     Effect.gen(function* () {
       const log = yield* AuditLog;
-      const { id: projectId } = yield* createProject;
-      const actor = `actor of ${projectId}`;
-
-      yield* storeEntries(
-        projectId,
-        Arr.flatten(Arr.makeBy(60, () => [actor, "ann"]))
-      );
+      const { actor, projectId } = yield* storeEntriesOfTwoActors;
 
       const inProject = { actorIds: [actor], projectId };
       const everywhere = { actorIds: [actor] };
@@ -224,13 +232,23 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
 
       assert.isTrue(Arr.every(matches, ({ actorId }) => actorId === actor));
 
-      assert.deepStrictEqual(yield* log.ofInstallation(everywhere), first);
+      const firstEverywhere = yield* log.ofInstallation(everywhere);
 
-      assert.deepStrictEqual(
-        yield* log.ofInstallation({ ...everywhere, before }),
-        second
-      );
+      assert.deepStrictEqual(firstEverywhere, first);
 
+      const secondEverywhere = yield* log.ofInstallation({
+        ...everywhere,
+        before,
+      });
+
+      assert.deepStrictEqual(secondEverywhere, second);
+    })
+  );
+
+  it.effect("pages of several actors have every match once, in order", () =>
+    Effect.gen(function* () {
+      const log = yield* AuditLog;
+      const { actor, projectId } = yield* storeEntriesOfTwoActors;
       const byBoth = { actorIds: [actor, "ann", actor], projectId };
       const latest = yield* log.ofProject(byBoth);
       const { id: last } = yield* Effect.fromOption(Arr.last(latest));

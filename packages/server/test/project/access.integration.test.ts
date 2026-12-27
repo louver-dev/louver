@@ -127,6 +127,8 @@ const makeOperations = Effect.gen(function* () {
       expectedRevision: 0,
     });
 
+  const newKey = yield* newId;
+
   const operations = {
     "auditLog.ofInstallation": auditLog.ofInstallation({}),
     "auditLog.ofProject": auditLog.ofProject({ projectId }),
@@ -163,7 +165,7 @@ const makeOperations = Effect.gen(function* () {
     ),
     "members.remove": members.remove(member),
     "members.set": members.set({ ...member, role: "admin" }),
-    "projects.create": projects.create(named(yield* newId)),
+    "projects.create": projects.create(named(newKey)),
     "projects.delete": projects.delete(projectId),
     "projects.rename": projects.rename({ name, projectId }),
     "sdkKeys.create": sdkKeys.create({ ...production, kind: "client", name }),
@@ -271,7 +273,9 @@ onEachDatabase(Services, (it) => {
       Effect.gen(function* () {
         const { all } = yield* makeOperations;
 
-        assert.deepStrictEqual(yield* all, expected);
+        const allowed = yield* all;
+
+        assert.deepStrictEqual(allowed, expected);
       }),
     30_000
   );
@@ -285,7 +289,9 @@ onEachDatabase(Services, (it) => {
 
         yield* environments.setAdminsOnly({ ...production, adminsOnly: true });
 
-        assert.deepStrictEqual(yield* all, {
+        const allowed = yield* all;
+
+        assert.deepStrictEqual(allowed, {
           ...expected,
           "flags.delete": allowedFrom("admin"),
           "flags.saveConfig in production": allowedFrom("admin"),
@@ -307,16 +313,22 @@ onEachDatabase(Services, (it) => {
       const listAs = Effect.fnUntraced(function* (
         caller: (typeof callers)[number]
       ) {
+        const access = yield* actAs(caller, projectId);
+
         const list = yield* projects.list.pipe(
-          Effect.provideService(Access, yield* actAs(caller, projectId))
+          Effect.provideService(Access, access)
         );
 
         return Arr.map(list, ({ id }) => id);
       });
 
-      assert.deepStrictEqual(yield* listAs("stranger"), []);
+      const ofStranger = yield* listAs("stranger");
 
-      assert.deepStrictEqual(yield* listAs("viewer"), [projectId]);
+      assert.deepStrictEqual(ofStranger, []);
+
+      const ofViewer = yield* listAs("viewer");
+
+      assert.deepStrictEqual(ofViewer, [projectId]);
     })
   );
 });

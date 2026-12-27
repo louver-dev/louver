@@ -7,8 +7,10 @@ describe(Secrets, () => {
     Effect.gen(function* () {
       const { hash } = yield* Secrets;
 
+      const digest = yield* hash("abc");
+
       assert.strictEqual(
-        yield* hash("abc"),
+        digest,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
       );
     }).pipe(Effect.provide(Secrets.layer))

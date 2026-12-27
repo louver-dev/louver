@@ -14,7 +14,9 @@ onEachDatabase(Services, (it) => {
       const environments = yield* Environments;
       const { id: projectId } = yield* createProject;
 
-      assert.deepStrictEqual(yield* environments.list(projectId), []);
+      const atTheStart = yield* environments.list(projectId);
+
+      assert.deepStrictEqual(atTheStart, []);
 
       const staging = yield* environments.create({
         ...named("staging"),
@@ -26,32 +28,31 @@ onEachDatabase(Services, (it) => {
         projectId,
       });
 
-      assert.strictEqual(
-        yield* outcomeOf(
-          environments.create({ ...named("production"), projectId })
-        ),
-        "KeyTaken"
+      const duplicate = yield* outcomeOf(
+        environments.create({ ...named("production"), projectId })
       );
+
+      assert.strictEqual(duplicate, "KeyTaken");
 
       const live = { ...production, name: NameSchema.make("Live") };
 
-      assert.deepStrictEqual(
-        yield* environments.rename({
-          environmentId: production.id,
-          name: live.name,
-          projectId,
-        }),
-        live
-      );
+      const renamed = yield* environments.rename({
+        environmentId: production.id,
+        name: live.name,
+        projectId,
+      });
 
-      assert.deepStrictEqual(yield* environments.list(projectId), [
-        staging,
-        live,
-      ]);
+      assert.deepStrictEqual(renamed, live);
+
+      const bothEnvironments = yield* environments.list(projectId);
+
+      assert.deepStrictEqual(bothEnvironments, [staging, live]);
 
       yield* environments.delete({ environmentId: staging.id, projectId });
 
-      assert.deepStrictEqual(yield* environments.list(projectId), [live]);
+      const afterDeletion = yield* environments.list(projectId);
+
+      assert.deepStrictEqual(afterDeletion, [live]);
     })
   );
 
@@ -75,20 +76,26 @@ onEachDatabase(Services, (it) => {
       const rename = (name: string) =>
         outcomeOf(environments.rename({ ...ref, name: NameSchema.make(name) }));
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(create("live", " production ")),
-            rename("PRODUCTION"),
-            rename("staging"),
-            outcomeOf(create("production", "Production", otherId)),
-          ],
-          { concurrency: 1 }
-        ),
-        ["NameTaken", "NameTaken", "Success", "Success"]
+      const outcomes = yield* Effect.all(
+        [
+          outcomeOf(create("live", " production ")),
+          rename("PRODUCTION"),
+          rename("staging"),
+          outcomeOf(create("production", "Production", otherId)),
+        ],
+        { concurrency: 1 }
       );
 
-      assert.deepStrictEqual(yield* environments.list(projectId), [
+      assert.deepStrictEqual(outcomes, [
+        "NameTaken",
+        "NameTaken",
+        "Success",
+        "Success",
+      ]);
+
+      const stored = yield* environments.list(projectId);
+
+      assert.deepStrictEqual(stored, [
         production,
         { ...staging, name: NameSchema.make("staging") },
       ]);
@@ -118,17 +125,16 @@ onEachDatabase(Services, (it) => {
 
       const ref = { environmentId: second.id, projectId };
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(environments.setAdminsOnly({ ...ref, adminsOnly: true })),
-            outcomeOf(environments.rename({ ...ref, name: first.name })),
-            outcomeOf(environments.rename({ ...ref, name: second.name })),
-          ],
-          { concurrency: 1 }
-        ),
-        ["Success", "Success", "Success"]
+      const outcomes = yield* Effect.all(
+        [
+          outcomeOf(environments.setAdminsOnly({ ...ref, adminsOnly: true })),
+          outcomeOf(environments.rename({ ...ref, name: first.name })),
+          outcomeOf(environments.rename({ ...ref, name: second.name })),
+        ],
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(outcomes, ["Success", "Success", "Success"]);
     })
   );
 
@@ -145,20 +151,24 @@ onEachDatabase(Services, (it) => {
 
       const ref = { environmentId: production.id, projectId };
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(
-              environments.rename({ ...ref, name: NameSchema.make("Mine") })
-            ),
-            outcomeOf(environments.delete(ref)),
-          ],
-          { concurrency: 1 }
-        ),
-        ["EnvironmentNotFound", "EnvironmentNotFound"]
+      const outcomes = yield* Effect.all(
+        [
+          outcomeOf(
+            environments.rename({ ...ref, name: NameSchema.make("Mine") })
+          ),
+          outcomeOf(environments.delete(ref)),
+        ],
+        { concurrency: 1 }
       );
 
-      assert.deepStrictEqual(yield* environments.list(ownerId), [production]);
+      assert.deepStrictEqual(outcomes, [
+        "EnvironmentNotFound",
+        "EnvironmentNotFound",
+      ]);
+
+      const ofOwner = yield* environments.list(ownerId);
+
+      assert.deepStrictEqual(ofOwner, [production]);
     })
   );
 });

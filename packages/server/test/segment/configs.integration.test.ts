@@ -32,7 +32,9 @@ onEachDatabase(Services, (it) => {
       const segments = yield* Segments;
       const { inProduction, inStaging } = yield* createTesters;
 
-      assert.deepStrictEqual(yield* segments.getConfig(inProduction), empty);
+      const unsaved = yield* segments.getConfig(inProduction);
+
+      assert.deepStrictEqual(unsaved, empty);
 
       const saved = yield* segments.saveConfig({
         ...inProduction,
@@ -45,9 +47,13 @@ onEachDatabase(Services, (it) => {
         revision: 1,
       });
 
-      assert.deepStrictEqual(yield* segments.getConfig(inProduction), saved);
+      const current = yield* segments.getConfig(inProduction);
 
-      assert.deepStrictEqual(yield* segments.getConfig(inStaging), empty);
+      assert.deepStrictEqual(current, saved);
+
+      const untouched = yield* segments.getConfig(inStaging);
+
+      assert.deepStrictEqual(untouched, empty);
     })
   );
 
@@ -131,7 +137,9 @@ onEachDatabase(Services, (it) => {
         })
       );
 
-      assert.deepStrictEqual(yield* segments.getConfig(inProduction), empty);
+      const afterRefusals = yield* segments.getConfig(inProduction);
+
+      assert.deepStrictEqual(afterRefusals, empty);
     })
   );
 });

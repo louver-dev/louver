@@ -86,10 +86,12 @@ onPostgres(Services, (it) => {
 
       yield* execute("ALTER TABLE away RENAME TO louver_environments");
 
-      assert.strictEqual(
-        yield* Effect.timeout(Queue.take(versions), "10 seconds"),
-        2
+      const firstVersion = yield* Effect.timeout(
+        Queue.take(versions),
+        "10 seconds"
       );
+
+      assert.strictEqual(firstVersion, 2);
     })
   );
 });
@@ -125,7 +127,9 @@ onSqlite(Services, (it) => {
 
           yield* TestClock.adjust("1 second");
 
-          assert.strictEqual(yield* Queue.take(versions), first);
+          const afterRepair = yield* Queue.take(versions);
+
+          assert.strictEqual(afterRepair, first);
         }).pipe(
           Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
             local: true,
@@ -153,7 +157,9 @@ onSqlite(Services, (it) => {
 
         yield* TestClock.adjust("30 seconds");
 
-        assert.strictEqual(yield* Queue.take(versions), first + 1);
+        const delayed = yield* Queue.take(versions);
+
+        assert.strictEqual(delayed, first + 1);
       }).pipe(
         Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
           local: true,
@@ -181,7 +187,9 @@ onSqlite(Services, (it) => {
 
           yield* TestClock.adjust("30 seconds");
 
-          assert.strictEqual(yield* Queue.take(versions), first);
+          const restored = yield* Queue.take(versions);
+
+          assert.strictEqual(restored, first);
         }).pipe(
           Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
             local: true,
@@ -205,7 +213,9 @@ onSqlite(Services, (it) => {
 
           yield* TestClock.adjust("30 seconds");
 
-          assert.strictEqual(yield* Queue.take(versions), first + 1);
+          const fromOldServer = yield* Queue.take(versions);
+
+          assert.strictEqual(fromOldServer, first + 1);
         }).pipe(
           Effect.provide(Rulesets.layer.pipe(Layer.provide(silentSignal)), {
             local: true,

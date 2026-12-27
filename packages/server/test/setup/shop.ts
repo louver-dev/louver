@@ -56,7 +56,9 @@ export const isDefect = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 export const createProject = Effect.gen(function* () {
   const projects = yield* Projects;
 
-  return yield* projects.create(named(yield* newId));
+  const key = yield* newId;
+
+  return yield* projects.create(named(key));
 });
 
 export const checkout = {

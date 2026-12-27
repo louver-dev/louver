@@ -37,12 +37,15 @@ onEachDatabase(Services, (it) => {
         projectId,
       });
 
-      assert.strictEqual(
-        yield* outcomeOf(flags.create({ ...checkout, projectId })),
-        "KeyTaken"
+      const duplicate = yield* outcomeOf(
+        flags.create({ ...checkout, projectId })
       );
 
-      assert.deepStrictEqual(yield* flags.list(projectId), [flag, search]);
+      assert.strictEqual(duplicate, "KeyTaken");
+
+      const bothFlags = yield* flags.list(projectId);
+
+      assert.deepStrictEqual(bothFlags, [flag, search]);
 
       const changes = {
         clientSide: true,
@@ -57,11 +60,15 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(changed, { ...flag, ...changes, revision: 2 });
 
-      assert.deepStrictEqual(yield* flags.get(ref), changed);
+      const stored = yield* flags.get(ref);
+
+      assert.deepStrictEqual(stored, changed);
 
       yield* flags.delete(ref);
 
-      assert.deepStrictEqual(yield* flags.list(projectId), [search]);
+      const afterDeletion = yield* flags.list(projectId);
+
+      assert.deepStrictEqual(afterDeletion, [search]);
     })
   );
 
@@ -86,30 +93,39 @@ onEachDatabase(Services, (it) => {
         outcomeOf(flags.saveConfig({ ...ref, ...save })),
       ];
 
+      const withOtherFlag = yield* Effect.all(
+        [
+          outcomeOf(flags.get(otherFlag)),
+          outcomeOf(
+            flags.update({ ...details, ...otherFlag, expectedRevision: 1 })
+          ),
+          outcomeOf(flags.delete(otherFlag)),
+          ...useConfig(otherFlag),
+        ],
+        { concurrency: 1 }
+      );
+
       assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(flags.get(otherFlag)),
-            outcomeOf(
-              flags.update({ ...details, ...otherFlag, expectedRevision: 1 })
-            ),
-            outcomeOf(flags.delete(otherFlag)),
-            ...useConfig(otherFlag),
-          ],
-          { concurrency: 1 }
-        ),
+        withOtherFlag,
         Arr.makeBy(6, () => "FlagNotFound")
       );
 
-      assert.deepStrictEqual(
-        yield* Effect.all(useConfig(otherEnvironment), { concurrency: 1 }),
-        Arr.makeBy(3, () => "EnvironmentNotFound")
+      const withOtherEnvironment = yield* Effect.all(
+        useConfig(otherEnvironment),
+        { concurrency: 1 }
       );
 
       assert.deepStrictEqual(
-        yield* flags.get({ flagId: other.flag.id, projectId: other.projectId }),
-        other.flag
+        withOtherEnvironment,
+        Arr.makeBy(3, () => "EnvironmentNotFound")
       );
+
+      const otherAfterwards = yield* flags.get({
+        flagId: other.flag.id,
+        projectId: other.projectId,
+      });
+
+      assert.deepStrictEqual(otherAfterwards, other.flag);
     })
   );
 
@@ -117,19 +133,25 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { inProduction } = yield* createShop;
-      const projectId = ProjectIdSchema.make(yield* newId);
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(flags.list(projectId)),
-            outcomeOf(flags.create({ ...checkout, projectId })),
-            outcomeOf(flags.getConfig({ ...inProduction, projectId })),
-          ],
-          { concurrency: 1 }
-        ),
-        ["ProjectNotFound", "ProjectNotFound", "ProjectNotFound"]
+      const projectId = yield* Effect.map(newId, (id) =>
+        ProjectIdSchema.make(id)
       );
+
+      const outcomes = yield* Effect.all(
+        [
+          outcomeOf(flags.list(projectId)),
+          outcomeOf(flags.create({ ...checkout, projectId })),
+          outcomeOf(flags.getConfig({ ...inProduction, projectId })),
+        ],
+        { concurrency: 1 }
+      );
+
+      assert.deepStrictEqual(outcomes, [
+        "ProjectNotFound",
+        "ProjectNotFound",
+        "ProjectNotFound",
+      ]);
     })
   );
 
@@ -141,19 +163,18 @@ onEachDatabase(Services, (it) => {
       const config = { ...inProduction, config: serving("on") };
       const edit = { ...details, flagId: flag.id, projectId };
 
-      assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            Effect.flip(flags.saveConfig({ ...config, expectedRevision: 1 })),
-            Effect.flip(flags.update({ ...edit, expectedRevision: 2 })),
-          ],
-          { concurrency: 1 }
-        ),
+      const conflicts = yield* Effect.all(
         [
-          new RevisionConflict({ currentRevision: 0 }),
-          new RevisionConflict({ currentRevision: 1 }),
-        ]
+          Effect.flip(flags.saveConfig({ ...config, expectedRevision: 1 })),
+          Effect.flip(flags.update({ ...edit, expectedRevision: 2 })),
+        ],
+        { concurrency: 1 }
       );
+
+      assert.deepStrictEqual(conflicts, [
+        new RevisionConflict({ currentRevision: 0 }),
+        new RevisionConflict({ currentRevision: 1 }),
+      ]);
     })
   );
 
@@ -185,7 +206,9 @@ onEachDatabase(Services, (it) => {
         new InvalidFlag({ issues }),
       ]);
 
-      assert.deepStrictEqual(yield* flags.list(projectId), [flag]);
+      const stored = yield* flags.list(projectId);
+
+      assert.deepStrictEqual(stored, [flag]);
     })
   );
 
@@ -217,10 +240,9 @@ onEachDatabase(Services, (it) => {
         { environmentId: inStaging.environmentId, variant: "beta" },
       ]);
 
-      assert.deepStrictEqual(
-        yield* flags.get({ flagId: flag.id, projectId }),
-        flag
-      );
+      const afterRefusal = yield* flags.get({ flagId: flag.id, projectId });
+
+      assert.deepStrictEqual(afterRefusal, flag);
 
       yield* save(inStaging, 1, serving("on"));
 

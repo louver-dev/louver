@@ -33,31 +33,30 @@ onEachDatabase(Services, (it) => {
         const { flag, inProduction, projectId } = yield* createShop;
         const ref = { flagId: flag.id, projectId };
 
-        assert.deepStrictEqual(
-          yield* flags.getConfig(inProduction),
-          unconfigured("on", "off")
-        );
+        const unsaved = yield* flags.getConfig(inProduction);
 
-        assert.deepStrictEqual(yield* flags.history(inProduction), []);
+        assert.deepStrictEqual(unsaved, unconfigured("on", "off"));
+
+        const emptyHistory = yield* flags.history(inProduction);
+
+        assert.deepStrictEqual(emptyHistory, []);
 
         yield* editFlag(ref, {
           variants: [{ id: "gamma", value: 3 }, off, on, beta],
         });
 
-        assert.deepStrictEqual(
-          yield* flags.getConfig(inProduction),
-          unconfigured("on", "off")
-        );
+        const withMoreVariants = yield* flags.getConfig(inProduction);
+
+        assert.deepStrictEqual(withMoreVariants, unconfigured("on", "off"));
 
         yield* editFlag(ref, {
           defaultVariants: { off: "beta", on: "beta" },
           variants: [beta],
         });
 
-        assert.deepStrictEqual(
-          yield* flags.getConfig(inProduction),
-          unconfigured("beta", "beta")
-        );
+        const withOneVariant = yield* flags.getConfig(inProduction);
+
+        assert.deepStrictEqual(withOneVariant, unconfigured("beta", "beta"));
       })
   );
 
@@ -88,17 +87,18 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(saved, { config: serving("beta"), revision: 1 });
 
-      assert.deepStrictEqual(yield* flags.getConfig(inProduction), saved);
+      const current = yield* flags.getConfig(inProduction);
+
+      assert.deepStrictEqual(current, saved);
 
       assert.deepStrictEqual(
         Arr.map(history, ({ config, revision }) => ({ config, revision })),
         [saved]
       );
 
-      assert.deepStrictEqual(
-        yield* flags.getConfig(inStaging),
-        unconfigured("on", "off")
-      );
+      const untouched = yield* flags.getConfig(inStaging);
+
+      assert.deepStrictEqual(untouched, unconfigured("on", "off"));
     })
   );
 

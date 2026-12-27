@@ -87,7 +87,9 @@ onEachDatabase(Services, (it) => {
         const ruleset = yield* currentRules(inProduction.environmentId);
         const { checkout: configured, search } = ruleset.flags;
 
-        assert.deepStrictEqual(yield* decodeRuleset(ruleset), {
+        const decoded = yield* decodeRuleset(ruleset);
+
+        assert.deepStrictEqual(decoded, {
           flags: {
             checkout: {
               ...serving("beta"),
@@ -131,18 +133,21 @@ onEachDatabase(Services, (it) => {
         projectId,
       });
 
-      const missing = EnvironmentIdSchema.make(yield* newId);
+      const missing = yield* Effect.map(newId, (uuid) =>
+        EnvironmentIdSchema.make(uuid)
+      );
 
-      assert.deepStrictEqual(yield* currentRules(id), {
+      const ofEmpty = yield* currentRules(id);
+
+      assert.deepStrictEqual(ofEmpty, {
         flags: {},
         segments: {},
         version: 1,
       });
 
-      assert.strictEqual(
-        yield* outcomeOf(currentRules(missing)),
-        "EnvironmentNotFound"
-      );
+      const ofMissing = yield* outcomeOf(currentRules(missing));
+
+      assert.strictEqual(ofMissing, "EnvironmentNotFound");
     })
   );
 

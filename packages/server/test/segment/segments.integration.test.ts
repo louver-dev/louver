@@ -34,12 +34,15 @@ onEachDatabase(Services, (it) => {
         projectId,
       });
 
-      assert.strictEqual(
-        yield* outcomeOf(segments.create({ ...testers, projectId })),
-        "KeyTaken"
+      const duplicate = yield* outcomeOf(
+        segments.create({ ...testers, projectId })
       );
 
-      assert.deepStrictEqual(yield* segments.list(projectId), [segment, staff]);
+      assert.strictEqual(duplicate, "KeyTaken");
+
+      const bothSegments = yield* segments.list(projectId);
+
+      assert.deepStrictEqual(bothSegments, [segment, staff]);
 
       const changes = {
         description: DescriptionSchema.make(""),
@@ -51,16 +54,24 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(changed, { ...segment, ...changes, revision: 2 });
 
+      const conflict = yield* Effect.flip(
+        segments.update({ ...edit, ...testers })
+      );
+
       assert.deepStrictEqual(
-        yield* Effect.flip(segments.update({ ...edit, ...testers })),
+        conflict,
         new RevisionConflict({ currentRevision: 2 })
       );
 
-      assert.deepStrictEqual(yield* segments.get(ref), changed);
+      const stored = yield* segments.get(ref);
+
+      assert.deepStrictEqual(stored, changed);
 
       yield* segments.delete(ref);
 
-      assert.deepStrictEqual(yield* segments.list(projectId), [staff]);
+      const afterDeletion = yield* segments.list(projectId);
+
+      assert.deepStrictEqual(afterDeletion, [staff]);
     })
   );
 
@@ -90,33 +101,40 @@ onEachDatabase(Services, (it) => {
 
       const foreign = { projectId, segmentId };
 
+      const fromOtherProject = yield* Effect.all(
+        [
+          outcomeOf(segments.get(foreign)),
+          outcomeOf(
+            segments.update({ ...foreign, ...testers, expectedRevision: 1 })
+          ),
+          outcomeOf(segments.delete(foreign)),
+          ...outcomes({ ...foreign, environmentId }),
+        ],
+        { concurrency: 1 }
+      );
+
       assert.deepStrictEqual(
-        yield* Effect.all(
-          [
-            outcomeOf(segments.get(foreign)),
-            outcomeOf(
-              segments.update({ ...foreign, ...testers, expectedRevision: 1 })
-            ),
-            outcomeOf(segments.delete(foreign)),
-            ...outcomes({ ...foreign, environmentId }),
-          ],
-          { concurrency: 1 }
-        ),
+        fromOtherProject,
         Arr.makeBy(6, () => "SegmentNotFound")
       );
 
+      const inOtherEnvironment = yield* Effect.all(
+        outcomes({ projectId: other.projectId, environmentId, segmentId }),
+        { concurrency: 1 }
+      );
+
       assert.deepStrictEqual(
-        yield* Effect.all(
-          outcomes({ projectId: other.projectId, environmentId, segmentId }),
-          { concurrency: 1 }
-        ),
+        inOtherEnvironment,
         Arr.makeBy(3, () => "EnvironmentNotFound")
       );
 
-      assert.strictEqual(
-        yield* outcomeOf(segments.list(ProjectIdSchema.make(yield* newId))),
-        "ProjectNotFound"
+      const missingId = yield* Effect.map(newId, (id) =>
+        ProjectIdSchema.make(id)
       );
+
+      const inMissingProject = yield* outcomeOf(segments.list(missingId));
+
+      assert.strictEqual(inMissingProject, "ProjectNotFound");
     })
   );
 
@@ -157,10 +175,11 @@ onEachDatabase(Services, (it) => {
 
       yield* remove;
 
-      assert.strictEqual(
-        yield* outcomeOf(save(inStaging, 2, servingSegment("testers"))),
-        "InvalidConfig"
+      const withDeletedSegment = yield* outcomeOf(
+        save(inStaging, 2, servingSegment("testers"))
       );
+
+      assert.strictEqual(withDeletedSegment, "InvalidConfig");
     })
   );
 });

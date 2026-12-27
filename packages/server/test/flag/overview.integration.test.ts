@@ -113,9 +113,13 @@ onEachDatabase(Services, (it) => {
         { concurrency: 1 }
       );
 
-      assert.deepStrictEqual(yield* flags.overview(emptyId), []);
+      const ofEmptyProject = yield* flags.overview(emptyId);
 
-      assert.deepStrictEqual(yield* flags.overview(projectId), [
+      assert.deepStrictEqual(ofEmptyProject, []);
+
+      const withoutEnvironments = yield* flags.overview(projectId);
+
+      assert.deepStrictEqual(withoutEnvironments, [
         { ...flag, environments: [] },
       ]);
     })

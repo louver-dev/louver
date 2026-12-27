@@ -26,7 +26,9 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(refused, new AlreadyMember({ role: "admin" }));
 
-      assert.deepStrictEqual(yield* members.list(projectId), [admin]);
+      const afterRefusal = yield* members.list(projectId);
+
+      assert.deepStrictEqual(afterRefusal, [admin]);
     })
   );
 
@@ -58,14 +60,19 @@ onEachDatabase(Services, (it) => {
         ]
       );
 
-      assert.deepStrictEqual(yield* members.list(projectId), []);
+      const remainingMembers = yield* members.list(projectId);
 
-      assert.deepStrictEqual(yield* members.list(otherId), []);
+      assert.deepStrictEqual(remainingMembers, []);
 
-      assert.strictEqual(
-        yield* outcomeOf(members.remove({ projectId, userId })),
-        "MemberNotFound"
+      const remainingInOther = yield* members.list(otherId);
+
+      assert.deepStrictEqual(remainingInOther, []);
+
+      const secondRemoval = yield* outcomeOf(
+        members.remove({ projectId, userId })
       );
+
+      assert.strictEqual(secondRemoval, "MemberNotFound");
     })
   );
 });
