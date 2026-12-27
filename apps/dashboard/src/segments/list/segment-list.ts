@@ -1,6 +1,6 @@
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { SearchField } from "@louver/ui/search-field";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
@@ -43,7 +43,7 @@ export const SegmentList = Html.component({
     environment: EnvironmentSchema,
     environments: Schema.Array(EnvironmentSchema),
     now: Schema.Date,
-    people: Schema.Array(UserSchema),
+    people: Schema.Array(OtherUserSchema),
     rights: RightsSchema,
     route: AppRoute.subset(["Segments"]),
     segments: Schema.Array(SegmentOverviewSchema),

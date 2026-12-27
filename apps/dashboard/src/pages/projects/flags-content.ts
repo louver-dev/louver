@@ -2,6 +2,7 @@ import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
@@ -37,7 +38,7 @@ export const FlagsContent = <M, R>(
     readonly i18n: Translator;
     readonly isLost: boolean;
     readonly now: Date;
-    readonly people: readonly (typeof UserSchema.Type)[];
+    readonly people: readonly (typeof OtherUserSchema.Type)[];
     readonly project: typeof ProjectSchema.Type;
     readonly route: typeof FlagsRoute.Type;
     readonly user: typeof UserSchema.Type;

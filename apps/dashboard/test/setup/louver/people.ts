@@ -202,6 +202,10 @@ export const startPeople = Effect.fnUntraced(function* (
     }),
     "users.removeTwoFactor": (payload, { headers }) =>
       asOwner(headers["cookie"]).pipe(
+        Effect.filterOrFail(
+          ({ id }) => id !== payload.userId,
+          () => new Forbidden({ needs: "owner" })
+        ),
         Effect.andThen(
           change(payload.userId, Struct.assign({ twoFactorEnabled: false }))
         ),

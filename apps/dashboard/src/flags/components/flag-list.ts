@@ -1,6 +1,6 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -79,7 +79,7 @@ export const FlagList = Html.component({
     environments: Schema.Array(EnvironmentSchema),
     flags: Schema.Array(FlagOverviewSchema),
     now: Schema.Date,
-    people: Schema.Array(UserSchema),
+    people: Schema.Array(OtherUserSchema),
     route: AppRoute.subset(["Flags"]),
   }),
   reads: { drafts: Drafts, i18n: Texts },

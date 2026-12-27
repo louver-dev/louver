@@ -42,6 +42,7 @@ const sentenceKey = (
       "project.created",
       "project.deleted",
       "project.renamed",
+      "user.backupCodesRenewed",
       "user.created",
       "user.passwordLinkCreated",
       "user.removed",

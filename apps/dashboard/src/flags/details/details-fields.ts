@@ -1,6 +1,6 @@
 import type { VariantInUse } from "@louver/contracts/flag/flag";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { UserSchema } from "@louver/contracts/user/user";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Command from "effect/ui/Command";
@@ -37,10 +37,10 @@ export const DetailsFields = <M>(
     /** Whether the person has changed something since the save that just ended. */
     readonly isPartlySaved: boolean;
     /** The people who can look after the flag. */
-    readonly maintainers: readonly (typeof UserSchema.Type)[];
+    readonly maintainers: readonly (typeof OtherUserSchema.Type)[];
     readonly now: FlagFormState;
     readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
-    readonly people: readonly (typeof UserSchema.Type)[];
+    readonly people: readonly (typeof OtherUserSchema.Type)[];
     /** Why the server did not save. */
     readonly refusal: Option.Option<string>;
     readonly tags: readonly string[];

@@ -29,7 +29,7 @@ export const FieldSchema = Schema.Literals(fieldsOf.setup);
 export const CredentialsSchema = Schema.Struct({
   code: SecretSchema,
   email: Schema.String,
-  /** Whether this browser needs no code for the next 30 days. */
+  /** Whether this browser needs no code until 30 days without a sign-in. */
   isTrusted: Schema.Boolean,
   name: Schema.String,
   password: SecretSchema,

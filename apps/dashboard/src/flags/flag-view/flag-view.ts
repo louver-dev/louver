@@ -1,6 +1,3 @@
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { UserSchema } from "@louver/contracts/user/user";
 import { Button } from "@louver/ui/button";
 import { TabLinks } from "@louver/ui/tab-links";
 import * as Arr from "effect/Array";
@@ -21,20 +18,18 @@ import { Texts } from "../../texts/i18n.ts";
 import { EditDetails } from "../details/edit-details.ts";
 import { Visits, listHref } from "../visits.ts";
 import { EnvironmentTabs } from "./environment-tabs.ts";
-import { FlagInEnvironment } from "./flag-in-environment.ts";
+import {
+  FlagInEnvironment,
+  InEnvironmentPropsSchema,
+} from "./flag-in-environment.ts";
 import { FlagPartSchema, partOf, partSearch } from "./flag-part.ts";
 import { FlagSummary, lastChangeIn } from "./flag-summary.ts";
 
 /** What the page of a flag shows. `tags` are the ones of the whole project. */
 export const FlagViewPropsSchema = Schema.Struct({
-  environment: EnvironmentSchema,
-  environments: Schema.Array(EnvironmentSchema),
-  flag: FlagOverviewSchema,
+  ...InEnvironmentPropsSchema.fields,
   now: Schema.Date,
-  people: Schema.Array(UserSchema),
-  route: AppRoute.subset(["Flag"]),
   tags: Schema.Array(Schema.String),
-  user: UserSchema,
 });
 
 const Events = UiSchema.TaggedEnum({ PressedDelete: {} });

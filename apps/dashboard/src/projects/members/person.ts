@@ -1,5 +1,5 @@
 import { MemberSchema } from "@louver/contracts/project/member";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
@@ -12,9 +12,9 @@ import * as Str from "effect/String";
  * `user` is missing if the account of a member does not exist any more.
  */
 export const PersonSchema = Schema.Struct({
-  id: UserSchema.fields.id,
+  id: OtherUserSchema.fields.id,
   role: Schema.Option(MemberSchema.fields.role),
-  user: Schema.Option(UserSchema),
+  user: Schema.Option(OtherUserSchema),
 });
 
 /** Somebody who can open a project. */
@@ -23,9 +23,9 @@ export type Person = typeof PersonSchema.Type;
 const ownersFirst = Order.combine(
   Order.mapInput(
     Order.flip(Order.Boolean),
-    ({ owner }: typeof UserSchema.Type) => owner
+    ({ owner }: typeof OtherUserSchema.Type) => owner
   ),
-  Order.mapInput(Order.String, ({ name }: typeof UserSchema.Type) =>
+  Order.mapInput(Order.String, ({ name }: typeof OtherUserSchema.Type) =>
     Str.toLowerCase(name)
   )
 );
@@ -36,7 +36,7 @@ const ownersFirst = Order.combine(
  */
 export const sortPeople = (
   members: readonly (typeof MemberSchema.Type)[],
-  users: readonly (typeof UserSchema.Type)[]
+  users: readonly (typeof OtherUserSchema.Type)[]
 ) => {
   const [people, others] = Arr.partition(
     Arr.sort(users, ownersFirst),

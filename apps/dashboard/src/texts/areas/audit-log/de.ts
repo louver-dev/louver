@@ -29,6 +29,8 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
       renamed: "{{person}} hat <theProject/> umbenannt.",
     },
     user: {
+      backupCodesRenewed:
+        "{{person}} hat neue Ersatzcodes für das eigene Konto erstellt.",
       created: "{{person}} hat <user/> ein Konto angelegt.",
       ownerSet: {
         given: "{{person}} hat <user/> die Rolle Owner gegeben.",

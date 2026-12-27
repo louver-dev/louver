@@ -274,6 +274,7 @@ const everywhere = logOf(
       cases["user.twoFactorSet"].make({ enabled: true, userId: lena.id }),
       cases["user.twoFactorSet"].make({ enabled: false, userId: lena.id }),
       cases["user.twoFactorSet"].make({ enabled: false, userId: jonas.id }),
+      cases["user.backupCodesRenewed"].make({ userId: lena.id }),
       cases["accessToken.limited"].make({
         accessTokenId: releaseToken.id,
         limits: { projects: "all", readOnly: true },
@@ -305,6 +306,7 @@ layer(logAt("/audit-log", everywhere))(
             "Lena Hofmann turned on two-factor authentication for their own account.",
             "Lena Hofmann turned off two-factor authentication for their own account.",
             "Lena Hofmann turned off two-factor authentication for Jonas Öztürk.",
+            "Lena Hofmann created new backup codes for their own account.",
             "Lena Hofmann allowed a token only to read.",
             "Lena Hofmann allowed a token to read and change.",
             "Lena Hofmann changed the details of Flag 1 in the project Kiosk.",

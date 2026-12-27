@@ -13,7 +13,7 @@ export const signInCodeTextsDe: Translation<typeof signInCodeTextsEn> = {
   back: "Zurück",
   backup: "Ersatzcode",
   backupLead:
-    "Gib einen der Codes ein, die du beim Einschalten der Zwei-Faktor-Authentifizierung gespeichert hast. Jeder Code gilt einmal.",
+    "Gib einen deiner neuesten Ersatzcodes ein. Jeder Code gilt einmal.",
   backupMissing: "Gib einen Ersatzcode ein.",
   backupTitle: "Ersatzcode verwenden",
   backupWrong: "Dieser Code ist falsch, oder du hast ihn schon benutzt.",
@@ -21,9 +21,10 @@ export const signInCodeTextsDe: Translation<typeof signInCodeTextsEn> = {
     "Zu viele falsche Codes. Warte 15 Minuten und melde dich dann neu an.",
   lostBoth:
     "Kein Handy und kein Ersatzcode? Bitte einen Owner, deine Zwei-Faktor-Authentifizierung auszuschalten.",
-  over: "Die Anmeldung hat zu lange gedauert, oder der Code war zu oft falsch. Gib dein Passwort noch einmal ein.",
+  over: "Diese Anmeldung ist vorbei. Gib dein Passwort noch einmal ein und dann einen neuen Code.",
   trust: "Diesen Browser merken",
-  trustHint: "Er braucht 30 Tage lang keinen Code.",
+  trustHint:
+    "Er fragt erst nach 30 Tagen ohne Anmeldung wieder nach einem Code.",
   useApp: "App verwenden",
   useBackup: "Ersatzcode verwenden",
 };

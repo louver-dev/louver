@@ -2,6 +2,7 @@ import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 
@@ -30,7 +31,7 @@ export const SegmentsContent = <M>(
     /** Whether newer segments are on their way. */
     readonly isLoading: boolean;
     readonly now: Date;
-    readonly people: readonly (typeof UserSchema.Type)[];
+    readonly people: readonly (typeof OtherUserSchema.Type)[];
     readonly project: typeof ProjectSchema.Type;
     /** What the person may do in at least one environment. */
     readonly rights: typeof RightsSchema.Type;

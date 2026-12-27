@@ -126,7 +126,7 @@ const assistants = RpcGroup.make(
   })
 ).prefix("assistants.");
 
-/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, `users.removeTwoFactor`, and `users.remove` need an owner. `users.removeTwoFactor` is for a user who lost the authenticator app: they sign in with only the password again. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. The `limit` calls change what a token or an assistant can do. */
+/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, `users.removeTwoFactor`, and `users.remove` need an owner. `users.removeTwoFactor` is for a user who lost the authenticator app: they sign in with only the password again. It fails with `Forbidden` for the own account. Only an owner gets `twoFactorEnabled` from `users.list`. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. The `limit` calls change what a token or an assistant can do. */
 export const UserRpcs = users
   .merge(accessTokens, assistants)
   .middleware(Authenticated);

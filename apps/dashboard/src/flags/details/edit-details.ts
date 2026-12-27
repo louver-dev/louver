@@ -2,7 +2,7 @@ import { ProjectFlagSchema, VariantInUse } from "@louver/contracts/flag/flag";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
@@ -118,8 +118,8 @@ const EditDetailsNoDeps = Html.component({
   props: Schema.Struct({
     environments: Schema.Array(EnvironmentSchema),
     flag: FlagOverviewSchema,
-    maintainers: Schema.Array(UserSchema),
-    people: Schema.Array(UserSchema),
+    maintainers: Schema.Array(OtherUserSchema),
+    people: Schema.Array(OtherUserSchema),
     tags: Schema.Array(Schema.String),
   }),
   reads: { i18n: Texts },

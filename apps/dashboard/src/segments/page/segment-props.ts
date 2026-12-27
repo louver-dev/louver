@@ -1,6 +1,7 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Schema from "effect/Schema";
 
@@ -13,7 +14,7 @@ export const SegmentPropsSchema = Schema.Struct({
   environments: Schema.Array(EnvironmentSchema),
   flags: Schema.Array(FlagOverviewSchema),
   now: Schema.Date,
-  people: Schema.Array(UserSchema),
+  people: Schema.Array(OtherUserSchema),
   rights: RightsSchema,
   route: AppRoute.subset(["Segment"]),
   segment: SegmentOverviewSchema,

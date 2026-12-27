@@ -1,5 +1,6 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -32,11 +33,12 @@ const Message = UiSchema.TaggedEnum({
 
 const RetryConfig = loadAgain(GetConfig, WatchSegments);
 
-const PropsSchema = Schema.Struct({
+/** What the page of a flag needs to show the flag in one environment. */
+export const InEnvironmentPropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   flag: FlagOverviewSchema,
-  people: Schema.Array(UserSchema),
+  people: Schema.Array(OtherUserSchema),
   route: AppRoute.subset(["Flag"]),
   user: UserSchema,
 });
@@ -44,7 +46,7 @@ const PropsSchema = Schema.Struct({
 const placeOf = ({
   environment,
   flag,
-}: Pick<typeof PropsSchema.Type, "environment" | "flag">) => ({
+}: Pick<typeof InEnvironmentPropsSchema.Type, "environment" | "flag">) => ({
   environmentId: environment.id,
   flagId: flag.id,
   projectId: flag.projectId,
@@ -54,7 +56,7 @@ const Definition = Html.component({
   message: Message,
   model: Schema.Struct({ attempt: Schema.Natural, hasStarted: Schema.Boolean }),
   name: "FlagInEnvironment",
-  props: PropsSchema,
+  props: InEnvironmentPropsSchema,
   queries: {
     config: {
       args: ({ props }) => ({

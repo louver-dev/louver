@@ -77,9 +77,13 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
                 problem:
                   reason === undefined
                     ? (`${kind}Wrong` as const)
-                    : ({ locked: "locked", "sign-in-over": "over" } as const)[
-                        reason
-                      ],
+                    : (
+                        {
+                          changed: "over",
+                          locked: "locked",
+                          "sign-in-over": "over",
+                        } as const
+                      )[reason],
               })
             )
           )

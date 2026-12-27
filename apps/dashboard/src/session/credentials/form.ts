@@ -90,7 +90,13 @@ const fieldOf = (form: Form, field: Field) => {
 const empty = Redacted.make("");
 
 const toStep = (step: Step) => (form: Form) =>
-  validation.init({ ...form.values, step, code: empty, password: empty });
+  validation.init({
+    ...form.values,
+    step,
+    code: empty,
+    isTrusted: step !== "sign-in" && form.values.isTrusted,
+    password: empty,
+  });
 
 const refusedField = (step: Step, problem: Problem) =>
   problem === "codeWrong" ? "code" : Arr.lastNonEmpty(fieldsOf[step]);

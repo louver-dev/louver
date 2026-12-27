@@ -54,9 +54,12 @@ const Definition = Html.component({
   reads: { i18n: Texts },
 });
 
+const isSent = (stage: typeof StageSchema.Type) =>
+  stage === "checking" || stage === "open";
+
 const submit = Definition.update("Submitted", (state) => {
   const { form, stage, wait } = state.model;
-  const isBusy = stage === "checking" || stage === "open" || wait.left > 0;
+  const isBusy = isSent(stage) || wait.left > 0;
   const submitted = CredentialsForm.submit(form);
 
   return CredentialsForm.validate(submitted).value.pipe(
@@ -181,7 +184,11 @@ const view = Definition.view((html, model) => {
           .class("mt-8 flex flex-col"),
         onSubmit: CredentialsMessage.Submitted(),
       }),
-      ...OtherWays(html, { i18n, step }),
+      ...OtherWays(html, {
+        i18n,
+        step,
+        isBusy: isSent(stage),
+      }),
       html.p
         .attr("role", "status")
         .class("sr-only")

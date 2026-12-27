@@ -82,7 +82,7 @@ export const UserTable = <M>(
 
     return [
       ...(isOwn ? [] : [link]),
-      ...(twoFactorEnabled && !isOwn ? [removeTwoFactor] : []),
+      ...(twoFactorEnabled === true && !isOwn ? [removeTwoFactor] : []),
       ...(id === lastOwner?.id ? [] : [ownership, remove]),
     ] satisfies readonly MenuItem<UserAction>[];
   };
@@ -120,7 +120,7 @@ export const UserTable = <M>(
         action: menu(user),
         cells: [
           { text: options.rightsOf(user) },
-          { text: texts.text(user.twoFactorEnabled ? "on" : "off") },
+          { text: texts.text(user.twoFactorEnabled === true ? "on" : "off") },
           { text: i18n.date(user.createdAt) },
         ],
         key: user.id,

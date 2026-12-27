@@ -2,7 +2,7 @@ import { assert, expect } from "@effect/vitest";
 import { Users } from "@louver/auth/users";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
-import type { UserSchema } from "@louver/contracts/user/user";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
@@ -30,7 +30,7 @@ const accountOf = (name: string) => ({
   name: NameSchema.make(name),
 });
 
-const roleOf = (user: typeof UserSchema.Type | undefined) => {
+const roleOf = (user: typeof OtherUserSchema.Type | undefined) => {
   if (user === undefined) {
     return "Outside";
   }

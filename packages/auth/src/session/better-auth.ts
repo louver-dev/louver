@@ -20,9 +20,11 @@ import * as Schema from "effect/Schema";
 
 import type { AuthTables } from "../auth-tables.ts";
 import { betterAuthDatabase } from "./adapter.ts";
+import { isCodeSignIn, requireNewCode } from "./code-sign-in.ts";
 import { consentPath, lacksLimits } from "./consent.ts";
 import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { oauthPlugins } from "./oauth.ts";
+import { endTurn, startTurn } from "./turns.ts";
 
 export const basePath = "/louver/auth";
 export const clientIpHeader = "x-louver-client-ip";
@@ -54,11 +56,11 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
 
   const { passwordChanged, run: followUp } = yield* FollowUps;
   const { hostname, origin } = new URL(baseUrl);
-  const { hash } = yield* Secrets;
+  const secrets = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
 
   const runPromise = yield* FiberSet.makeRuntimePromise<
-    AuthTables | LouverDatabase
+    AuthTables | LouverDatabase | Secrets
   >();
 
   const plugins: BetterAuthPlugin[] = [
@@ -75,6 +77,18 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
     },
     baseURL: origin,
     database: yield* betterAuthDatabase,
+    databaseHooks: {
+      session: {
+        create: {
+          before: (session, request) =>
+            isCodeSignIn(request)
+              ? runPromise(
+                  requireNewCode(request, UserIdSchema.make(session.userId))
+                )
+              : Promise.resolve(),
+        },
+      },
+    },
     emailAndPassword: {
       disableSignUp: true,
       enabled: true,
@@ -88,12 +102,13 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       before: createAuthMiddleware((request) =>
         request.path === consentPath && lacksLimits(request)
           ? Promise.reject(new APIError("BAD_REQUEST"))
-          : Promise.resolve()
+          : runPromise(startTurn(request))
       ),
       after: createAuthMiddleware((request) =>
-        needsFollowUp(request)
-          ? runPromise(followUp(request))
-          : Promise.resolve()
+        (needsFollowUp(request) ? followUp(request) : Effect.void).pipe(
+          Effect.ensuring(endTurn(request)),
+          runPromise
+        )
       ),
     },
     logger: {
@@ -124,7 +139,9 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       },
     },
     verification: {
-      storeIdentifier: { hash: (identifier) => runPromise(hash(identifier)) },
+      storeIdentifier: {
+        hash: (identifier) => runPromise(secrets.hash(identifier)),
+      },
     },
   });
 

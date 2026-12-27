@@ -21,7 +21,7 @@ export const TwoFactorRequest = UiSchema.TaggedEnum({
 
 const unanswered = () => Effect.succeed(TwoFactorMessage.Unanswered());
 
-/** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. When the session is over, the workspace leads to the sign-in. */
+/** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. It goes on when the person leaves the page, so no page keeps what is not true any more. When the session is over, the workspace leads to the sign-in. */
 export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
   "session/ChangeTwoFactor",
   { args: { request: TwoFactorRequest }, success: TwoFactorMessage }
@@ -33,12 +33,10 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
 
       const send = TwoFactorRequest.match({
         Confirm: ({ backupCodes, code }) =>
-          twoFactor
-            .confirm(code)
-            .pipe(
-              Effect.andThen(showChange),
-              Effect.as(TwoFactorMessage.GotCodes({ backupCodes }))
-            ),
+          Effect.as(
+            twoFactor.confirm(code),
+            TwoFactorMessage.GotCodes({ backupCodes })
+          ),
         Renew: ({ password }) =>
           Effect.map(twoFactor.renewBackupCodes(password), (backupCodes) =>
             TwoFactorMessage.GotCodes({ backupCodes })
@@ -46,12 +44,7 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
         Start: ({ password }) =>
           Effect.map(twoFactor.start(password), TwoFactorMessage.Started),
         TurnOff: ({ password }) =>
-          twoFactor
-            .turnOff(password)
-            .pipe(
-              Effect.andThen(showChange),
-              Effect.as(TwoFactorMessage.TurnedOff())
-            ),
+          Effect.as(twoFactor.turnOff(password), TwoFactorMessage.Finished()),
       });
 
       return ({ request }) => {
@@ -60,12 +53,15 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
           : "passwordWrong";
 
         return send(request).pipe(
+          Effect.onExit(() => showChange),
           Effect.catchTags({
             Rejected: ({ reason }) =>
               Effect.succeed(
-                TwoFactorMessage.Refused({
-                  problem: reason === undefined ? wrong : "tooManyAttempts",
-                })
+                reason === "changed"
+                  ? TwoFactorMessage.Finished()
+                  : TwoFactorMessage.Refused({
+                      problem: reason === undefined ? wrong : "tooManyAttempts",
+                    })
               ),
             ServerBroken: unanswered,
             TooManyAttempts: () =>
@@ -74,7 +70,8 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
               ),
             Unauthorized: () => Effect.interrupt,
             Unreachable: unanswered,
-          })
+          }),
+          Effect.uninterruptible
         );
       };
     })

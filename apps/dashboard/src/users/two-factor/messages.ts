@@ -11,12 +11,12 @@ export const TwoFactorMessage = UiSchema.TaggedEnum({
   ChangedCode: { code: Schema.Redacted(Schema.String) },
   ChangedPassword: { password: Schema.Redacted(Schema.String) },
   Closed: {},
+  Finished: {},
   GotCodes: { backupCodes: SecretSchema },
   Opened: { goal: GoalSchema },
   Refused: { problem: ProblemSchema },
   Started: { address: SecretSchema, backupCodes: SecretSchema },
   Submitted: {},
   ToggledPassword: { isShown: Schema.Boolean },
-  TurnedOff: {},
   Unanswered: {},
 });

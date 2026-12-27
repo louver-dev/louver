@@ -163,6 +163,9 @@ const content = Definition.fragment(
   }
 );
 
+const emptied = (form: typeof TwoFactorForm.State.Type) =>
+  TwoFactorForm.start(form.values.asked);
+
 const goBack = (goal: typeof GoalSchema.Type) =>
   HtmlCommand.focus(
     goal === "renew" ? RenewButton : SwitchButton,
@@ -181,14 +184,19 @@ const TwoFactorNoDeps = Definition.make({
         .evolve({
           address: Option.none(),
           backupCodes: Option.none(),
-          form: (form) => TwoFactorForm.start(form.values.asked),
+          form: emptied,
           isOpen: false,
         })
+        .run(goBack(state.model.goal)),
+    Finished: (state) =>
+      state
+        .evolve({ form: emptied, isOpen: false })
         .run(goBack(state.model.goal)),
     GotCodes: (state, { backupCodes }) =>
       state.evolve({
         address: Option.none(),
         backupCodes: Option.some(backupCodes),
+        form: emptied,
         hasCodes: true,
         isOpen: true,
       }),
@@ -210,14 +218,13 @@ const TwoFactorNoDeps = Definition.make({
     Submitted: submit,
     ToggledPassword: (state, { isShown }) =>
       state.evolve({ isPasswordShown: isShown }),
-    TurnedOff: (state) =>
-      state.evolve({ isOpen: false }).run(goBack(state.model.goal)),
     Unanswered: (state) => state.evolve({ isUnanswered: true }),
   },
   view: (html, model) => {
     const { goal, hasCodes, isOpen } = model;
     const { twoFactorEnabled } = html.props.user;
     const texts = profileTexts(html.reads.i18n);
+    const isBusy = html.isRunning(ChangeTwoFactor);
     const isScanning = model.form.values.asked === "code";
 
     const step = isScanning ? "scan" : goal;
@@ -230,6 +237,7 @@ const TwoFactorNoDeps = Definition.make({
         ),
       html.div.class("mt-3 flex flex-wrap gap-2").children(
         Button(html, {
+          busy: isBusy,
           element: html.button.ref(SwitchButton),
           onPress: TwoFactorMessage.Opened({
             goal: twoFactorEnabled ? "turnOff" : "turnOn",
@@ -241,6 +249,7 @@ const TwoFactorNoDeps = Definition.make({
         ),
         twoFactorEnabled &&
           Button(html, {
+            busy: isBusy,
             element: html.button.ref(RenewButton),
             onPress: TwoFactorMessage.Opened({ goal: "renew" }),
           }).children(texts.text("twoFactor.renew"))

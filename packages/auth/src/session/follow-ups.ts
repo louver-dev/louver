@@ -55,8 +55,19 @@ const TwoFactorTurnedOff = Schema.Struct({
   path: Schema.Literal("/two-factor/disable"),
 });
 
+const backupCodesPath = "/two-factor/generate-backup-codes";
+
+const BackupCodesRenewed = Schema.Struct({
+  context: Schema.Struct({
+    returned: Schema.Struct({ status: Schema.Literal(true) }),
+    session: userOfSession(Schema.Literal(true)),
+  }),
+  path: Schema.Literal(backupCodesPath),
+});
+
 const Handled = Schema.Union([
   Agreed,
+  BackupCodesRenewed,
   PasswordChanged,
   TokensSent,
   TwoFactorTurnedOff,
@@ -119,6 +130,12 @@ export class FollowUps extends Context.Service<
                 userId: context.session.user.id,
               }),
           });
+        }
+
+        if (request.path === backupCodesPath) {
+          return yield* twoFactor.renewedBackupCodes(
+            request.context.session.user.id
+          );
         }
 
         if (request.path !== "/oauth2/token") {

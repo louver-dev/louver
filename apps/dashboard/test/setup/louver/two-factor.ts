@@ -18,6 +18,9 @@ export const lockingCode = "000000";
 /** A code that comes too late, so the sign-in starts again. */
 export const lateCode = "999999";
 
+/** A code for an account that has no two-factor authentication any more. */
+export const uselessCode = "111111";
+
 const refuse = (
   code: string,
   status: Parameters<typeof HttpStatus.fromLiteral>[0]
@@ -32,8 +35,8 @@ const address = `otpauth://totp/Louver:lena%40kiosk.example?${new URLSearchParam
 ).toString()}`;
 
 /**
- * The answers about two-factor authentication. `ifPassword` and `ifCode` go on only with what is
- * right, and refuse everything else like the server.
+ * The answers about two-factor authentication. `ifCode` goes on only with the right code, and
+ * refuses everything else like the server.
  */
 export const twoFactorAnswers = {
   ifCode:
@@ -48,6 +51,10 @@ export const twoFactorAnswers = {
 
       if (code === lateCode) {
         return refuse("INVALID_TWO_FACTOR_COOKIE", "Unauthorized");
+      }
+
+      if (code === uselessCode) {
+        return refuse("TOTP_NOT_ENABLED", "BadRequest");
       }
 
       const [right, wrong] =

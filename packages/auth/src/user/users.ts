@@ -18,18 +18,21 @@ import {
   UserNotFound,
 } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
+import { currentRoles } from "@louver/server/access";
 import type { ProjectRoles } from "@louver/server/access";
 import { Audit, events } from "@louver/server/audit";
 import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
 import { hashPassword } from "better-auth/crypto";
 import { and, eq, sql } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
 import { PasswordLinks } from "./password-links.ts";
@@ -53,7 +56,7 @@ export class Users extends Context.Service<
     readonly setUp: (
       owner: NewUser & { readonly password: typeof PasswordSchema.Type }
     ) => Effect.Effect<User, AlreadySetUp>;
-    /** All users, oldest first. */
+    /** All users, oldest first. Only an owner sees who has two-factor authentication. */
     readonly list: Effect.Effect<readonly (typeof ListedUserSchema.Type)[]>;
     /** The current role of the user in each project. An owner can do everything. */
     readonly rolesOf: (
@@ -164,11 +167,18 @@ export class Users extends Context.Service<
           Effect.catchTag("UniqueViolation", () => new AlreadySetUp())
         ),
 
-        list: db
-          .select({ ...userColumns({ users }), canSignIn })
-          .from(users)
-          .orderBy(users.createdAt, users.id)
-          .pipe(Effect.orDie, Effect.withSpan("Users.list")),
+        list: Effect.gen(function* () {
+          const roles = yield* currentRoles;
+
+          const all = yield* db
+            .select({ ...userColumns({ users }), canSignIn })
+            .from(users)
+            .orderBy(users.createdAt, users.id);
+
+          return roles === "everything"
+            ? all
+            : Arr.map(all, Struct.omit(["twoFactorEnabled"]));
+        }).pipe(Effect.orDie, Effect.withSpan("Users.list")),
 
         rolesOf: Effect.fnUntraced(function* (userId) {
           const owners = yield* db

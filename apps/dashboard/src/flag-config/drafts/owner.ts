@@ -1,7 +1,7 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Schema from "effect/Schema";
 
 import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
@@ -46,7 +46,7 @@ export type Owner = typeof OwnerSchema.Type;
 export const VersionPropsSchema = Schema.Struct({
   current: CurrentConfigSchema,
   flag: OwnerSchema,
-  people: Schema.Array(UserSchema),
+  people: Schema.Array(OtherUserSchema),
   place: DraftPlaceSchema,
   segments: Schema.Array(SegmentOverviewSchema),
 });

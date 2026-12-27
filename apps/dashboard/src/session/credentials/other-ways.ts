@@ -9,13 +9,18 @@ import { CredentialsMessage } from "./messages.ts";
 /** What stands below the form for people who cannot fill it in. */
 export const OtherWays = (
   html: Html.H<typeof CredentialsMessage.Type>,
-  options: { readonly i18n: Translator; readonly step: Step }
+  options: {
+    readonly i18n: Translator;
+    readonly isBusy: boolean;
+    readonly step: Step;
+  }
 ) => {
-  const { i18n, step } = options;
+  const { i18n, isBusy, step } = options;
   const texts = signInCodeTexts(i18n);
 
   const go = (next: Step, text: string) =>
     Button(html, {
+      busy: isBusy,
       onPress: CredentialsMessage.WentTo({ step: next }),
       variant: "quiet",
     }).children(text);

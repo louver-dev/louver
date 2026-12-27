@@ -1,5 +1,5 @@
 import { nobody } from "@louver/contracts/flag/maintainer";
-import type { UserSchema } from "@louver/contracts/user/user";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { SelectField } from "@louver/ui/field";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
@@ -17,10 +17,10 @@ export const MaintainerField = <M>(
   options: {
     readonly form: FlagFormState;
     readonly i18n: Translator;
-    readonly maintainers: readonly (typeof UserSchema.Type)[];
+    readonly maintainers: readonly (typeof OtherUserSchema.Type)[];
     readonly now: FlagFormState;
     readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
-    readonly people: readonly (typeof UserSchema.Type)[];
+    readonly people: readonly (typeof OtherUserSchema.Type)[];
   }
 ) => {
   const { form, i18n, maintainers, now, onEdit, people } = options;

@@ -1,7 +1,7 @@
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { UserSchema } from "@louver/contracts/user/user";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
@@ -79,7 +79,7 @@ export const jumpResults = <M>(
     readonly i18n: Translator;
     /** The keys of the flags that the person opened, the last one first. */
     readonly opened: readonly EntityKey[];
-    readonly people: readonly (typeof UserSchema.Type)[];
+    readonly people: readonly (typeof OtherUserSchema.Type)[];
     readonly query: string;
   }
 ) => {

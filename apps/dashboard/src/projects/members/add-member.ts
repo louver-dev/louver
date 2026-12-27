@@ -1,6 +1,6 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { Button, LinkButton } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
 import { SelectField } from "@louver/ui/field";
@@ -40,10 +40,10 @@ const Events = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
-  Added: { person: UserSchema },
+  Added: { person: OtherUserSchema },
   Closed: {},
-  Failed: { person: UserSchema, problem: ChangeProblemSchema },
-  FoundMember: { person: UserSchema, role: ProjectRoleSchema },
+  Failed: { person: OtherUserSchema, problem: ChangeProblemSchema },
+  FoundMember: { person: OtherUserSchema, role: ProjectRoleSchema },
   PickedPerson: { userId: Schema.String },
   PickedRole: { role: ProjectRoleSchema },
   Submitted: {},
@@ -58,11 +58,9 @@ const start = () => ({
   userId: "",
 });
 
-type Person = typeof UserSchema.Type;
-
 const withoutPerson = <F extends { readonly userId: string }>(
   form: F,
-  { id }: Person
+  { id }: typeof OtherUserSchema.Type
 ) => (form.userId === id ? start() : form);
 
 const isAsking = (
@@ -73,7 +71,7 @@ const isAsking = (
     readonly model: { readonly userId: string };
     readonly props: { readonly isOpen: boolean };
   },
-  { id }: Person
+  { id }: typeof OtherUserSchema.Type
 ) => props.isOpen && model.userId === id;
 
 const AddMemberNoDeps = Html.component({
@@ -89,7 +87,7 @@ const AddMemberNoDeps = Html.component({
   props: Schema.Struct({
     isOwner: Schema.Boolean,
     isOpen: Schema.Boolean,
-    people: Schema.Array(UserSchema),
+    people: Schema.Array(OtherUserSchema),
     projectId: ProjectIdSchema,
   }),
   reads: { i18n: Texts },

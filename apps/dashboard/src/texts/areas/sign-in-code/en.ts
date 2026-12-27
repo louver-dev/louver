@@ -8,17 +8,16 @@ export const signInCodeTextsEn = {
   appWrong: "Wrong code. The app shows a new one every 30 seconds.",
   back: "Back",
   backup: "Backup code",
-  backupLead:
-    "Enter one of the codes that you saved when you turned on two-factor authentication. Each code works once.",
+  backupLead: "Enter one of your latest backup codes. Each code works once.",
   backupMissing: "Enter a backup code.",
   backupTitle: "Use a backup code",
   backupWrong: "This code is wrong, or you used it before.",
   locked: "Too many wrong codes. Wait 15 minutes, then sign in again.",
   lostBoth:
     "No phone and no backup code? Ask an owner to turn off your two-factor authentication.",
-  over: "The sign-in took too long, or the code was wrong too often. Enter your password again.",
+  over: "This sign-in is over. Enter your password again, and then a new code.",
   trust: "Remember this browser",
-  trustHint: "It needs no code for 30 days.",
+  trustHint: "It asks for a code again after 30 days without a sign-in.",
   useApp: "Use the app",
   useBackup: "Use a backup code",
 } as const;

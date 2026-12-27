@@ -1,17 +1,21 @@
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
 import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { signedQuery } from "../../setup/louver/consent.ts";
+import { lateAnswer } from "../../setup/louver/late-answer.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { assistant, passphrase } from "../../setup/louver/session.ts";
 import {
   appCode,
   backupCodes,
   lateCode,
   lockingCode,
+  uselessCode,
 } from "../../setup/louver/two-factor.ts";
 
 const alert = HtmlLocator.role("alert");
@@ -129,7 +133,7 @@ layer(browserAt(address, { user }), { buildPerTest: true })(
 
         yield* app.click(signIn);
 
-        yield* app.expect(alert).toHaveText(/^The sign-in took too long/u);
+        yield* app.expect(alert).toHaveText(/^This sign-in is over/u);
 
         yield* app.expect(email).toHaveValue(lena.email);
 
@@ -142,6 +146,64 @@ layer(browserAt(address, { user }), { buildPerTest: true })(
         yield* app.click(signIn);
 
         yield* app.expect(heading("Segments")).toExist();
+      })
+    );
+
+    it.effect("starts again if the account needs no code any more", () =>
+      Effect.gen(function* () {
+        const app = yield* openCodeStep;
+
+        yield* app.type(codeField, uselessCode);
+
+        yield* app.click(signIn);
+
+        yield* app.expect(passwordField).toExist();
+      })
+    );
+
+    it.effect("stays on the step while the server checks the code", () =>
+      Effect.gen(function* () {
+        const app = yield* openCodeStep;
+        const back = button("Back");
+
+        yield* app.type(codeField, "654321");
+
+        yield* Ref.set(yield* ServerMood, "late");
+
+        yield* app.click(signIn);
+
+        yield* app.expect(back).toHaveAttribute("aria-disabled", "true");
+
+        yield* app
+          .expect(button("Use a backup code"))
+          .toHaveAttribute("aria-disabled", "true");
+
+        yield* lateAnswer;
+
+        yield* app.click(back);
+
+        yield* app.expect(passwordField).toExist();
+      })
+    );
+
+    it.effect("asks again whether to remember the browser", () =>
+      Effect.gen(function* () {
+        const app = yield* openCodeStep;
+        const remember = HtmlLocator.role("checkbox");
+
+        yield* app.click(remember);
+
+        yield* app.click(button("Use a backup code"));
+
+        yield* app.expect(remember).toBeChecked();
+
+        yield* app.click(button("Back"));
+
+        yield* app.type(passwordField, passphrase);
+
+        yield* app.click(signIn);
+
+        yield* app.expect(remember).toBeChecked(false);
       })
     );
 

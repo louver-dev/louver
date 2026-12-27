@@ -16,6 +16,12 @@ import { authorize } from "../setup/assistant.ts";
 import { startAuthenticator } from "../setup/authenticator.ts";
 import { Services } from "../setup/connected-user.ts";
 import { Owner, join, openBrowser, password } from "../setup/installation.ts";
+import type { Browser } from "../setup/two-factor.ts";
+import {
+  isSignedIn,
+  joinWithAuthenticator,
+  turnOn,
+} from "../setup/two-factor.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const badRequest = HttpStatus.fromLiteral("BadRequest");
@@ -23,35 +29,13 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const newPassword = Redacted.make("another good password");
 
-const isSwitch = Schema.is(
+const isAboutCodes = Schema.is(
   Schema.Struct({
-    _tag: Schema.tag("user.twoFactorSet"),
-    enabled: Schema.Boolean,
+    _tag: Schema.Literals(["user.backupCodesRenewed", "user.twoFactorSet"]),
+    enabled: Schema.optionalKey(Schema.Boolean),
     userId: Schema.String,
   })
 );
-
-type Browser = Effect.Success<ReturnType<typeof openBrowser>>;
-
-const isSignedIn = ({ rpc }: Browser) =>
-  rpc("users.current", undefined).pipe(
-    outcomeOf,
-    Effect.map((outcome) => outcome === "Success")
-  );
-
-const turnOn = Effect.fnUntraced(function* ({ client, post }: Browser) {
-  const authenticator = yield* startAuthenticator(client, password);
-
-  yield* post("/two-factor/verify-totp", { code: yield* authenticator.code });
-
-  return authenticator;
-});
-
-const joinWithAuthenticator = Effect.gen(function* () {
-  const user = yield* join();
-
-  return { ...user, authenticator: yield* turnOn(user) };
-});
 
 const trustBrowser = Effect.fnUntraced(function* (
   browser: Browser,
@@ -241,6 +225,30 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("a code from the app starts one session", () =>
+    Effect.gen(function* () {
+      const { authenticator, user } = yield* joinWithAuthenticator;
+      const code = yield* authenticator.code;
+      const laptop = yield* openBrowser();
+      const stranger = yield* openBrowser();
+
+      const useCode = (browser: Browser) =>
+        Effect.andThen(
+          browser.signIn(user.email),
+          browser.post("/two-factor/verify-totp", { code })
+        );
+
+      assert.deepStrictEqual(
+        [yield* useCode(laptop), yield* useCode(stranger)],
+        [ok, unauthorized]
+      );
+
+      assert.isFalse(yield* isSignedIn(stranger));
+    })
+  );
+});
+
+onEachDatabase(Services, (it) => {
   it.effect("an owner helps somebody who lost the phone", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
@@ -267,6 +275,35 @@ onEachDatabase(Services, (it) => {
     })
   );
 
+  it.effect("owners need the password for their own account", () =>
+    Effect.gen(function* () {
+      const { rpc, user } = yield* Owner;
+      const { id: userId } = user;
+
+      assert.strictEqual(
+        yield* outcomeOf(rpc("users.removeTwoFactor", { userId })),
+        "Forbidden"
+      );
+    })
+  );
+
+  it.effect("only an owner sees who has it", () =>
+    Effect.gen(function* () {
+      const { rpc: askOwner } = yield* Owner;
+      const { rpc, user } = yield* joinWithAuthenticator;
+
+      const seenWith = (ask: typeof rpc) =>
+        ask("users.list", undefined).pipe(
+          Effect.map(Arr.filter(({ id }) => id === user.id)),
+          Effect.map(Arr.map(({ twoFactorEnabled }) => twoFactorEnabled))
+        );
+
+      assert.deepStrictEqual(yield* seenWith(askOwner), [true]);
+
+      assert.deepStrictEqual(yield* seenWith(rpc), [undefined]);
+    })
+  );
+
   it.effect("the audit log says who turned it on and off", () =>
     Effect.gen(function* () {
       const { select, tables } = yield* Database;
@@ -280,6 +317,10 @@ onEachDatabase(Services, (it) => {
 
       yield* turnOn(user);
 
+      yield* user.post("/two-factor/generate-backup-codes", {
+        password: Redacted.value(password),
+      });
+
       yield* askOwner("users.removeTwoFactor", { userId });
 
       yield* askOwner("users.removeTwoFactor", { userId });
@@ -289,8 +330,8 @@ onEachDatabase(Services, (it) => {
         .orderBy(tables.auditEvents.id);
 
       const events = Arr.flatMap(rows, ({ actorId, event }) =>
-        isSwitch(event) && event.userId === userId
-          ? [[actorId, event.enabled]]
+        isAboutCodes(event) && event.userId === userId
+          ? [[actorId, event.enabled ?? "new codes"]]
           : []
       );
 
@@ -298,6 +339,7 @@ onEachDatabase(Services, (it) => {
         [userId, true],
         [userId, false],
         [userId, true],
+        [userId, "new codes"],
         [owner.id, false],
       ]);
     })

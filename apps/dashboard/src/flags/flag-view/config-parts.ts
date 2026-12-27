@@ -4,7 +4,7 @@ import {
 } from "@louver/contracts/flag/config";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { UserSchema } from "@louver/contracts/user/user";
+import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Schema from "effect/Schema";
@@ -45,7 +45,7 @@ export const ConfigPropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   flag: FlagOverviewSchema,
-  people: Schema.Array(UserSchema),
+  people: Schema.Array(OtherUserSchema),
   place: FlagConfigRefSchema,
   rights: RightsSchema,
   route: AppRoute.subset(["Flag"]),

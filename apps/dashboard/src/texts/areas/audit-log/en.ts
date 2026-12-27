@@ -25,6 +25,8 @@ export const auditLogTextsEn = {
       renamed: "{{person}} renamed <theProject/>.",
     },
     user: {
+      backupCodesRenewed:
+        "{{person}} created new backup codes for their own account.",
       created: "{{person}} created an account for <user/>.",
       ownerSet: {
         given: "{{person}} made <user/> an owner.",

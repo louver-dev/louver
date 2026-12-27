@@ -62,22 +62,30 @@ const waitOf = ({ headers }: HttpClientResponse.HttpClientResponse) =>
 const RefusalSchema = Schema.Struct({
   code: Schema.Literals([
     "ACCOUNT_TEMPORARILY_LOCKED",
+    "BACKUP_CODES_NOT_ENABLED",
     "INVALID_BACKUP_CODE",
     "INVALID_CODE",
     "INVALID_TWO_FACTOR_COOKIE",
     "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
+    "TOTP_ALREADY_ENABLED",
+    "TOTP_NOT_ENABLED",
+    "TWO_FACTOR_NOT_ENABLED",
   ]),
 });
 
 const rejectionOf = ({ code }: typeof RefusalSchema.Type) =>
   ({
     ACCOUNT_TEMPORARILY_LOCKED: new Rejected({ reason: "locked" }),
+    BACKUP_CODES_NOT_ENABLED: new Rejected({ reason: "changed" }),
     INVALID_BACKUP_CODE: new Rejected({}),
     INVALID_CODE: new Rejected({}),
     INVALID_TWO_FACTOR_COOKIE: new Rejected({ reason: "sign-in-over" }),
     TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: new Rejected({
       reason: "sign-in-over",
     }),
+    TOTP_ALREADY_ENABLED: new Rejected({ reason: "changed" }),
+    TOTP_NOT_ENABLED: new Rejected({ reason: "changed" }),
+    TWO_FACTOR_NOT_ENABLED: new Rejected({ reason: "changed" }),
   })[code];
 
 const checkStatus = (response: HttpClientResponse.HttpClientResponse) =>

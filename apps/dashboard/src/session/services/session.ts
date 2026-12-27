@@ -32,7 +32,7 @@ export class Session extends Context.Service<
       readonly next: Redacted.Redacted;
     }) => Effect.Effect<void, typeof AuthFailure.Type>;
 
-    /** Ends a sign-in that failed with `CodeNeeded`. Pass the same `query`. A browser with `isTrusted` needs no code for the next 30 days. A wrong code is `Rejected` without a reason. */
+    /** Ends a sign-in that failed with `CodeNeeded`. Pass the same `query`. A browser with `isTrusted` needs no code until 30 days without a sign-in. A wrong code is `Rejected` without a reason. */
     readonly enterCode: (input: {
       readonly code: Redacted.Redacted;
       readonly isTrusted: boolean;

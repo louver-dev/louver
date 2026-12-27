@@ -1,5 +1,6 @@
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { MemberSchema } from "@louver/contracts/project/member";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -33,7 +34,7 @@ export const canEdit = (user: typeof UserSchema.Type, members: Members) =>
  * If the members cannot be read, it is everybody, because then the server decides.
  */
 export const peopleIn = (
-  people: readonly (typeof UserSchema.Type)[],
+  people: readonly (typeof OtherUserSchema.Type)[],
   members: Members
 ) => {
   if (AsyncResult.isFailure(members)) {

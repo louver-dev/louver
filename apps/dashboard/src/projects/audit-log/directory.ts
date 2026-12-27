@@ -5,7 +5,7 @@ import type {
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { UserSchema } from "@louver/contracts/user/user";
+import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -84,7 +84,7 @@ export const directoryOf = (options: {
   readonly entries: readonly AuditRecord[];
   readonly namesOf: (projectId: ProjectId) => Query.Result<typeof ListNames>;
   readonly people: AsyncResult.AsyncResult<
-    readonly (typeof UserSchema.Type)[],
+    readonly (typeof OtherUserSchema.Type)[],
     unknown
   >;
   readonly projects: readonly (typeof ProjectSchema.Type)[];

@@ -1,18 +1,23 @@
 import { layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { passphrase } from "../../setup/louver/session.ts";
 import {
   appCode,
   appKey,
   backupCodes,
   lockingCode,
+  uselessCode,
 } from "../../setup/louver/two-factor.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -122,6 +127,47 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("asks for nothing else until a late answer is there", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const turnOn = button("Turn on");
+
+        yield* app.click(turnOn);
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* closeEarly(app, inDialog(firstStep, button("Continue")));
+
+        yield* app.expect(turnOn).toHaveAttribute("aria-disabled", "true");
+
+        yield* lateAnswer;
+
+        yield* app.click(turnOn);
+
+        yield* app.expect(password(firstStep)).toHaveValue("");
+      })
+    );
+
+    it.effect("ends the dialog if the key does not count any more", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app.type(codeField, uselessCode);
+
+        yield* app.click(inDialog(secondStep, button("Turn on")));
+
+        yield* app.expect(codeField).toBeAbsent();
+
+        yield* app.expect(isOff).toExist();
+      })
+    );
+
     it.effect("says when the server takes no more codes for a while", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -151,17 +197,20 @@ const on = browserAt("/profile", {
   user: Struct.assign(lena, { twoFactorEnabled: true }),
 });
 
+const question = "Turn off two-factor authentication?";
+
+const askToTurnOff = Effect.tap(openApp, (app) =>
+  app
+    .click(button("Turn off"))
+    .pipe(Effect.andThen(app.type(password(question), passphrase)))
+);
+
 layer(on, { buildPerTest: true })(
   "two-factor authentication that is on",
   (it) => {
     it.effect("goes off with the password", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-        const question = "Turn off two-factor authentication?";
-
-        yield* app.click(button("Turn off"));
-
-        yield* app.type(password(question), passphrase);
+        const app = yield* askToTurnOff;
 
         yield* app.click(inDialog(question, button("Turn off")));
 
@@ -171,16 +220,47 @@ layer(on, { buildPerTest: true })(
       })
     );
 
+    it.effect("is off on the page if the answer gets lost", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+
+        yield* Ref.set(yield* ServerMood, "mute");
+
+        yield* app.click(inDialog(question, button("Turn off")));
+
+        yield* app.click(inDialog(question, button("Cancel")));
+
+        yield* app.expect(isOff).toExist();
+      })
+    );
+
+    it.effect("is off if the user leaves the page before the answer", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+        const { navigate } = yield* Router.Router;
+
+        yield* closeEarly(app, inDialog(question, button("Turn off")));
+
+        yield* navigate("/assistants");
+
+        yield* lateAnswer;
+
+        yield* navigate("/profile");
+
+        yield* app.expect(isOff).toExist();
+      })
+    );
+
     it.effect("gives new backup codes for the password", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const question = "Create new backup codes?";
+        const renewal = "Create new backup codes?";
 
         yield* app.click(button("New backup codes"));
 
-        yield* app.type(password(question), passphrase);
+        yield* app.type(password(renewal), passphrase);
 
-        yield* app.click(inDialog(question, button("New backup codes")));
+        yield* app.click(inDialog(renewal, button("New backup codes")));
 
         yield* app
           .expect(codes)

@@ -1,4 +1,4 @@
-import type { Forbidden } from "@louver/contracts/project/access";
+import { Forbidden } from "@louver/contracts/project/access";
 import type { UserId } from "@louver/contracts/user/user";
 import { UserNotFound } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
@@ -23,7 +23,9 @@ export class TwoFactor extends Context.Service<
       readonly enabled: boolean;
       readonly userId: UserId;
     }) => Effect.Effect<void>;
-    /** Lets a user who lost the authenticator app sign in with only the password again. It needs an owner. */
+    /** Records that the user made new backup codes. */
+    readonly renewedBackupCodes: (userId: UserId) => Effect.Effect<void>;
+    /** Lets a user who lost the authenticator app sign in with only the password again. It needs an owner, and nobody can do it for their own account. */
     readonly remove: (
       userId: UserId
     ) => Effect.Effect<void, Forbidden | UserNotFound>;
@@ -55,9 +57,22 @@ export class TwoFactor extends Context.Service<
             .pipe(Effect.provideService(Actor, userId))
         ),
 
+        renewedBackupCodes: Effect.fn("TwoFactor.renewedBackupCodes")(
+          (userId) =>
+            db
+              .transaction(
+                audit.record(events["user.backupCodesRenewed"].make({ userId }))
+              )
+              .pipe(Effect.provideService(Actor, userId))
+        ),
+
         remove: Effect.fn("TwoFactor.remove")((userId) =>
           write(
             Effect.gen(function* () {
+              if ((yield* Actor) === userId) {
+                return yield* new Forbidden({ needs: "owner" });
+              }
+
               const [user] = yield* db
                 .select({ enabled: users.twoFactorEnabled })
                 .from(users)
