@@ -40,7 +40,9 @@ onEachDatabase(Services, (it) => {
         code: yield* authenticator.code,
       });
 
-      assert.strictEqual(yield* isSignedIn(laptop), compared.length < 10);
+      const withRightCode = yield* isSignedIn(laptop);
+
+      assert.strictEqual(withRightCode, compared.length < 10);
     })
   );
 
@@ -56,9 +58,11 @@ onEachDatabase(Services, (it) => {
         concurrency: "unbounded",
       });
 
+      const afterwards = yield* start;
+
       assert.sameMembers(answers, [ok, tooMany]);
 
-      assert.strictEqual(yield* start, ok);
+      assert.strictEqual(afterwards, ok);
     })
   );
 });

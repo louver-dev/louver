@@ -10,8 +10,9 @@ withLayer(Workerd.layer(entry), { excludeTestServices: true })(
     it.effect("one of two browsers with the same link sets the password", () =>
       Effect.gen(function* () {
         const run = yield* Workerd;
+        const failure = yield* run("link");
 
-        assert.strictEqual(yield* run("link"), "");
+        assert.strictEqual(failure, "");
       })
     );
   }

@@ -36,9 +36,9 @@ onEachDatabase(Services, (it) => {
         .where(eq(auditEvents.actorId, user.id))
         .orderBy(auditEvents.id);
 
-      assert.deepStrictEqual(yield* rpc("accessTokens.list", undefined), [
-        { ...token, limits: readOnly },
-      ]);
+      const limited = yield* rpc("accessTokens.list", undefined);
+
+      assert.deepStrictEqual(limited, [{ ...token, limits: readOnly }]);
 
       assert.deepStrictEqual(
         recorded.at(-1)?.event,
@@ -57,19 +57,18 @@ onEachDatabase(Services, (it) => {
       const { rpc } = yield* join();
       const { token } = yield* rpc("accessTokens.create", newToken);
 
-      assert.strictEqual(
-        yield* outcomeOf(
-          askOwner("accessTokens.limit", {
-            accessTokenId: token.id,
-            limits: readOnly,
-          })
-        ),
-        "AccessTokenNotFound"
+      const limitByOwner = yield* outcomeOf(
+        askOwner("accessTokens.limit", {
+          accessTokenId: token.id,
+          limits: readOnly,
+        })
       );
 
-      assert.deepStrictEqual(yield* rpc("accessTokens.list", undefined), [
-        token,
-      ]);
+      const unchanged = yield* rpc("accessTokens.list", undefined);
+
+      assert.strictEqual(limitByOwner, "AccessTokenNotFound");
+
+      assert.deepStrictEqual(unchanged, [token]);
     })
   );
 });

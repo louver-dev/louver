@@ -83,11 +83,14 @@ onEachDatabase(SlowInstallation, (it) => {
         { concurrency: "unbounded" }
       );
 
+      const membersLeft = yield* rpc("members.list", { projectId });
+      const addedAfterRemoval = yield* addToProject;
+
       assert.strictEqual(removed, "Success");
 
-      assert.deepStrictEqual(yield* rpc("members.list", { projectId }), []);
+      assert.deepStrictEqual(membersLeft, []);
 
-      assert.strictEqual(yield* addToProject, "UserNotFound");
+      assert.strictEqual(addedAfterRemoval, "UserNotFound");
     })
   );
 });

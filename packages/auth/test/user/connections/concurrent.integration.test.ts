@@ -80,7 +80,9 @@ onEachDatabase(Services, (it) => {
       );
 
       const receiveCode = Effect.fnUntraced(function* (connection: Connection) {
-        codes.set(connection, yield* allow(browser));
+        const callback = yield* allow(browser);
+
+        codes.set(connection, callback);
 
         return "Success";
       });

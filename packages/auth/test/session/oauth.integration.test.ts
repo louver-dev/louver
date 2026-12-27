@@ -44,8 +44,9 @@ onEachDatabase(Services, (it) => {
   it.effect("an assistant acts as the user who agreed", () =>
     Effect.gen(function* () {
       const { refresh, token, user } = yield* connectUser();
+      const actor = yield* authenticateWith(token);
 
-      assert.deepStrictEqual(yield* authenticateWith(token), user);
+      assert.deepStrictEqual(actor, user);
 
       assert.strictEqual((yield* refresh).status, ok);
     })
@@ -58,7 +59,9 @@ onEachDatabase(Services, (it) => {
 
       yield* askOwner("users.remove", { userId: user.id });
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      const outcomeAfterRemoval = yield* outcomeWith(token);
+
+      assert.strictEqual(outcomeAfterRemoval, "Unauthorized");
 
       assert.strictEqual((yield* refresh).status, badRequest);
     })
@@ -70,7 +73,9 @@ onEachDatabase(Services, (it) => {
 
       yield* post("/sign-out", {});
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      const outcomeAfterSignOut = yield* outcomeWith(token);
+
+      assert.strictEqual(outcomeAfterSignOut, "Unauthorized");
 
       assert.strictEqual((yield* refresh).status, ok);
     })
@@ -110,15 +115,18 @@ onEachDatabase(Services, (it) => {
         .set({ expiresAt: yield* DateTime.nowAsDate })
         .where(eq(oauthAccessTokens.userId, user.id));
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      const outcomeAfterExpiry = yield* outcomeWith(token);
+
+      assert.strictEqual(outcomeAfterExpiry, "Unauthorized");
     })
   );
 
   it.effect("an assistant gets no more than the user agrees to", () =>
     Effect.gen(function* () {
       const { token } = yield* connectUser({ scope: "offline_access" });
+      const outcomeWithoutScope = yield* outcomeWith(token);
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      assert.strictEqual(outcomeWithoutScope, "Unauthorized");
     })
   );
 
@@ -126,10 +134,11 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const evil = yield* openBrowser({ origin: "https://evil.test" });
 
-      assert.strictEqual(
-        yield* evil.post("/oauth2/consent", { accept: true }),
-        forbidden
-      );
+      const consentStatus = yield* evil.post("/oauth2/consent", {
+        accept: true,
+      });
+
+      assert.strictEqual(consentStatus, forbidden);
     })
   );
 

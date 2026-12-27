@@ -21,10 +21,10 @@ const agreeOn = Effect.fnUntraced(function* <A>(
   const database = yield* betterAuthDatabase;
   const reference = memoryAdapter({ rateLimit: [], user: [] });
 
-  assert.deepStrictEqual(
-    yield* run(database(options)),
-    yield* run(reference(options))
-  );
+  const fromDatabase = yield* run(database(options));
+  const fromReference = yield* run(reference(options));
+
+  assert.deepStrictEqual(fromDatabase, fromReference);
 }, Effect.scoped);
 
 const newLimit = {
@@ -74,15 +74,20 @@ onEachDatabase(AuthTables.layer, (it) => {
 
       yield* Effect.promise(() => adapter.consumeOne(countOf(7)));
 
-      assert.strictEqual(yield* count(7), 2);
+      const afterConsuming = yield* count(7);
+
+      assert.strictEqual(afterConsuming, 2);
 
       yield* Effect.promise(() =>
         adapter.incrementOne({ ...countOf(7), increment: { lastRequest: 1 } })
       );
 
-      assert.strictEqual(yield* count(7), 1);
+      const unchanged = yield* count(7);
+      const incremented = yield* count(8);
 
-      assert.strictEqual(yield* count(8), 1);
+      assert.strictEqual(unchanged, 1);
+
+      assert.strictEqual(incremented, 1);
     }).pipe(Effect.scoped)
   );
 

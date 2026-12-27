@@ -68,11 +68,15 @@ onEachDatabase(Services, (it) => {
           { concurrency: 1 }
         );
 
-      assert.deepStrictEqual(yield* countRows(old), [0, 0, 0, 0]);
+      const rowsOfOld = yield* countRows(old);
+      const rowsOfCurrent = yield* countRows(current);
+      const rowsOfWaiting = yield* countRows(waiting);
 
-      assert.deepStrictEqual(yield* countRows(current), [1, 1, 1, 1]);
+      assert.deepStrictEqual(rowsOfOld, [0, 0, 0, 0]);
 
-      assert.deepStrictEqual(yield* countRows(waiting), [1, 0, 0, 1]);
+      assert.deepStrictEqual(rowsOfCurrent, [1, 1, 1, 1]);
+
+      assert.deepStrictEqual(rowsOfWaiting, [1, 0, 0, 1]);
     })
   );
 
@@ -134,13 +138,14 @@ onEachDatabase(Services, (it) => {
         .from(oauthClients)
         .where(inArray(oauthClients.clientId, [old, recent]));
 
+      const actor = yield* authenticateWith(token);
+      const pageForOld = yield* authorize(browser, old);
+
       assert.deepStrictEqual(left, [{ clientId: recent }]);
 
-      assert.deepStrictEqual(yield* authenticateWith(token), user);
+      assert.deepStrictEqual(actor, user);
 
-      assert.isTrue(
-        Str.startsWith(yield* authorize(browser, old), "/consent?")
-      );
+      assert.isTrue(Str.startsWith(pageForOld, "/consent?"));
     })
   );
 });

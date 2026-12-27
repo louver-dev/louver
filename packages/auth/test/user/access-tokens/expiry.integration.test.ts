@@ -34,15 +34,20 @@ onEachDatabase(Services, (it) => {
 
       yield* TestClock.adjust("59 minutes");
 
-      assert.deepStrictEqual(yield* authenticateWith(secret), user);
+      const actorBeforeExpiry = yield* authenticateWith(secret);
+
+      assert.deepStrictEqual(actorBeforeExpiry, user);
 
       yield* TestClock.adjust("1 minute");
 
-      assert.strictEqual(yield* outcomeWith(secret), "Unauthorized");
+      const outcomeAfterExpiry = yield* outcomeWith(secret);
+      const listedAfterExpiry = yield* list(user.id);
+
+      assert.strictEqual(outcomeAfterExpiry, "Unauthorized");
 
       assert.deepStrictEqual(token.expiresAt, Option.some(inAnHour));
 
-      assert.deepStrictEqual(yield* list(user.id), [token]);
+      assert.deepStrictEqual(listedAfterExpiry, [token]);
     }).pipe(Effect.provide(TestClock.layer()))
   );
 
@@ -69,9 +74,11 @@ onEachDatabase(Services, (it) => {
         { concurrency: 1 }
       );
 
+      const created = yield* list(user.id);
+
       assert.deepStrictEqual(outcomes, ["ExpiryInPast", "ExpiryInPast"]);
 
-      assert.deepStrictEqual(yield* list(user.id), []);
+      assert.deepStrictEqual(created, []);
     }).pipe(Effect.provide(TestClock.layer()))
   );
 });

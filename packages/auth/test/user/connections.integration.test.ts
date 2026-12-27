@@ -39,15 +39,14 @@ onEachDatabase(Services, (it) => {
 
       const tokens = yield* receiveTokens(assistant, address);
       const { status } = yield* refreshWith(assistant, tokens);
+      const outcomeOfLateToken = yield* outcomeWith(tokens.access_token);
+      const connections = yield* rpc("assistants.list", undefined);
 
-      assert.strictEqual(
-        yield* outcomeWith(tokens.access_token),
-        "Unauthorized"
-      );
+      assert.strictEqual(outcomeOfLateToken, "Unauthorized");
 
       assert.strictEqual(status, badRequest);
 
-      assert.deepStrictEqual(yield* rpc("assistants.list", undefined), []);
+      assert.deepStrictEqual(connections, []);
     })
   );
 
@@ -63,11 +62,9 @@ onEachDatabase(Services, (it) => {
       yield* rpc("assistants.disconnect", { assistantId: connected.id });
 
       const tokens = yield* receiveTokens(assistant, address);
+      const outcomeOfLateToken = yield* outcomeWith(tokens.access_token);
 
-      assert.strictEqual(
-        yield* outcomeWith(tokens.access_token),
-        "Unauthorized"
-      );
+      assert.strictEqual(outcomeOfLateToken, "Unauthorized");
 
       const recorded = yield* select()
         .from(tables.auditEvents)
@@ -112,9 +109,11 @@ onEachDatabase(Services, (it) => {
 
         yield* update(oauthClients).set(client).where(isOfAssistant);
 
+        const nextPage = yield* authorize(browser);
+
         assert.notInclude(address, "code=");
 
-        assert.isTrue(Str.startsWith("/consent?")(yield* authorize(browser)));
+        assert.isTrue(Str.startsWith("/consent?")(nextPage));
       })
   );
 
@@ -144,15 +143,17 @@ onEachDatabase(Services, (it) => {
 
       const address = yield* agree(browser, page);
       const tokens = yield* receiveTokens(assistant, address);
+      const outcomeForAssistant = yield* outcomeWith(tokens.access_token);
 
-      assert.strictEqual(yield* outcomeWith(tokens.access_token), "Success");
+      assert.strictEqual(outcomeForAssistant, "Success");
     })
   );
 
   it.effect("a user must say what an assistant can do", () =>
     Effect.gen(function* () {
       const { client, post } = yield* join();
-      const [, query = ""] = Str.split(yield* authorize(client), "?");
+      const consentPage = yield* authorize(client);
+      const [, query = ""] = Str.split(consentPage, "?");
       const answer = { accept: true, oauth_query: query };
 
       const statuses = yield* Effect.forEach(
@@ -221,9 +222,12 @@ onEachDatabase(Services, (it) => {
           Arr.map(tokens, Struct.omit(["sessionId"]))
         );
 
-        assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+        const outcomeOfLateToken = yield* outcomeWith(token);
+        const connections = yield* rpc("assistants.list", undefined);
 
-        assert.deepStrictEqual(yield* rpc("assistants.list", undefined), []);
+        assert.strictEqual(outcomeOfLateToken, "Unauthorized");
+
+        assert.deepStrictEqual(connections, []);
       })
   );
 });

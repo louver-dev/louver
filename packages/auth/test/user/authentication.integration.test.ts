@@ -140,12 +140,13 @@ onEachDatabase(Services, (it) => {
 
       yield* rpc("assistants.limit", { limits, assistantId: connected.id });
 
+      const after = yield* roles;
       const editor = new Map([[projectId, "editor" as const]]);
       const viewer = new Map([[projectId, "viewer" as const]]);
 
       assert.deepStrictEqual(before, [editor, editor]);
 
-      assert.deepStrictEqual(yield* roles, [viewer, viewer]);
+      assert.deepStrictEqual(after, [viewer, viewer]);
     })
   );
 
@@ -165,12 +166,16 @@ onEachDatabase(Services, (it) => {
       const later = yield* createProject;
       const reading = yield* rolesWith(reads);
 
-      assert.strictEqual(yield* rolesWithin(noLimits), "everything");
+      const withoutLimits = yield* rolesWithin(noLimits);
 
-      assert.deepStrictEqual(
-        yield* rolesWithin({ projects: [shop.id], readOnly: false }),
-        new Map([[shop.id, "admin"]])
-      );
+      const withinShop = yield* rolesWithin({
+        projects: [shop.id],
+        readOnly: false,
+      });
+
+      assert.strictEqual(withoutLimits, "everything");
+
+      assert.deepStrictEqual(withinShop, new Map([[shop.id, "admin"]]));
 
       assert(reading !== "everything");
 

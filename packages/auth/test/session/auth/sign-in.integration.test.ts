@@ -36,12 +36,11 @@ const handleDirectly = Effect.fnUntraced(function* (
     new Request(`${baseUrl}/louver/auth${pathOfRequest}`, init)
   );
 
-  const response = HttpServerResponse.toWeb(
-    yield* handle(path).pipe(
-      Effect.provideService(HttpServerRequest.HttpServerRequest, request)
-    )
+  const answer = yield* handle(path).pipe(
+    Effect.provideService(HttpServerRequest.HttpServerRequest, request)
   );
 
+  const response = HttpServerResponse.toWeb(answer);
   const body: unknown = yield* Effect.promise(() => response.json());
 
   return { status: response.status, body };
@@ -66,6 +65,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       );
 
       const other = yield* openBrowser();
+      const statusElsewhere = yield* other.signIn(user.email);
 
       assert.deepStrictEqual(statuses, [
         unauthorized,
@@ -74,7 +74,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         tooManyRequests,
       ]);
 
-      assert.strictEqual(yield* other.signIn(user.email), ok);
+      assert.strictEqual(statusElsewhere, ok);
     })
   );
 
@@ -162,8 +162,9 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { user } = yield* Owner;
       const { signIn } = yield* openBrowser();
       const huge = Redacted.make(Str.repeat("x", 100_000));
+      const status = yield* signIn(user.email, huge);
 
-      assert.strictEqual(yield* signIn(user.email, huge), tooLarge);
+      assert.strictEqual(status, tooLarge);
     })
   );
 

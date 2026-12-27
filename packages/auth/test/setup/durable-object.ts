@@ -27,9 +27,8 @@ const Client = Layer.effect(
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
 
-    const handle = HttpEffect.toWebHandler(
-      yield* HttpRouter.toHttpEffect(Routes)
-    );
+    const louver = yield* HttpRouter.toHttpEffect(Routes);
+    const handle = HttpEffect.toWebHandler(louver);
 
     return client.pipe(
       HttpClient.mapRequest(HttpClientRequest.prependUrl(baseUrl)),

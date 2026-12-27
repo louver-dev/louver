@@ -49,27 +49,26 @@ onEachDatabase(Services, (it) => {
       const { secret, token } = yield* rpc("accessTokens.create", newToken);
       const other = yield* rpc("accessTokens.create", newToken);
 
-      assert.deepStrictEqual(yield* authenticateWith(secret), user);
+      const actor = yield* authenticateWith(secret);
+      const beforeDeletion = yield* rpc("accessTokens.list", undefined);
+
+      assert.deepStrictEqual(actor, user);
 
       assert.isTrue(Str.endsWith(Redacted.value(secret), token.lastCharacters));
 
-      assert.deepStrictEqual(yield* rpc("accessTokens.list", undefined), [
-        token,
-        other.token,
-      ]);
+      assert.deepStrictEqual(beforeDeletion, [token, other.token]);
 
       yield* rpc("accessTokens.delete", { accessTokenId: token.id });
 
-      assert.strictEqual(
-        yield* authenticateWith(secret).pipe(outcomeOf),
-        "Unauthorized"
-      );
+      const deletedOutcome = yield* authenticateWith(secret).pipe(outcomeOf);
+      const actorOfOther = yield* authenticateWith(other.secret);
+      const afterDeletion = yield* rpc("accessTokens.list", undefined);
 
-      assert.deepStrictEqual(yield* authenticateWith(other.secret), user);
+      assert.strictEqual(deletedOutcome, "Unauthorized");
 
-      assert.deepStrictEqual(yield* rpc("accessTokens.list", undefined), [
-        other.token,
-      ]);
+      assert.deepStrictEqual(actorOfOther, user);
+
+      assert.deepStrictEqual(afterDeletion, [other.token]);
     })
   );
 
@@ -79,19 +78,19 @@ onEachDatabase(Services, (it) => {
       const { rpc, user } = yield* join();
       const { secret, token } = yield* rpc("accessTokens.create", newToken);
 
-      assert.deepStrictEqual(
-        yield* askOwner("accessTokens.list", undefined),
-        []
+      const seenByOwner = yield* askOwner("accessTokens.list", undefined);
+
+      const deletionByOwner = yield* outcomeOf(
+        askOwner("accessTokens.delete", { accessTokenId: token.id })
       );
 
-      assert.strictEqual(
-        yield* outcomeOf(
-          askOwner("accessTokens.delete", { accessTokenId: token.id })
-        ),
-        "AccessTokenNotFound"
-      );
+      const actor = yield* authenticateWith(secret);
 
-      assert.deepStrictEqual(yield* authenticateWith(secret), user);
+      assert.deepStrictEqual(seenByOwner, []);
+
+      assert.strictEqual(deletionByOwner, "AccessTokenNotFound");
+
+      assert.deepStrictEqual(actor, user);
     })
   );
 
@@ -116,7 +115,9 @@ onEachDatabase(Services, (it) => {
         Arr.map(String)
       );
 
-      assert.include(stored, yield* hash(plain));
+      const hashed = yield* hash(plain);
+
+      assert.include(stored, hashed);
 
       assert.deepStrictEqual(
         Arr.filter(stored, (value) => Str.includes(value, random)),
@@ -137,20 +138,21 @@ onEachDatabase(Services, (it) => {
 
       yield* askOwner("users.remove", { userId });
 
-      assert.strictEqual(
-        yield* authenticateWith(secret).pipe(outcomeOf),
-        "Unauthorized"
+      const outcomeAfterRemoval =
+        yield* authenticateWith(secret).pipe(outcomeOf);
+
+      const tokensLeft = yield* $count(
+        accessTokens,
+        eq(accessTokens.userId, userId)
       );
 
-      assert.strictEqual(
-        yield* $count(accessTokens, eq(accessTokens.userId, userId)),
-        0
-      );
+      const creation = yield* outcomeOf(create(userId, newToken));
 
-      assert.strictEqual(
-        yield* outcomeOf(create(userId, newToken)),
-        "UserNotFound"
-      );
+      assert.strictEqual(outcomeAfterRemoval, "Unauthorized");
+
+      assert.strictEqual(tokensLeft, 0);
+
+      assert.strictEqual(creation, "UserNotFound");
     })
   );
 
@@ -166,16 +168,18 @@ onEachDatabase(Services, (it) => {
         userId: user.id,
       });
 
-      assert.deepStrictEqual(yield* authenticateWith(secret), user);
+      const actorBeforeReset = yield* authenticateWith(secret);
+
+      assert.deepStrictEqual(actorBeforeReset, user);
 
       yield* setPassword(link);
 
-      assert.strictEqual(
-        yield* authenticateWith(secret).pipe(outcomeOf),
-        "Unauthorized"
-      );
+      const outcomeAfterReset = yield* authenticateWith(secret).pipe(outcomeOf);
+      const actorOfKept = yield* authenticateWith(kept.secret);
 
-      assert.deepStrictEqual(yield* authenticateWith(kept.secret), other.user);
+      assert.strictEqual(outcomeAfterReset, "Unauthorized");
+
+      assert.deepStrictEqual(actorOfKept, other.user);
     })
   );
 
@@ -266,9 +270,11 @@ onEachDatabase(Services, (it) => {
         )
       );
 
+      const kept = yield* list(userId);
+
       assert.deepStrictEqual(undone, [true, true]);
 
-      assert.deepStrictEqual(yield* list(userId), [token]);
+      assert.deepStrictEqual(kept, [token]);
     })
   );
 });

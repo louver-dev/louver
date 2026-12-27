@@ -64,8 +64,9 @@ onEachDatabase(Services, (it) => {
       assert.deepStrictEqual(refused, [error, error]);
 
       const { token } = yield* createWith(Option.some(latest));
+      const accepted = yield* list(user.id);
 
-      assert.deepStrictEqual(yield* list(user.id), [token]);
+      assert.deepStrictEqual(accepted, [token]);
     }).pipe(withLimitOf("30 days"), Effect.provide(TestClock.layer()))
   );
 
@@ -73,8 +74,8 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { create } = yield* AccessTokens;
       const { user } = yield* invite();
-      const soon = Option.some(yield* afterDays(1));
-      const latest = Option.some(yield* afterDays(30));
+      const soon = yield* afterDays(1);
+      const latest = yield* afterDays(30);
 
       const forever = yield* create(user.id, {
         name,
@@ -85,27 +86,35 @@ onEachDatabase(Services, (it) => {
       const short = yield* create(user.id, {
         name,
         limits: noLimits,
-        expiresAt: soon,
+        expiresAt: Option.some(soon),
       });
 
       yield* Effect.gen(function* () {
         const { list } = yield* AccessTokens;
 
-        assert.deepStrictEqual(yield* list(user.id), [
-          Struct.assign(forever.token, { expiresAt: latest }),
+        const underLimit = yield* list(user.id);
+
+        assert.deepStrictEqual(underLimit, [
+          Struct.assign(forever.token, { expiresAt: Option.some(latest) }),
           short.token,
         ]);
 
         yield* TestClock.adjust("29 days");
 
-        assert.deepStrictEqual(yield* authenticateWith(forever.secret), user);
+        const actorWithinLimit = yield* authenticateWith(forever.secret);
+
+        assert.deepStrictEqual(actorWithinLimit, user);
 
         yield* TestClock.adjust("1 day");
 
-        assert.strictEqual(yield* outcomeWith(forever.secret), "Unauthorized");
+        const outcomeAtLimit = yield* outcomeWith(forever.secret);
+
+        assert.strictEqual(outcomeAtLimit, "Unauthorized");
       }).pipe(withLimitOf("30 days"));
 
-      assert.deepStrictEqual(yield* authenticateWith(forever.secret), user);
+      const actorWithoutLimit = yield* authenticateWith(forever.secret);
+
+      assert.deepStrictEqual(actorWithoutLimit, user);
     }).pipe(Effect.provide(TestClock.layer()))
   );
 });

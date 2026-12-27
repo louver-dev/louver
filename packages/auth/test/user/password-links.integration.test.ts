@@ -57,7 +57,9 @@ onEachDatabase(Services, (it) => {
 
         yield* askOwner("users.remove", { userId });
 
-        assert.deepStrictEqual(yield* identifiers, []);
+        const afterRemoval = yield* identifiers;
+
+        assert.deepStrictEqual(afterRemoval, []);
       })
   );
 
@@ -98,12 +100,14 @@ onEachDatabase(Services, (it) => {
         { concurrency: "unbounded" }
       );
 
+      const accountsLeft = yield* db.$count(
+        accounts,
+        eq(accounts.userId, userId)
+      );
+
       assert.strictEqual(removed[1], "Success");
 
-      assert.strictEqual(
-        yield* db.$count(accounts, eq(accounts.userId, userId)),
-        0
-      );
+      assert.strictEqual(accountsLeft, 0);
     })
   );
 

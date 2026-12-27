@@ -37,12 +37,13 @@ onEachDatabase(InstallationWithOwner, (it) => {
         middlewares.size === 0 ? [_tag] : []
       ).flat();
 
+      const outcomeForVisitor = yield* outcomeOf(
+        rpc("projects.list", undefined)
+      );
+
       assert.deepStrictEqual(open, ["setup.isDone", "setup.run"]);
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("projects.list", undefined)),
-        "Unauthorized"
-      );
+      assert.strictEqual(outcomeForVisitor, "Unauthorized");
     })
   );
 
@@ -51,9 +52,12 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { link, setPassword } = yield* invite();
       const tooShort = Redacted.make("too short");
 
-      assert.strictEqual(yield* setPassword(link, tooShort), badRequest);
+      const statusOfShort = yield* setPassword(link, tooShort);
+      const statusOfLong = yield* setPassword(link);
 
-      assert.strictEqual(yield* setPassword(link), ok);
+      assert.strictEqual(statusOfShort, badRequest);
+
+      assert.strictEqual(statusOfLong, ok);
     })
   );
 
@@ -68,14 +72,18 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
         yield* askOwner("users.remove", { userId });
 
-        assert.strictEqual(
-          yield* outcomeOf(rpc("users.current", undefined)),
-          "Unauthorized"
+        const outcomeInSession = yield* outcomeOf(
+          rpc("users.current", undefined)
         );
 
-        assert.strictEqual(yield* setPassword(link), badRequest);
+        const linkStatus = yield* setPassword(link);
+        const signInStatus = yield* signIn(user.email);
 
-        assert.strictEqual(yield* signIn(user.email), unauthorized);
+        assert.strictEqual(outcomeInSession, "Unauthorized");
+
+        assert.strictEqual(linkStatus, badRequest);
+
+        assert.strictEqual(signInStatus, unauthorized);
       })
   );
 
@@ -83,12 +91,15 @@ onEachDatabase(InstallationWithOwner, (it) => {
     Effect.gen(function* () {
       const { post, rpc } = yield* join();
 
-      assert.strictEqual(yield* post("/sign-out", {}), ok);
+      const signOutStatus = yield* post("/sign-out", {});
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("users.current", undefined)),
-        "Unauthorized"
+      const outcomeAfterwards = yield* outcomeOf(
+        rpc("users.current", undefined)
       );
+
+      assert.strictEqual(signOutStatus, ok);
+
+      assert.strictEqual(outcomeAfterwards, "Unauthorized");
     })
   );
 
@@ -100,16 +111,16 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       yield* signIn(user.email);
 
-      assert.strictEqual(
-        yield* outcomeOf(
-          rpc("users.current", undefined, { headers: { origin } })
-        ),
-        "Unauthorized"
+      const outcomeInSession = yield* outcomeOf(
+        rpc("users.current", undefined, { headers: { origin } })
       );
 
       const evil = yield* openBrowser({ origin });
+      const evilSignIn = yield* evil.signIn(user.email);
 
-      assert.strictEqual(yield* evil.signIn(user.email), forbidden);
+      assert.strictEqual(outcomeInSession, "Unauthorized");
+
+      assert.strictEqual(evilSignIn, forbidden);
     })
   );
 
@@ -127,7 +138,9 @@ onEachDatabase(InstallationWithOwner, (it) => {
         .set({ createdAt: weekStart })
         .where(eq(sessions.userId, user.id));
 
-      assert.strictEqual(yield* get("/list-sessions"), ok);
+      const listStatus = yield* get("/list-sessions");
+
+      assert.strictEqual(listStatus, ok);
     }).pipe(Effect.provide(AuthTables.layer))
   );
 
@@ -135,15 +148,17 @@ onEachDatabase(InstallationWithOwner, (it) => {
     Effect.gen(function* () {
       const { post } = yield* join();
 
-      const signUp = post("/sign-up/email", {
+      const signUpStatus = yield* post("/sign-up/email", {
         email: "eve@example.com",
         name: "Eve",
         password: Redacted.value(password),
       });
 
-      assert.strictEqual(yield* signUp, notFound);
+      const renameStatus = yield* post("/update-user", { name: "" });
 
-      assert.strictEqual(yield* post("/update-user", { name: "" }), notFound);
+      assert.strictEqual(signUpStatus, notFound);
+
+      assert.strictEqual(renameStatus, notFound);
     })
   );
 
@@ -166,7 +181,9 @@ onEachDatabase(InstallationWithOwner, (it) => {
         Auth.layer({ baseUrl, secret: Redacted.make("short") })
       );
 
-      assert.isTrue(yield* isDefect(start));
+      const isStopped = yield* isDefect(start);
+
+      assert.isTrue(isStopped);
     })
   );
 });

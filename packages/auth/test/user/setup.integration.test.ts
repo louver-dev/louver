@@ -48,11 +48,14 @@ onEachDatabase(NewInstallation, (it) => {
         { concurrency: 1 }
       );
 
+      const codesInLog = yield* setupCodes;
+      const isDoneAfterGuesses = yield* rpc("setup.isDone", undefined);
+
       assert.deepStrictEqual(new Set(guesses), new Set(["WrongSetupCode"]));
 
-      assert.deepStrictEqual(yield* setupCodes, [code, code]);
+      assert.deepStrictEqual(codesInLog, [code, code]);
 
-      assert.isFalse(yield* rpc("setup.isDone", undefined));
+      assert.isFalse(isDoneAfterGuesses);
 
       const outcomes = yield* Effect.replicateEffect(
         setUpWith(` ${code}\n`),
@@ -62,11 +65,14 @@ onEachDatabase(NewInstallation, (it) => {
         }
       );
 
+      const isDoneAfterSetup = yield* rpc("setup.isDone", undefined);
+      const secondSetup = yield* setUpWith(code);
+
       assert.sameMembers(outcomes, ["AlreadySetUp", "Success"]);
 
-      assert.isTrue(yield* rpc("setup.isDone", undefined));
+      assert.isTrue(isDoneAfterSetup);
 
-      assert.strictEqual(yield* setUpWith(code), "AlreadySetUp");
+      assert.strictEqual(secondSetup, "AlreadySetUp");
     })
   );
 });
@@ -101,9 +107,11 @@ onSqlite(Installation, (it) => {
 
       yield* Effect.replicateEffect(wrong, 3);
 
+      const afterMinute = yield* codesInLog;
+
       assert.strictEqual(atFirst, 2);
 
-      assert.strictEqual(yield* codesInLog, 3);
+      assert.strictEqual(afterMinute, 3);
     }).pipe(
       Effect.provide(
         Layer.fresh(Setup.layer(Redacted.make(Str.repeat("a", 32)))).pipe(
@@ -118,7 +126,9 @@ onSqlite(Installation, (it) => {
 onSqlite(InstallationWithOwner, (it) => {
   it.effect("with an owner, the log has no code", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* codeAfterStart(secretOf("a")), []);
+      const codes = yield* codeAfterStart(secretOf("a"));
+
+      assert.deepStrictEqual(codes, []);
     })
   );
 });

@@ -51,9 +51,12 @@ onEachDatabase(Services, (it) => {
 
       yield* rpc("assistants.disconnect", { assistantId: added.id });
 
-      assert.strictEqual(yield* outcomeWith(second), "Unauthorized");
+      const outcomeAfterDisconnect = yield* outcomeWith(second);
+      const remaining = yield* rpc("assistants.list", undefined);
 
-      assert.deepStrictEqual(yield* rpc("assistants.list", undefined), [first]);
+      assert.strictEqual(outcomeAfterDisconnect, "Unauthorized");
+
+      assert.deepStrictEqual(remaining, [first]);
     })
   );
 
@@ -79,8 +82,9 @@ onEachDatabase(Services, (it) => {
   it.effect("a user sees an assistant that connected for one hour only", () =>
     Effect.gen(function* () {
       const { rpc } = yield* connectUser({ scope: "mcp" });
+      const connections = yield* rpc("assistants.list", undefined);
 
-      assert.lengthOf(yield* rpc("assistants.list", undefined), 1);
+      assert.lengthOf(connections, 1);
     })
   );
 
@@ -143,26 +147,28 @@ onEachDatabase(Services, (it) => {
 
       assert.isDefined(connected);
 
-      assert.deepStrictEqual(yield* askOwner("assistants.list", undefined), []);
+      const seenByOwner = yield* askOwner("assistants.list", undefined);
 
-      assert.strictEqual(
-        yield* outcomeOf(
-          askOwner("assistants.disconnect", { assistantId: connected.id })
-        ),
-        "AssistantNotFound"
+      const disconnectByOwner = yield* outcomeOf(
+        askOwner("assistants.disconnect", { assistantId: connected.id })
       );
 
-      assert.strictEqual(
-        yield* outcomeOf(
-          askOwner("assistants.limit", {
-            assistantId: connected.id,
-            limits: noLimits,
-          })
-        ),
-        "AssistantNotFound"
+      const limitByOwner = yield* outcomeOf(
+        askOwner("assistants.limit", {
+          assistantId: connected.id,
+          limits: noLimits,
+        })
       );
 
-      assert.deepStrictEqual(yield* authenticateWith(token), user);
+      const actor = yield* authenticateWith(token);
+
+      assert.deepStrictEqual(seenByOwner, []);
+
+      assert.strictEqual(disconnectByOwner, "AssistantNotFound");
+
+      assert.strictEqual(limitByOwner, "AssistantNotFound");
+
+      assert.deepStrictEqual(actor, user);
     })
   );
 
@@ -216,7 +222,9 @@ onEachDatabase(Services, (it) => {
 
       yield* setPassword(link);
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      const outcomeAfterReset = yield* outcomeWith(token);
+
+      assert.strictEqual(outcomeAfterReset, "Unauthorized");
 
       assert.strictEqual((yield* refresh).status, badRequest);
     })
@@ -232,11 +240,15 @@ onEachDatabase(Services, (it) => {
         name: NameSchema.make("A script"),
       });
 
-      assert.strictEqual(yield* changePassword(), ok);
+      const changeStatus = yield* changePassword();
+      const outcomeForAssistant = yield* outcomeWith(token);
+      const outcomeForScript = yield* outcomeWith(secret);
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      assert.strictEqual(changeStatus, ok);
 
-      assert.strictEqual(yield* outcomeWith(secret), "Unauthorized");
+      assert.strictEqual(outcomeForAssistant, "Unauthorized");
+
+      assert.strictEqual(outcomeForScript, "Unauthorized");
 
       assert.strictEqual((yield* refresh).status, badRequest);
     })
@@ -246,10 +258,11 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { changePassword, token, user } = yield* connectUser();
       const status = yield* changePassword(Redacted.make("not the password"));
+      const actor = yield* authenticateWith(token);
 
       assert.strictEqual(status, badRequest);
 
-      assert.deepStrictEqual(yield* authenticateWith(token), user);
+      assert.deepStrictEqual(actor, user);
     })
   );
 
@@ -265,9 +278,12 @@ onEachDatabase(Services, (it) => {
         assistant.execute
       );
 
-      assert.strictEqual(yield* outcomeWith(token), "Unauthorized");
+      const outcomeAfterRevocation = yield* outcomeWith(token);
+      const connections = yield* rpc("assistants.list", undefined);
 
-      assert.lengthOf(yield* rpc("assistants.list", undefined), 1);
+      assert.strictEqual(outcomeAfterRevocation, "Unauthorized");
+
+      assert.lengthOf(connections, 1);
 
       assert.strictEqual((yield* refresh).status, ok);
     })

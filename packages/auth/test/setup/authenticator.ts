@@ -37,12 +37,8 @@ const bytesOf = (secret: string) => {
 export const codeFor = Effect.fnUntraced(
   function* (secret: string) {
     const { sign } = yield* Mac.Mac;
-
-    const key = yield* Mac.key(
-      Mac.hmacSha1,
-      yield* Effect.fromResult(bytesOf(secret))
-    );
-
+    const secretBytes = yield* Effect.fromResult(bytesOf(secret));
+    const key = yield* Mac.key(Mac.hmacSha1, secretBytes);
     const counter = new DataView(new ArrayBuffer(8));
     const now = yield* Clock.currentTimeMillis;
 

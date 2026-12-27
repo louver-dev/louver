@@ -74,10 +74,9 @@ onEachDatabase(Services, (it) => {
         [false, unauthorized, false, ok]
       );
 
-      assert.deepStrictEqual(yield* laptop.rpc("users.current", undefined), {
-        ...user,
-        twoFactorEnabled: true,
-      });
+      const current = yield* laptop.rpc("users.current", undefined);
+
+      assert.deepStrictEqual(current, { ...user, twoFactorEnabled: true });
     })
   );
 
@@ -86,12 +85,10 @@ onEachDatabase(Services, (it) => {
       const { authenticator } = yield* joinWithAuthenticator;
       const { post } = yield* openBrowser();
 
-      assert.strictEqual(
-        yield* post("/two-factor/verify-totp", {
-          code: yield* authenticator.code,
-        }),
-        unauthorized
-      );
+      const code = yield* authenticator.code;
+      const withoutPassword = yield* post("/two-factor/verify-totp", { code });
+
+      assert.strictEqual(withoutPassword, unauthorized);
     })
   );
 
@@ -105,7 +102,9 @@ onEachDatabase(Services, (it) => {
 
       yield* laptop.signIn(user.email);
 
-      assert.isTrue(yield* isSignedIn(laptop));
+      const withPassword = yield* isSignedIn(laptop);
+
+      assert.isTrue(withPassword);
     })
   );
 
@@ -122,11 +121,15 @@ onEachDatabase(Services, (it) => {
           browser.post("/two-factor/verify-backup-code", { code })
         );
 
-      assert.strictEqual(yield* useCode(laptop), ok);
+      const onLaptop = yield* useCode(laptop);
+      const isLaptopSignedIn = yield* isSignedIn(laptop);
+      const onPhone = yield* useCode(phone);
 
-      assert.isTrue(yield* isSignedIn(laptop));
+      assert.strictEqual(onLaptop, ok);
 
-      assert.strictEqual(yield* useCode(phone), unauthorized);
+      assert.isTrue(isLaptopSignedIn);
+
+      assert.strictEqual(onPhone, unauthorized);
     })
   );
 
@@ -138,13 +141,18 @@ onEachDatabase(Services, (it) => {
       const turnOff = (attempt: Redacted.Redacted) =>
         post("/two-factor/disable", { password: Redacted.value(attempt) });
 
-      assert.strictEqual(yield* turnOff(newPassword), badRequest);
+      const withWrongPassword = yield* turnOff(newPassword);
+      const withPassword = yield* turnOff(password);
 
-      assert.strictEqual(yield* turnOff(password), ok);
+      assert.strictEqual(withWrongPassword, badRequest);
+
+      assert.strictEqual(withPassword, ok);
 
       yield* laptop.signIn(user.email);
 
-      assert.isTrue(yield* isSignedIn(laptop));
+      const withoutCode = yield* isSignedIn(laptop);
+
+      assert.isTrue(withoutCode);
     })
   );
 
@@ -152,7 +160,8 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const { authenticator, user } = yield* joinWithAuthenticator;
       const { client } = yield* openBrowser();
-      const [, query = ""] = Str.split(yield* authorize(client), "?");
+      const signInPage = yield* authorize(client);
+      const [, query = ""] = Str.split(signInPage, "?");
 
       const send = (path: string, body: Readonly<Record<string, string>>) =>
         HttpClientRequest.post(`/louver/auth${path}`).pipe(
@@ -186,7 +195,9 @@ onEachDatabase(Services, (it) => {
       const { email } = user.user;
       const laptop = yield* openBrowser();
 
-      yield* trustBrowser(laptop, email, yield* user.authenticator.code);
+      const code = yield* user.authenticator.code;
+
+      yield* trustBrowser(laptop, email, code);
 
       yield* laptop.signIn(email);
 
@@ -211,7 +222,9 @@ onEachDatabase(Services, (it) => {
       const { email } = user.user;
       const laptop = yield* openBrowser();
 
-      yield* trustBrowser(laptop, email, yield* user.authenticator.code);
+      const code = yield* user.authenticator.code;
+
+      yield* trustBrowser(laptop, email, code);
 
       yield* user.post("/two-factor/disable", {
         password: Redacted.value(password),
@@ -221,7 +234,9 @@ onEachDatabase(Services, (it) => {
 
       yield* laptop.signIn(email);
 
-      assert.isFalse(yield* isSignedIn(laptop));
+      const withoutCode = yield* isSignedIn(laptop);
+
+      assert.isFalse(withoutCode);
     })
   );
 
@@ -243,7 +258,9 @@ onEachDatabase(Services, (it) => {
         [ok, unauthorized]
       );
 
-      assert.isFalse(yield* isSignedIn(stranger));
+      const isStrangerSignedIn = yield* isSignedIn(stranger);
+
+      assert.isFalse(isStrangerSignedIn);
     })
   );
 });
@@ -257,10 +274,11 @@ onEachDatabase(Services, (it) => {
       const laptop = yield* openBrowser();
       const link = yield* askOwner("users.createPasswordLink", { userId });
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("users.removeTwoFactor", { userId })),
-        "Forbidden"
+      const outcomeForUser = yield* outcomeOf(
+        rpc("users.removeTwoFactor", { userId })
       );
+
+      assert.strictEqual(outcomeForUser, "Forbidden");
 
       yield* askOwner("users.removeTwoFactor", { userId });
 
@@ -268,10 +286,9 @@ onEachDatabase(Services, (it) => {
 
       yield* laptop.signIn(user.email, newPassword);
 
-      assert.deepStrictEqual(
-        yield* laptop.rpc("users.current", undefined),
-        user
-      );
+      const current = yield* laptop.rpc("users.current", undefined);
+
+      assert.deepStrictEqual(current, user);
     })
   );
 
@@ -280,10 +297,11 @@ onEachDatabase(Services, (it) => {
       const { rpc, user } = yield* Owner;
       const { id: userId } = user;
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("users.removeTwoFactor", { userId })),
-        "Forbidden"
+      const outcomeForOwner = yield* outcomeOf(
+        rpc("users.removeTwoFactor", { userId })
       );
+
+      assert.strictEqual(outcomeForOwner, "Forbidden");
     })
   );
 
@@ -298,9 +316,12 @@ onEachDatabase(Services, (it) => {
           Effect.map(Arr.map(({ twoFactorEnabled }) => twoFactorEnabled))
         );
 
-      assert.deepStrictEqual(yield* seenWith(askOwner), [true]);
+      const seenByOwner = yield* seenWith(askOwner);
+      const seenByUser = yield* seenWith(rpc);
 
-      assert.deepStrictEqual(yield* seenWith(rpc), [undefined]);
+      assert.deepStrictEqual(seenByOwner, [true]);
+
+      assert.deepStrictEqual(seenByUser, [undefined]);
     })
   );
 

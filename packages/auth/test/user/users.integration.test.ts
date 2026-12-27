@@ -35,12 +35,12 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const project = yield* askOwner("projects.create", input);
       const { id: projectId } = project;
 
-      assert.deepStrictEqual(yield* rpc("projects.list", undefined), []);
+      const seenWithoutRole = yield* rpc("projects.list", undefined);
+      const creation = yield* outcomeOf(rpc("projects.create", input));
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("projects.create", input)),
-        "Forbidden"
-      );
+      assert.deepStrictEqual(seenWithoutRole, []);
+
+      assert.strictEqual(creation, "Forbidden");
 
       yield* askOwner("members.set", {
         projectId,
@@ -48,19 +48,18 @@ onEachDatabase(InstallationWithOwner, (it) => {
         userId: user.id,
       });
 
-      assert.deepStrictEqual(yield* rpc("projects.list", undefined), [project]);
+      const seenAsViewer = yield* rpc("projects.list", undefined);
+      const deletion = yield* outcomeOf(rpc("projects.delete", { projectId }));
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("projects.delete", { projectId })),
-        "Forbidden"
-      );
+      assert.deepStrictEqual(seenAsViewer, [project]);
+
+      assert.strictEqual(deletion, "Forbidden");
 
       yield* askOwner("users.remove", { userId: user.id });
 
-      assert.deepStrictEqual(
-        yield* askOwner("members.list", { projectId }),
-        []
-      );
+      const membersLeft = yield* askOwner("members.list", { projectId });
+
+      assert.deepStrictEqual(membersLeft, []);
     })
   );
 
@@ -69,10 +68,11 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { rpc, user: owner } = yield* Owner;
       const { user: viewer } = yield* invite();
       const { user: stranger } = yield* invite();
+      const projectKey = yield* newId;
 
       const { id: projectId } = yield* rpc(
         "projects.create",
-        named(yield* newId)
+        named(projectKey)
       );
 
       yield* rpc("members.set", {
@@ -148,7 +148,8 @@ onEachDatabase(InstallationWithOwner, (it) => {
         { concurrency: 1 }
       );
 
-      const ids = Arr.map(yield* rpc("users.list", undefined), ({ id }) => id);
+      const listed = yield* rpc("users.list", undefined);
+      const ids = Arr.map(listed, ({ id }) => id);
 
       assert.deepStrictEqual(outcomes, [
         "Forbidden",
@@ -215,10 +216,11 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { name } = yield* newUser;
 
       const renamed = yield* rpc("users.rename", { name });
+      const current = yield* rpc("users.current", undefined);
 
       assert.deepStrictEqual(renamed, { ...user, name });
 
-      assert.deepStrictEqual(yield* rpc("users.current", undefined), renamed);
+      assert.deepStrictEqual(current, renamed);
     })
   );
 
@@ -237,9 +239,11 @@ onEachDatabase(InstallationWithOwner, (it) => {
         })
       );
 
+      const statusInCapitals = yield* signIn(Str.toUpperCase(user.email));
+
       assert.strictEqual(again, "EmailTaken");
 
-      assert.strictEqual(yield* signIn(Str.toUpperCase(user.email)), 200);
+      assert.strictEqual(statusInCapitals, 200);
     })
   );
 
@@ -287,28 +291,30 @@ onEachDatabase(InstallationWithOwner, (it) => {
         Effect.map(Arr.map(({ id }) => id))
       );
 
-      assert.deepStrictEqual(yield* outcomes(withdrawn.id), [
-        "Success",
-        "Success",
-      ]);
+      const forWithdrawn = yield* outcomes(withdrawn.id);
+
+      assert.deepStrictEqual(forWithdrawn, ["Success", "Success"]);
 
       yield* rpc("users.createPasswordLink", { userId: owner.id });
 
-      assert.deepStrictEqual(yield* outcomes(owner.id), [
-        "LastOwner",
-        "LastOwner",
-      ]);
+      const forLastOwner = yield* outcomes(owner.id);
+      const beforePassword = yield* whoCanSignIn;
 
-      assert.deepStrictEqual(yield* whoCanSignIn, [owner.id]);
+      assert.deepStrictEqual(forLastOwner, ["LastOwner", "LastOwner"]);
+
+      assert.deepStrictEqual(beforePassword, [owner.id]);
 
       yield* setPassword(link);
 
-      assert.deepStrictEqual(yield* whoCanSignIn, [owner.id, invited.id]);
+      const afterPassword = yield* whoCanSignIn;
 
-      assert.strictEqual(
-        yield* outcomeOf(rpc("users.remove", { userId: owner.id })),
-        "Success"
+      const removal = yield* outcomeOf(
+        rpc("users.remove", { userId: owner.id })
       );
+
+      assert.deepStrictEqual(afterPassword, [owner.id, invited.id]);
+
+      assert.strictEqual(removal, "Success");
     })
   );
 });
