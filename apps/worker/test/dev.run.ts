@@ -26,6 +26,9 @@ const isSource = (path: string) =>
   /(?:^|\/)(?:src\/|index\.html$)/u.test(path) &&
   !Str.includes("node_modules")(path);
 
+const entryScript =
+  /(?<start><script type=\\"module\\" crossorigin src=\\")[^"\\]+(?<end>\\" nonce=\\"[\w-]+\\"><\/script>)/u;
+
 const buildWorker = Effect.promise(() =>
   build({
     logLevel: "error",
@@ -35,10 +38,16 @@ const buildWorker = Effect.promise(() =>
         name: "louver-reload",
         transform: {
           filter: { id: /dashboard\/src\/server\/client-files\.ts$/u },
-          handler: Str.replace(
-            /(?<="index-[\w-]+\.js":\{"isBase64":false,"text":")/u,
-            "import '/@vite/client';"
-          ),
+          handler(code) {
+            if (!entryScript.test(code)) {
+              this.error("The page has no script that can load Vite.");
+            }
+
+            return Str.replace(
+              entryScript,
+              "$<start>/@vite/client$<end>$&"
+            )(code);
+          },
         },
       },
     ],
