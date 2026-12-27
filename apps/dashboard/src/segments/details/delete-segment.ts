@@ -32,16 +32,16 @@ const UsesSchema = SegmentInUse.fields.uses;
 const about = { segmentId: SegmentIdSchema };
 
 const Events = UiSchema.TaggedEnum({
-  Closed: {},
-  Deleted: about,
+  DeletedSegment: about,
+  RequestedClose: {},
 });
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Deleted: about,
+  FailedRunDeleteSegment: { ...about, refusal: RefusalSchema },
   FoundUses: { ...about, uses: UsesSchema },
   PressedDelete: {},
-  Refused: { ...about, refusal: RefusalSchema },
+  RequestedClose: {},
+  SucceededRunDeleteSegment: about,
 });
 
 const PropsSchema = Schema.Struct({
@@ -70,12 +70,10 @@ const DeleteSegmentNoDeps = Html.component({
 }).make({
   init: () => ({ refusal: Option.none(), uses: Option.none() }),
   update: {
-    Closed: (state) =>
-      state
-        .evolve({ refusal: Option.none(), uses: Option.none() })
-        .emit(Events.Closed()),
-    Deleted: (state, { segmentId }) =>
-      state.emit(Events.Deleted({ segmentId })),
+    FailedRunDeleteSegment: (state, { refusal, segmentId }) =>
+      isAsking(state.props, segmentId)
+        ? state.evolve({ refusal: Option.some(refusal) })
+        : state.model,
     FoundUses: (state, { segmentId, uses }) =>
       isAsking(state.props, segmentId)
         ? state.evolve({ uses: Option.some(uses) })
@@ -84,8 +82,9 @@ const DeleteSegmentNoDeps = Html.component({
       const { id: segmentId, projectId } = state.props.segment;
 
       const answers = deleteAnswers({
-        onDeleted: () => Message.Deleted({ segmentId }),
-        onRefused: (why) => Message.Refused({ refusal: why, segmentId }),
+        onDeleted: () => Message.SucceededRunDeleteSegment({ segmentId }),
+        onRefused: (why) =>
+          Message.FailedRunDeleteSegment({ refusal: why, segmentId }),
       });
 
       return state.evolve({ refusal: Option.none() }).run(
@@ -100,10 +99,12 @@ const DeleteSegmentNoDeps = Html.component({
         )
       );
     },
-    Refused: (state, { refusal, segmentId }) =>
-      isAsking(state.props, segmentId)
-        ? state.evolve({ refusal: Option.some(refusal) })
-        : state.model,
+    RequestedClose: (state) =>
+      state
+        .evolve({ refusal: Option.none(), uses: Option.none() })
+        .emit(Events.RequestedClose()),
+    SucceededRunDeleteSegment: (state, { segmentId }) =>
+      state.emit(Events.DeletedSegment({ segmentId })),
   },
   view: (html, { refusal, uses: found }) => {
     const { environments, flags, isOpen, projectKey, segment } = html.props;
@@ -166,7 +167,7 @@ const DeleteSegmentNoDeps = Html.component({
       ],
       description: text(isUsed ? "delete.inUse" : "delete.lead"),
       isQuestion: true,
-      onToggle: () => Message.Closed(),
+      onToggle: () => Message.RequestedClose(),
       title: text(isUsed ? "delete.inUseTitle" : "delete.title", { name }),
     });
   },
@@ -174,8 +175,8 @@ const DeleteSegmentNoDeps = Html.component({
 
 /**
  * Asks before a segment goes away everywhere. While flags use it, it leads to them instead. Keep it
- * on the page after `Deleted` until the page changes. The person can close it before the answer and
- * open it for another segment, so `Deleted` says which one is gone.
+ * on the page after `DeletedSegment` until the page changes. The person can close it before the answer and
+ * open it for another segment, so `DeletedSegment` says which one is gone.
  */
 export const DeleteSegment = DeleteSegmentNoDeps.pipe(
   Component.provide(RunDeleteSegment.live)

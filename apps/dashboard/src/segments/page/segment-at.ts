@@ -20,10 +20,10 @@ import { SegmentPropsSchema } from "./segment-props.ts";
 import { SegmentView } from "./segment-view.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Deleted: { segmentId: SegmentIdSchema },
+  DeletedSegment: { segmentId: SegmentIdSchema },
   PressedDelete: { segment: SegmentOverviewSchema },
-  Retried: {},
+  PressedRetry: {},
+  RequestedCloseQuestion: {},
 });
 
 const segmentOfRoute = (
@@ -53,8 +53,7 @@ export const SegmentAt = Html.component({
 }).make({
   init: () => ({ attempt: 0, question: Option.none() }),
   update: {
-    Closed: (state) => state.evolve({ question: closeQuestion }),
-    Deleted: (state, { segmentId }) => {
+    DeletedSegment: (state, { segmentId }) => {
       const { route, segments } = state.props;
 
       const next = state.send(
@@ -88,7 +87,9 @@ export const SegmentAt = Html.component({
     },
     PressedDelete: (state, { segment }) =>
       state.evolve({ question: Option.some({ isOpen: true, segment }) }),
-    Retried: (state) => state.evolve({ attempt: Num.increment }),
+    PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
+    RequestedCloseQuestion: (state) =>
+      state.evolve({ question: closeQuestion }),
   },
   view: (html, { attempt, question }) => {
     const { isLoading, segments, ...props } = html.props;
@@ -116,7 +117,7 @@ export const SegmentAt = Html.component({
               },
               props: { ...props, segment: known },
             }),
-            { attempt, onRetry: Message.Retried() }
+            { attempt, onRetry: Message.PressedRetry() }
           ),
       }),
       Option.match(question, {
@@ -124,8 +125,9 @@ export const SegmentAt = Html.component({
         onSome: (asked) =>
           DeleteSegment(html, {
             onEmit: {
-              Closed: () => Message.Closed(),
-              Deleted: ({ segmentId }) => Message.Deleted({ segmentId }),
+              DeletedSegment: ({ segmentId }) =>
+                Message.DeletedSegment({ segmentId }),
+              RequestedClose: () => Message.RequestedCloseQuestion(),
             },
             props: {
               environments,

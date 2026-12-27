@@ -15,14 +15,16 @@ import { Texts } from "../../texts/i18n.ts";
 import { RunCreateSegment } from "./run-create-segment.ts";
 import { SegmentDialog, SegmentForm } from "./segment-form.ts";
 
-const Events = UiSchema.TaggedEnum({ Created: { key: EntityKeySchema } });
+const Events = UiSchema.TaggedEnum({
+  CreatedSegment: { key: EntityKeySchema },
+});
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { field: SegmentForm.FieldSchema, text: Schema.String },
-  Created: { key: EntityKeySchema },
+  ChangedField: { field: SegmentForm.FieldSchema, text: Schema.String },
+  FailedRunCreateSegment: { refusal: SegmentForm.RefusalSchema },
   FoundKeyTaken: {},
-  Refused: { refusal: SegmentForm.RefusalSchema },
-  Submitted: {},
+  SubmittedForm: {},
+  SucceededRunCreateSegment: { key: EntityKeySchema },
   Toggled: { isOpen: Schema.Boolean },
 });
 
@@ -47,22 +49,17 @@ const NewSegmentNoDeps = Html.component({
 }).make({
   init: () => start,
   update: {
-    Changed: (state, { field, text }) =>
+    ChangedField: (state, { field, text }) =>
       state.model.isSaving
         ? state.model
         : state.evolve(SegmentForm.typeInto(state.model, field, text)),
-    Created: (state, { key }) => {
-      const next = state.set(start);
-
-      return state.model.isOpen ? next.emit(Events.Created({ key })) : next;
-    },
+    FailedRunCreateSegment: (state, { refusal }) =>
+      state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
     FoundKeyTaken: (state) =>
       state
         .evolve({ form: SegmentForm.refuseKey, isSaving: false })
         .run(focusInvalid(FormElement)),
-    Refused: (state, { refusal }) =>
-      state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       const { projectId } = state.props;
       const { details, ...submitted } = SegmentForm.submit(state.model);
 
@@ -74,14 +71,24 @@ const NewSegmentNoDeps = Html.component({
               onFailure: (error) =>
                 Predicate.isTagged(error, "KeyTaken")
                   ? Message.FoundKeyTaken()
-                  : Message.Refused({ refusal: SegmentForm.refusal(error) }),
-              onSuccess: ({ key }) => Message.Created({ key }),
+                  : Message.FailedRunCreateSegment({
+                      refusal: SegmentForm.refusal(error),
+                    }),
+              onSuccess: ({ key }) =>
+                Message.SucceededRunCreateSegment({ key }),
             })
           )
         )
       );
 
       return state.evolve(submitted).run(...commands);
+    },
+    SucceededRunCreateSegment: (state, { key }) => {
+      const next = state.set(start);
+
+      return state.model.isOpen
+        ? next.emit(Events.CreatedSegment({ key }))
+        : next;
     },
     Toggled: (state, { isOpen }) =>
       state.model.isSaving
@@ -93,14 +100,14 @@ const NewSegmentNoDeps = Html.component({
       model,
       formRef: FormElement,
       i18n: html.reads.i18n,
-      onChange: (field, text) => Message.Changed({ field, text }),
-      onSubmit: Message.Submitted(),
+      onChange: (field, text) => Message.ChangedField({ field, text }),
+      onSubmit: Message.SubmittedForm(),
       onToggle: (isOpen) => Message.Toggled({ isOpen }),
       type: "create",
     }),
 });
 
-/** The button that opens the form for a new segment. `Created` has its key, unless the person closed the form before. */
+/** The button that opens the form for a new segment. `CreatedSegment` has its key, unless the person closed the form before. */
 export const NewSegment = NewSegmentNoDeps.pipe(
   Component.provide(RunCreateSegment.live)
 );

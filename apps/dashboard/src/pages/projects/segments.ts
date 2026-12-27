@@ -31,9 +31,8 @@ import { SegmentsContent } from "./segments-content.ts";
 const SegmentsRoute = AppRoute.subset(["Segments", "Segment"]);
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
-  Crashed: { key: Schema.String },
-
+  ArrivedList: {},
+  CrashedPage: { key: Schema.String },
   PressedRetry: {},
 });
 
@@ -60,7 +59,7 @@ export const SegmentsPage = Html.component({
   queries: {
     environments: {
       args: ofProject,
-      onChange: () => Message.Arrived(),
+      onChange: () => Message.ArrivedList(),
       query: ListEnvironments,
     },
     flags: {
@@ -78,7 +77,7 @@ export const SegmentsPage = Html.component({
     people: { args: () => ({}), query: ListPeople },
     segments: {
       args: ofProject,
-      onChange: () => Message.Arrived(),
+      onChange: () => Message.ArrivedList(),
       query: WatchSegments,
     },
   },
@@ -91,7 +90,7 @@ export const SegmentsPage = Html.component({
   ],
   init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
-    Arrived: (state) => {
+    ArrivedList: (state) => {
       const { environments, segments } = state.queries;
       const next = isRefused(segments) ? state.run(CheckAccess.make()) : state;
 
@@ -105,7 +104,7 @@ export const SegmentsPage = Html.component({
         })
       );
     },
-    Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
+    CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
     PressedRetry: (state) =>
       state.evolve({ attempt: (count) => count + 1 }).run(RetrySegments.make()),
   },
@@ -122,7 +121,7 @@ export const SegmentsPage = Html.component({
     const guard = {
       hasCrashed,
       key: pageKey,
-      onCrash: Message.Crashed({ key: pageKey }),
+      onCrash: Message.CrashedPage({ key: pageKey }),
     };
 
     const page = Option.all({

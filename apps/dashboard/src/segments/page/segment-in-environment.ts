@@ -25,9 +25,9 @@ import { SegmentParts } from "./segment-parts.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
+  ArrivedConfig: {},
   PressedRetry: {},
-  Started: {},
+  RequestedRevision: {},
 });
 
 const RetryConfig = loadAgain("segments/RetryConfig", GetSegmentConfig);
@@ -63,7 +63,7 @@ const Definition = Html.component({
         ...placeOf(props),
         revision: revisionIn(props.segment, props.environment.id),
       }),
-      onChange: () => Message.Arrived(),
+      onChange: () => Message.ArrivedConfig(),
       query: GetSegmentConfig,
     },
     members: {
@@ -102,9 +102,9 @@ const tellDrafts = Definition.update((state) => {
  */
 export const SegmentInEnvironment = Definition.make({
   init: () => ({ attempt: 0, hasStarted: false }),
-  subscriptions: () => [inBrowser(Message.Started())],
+  subscriptions: () => [inBrowser(Message.RequestedRevision())],
   update: {
-    Arrived: (state, message) => {
+    ArrivedConfig: (state, message) => {
       const next = state.model.hasStarted ? tellDrafts(state, message) : state;
 
       return isRefused(state.queries.config)
@@ -113,7 +113,7 @@ export const SegmentInEnvironment = Definition.make({
     },
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
-    Started: tellDrafts,
+    RequestedRevision: tellDrafts,
   },
   view: (html, { attempt }) => {
     const { environment, flags, people, route, segment, user } = html.props;
@@ -128,7 +128,7 @@ export const SegmentInEnvironment = Definition.make({
         drafts,
         place,
         loaded: config,
-        onAsked: Message.Started(),
+        onAsked: Message.RequestedRevision(),
         onRetry: Message.PressedRetry(),
       },
       (loaded) =>

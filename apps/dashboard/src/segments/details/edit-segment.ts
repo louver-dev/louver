@@ -17,11 +17,11 @@ import { SegmentDialog, SegmentForm } from "./segment-form.ts";
 const PartSchema = Schema.Literals(["name", "description"]);
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
-  Changed: { field: SegmentForm.FieldSchema, text: Schema.String },
-  Refused: { refusal: SegmentForm.RefusalSchema },
-  Saved: { segment: ProjectSegmentSchema },
-  Submitted: {},
+  ArrivedRevision: {},
+  ChangedField: { field: SegmentForm.FieldSchema, text: Schema.String },
+  FailedRunUpdateSegment: { refusal: SegmentForm.RefusalSchema },
+  SubmittedForm: {},
+  SucceededRunUpdateSegment: { segment: ProjectSegmentSchema },
   Toggled: { isOpen: Schema.Boolean },
 });
 
@@ -97,9 +97,9 @@ const EditSegmentNoDeps = Html.component({
   onPropsChange: ({ segment }, previous) =>
     segment.revision === previous.segment.revision
       ? undefined
-      : Message.Arrived(),
+      : Message.ArrivedRevision(),
   update: {
-    Arrived: (state) => {
+    ArrivedRevision: (state) => {
       const { segment } = state.props;
       const { base, isOpen } = state.model;
 
@@ -107,19 +107,17 @@ const EditSegmentNoDeps = Html.component({
         ? state.set(catchUp(state.model, segment))
         : state.model;
     },
-    Changed: (state, { field, text }) =>
+    ChangedField: (state, { field, text }) =>
       state.model.isSaving
         ? state.model
         : state.evolve({ form: SegmentForm.change(field, text) }),
-    Refused: (state, { refusal }) =>
+    FailedRunUpdateSegment: (state, { refusal }) =>
       state.evolve({
         isSaving: false,
         refusal: Option.some(refusal),
         sent: refusal === "unavailable" ? state.model.sent : Option.none(),
       }),
-    Saved: (state, { segment }) =>
-      state.set(start(newest(segment, state.model.base))),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       const { base, sent } = state.model;
       const { details, ...submitted } = SegmentForm.submit(state.model);
 
@@ -134,8 +132,11 @@ const EditSegmentNoDeps = Html.component({
           }).pipe(
             Command.match({
               onFailure: (error) =>
-                Message.Refused({ refusal: SegmentForm.refusal(error) }),
-              onSuccess: (segment) => Message.Saved({ segment }),
+                Message.FailedRunUpdateSegment({
+                  refusal: SegmentForm.refusal(error),
+                }),
+              onSuccess: (segment) =>
+                Message.SucceededRunUpdateSegment({ segment }),
             })
           )
         )
@@ -148,6 +149,8 @@ const EditSegmentNoDeps = Html.component({
         })
         .run(...commands);
     },
+    SucceededRunUpdateSegment: (state, { segment }) =>
+      state.set(start(newest(segment, state.model.base))),
     Toggled: (state, { isOpen }) =>
       state.model.isSaving
         ? state.evolve({ isOpen })
@@ -170,8 +173,8 @@ const EditSegmentNoDeps = Html.component({
           now: Option.some(base[part]),
         }))
       ),
-      onChange: (field, text) => Message.Changed({ field, text }),
-      onSubmit: Message.Submitted(),
+      onChange: (field, text) => Message.ChangedField({ field, text }),
+      onSubmit: Message.SubmittedForm(),
       onToggle: (isOpen) => Message.Toggled({ isOpen }),
       type: "details",
     });

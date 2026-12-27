@@ -18,7 +18,7 @@ import { NewSegment } from "../details/new-segment.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedList: {},
-  Created: { key: EntityKeySchema },
+  CreatedSegment: { key: EntityKeySchema },
 });
 
 /** The button for a new segment, whose page opens as soon as the segment is in `segments`. People who can only read the project learn why it is not there. */
@@ -53,7 +53,8 @@ export const CreateSegment = Html.component({
           );
         },
       }),
-    Created: (state, { key }) => state.evolve({ created: Option.some(key) }),
+    CreatedSegment: (state, { key }) =>
+      state.evolve({ created: Option.some(key) }),
   },
   view: (html, { created }) => {
     const { projectId, rights, segments } = html.props;
@@ -67,7 +68,9 @@ export const CreateSegment = Html.component({
       }),
       rights === "edit" &&
         NewSegment(html, {
-          onEmit: { Created: ({ key }) => Message.Created({ key }) },
+          onEmit: {
+            CreatedSegment: ({ key }) => Message.CreatedSegment({ key }),
+          },
           props: { projectId },
         }),
       rights === "read" &&

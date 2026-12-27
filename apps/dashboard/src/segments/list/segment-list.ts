@@ -25,7 +25,7 @@ import { Texts } from "../../texts/i18n.ts";
 import { CreateSegment } from "./create-segment.ts";
 import { NoHits, NoSegments, SegmentTable } from "./segment-table.ts";
 
-const Message = UiSchema.TaggedEnum({ Typed: { query: Schema.String } });
+const Message = UiSchema.TaggedEnum({ TypedQuery: { query: Schema.String } });
 
 const SearchInput = Html.ref("SegmentSearch", "input");
 
@@ -52,7 +52,7 @@ export const SegmentList = Html.component({
 }).make({
   init: () => ({}),
   update: {
-    Typed: (state, { query }) => {
+    TypedQuery: (state, { query }) => {
       const next = state.run(
         Router.patchSearch(AppRoute, state.props.route, { query }).pipe(
           Command.asNoop
@@ -114,7 +114,7 @@ export const SegmentList = Html.component({
                   SearchField(html, {
                     clear: {
                       label: i18n.text("flags.searchClear"),
-                      onPress: Message.Typed({ query: "" }),
+                      onPress: Message.TypedQuery({ query: "" }),
                     },
                     element: html.input.ref(SearchInput).attrs({
                       autocapitalize: "none",
@@ -122,7 +122,7 @@ export const SegmentList = Html.component({
                       enterkeyhint: "search",
                     }),
                     label: text("list.search"),
-                    onUpdate: (query) => Message.Typed({ query }),
+                    onUpdate: (query) => Message.TypedQuery({ query }),
                     value: search.query,
                   })
                 ),
@@ -135,7 +135,7 @@ export const SegmentList = Html.component({
           Arr.isReadonlyArrayEmpty(shown)
             ? NoHits(html, {
                 i18n,
-                onClear: Message.Typed({ query: "" }),
+                onClear: Message.TypedQuery({ query: "" }),
                 query: search.query,
               })
             : SegmentTable(html, {

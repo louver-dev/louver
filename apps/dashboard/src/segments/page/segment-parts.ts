@@ -28,10 +28,10 @@ import { SegmentHistory } from "./segment-history.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 
 const Message = UiSchema.TaggedEnum({
-  ChangedOpen: { open: Schema.Array(Schema.String) },
-  Edited: { edit: ConfigEdit },
+  ChangedOpenRows: { open: Schema.Array(Schema.String) },
+  EditedConfig: { edit: ConfigEdit },
   PressedComplete: { row: Schema.String },
-  Retried: {},
+  PressedRetry: {},
 });
 
 /** The members, the uses or the history of a segment in an environment, with the draft of the person. */
@@ -56,9 +56,9 @@ export const SegmentParts = Html.component({
 }).make({
   init: () => ({ attempt: 0, rows: OpenRows.none }),
   update: {
-    ChangedOpen: (state, { open }) =>
+    ChangedOpenRows: (state, { open }) =>
       state.evolve({ rows: Struct.assign({ open }) }),
-    Edited: (state, { edit }) => {
+    EditedConfig: (state, { edit }) => {
       const { current, place, segment } = state.props;
 
       return state.send(
@@ -88,7 +88,7 @@ export const SegmentParts = Html.component({
             ).pipe(Command.asNoop)
           );
     },
-    Retried: (state) => state.evolve({ attempt: Num.increment }),
+    PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
   },
   view: (html, { attempt, rows }) => {
     const { current, environment, flags, people, place } = html.props;
@@ -125,11 +125,13 @@ export const SegmentParts = Html.component({
               SegmentHistory(html, {
                 onEmit: {
                   RequestedRestore: ({ config }) =>
-                    Message.Edited({ edit: ConfigEdit.Replaced({ config }) }),
+                    Message.EditedConfig({
+                      edit: ConfigEdit.Replaced({ config }),
+                    }),
                 },
                 props: { ...shared, canEdit, environment, people, place },
               }),
-              { attempt, onRetry: Message.Retried() }
+              { attempt, onRetry: Message.PressedRetry() }
             ),
       members: () =>
         MembersPart(html, {
@@ -138,8 +140,8 @@ export const SegmentParts = Html.component({
           canEdit,
           i18n,
           draft: entry.draft,
-          onEdit: (edit) => Message.Edited({ edit }),
-          onOpen: (open) => Message.ChangedOpen({ open }),
+          onEdit: (edit) => Message.EditedConfig({ edit }),
+          onOpen: (open) => Message.ChangedOpenRows({ open }),
         }),
       uses: () => UsesPart(html, uses),
     };
