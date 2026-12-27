@@ -10,14 +10,18 @@ import {
 import { workBeside } from "@louver/worker/test-colleague";
 import { addExample } from "@louver/worker/test-example";
 import { chromium } from "@playwright/test";
+import * as Arr from "effect/Array";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Cookies from "effect/http/Cookies";
+import * as Option from "effect/Option";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Record from "effect/Record";
+import * as Str from "effect/String";
 
 const port = 8972;
 const address = `http://localhost:${port}`;
@@ -41,8 +45,8 @@ const windows = {
   phone: ["--width=390", "--height=844"],
 };
 
-const starts = Object.entries(pages).flatMap(([page, path]) =>
-  Object.entries(windows).map(([window, size]) => ({
+const starts = Arr.flatMap(Record.toEntries(pages), ([page, path]) =>
+  Arr.map(Record.toEntries(windows), ([window, size]) => ({
     name: `${page}-${window}`,
     path,
     size,
@@ -97,21 +101,26 @@ NodeRuntime.runMain(
         )
       );
 
-      const [, ...reports] = output.split("Violated properties");
-      const report = reports.at(-1);
+      const [, ...reports] = Str.split(output, "Violated properties");
+      const report = Arr.last(reports);
 
-      if (report === undefined) {
-        yield* Console.log(`${name}: no problem`);
-      } else {
+      if (Option.isSome(report)) {
         failed.push(name);
-
-        yield* Console.log(`${name}: problems${report}`);
       }
+
+      yield* Console.log(
+        report.pipe(
+          Option.match({
+            onNone: () => `${name}: no problem`,
+            onSome: (problems) => `${name}: problems${problems}`,
+          })
+        )
+      );
     }
 
     yield* failed.length > 0
       ? Effect.fail(
-          `Problems on ${failed.join(", ")}. The traces are in ${traces}.`
+          `Problems on ${Arr.join(failed, ", ")}. The traces are in ${traces}.`
         )
       : Effect.void;
   }).pipe(

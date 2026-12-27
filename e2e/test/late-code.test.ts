@@ -1,7 +1,9 @@
 import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import type { Page, Request, Route } from "@playwright/test";
+import * as Arr from "effect/Array";
 import * as Redacted from "effect/Redacted";
+import * as Str from "effect/String";
 
 import { shopTest as test } from "./setup/shop.ts";
 
@@ -43,14 +45,16 @@ for (const { address, title } of [
 
       const linked = await html.promise;
 
-      if (linked.includes(pathname)) {
+      if (Str.includes(pathname)(linked)) {
         await route.continue();
       }
     });
 
     await page.addInitScript(() => {
       new MutationObserver(() => {
-        if (document.querySelector('[aria-busy="true"], .state-page')) {
+        if (
+          document.querySelector('[aria-busy="true"], .state-page') !== null
+        ) {
           document.documentElement.classList.add("flashed");
         }
       }).observe(document, { childList: true, subtree: true });
@@ -187,11 +191,11 @@ test("the code of the other pages comes once the first page works", async ({
   page,
   shop: { openFlags },
 }) => {
-  await page.waitForFunction(() =>
-    performance
-      .getEntriesByType("resource")
-      .some(({ name }) => name.includes("/assets/flags-"))
-  );
+  await expect
+    .poll(async () =>
+      Arr.map(await page.requests(), (request) => request.url())
+    )
+    .toContainEqual(expect.stringContaining("/assets/flags-"));
 
   await page.route(flagsCode, async (route) => {
     await route.abort();

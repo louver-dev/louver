@@ -68,7 +68,11 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   overrides: [
     {
       excludeFiles: withoutEffect,
-      files: ["{apps,infra,packages,test}/**", "*.config.ts"],
+      files: [
+        "{apps,infra,packages,test}/**",
+        "e2e/{*,test/*,test/setup/*,**/*.run}.ts",
+        "*.config.ts",
+      ],
       plugins: ["effecttsgo"],
       rules: {
         ...enableAll(Record.values(effectPresets)),
@@ -82,11 +86,20 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       },
     },
     {
+      files: ["e2e/**"],
+      plugins: ["effecttsgo"],
+      rules: disable({
+        "Playwright runs async functions": ["effecttsgo/async-function"],
+      }),
+    },
+    {
       files: ["packages/{client,effect,mcp,react}/src/**"],
       plugins: ["effecttsgo"],
       rules: {
         ...enableAll(selectJsPlugins(["jsdoc-js", "tsdoc"]).overrides),
         "effecttsgo/api-stability-leak": "error",
+        "jsdoc-js/informative-docs": "error",
+        "jsdoc-js/require-throws": "error",
         "jsdoc/check-tag-names": ["error", { definedTags: ["stability"] }],
       },
     },

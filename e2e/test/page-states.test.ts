@@ -1,6 +1,7 @@
 import { owner } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import type { ConsoleMessage, Route } from "@playwright/test";
+import * as Str from "effect/String";
 
 import { shopTest as test } from "./setup/shop.ts";
 
@@ -8,7 +9,7 @@ const scripts = "**/assets/*.js";
 const allFlags = "25 flags";
 
 const isCrash = (message: ConsoleMessage) =>
-  message.text().includes("/FlagsPage[/projects/kiosk/flags#0] failed");
+  Str.includes("/FlagsPage[/projects/kiosk/flags#0] failed")(message.text());
 
 test("a user finds the way back from an address that does not exist", async ({
   page,

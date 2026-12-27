@@ -4,13 +4,12 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 
 import { test } from "./setup/app.ts";
+import { readHistory } from "./setup/history.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const newFlag = { key: "from-assistant", project: "kiosk" };
-
-const readHistory = () => JSON.stringify(history.state);
 
 test("a user connects an assistant, creates a token, and takes both away", async ({
   assistant,
@@ -124,7 +123,7 @@ test("a user connects an assistant, creates a token, and takes both away", async
   });
 
   await test.step("leave nothing of the token in the page", async () => {
-    expect(await page.evaluate(readHistory)).not.toContain(token);
+    expect(await readHistory(page)).not.toContain(token);
 
     await page.getByRole("button", { name: "Done" }).click();
 
@@ -140,7 +139,7 @@ test("a user connects an assistant, creates a token, and takes both away", async
 
     await expect(page).toHaveURL("/assistants");
 
-    expect(await page.evaluate(readHistory)).not.toContain(token);
+    expect(await readHistory(page)).not.toContain(token);
 
     expect(await page.content()).not.toContain(token);
   });

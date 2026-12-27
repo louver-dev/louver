@@ -1,23 +1,30 @@
 import { expect } from "@playwright/test";
+import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 
+import { readHistory } from "./setup/history.ts";
 import { shopTest as test } from "./setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
-const readRules = async (address: string, sdkKey: string) => {
-  const abort = new AbortController();
+const readRules = Fn.flow(
+  Effect.fn(function* (address: string, sdkKey: string) {
+    const client = HttpClient.withScope(yield* HttpClient.HttpClient);
 
-  const { status } = await fetch(`${address}/louver/sdk/rulesets`, {
-    headers: { authorization: `Bearer ${sdkKey}` },
-    signal: abort.signal,
-  });
+    const { status } = yield* client.get(`${address}/louver/sdk/rulesets`, {
+      headers: { authorization: `Bearer ${sdkKey}` },
+    });
 
-  abort.abort();
-
-  return status;
-};
+    return status;
+  }),
+  Effect.scoped,
+  Effect.provide(FetchHttpClient.layer),
+  Effect.runPromise
+);
 
 test("a new environment gets a key for an app, until somebody deletes the key", async ({
   installation,
@@ -69,9 +76,7 @@ test("a new environment gets a key for an app, until somebody deletes the key", 
 
     expect(await page.content()).not.toContain(sdkKey);
 
-    expect(
-      await page.evaluate(() => JSON.stringify(history.state))
-    ).not.toContain(sdkKey);
+    expect(await readHistory(page)).not.toContain(sdkKey);
   });
 
   await test.step("delete the key", async () => {

@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import * as Str from "effect/String";
 
 import { shopTest as test } from "./setup/shop.ts";
 
@@ -185,7 +186,7 @@ test("a long name without a space fits on a phone", async ({
   page,
   shop: _shop,
 }) => {
-  const name = "Wolfeschlegelsteinhausenbergerdorff".repeat(2);
+  const name = Str.repeat("Wolfeschlegelsteinhausenbergerdorff", 2);
 
   await page.goto("/profile");
 

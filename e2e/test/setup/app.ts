@@ -80,6 +80,8 @@ export const test = base.extend<{
 
       const setupCode = yield* Queue.take(app.setupCodes);
 
+      const run = Effect.runPromiseWith(yield* Effect.context());
+
       const addShop = (moreFlags?: number) =>
         Queue.offer(app.setupCodes, setupCode).pipe(
           Effect.andThen(addExample(app, moreFlags)),
@@ -91,7 +93,7 @@ export const test = base.extend<{
         await use({
           address,
           addShop: async (moreFlags) => {
-            await Effect.runPromise(addShop(moreFlags));
+            await run(addShop(moreFlags));
           },
           setupCode: Redacted.value(setupCode),
         });

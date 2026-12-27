@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import * as Arr from "effect/Array";
+import * as Str from "effect/String";
 
 import { shopTest as test } from "./setup/shop.ts";
 
@@ -113,12 +115,14 @@ test("a draft survives a closed tab without a question, until the person signs o
   await expect(shareOfOn(next)).toHaveValue("50");
 
   const kept = async () => {
-    const keys = await next.evaluate(() => Object.keys(localStorage));
+    const { origins } = await next.context().storageState();
 
-    return keys.filter((key) => key.startsWith("louver:draft:")).length;
+    return Arr.flatMap(origins, ({ localStorage: items }) =>
+      Arr.filter(items, ({ name }) => Str.startsWith("louver:draft:")(name))
+    );
   };
 
-  await expect.poll(kept).toBe(1);
+  await expect.poll(kept).toHaveLength(1);
 
   await next.goto("/profile");
 
@@ -131,7 +135,7 @@ test("a draft survives a closed tab without a question, until the person signs o
 
   await expect(next.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
-  await expect.poll(kept).toBe(0);
+  await expect.poll(kept).toHaveLength(0);
 });
 
 test("a draft from a closed tab goes on top of what somebody else saved since then", async ({
@@ -254,13 +258,17 @@ test("a full storage asks before a draft is lost", async ({
   shop: _shop,
 }) => {
   await page.evaluate(() => {
-    let filler = "x".repeat(2 ** 24);
+    const decoder = new TextDecoder();
+    let size = 2 ** 24;
 
-    while (filler !== "") {
+    while (size >= 1) {
       try {
-        localStorage.setItem(`filler-${localStorage.length}`, filler);
+        localStorage.setItem(
+          `filler-${localStorage.length}`,
+          decoder.decode(new Uint8Array(size))
+        );
       } catch {
-        filler = filler.slice(filler.length / 2 + 1);
+        size /= 2;
       }
     }
   });
