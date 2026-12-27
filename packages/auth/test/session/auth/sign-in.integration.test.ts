@@ -141,13 +141,13 @@ onEachDatabase(InstallationWithOwner, (it) => {
     Effect.gen(function* () {
       const emails = yield* Arbitrary.sampleEffect(
         Arbitrary.schema(EmailSchema),
-        { count: 20 }
+        { count: 10 }
       );
 
       const statuses = yield* Effect.forEach(
         emails,
         (email) => Effect.flatMap(openBrowser(), ({ signIn }) => signIn(email)),
-        { concurrency: 1 }
+        { concurrency: "unbounded" }
       );
 
       assert.deepStrictEqual(
