@@ -33,8 +33,34 @@ jobs:
           cache: false
           run-install: |
             args: ['--frozen-lockfile']
-      - name: Check formatting, types, lint, architecture, models, migrations, and packages
+      - name: Check formatting, types, lint, architecture, migrations, and packages
         run: vp run quality
+
+  models:
+    name: Prove the models
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # In a pull request the merge commit and its parents. The first parent is the target branch.
+      - &checkout-change
+        name: Check out the change
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - *setup
+      # The models use no other files. If the comparison fails, the proofs run.
+      - name: Lint, prove, and check the models
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 -- spec pnpm-lock.yaml vite.config.ts .github/workflows/ci.yml
+          then
+            echo "This change does not touch the models."
+          else
+            vp run spock
+          fi
 
   change:
     name: Review the change
@@ -44,12 +70,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The merge commit and its parents. The first parent is the target branch.
-      - name: Check out the change
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
+      - *checkout-change
       - *setup
       - name: Look for removed tests, suppressed rules, and copied code
         run: vp exec fallow audit --base HEAD^1 --no-cache --quiet
@@ -72,7 +93,7 @@ jobs:
           persist-credentials: false
       - *setup
       - name: Test
-        run: vp test run --project='!app' --shard="$PART" --maxWorkers=2
+        run: vp test run --project='!app' --shard="$PART" --maxWorkers=100%
         env:
           PART: ${{ matrix.part }}
           # In memory, because the disk is what the SQLite tests wait for.
@@ -96,7 +117,7 @@ jobs:
       - *checkout
       - *setup
       - name: Test
-        run: vp test run --project=app --maxWorkers=2
+        run: vp test run --project=app --maxWorkers=100%
         env:
           TMPDIR: /dev/shm
 

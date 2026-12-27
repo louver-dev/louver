@@ -4,8 +4,6 @@ import { spock } from "vitest-spock/node";
 
 import { ignorePatterns, lint } from "./lint.config.ts";
 
-const buildWorker = "vp build apps/worker";
-
 export default defineConfig({
   lint,
   fmt: {
@@ -32,19 +30,20 @@ export default defineConfig({
       check: { cache: false, command: "vp check --continue-on-error" },
       demo: {
         cache: false,
-        command: [buildWorker, "vpx apps/worker/test/demo.run.ts"],
+        dependsOn: ["worker"],
+        command: "vpx apps/worker/test/demo.run.ts",
       },
       dev: { cache: false, command: "vpx apps/worker/test/dev.run.ts" },
       docker: {
         cache: false,
-        command: [
-          buildWorker,
+        dependsOn: ["worker"],
+        command:
           "docker build --file infra/docker/Dockerfile --tag louver:local .",
-        ],
       },
       e2e: {
         cache: false,
-        command: [buildWorker, "vp run @louver/e2e#test"],
+        dependsOn: ["worker"],
+        command: "vp run @louver/e2e#test",
       },
       fallow: {
         cache: false,
@@ -56,7 +55,8 @@ export default defineConfig({
       },
       fuzz: {
         cache: false,
-        command: [buildWorker, "vpx e2e/test/fuzz/fuzz.run.ts"],
+        dependsOn: ["worker"],
+        command: "vpx e2e/test/fuzz/fuzz.run.ts",
       },
       migrations: {
         cache: false,
@@ -64,7 +64,7 @@ export default defineConfig({
       },
       quality: {
         cache: false,
-        dependsOn: ["check", "fallow", "spock"],
+        dependsOn: ["check", "fallow"],
         command: [
           "semguard check --no-server",
           "vp run migrations",
@@ -72,7 +72,11 @@ export default defineConfig({
           "vp pack",
         ],
       },
-      ready: { cache: false, command: ["vp run quality", "vp test run"] },
+      ready: {
+        cache: false,
+        dependsOn: ["quality", "spock"],
+        command: "vp test run",
+      },
       settings: {
         cache: false,
         command: [
@@ -81,10 +85,12 @@ export default defineConfig({
         ],
       },
       spock: {
-        cache: false,
+        dependsOn: ["spock:lint", "spock:prove"],
+        command: "spock fmt --check spec",
+      },
+      "spock:lint": { command: "spock lint spec" },
+      "spock:prove": {
         command: [
-          "spock fmt --check spec",
-          "spock lint spec",
           "spock prove spec --model any_number --timeout 60",
           "spock check spec",
         ],
@@ -94,6 +100,7 @@ export default defineConfig({
         cache: false,
         command: "DISABLE_TELEMETRY=1 modern-web-guidance",
       },
+      worker: { command: "vp build apps/worker" },
     },
   },
   staged: {
