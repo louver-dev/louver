@@ -97,7 +97,7 @@ export default defineConfig({
           "spock check spec",
         ],
       },
-      "test:changed": { cache: false, command: "vp test run --changed" },
+      "test:changed": { cache: false, command: "vp test run --since-last-run" },
       "web-guidance": {
         cache: false,
         command: "DISABLE_TELEMETRY=1 modern-web-guidance",
