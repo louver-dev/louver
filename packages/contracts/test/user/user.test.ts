@@ -13,8 +13,9 @@ describe(EmailSchema, () => {
     ({ email, spaces }) =>
       Effect.gen(function* () {
         const typed = `${spaces}${Str.toUpperCase(email)}${spaces}`;
+        const normalized = yield* decodeEmail(typed);
 
-        assert.strictEqual(yield* decodeEmail(typed), email);
+        assert.strictEqual(normalized, email);
       })
   );
 });

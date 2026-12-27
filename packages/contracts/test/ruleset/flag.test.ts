@@ -118,7 +118,9 @@ describe(RulesetSchema, () => {
     ],
   ])("rejects %s and names the place", ([, flag, issues]) =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* issuesOf(rulesetWith(flag)), issues);
+      const found = yield* issuesOf(rulesetWith(flag));
+
+      assert.deepStrictEqual(found, issues);
     })
   );
 

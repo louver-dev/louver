@@ -66,7 +66,9 @@ const everything = {
 describe(RulesetSchema, () => {
   it.effect("accepts every kind of target, rule, condition and segment", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* decodeRuleset(everything), everything);
+      const accepted = yield* decodeRuleset(everything);
+
+      assert.deepStrictEqual(accepted, everything);
     })
   );
 
@@ -76,8 +78,9 @@ describe(RulesetSchema, () => {
     ({ ruleset }) =>
       Effect.gen(function* () {
         const encoded = yield* Schema.encodeEffect(RulesetSchema)(ruleset);
+        const decoded = yield* decodeRuleset(encoded);
 
-        assert.deepStrictEqual(yield* decodeRuleset(encoded), ruleset);
+        assert.deepStrictEqual(decoded, ruleset);
       })
   );
 

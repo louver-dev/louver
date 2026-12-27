@@ -18,7 +18,9 @@ describe(EvaluationContextSchema, () => {
         },
       };
 
-      assert.deepStrictEqual(yield* decodeContext(context), context);
+      const accepted = yield* decodeContext(context);
+
+      assert.deepStrictEqual(accepted, context);
     })
   );
 
