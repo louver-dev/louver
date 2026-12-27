@@ -97,14 +97,14 @@ for (const { address, title } of [
 test.describe("after an update of Louver", () => {
   test.use({ logsErrors: true });
 
+  test.beforeEach(async ({ page }) => {
+    await page.route(flagsCode, removeFile);
+  });
+
   test("a person gets the new version when the code of a page is gone", async ({
     page,
     shop: { openFlags },
   }) => {
-    await page.route(flagsCode, removeFile);
-
-    await page.reload();
-
     const isLoadedAgain = page.waitForRequest(isPageLoad);
 
     await openFlags();
@@ -120,10 +120,6 @@ test.describe("after an update of Louver", () => {
     page,
     shop: { openFlags, problem, retry },
   }) => {
-    await page.route(flagsCode, removeFile);
-
-    await page.reload();
-
     await page.route("**/*", async (route) => {
       await route.fulfill({ body: "Bad gateway", status: 502 });
     });
@@ -150,10 +146,6 @@ test.describe("after an update of Louver", () => {
     shop: { openFlags, problem, retry },
   }) => {
     const pageLoads: string[] = [];
-
-    await page.route(flagsCode, removeFile);
-
-    await page.reload();
 
     page.on("request", (request) => {
       if (isPageLoad(request)) {
@@ -376,7 +368,7 @@ test("an early click is forgotten when the person clicks somewhere else", async 
 
   await page.getByRole("button", { name: "Dark view" }).click();
 
-  await page.getByRole("heading", { level: 1 }).click();
+  await page.mouse.click(1, 1);
 
   loadCode();
 
