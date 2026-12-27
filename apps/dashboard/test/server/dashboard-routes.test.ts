@@ -254,3 +254,33 @@ describe("the dashboard on the server", () => {
     })
   );
 });
+
+describe("an address with a wrong value", () => {
+  it.effect.each([
+    {
+      location: "/projects/kiosk/flags?ref=mail",
+      path: "/projects/kiosk/flags?group=bogus&ref=mail",
+    },
+    {
+      location: "/projects/kiosk/flags",
+      path: "/projects/kiosk/flags/?group=bogus",
+    },
+    {
+      location: "/projects/kiosk/flags?ref=mail",
+      path: "//projects//kiosk/flags?group=bogus&ref=mail",
+    },
+    {
+      location: `/sign-in?${signedQuery}`,
+      path: `/sign-in?notice=bogus&${signedQuery}`,
+    },
+  ])("takes only the wrong value out of $path", ({ location, path }) =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes());
+      const response = yield* fetchPage(path, signedIn);
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("Found"));
+
+      assert.strictEqual(response.headers.get("location"), location);
+    })
+  );
+});

@@ -21,7 +21,7 @@ import { takeBasePath } from "./base-path.ts";
 import { clientFiles } from "./client-files.ts";
 import { ownClient } from "./own-client.ts";
 import { preferencesAt } from "./preferences.ts";
-import { redirectOf } from "./redirect.ts";
+import { redirectOf, withoutKeys } from "./redirect.ts";
 import { pagesOf } from "./render-page.ts";
 import { securityHeaders } from "./security-headers.ts";
 
@@ -72,12 +72,12 @@ const answerPage = Effect.fnUntraced(function* (pages: Pages) {
     AppRoute.resolve(request.url)
   );
 
-  if (redirected) {
-    return redirectTo(AppRoute.print(route), "MovedPermanently");
+  if (invalid.length > 0) {
+    return redirectTo(withoutKeys(route, request.url, invalid), "Found");
   }
 
-  if (invalid.length > 0) {
-    return redirectTo(AppRoute.print(route), "Found");
+  if (redirected) {
+    return redirectTo(AppRoute.print(route), "MovedPermanently");
   }
 
   const redirect = yield* redirectOf(route, request.url);

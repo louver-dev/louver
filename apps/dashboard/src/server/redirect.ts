@@ -5,8 +5,28 @@ import * as Option from "effect/Option";
 import { LouverClient } from "../api/services/louver-client.ts";
 import { AppRoute, afterSignIn, isPublic } from "../routes.ts";
 
-const isAskedByAssistant = (url: string) =>
-  new URL(url, "http://localhost").searchParams.has("sig");
+const paramsOf = (url: string) =>
+  new URL(`http://localhost${url}`).searchParams;
+
+const isAskedByAssistant = (url: string) => paramsOf(url).has("sig");
+
+/** The address of `route` with the search of `url`, without the search keys in `keys`. The other keys stay as they are, also if no page knows them. */
+export const withoutKeys = (
+  route: typeof AppRoute.Type,
+  url: string,
+  keys: readonly string[]
+) => {
+  const path = AppRoute.printPath(route);
+
+  const kept = Arr.filter(
+    Arr.fromIterable(paramsOf(url)),
+    ([key]) => !Arr.contains(keys, key)
+  );
+
+  return Arr.isArrayEmpty(kept)
+    ? path
+    : `${path}?${new URLSearchParams(kept).toString()}`;
+};
 
 /**
  * The address that a visitor gets instead of `url`: the sign-in for a page that needs
