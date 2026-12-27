@@ -13,11 +13,17 @@ export const start = async (
   options: Partial<Parameters<typeof createClient>[0]> = {},
   status = 200
 ) => {
-  vi.useFakeTimers({ toFake: ["Date", "clearTimeout", "setTimeout"] });
-
   const server = await startServer();
 
+  onTestFinished(server.stop);
+
   server.answerWith(status);
+
+  vi.useFakeTimers({ toFake: ["Date", "clearTimeout", "setTimeout"] });
+
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
 
   const { promise: firstError, resolve: onError } =
     Promise.withResolvers<Error>();
@@ -29,12 +35,8 @@ export const start = async (
     ...options,
   });
 
-  onTestFinished(async () => {
+  onTestFinished(() => {
     client.close();
-
-    vi.useRealTimers();
-
-    await server.stop();
   });
 
   return { client, firstError, server };
