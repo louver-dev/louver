@@ -44,15 +44,15 @@ import { CheckAnswer, decidingRow } from "./check-answer.ts";
 type CheckField = typeof CheckFieldSchema.Type;
 
 const Events = UiSchema.TaggedEnum({
-  Asked: { context: EvaluationContextSchema },
-  Changed: {},
-  Decided: { row: Schema.Option(Schema.String) },
+  AskedQuestion: { context: EvaluationContextSchema },
+  ChangedField: {},
+  FoundDecidingRow: { row: Schema.Option(Schema.String) },
 });
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { served: Schema.Option(ServedVariantSchema) },
-  Submitted: { typed: Schema.Array(TypedFieldSchema) },
-  Typed: { field: CheckFieldSchema, text: Schema.String },
+  ArrivedAnswer: { served: Schema.Option(ServedVariantSchema) },
+  ChangedField: { field: CheckFieldSchema, text: Schema.String },
+  SubmittedForm: { typed: Schema.Array(TypedFieldSchema) },
 });
 
 const PropsSchema = Schema.Struct({
@@ -94,8 +94,8 @@ const missingText = (i18n: Translator, kind: string) =>
 /**
  * Asks what a flag serves to one person, and why. It offers every attribute that the rules use.
  *
- * The caller keeps the `question`: `Asked` has the context for the next one, and after `Changed`
- * the answer does not fit the fields any more. `Decided` has the row of the rules that the answer
+ * The caller keeps the `question`: `AskedQuestion` has the context for the next one, and after `ChangedField`
+ * the answer does not fit the fields any more. `FoundDecidingRow` has the row of the rules that the answer
  * comes from.
  */
 export const PersonCheck = Html.component({
@@ -120,7 +120,7 @@ export const PersonCheck = Html.component({
         ),
       dropPrevious: true,
       onChange: (answer) =>
-        Message.Answered({ served: AsyncResult.value(answer) }),
+        Message.ArrivedAnswer({ served: AsyncResult.value(answer) }),
       query: EvaluateFlag,
     },
     segmentConfigs: usedSegmentConfigs,
@@ -129,11 +129,11 @@ export const PersonCheck = Html.component({
 }).make({
   init: () => ({ hasTried: false, typed: [] }),
   update: {
-    Answered: (state, { served }) => {
+    ArrivedAnswer: (state, { served }) => {
       const { question } = state.props;
 
       return state.emit(
-        Events.Decided({
+        Events.FoundDecidingRow({
           row: Option.all([question, served]).pipe(
             Option.flatMap(([{ context }, answer]) =>
               decidingRow({ context, served: answer })
@@ -142,14 +142,7 @@ export const PersonCheck = Html.component({
         })
       );
     },
-    Submitted: (state, { typed }) => {
-      const next = state.evolve({ hasTried: true });
-
-      return Arr.isReadonlyArrayEmpty(kindsWithoutKey(typed))
-        ? next.emit(Events.Asked({ context: contextOf(typed) }))
-        : next;
-    },
-    Typed: (state, { field, text }) =>
+    ChangedField: (state, { field, text }) =>
       state
         .evolve({
           typed: (typed) => [
@@ -161,7 +154,14 @@ export const PersonCheck = Html.component({
             { ...field, text },
           ],
         })
-        .emit(Events.Changed()),
+        .emit(Events.ChangedField()),
+    SubmittedForm: (state, { typed }) => {
+      const next = state.evolve({ hasTried: true });
+
+      return Arr.isReadonlyArrayEmpty(kindsWithoutKey(typed))
+        ? next.emit(Events.AskedQuestion({ context: contextOf(typed) }))
+        : next;
+    },
   },
   view: (html, { hasTried, typed }) => {
     const { current, flag, hasDraft, question, segments } = html.props;
@@ -207,7 +207,7 @@ export const PersonCheck = Html.component({
             key: `${kind} ${attribute}`,
             label: labelOf(i18n, { attribute, kind }),
             onUpdate: (value) =>
-              Message.Typed({ text: value, field: { attribute, kind } }),
+              Message.ChangedField({ text: value, field: { attribute, kind } }),
             value: text,
           })
         );
@@ -257,7 +257,7 @@ export const PersonCheck = Html.component({
           .class(
             "mt-3 grid grid-cols-2 items-end gap-x-2 gap-y-3 wrap-anywhere"
           ),
-        onSubmit: Message.Submitted({ typed: fields }),
+        onSubmit: Message.SubmittedForm({ typed: fields }),
       }),
       html.div.attr("role", "status").children(Answer())
     );

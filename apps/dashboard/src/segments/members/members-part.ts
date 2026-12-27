@@ -29,8 +29,8 @@ export const MembersPart = <M>(
   return canEdit
     ? MembersEditor(html, {
         onEmit: {
-          ChangedOpen: ({ open }) => onOpen(open),
-          Edited: ({ edit }) => onEdit(edit),
+          ChangedOpenRows: ({ open }) => onOpen(open),
+          EditedConfig: ({ edit }) => onEdit(edit),
         },
         props: { ...props, decidingRow, used: [] },
       })

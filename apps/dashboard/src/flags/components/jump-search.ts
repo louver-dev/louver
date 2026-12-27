@@ -32,12 +32,12 @@ import { searchTarget } from "./search-target.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedPage: {},
-  Cleared: {},
+  ClearedSearch: {},
   Closed: {},
-  Picked: { value: Schema.String },
+  PickedResult: { value: Schema.String },
   PressedShortcut: {},
   Toggled: { isOpen: Schema.Boolean },
-  Typed: { query: Schema.String },
+  TypedQuery: { query: Schema.String },
 });
 
 const isKey = Schema.is(EntityKeySchema);
@@ -124,9 +124,9 @@ export const JumpSearch = Html.component({
   update: {
     ChangedPage: (state) =>
       isLoading(state.queries) ? start() : state.evolve({ isOpen: false }),
-    Cleared: (state) => state.evolve({ query: "" }).run(focusInput),
+    ClearedSearch: (state) => state.evolve({ query: "" }).run(focusInput),
     Closed: start,
-    Picked: (state, { value }) => {
+    PickedResult: (state, { value }) => {
       const { project, route } = state.props;
       const params = { projectKey: project.key };
 
@@ -168,7 +168,7 @@ export const JumpSearch = Html.component({
 
       return isLoading(state.queries) ? start() : state.evolve({ isOpen });
     },
-    Typed: (state, { query }) => state.evolve({ query }),
+    TypedQuery: (state, { query }) => state.evolve({ query }),
   },
   view: (html, model) => {
     const { query } = model;
@@ -216,7 +216,7 @@ export const JumpSearch = Html.component({
               groups,
               clear: {
                 label: i18n.text("flags.searchClear"),
-                onPress: Message.Cleared(),
+                onPress: Message.ClearedSearch(),
               },
               closeLabel: i18n.text("jump.close"),
               element: html.input.ref(JumpInput).attrs({
@@ -227,9 +227,9 @@ export const JumpSearch = Html.component({
               label: i18n.text("jump.label"),
               none: hasNoEnvironment ? i18n.text("jump.noEnvironment") : none,
               onClosed: Message.Closed(),
-              onPick: (value) => Message.Picked({ value }),
+              onPick: (value) => Message.PickedResult({ value }),
               onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
-              onUpdate: (text) => Message.Typed({ query: text }),
+              onUpdate: (text) => Message.TypedQuery({ query: text }),
               shortcut: "/",
               value: query,
             })

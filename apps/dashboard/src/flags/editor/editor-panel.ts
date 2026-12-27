@@ -22,7 +22,8 @@ import { ServeFields } from "./serve-fields.ts";
 import { Shares } from "./shares.ts";
 import { TargetRows } from "./target-rows.ts";
 
-const edited = (edit: typeof ConfigEdit.Type) => EditorMessage.Edited({ edit });
+const edited = (edit: typeof ConfigEdit.Type) =>
+  EditorMessage.EditedConfig({ edit });
 
 const Suggestions = (html: EditorHtml, { config, used }: EditorView) => {
   const conditions = Arr.flatMap(config.rules, (rule) =>
@@ -93,7 +94,7 @@ export const EditorFrame = <C extends View.Children<typeof EditorMessage.Type>>(
 ) =>
   html.div.class("**:scroll-mt-20 **:scroll-mb-40").children(
     WhenChanged(html, {
-      onEmit: { ChangedValue: () => EditorMessage.Asked() },
+      onEmit: { ChangedValue: () => EditorMessage.AskedToComplete() },
       props: { value: view.asks },
     }),
     Suggestions(html, view),

@@ -31,12 +31,12 @@ import {
 import { RunCreateFlag } from "./run-create-flag.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Created: { key: EntityKeySchema },
-  Edited: { edit: FlagForm.Edit },
-  Failed: { refusal: RefusalSchema },
-  FoundInvalid: { issues: InvalidFlag.fields.issues },
+  EditedForm: { edit: FlagForm.Edit },
+  FailedRunCreateFlag: { refusal: RefusalSchema },
+  FoundInvalidFlag: { issues: InvalidFlag.fields.issues },
   FoundKeyTaken: {},
-  Submitted: {},
+  SubmittedForm: {},
+  SucceededRunCreateFlag: { key: EntityKeySchema },
   Toggled: { isOpen: Schema.Boolean },
 });
 
@@ -87,19 +87,15 @@ const CreateFlagNoDeps = Html.component({
 }).make({
   init: start,
   update: {
-    Created: (state, { key }) =>
-      state.model.isOpen
-        ? state.evolve({ created: Option.some(key), isSaving: false })
-        : state.set(start()),
-    Edited: (state, { edit }) =>
+    EditedForm: (state, { edit }) =>
       isLocked(state.model)
         ? state.model
         : state
             .evolve({ form: FlagForm.edit(edit) })
             .run(...focusAfter(state, edit)),
-    Failed: (state, { refusal }) =>
+    FailedRunCreateFlag: (state, { refusal }) =>
       state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
-    FoundInvalid: (state, { issues }) =>
+    FoundInvalidFlag: (state, { issues }) =>
       state
         .evolve({ ...refuseForm(state.model.form, issues), isSaving: false })
         .run(focusInvalid(FormElement)),
@@ -107,7 +103,7 @@ const CreateFlagNoDeps = Html.component({
       state
         .evolve({ form: FlagForm.refuseKey, isSaving: false })
         .run(focusInvalid(FormElement)),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       if (isLocked(state.model)) {
         return state.model;
       }
@@ -131,21 +127,26 @@ const CreateFlagNoDeps = Html.component({
                     Match.value(error).pipe(
                       Match.tag("KeyTaken", () => Message.FoundKeyTaken()),
                       Match.tag("InvalidFlag", ({ issues }) =>
-                        Message.FoundInvalid({ issues })
+                        Message.FoundInvalidFlag({ issues })
                       ),
                       Match.orElse((other) =>
-                        Message.Failed({
+                        Message.FailedRunCreateFlag({
                           refusal: refusalOf(other, "details.adminsOnly"),
                         })
                       )
                     ),
-                  onSuccess: ({ key }) => Message.Created({ key }),
+                  onSuccess: ({ key }) =>
+                    Message.SucceededRunCreateFlag({ key }),
                 })
               )
             ),
         })
       );
     },
+    SucceededRunCreateFlag: (state, { key }) =>
+      state.model.isOpen
+        ? state.evolve({ created: Option.some(key), isSaving: false })
+        : state.set(start()),
     Toggled: (state, { isOpen }) =>
       isOpen || state.model.isSaving
         ? state.evolve({ isOpen })
@@ -170,7 +171,7 @@ const CreateFlagNoDeps = Html.component({
                 FlagFields(html, {
                   form,
                   i18n,
-                  onEdit: (edit) => Message.Edited({ edit }),
+                  onEdit: (edit) => Message.EditedForm({ edit }),
                 })
               ),
             Option.match(refusal, {
@@ -203,7 +204,7 @@ const CreateFlagNoDeps = Html.component({
             .ref(FormElement)
             .attr("novalidate", "")
             .class("mt-4 grid gap-4"),
-          onSubmit: Message.Submitted(),
+          onSubmit: Message.SubmittedForm(),
         }),
       ],
       description: i18n.text("createFlag.lead"),

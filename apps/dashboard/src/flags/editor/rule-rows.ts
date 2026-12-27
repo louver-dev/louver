@@ -36,7 +36,7 @@ export const RuleRows = (html: EditorHtml, view: EditorView) => {
     items: ids,
     key: "rules",
     onMove: ({ from, to }) =>
-      EditorMessage.Edited({
+      EditorMessage.EditedConfig({
         edit: ConfigEdit.MovedRule({ rule: ids[from] ?? "", to }),
       }),
     rows: ({ handle, item }) =>

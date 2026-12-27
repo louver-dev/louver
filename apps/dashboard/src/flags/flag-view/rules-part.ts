@@ -74,8 +74,8 @@ export const RulesPart = <M>(
   return html.div.children(
     RulesEditor(html, {
       onEmit: {
-        Edited: ({ edit }) => options.onEdit(edit),
-        ChangedOpen: ({ open: names }) => options.onOpen(names),
+        EditedConfig: ({ edit }) => options.onEdit(edit),
+        ChangedOpenRows: ({ open: names }) => options.onOpen(names),
       },
       props: {
         asked,
@@ -92,7 +92,8 @@ export const RulesPart = <M>(
     Arr.isReadonlyArrayNonEmpty(environments) &&
       TakeFrom(html, {
         onEmit: {
-          Took: ({ config }) => options.onEdit(ConfigEdit.Replaced({ config })),
+          TookConfig: ({ config }) =>
+            options.onEdit(ConfigEdit.Replaced({ config })),
         },
         props: {
           environments,

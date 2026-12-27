@@ -37,7 +37,7 @@ import {
 import { isRowOpen } from "./row-toggle.ts";
 
 const emitEdit = (edit: typeof ConfigEdit.Type) =>
-  EditorEvents.Edited({ edit });
+  EditorEvents.EditedConfig({ edit });
 
 const fieldsToFill = (props: typeof EditorPropsSchema.Type) =>
   brokenFields(configIn(props), props.asked.row);
@@ -64,7 +64,7 @@ export const EditorLogic = Component.define({
     };
   },
   update: {
-    Asked: (state) => {
+    AskedToComplete: (state) => {
       const missing = fieldsToFill(state.props);
 
       return state
@@ -75,17 +75,17 @@ export const EditorLogic = Component.define({
         .run(focusNextField);
     },
 
-    CreatedRule: (state, { condition, id }) =>
+    CompletedCreateRule: (state, { condition, id }) =>
       state
         .evolve({ next: conditionField({ index: 0, rule: id }, "attribute") })
         .emit(emitEdit(ConfigEdit.AddedRule({ condition, id })))
         .emit(
-          EditorEvents.ChangedOpen({
+          EditorEvents.ChangedOpenRows({
             open: Arr.union(state.props.open, [ruleRow(id)]),
           })
         ),
 
-    Edited: (state, { edit }) => state.emit(emitEdit(edit)),
+    EditedConfig: (state, { edit }) => state.emit(emitEdit(edit)),
 
     LeftField: (state, { field, row }) =>
       state.evolve({
@@ -189,7 +189,7 @@ export const EditorLogic = Component.define({
         })
         .emit(emitEdit(ConfigEdit.RemovedTarget(target)))
         .emit(
-          EditorEvents.ChangedOpen({
+          EditorEvents.ChangedOpenRows({
             open: Arr.difference(
               isRowOpen(open, names) ? Arr.union(open, names) : open,
               targetNames({ keys: [key], kind })
@@ -220,7 +220,7 @@ export const EditorLogic = Component.define({
       const { open } = state.props;
 
       return state.emit(
-        EditorEvents.ChangedOpen({
+        EditorEvents.ChangedOpenRows({
           open: isRowOpen(open, names)
             ? Arr.difference(open, names)
             : Arr.union(open, names),

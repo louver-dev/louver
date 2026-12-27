@@ -14,10 +14,10 @@ import { AppRoute, flagRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Cleared: {},
+  ClearedSearch: {},
   PressedShortcut: {},
-  Submitted: {},
-  Typed: { query: Schema.String },
+  SubmittedSearch: {},
+  TypedQuery: { query: Schema.String },
 });
 
 const SearchInput = Html.ref("FlagSearch", "input");
@@ -53,7 +53,7 @@ export const FlagSearch = Html.component({
     ]),
   ],
   update: {
-    Cleared: (state) =>
+    ClearedSearch: (state) =>
       state
         .run(
           Router.patchSearch(AppRoute, state.props.route, { query: "" }).pipe(
@@ -67,7 +67,7 @@ export const FlagSearch = Html.component({
         .run(
           HtmlCommand.Select.make({ ref: SearchInput }).pipe(Command.asNoop)
         ),
-    Submitted: (state) => {
+    SubmittedSearch: (state) => {
       const { best, route } = state.props;
 
       return Option.match(best, {
@@ -81,7 +81,7 @@ export const FlagSearch = Html.component({
           ),
       });
     },
-    Typed: (state, { query }) =>
+    TypedQuery: (state, { query }) =>
       state.run(
         Router.patchSearch(AppRoute, state.props.route, { query }).pipe(
           Command.asNoop
@@ -97,7 +97,7 @@ export const FlagSearch = Html.component({
           SearchField(html, {
             clear: {
               label: i18n.text("flags.searchClear"),
-              onPress: Message.Cleared(),
+              onPress: Message.ClearedSearch(),
             },
             element: html.input.ref(SearchInput).id("flag-search").attrs({
               "aria-keyshortcuts": "/ Meta+K Control+K",
@@ -106,12 +106,12 @@ export const FlagSearch = Html.component({
               enterkeyhint: "search",
             }),
             label: i18n.text("flags.search"),
-            onUpdate: (query) => Message.Typed({ query }),
+            onUpdate: (query) => Message.TypedQuery({ query }),
             shortcut: "/",
             value: html.props.route.search.query,
           }),
         ],
-        onSubmit: Message.Submitted(),
+        onSubmit: Message.SubmittedSearch(),
       })
     );
   },

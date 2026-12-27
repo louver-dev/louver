@@ -25,10 +25,10 @@ import { AppRoute } from "../../routes.ts";
 import { ConfigView } from "./config-view.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
+  ArrivedConfig: {},
   LostAccess: {},
   PressedRetry: {},
-  Started: {},
+  RequestedRevision: {},
 });
 
 const RetryConfig = loadAgain("flags/RetryConfig", GetConfig, WatchSegments);
@@ -64,7 +64,8 @@ const Definition = Html.component({
         revision: revisionIn(props.flag, props.environment.id),
       }),
       onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ?? Message.Arrived(),
+        whenRefused(() => Message.LostAccess())(result) ??
+        Message.ArrivedConfig(),
       query: GetConfig,
     },
     members: {
@@ -105,14 +106,14 @@ const tellDrafts = Definition.update((state) => {
  */
 export const FlagInEnvironment = Definition.make({
   init: () => ({ attempt: 0, hasStarted: false }),
-  subscriptions: () => [inBrowser(Message.Started())],
+  subscriptions: () => [inBrowser(Message.RequestedRevision())],
   update: {
-    Arrived: (state, message) =>
+    ArrivedConfig: (state, message) =>
       state.model.hasStarted ? tellDrafts(state, message) : state.model,
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
-    Started: tellDrafts,
+    RequestedRevision: tellDrafts,
   },
   view: (html, { attempt }) => {
     const { environment, environments, flag, people, route, user } = html.props;
@@ -126,7 +127,7 @@ export const FlagInEnvironment = Definition.make({
         place,
         drafts: html.reads.drafts,
         loaded: config,
-        onAsked: Message.Started(),
+        onAsked: Message.RequestedRevision(),
         onRetry: Message.PressedRetry(),
       },
       (current) =>

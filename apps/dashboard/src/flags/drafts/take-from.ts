@@ -24,14 +24,16 @@ import { RunLoadConfig } from "./run-load-config.ts";
 
 const Group = Html.ref("TakeFrom", "div");
 
-const Events = UiSchema.TaggedEnum({ Took: { config: FlagConfigSchema } });
+const Events = UiSchema.TaggedEnum({
+  TookConfig: { config: FlagConfigSchema },
+});
 
 const Message = UiSchema.TaggedEnum({
   EndedWork: {},
-  Failed: {},
-  Loaded: { config: FlagConfigSchema },
+  FailedRunLoadConfig: {},
   PressedAnyway: { config: FlagConfigSchema },
   PressedEnvironment: { id: EnvironmentIdSchema },
+  SucceededRunLoadConfig: { config: FlagConfigSchema },
 });
 
 const Answer = UiSchema.TaggedEnum({
@@ -79,23 +81,12 @@ const TakeFromNoDeps = Html.component({
       state.evolve({
         answer: Option.filter((answer) => !Answer.guards.Changed(answer)),
       }),
-    Failed: (state) => state.evolve({ answer: Option.some(Answer.Failed()) }),
-    Loaded: (state, { config }) => {
-      const { draft } = state.props;
-      const work = workIn(draft);
-
-      if (isSameAs(draft, config)) {
-        return state.evolve({ answer: Option.some(Answer.Same({ config })) });
-      }
-
-      return Option.isSome(work) && !Equal.equals(work, state.model.work)
-        ? state.evolve({ answer: Option.some(Answer.Changed({ config })) })
-        : state.emit(Events.Took({ config }));
-    },
+    FailedRunLoadConfig: (state) =>
+      state.evolve({ answer: Option.some(Answer.Failed()) }),
     PressedAnyway: (state, { config }) =>
       state
         .evolve({ answer: Option.none() })
-        .emit(Events.Took({ config }))
+        .emit(Events.TookConfig({ config }))
         .run(HtmlCommand.focus(Group, () => Component.noop)),
     PressedEnvironment: (state, { id }) => {
       const { draft, flag } = state.props;
@@ -113,11 +104,24 @@ const TakeFromNoDeps = Html.component({
           projectId: flag.projectId,
         }).pipe(
           Command.match({
-            onFailure: () => Message.Failed(),
-            onSuccess: ({ config }) => Message.Loaded({ config }),
+            onFailure: () => Message.FailedRunLoadConfig(),
+            onSuccess: ({ config }) =>
+              Message.SucceededRunLoadConfig({ config }),
           })
         )
       );
+    },
+    SucceededRunLoadConfig: (state, { config }) => {
+      const { draft } = state.props;
+      const work = workIn(draft);
+
+      if (isSameAs(draft, config)) {
+        return state.evolve({ answer: Option.some(Answer.Same({ config })) });
+      }
+
+      return Option.isSome(work) && !Equal.equals(work, state.model.work)
+        ? state.evolve({ answer: Option.some(Answer.Changed({ config })) })
+        : state.emit(Events.TookConfig({ config }));
     },
   },
   view: (html, { answer, source }) => {

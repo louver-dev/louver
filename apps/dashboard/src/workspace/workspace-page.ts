@@ -58,7 +58,7 @@ export const WorkspacePage = <M>(
       ? missing
       : Late.FlagsPage(html, {
           key,
-          onEmit: { Loaded: () => onLoaded },
+          onEmit: { LoadedFlags: () => onLoaded },
           props: { project, user, route: at },
         });
 

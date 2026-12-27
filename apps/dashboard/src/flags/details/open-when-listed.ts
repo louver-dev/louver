@@ -13,7 +13,7 @@ import { liveItems } from "../../api/live-query.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 
-const Message = UiSchema.TaggedEnum({ ReceivedFlags: {} });
+const Message = UiSchema.TaggedEnum({ ArrivedFlags: {} });
 
 /**
  * Opens the page of a flag as soon as the live list of the project has it. Render it after the
@@ -31,14 +31,14 @@ export const OpenWhenListed = Html.component({
   queries: {
     flags: {
       args: ({ props }) => ({ projectId: props.projectId }),
-      onChange: () => Message.ReceivedFlags(),
+      onChange: () => Message.ArrivedFlags(),
       query: WatchFlags,
     },
   },
 }).make({
   init: () => ({}),
   update: {
-    ReceivedFlags: (state) => {
+    ArrivedFlags: (state) => {
       const { flagKey, route } = state.props;
 
       const isListed = Option.exists(

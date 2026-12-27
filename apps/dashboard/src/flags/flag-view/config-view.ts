@@ -21,10 +21,10 @@ import { partOf } from "./flag-part.ts";
 import { PersonCheck } from "./person-check.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Asked: { context: EvaluationContextSchema },
+  AskedQuestion: { context: EvaluationContextSchema },
   ChangedCheck: {},
-  Decided: { row: Schema.Option(Schema.String) },
-  Retried: {},
+  FoundDecidingRow: { row: Schema.Option(Schema.String) },
+  PressedRetry: {},
 });
 
 /** What a flag serves in an environment, with the check for one person beside it, which lights up the rule that decided. */
@@ -48,7 +48,7 @@ export const ConfigView = Html.component({
     retries: 0,
   }),
   update: {
-    Asked: (state, { context }) => {
+    AskedQuestion: (state, { context }) => {
       const attempt = state.model.attempts + 1;
 
       return state.evolve({
@@ -58,8 +58,8 @@ export const ConfigView = Html.component({
     },
     ChangedCheck: (state) =>
       state.evolve({ decidingRow: Option.none(), question: Option.none() }),
-    Decided: (state, { row }) => state.evolve({ decidingRow: row }),
-    Retried: (state) =>
+    FoundDecidingRow: (state, { row }) => state.evolve({ decidingRow: row }),
+    PressedRetry: (state) =>
       state.evolve({
         decidingRow: Option.none(),
         question: Option.none(),
@@ -95,9 +95,11 @@ export const ConfigView = Html.component({
                 html,
                 PersonCheck(html, {
                   onEmit: {
-                    Asked: ({ context }) => Message.Asked({ context }),
-                    Changed: () => Message.ChangedCheck(),
-                    Decided: ({ row }) => Message.Decided({ row }),
+                    AskedQuestion: ({ context }) =>
+                      Message.AskedQuestion({ context }),
+                    ChangedField: () => Message.ChangedCheck(),
+                    FoundDecidingRow: ({ row }) =>
+                      Message.FoundDecidingRow({ row }),
                   },
                   props: {
                     current,
@@ -108,7 +110,7 @@ export const ConfigView = Html.component({
                     hasDraft: hasDraft(drafts, place),
                   },
                 }),
-                { attempt: retries, onRetry: Message.Retried() }
+                { attempt: retries, onRetry: Message.PressedRetry() }
               )
             ),
           FlagFacts(html, { flag, i18n, personOf: nameOf(people, i18n) })

@@ -27,19 +27,19 @@ import { arrivedList } from "./arrived-list.ts";
 import { FlagsContent } from "./flags-content.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
-  Crashed: { key: Schema.String },
+  ArrivedList: {},
+  CrashedPage: { key: Schema.String },
   LostAccess: {},
   PressedRetry: {},
 });
 
-const Events = UiSchema.TaggedEnum({ Loaded: {} });
+const Events = UiSchema.TaggedEnum({ LoadedFlags: {} });
 
 const RetryFlags = loadAgain("flags/RetryFlags", ListEnvironments, WatchFlags);
 
 const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
 
-/** The list of all flags of a project, or the page of the one in the address. `Loaded` says that it has the data, or an error to show. */
+/** The list of all flags of a project, or the page of the one in the address. `LoadedFlags` says that it has the data, or an error to show. */
 export const FlagsPage = Html.component({
   children: ({ props: { project, route, user } }) => ({
     create:
@@ -63,13 +63,14 @@ export const FlagsPage = Html.component({
   queries: {
     environments: {
       args: ofProject,
-      onChange: () => Message.Arrived(),
+      onChange: () => Message.ArrivedList(),
       query: ListEnvironments,
     },
     flags: {
       args: ofProject,
       onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ?? Message.Arrived(),
+        whenRefused(() => Message.LostAccess())(result) ??
+        Message.ArrivedList(),
       query: WatchFlags,
     },
     now: { args: () => ({}), query: CurrentTime },
@@ -84,7 +85,7 @@ export const FlagsPage = Html.component({
   ],
   init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
-    Arrived: (state) => {
+    ArrivedList: (state) => {
       const { environments, flags } = state.queries;
 
       const next = arrivedList(
@@ -99,9 +100,9 @@ export const FlagsPage = Html.component({
 
       return loadStatus(environments, flags) === "loading"
         ? next
-        : next.emit(Events.Loaded());
+        : next.emit(Events.LoadedFlags());
     },
-    Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
+    CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
       state
@@ -120,7 +121,7 @@ export const FlagsPage = Html.component({
     const guard = {
       hasCrashed,
       key: pageKey,
-      onCrash: Message.Crashed({ key: pageKey }),
+      onCrash: Message.CrashedPage({ key: pageKey }),
     };
 
     const page = Option.all({

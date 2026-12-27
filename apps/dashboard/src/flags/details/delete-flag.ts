@@ -19,7 +19,7 @@ import { RefusalSchema, deleteAnswers, refusalText } from "./refusal.ts";
 
 const about = { flagId: FlagIdSchema };
 
-const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: about });
+const Events = UiSchema.TaggedEnum({ DeletedFlag: about, RequestedClose: {} });
 
 class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
   "flags/RunDeleteFlag",
@@ -34,10 +34,10 @@ class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
 }
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Confirmed: {},
-  Deleted: about,
-  Failed: { ...about, refusal: RefusalSchema },
+  ConfirmedDeletion: {},
+  FailedRunDeleteFlag: { ...about, refusal: RefusalSchema },
+  RequestedClose: {},
+  SucceededRunDeleteFlag: about,
 });
 
 const DeleteFlagNoDeps = Html.component({
@@ -54,27 +54,29 @@ const DeleteFlagNoDeps = Html.component({
 }).make({
   init: () => ({ refusal: Option.none() }),
   update: {
-    Closed: (state) =>
-      state.evolve({ refusal: Option.none() }).emit(Events.Closed()),
-    Confirmed: (state) => {
+    ConfirmedDeletion: (state) => {
       const { id: flagId, projectId } = state.props.flag;
 
       return state.evolve({ refusal: Option.none() }).run(
         RunDeleteFlag.make({ flagId, projectId }).pipe(
           Command.match(
             deleteAnswers({
-              onDeleted: () => Message.Deleted({ flagId }),
-              onRefused: (why) => Message.Failed({ flagId, refusal: why }),
+              onDeleted: () => Message.SucceededRunDeleteFlag({ flagId }),
+              onRefused: (why) =>
+                Message.FailedRunDeleteFlag({ flagId, refusal: why }),
             })
           )
         )
       );
     },
-    Deleted: (state, { flagId }) => state.emit(Events.Deleted({ flagId })),
-    Failed: (state, { flagId, refusal }) =>
+    FailedRunDeleteFlag: (state, { flagId, refusal }) =>
       state.props.isOpen && state.props.flag.id === flagId
         ? state.evolve({ refusal: Option.some(refusal) })
         : state.model,
+    RequestedClose: (state) =>
+      state.evolve({ refusal: Option.none() }).emit(Events.RequestedClose()),
+    SucceededRunDeleteFlag: (state, { flagId }) =>
+      state.emit(Events.DeletedFlag({ flagId })),
   },
   view: (html, { refusal }) => {
     const { environments, flag, isOpen } = html.props;
@@ -89,8 +91,8 @@ const DeleteFlagNoDeps = Html.component({
 
     return KeyQuestion(html, {
       onEmit: {
-        Confirmed: () => Message.Confirmed(),
-        RequestedClose: () => Message.Closed(),
+        Confirmed: () => Message.ConfirmedDeletion(),
+        RequestedClose: () => Message.RequestedClose(),
       },
       props: {
         isOpen,
@@ -127,10 +129,10 @@ const DeleteFlagNoDeps = Html.component({
 });
 
 /**
- * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `Deleted`
+ * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `DeletedFlag`
  * and while the flag goes out of the live list, because a component that goes away cannot tell you
  * how its request ended. The person can close it before the answer and open it for another flag, so
- * `Deleted` says which one is gone.
+ * `DeletedFlag` says which one is gone.
  */
 export const DeleteFlag = DeleteFlagNoDeps.pipe(
   Component.provide(RunDeleteFlag.live)

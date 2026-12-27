@@ -36,7 +36,7 @@ const changeTo = (
   { index, rule }: Omit<ConditionOptions<EditableCondition>, "condition">,
   condition: EditableCondition
 ) =>
-  EditorMessage.Edited({
+  EditorMessage.EditedConfig({
     edit: ConfigEdit.ChangedCondition({ condition, index, rule }),
   });
 

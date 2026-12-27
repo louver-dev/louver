@@ -84,7 +84,7 @@ const ShareFields = (
           key: variant,
           label: editorTexts(i18n).text("share.label", { variant: name }),
           onUpdate: (text) =>
-            EditorMessage.Edited({
+            EditorMessage.EditedConfig({
               edit: ConfigEdit.ChangedShare({ place, text, variant }),
             }),
           value: Option.match(typed, {

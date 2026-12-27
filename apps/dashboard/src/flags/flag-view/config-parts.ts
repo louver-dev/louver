@@ -33,10 +33,10 @@ import { RulesPart } from "./rules-part.ts";
 import { VariantsTable } from "./variants-table.ts";
 
 const Message = UiSchema.TaggedEnum({
-  ChangedOpen: { open: Schema.Array(Schema.String) },
-  Edited: { edit: ConfigEdit },
+  ChangedOpenRows: { open: Schema.Array(Schema.String) },
+  EditedConfig: { edit: ConfigEdit },
   PressedComplete: { row: Schema.String },
-  Retried: {},
+  PressedRetry: {},
 });
 
 /** A flag in an environment, with everything that is loaded for it. */
@@ -72,8 +72,8 @@ export const ConfigParts = Html.component({
 }).make({
   init: () => ({ attempt: 0, ...OpenRows.none }),
   update: {
-    ChangedOpen: (state, { open }) => state.evolve({ open }),
-    Edited: (state, { edit }) => {
+    ChangedOpenRows: (state, { open }) => state.evolve({ open }),
+    EditedConfig: (state, { edit }) => {
       const { current, flag, place } = state.props;
 
       return state.send(
@@ -99,7 +99,7 @@ export const ConfigParts = Html.component({
             )
           );
     },
-    Retried: (state) => state.evolve({ attempt: Num.increment }),
+    PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
   },
   view: (html, { asked, attempt, open }) => {
     const { current, environment, flag, people, place, rights, route } =
@@ -116,8 +116,8 @@ export const ConfigParts = Html.component({
           html,
           FlagHistory(html, {
             onEmit: {
-              Restored: ({ config }) =>
-                Message.Edited({ edit: ConfigEdit.Replaced({ config }) }),
+              RequestedRestore: ({ config }) =>
+                Message.EditedConfig({ edit: ConfigEdit.Replaced({ config }) }),
             },
             props: {
               canEdit,
@@ -129,7 +129,7 @@ export const ConfigParts = Html.component({
               segments,
             },
           }),
-          { attempt, onRetry: Message.Retried() }
+          { attempt, onRetry: Message.PressedRetry() }
         ),
       rules: () =>
         RulesPart(html, {
@@ -147,8 +147,8 @@ export const ConfigParts = Html.component({
             environments,
             ({ id }) => id !== environment.id
           ),
-          onEdit: (edit) => Message.Edited({ edit }),
-          onOpen: (rows) => Message.ChangedOpen({ open: rows }),
+          onEdit: (edit) => Message.EditedConfig({ edit }),
+          onOpen: (rows) => Message.ChangedOpenRows({ open: rows }),
           scope: { env: environment.key, projectKey: route.params.projectKey },
         }),
       variants: () =>

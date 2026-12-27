@@ -24,7 +24,7 @@ import { ListRevisions } from "../queries/list-revisions.ts";
 import { RevisionEntry } from "./revision-entry.ts";
 
 const Events = UiSchema.TaggedEnum({
-  Restored: { config: FlagConfigSchema },
+  RequestedRestore: { config: FlagConfigSchema },
 });
 
 const Message = UiSchema.TaggedEnum({
@@ -56,7 +56,7 @@ export const withEarlier = (
 
 /**
  * Makes the component that shows who changed what in an environment, the newest change first.
- * `current` is the version in use. `Restored` asks to put an older configuration into the draft.
+ * `current` is the version in use. `RequestedRestore` asks to put an older configuration into the draft.
  */
 export const historyOf = (options: {
   /** Puts what each version changed next to it. The newest version comes first. */
@@ -121,7 +121,7 @@ export const historyOf = (options: {
           .loadMore("revisions")
           .run(HtmlCommand.focus(MoreButton, () => Component.noop)),
       PressedRestore: (state, { config }) =>
-        state.emit(Events.Restored({ config })),
+        state.emit(Events.RequestedRestore({ config })),
       PressedRetry: (state) => state.run(RetryHistory.make()),
     },
     view: (html, { firstOlder }) => {

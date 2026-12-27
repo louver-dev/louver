@@ -40,11 +40,11 @@ import { BeyondFilters, NoFlags, NoHits } from "./no-hits.ts";
 import { Toolbar, focusCount } from "./toolbar.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Arranged: { search: ListSearchSchema },
+  ArrangedList: { search: ListSearchSchema },
   ChangedMenus: { change: MenuChangeSchema },
   NearedEnd: { isNear: Schema.Boolean },
   PressedMore: {},
-  Reset: { search: ListSearchSchema },
+  ResetFilters: { search: ListSearchSchema },
 });
 
 const arrange = (
@@ -55,9 +55,9 @@ const arrange = (
     Command.asNoop
   );
 
-const onArrange = (next: ListSearch) => Message.Arranged({ search: next });
+const onArrange = (next: ListSearch) => Message.ArrangedList({ search: next });
 
-const onReset = (next: ListSearch) => Message.Reset({ search: next });
+const onReset = (next: ListSearch) => Message.ResetFilters({ search: next });
 
 const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
   Message.ChangedMenus({ change })
@@ -87,7 +87,7 @@ export const FlagList = Html.component({
 }).make({
   init: () => ({ ...closedMenus, drawn: firstFlags }),
   update: {
-    Arranged: (state, { search }) =>
+    ArrangedList: (state, { search }) =>
       state.run(arrange(state.props.route, search)),
     ChangedMenus: (state, { change }) =>
       state.evolve(changedMenus(state.model, change)),
@@ -103,7 +103,7 @@ export const FlagList = Html.component({
           drawn: moreFlags(state.model.drawn, state.props.route.search.query),
         })
         .run(focusNextFlag),
-    Reset: (state, { search }) =>
+    ResetFilters: (state, { search }) =>
       state.run(arrange(state.props.route, search)).run(focusCount),
   },
   view: (html, { drawn, isSheetOpen, open }) => {
@@ -192,7 +192,7 @@ export const FlagList = Html.component({
                 onMore: Message.PressedMore(),
                 onNearEnd: (isNear) => Message.NearedEnd({ isNear }),
                 onSort: (column) =>
-                  Message.Arranged({
+                  Message.ArrangedList({
                     search: { ...search, ...sortedBy(search, column) },
                   }),
                 query: search.query,

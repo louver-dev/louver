@@ -18,7 +18,7 @@ import { changeWords } from "../change-words.ts";
 import { ChangeList } from "../history/change-list.ts";
 import { ListRevisions } from "../queries/list-revisions.ts";
 
-const Events = UiSchema.TaggedEnum({ Discarded: {}, TookOver: {} });
+const Events = UiSchema.TaggedEnum({ DiscardedDraft: {}, TookOverDraft: {} });
 
 /** Says who saved what while a person had a draft that comes from `base`, and lets them choose how to go on. */
 export const OutdatedDraft = Html.component({
@@ -44,8 +44,8 @@ export const OutdatedDraft = Html.component({
 }).make({
   init: () => ({}),
   update: {
-    Discarded: (state) => state.emit(Events.Discarded()),
-    TookOver: (state) => state.emit(Events.TookOver()),
+    DiscardedDraft: (state) => state.emit(Events.DiscardedDraft()),
+    TookOverDraft: (state) => state.emit(Events.TookOverDraft()),
   },
   view: (html) => {
     const { base, current, flag, isSaving, people, segments } = html.props;
@@ -102,12 +102,13 @@ export const OutdatedDraft = Html.component({
       html.div.class("flex flex-wrap gap-1.5").children(
         Button(html, {
           busy: isSaving,
-          onPress: Events.TookOver(),
+          onPress: Events.TookOverDraft(),
           variant: "primary",
         }).children(editorTexts(i18n).text("draft.outdated.takeOver")),
-        Button(html, { busy: isSaving, onPress: Events.Discarded() }).children(
-          editorTexts(i18n).text("draft.outdated.discard")
-        )
+        Button(html, {
+          busy: isSaving,
+          onPress: Events.DiscardedDraft(),
+        }).children(editorTexts(i18n).text("draft.outdated.discard"))
       )
     );
   },

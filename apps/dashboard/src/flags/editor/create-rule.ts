@@ -17,7 +17,7 @@ export const CreateRule = Command.make(
     Random.nextIntBetween(0, base - 1).pipe(
       Effect.replicateEffect(length),
       Effect.map((digits) =>
-        EditorMessage.CreatedRule({
+        EditorMessage.CompletedCreateRule({
           condition,
           id: Arr.join(
             Arr.map(digits, (digit) => digit.toString(base)),

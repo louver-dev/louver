@@ -124,7 +124,7 @@ export const SegmentParts = Html.component({
               html,
               SegmentHistory(html, {
                 onEmit: {
-                  Restored: ({ config }) =>
+                  RequestedRestore: ({ config }) =>
                     Message.Edited({ edit: ConfigEdit.Replaced({ config }) }),
                 },
                 props: { ...shared, canEdit, environment, people, place },

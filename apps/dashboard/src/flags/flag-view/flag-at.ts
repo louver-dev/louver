@@ -21,10 +21,10 @@ import { FlagView, FlagViewPropsSchema } from "./flag-view.ts";
 import { MissingFlag } from "./missing-flag.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Deleted: { flagId: FlagIdSchema },
+  DeletedFlag: { flagId: FlagIdSchema },
   PressedDelete: { flag: FlagOverviewSchema },
-  Retried: {},
+  PressedRetry: {},
+  RequestedCloseQuestion: {},
 });
 
 const flagOfRoute = (
@@ -56,8 +56,7 @@ export const FlagAt = Html.component({
 }).make({
   init: () => ({ attempt: 0, isAsking: false, toDelete: Option.none() }),
   update: {
-    Closed: (state) => state.evolve({ isAsking: false }),
-    Deleted: (state, { flagId }) => {
+    DeletedFlag: (state, { flagId }) => {
       const { isAsking, toDelete } = state.model;
       const { flags, route } = state.props;
 
@@ -85,7 +84,8 @@ export const FlagAt = Html.component({
     },
     PressedDelete: (state, { flag }) =>
       state.evolve({ isAsking: true, toDelete: Option.some(flag) }),
-    Retried: (state) => state.evolve({ attempt: Num.increment }),
+    PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
+    RequestedCloseQuestion: (state) => state.evolve({ isAsking: false }),
   },
   view: (html, { attempt, isAsking, toDelete }) => {
     const { flags, ...props } = html.props;
@@ -107,7 +107,7 @@ export const FlagAt = Html.component({
               onEmit: { PressedDelete: () => Message.PressedDelete({ flag }) },
               props: { ...props, flag, tags: tagsOf(flags) },
             }),
-            { attempt, onRetry: Message.Retried() }
+            { attempt, onRetry: Message.PressedRetry() }
           ),
       }),
       Option.match(toDelete, {
@@ -115,8 +115,8 @@ export const FlagAt = Html.component({
         onSome: (flag) =>
           DeleteFlag(html, {
             onEmit: {
-              Closed: () => Message.Closed(),
-              Deleted: ({ flagId }) => Message.Deleted({ flagId }),
+              DeletedFlag: ({ flagId }) => Message.DeletedFlag({ flagId }),
+              RequestedClose: () => Message.RequestedCloseQuestion(),
             },
             props: {
               flag,

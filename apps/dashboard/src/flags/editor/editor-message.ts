@@ -15,9 +15,12 @@ import { TargetSchema } from "../../flag-config/targets/targets.ts";
 
 /** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
 export const EditorMessage = UiSchema.TaggedEnum({
-  Asked: {},
-  CreatedRule: { condition: EditableConditionSchema, id: Schema.String },
-  Edited: { edit: ConfigEdit },
+  AskedToComplete: {},
+  CompletedCreateRule: {
+    condition: EditableConditionSchema,
+    id: Schema.String,
+  },
+  EditedConfig: { edit: ConfigEdit },
   LeftField: { field: Schema.String, row: Schema.String },
   PressedAddCondition: {
     condition: EditableConditionSchema,
@@ -49,10 +52,10 @@ export const EditorModelSchema = Schema.Struct({
   next: Schema.String,
 });
 
-/** What the editor asks for. `Edited` is a change for the draft, and `ChangedOpen` has the names of all rows whose fields are open now. */
+/** What the editor asks for. `EditedConfig` is a change for the draft, and `ChangedOpenRows` has the names of all rows whose fields are open now. */
 export const EditorEvents = UiSchema.TaggedEnum({
-  ChangedOpen: { open: Schema.Array(Schema.String) },
-  Edited: { edit: ConfigEdit },
+  ChangedOpenRows: { open: Schema.Array(Schema.String) },
+  EditedConfig: { edit: ConfigEdit },
 });
 
 const OpenRowsSchema = Schema.Struct({

@@ -43,7 +43,7 @@ const Message = UiSchema.TaggedEnum({
   ChangedReview: {},
   PressedComplete: { row: Schema.String },
   PressedSave: {},
-  Stepped: { step: DraftStep },
+  SteppedDraft: { step: DraftStep },
   ToggledReview: { isOpen: Schema.Boolean },
 });
 
@@ -101,7 +101,7 @@ export const DraftDock = Html.component({
         Drafts,
         DraftsMessage.PressedSave({ place: state.props.place })
       ),
-    Stepped: (state, { step }) => {
+    SteppedDraft: (state, { step }) => {
       const next = state.send(
         Drafts,
         DraftsMessage.SteppedDraft({
@@ -154,7 +154,7 @@ export const DraftDock = Html.component({
     });
 
     const step = (next: typeof DraftStep.Type) =>
-      Message.Stepped({ step: next });
+      Message.SteppedDraft({ step: next });
 
     const content = Option.match(open, {
       onNone: () =>
@@ -186,8 +186,8 @@ export const DraftDock = Html.component({
         isOutdated(known, current)
           ? OutdatedDraft(html, {
               onEmit: {
-                Discarded: () => step(DraftStep.Discarded()),
-                TookOver: () => step(DraftStep.TookOver()),
+                DiscardedDraft: () => step(DraftStep.Discarded()),
+                TookOverDraft: () => step(DraftStep.TookOver()),
               },
               props: {
                 base: known.base,

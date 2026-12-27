@@ -33,15 +33,18 @@ import { RunUpdateFlag } from "./run-update-flag.ts";
 const { uses } = VariantInUse.fields;
 
 const Message = UiSchema.TaggedEnum({
-  Arrived: {},
-  Edited: { edit: FlagForm.Edit },
-  Failed: { refusal: RefusalSchema },
-  FoundInvalid: { issues: InvalidFlag.fields.issues },
+  ArrivedRevision: {},
+  EditedForm: { edit: FlagForm.Edit },
+  FailedRunUpdateFlag: { refusal: RefusalSchema },
+  FoundInvalidFlag: { issues: InvalidFlag.fields.issues },
   FoundUses: { uses },
-  Saved: { flag: ProjectFlagSchema },
-  Submitted: {},
+  SubmittedForm: {},
+  SucceededRunUpdateFlag: { flag: ProjectFlagSchema },
   Toggled: { isOpen: Schema.Boolean },
 });
+
+const failed = (refusal: typeof RefusalSchema.Type) =>
+  Message.FailedRunUpdateFlag({ refusal });
 
 const FormElement = Html.ref("EditDetailsForm", "form");
 
@@ -131,9 +134,11 @@ const EditDetailsNoDeps = Html.component({
 }).make({
   init: ({ props }) => ({ ...start(props.flag), isOpen: false }),
   onPropsChange: ({ flag }, previous) =>
-    flag.revision === previous.flag.revision ? undefined : Message.Arrived(),
+    flag.revision === previous.flag.revision
+      ? undefined
+      : Message.ArrivedRevision(),
   update: {
-    Arrived: (state) => {
+    ArrivedRevision: (state) => {
       const { base, isOpen, sent } = state.model;
       const { flag } = state.props;
 
@@ -151,11 +156,11 @@ const EditDetailsNoDeps = Html.component({
 
       return hasNews ? next.run(showNotes) : next;
     },
-    Edited: (state, { edit }) =>
+    EditedForm: (state, { edit }) =>
       state
         .evolve({ form: FlagForm.edit(edit) })
         .run(...focusAfter(state, edit)),
-    Failed: (state, { refusal }) => {
+    FailedRunUpdateFlag: (state, { refusal }) => {
       const isLost = refusal === "form.unanswered";
 
       return state
@@ -166,13 +171,58 @@ const EditDetailsNoDeps = Html.component({
         })
         .run(showNotes);
     },
-    FoundInvalid: (state, { issues }) =>
+    FoundInvalidFlag: (state, { issues }) =>
       state
         .evolve({ ...refuseForm(state.model.form, issues), ...done })
         .run(focusInvalid(FormElement)),
     FoundUses: (state, found) =>
       state.evolve({ ...done, uses: found.uses }).run(showNotes),
-    Saved: (state, { flag }) => {
+    SubmittedForm: (state) => {
+      const { base } = state.model;
+      const form = FlagForm.submit(state.model.form);
+
+      const next = state.evolve({
+        form,
+        isPartlySaved: false,
+        refusal: Option.none(),
+        uses: [],
+      });
+
+      return Option.match(FlagForm.details(form), {
+        onNone: () => next,
+        onSome: (details) =>
+          next
+            .evolve({ isSaving: true, sent: Option.some({ base, form }) })
+            .run(
+              RunUpdateFlag.make({
+                ...Struct.omit(details, ["key"]),
+                expectedRevision: base.revision,
+                flagId: base.id,
+                projectId: base.projectId,
+              }).pipe(
+                Command.match({
+                  onFailure: (error) =>
+                    Match.value(error).pipe(
+                      Match.tag("InvalidFlag", ({ issues }) =>
+                        Message.FoundInvalidFlag({ issues })
+                      ),
+                      Match.tag("VariantInUse", (found) =>
+                        Message.FoundUses({ uses: found.uses })
+                      ),
+                      Match.tag("RevisionConflict", () =>
+                        failed("details.conflict")
+                      ),
+                      Match.orElse((other) =>
+                        failed(refusalOf(other, "details.adminsOnly"))
+                      )
+                    ),
+                  onSuccess: (flag) => Message.SucceededRunUpdateFlag({ flag }),
+                })
+              )
+            ),
+      });
+    },
+    SucceededRunUpdateFlag: (state, { flag }) => {
       const { base, isOpen, sent } = state.model;
 
       if (Option.isNone(sent)) {
@@ -195,55 +245,6 @@ const EditDetailsNoDeps = Html.component({
       });
 
       return isSaved ? next : next.run(showNotes);
-    },
-    Submitted: (state) => {
-      const { base } = state.model;
-      const form = FlagForm.submit(state.model.form);
-
-      const next = state.evolve({
-        form,
-        isPartlySaved: false,
-        refusal: Option.none(),
-        uses: [],
-      });
-
-      return FlagForm.details(form).pipe(
-        Option.match({
-          onNone: () => next,
-          onSome: (details) =>
-            next
-              .evolve({ isSaving: true, sent: Option.some({ base, form }) })
-              .run(
-                RunUpdateFlag.make({
-                  ...Struct.omit(details, ["key"]),
-                  expectedRevision: base.revision,
-                  flagId: base.id,
-                  projectId: base.projectId,
-                }).pipe(
-                  Command.match({
-                    onFailure: (error) =>
-                      Match.value(error).pipe(
-                        Match.tag("InvalidFlag", ({ issues }) =>
-                          Message.FoundInvalid({ issues })
-                        ),
-                        Match.tag("VariantInUse", (found) =>
-                          Message.FoundUses({ uses: found.uses })
-                        ),
-                        Match.tag("RevisionConflict", () =>
-                          Message.Failed({ refusal: "details.conflict" })
-                        ),
-                        Match.orElse((other) =>
-                          Message.Failed({
-                            refusal: refusalOf(other, "details.adminsOnly"),
-                          })
-                        )
-                      ),
-                    onSuccess: (flag) => Message.Saved({ flag }),
-                  })
-                )
-              ),
-        })
-      );
     },
     Toggled: (state, { isOpen }) => {
       const { base, isSaving, sent } = state.model;
@@ -293,7 +294,7 @@ const EditDetailsNoDeps = Html.component({
                 refusalText(i18n, text, environments)
               ),
               now: FlagForm.open(base),
-              onEdit: (edit) => Message.Edited({ edit }),
+              onEdit: (edit) => Message.EditedForm({ edit }),
               uses: found,
             }),
             DialogButtons(html, {
@@ -307,7 +308,7 @@ const EditDetailsNoDeps = Html.component({
             .ref(FormElement)
             .attr("novalidate", "")
             .class("mt-4 grid gap-4"),
-          onSubmit: Message.Submitted(),
+          onSubmit: Message.SubmittedForm(),
         }),
       ],
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),

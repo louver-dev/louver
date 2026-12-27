@@ -55,7 +55,7 @@ export const ServeFields = (
     Arr.contains(model.left, field);
 
   const pick = (variant: string) =>
-    EditorMessage.Edited({
+    EditorMessage.EditedConfig({
       edit: ConfigEdit.PickedVariant({ place, variant }),
     });
 
@@ -78,7 +78,7 @@ export const ServeFields = (
           label: editorTexts(i18n).text("serveLabel"),
           onPick: (type) =>
             type === "rollout"
-              ? EditorMessage.Edited({
+              ? EditorMessage.EditedConfig({
                   edit: ConfigEdit.DividedShares({ place }),
                 })
               : pick(alone),
@@ -125,7 +125,7 @@ export const ServeFields = (
               key: `${name}-kind`,
               label: editorTexts(i18n).text("divideBy"),
               onUpdate: (kind) =>
-                EditorMessage.Edited({
+                EditorMessage.EditedConfig({
                   edit: ConfigEdit.PickedKind({ kind, place }),
                 }),
               value: serve.kind,
