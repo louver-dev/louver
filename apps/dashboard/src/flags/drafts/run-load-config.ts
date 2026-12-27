@@ -6,7 +6,7 @@ import { changeLayer } from "../../session/change-layer.ts";
 
 /** Loads the newest configuration of a flag in an environment once, for a person who asks for it. Only the last request counts. */
 export class RunLoadConfig extends UiRpc.CommandService<RunLoadConfig>()(
-  "flags/LoadConfig",
+  "flags/RunLoadConfig",
   {
     client: LouverClient,
     group: ManagementRpcs,

@@ -6,7 +6,7 @@ import { changeLayer } from "../../session/change-layer.ts";
 
 /** Deletes a segment that no flag uses. */
 export class RunDeleteSegment extends UiRpc.CommandService<RunDeleteSegment>()(
-  "segments/DeleteSegment",
+  "segments/RunDeleteSegment",
   {
     client: LouverClient,
     group: ManagementRpcs,

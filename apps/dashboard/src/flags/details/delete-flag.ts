@@ -22,7 +22,7 @@ const about = { flagId: FlagIdSchema };
 const Events = UiSchema.TaggedEnum({ Closed: {}, Deleted: about });
 
 class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
-  "flags/DeleteFlag",
+  "flags/RunDeleteFlag",
   {
     client: LouverClient,
     group: ManagementRpcs,

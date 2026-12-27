@@ -6,7 +6,7 @@ import { saveLayer } from "./save-layer.ts";
 
 /** Saves the configuration of a flag in an environment. It always ends with a result or an error. */
 export class RunSaveConfig extends UiRpc.CommandService<RunSaveConfig>()(
-  "flags/SaveConfig",
+  "flags/RunSaveConfig",
   { client: LouverClient, group: ManagementRpcs, tag: "flags.saveConfig" }
 ) {
   static readonly live = saveLayer(this);

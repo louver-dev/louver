@@ -5,7 +5,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Ends the access of an assistant. */
 export class RunDisconnect extends UiRpc.CommandService<RunDisconnect>()(
-  "assistants/Disconnect",
+  "assistants/RunDisconnect",
   {
     client: LouverClient,
     group: UserRpcs,

@@ -7,7 +7,7 @@ import { ListMembers } from "../queries/list-members.ts";
 
 /** Gives a member another role. The list shows it at once, and shows the old role again if the server refuses. */
 export class RunSetRole extends UiRpc.CommandService<RunSetRole>()(
-  "projects/SetRole",
+  "projects/RunSetRole",
   {
     client: LouverClient,
     group: ManagementRpcs,

@@ -6,7 +6,7 @@ import { changeLayer } from "../../session/change-layer.ts";
 
 /** Changes the name and the description of a segment. */
 export class RunUpdateSegment extends UiRpc.CommandService<RunUpdateSegment>()(
-  "segments/UpdateSegment",
+  "segments/RunUpdateSegment",
   {
     client: LouverClient,
     group: ManagementRpcs,

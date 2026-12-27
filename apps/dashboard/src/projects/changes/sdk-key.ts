@@ -5,7 +5,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Deletes an SDK key. Apps that use it get no flags any more. */
 export class RunDeleteSdkKey extends UiRpc.CommandService<RunDeleteSdkKey>()(
-  "projects/DeleteSdkKey",
+  "projects/RunDeleteSdkKey",
   {
     client: LouverClient,
     group: ManagementRpcs,

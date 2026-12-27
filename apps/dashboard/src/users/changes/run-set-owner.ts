@@ -5,6 +5,6 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Makes a user an owner, or takes that away. */
 export class RunSetOwner extends UiRpc.CommandService<RunSetOwner>()(
-  "users/SetOwner",
+  "users/RunSetOwner",
   { client: LouverClient, group: UserRpcs, tag: "users.setOwner" }
 ) {}

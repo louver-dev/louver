@@ -10,7 +10,7 @@ import { takeBackUnseen } from "../../session/take-back.ts";
 
 /** Creates a link with which a user sets a new password. Their earlier links stop working. */
 export class RunCreateLink extends UiRpc.CommandService<RunCreateLink>()(
-  "users/CreateLink",
+  "users/RunCreateLink",
   {
     client: LouverClient,
     group: UserRpcs,

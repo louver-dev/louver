@@ -5,7 +5,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Changes what an access token can do. */
 export class RunLimitToken extends UiRpc.CommandService<RunLimitToken>()(
-  "assistants/LimitToken",
+  "assistants/RunLimitToken",
   {
     client: LouverClient,
     group: UserRpcs,

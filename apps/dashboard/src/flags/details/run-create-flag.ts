@@ -6,7 +6,7 @@ import { changeLayer } from "../../session/change-layer.ts";
 
 /** Creates a flag in a project. */
 export class RunCreateFlag extends UiRpc.CommandService<RunCreateFlag>()(
-  "flags/CreateFlag",
+  "flags/RunCreateFlag",
   { client: LouverClient, group: ManagementRpcs, tag: "flags.create" }
 ) {
   static readonly live = changeLayer(this);

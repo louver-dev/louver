@@ -6,7 +6,7 @@ import { changeLayer } from "../../session/change-layer.ts";
 
 /** Creates a segment that is empty in every environment. */
 export class RunCreateSegment extends UiRpc.CommandService<RunCreateSegment>()(
-  "segments/CreateSegment",
+  "segments/RunCreateSegment",
   {
     client: LouverClient,
     group: ManagementRpcs,

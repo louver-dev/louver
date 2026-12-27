@@ -5,7 +5,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Deletes an access token. */
 export class RunDeleteToken extends UiRpc.CommandService<RunDeleteToken>()(
-  "assistants/DeleteToken",
+  "assistants/RunDeleteToken",
   {
     client: LouverClient,
     group: UserRpcs,

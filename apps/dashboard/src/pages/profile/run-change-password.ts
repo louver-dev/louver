@@ -22,7 +22,7 @@ export const OutcomeSchema = Schema.Literals([
 
 /** Changes the password of the signed-in user. A wrong current password is a result, not an error. When the session is over, the workspace leads to the sign-in. */
 export class RunChangePassword extends Command.Service<RunChangePassword>()(
-  "session/ChangePassword",
+  "session/RunChangePassword",
   { args: PasswordsSchema, success: OutcomeSchema }
 ) {
   static readonly layer = this.toLayer(

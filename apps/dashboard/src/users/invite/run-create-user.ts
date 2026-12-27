@@ -10,7 +10,7 @@ import { takeBackUnseen } from "../../session/take-back.ts";
 
 /** Creates a user and the link with which they set their first password. */
 export class RunCreateUser extends UiRpc.CommandService<RunCreateUser>()(
-  "users/CreateUser",
+  "users/RunCreateUser",
   {
     client: LouverClient,
     group: UserRpcs,

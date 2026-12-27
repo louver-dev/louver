@@ -7,7 +7,7 @@ import { ListEnvironments } from "../queries/list-environments.ts";
 
 /** Says whether only admins change flags in an environment. The list shows it at once, and shows the old value again if the server refuses. */
 export class RunSetAdminsOnly extends UiRpc.CommandService<RunSetAdminsOnly>()(
-  "environments/SetAdminsOnly",
+  "environments/RunSetAdminsOnly",
   {
     client: LouverClient,
     group: ManagementRpcs,

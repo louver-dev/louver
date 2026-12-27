@@ -5,6 +5,6 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Removes a user with everything that lets them in. */
 export class RunRemoveUser extends UiRpc.CommandService<RunRemoveUser>()(
-  "users/RemoveUser",
+  "users/RunRemoveUser",
   { client: LouverClient, group: UserRpcs, tag: "users.remove" }
 ) {}

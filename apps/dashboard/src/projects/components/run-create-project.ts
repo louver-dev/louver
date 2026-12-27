@@ -6,7 +6,7 @@ import { ListProjects } from "../queries/list-projects.ts";
 
 /** Creates a project with its first environments. */
 export class RunCreateProject extends UiRpc.CommandService<RunCreateProject>()(
-  "projects/CreateProject",
+  "projects/RunCreateProject",
   {
     client: LouverClient,
     group: ManagementRpcs,

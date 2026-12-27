@@ -11,7 +11,7 @@ import { RunDeleteSdkKey } from "../changes/sdk-key.ts";
 
 /** Makes an SDK key. The answer has the whole key, which nobody can read again. If the person leaves before that, it deletes the key again. */
 export class RunCreateSdkKey extends UiRpc.CommandService<RunCreateSdkKey>()(
-  "projects/CreateSdkKey",
+  "projects/RunCreateSdkKey",
   {
     client: LouverClient,
     group: ManagementRpcs,

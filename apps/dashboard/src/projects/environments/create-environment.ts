@@ -26,7 +26,7 @@ import {
 import { EnvironmentFields, NameAndKeyForm } from "./key-form.ts";
 
 class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
-  "environments/CreateEnvironment",
+  "environments/RunCreateEnvironment",
   {
     client: LouverClient,
     group: ManagementRpcs,

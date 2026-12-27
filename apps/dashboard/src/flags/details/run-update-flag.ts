@@ -6,7 +6,7 @@ import { changeLayer } from "../../session/change-layer.ts";
 
 /** Changes what is the same about a flag in every environment, such as its name and its variants. */
 export class RunUpdateFlag extends UiRpc.CommandService<RunUpdateFlag>()(
-  "flags/UpdateFlag",
+  "flags/RunUpdateFlag",
   { client: LouverClient, group: ManagementRpcs, tag: "flags.update" }
 ) {
   static readonly live = changeLayer(this);

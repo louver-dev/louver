@@ -25,7 +25,7 @@ import {
 import { NameField } from "../changes/name-field.ts";
 
 class RunRenameEnvironment extends UiRpc.CommandService<RunRenameEnvironment>()(
-  "environments/RenameEnvironment",
+  "environments/RunRenameEnvironment",
   {
     client: LouverClient,
     group: ManagementRpcs,
