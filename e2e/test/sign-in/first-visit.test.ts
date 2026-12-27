@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { test } from "./setup/app.ts";
+import { test } from "../setup/app.ts";
 
 const email = "lena@kiosk.example";
 const passphrase = "correct horse battery";

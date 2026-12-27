@@ -19,6 +19,7 @@ import {
   users,
   verifications,
 } from "./schema/sqlite/tables.ts";
+import { twoFactors } from "./schema/sqlite/two-factors.ts";
 
 export const sqlite = {
   migrations,
@@ -35,6 +36,7 @@ export const sqlite = {
     oauthResources,
     rateLimits,
     sessions,
+    twoFactors,
     users,
     verifications,
   },

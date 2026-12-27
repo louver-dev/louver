@@ -11,12 +11,17 @@ import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 /** What the menu of a user offers. */
-export type UserAction = "GiveOwner" | "Link" | "Remove" | "TakeOwner";
+export type UserAction =
+  | "GiveOwner"
+  | "Link"
+  | "Remove"
+  | "RemoveTwoFactor"
+  | "TakeOwner";
 
 /**
  * All users, each with a menu of actions. The last owner who can sign in has no action that would
  * leave the installation without one, and the text below the table says why. People change their
- * own password in the profile, so their own menu has no link for it.
+ * own password and two-factor authentication in the profile, so their own menu has neither.
  */
 export const UserTable = <M>(
   html: Html.H<M>,
@@ -45,8 +50,18 @@ export const UserTable = <M>(
 
   const lastOwner = owners.length === 1 ? owners[0] : undefined;
 
-  const actionsOf = ({ id, owner }: typeof ListedUserSchema.Type) => {
+  const actionsOf = ({
+    id,
+    owner,
+    twoFactorEnabled,
+  }: typeof ListedUserSchema.Type) => {
+    const isOwn = id === ownId;
     const link = { label: texts.text("link.action"), value: "Link" as const };
+
+    const removeTwoFactor = {
+      label: texts.text("removeTwoFactor.action"),
+      value: "RemoveTwoFactor" as const,
+    };
 
     const ownership = owner
       ? {
@@ -66,7 +81,8 @@ export const UserTable = <M>(
     };
 
     return [
-      ...(id === ownId ? [] : [link]),
+      ...(isOwn ? [] : [link]),
+      ...(twoFactorEnabled && !isOwn ? [removeTwoFactor] : []),
       ...(id === lastOwner?.id ? [] : [ownership, remove]),
     ] satisfies readonly MenuItem<UserAction>[];
   };
@@ -97,12 +113,14 @@ export const UserTable = <M>(
       columns: [
         texts.text("person"),
         texts.text("rights"),
+        texts.text("twoFactor"),
         texts.text("since"),
       ],
       rows: Arr.map(items, (user) => ({
         action: menu(user),
         cells: [
           { text: options.rightsOf(user) },
+          { text: texts.text(user.twoFactorEnabled ? "on" : "off") },
           { text: i18n.date(user.createdAt) },
         ],
         key: user.id,

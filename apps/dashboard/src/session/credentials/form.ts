@@ -3,6 +3,7 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
@@ -12,18 +13,27 @@ import {
   isEmail,
   nameRules,
 } from "../../components/form/written-text.ts";
+import { isAppCode } from "../../domain/session/app-code.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import { CredentialsSchema, PurposeSchema, fieldsOf } from "./fields.ts";
-import type { Field } from "./fields.ts";
+import { CredentialsSchema, StepSchema, fieldsOf } from "./fields.ts";
+import type { FieldSchema, Step } from "./fields.ts";
 import { ProblemSchema, problemText } from "./problems.ts";
 import type { Problem } from "./problems.ts";
 
-export type Purpose = typeof PurposeSchema.Type;
+export type Field = typeof FieldSchema.Type;
 
 const requiredFor =
   (field: Field, problem: Problem) =>
-  ({ purpose }: { readonly purpose: Purpose }) =>
-    Arr.contains<Field>(fieldsOf[purpose], field) && problem;
+  ({ step }: { readonly step: Step }) =>
+    Arr.contains<Field>(fieldsOf[step], field) && problem;
+
+const missingCode = {
+  "app-code": "appMissing",
+  "backup-code": "backupMissing",
+  password: false,
+  setup: "codeMissing",
+  "sign-in": false,
+} as const;
 
 const missingCharacters = (password: Redacted.Redacted) =>
   passwordLength.minimum - password.pipe(Redacted.value, Str.length);
@@ -31,7 +41,13 @@ const missingCharacters = (password: Redacted.Redacted) =>
 const validation = Validation.make(
   {
     code: {
-      required: requiredFor("code", "codeMissing"),
+      required: ({ step }) => missingCode[step],
+      rules: [
+        [
+          (code, { step }) => step !== "app-code" || isAppCode(code),
+          "appIncomplete",
+        ],
+      ],
       value: CredentialsSchema.fields.code,
     },
     email: {
@@ -39,19 +55,20 @@ const validation = Validation.make(
       required: requiredFor("email", "emailMissing"),
       rules: [[isEmail, "emailInvalid"]],
     },
+    isTrusted: { value: Schema.Boolean },
     name: { ...nameRules, required: requiredFor("name", "nameMissing") },
     password: {
       required: requiredFor("password", "passwordMissing"),
       rules: [
         [
-          (password, { purpose }) =>
-            purpose === "sign-in" || missingCharacters(password) <= 0,
+          (password, { step }) =>
+            step === "sign-in" || missingCharacters(password) <= 0,
           "passwordTooShort",
         ],
       ],
       value: CredentialsSchema.fields.password,
     },
-    purpose: { value: PurposeSchema },
+    step: { value: StepSchema },
   },
   { mode: "onBlur" }
 );
@@ -70,22 +87,31 @@ const fieldOf = (form: Form, field: Field) => {
   return state;
 };
 
+const empty = Redacted.make("");
+
+const toStep = (step: Step) => (form: Form) =>
+  validation.init({ ...form.values, step, code: empty, password: empty });
+
+const refusedField = (step: Step, problem: Problem) =>
+  problem === "codeWrong" ? "code" : Arr.lastNonEmpty(fieldsOf[step]);
+
 const removeProblem = reject({ code: [], password: [] });
 
 /**
  * The content of the form and what is wrong with it. `blank` starts it, `change` and `leave`
  * follow the user, and `reject` stores what the server found until the user changes the field
- * or sends the form again.
+ * or sends the form again. `toStep` goes on to another step with the same email.
  * `problem` is the text for a field, and `readyQuarters` is how much of the form is ready.
  */
 export const CredentialsForm = {
-  blank: (purpose: Purpose) =>
+  blank: (step: Step) =>
     validation.init({
-      code: Redacted.make(""),
+      step,
+      code: empty,
       email: "",
+      isTrusted: false,
       name: "",
-      password: Redacted.make(""),
-      purpose,
+      password: empty,
     }),
 
   leave: (form: Form, field: Field) =>
@@ -100,20 +126,24 @@ export const CredentialsForm = {
     ),
 
   readyQuarters: (form: Form) => {
-    const fields = fieldsOf[form.values.purpose];
+    const fields = fieldsOf[form.values.step];
     const ready = Arr.countBy(fields, (field) => passes(form, field));
 
     return Math.round((quarters * ready) / Arr.length(fields));
   },
 
-  reject: (problem: Problem) =>
-    reject(
-      problem === "codeWrong" ? { code: [problem] } : { password: [problem] }
-    ),
+  reject: (problem: Problem) => (form: Form) => {
+    const next = problem === "over" ? toStep("sign-in")(form) : form;
+
+    return reject(next, {
+      [refusedField(next.values.step, problem)]: [problem],
+    });
+  },
 
   submit: Fn.flow(removeProblem, submit),
 
   change,
+  toStep,
   removeProblem,
   State,
   validate,

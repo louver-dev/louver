@@ -1,0 +1,191 @@
+import { layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Struct from "effect/Struct";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
+
+import { browserAt, openApp } from "../../setup/browser.ts";
+import { lena } from "../../setup/kiosk.ts";
+import { passphrase } from "../../setup/louver/session.ts";
+import {
+  appCode,
+  appKey,
+  backupCodes,
+  lockingCode,
+} from "../../setup/louver/two-factor.ts";
+
+const button = (name: string) => HtmlLocator.role("button", { name });
+
+const inDialog = (name: string, inside: ReturnType<typeof button>) =>
+  Locator.inside(HtmlLocator.role("dialog", { name }), inside);
+
+const codeField = HtmlLocator.label("Code from the app");
+const codes = HtmlLocator.label("Backup codes");
+
+const password = (dialog: string) =>
+  inDialog(dialog, HtmlLocator.label("Current password"));
+
+const isOff = Locator.text("It is off.");
+const isOn = Locator.text("It is on.");
+const firstStep = "Turn on two-factor authentication";
+const secondStep = "Connect your app";
+
+layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
+  "two-factor authentication that is off",
+  (it) => {
+    it.effect("goes on with the password, the app and the first code", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(isOff).toExist();
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app
+          .expect(Locator.text("Enter your current password."))
+          .toExist();
+
+        yield* app.type(password(firstStep), "a wrong password");
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app
+          .expect(Locator.text("This is not your current password."))
+          .toExist();
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app
+          .expect(
+            HtmlLocator.role("img", {
+              name: "QR code with the key for your app",
+            })
+          )
+          .toExist();
+
+        yield* app
+          .expect(HtmlLocator.label("Key, if you cannot scan the picture"))
+          .toHaveValue(appKey);
+
+        yield* app.expect(codeField).toBeFocused();
+
+        yield* app.type(codeField, "654321");
+
+        yield* app.click(inDialog(secondStep, button("Turn on")));
+
+        yield* app
+          .expect(
+            Locator.text(
+              "Wrong code. The app shows a new one every 30 seconds."
+            )
+          )
+          .toExist();
+
+        yield* app.type(codeField, appCode);
+
+        yield* app.click(inDialog(secondStep, button("Turn on")));
+
+        yield* app.expect(codes).toHaveValue(Arr.join(backupCodes, "\n"));
+
+        yield* app.click(button("Done"));
+
+        yield* app.expect(codes).toBeAbsent();
+
+        yield* app.expect(isOn).toExist();
+
+        yield* app.expect(button("New backup codes")).toExist();
+      })
+    );
+
+    it.effect("stays off if the user leaves before the first code", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app.click(inDialog(secondStep, button("Cancel")));
+
+        yield* app.expect(isOff).toExist();
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.expect(password(firstStep)).toHaveValue("");
+      })
+    );
+
+    it.effect("says when the server takes no more codes for a while", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app.type(codeField, lockingCode);
+
+        yield* app.click(inDialog(secondStep, button("Turn on")));
+
+        yield* app
+          .expect(
+            Locator.text("Too many attempts. Wait a moment, then try again.")
+          )
+          .toExist();
+      })
+    );
+  }
+);
+
+const on = browserAt("/profile", {
+  isSignedIn: true,
+  user: Struct.assign(lena, { twoFactorEnabled: true }),
+});
+
+layer(on, { buildPerTest: true })(
+  "two-factor authentication that is on",
+  (it) => {
+    it.effect("goes off with the password", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const question = "Turn off two-factor authentication?";
+
+        yield* app.click(button("Turn off"));
+
+        yield* app.type(password(question), passphrase);
+
+        yield* app.click(inDialog(question, button("Turn off")));
+
+        yield* app.expect(isOff).toExist();
+
+        yield* app.expect(password(question)).toBeAbsent();
+      })
+    );
+
+    it.effect("gives new backup codes for the password", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const question = "Create new backup codes?";
+
+        yield* app.click(button("New backup codes"));
+
+        yield* app.type(password(question), passphrase);
+
+        yield* app.click(inDialog(question, button("New backup codes")));
+
+        yield* app
+          .expect(codes)
+          .toHaveValue(Arr.join(Arr.reverse(backupCodes), "\n"));
+      })
+    );
+  }
+);

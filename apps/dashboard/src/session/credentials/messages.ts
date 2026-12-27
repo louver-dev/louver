@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { FieldSchema } from "./fields.ts";
+import { FieldSchema, StepSchema } from "./fields.ts";
 import { ProblemSchema } from "./problems.ts";
 
 export const CredentialsMessage = UiSchema.TaggedEnum({
@@ -19,5 +19,7 @@ export const CredentialsMessage = UiSchema.TaggedEnum({
   Submitted: {},
   Succeeded: { href: Schema.Option(Schema.String) },
   ToggledPassword: { isShown: Schema.Boolean },
+  ToggledTrust: {},
   Waited: {},
+  WentTo: { step: StepSchema },
 });

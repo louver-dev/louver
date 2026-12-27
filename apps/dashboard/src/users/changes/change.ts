@@ -19,6 +19,7 @@ export const InvitedSchema = Schema.Struct({
 export const Change = UiSchema.TaggedEnum({
   GiveOwner: about,
   Remove: about,
+  RemoveTwoFactor: about,
   TakeOwner: about,
 });
 

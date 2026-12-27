@@ -31,6 +31,7 @@ export const users = snakeCase.table("louver_users", {
   emailVerified: boolean().notNull(),
   image: text(),
   owner: boolean().notNull(),
+  twoFactorEnabled: boolean().notNull().default(false),
   ...timestamps,
 });
 

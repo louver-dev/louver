@@ -13,6 +13,7 @@
     "./rpc": "./src/rpc.ts",
     "./setup": "./src/user/setup.ts",
     "./test-assistant": "./test/setup/assistant.ts",
+    "./test-authenticator": "./test/setup/authenticator.ts",
     "./users": "./src/user/users.ts"
   },
   "dependencies": {

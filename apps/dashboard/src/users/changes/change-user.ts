@@ -14,6 +14,7 @@ import { AppRoute } from "../../routes.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { Change, ChangeProblemSchema, changeProblem } from "./change.ts";
+import { RunRemoveTwoFactor } from "./run-remove-two-factor.ts";
 import { RunRemoveUser } from "./run-remove-user.ts";
 import { RunSetOwner } from "./run-set-owner.ts";
 
@@ -33,6 +34,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const remove = yield* RunRemoveUser;
+      const removeTwoFactor = yield* RunRemoveTwoFactor;
       const router = yield* Router.Router;
       const setOwner = yield* RunSetOwner;
 
@@ -42,6 +44,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
           remove({ userId: person.id }).pipe(
             Effect.catchTag("UserNotFound", () => Effect.void)
           ),
+        RemoveTwoFactor: ({ person }) => removeTwoFactor({ userId: person.id }),
         TakeOwner: ({ person }) =>
           setOwner({ owner: false, userId: person.id }),
       });
@@ -55,6 +58,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
             ),
             Query.invalidate(GetCurrentUser)
           ),
+        RemoveTwoFactor: () => Query.invalidate(GetCurrentUser, ListPeople),
         TakeOwner: () =>
           Effect.andThen(
             router.replace(AppRoute.Profile()),
@@ -65,6 +69,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
       const showOther = Change.match({
         GiveOwner: () => Query.invalidate(ListPeople),
         Remove: () => Query.invalidate(ListMembers, ListPeople),
+        RemoveTwoFactor: () => Query.invalidate(ListPeople),
         TakeOwner: () => Query.invalidate(ListPeople),
       });
 
@@ -85,5 +90,11 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
           )
         );
     })
-  ).pipe(Layer.provide([changeLayer(RunRemoveUser), changeLayer(RunSetOwner)]));
+  ).pipe(
+    Layer.provide([
+      changeLayer(RunRemoveTwoFactor),
+      changeLayer(RunRemoveUser),
+      changeLayer(RunSetOwner),
+    ])
+  );
 }

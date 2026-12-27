@@ -16,10 +16,11 @@ import { AuthTables } from "../auth-tables.ts";
 export class PasswordLinks extends Context.Service<
   PasswordLinks,
   {
-    /** Creates a link that is valid for 3 days. All earlier links of the user stop working. */
+    /** Creates a link that is valid for 3 days. All earlier links of the user stop working, and every browser needs a code for the next sign-in, if the user has an authenticator app. */
     readonly replace: (
       userId: UserId
     ) => Effect.Effect<typeof PasswordLinkSchema.Type>;
+    /** Ends all links of the user, and each permission for a browser to sign in without a code. */
     readonly revoke: (userId: UserId) => Effect.Effect<void>;
   }
 >()("@louver/auth/user/password-links/PasswordLinks") {

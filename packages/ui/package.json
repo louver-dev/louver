@@ -24,6 +24,7 @@
     "./louver-mark": "./src/louver/mark.ts",
     "./menu": "./src/popup/menu.ts",
     "./percent-input": "./src/fields/percent-input.ts",
+    "./qr-code": "./src/qr-code.ts",
     "./radio-list": "./src/choices/radio-list.ts",
     "./search-field": "./src/fields/search-field.ts",
     "./search-menu": "./src/popup/search-menu.ts",
@@ -41,6 +42,7 @@
     "@fontsource-variable/public-sans": "5.3.1",
     "cn": "0.5.2",
     "effect": "catalog:",
+    "qr": "0.7.2",
     "tailwindcss": "4.3.5",
     "tw-animate-css": "1.5.0"
   },

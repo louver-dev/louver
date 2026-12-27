@@ -48,6 +48,10 @@ export const peopleCalls = RpcGroup.make(
     error: Schema.Union([Forbidden, LastOwner, Unauthorized, UserNotFound]),
     payload: { userId },
   }),
+  Rpc.make("users.removeTwoFactor", {
+    error: Schema.Union([Forbidden, Unauthorized, UserNotFound]),
+    payload: { userId },
+  }),
   Rpc.make("users.rename", {
     error: Unauthorized,
     payload: { name },
@@ -159,6 +163,7 @@ export const startPeople = Effect.fnUntraced(function* (
         ...details,
         createdAt: yield* DateTime.nowAsDate,
         id: newId,
+        twoFactorEnabled: false,
       };
 
       yield* Ref.update(all, Arr.append(created));
@@ -195,6 +200,13 @@ export const startPeople = Effect.fnUntraced(function* (
         Arr.filter(({ id }) => id !== payload.userId)
       );
     }),
+    "users.removeTwoFactor": (payload, { headers }) =>
+      asOwner(headers["cookie"]).pipe(
+        Effect.andThen(
+          change(payload.userId, Struct.assign({ twoFactorEnabled: false }))
+        ),
+        Effect.asVoid
+      ),
     "users.rename": Effect.fnUntraced(function* (next, { headers }) {
       const { id } = yield* signedIn(headers["cookie"]);
 
@@ -214,9 +226,22 @@ export const startPeople = Effect.fnUntraced(function* (
     }),
   });
 
+  const setTwoFactor = (twoFactorEnabled: boolean) =>
+    currentId.pipe(
+      Ref.get,
+      Effect.flatMap((id) => change(id, Struct.assign({ twoFactorEnabled }))),
+      Effect.orDie
+    );
+
   return {
     handlers,
+    setTwoFactor,
     signedIn,
+    needsCode: currentId.pipe(
+      Ref.get,
+      Effect.flatMap(find),
+      Effect.map(Option.exists((person) => person.twoFactorEnabled))
+    ),
     signInAs: ({ id }: typeof UserSchema.Type) => Ref.set(currentId, id),
   };
 });

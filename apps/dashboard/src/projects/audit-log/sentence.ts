@@ -63,6 +63,11 @@ const sentenceKey = (
       ({ owner }) =>
         `anywhere.user.ownerSet.${owner ? "given" : "taken"}` as const
     ),
+    Match.tag("user.twoFactorSet", ({ enabled }) => {
+      const change = enabled ? "on" : "off";
+
+      return `anywhere.user.twoFactorSet.${isSelf ? change : "removed"}` as const;
+    }),
     Match.tag(
       "environment.adminsOnlySet",
       ({ adminsOnly }) =>

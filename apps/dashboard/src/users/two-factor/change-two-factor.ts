@@ -1,0 +1,82 @@
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as Command from "effect/ui/Command";
+import * as Query from "effect/ui/Query";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { SecretSchema } from "../../domain/session/secret.ts";
+import { ListPeople } from "../../projects/queries/list-people.ts";
+import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { TwoFactor } from "../../session/services/two-factor.ts";
+import { TwoFactorMessage } from "./messages.ts";
+
+/** What the dialog asks the server for. `Confirm` takes the backup codes from `Start` with it, because the dialog forgets them when it closes. */
+export const TwoFactorRequest = UiSchema.TaggedEnum({
+  Confirm: { backupCodes: SecretSchema, code: SecretSchema },
+  Renew: { password: SecretSchema },
+  Start: { password: SecretSchema },
+  TurnOff: { password: SecretSchema },
+});
+
+const unanswered = () => Effect.succeed(TwoFactorMessage.Unanswered());
+
+/** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. When the session is over, the workspace leads to the sign-in. */
+export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
+  "session/ChangeTwoFactor",
+  { args: { request: TwoFactorRequest }, success: TwoFactorMessage }
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const twoFactor = yield* TwoFactor;
+      const showChange = Query.invalidate(GetCurrentUser, ListPeople);
+
+      const send = TwoFactorRequest.match({
+        Confirm: ({ backupCodes, code }) =>
+          twoFactor
+            .confirm(code)
+            .pipe(
+              Effect.andThen(showChange),
+              Effect.as(TwoFactorMessage.GotCodes({ backupCodes }))
+            ),
+        Renew: ({ password }) =>
+          Effect.map(twoFactor.renewBackupCodes(password), (backupCodes) =>
+            TwoFactorMessage.GotCodes({ backupCodes })
+          ),
+        Start: ({ password }) =>
+          Effect.map(twoFactor.start(password), TwoFactorMessage.Started),
+        TurnOff: ({ password }) =>
+          twoFactor
+            .turnOff(password)
+            .pipe(
+              Effect.andThen(showChange),
+              Effect.as(TwoFactorMessage.TurnedOff())
+            ),
+      });
+
+      return ({ request }) => {
+        const wrong = Predicate.isTagged(request, "Confirm")
+          ? "codeWrong"
+          : "passwordWrong";
+
+        return send(request).pipe(
+          Effect.catchTags({
+            Rejected: ({ reason }) =>
+              Effect.succeed(
+                TwoFactorMessage.Refused({
+                  problem: reason === undefined ? wrong : "tooManyAttempts",
+                })
+              ),
+            ServerBroken: unanswered,
+            TooManyAttempts: () =>
+              Effect.succeed(
+                TwoFactorMessage.Refused({ problem: "tooManyAttempts" })
+              ),
+            Unauthorized: () => Effect.interrupt,
+            Unreachable: unanswered,
+          })
+        );
+      };
+    })
+  ).pipe(Layer.provide(TwoFactor.layer));
+}

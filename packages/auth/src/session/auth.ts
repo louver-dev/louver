@@ -19,11 +19,10 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../auth-tables.ts";
-import { AccessTokens } from "../user/access-tokens.ts";
-import { Connections } from "../user/connections.ts";
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { queryFor } from "./consent.ts";
+import { FollowUps } from "./follow-ups.ts";
 import { resourceMetadataPath } from "./oauth.ts";
 
 type Path = `/${string}`;
@@ -198,16 +197,12 @@ export class Auth extends Context.Service<
         };
       })
     ).pipe(
-      Layer.provide([
-        AccessTokens.layer,
-        Connections.layer,
-        AuthTables.layer,
-        Secrets.layer,
-      ])
+      Layer.provide(FollowUps.layer),
+      Layer.provide([AuthTables.layer, Secrets.layer])
     );
 }
 
-/** The routes for sign-in, sign-out, passwords, sessions, and OAuth, under `/louver/auth`. Two documents under `/.well-known` describe OAuth to assistants. */
+/** The routes for sign-in, sign-out, passwords, codes from an authenticator app, sessions, and OAuth, under `/louver/auth`. Two documents under `/.well-known` describe OAuth to assistants. */
 export const AuthRoutes = Auth.pipe(
   Effect.map(({ handle }) => {
     const add = (method: "GET" | "POST", path: Path) =>
@@ -230,7 +225,12 @@ export const AuthRoutes = Auth.pipe(
       add("POST", "/revoke-other-sessions"),
       add("POST", "/revoke-session"),
       add("POST", "/sign-in/email"),
-      add("POST", "/sign-out")
+      add("POST", "/sign-out"),
+      add("POST", "/two-factor/disable"),
+      add("POST", "/two-factor/enable"),
+      add("POST", "/two-factor/generate-backup-codes"),
+      add("POST", "/two-factor/verify-backup-code"),
+      add("POST", "/two-factor/verify-totp")
     );
   }),
   Layer.unwrap

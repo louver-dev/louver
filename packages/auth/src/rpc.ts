@@ -14,6 +14,7 @@ import { Auth } from "./session/auth.ts";
 import { AccessTokens } from "./user/access-tokens.ts";
 import { Assistants } from "./user/assistants.ts";
 import { Setup } from "./user/setup.ts";
+import { TwoFactor } from "./user/two-factor.ts";
 import { Users } from "./user/users.ts";
 
 /** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
@@ -50,6 +51,7 @@ const management = UserRpcs.toLayer(
   Effect.gen(function* () {
     const accessTokens = yield* AccessTokens;
     const assistants = yield* Assistants;
+    const twoFactor = yield* TwoFactor;
     const users = yield* Users;
 
     return {
@@ -83,11 +85,17 @@ const management = UserRpcs.toLayer(
       "users.rename": ({ name }) =>
         Effect.flatMap(CurrentUser, ({ id }) => users.rename(id, name)),
       "users.remove": ({ userId }) => users.remove(userId),
+      "users.removeTwoFactor": ({ userId }) => twoFactor.remove(userId),
       "users.setOwner": users.setOwner,
     };
   })
 );
 
 export const UserHandlers = Layer.merge(setup, management).pipe(
-  Layer.provide([AccessTokens.layer, Assistants.layer, Users.layer])
+  Layer.provide([
+    AccessTokens.layer,
+    Assistants.layer,
+    TwoFactor.layer,
+    Users.layer,
+  ])
 );

@@ -2,6 +2,7 @@ import { NewNameSchema } from "@louver/contracts/new-text";
 import { EmailSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -11,6 +12,7 @@ import * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { plainCode } from "../../domain/session/app-code.ts";
 import { IsSetUp } from "../queries/is-set-up.ts";
 import { Session } from "../services/session.ts";
 import { CredentialsSchema } from "./fields.ts";
@@ -39,24 +41,49 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
       const router = yield* Router.Router;
       const session = yield* Session;
 
-      const signIn = Effect.fnUntraced(function* ({
-        email,
-        password,
-      }: Credentials) {
+      const admit = Effect.fnUntraced(function* <E>(
+        ask: (query: string) => Effect.Effect<Option.Option<string>, E>
+      ) {
         const [, query = ""] = Str.split(router.location().url, "?");
 
         const nextPage = yield* Effect.forkChild(loadNextPage);
 
-        const href = yield* session.signIn({
-          email: yield* decodeEmail(email),
-          password,
-          query,
-        });
+        const href = yield* ask(query);
 
         return CredentialsMessage.Succeeded({
           href: Option.isSome(href) ? href : yield* Fiber.join(nextPage),
         });
       });
+
+      const signIn = ({ email, password }: Credentials) =>
+        decodeEmail(email).pipe(
+          Effect.flatMap((address) =>
+            admit((query) =>
+              session.signIn({ email: address, password, query })
+            )
+          )
+        );
+
+      const enterCode = (
+        { code, isTrusted }: Credentials,
+        kind: "app" | "backup"
+      ) =>
+        admit((query) =>
+          session.enterCode({ code: plainCode(code), isTrusted, kind, query })
+        ).pipe(
+          Effect.catchTag("Rejected", ({ reason }) =>
+            Effect.succeed(
+              CredentialsMessage.Failed({
+                problem:
+                  reason === undefined
+                    ? (`${kind}Wrong` as const)
+                    : ({ locked: "locked", "sign-in-over": "over" } as const)[
+                        reason
+                      ],
+              })
+            )
+          )
+        );
 
       const setUp = Effect.fnUntraced(
         function* (credentials: Credentials) {
@@ -86,19 +113,21 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
             )
           );
 
-      const submit = Effect.fnUntraced(function* (credentials: Credentials) {
-        if (credentials.purpose === "password") {
-          return yield* setPassword(credentials);
-        }
-
-        return yield* credentials.purpose === "setup"
-          ? setUp(credentials)
-          : signIn(credentials);
-      });
+      const submit = (credentials: Credentials) =>
+        Match.value(credentials.step).pipe(
+          Match.when("app-code", () => enterCode(credentials, "app")),
+          Match.when("backup-code", () => enterCode(credentials, "backup")),
+          Match.when("password", () => setPassword(credentials)),
+          Match.when("setup", () => setUp(credentials)),
+          Match.when("sign-in", () => signIn(credentials)),
+          Match.exhaustive
+        );
 
       return ({ credentials }) =>
         submit(credentials).pipe(
           Effect.catchTags({
+            CodeNeeded: () =>
+              Effect.succeed(CredentialsMessage.WentTo({ step: "app-code" })),
             Rejected: () =>
               Effect.succeed(
                 CredentialsMessage.Failed({ problem: "credentialsWrong" })

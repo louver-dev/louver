@@ -19,6 +19,7 @@ import {
   users,
   verifications,
 } from "./schema/postgres/tables.ts";
+import { twoFactors } from "./schema/postgres/two-factors.ts";
 
 export const postgres = {
   migrations,
@@ -35,6 +36,7 @@ export const postgres = {
     oauthResources,
     rateLimits,
     sessions,
+    twoFactors,
     users,
     verifications,
   },

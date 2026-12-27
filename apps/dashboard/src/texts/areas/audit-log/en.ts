@@ -35,6 +35,11 @@ export const auditLogTextsEn = {
       removed: "{{person}} removed <theUser/> from this installation.",
       renamed: "{{person}} changed the name of <user/>.",
       renamedSelf: "{{person}} changed their own name.",
+      twoFactorSet: {
+        off: "{{person}} turned off two-factor authentication for their own account.",
+        on: "{{person}} turned on two-factor authentication for their own account.",
+        removed: "{{person}} turned off two-factor authentication for <user/>.",
+      },
     },
   },
   empty: {

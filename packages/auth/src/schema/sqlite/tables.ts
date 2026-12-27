@@ -23,6 +23,7 @@ export const users = snakeCase.table("louver_users", {
   emailVerified: integer({ mode: "boolean" }).notNull(),
   image: text(),
   owner: integer({ mode: "boolean" }).notNull(),
+  twoFactorEnabled: integer({ mode: "boolean" }).notNull().default(false),
   ...timestamps,
 });
 

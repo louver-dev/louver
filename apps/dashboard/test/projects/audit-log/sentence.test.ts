@@ -271,6 +271,9 @@ const everywhere = logOf(
       cases["user.renamed"].make({ userId: lena.id }),
       cases["user.renamed"].make({ userId: mira.id }),
       cases["user.ownerSet"].make({ owner: false, userId: jonas.id }),
+      cases["user.twoFactorSet"].make({ enabled: true, userId: lena.id }),
+      cases["user.twoFactorSet"].make({ enabled: false, userId: lena.id }),
+      cases["user.twoFactorSet"].make({ enabled: false, userId: jonas.id }),
       cases["accessToken.limited"].make({
         accessTokenId: releaseToken.id,
         limits: { projects: "all", readOnly: true },
@@ -290,7 +293,7 @@ const everywhere = logOf(
 layer(logAt("/audit-log", everywhere))(
   "a sentence about the whole installation",
   (it) => {
-    it.effect("says in which project, and who changed their own name", () =>
+    it.effect("says in which project, and who changed their own account", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -299,6 +302,9 @@ layer(logAt("/audit-log", everywhere))(
             "Lena Hofmann changed their own name.",
             "Lena Hofmann changed the name of Mira Baumann.",
             "Lena Hofmann took the owner role from Jonas Öztürk.",
+            "Lena Hofmann turned on two-factor authentication for their own account.",
+            "Lena Hofmann turned off two-factor authentication for their own account.",
+            "Lena Hofmann turned off two-factor authentication for Jonas Öztürk.",
             "Lena Hofmann allowed a token only to read.",
             "Lena Hofmann allowed a token to read and change.",
             "Lena Hofmann changed the details of Flag 1 in the project Kiosk.",

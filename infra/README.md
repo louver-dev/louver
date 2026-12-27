@@ -120,7 +120,7 @@ The compose file sets the first two for you.
 | `APP_URL` | `http://localhost:8080` | The address of the server in the browser, without a path. Sign-in works only there |
 | `CLIENT_IP_HEADER` | None | The header in which your proxy sends the address of the client, and nothing else. Without it, all users share one limit for sign-ins |
 | `MAX_TOKEN_DAYS` | None | The number of days after which every access token expires, from 1 to 9999. It also applies to existing tokens, but not to OAuth |
-| `AUTH_SECRET` | Created on the first start | Signs the sessions. It has at least 32 characters. A new secret signs out all users |
+| `AUTH_SECRET` | Created on the first start | Signs the sessions. It has at least 32 characters. A new secret signs out all users, and their [authenticator apps](#two-factor-authentication) stop working |
 
 If a setting is not valid, Louver does not start, and its log names the setting.
 
@@ -174,3 +174,19 @@ An assistant or an access token never has more rights than its user. The user ca
 - It can use all projects of the user, or only some of them.
 
 Nobody can connect an assistant without an account, and each connection needs the consent of its user in the browser. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.
+
+### Two-factor authentication
+
+Each user can turn on two-factor authentication on the page "Profile". A sign-in then needs the password and a code from an authenticator app. This includes the sign-in that connects an assistant. Access tokens and connected assistants do not ask for a code.
+
+A user who lost the phone signs in with a backup code. If the backup codes are lost too, an owner opens the page "Users" and picks "Turn off two-factor authentication" for that user.
+
+If no owner can sign in any more, turn it off in the database, with the email of the owner:
+
+```sql
+DELETE FROM louver_two_factors
+  WHERE user_id = (SELECT id FROM louver_users WHERE email = 'owner@example.com');
+UPDATE louver_users SET two_factor_enabled = false WHERE email = 'owner@example.com';
+```
+
+You also need this after you changed `AUTH_SECRET`, because the old codes stop working.

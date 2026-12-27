@@ -1,6 +1,7 @@
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Headers from "effect/http/Headers";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
@@ -23,7 +24,7 @@ import { answerLimit } from "../answer-limit.ts";
 import { SessionNews } from "../session-news.ts";
 import { ShownUser, headersFor } from "../shown-user.ts";
 
-/** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. */
+/** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. A wrong code from an authenticator app is `Rejected`. */
 export const AuthFailure = Schema.Union([
   Rejected,
   ServerBroken,
@@ -58,16 +59,52 @@ const waitOf = ({ headers }: HttpClientResponse.HttpClientResponse) =>
     Option.getOrElse(() => usualWaitSeconds)
   );
 
-const requireSuccess = (response: HttpClientResponse.HttpClientResponse) =>
+const RefusalSchema = Schema.Struct({
+  code: Schema.Literals([
+    "ACCOUNT_TEMPORARILY_LOCKED",
+    "INVALID_BACKUP_CODE",
+    "INVALID_CODE",
+    "INVALID_TWO_FACTOR_COOKIE",
+    "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
+  ]),
+});
+
+const rejectionOf = ({ code }: typeof RefusalSchema.Type) =>
+  ({
+    ACCOUNT_TEMPORARILY_LOCKED: new Rejected({ reason: "locked" }),
+    INVALID_BACKUP_CODE: new Rejected({}),
+    INVALID_CODE: new Rejected({}),
+    INVALID_TWO_FACTOR_COOKIE: new Rejected({ reason: "sign-in-over" }),
+    TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: new Rejected({
+      reason: "sign-in-over",
+    }),
+  })[code];
+
+const checkStatus = (response: HttpClientResponse.HttpClientResponse) =>
   HttpClientResponse.matchStatus(response, {
-    [HttpStatus.fromLiteral("BadRequest")]: () => Effect.fail(new Rejected()),
-    [HttpStatus.fromLiteral("NotFound")]: () => Effect.fail(new Rejected()),
+    [HttpStatus.fromLiteral("BadRequest")]: () => Effect.fail(new Rejected({})),
+    [HttpStatus.fromLiteral("NotFound")]: () => Effect.fail(new Rejected({})),
     [HttpStatus.fromLiteral("TooManyRequests")]: () =>
       Effect.fail(new TooManyAttempts({ seconds: waitOf(response) })),
     [HttpStatus.fromLiteral("Unauthorized")]: () =>
       Effect.fail(new Unauthorized()),
     orElse: HttpClientResponse.filterStatusOk,
   });
+
+const requireSuccess = (response: HttpClientResponse.HttpClientResponse) =>
+  checkStatus(response).pipe(
+    Effect.tapError(() =>
+      HttpClientResponse.schemaBodyJson(RefusalSchema)(response).pipe(
+        Effect.option,
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.void,
+            onSome: Fn.flow(rejectionOf, Effect.fail),
+          })
+        )
+      )
+    )
+  );
 
 /** Calls the server at `/louver/auth`, for everything about a session that needs a cookie. */
 export class AuthClient extends Context.Service<

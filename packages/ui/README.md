@@ -42,7 +42,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `button` | `Button`, `LinkButton`, `IconButton`, `ThemeButton`, and `buttonLook` for a button of your own |
 | `card-links` | `CardLinks`: links side by side like `SwitchLinks`, with room for more than a name |
 | `choices` | `Choices`: options side by side, of which a person picks one or several, `CheckList`: options below each other, and `Check`: one option with a hint |
-| `copy-line` | `CopyLine`: a command, an address or a secret with a button that copies it |
+| `copy-line` | `CopyLine`: a command, an address, a secret or a list of codes with a button that copies it |
 | `copy-text` | `CopyText`: a short text, such as a key, that a press copies |
 | `dialog` | `Dialog`: a form, a question or a secret over the page, and `DialogActions` for its buttons |
 | `drawer` | `Drawer`: a panel from the left for small screens |
@@ -54,6 +54,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `louver-mark` | `LouverMark`: the same three states as a small sign beside a text |
 | `menu` | `Menu`: a button with a list of actions and links, which can mark the one in use |
 | `percent-input` | `PercentInput`: a small input for a percent, for a list of shares |
+| `qr-code` | `QrCode`: a text for the camera of a phone |
 | `radio-list` | `RadioList`: options below each other, each with a hint, of which a person picks one |
 | `search-field` | `SearchField`: an input with a button that empties it |
 | `search-menu` | `SearchMenu`: a search with its results in a list below the input |

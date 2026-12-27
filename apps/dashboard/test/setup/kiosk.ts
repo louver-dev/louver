@@ -16,6 +16,7 @@ export const lena = UserSchema.make({
   name: "Lena Hofmann",
   email: "lena@kiosk.example",
   owner: true,
+  twoFactorEnabled: false,
   createdAt,
 });
 
@@ -24,6 +25,7 @@ export const jonas = UserSchema.make({
   name: "Jonas Öztürk",
   email: "jonas@kiosk.example",
   owner: false,
+  twoFactorEnabled: false,
   createdAt,
 });
 
@@ -32,6 +34,7 @@ export const mira = UserSchema.make({
   name: "Mira Baumann",
   email: "mira@kiosk.example",
   owner: false,
+  twoFactorEnabled: false,
   createdAt,
 });
 
@@ -41,6 +44,7 @@ export const tom = UserSchema.make({
   name: "Tom Keller",
   email: "tom@kiosk.example",
   owner: false,
+  twoFactorEnabled: false,
   createdAt,
 });
 

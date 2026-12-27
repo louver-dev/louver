@@ -39,6 +39,13 @@ export const changeWords = (
       title: texts.text("giveOwner.title", { name }),
     }),
     Remove: () => loss("remove"),
+    RemoveTwoFactor: () => ({
+      confirm: texts.text("removeTwoFactor.confirm"),
+      done: texts.text("removeTwoFactor.done", { name }),
+      isDanger: true,
+      text: texts.text("removeTwoFactor.question", { name }),
+      title: texts.text("removeTwoFactor.title", { name }),
+    }),
     TakeOwner: () => loss("takeOwner"),
   });
 };

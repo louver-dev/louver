@@ -8,6 +8,8 @@ export const usersTextsEn = {
   moreRoles: "{{count}} more",
   noProject: "No project yet",
   none: "Nobody can sign in yet.",
+  off: "Off",
+  on: "On",
   onlyOwner:
     "{{name}} is the only owner who can sign in. To remove this account or the owner rights, make somebody else an owner first. An invited person counts as soon as they set a password.",
   owner: "Owner",
@@ -16,6 +18,7 @@ export const usersTextsEn = {
   rights: "Rights",
   since: "Since",
   title: "Users",
+  twoFactor: "Two-factor",
   unchanged: "Nothing changed for {{name}}.",
   unanswered:
     "Louver did not answer. The change for {{name}} may still have arrived.",
@@ -71,6 +74,14 @@ export const usersTextsEn = {
     question:
       "All sessions, access tokens, assistants and roles of {{name}} are gone at once. What {{name}} changed stays in the history.",
     title: "Remove {{name}}?",
+  },
+  removeTwoFactor: {
+    action: "Turn off two-factor authentication",
+    confirm: "Turn off",
+    done: "Two-factor authentication is off for {{name}}.",
+    question:
+      "The password is then enough to sign in as {{name}}. Do this only if {{name}} lost the phone and the backup codes, and make sure that it is really {{name}} who asks you.",
+    title: "Turn off two-factor authentication for {{name}}?",
   },
   roleIn: {
     admin: "Admin in {{project}}",

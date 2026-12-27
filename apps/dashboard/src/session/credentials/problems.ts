@@ -1,9 +1,23 @@
 import * as Schema from "effect/Schema";
 
+import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
+
+const CodeProblemSchema = Schema.Literals([
+  "appIncomplete",
+  "appMissing",
+  "appWrong",
+  "backupMissing",
+  "backupWrong",
+  "locked",
+  "over",
+]);
+
+const isCodeProblem = Schema.is(CodeProblemSchema);
 
 /** What can be wrong with the form. */
 export const ProblemSchema = Schema.Literals([
+  ...CodeProblemSchema.literals,
   "codeMissing",
   "codeWrong",
   "credentialsWrong",
@@ -24,7 +38,12 @@ export const problemText = (
   i18n: Translator,
   problem: Problem,
   missing: number
-) =>
-  problem === "passwordTooShort"
+) => {
+  if (isCodeProblem(problem)) {
+    return signInCodeTexts(i18n).text(problem);
+  }
+
+  return problem === "passwordTooShort"
     ? i18n.text("form.passwordTooShort", { count: missing })
     : i18n.text(`form.${problem}`);
+};

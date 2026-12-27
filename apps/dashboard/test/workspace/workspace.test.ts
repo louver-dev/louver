@@ -9,8 +9,8 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { PageLoads, browserAt, eventually, openApp } from "../setup/browser.ts";
 import { jonas, lena } from "../setup/kiosk.ts";
-import { passphrase } from "../setup/louver.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
+import { passphrase } from "../setup/louver/session.ts";
 import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
 
 const { role } = HtmlLocator;

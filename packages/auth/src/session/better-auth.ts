@@ -3,28 +3,25 @@ import {
   AuthSecretSchema,
   passwordLength,
 } from "@louver/contracts/user/credentials";
-import type { UserId } from "@louver/contracts/user/user";
 import { UserIdSchema } from "@louver/contracts/user/user";
-import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
+import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
-import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import type { AuthTables } from "../auth-tables.ts";
-import { AccessTokens } from "../user/access-tokens.ts";
-import { Connections } from "../user/connections.ts";
 import { betterAuthDatabase } from "./adapter.ts";
-import { cleanUp } from "./clean-up.ts";
-import { Agreed, codeIn, consentPath, lacksLimits } from "./consent.ts";
+import { consentPath, lacksLimits } from "./consent.ts";
+import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { oauthPlugins } from "./oauth.ts";
 
 export const basePath = "/louver/auth";
@@ -35,7 +32,7 @@ export interface AuthConfig {
   readonly baseUrl: string;
   /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request, to one address. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
-  /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users. */
+  /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users, and the codes from their authenticator apps stop working. */
   readonly secret: Redacted.Redacted;
 }
 
@@ -46,26 +43,6 @@ const logLevels = {
   warn: "Warn",
 } as const;
 
-const TokensSent = Schema.Struct({
-  body: Schema.Struct({
-    code: Schema.optionalKey(Schema.String),
-    grant_type: Schema.String,
-  }),
-  context: Schema.Struct({
-    returned: Schema.Struct({ access_token: Schema.String }),
-  }),
-  path: Schema.Literal("/oauth2/token"),
-});
-
-const PasswordChanged = Schema.Struct({
-  context: Schema.Struct({
-    returned: Schema.Struct({ user: Schema.Struct({ id: UserIdSchema }) }),
-  }),
-  path: Schema.Literal("/change-password"),
-});
-
-const Handled = Schema.Union([Agreed, PasswordChanged, TokensSent]);
-const isHandled = Schema.is(Handled);
 const checkSecret = Schema.decodeUnknownEffect(AuthSecretSchema);
 
 /** Better Auth with the database and the logs of Louver. */
@@ -75,10 +52,8 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
 }: AuthConfig) {
   yield* secret.pipe(checkSecret, Effect.orDie);
 
-  const db = yield* Database;
-  const accessTokens = yield* AccessTokens;
-  const connections = yield* Connections;
-  const { origin } = new URL(baseUrl);
+  const { passwordChanged, run: followUp } = yield* FollowUps;
+  const { hostname, origin } = new URL(baseUrl);
   const { hash } = yield* Secrets;
   const run = yield* FiberSet.makeRuntime();
 
@@ -86,48 +61,14 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
     AuthTables | LouverDatabase
   >();
 
-  const signOutClients = (userId: UserId) =>
-    db.transaction(
-      Effect.andThen(
-        connections.end({ userId }),
-        accessTokens.deleteAll(userId)
-      )
-    );
-
-  const afterRequest = Effect.fnUntraced(function* (
-    request: typeof Handled.Type
-  ) {
-    if (request.path === "/change-password") {
-      return yield* signOutClients(request.context.returned.user.id);
-    }
-
-    if (request.path === consentPath) {
-      const { body, context } = request;
-
-      return yield* Option.match(codeIn(context.returned.url), {
-        onNone: () => Effect.void,
-        onSome: (code) =>
-          connections.agree({
-            code,
-            clientId:
-              new URLSearchParams(body.oauth_query).get("client_id") ?? "",
-            limits: body.limits,
-            userId: context.session.user.id,
-          }),
-      });
-    }
-
-    const { code, grant_type: grantType } = request.body;
-
-    if (grantType === "authorization_code" && code !== undefined) {
-      yield* connections.start(code);
-    }
-
-    return yield* cleanUp;
-  });
+  const plugins: BetterAuthPlugin[] = [
+    twoFactor({ issuer: `Louver (${hostname})` }),
+    ...(yield* oauthPlugins(origin)),
+  ];
 
   const auth = betterAuth({
     basePath,
+    plugins,
     advanced: {
       cookiePrefix: cookiePrefixOf(baseUrl),
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
@@ -140,7 +81,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       maxPasswordLength: passwordLength.maximum,
       minPasswordLength: passwordLength.minimum,
       onPasswordReset: ({ user }) =>
-        runPromise(signOutClients(UserIdSchema.make(user.id))),
+        runPromise(passwordChanged(UserIdSchema.make(user.id))),
       revokeSessionsOnPasswordReset: true,
     },
     hooks: {
@@ -150,8 +91,8 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
           : Promise.resolve()
       ),
       after: createAuthMiddleware((request) =>
-        isHandled(request)
-          ? runPromise(afterRequest(request))
+        needsFollowUp(request)
+          ? runPromise(followUp(request))
           : Promise.resolve()
       ),
     },
@@ -169,7 +110,6 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       },
     },
     onAPIError: { throw: true },
-    plugins: yield* oauthPlugins(origin),
     rateLimit: {
       customRules: { "/get-session": false, "/sign-out": false },
       enabled: true,

@@ -8,9 +8,19 @@ import * as Schema from "effect/Schema";
 
 import { AuthClient } from "../../api/services/auth-client.ts";
 import type { AuthFailure } from "../../api/services/auth-client.ts";
+import { CodeNeeded } from "../../domain/session/code-needed.ts";
 import { Rejected } from "../../domain/session/rejected.ts";
 
-const SignedIn = Schema.Struct({ url: Schema.optional(Schema.String) });
+const SignedIn = Schema.Struct({
+  twoFactorRedirect: Schema.optional(Schema.Boolean),
+  url: Schema.optional(Schema.String),
+});
+
+const addressIn = ({ url }: typeof SignedIn.Type) =>
+  Option.fromUndefinedOr(url);
+
+const requestOf = (query: string) =>
+  new URLSearchParams(query).has("sig") ? { oauth_query: query } : {};
 
 /** Signs in and out, and changes the password. The browser keeps the session in a cookie that scripts cannot read. */
 export class Session extends Context.Service<
@@ -22,6 +32,15 @@ export class Session extends Context.Service<
       readonly next: Redacted.Redacted;
     }) => Effect.Effect<void, typeof AuthFailure.Type>;
 
+    /** Ends a sign-in that failed with `CodeNeeded`. Pass the same `query`. A browser with `isTrusted` needs no code for the next 30 days. A wrong code is `Rejected` without a reason. */
+    readonly enterCode: (input: {
+      readonly code: Redacted.Redacted;
+      readonly isTrusted: boolean;
+      /** Whether the code is from the app, or one of the backup codes. */
+      readonly kind: "app" | "backup";
+      readonly query: string;
+    }) => Effect.Effect<Option.Option<string>, typeof AuthFailure.Type>;
+
     /** Moves the end of the session. Without it, the user has to sign in again after a week. */
     readonly extend: Effect.Effect<void, typeof AuthFailure.Type>;
 
@@ -30,12 +49,15 @@ export class Session extends Context.Service<
       readonly token: Redacted.Redacted;
     }) => Effect.Effect<void, typeof AuthFailure.Type>;
 
-    /** Returns the address to open next if an assistant sent the user here. `query` is the part of the page address after the `?`. */
+    /** Returns the address to open next if an assistant sent the user here. `query` is the part of the page address after the `?`. It fails with `CodeNeeded` if the user has an authenticator app. */
     readonly signIn: (input: {
       readonly email: typeof EmailSchema.Type;
       readonly password: Redacted.Redacted;
       readonly query: string;
-    }) => Effect.Effect<Option.Option<string>, typeof AuthFailure.Type>;
+    }) => Effect.Effect<
+      Option.Option<string>,
+      CodeNeeded | typeof AuthFailure.Type
+    >;
 
     readonly signOut: Effect.Effect<void, typeof AuthFailure.Type>;
   }
@@ -56,6 +78,21 @@ export class Session extends Context.Service<
             success: Schema.Unknown,
           }).pipe(Effect.asVoid),
 
+        enterCode: ({ code, isTrusted, kind, query }) =>
+          post(
+            kind === "app"
+              ? "/two-factor/verify-totp"
+              : "/two-factor/verify-backup-code",
+            {
+              body: {
+                ...requestOf(query),
+                code: Redacted.value(code),
+                trustDevice: isTrusted,
+              },
+              success: SignedIn,
+            }
+          ).pipe(Effect.map(addressIn)),
+
         extend: get("/get-session", { success: Schema.Unknown }).pipe(
           Effect.asVoid
         ),
@@ -72,16 +109,20 @@ export class Session extends Context.Service<
         signIn: ({ email, password, query }) =>
           post("/sign-in/email", {
             body: {
+              ...requestOf(query),
               email,
               password: Redacted.value(password),
-              ...(new URLSearchParams(query).has("sig") && {
-                oauth_query: query,
-              }),
             },
             success: SignedIn,
           }).pipe(
-            Effect.map(({ url }) => Option.fromUndefinedOr(url)),
-            Effect.catchTag("Unauthorized", () => Effect.fail(new Rejected()))
+            Effect.catchTag("Unauthorized", () =>
+              Effect.fail(new Rejected({}))
+            ),
+            Effect.flatMap((answer) =>
+              answer.twoFactorRedirect === true
+                ? Effect.fail(new CodeNeeded())
+                : Effect.succeed(addressIn(answer))
+            )
           ),
 
         signOut: post("/sign-out", { body: {}, success: Schema.Unknown }).pipe(

@@ -12,6 +12,8 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   moreRoles: "{{count}} weitere",
   noProject: "Noch kein Projekt",
   none: "Noch kann sich niemand anmelden.",
+  off: "Aus",
+  on: "An",
   onlyOwner:
     "Nur {{name}} kann sich als Owner anmelden. Mach zuerst jemand anderen zum Owner, wenn du dieses Konto oder die Owner-Rechte entfernen willst. Eingeladene zählen, sobald sie ein Passwort gesetzt haben.",
   owner: "Owner",
@@ -20,6 +22,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   rights: "Rechte",
   since: "Seit",
   title: "Nutzer",
+  twoFactor: "Zwei-Faktor",
   unchanged: "Für {{name}} hat sich nichts geändert.",
   unanswered:
     "Louver hat nicht geantwortet. Die Änderung bei {{name}} ist vielleicht trotzdem angekommen.",
@@ -75,6 +78,14 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     question:
       "Alle Sitzungen, Tokens, Assistenten und Rollen von {{name}} sind sofort weg. Was {{name}} geändert hat, bleibt im Verlauf.",
     title: "{{name}} entfernen?",
+  },
+  removeTwoFactor: {
+    action: "Zwei-Faktor-Authentifizierung ausschalten",
+    confirm: "Ausschalten",
+    done: "Die Zwei-Faktor-Authentifizierung von {{name}} ist aus.",
+    question:
+      "Dann reicht das Passwort, um sich als {{name}} anzumelden. Mach das nur, wenn {{name}} das Handy und die Ersatzcodes verloren hat, und stell sicher, dass wirklich {{name}} dich darum bittet.",
+    title: "Zwei-Faktor-Authentifizierung für {{name}} ausschalten?",
   },
   roleIn: {
     admin: "Admin in {{project}}",

@@ -39,6 +39,12 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
       removed: "{{person}} hat <theUser/> aus dieser Installation entfernt.",
       renamed: "{{person}} hat den Namen von <user/> geändert.",
       renamedSelf: "{{person}} hat den eigenen Namen geändert.",
+      twoFactorSet: {
+        off: "{{person}} hat die Zwei-Faktor-Authentifizierung für das eigene Konto ausgeschaltet.",
+        on: "{{person}} hat die Zwei-Faktor-Authentifizierung für das eigene Konto eingeschaltet.",
+        removed:
+          "{{person}} hat die Zwei-Faktor-Authentifizierung für <user/> ausgeschaltet.",
+      },
     },
   },
   empty: {

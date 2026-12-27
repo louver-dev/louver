@@ -139,6 +139,7 @@ export class Users extends Context.Service<
                   name,
                   id: firstOwnerId,
                   owner: true,
+                  twoFactorEnabled: false,
                 });
 
                 const { createdAt, id: userId } = user;
@@ -204,7 +205,12 @@ export class Users extends Context.Service<
               const uuid = yield* uuidV7();
 
               const id = UserIdSchema.make(uuid);
-              const created = yield* insertUser({ ...user, id });
+
+              const created = yield* insertUser({
+                ...user,
+                id,
+                twoFactorEnabled: false,
+              });
 
               return { link: yield* links.replace(id), user: created };
             })

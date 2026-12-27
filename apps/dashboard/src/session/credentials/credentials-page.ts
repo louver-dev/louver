@@ -1,6 +1,5 @@
 import { Button } from "@louver/ui/button";
 import { Form, focusInvalid } from "@louver/ui/form";
-import * as Arr from "effect/Array";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -16,13 +15,15 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 import { Entrance, StageSchema } from "../../components/entrance/entrance.ts";
 import { NoticeSchema } from "../../domain/session/notice.ts";
 import { Texts } from "../../texts/i18n.ts";
-import type { Translator } from "../../texts/i18n.ts";
 import { Session } from "../services/session.ts";
-import { CredentialsField } from "./credentials-field.ts";
-import { PurposeSchema, fieldsOf } from "./fields.ts";
+import { CredentialsFields, FirstField } from "./credentials-fields.ts";
+import { PurposeSchema } from "./fields.ts";
 import { CredentialsForm } from "./form.ts";
 import { CredentialsMessage } from "./messages.ts";
+import { OtherWays } from "./other-ways.ts";
+import { stepTexts } from "./step-texts.ts";
 import { SubmitCredentials } from "./submit-credentials.ts";
+import { WaitSchema, attemptNews, noWait, submitLabel } from "./wait.ts";
 
 const Frame = Html.ref("Entrance", "div");
 const FormElement = Html.ref("CredentialsForm", "form");
@@ -33,11 +34,6 @@ const CredentialsEvents = UiSchema.TaggedEnum({
   Opened: {},
   Returned: { href: Schema.String },
   SavedPassword: {},
-});
-
-const WaitSchema = Schema.Struct({
-  left: Schema.Natural,
-  total: Schema.Natural,
 });
 
 const Definition = Html.component({
@@ -57,8 +53,6 @@ const Definition = Html.component({
   }),
   reads: { i18n: Texts },
 });
-
-const noWait = { left: 0, total: 0 };
 
 const submit = Definition.update("Submitted", (state) => {
   const { form, stage, wait } = state.model;
@@ -97,20 +91,16 @@ const succeed = Definition.update("Succeeded", (state, { href }) => {
   });
 });
 
-const texts = (i18n: Translator) => ({
-  password: {
-    submit: i18n.text("setPassword.submit"),
-    title: i18n.text("setPassword.title"),
-  },
-  setup: {
-    submit: i18n.text("setup.submit"),
-    title: i18n.text("setup.title"),
-  },
-  "sign-in": {
-    submit: i18n.text("signIn.submit"),
-    title: i18n.text("signIn.title"),
-  },
-});
+const goTo = Definition.update("WentTo", (state, { step }) =>
+  state
+    .evolve({
+      form: CredentialsForm.toStep(step),
+      isShown: false,
+      quarters: 0,
+      stage: "rest",
+    })
+    .run(HtmlCommand.focus(FirstField, () => Component.noop))
+);
 
 const leave = Definition.update("LeftField", (state, { field }) => {
   const { form } = state.model;
@@ -133,58 +123,30 @@ const countDown = Definition.update("Waited", (state) => {
 const stageAfterEdit = (stage: typeof StageSchema.Type) =>
   stage === "closed" ? "rest" : stage;
 
-type Wait = typeof WaitSchema.Type;
-
-const labelOf = (
-  i18n: Translator,
-  options: {
-    readonly stage: typeof StageSchema.Type;
-    readonly text: string;
-    readonly wait: Wait;
-  }
-) => {
-  const { stage, text, wait } = options;
-
-  if (wait.left > 0) {
-    return i18n.text("signIn.wait", { count: wait.left });
-  }
-
-  return stage === "checking" ? i18n.text("form.working") : text;
-};
-
-const announcementOf = (
-  i18n: Translator,
-  { left, total }: Wait,
-  stage: typeof StageSchema.Type
-) => {
-  if (left > 0) {
-    return i18n.text("form.tooManyAttempts");
-  }
-
-  return {
-    checking: i18n.text("form.working"),
-    closed: "",
-    open: "",
-    rest: total > 0 ? i18n.text("form.waitIsOver") : "",
-  }[stage];
-};
-
+const leadId = "sign-in-lead";
 const noticeId = "sign-in-notice";
 
 const view = Definition.view((html, model) => {
   const { form, isShown, quarters, wait } = model;
   const { i18n } = html.reads;
-  const { notice, purpose } = html.props;
-  const { submit: submitText, title } = texts(i18n)[purpose];
+  const { step } = form.values;
+  const { lead, submit: submitText, title } = stepTexts(i18n, step);
+  const notice = step === "sign-in" ? html.props.notice : undefined;
 
   const isWaiting = wait.left > 0;
+
+  const describedBy = Option.firstSomeOf([
+    Option.as(Option.fromUndefinedOr(notice), noticeId),
+    Option.as(Option.fromUndefinedOr(lead), leadId),
+  ]).pipe(Option.getOrUndefined);
+
   const stage = isWaiting ? "closed" : model.stage;
 
   return Entrance(html, {
     children: [
       html.h1.class("text-4xl font-bold tracking-[-0.03em]").children(title),
-      purpose === "setup" &&
-        html.p.class("mt-3.5 text-soft").children(i18n.text("setup.lead")),
+      lead !== undefined &&
+        html.p.id(leadId).class("mt-3.5 text-pretty text-soft").children(lead),
       notice !== undefined &&
         html.p
           .attrs({ id: noticeId, role: "status" })
@@ -198,17 +160,12 @@ const view = Definition.view((html, model) => {
           ),
       Form(html, {
         children: [
-          ...Arr.map(fieldsOf[purpose], (field, index) =>
-            CredentialsField(html, {
-              field,
-              form,
-              i18n,
-              describedBy:
-                index === 0 && notice !== undefined ? noticeId : undefined,
-              isFirst: index === 0,
-              isPasswordShown: isShown,
-            })
-          ),
+          ...CredentialsFields(html, {
+            describedBy,
+            form,
+            i18n,
+            isPasswordShown: isShown,
+          }),
           Button(html, {
             busy: isWaiting || stage === "checking",
             size: "large",
@@ -216,7 +173,7 @@ const view = Definition.view((html, model) => {
             variant: "primary",
           })
             .class("mt-1 w-full tabular-nums")
-            .children(labelOf(i18n, { stage, wait, text: submitText })),
+            .children(submitLabel(i18n, { stage, wait, text: submitText })),
         ],
         element: html.form
           .ref(FormElement)
@@ -224,12 +181,11 @@ const view = Definition.view((html, model) => {
           .class("mt-8 flex flex-col"),
         onSubmit: CredentialsMessage.Submitted(),
       }),
-      purpose === "sign-in" &&
-        html.p.class("mt-6 text-soft").children(i18n.text("signIn.forgotten")),
+      ...OtherWays(html, { i18n, step }),
       html.p
         .attr("role", "status")
         .class("sr-only")
-        .children(announcementOf(i18n, wait, stage)),
+        .children(attemptNews(i18n, wait, stage)),
     ],
     element: Frame,
     lit: isWaiting ? 1 - wait.left / wait.total : 0,
@@ -239,10 +195,10 @@ const view = Definition.view((html, model) => {
 });
 
 const CredentialsPageNoDeps = Definition.make({
-  head: ({ model, props, reads }) =>
+  head: ({ model, reads }) =>
     model.stage === "open"
       ? []
-      : [Head.title(texts(reads.i18n)[props.purpose].title)],
+      : [Head.title(stepTexts(reads.i18n, model.form.values.step).title)],
   init: ({ props }) => ({
     form: CredentialsForm.blank(props.purpose),
     isShown: false,
@@ -278,7 +234,10 @@ const CredentialsPageNoDeps = Definition.make({
       }),
     Failed: (state, { problem }) =>
       state
-        .evolve({ form: CredentialsForm.reject(problem), stage: "closed" })
+        .evolve({
+          form: CredentialsForm.reject(problem),
+          stage: "closed",
+        })
         .run(focusInvalid(FormElement)),
     LeftField: leave,
     LostLink: (state) => state.emit(CredentialsEvents.LostLink()),
@@ -292,7 +251,15 @@ const CredentialsPageNoDeps = Definition.make({
     Submitted: submit,
     Succeeded: succeed,
     ToggledPassword: (state, { isShown }) => state.evolve({ isShown }),
+    ToggledTrust: (state) =>
+      state.evolve({
+        form: CredentialsForm.change(
+          "isTrusted",
+          !state.model.form.values.isTrusted
+        ),
+      }),
     Waited: countDown,
+    WentTo: goTo,
   },
   view,
 });

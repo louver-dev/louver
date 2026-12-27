@@ -31,6 +31,7 @@ export const UserSchema = Schema.Struct({
   name: Schema.String,
   email: Schema.String,
   owner: Schema.Boolean,
+  twoFactorEnabled: Schema.Boolean,
   createdAt: Schema.Date,
 });
 

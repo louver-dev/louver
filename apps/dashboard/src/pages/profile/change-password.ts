@@ -18,6 +18,7 @@ import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
+import { Username } from "../../components/form/username.ts";
 import { Question } from "../../components/question.ts";
 import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -199,16 +200,7 @@ const ChangePasswordNoDeps = Definition.make({
     return html.div.children(
       Form(html, {
         children: [
-          html.input
-            .attrs({
-              "aria-hidden": "true",
-              autocomplete: "username",
-              readonly: "",
-              tabindex: "-1",
-              type: "text",
-            })
-            .class("sr-only")
-            .prop("value", html.props.user.email),
+          Username(html, html.props.user.email),
           field(html, { form, name: "current", isShown: shown.current }),
           field(html, { form, name: "next", isShown: shown.next }),
           FormEnd(html, {

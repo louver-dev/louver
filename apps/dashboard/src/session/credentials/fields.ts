@@ -2,8 +2,10 @@ import * as Schema from "effect/Schema";
 
 import { SecretSchema } from "../../domain/session/secret.ts";
 
-/** The fields of the form for each purpose, from top to bottom. */
+/** The fields of the form for each step, from top to bottom. */
 export const fieldsOf = {
+  "app-code": ["code"],
+  "backup-code": ["code"],
   password: ["password"],
   setup: ["code", "name", "email", "password"],
   "sign-in": ["email", "password"],
@@ -12,15 +14,24 @@ export const fieldsOf = {
 /** What the form is for: a new password from a link, the first user, or a sign-in. */
 export const PurposeSchema = Schema.Literals(["password", "setup", "sign-in"]);
 
+/** What the form asks for. For a user with an authenticator app, a sign-in has a second step with a code. */
+export const StepSchema = Schema.Literals([
+  ...PurposeSchema.literals,
+  "app-code",
+  "backup-code",
+]);
+
+export type Step = typeof StepSchema.Type;
+
 export const FieldSchema = Schema.Literals(fieldsOf.setup);
 
-export type Field = typeof FieldSchema.Type;
-
-/** The content of the form. A field that the purpose does not have is empty. */
+/** The content of the form. A field that the step does not have is empty. */
 export const CredentialsSchema = Schema.Struct({
   code: SecretSchema,
   email: Schema.String,
+  /** Whether this browser needs no code for the next 30 days. */
+  isTrusted: Schema.Boolean,
   name: Schema.String,
   password: SecretSchema,
-  purpose: PurposeSchema,
+  step: StepSchema,
 });

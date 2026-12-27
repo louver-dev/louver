@@ -39,4 +39,19 @@ layer(TestHost.layer(), { buildPerTest: true })("CopyLine", (it) => {
       yield* play.expect(text).toBeFocused();
     })
   );
+
+  it.effect("shows all lines of a list", () =>
+    Effect.gen(function* () {
+      const codes = "first-code\nsecond-code";
+      const play = yield* HtmlPlay.make(CopyLine, { ...props, value: codes });
+
+      yield* play.expect(text).toHaveValue(codes);
+
+      yield* play.expect(text).toHaveAttribute("rows", "2");
+
+      yield* play.click(button);
+
+      yield* play.expect(text).toBeFocused();
+    })
+  );
 });

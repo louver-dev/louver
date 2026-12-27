@@ -13,6 +13,7 @@ import { Page } from "../components/page.ts";
 import { Theme, ThemeMessage, ThemeSchema } from "../components/theme/theme.ts";
 import { profileTexts } from "../texts/areas/profile/profile-texts.ts";
 import { LanguageSchema, Texts, TextsMessage } from "../texts/i18n.ts";
+import { TwoFactor } from "../users/two-factor/two-factor.ts";
 import { ChangePassword } from "./profile/change-password.ts";
 import { Rename } from "./profile/rename.ts";
 
@@ -24,7 +25,7 @@ const Message = UiSchema.TaggedEnum({
 
 const ProfileEvents = UiSchema.TaggedEnum({ PressedSignOut: {} });
 
-/** The name, the password, the look and the language of the signed-in user. `PressedSignOut` says that the user wants to sign out. */
+/** The name, the password, the second factor, the look and the language of the signed-in user. `PressedSignOut` says that the user wants to sign out. */
 export const ProfilePage = Html.component({
   events: ProfileEvents,
   message: Message,
@@ -60,6 +61,12 @@ export const ProfilePage = Html.component({
           id: "profile-password",
           lead: texts.text("passwordLead"),
           title: texts.text("passwordTitle"),
+        }),
+        PagePart(html, {
+          children: [TwoFactor(html, { props: { user } })],
+          id: "profile-two-factor",
+          lead: texts.text("twoFactor.lead"),
+          title: texts.text("twoFactor.title"),
         }),
         PagePart(html, {
           children: [

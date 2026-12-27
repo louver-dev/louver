@@ -32,4 +32,32 @@ export const profileTextsDe: Translation<typeof profileTextsEn> = {
   system: "System",
   themeTitle: "Darstellung",
   title: "Profil",
+  twoFactor: {
+    codes: "Ersatzcodes",
+    codesTitle: "Speichere deine Ersatzcodes",
+    key: "Schlüssel, falls du das Bild nicht scannen kannst",
+    lead: "Für die Anmeldung brauchst du dann dein Passwort und einen Code aus einer App. Ein gestohlenes Passwort reicht also nicht.",
+    next: "Weiter",
+    off: "Sie ist aus.",
+    on: "Sie ist an.",
+    onlyNow:
+      "Du siehst sie nur jetzt. Ohne dein Handy kommst du mit jedem Code einmal hinein. Bewahre sie sicher auf, und zwar dort, wo du auch ohne Handy herankommst.",
+    openApp: "App auf diesem Gerät öffnen",
+    picture: "QR-Code mit dem Schlüssel für deine App",
+    renew: "Neue Ersatzcodes",
+    renewLead: "Deine alten Ersatzcodes funktionieren dann nicht mehr.",
+    renewTitle: "Neue Ersatzcodes erstellen?",
+    scanLead:
+      "Scanne das Bild mit einer Authenticator-App. Viele Passwortmanager können das auch. Gib dann den Code ein, den die App zeigt.",
+    scanTitle: "Verbinde deine App",
+    title: "Zwei-Faktor-Authentifizierung",
+    turnOff: "Ausschalten",
+    turnOffLead:
+      "Dann reicht dein Passwort für die Anmeldung. Deine Ersatzcodes funktionieren nicht mehr.",
+    turnOffTitle: "Zwei-Faktor-Authentifizierung ausschalten?",
+    turnOn: "Einschalten",
+    turnOnLead:
+      "Du brauchst eine Authenticator-App auf deinem Handy oder einen Passwortmanager, der Codes zeigt.",
+    turnOnTitle: "Zwei-Faktor-Authentifizierung einschalten",
+  },
 };

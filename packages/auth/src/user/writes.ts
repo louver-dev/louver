@@ -31,7 +31,14 @@ type User = typeof UserSchema.Type;
 export const userColumns = ({
   users,
 }: Pick<(typeof AuthTables)["Service"], "users">) =>
-  Struct.pick(getColumns(users), ["createdAt", "email", "id", "name", "owner"]);
+  Struct.pick(getColumns(users), [
+    "createdAt",
+    "email",
+    "id",
+    "name",
+    "owner",
+    "twoFactorEnabled",
+  ]);
 
 /** Changes the table of users so that an owner who can sign in always remains. */
 export class UserWrites extends Context.Service<
