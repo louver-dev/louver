@@ -14,6 +14,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
@@ -175,6 +176,10 @@ export const historyOf = (options: {
                 html.div
                   .class("mt-4 flex flex-wrap items-center gap-3")
                   .children(
+                    BusyStatus(html, {
+                      i18n,
+                      isBusy: Predicate.isTagged(more, "Loading"),
+                    }),
                     Button(html, {
                       busy: Predicate.isTagged(more, "Loading"),
                       element: html.button

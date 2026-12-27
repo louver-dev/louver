@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
 import { isLogFiltered } from "../../domain/log-search.ts";
 import type { LogSearch } from "../../domain/log-search.ts";
@@ -150,6 +151,7 @@ export const LogEnd = <M>(
   return html.div
     .class("flex flex-wrap items-center gap-3 px-6 py-4 max-tablet:px-4")
     .children(
+      BusyStatus(html, { i18n, isBusy: more === "Loading" }),
       Button(html, {
         busy: more === "Loading",
         element: html.button

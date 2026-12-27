@@ -8,6 +8,7 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { BusyStatus } from "../../components/form/busy-status.ts";
 import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 
@@ -67,8 +68,13 @@ export const AnswerButtons = Html.component({
         .class("flex-1")
         .children(texts.text(isAllowed ? "allow" : "refuse"));
 
-    return html.div
-      .class("mt-6 flex flex-wrap gap-2")
-      .children(button(false), button(true));
+    return html.div.class("mt-6 flex flex-wrap gap-2").children(
+      BusyStatus(html, {
+        i18n: html.reads.i18n,
+        isBusy: html.props.isSending,
+      }),
+      button(false),
+      button(true)
+    );
   },
 });
