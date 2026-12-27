@@ -51,6 +51,7 @@ const WorkspaceNoDeps = Html.component({
       query: GetCurrentUser,
     },
   },
+  restore: false,
 }).make({
   init: () => newTab,
   onPropsChange: (props, previous) =>
