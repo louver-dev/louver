@@ -19,7 +19,8 @@
     "./key": "./src/key.ts",
     "./server-address": "./src/server-address.ts",
     "./new-text": "./src/new-text.ts",
-    "./text": "./src/text.ts"
+    "./text": "./src/text.ts",
+    "./test-arbitraries": "./test/setup/arbitraries.ts"
   },
   "dependencies": {
     "@louver/core": "workspace:*",

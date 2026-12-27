@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import {
   LiveFlagsSchema,
   LivePartsSchema,
@@ -8,8 +8,14 @@ import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Order from "effect/Order";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 const { Changed, Snapshot } = LiveFlagsSchema.cases;
 
@@ -36,6 +42,27 @@ const flagOf = (number: number, name = `Flag ${number}`) =>
 const first = flagOf(1);
 const second = flagOf(2);
 const renamed = flagOf(1, "New name");
+
+const NamesSchema = Schema.Record(
+  Schema.Literals(["1", "2", "3", "4"]),
+  Schema.Literals(["", "Checkout", "Search"])
+);
+
+const flagsNamed = (names: typeof NamesSchema.Type) =>
+  Arr.map(
+    Arr.filter(Record.toEntries(names), ([, name]) => Str.isNonEmpty(name)),
+    ([number, name]) => flagOf(Number(number), name)
+  );
+
+const SentSchema = LiveFlagsSchema.pipe(
+  Schema.toCodecJson,
+  Schema.fromJsonString
+);
+
+const byId = Order.mapInput(
+  Order.String,
+  ({ id }: { readonly id: string }) => id
+);
 
 describe("a live event", () => {
   it("replaces changed flags, adds new ones and removes deleted ones", () => {
@@ -68,6 +95,43 @@ describe("a live event", () => {
 
     expect(flags[1]).toBe(second);
   });
+
+  it.effect.prop(
+    "brings a reader from any state to any other one",
+    { after: NamesSchema, before: NamesSchema },
+    ({ after, before }) =>
+      Effect.sync(() => {
+        const known = flagsNamed(before);
+        const wanted = flagsNamed(after);
+
+        const event = Changed.make({
+          deleted: Arr.map(
+            Arr.filter(
+              known,
+              ({ id }) => !Arr.some(wanted, (flag) => flag.id === id)
+            ),
+            ({ id }) => id
+          ),
+          flags: Arr.filter(wanted, (flag) => !Arr.contains(known, flag)),
+        });
+
+        expect(Arr.sort(applyLiveEvent(known, event), byId)).toStrictEqual(
+          wanted
+        );
+      })
+  );
+
+  it.effect.prop(
+    "arrives as it was sent",
+    { event: LiveFlagsSchema },
+    ({ event }) =>
+      Effect.gen(function* () {
+        const text = yield* Schema.encodeEffect(SentSchema)(event);
+        const arrived = yield* Schema.decodeEffect(SentSchema)(text);
+
+        assert.isTrue(Equal.equals(arrived, event));
+      })
+  );
 });
 
 describe("the parts to watch", () => {

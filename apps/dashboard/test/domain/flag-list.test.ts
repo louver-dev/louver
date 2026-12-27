@@ -3,13 +3,28 @@ import { nobody } from "@louver/contracts/flag/maintainer";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
+import { FilterNameSchema } from "../../src/domain/filters.ts";
 import { listFlags } from "../../src/domain/flag-list.ts";
-import { regrouped, sortedBy } from "../../src/domain/list-search.ts";
+import {
+  ListSearchSchema,
+  regrouped,
+  sortedBy,
+} from "../../src/domain/list-search.ts";
 import type { ListSearch } from "../../src/domain/list-search.ts";
+import type { Flags } from "../../src/domain/live-flags.ts";
 import { jonas, lena, production } from "../setup/kiosk.ts";
-import { flagOf, serves } from "../setup/overview.ts";
+import {
+  FlagsDraftSchema,
+  flagOf,
+  flagsOf,
+  serves,
+} from "../setup/overview.ts";
 
 const changedOn = (day: number) => ({
   lastChange: {
@@ -49,9 +64,9 @@ const start: ListSearch = {
   tag: [],
 };
 
-const list = (search: Partial<ListSearch> = {}) =>
+const list = (search: Partial<ListSearch> = {}, listed: Flags = flags) =>
   listFlags({
-    flags,
+    flags: listed,
     environmentId: production.id,
     language: "en",
     nameOf: (id) =>
@@ -64,6 +79,17 @@ const list = (search: Partial<ListSearch> = {}) =>
 
 const keysOf = ({ groups }: ReturnType<typeof list>) =>
   Arr.map(groups, ({ rows }) => Arr.map(rows, ({ flag }) => flag.key));
+
+const SearchDraftSchema = Schema.Struct({
+  maintainer: Schema.Array(Schema.Literals([jonas.id, ""])),
+  query: Schema.Literals(["", "cart", "app"]),
+  state: Schema.Array(Schema.Literals(["on", "off", "new"])),
+  tag: Schema.Array(Schema.Literals(["App", "Checkout", "Gone"])),
+});
+
+const ArrangementSchema = Schema.toType(
+  Schema.Struct(Struct.pick(ListSearchSchema.fields, ["group", "sort"]))
+);
 
 describe("the flag list", () => {
   it("starts in groups by state, the last change first, and leaves out empty groups", () => {
@@ -137,6 +163,49 @@ describe("the flag list", () => {
       value: "Gone",
     });
   });
+
+  it.effect.prop(
+    "says at each option how many flags a person gets with it",
+    { drafts: FlagsDraftSchema, search: SearchDraftSchema },
+    ({ drafts, search }) =>
+      Effect.sync(() => {
+        const listed = flagsOf(drafts);
+        const { filters } = list(search, listed);
+
+        const promised = Arr.flatMap(FilterNameSchema.literals, (filter) =>
+          Arr.map(filters[filter], ({ count }) => count)
+        );
+
+        const given = Arr.flatMap(FilterNameSchema.literals, (filter) =>
+          Arr.map(
+            filters[filter],
+            ({ value }) => list({ ...search, [filter]: [value] }, listed).count
+          )
+        );
+
+        expect(promised).toStrictEqual(given);
+      })
+  );
+
+  it.effect.prop(
+    "shows the same flags in every order and grouping",
+    {
+      arrangement: ArrangementSchema,
+      drafts: FlagsDraftSchema,
+      search: SearchDraftSchema,
+    },
+    ({ arrangement, drafts, search }) =>
+      Effect.sync(() => {
+        const listed = flagsOf(drafts);
+
+        const sortedKeys = (found: ReturnType<typeof list>) =>
+          Arr.sort(Arr.flatten(keysOf(found)), Order.String);
+
+        expect(
+          sortedKeys(list({ ...search, ...arrangement }, listed))
+        ).toStrictEqual(sortedKeys(list(search, listed)));
+      })
+  );
 });
 
 describe(sortedBy, () => {

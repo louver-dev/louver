@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
-import { readShare } from "../../src/domain/share.ts";
+import { percent, readShare, wholeWeight } from "../../src/domain/share.ts";
 
 describe(readShare, () => {
   it.each([
@@ -17,4 +20,21 @@ describe(readShare, () => {
   ])("reads $text", ({ share, text }) => {
     expect(readShare(text)).toStrictEqual(share);
   });
+
+  it.effect.prop(
+    "reads every weight that it can hold, with a point or a comma",
+    {
+      mark: Schema.Literals([",", "."]),
+      weight: Schema.Int.check(
+        Schema.isBetween({ maximum: wholeWeight, minimum: 0 })
+      ),
+    },
+    ({ mark, weight }) =>
+      Effect.sync(() => {
+        const text = Str.replace(".", mark)(String(weight / percent));
+
+        expect(readShare(text)).toStrictEqual(Result.succeed(weight));
+      }),
+    { arbitrary: { runs: 1000 } }
+  );
 });

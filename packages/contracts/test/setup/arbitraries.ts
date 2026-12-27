@@ -80,8 +80,7 @@ const RulesetDraftSchema = Schema.Struct({
   targets: Schema.Array(
     Schema.Struct({ ...KeyListSchema.fields, pick: PickSchema })
   ).check(short),
-  values: Schema.Array(Schema.Json).check(
-    Schema.isMinLength(1),
+  values: Schema.NonEmptyArray(Schema.Json).check(
     Schema.isMaxLength(variantIds.length)
   ),
   version: Schema.Natural,
