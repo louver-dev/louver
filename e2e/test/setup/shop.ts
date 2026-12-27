@@ -1,9 +1,10 @@
 import { owner, password } from "@louver/worker/test-app";
-import type { Locator, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
 import { test } from "./app.ts";
+import type { Installation } from "./app.ts";
 
 export interface Shop {
   /** Lets the page of the flags crash, until `repair`: the server gets another question, so the page cannot read the answer. */
@@ -26,15 +27,45 @@ const askForEnvironments = async (route: Route) => {
   });
 };
 
-/** A test with a `shop`: the owner is signed in and sees the settings of the project Kiosk. */
-export const shopTest = test.extend<{ readonly shop: Shop }>({
-  shop: async ({ installation, page }, use) => {
-    await installation.addShop();
+/** Signs the owner in on the page for it. */
+export const enterPassword = async (
+  page: Pick<Page, "getByLabel" | "getByRole">
+) => {
+  await page.getByLabel("Email").fill(owner.email);
 
-    await page.request.post("/louver/auth/sign-in/email", {
-      data: { email: owner.email, password: Redacted.value(password) },
-      headers: { origin: installation.address },
-    });
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(Redacted.value(password));
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+
+const signIn = async (
+  page: Pick<Page, "request">,
+  { address }: Pick<Installation, "address">
+) => {
+  await page.request.post(`${address}/louver/auth/sign-in/email`, {
+    data: { email: owner.email, password: Redacted.value(password) },
+    headers: { origin: address },
+  });
+};
+
+/** A test with a `shop`: the owner is signed in and sees the settings of the project Kiosk. The `colleague` is a page in another browser, where the owner is signed in too. `moreFlags` makes the project bigger. */
+export const shopTest = test.extend<{
+  readonly colleague: Page;
+  readonly moreFlags: number;
+  readonly shop: Shop;
+}>({
+  colleague: async ({ installation, shop: _shop, visitor }, use) => {
+    await signIn(visitor, installation);
+
+    await use(visitor);
+  },
+  moreFlags: [0, { option: true }],
+  shop: async ({ installation, moreFlags, page }, use) => {
+    await installation.addShop(moreFlags);
+
+    await signIn(page, installation);
 
     await page.goto("/projects/kiosk/settings");
 

@@ -1,87 +1,99 @@
-import { owner, password } from "@louver/worker/test-app";
-import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import * as Redacted from "effect/Redacted";
+import type { Page } from "@playwright/test";
 
-import { test } from "./setup/app.ts";
+import { shopTest as test } from "./setup/shop.ts";
 
-const linkIn = (page: Page) => (name: string) =>
+const atOnce = 1;
+const untilLastTab = 10_000;
+
+const linkTo = (page: Page, name: string) =>
   page.getByRole("link", { exact: true, name });
 
-test.beforeEach(async ({ installation, page }) => {
-  await installation.addShop(150);
-
-  await page.request.post("/louver/auth/sign-in/email", {
-    data: { email: owner.email, password: Redacted.value(password) },
-    headers: { origin: installation.address },
-  });
-
+const openList = async (page: Page) => {
   await page.goto("/projects/kiosk/flags");
 
   await expect(page.getByText("175 flags", { exact: true })).toBeVisible();
-});
+};
 
-test("a user scrolls through a long list, and comes back to the same place", async ({
-  page,
-}) => {
-  const link = linkIn(page);
+const readScroll = async (page: Page) =>
+  await page.evaluate(() => Math.round(scrollY));
 
-  const readScroll = async () => await page.evaluate(() => Math.round(scrollY));
+const scrollDown = async (page: Page, top: number) => {
+  await page.evaluate((height) => {
+    scrollTo({ behavior: "instant", top: height });
+  }, top);
+};
 
-  const scrollDown = async (top: number) => {
-    await page.evaluate((height) => {
-      scrollTo({ behavior: "instant", top: height });
-    }, top);
-  };
+const nextLinkKey = (browserName: string) =>
+  browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 
-  await test.step("reach the last flag", async () => {
-    await expect(link("Part 1")).toBeHidden();
+test.describe("a long list of flags", () => {
+  test.use({ moreFlags: 150 });
 
-    await scrollDown(10_000);
+  test("a user scrolls to the last flag", async ({ page, shop: _shop }) => {
+    await openList(page);
 
-    await expect(link("Part 1")).toBeInViewport();
+    await expect(linkTo(page, "Part 1")).toBeHidden();
+
+    await scrollDown(page, 10_000);
+
+    await expect(linkTo(page, "Part 1")).toBeInViewport();
   });
 
-  await test.step("find the place again after Back and after a reload", async () => {
-    await scrollDown(5000);
+  test("a user comes back to the same place", async ({ page, shop: _shop }) => {
+    await openList(page);
 
-    await expect(link("Part 40")).toBeInViewport();
+    await scrollDown(page, 5000);
 
-    const place = await readScroll();
+    await expect(linkTo(page, "Part 40")).toBeInViewport();
 
-    await link("Part 40").click();
+    const place = await readScroll(page);
+
+    await linkTo(page, "Part 40").click();
 
     await expect(page.getByRole("heading", { name: "Part 40" })).toBeVisible();
 
     await page.goBack();
 
-    await expect(link("Part 40")).toBeInViewport();
+    await expect(linkTo(page, "Part 40")).toBeInViewport();
 
-    expect(await readScroll()).toBe(place);
+    expect(await readScroll(page)).toBe(place);
+  });
+
+  test("a user is at the same place after a reload", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await openList(page);
+
+    await scrollDown(page, 5000);
+
+    await expect(linkTo(page, "Part 40")).toBeInViewport();
+
+    const place = await readScroll(page);
 
     await page.reload();
 
-    await expect(link("Part 40")).toBeInViewport();
+    await expect(linkTo(page, "Part 40")).toBeInViewport();
 
-    expect(await readScroll()).toBe(place);
+    expect(await readScroll(page)).toBe(place);
   });
-});
 
-test("the keyboard goes on past the first part of a long list", async ({
-  browserName,
-  page,
-}) => {
-  const link = linkIn(page);
-  const isSafari = browserName === "webkit" && process.platform === "darwin";
-  const toNextLink = isSafari ? "Alt+Tab" : "Tab";
+  test("the keyboard goes on past the first part of the list", async ({
+    browserName,
+    page,
+    shop: _shop,
+  }) => {
+    await openList(page);
 
-  await expect(link("Part 125")).toBeHidden();
+    await expect(linkTo(page, "Part 125")).toBeHidden();
 
-  await link("Part 140").focus();
+    await linkTo(page, "Part 140").focus();
 
-  await expect(async () => {
-    await page.keyboard.press(toNextLink);
+    await expect(async () => {
+      await page.keyboard.press(nextLinkKey(browserName));
 
-    await expect(link("Part 125")).toBeFocused({ timeout: 1 });
-  }).toPass({ intervals: [0] });
+      await expect(linkTo(page, "Part 125")).toBeFocused({ timeout: atOnce });
+    }).toPass({ intervals: [0], timeout: untilLastTab });
+  });
 });

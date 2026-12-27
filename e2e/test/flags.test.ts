@@ -1,62 +1,64 @@
-import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
-import * as Redacted from "effect/Redacted";
+import type { Page } from "@playwright/test";
 
-import { test } from "./setup/app.ts";
+import { shopTest as test } from "./setup/shop.ts";
 
 const list = "/projects/kiosk/flags";
+const flagsThatAreOff = `${list}?state=off`;
 
-const credentials = {
-  email: owner.email,
-  password: Redacted.value(password),
-};
+const searchIn = (page: Pick<Page, "getByRole">) =>
+  page.getByRole("searchbox", { name: "Search flags" });
 
-test("a user finds a flag, creates one, and sees the changes of others", async ({
-  browser,
-  installation,
-  page,
-}) => {
-  await installation.addShop();
+test.describe("the list of flags", () => {
+  test("a user finds and opens a flag with the keyboard alone", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto(list);
 
-  const signIn = {
-    data: credentials,
-    headers: { origin: installation.address },
-  };
+    await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
 
-  await page.request.post("/louver/auth/sign-in/email", signIn);
-
-  await page.goto(list);
-
-  await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
-
-  const search = page.getByRole("searchbox", { name: "Search flags" });
-
-  await test.step("open a flag with the keyboard alone", async () => {
     await page.keyboard.press("/");
 
-    await expect(search).toBeFocused();
+    await expect(searchIn(page)).toBeFocused();
 
     await page.keyboard.type("apple");
 
     await expect(page.getByText("1 of 25 flags")).toBeVisible();
 
-    await expect(search).toBeFocused();
+    await expect(searchIn(page)).toBeFocused();
 
     await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(`${list}/apple-pay`);
+  });
+
+  test("a search is still there after Back, until the user clears it", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto(list);
+
+    await searchIn(page).fill("apple");
+
+    await searchIn(page).press("Enter");
 
     await expect(page).toHaveURL(`${list}/apple-pay`);
 
     await page.goBack();
 
-    await expect(search).toHaveValue("apple");
+    await expect(searchIn(page)).toHaveValue("apple");
 
     await page.getByRole("button", { name: "Clear the search" }).click();
 
     await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
   });
 
-  await test.step("fill the width of a tablet with fewer columns", async () => {
-    const desktop = page.viewportSize() ?? { height: 720, width: 1280 };
+  test("fewer columns fill the width of a tablet", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto(list);
 
     await page.setViewportSize({ height: 900, width: 1000 });
 
@@ -69,14 +71,15 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
       .boundingBox();
 
     expect(Math.round((last?.x ?? 0) + (last?.width ?? 0))).toBe(1000);
-
-    await page.setViewportSize(desktop);
   });
 
-  await test.step("filter the flags, and keep the filter after a reload", async () => {
-    const state = page.getByRole("button", { name: "State", exact: true });
+  test("a user filters the flags, and the filter is still there after a reload", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto(list);
 
-    await state.click();
+    await page.getByRole("button", { name: "State", exact: true }).click();
 
     await page.getByRole("checkbox", { name: /^Off/u }).check();
 
@@ -97,7 +100,12 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
     ).toBeHidden();
   });
 
-  await test.step("leave the form for a new flag with Escape", async () => {
+  test("a user leaves the form for a new flag with Escape", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto(list);
+
     const open = page.getByRole("button", { name: "New flag" });
 
     await open.click();
@@ -111,53 +119,56 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
     await expect(open).toBeFocused();
   });
 
-  await test.step("see at once what another user creates", async () => {
-    const context = await browser.newContext({
-      baseURL: installation.address,
-      locale: "en-GB",
-    });
+  test("a user sees at once what another user creates", async ({
+    colleague,
+    page,
+  }) => {
+    await page.goto(flagsThatAreOff);
 
-    const other = await context.newPage();
+    await expect(page.getByText("5 of 25 flags")).toBeVisible();
 
-    await context.request.post("/louver/auth/sign-in/email", signIn);
+    await colleague.goto(list);
 
-    await other.goto(list);
+    await colleague.getByRole("button", { name: "New flag" }).click();
 
-    await other.getByRole("button", { name: "New flag" }).click();
+    await colleague
+      .getByLabel("Name", { exact: true })
+      .fill("Color of the button");
 
-    await other.getByLabel("Name", { exact: true }).fill("Color of the button");
+    await colleague.getByRole("radio", { name: "Own variants" }).check();
 
-    await other.getByRole("radio", { name: "Own variants" }).check();
+    await colleague.getByLabel("Name of variant 1").fill("blue");
 
-    await other.getByLabel("Name of variant 1").fill("blue");
+    await colleague.getByLabel("Value of variant 1").fill('"#0044cc"');
 
-    await other.getByLabel("Value of variant 1").fill('"#0044cc"');
+    await colleague.getByLabel("Name of variant 2").fill("red");
 
-    await other.getByLabel("Name of variant 2").fill("red");
+    await colleague.getByLabel("Value of variant 2").fill("#cc2200");
 
-    await other.getByLabel("Value of variant 2").fill("#cc2200");
+    await colleague.getByRole("button", { name: "Create flag" }).click();
 
-    await other.getByRole("button", { name: "Create flag" }).click();
+    await expect(colleague.getByLabel("Value of variant 2")).toBeFocused();
 
-    await expect(other.getByLabel("Value of variant 2")).toBeFocused();
+    await colleague.getByLabel("Value of variant 2").fill('"#cc2200"');
 
-    await other.getByLabel("Value of variant 2").fill('"#cc2200"');
+    await colleague.keyboard.press("Enter");
 
-    await other.keyboard.press("Enter");
-
-    await expect(other).toHaveURL(`${list}/color-of-the-button`);
+    await expect(colleague).toHaveURL(`${list}/color-of-the-button`);
 
     await expect(
-      other.getByRole("heading", { name: "Color of the button" })
+      colleague.getByRole("heading", { name: "Color of the button" })
     ).toBeVisible();
 
     await expect(page.getByText("5 of 26 flags")).toBeVisible();
-
-    await context.close();
   });
 
-  await test.step("find the new flag on a phone", async () => {
+  test("a user takes the filter away and finds a flag on a phone", async ({
+    page,
+    shop: _shop,
+  }) => {
     await page.setViewportSize({ height: 844, width: 390 });
+
+    await page.goto(flagsThatAreOff);
 
     await page.getByRole("button", { name: /^Filter/u }).click();
 
@@ -165,16 +176,16 @@ test("a user finds a flag, creates one, and sees the changes of others", async (
 
     await sheet.getByRole("button", { name: "Reset" }).click();
 
-    await sheet.getByRole("button", { name: "Show 26 flags" }).click();
+    await sheet.getByRole("button", { name: "Show 25 flags" }).click();
 
     await expect(sheet).toBeHidden();
 
-    await search.fill("color button");
+    await searchIn(page).fill("results search");
 
     await expect(
-      page.getByRole("link", { name: "Color of the button", exact: true })
+      page.getByRole("link", { name: "Order of search results", exact: true })
     ).toBeVisible();
 
-    await expect(page.getByText("1 of 26 flags")).toBeVisible();
+    await expect(page.getByText("1 of 25 flags")).toBeVisible();
   });
 });

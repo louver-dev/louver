@@ -1,24 +1,15 @@
-import { owner, password } from "@louver/worker/test-app";
+import { password } from "@louver/worker/test-app";
 import { readCode } from "@louver/worker/test-authenticator";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { readHistory } from "../setup/history.ts";
-import { shopTest as test } from "../setup/shop.ts";
+import { readTraces } from "../setup/history.ts";
+import { enterPassword, shopTest as test } from "../setup/shop.ts";
 
 const passphrase = Redacted.value(password);
-
-const enterPassword = async (page: Page) => {
-  await page.getByLabel("Email").fill(owner.email);
-
-  await page.getByLabel("Password", { exact: true }).fill(passphrase);
-
-  await page.getByRole("button", { name: "Sign in" }).click();
-};
 
 const signOut = async (page: Page) => {
   await page.goto("/profile");
@@ -69,99 +60,101 @@ const turnOn = async (page: Page) => {
   return { backupCodes: Str.split(lines, "\n"), code, secret };
 };
 
-test("a sign-in needs the code of the app, until the browser is remembered", async ({
-  page,
-  shop: _shop,
-}) => {
-  const { code } = await turnOn(page);
+test.describe("the sign-in with a second factor", () => {
+  test("a sign-in needs the code of the app, until the browser is remembered", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const { code } = await turnOn(page);
 
-  const flags = page.getByRole("heading", { exact: true, name: "Flags" });
+    const flags = page.getByRole("heading", { exact: true, name: "Flags" });
 
-  await test.step("sign in with the code", async () => {
-    await signOut(page);
+    await test.step("sign in with the code", async () => {
+      await signOut(page);
 
-    await enterPassword(page);
+      await enterPassword(page);
 
-    const field = page.getByLabel("Code from the app");
+      const field = page.getByLabel("Code from the app");
 
-    await expect(field).toBeFocused();
+      await expect(field).toBeFocused();
 
-    await field.fill("000000");
+      await field.fill("000000");
 
-    await page.getByRole("button", { name: "Sign in" }).click();
+      await page.getByRole("button", { name: "Sign in" }).click();
 
-    await expect(page.getByText("Wrong code.")).toBeVisible();
+      await expect(page.getByText("Wrong code.")).toBeVisible();
 
-    await expect(field).toBeFocused();
+      await expect(field).toBeFocused();
 
-    await field.fill(await code());
+      await field.fill(await code());
 
-    await page.getByLabel("Remember this browser").check();
+      await page.getByLabel("Remember this browser").check();
 
-    await page.getByRole("button", { name: "Sign in" }).click();
+      await page.getByRole("button", { name: "Sign in" }).click();
 
-    await expect(flags).toBeVisible();
+      await expect(flags).toBeVisible();
+    });
+
+    await test.step("sign in without a code", async () => {
+      await signOut(page);
+
+      await enterPassword(page);
+
+      await expect(flags).toBeVisible();
+    });
   });
 
-  await test.step("sign in without a code", async () => {
-    await signOut(page);
+  test("a backup code lets the user in once without the app", async ({
+    browser,
+    page,
+    shop: _shop,
+  }) => {
+    const { backupCodes, secret } = await turnOn(page);
 
-    await enterPassword(page);
+    const [backupCode] = backupCodes;
 
-    await expect(flags).toBeVisible();
-  });
-});
+    expect(backupCodes).toHaveLength(10);
 
-test("a backup code lets the user in once without the app", async ({
-  browser,
-  page,
-  shop: _shop,
-}) => {
-  const { backupCodes, secret } = await turnOn(page);
+    await test.step("leave nothing of the secrets in the page", async () => {
+      const left = await readTraces(page);
 
-  const [backupCode] = backupCodes;
+      expect(left).not.toContain(secret);
 
-  expect(backupCodes).toHaveLength(10);
+      expect(left).not.toContain(backupCode);
+    });
 
-  await test.step("leave nothing of the secrets in the page", async () => {
-    const left = Arr.join([await page.content(), await readHistory(page)], "");
+    await test.step("use the code in another browser", async () => {
+      const context = await browser.newContext();
 
-    expect(left).not.toContain(secret);
+      const other = await context.newPage();
 
-    expect(left).not.toContain(backupCode);
-  });
+      await other.goto("/sign-in");
 
-  await test.step("use the code in another browser", async () => {
-    const context = await browser.newContext();
+      await enterPassword(other);
 
-    const other = await context.newPage();
+      await other.getByRole("button", { name: "Use a backup code" }).click();
 
-    await other.goto("/sign-in");
+      await other.getByLabel("Backup code").fill(backupCode);
 
-    await enterPassword(other);
+      await other.getByRole("button", { name: "Sign in" }).click();
 
-    await other.getByRole("button", { name: "Use a backup code" }).click();
+      await expect(
+        other.getByRole("heading", { exact: true, name: "Flags" })
+      ).toBeVisible();
 
-    await other.getByLabel("Backup code").fill(backupCode);
+      await context.close();
+    });
 
-    await other.getByRole("button", { name: "Sign in" }).click();
+    await test.step("turn it off again", async () => {
+      const dialog = page.getByRole("dialog");
 
-    await expect(
-      other.getByRole("heading", { exact: true, name: "Flags" })
-    ).toBeVisible();
+      await page.getByRole("button", { name: "Turn off" }).click();
 
-    await context.close();
-  });
+      await dialog.getByLabel("Current password").fill(passphrase);
 
-  await test.step("turn it off again", async () => {
-    const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "Turn off" }).click();
 
-    await page.getByRole("button", { name: "Turn off" }).click();
-
-    await dialog.getByLabel("Current password").fill(passphrase);
-
-    await dialog.getByRole("button", { name: "Turn off" }).click();
-
-    await expect(page.getByRole("button", { name: "Turn on" })).toBeFocused();
+      await expect(page.getByRole("button", { name: "Turn on" })).toBeFocused();
+    });
   });
 });

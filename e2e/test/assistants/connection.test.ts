@@ -1,54 +1,62 @@
-import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
-import * as Redacted from "effect/Redacted";
 
-import { test } from "../setup/app.ts";
+import type { Assistant } from "../setup/app.ts";
+import { enterPassword, shopTest as test } from "../setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const newFlag = { key: "from-assistant", project: "kiosk" };
 
-test("a user connects an assistant, lets it change flags, and disconnects it", async ({
-  assistant,
-  installation,
-  page,
-}) => {
-  await installation.addShop();
+const allow = async (page: Page, assistant: Assistant) => {
+  await page.getByRole("button", { name: "Allow" }).click();
 
-  const connected =
-    await test.step("connect an assistant through the sign-in", async () => {
-      await page.goto(assistant.signIn);
+  await page.waitForURL(assistant.callback);
 
-      await expect(page).toHaveURL(/\/sign-in\?/u);
+  return await assistant.receiveToken(page.url());
+};
 
-      await page.getByLabel("Email").fill(owner.email);
+const connect = async (page: Page, assistant: Assistant) => {
+  await page.goto(assistant.signIn);
 
-      await page
-        .getByLabel("Password", { exact: true })
-        .fill(Redacted.value(password));
+  const token = await allow(page, assistant);
 
-      await page.getByRole("button", { name: "Sign in" }).click();
+  await page.goto("/assistants");
 
-      await page.waitForURL(/\/consent\?/u);
+  return token;
+};
 
-      await expect(page.getByText("assistant.test")).toBeVisible();
+test.describe("the connection of an assistant", () => {
+  test("a user connects an assistant through the sign-in, and it can only read", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    await page.context().clearCookies();
 
-      await page.getByRole("button", { name: "Allow" }).click();
+    await page.goto(assistant.signIn);
 
-      await page.waitForURL(assistant.callback);
+    await expect(page).toHaveURL(/\/sign-in\?/u);
 
-      const token = await assistant.receiveToken(page.url());
+    await enterPassword(page);
 
-      expect(await assistant.call(token)).toBe(ok);
+    await page.waitForURL(/\/consent\?/u);
 
-      expect(await assistant.createFlag(token, newFlag)).toBe(false);
+    await expect(page.getByText("assistant.test")).toBeVisible();
 
-      return token;
-    });
+    const token = await allow(page, assistant);
 
-  await test.step("copy the command for another assistant", async () => {
+    expect(await assistant.call(token)).toBe(ok);
+
+    expect(await assistant.createFlag(token, newFlag)).toBe(false);
+  });
+
+  test("a user copies the command for an assistant", async ({
+    page,
+    shop: _shop,
+  }) => {
     await page.goto("/assistants");
 
     await page.getByRole("button", { name: "Copy: Codex" }).click();
@@ -58,7 +66,13 @@ test("a user connects an assistant, lets it change flags, and disconnects it", a
     ).toHaveCount(1);
   });
 
-  await test.step("let the assistant change flags", async () => {
+  test("a user lets an assistant change the flags of a project", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    const token = await connect(page, assistant);
+
     await page
       .getByRole("button", {
         name: "Change what The assistant can do: Read only",
@@ -87,10 +101,16 @@ test("a user connects an assistant, lets it change flags, and disconnects it", a
       })
     ).toBeFocused();
 
-    expect(await assistant.createFlag(connected, newFlag)).toBe(true);
+    expect(await assistant.createFlag(token, newFlag)).toBe(true);
   });
 
-  await test.step("disconnect the assistant", async () => {
+  test("an assistant that a user disconnects has no access any more", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    const token = await connect(page, assistant);
+
     await page
       .getByRole("button", { name: "Disconnect: The assistant" })
       .click();
@@ -104,6 +124,6 @@ test("a user connects an assistant, lets it change flags, and disconnects it", a
       page.getByText("No assistant is connected yet.")
     ).toBeVisible();
 
-    expect(await assistant.call(connected)).toBe(unauthorized);
+    expect(await assistant.call(token)).toBe(unauthorized);
   });
 });

@@ -1,34 +1,55 @@
 import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
 
-import { readHistory } from "../setup/history.ts";
+import { readHistory, readTraces } from "../setup/history.ts";
 import { shopTest as test } from "../setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
-test("a user creates a token, and deletes it", async ({
-  assistant,
-  page,
-  shop: _shop,
-}) => {
+const createToken = async (page: Page) => {
   await page.goto("/assistants");
 
-  const token = await test.step("create a token", async () => {
-    await page.getByRole("button", { name: "Create token" }).click();
+  await page.getByRole("button", { name: "Create token" }).click();
 
-    await page.getByLabel("Name").fill("Release script");
+  await page.getByLabel("Name").fill("Release script");
 
-    await page.getByLabel("Name").press("Enter");
+  await page.getByLabel("Name").press("Enter");
 
-    const secret = await page.getByLabel("Token", { exact: true }).inputValue();
+  return await page.getByLabel("Token", { exact: true }).inputValue();
+};
 
-    expect(await assistant.call(secret)).toBe(ok);
+test.describe("the tokens of a user", () => {
+  test("a token gives access until the user deletes it", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    const token = await createToken(page);
 
-    return secret;
+    expect(await assistant.call(token)).toBe(ok);
+
+    await page.getByRole("button", { name: "Done" }).click();
+
+    await page.getByRole("button", { name: "Delete: Release script" }).click();
+
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+
+    await expect(page.getByText("No tokens.")).toBeVisible();
+
+    expect(await assistant.call(token)).toBe(unauthorized);
   });
 
-  await test.step("leave nothing of the token in the page", async () => {
+  test("nothing of a new token stays in the page", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const token = await createToken(page);
+
     expect(await readHistory(page)).not.toContain(token);
 
     await page.getByRole("button", { name: "Done" }).click();
@@ -45,21 +66,6 @@ test("a user creates a token, and deletes it", async ({
 
     await expect(page).toHaveURL("/assistants");
 
-    expect(await readHistory(page)).not.toContain(token);
-
-    expect(await page.content()).not.toContain(token);
-  });
-
-  await test.step("delete the token", async () => {
-    await page.getByRole("button", { name: "Delete: Release script" }).click();
-
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
-
-    await expect(page.getByText("No tokens.")).toBeVisible();
-
-    expect(await assistant.call(token)).toBe(unauthorized);
+    expect(await readTraces(page)).not.toContain(token);
   });
 });

@@ -1,0 +1,54 @@
+import type { Page, Route } from "@playwright/test";
+
+import { shopTest } from "./shop.ts";
+
+/** The code of the page with the flags. */
+export const flagsCode = "**/assets/flags-*.js";
+
+/** Holds the `files` with code back, until the caller calls the result. */
+export const holdCode = async (
+  page: Pick<Page, "route">,
+  files = "**/assets/*.js"
+) => {
+  const code = Promise.withResolvers<undefined>();
+
+  await page.route(files, async (route) => {
+    await code.promise;
+
+    await route.continue();
+  });
+
+  return () => {
+    code.resolve(undefined);
+  };
+};
+
+const noteStart = () => {
+  addEventListener("louver:ready", () => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.add("started");
+      });
+    });
+  });
+};
+
+/** Gives the document the class `started` as soon as the code of the page works. */
+export const markStart = async (page: Pick<Page, "addInitScript">) => {
+  await page.addInitScript(noteStart);
+};
+
+const removeFile = async (route: Route) => {
+  await route.continue({
+    url: new URL("/assets/removed.js", route.request().url()).href,
+  });
+};
+
+/** A `shopTest` in which the code of the flags is gone from the server, also for the first page. */
+export const updatedTest = shopTest.extend({
+  page: async ({ page }, use) => {
+    await page.route(flagsCode, removeFile);
+
+    await use(page);
+  },
+});
