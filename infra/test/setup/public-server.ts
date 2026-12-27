@@ -93,9 +93,10 @@ const nginxWith = Effect.fnUntraced(function* (moreLines: string) {
   const fs = yield* FileSystem.FileSystem;
   const readme = yield* fs.readFileString(`${repository}/infra/README.md`);
   const [example = ""] = /(?<=^```nginx\n)[^`]+/mu.exec(readme) ?? [];
+  const image = yield* Image;
 
   const louver = yield* startContainer(
-    new GenericContainer(yield* Image)
+    new GenericContainer(image)
       .withEnvironment({ APP_URL: address, CLIENT_IP_HEADER: "x-real-ip" })
       .withCopyContentToContainer([
         { content: yield* configOfWorkerd, target: workerdConfig },
@@ -154,7 +155,9 @@ export const compose = Effect.gen(function* () {
   const changes = `${folder}/changes.yaml`;
   const config = `${folder}/workerd.capnp`;
 
-  yield* fs.writeFileString(config, yield* configOfWorkerd);
+  const workerd = yield* configOfWorkerd;
+
+  yield* fs.writeFileString(config, workerd);
 
   yield* fs.writeFileString(
     changes,

@@ -36,9 +36,10 @@ const start = Effect.fnUntraced(function* (
   );
 
   const url = `http://localhost:${hostPort}`;
+  const image = yield* Image;
 
   const container = yield* startContainer(
-    new GenericContainer(yield* Image)
+    new GenericContainer(image)
       .withEnvironment({ APP_URL: url, ...environment })
       .withExtraHosts([{ host: privateHost, ipAddress: "host-gateway" }])
       .withExposedPorts({ container: port, host: hostPort })
@@ -80,14 +81,16 @@ withLayer(Image.layer, {
         yield* restart;
 
         const user = yield* rpc("users.current", undefined);
-        const { status } = yield* signIn(yield* openBrowser(href, url));
+        const newBrowser = yield* openBrowser(href, url);
+        const { status } = yield* signIn(newBrowser);
         const assistant = yield* openAssistant(url);
+        const callStatus = yield* assistant.call(token);
 
         assert.isTrue(user.owner);
 
         assert.strictEqual(status, ok);
 
-        assert.strictEqual(yield* assistant.call(token), ok);
+        assert.strictEqual(callStatus, ok);
       }),
     60_000
   );
@@ -127,8 +130,10 @@ withLayer(Image.layer, {
     "starts with a data folder that belongs to another user",
     () =>
       Effect.gen(function* () {
+        const image = yield* Image;
+
         yield* startContainer(
-          new GenericContainer(yield* Image)
+          new GenericContainer(image)
             .withTmpFs({ "/data": "mode=1777" })
             .withWaitStrategy(Wait.forHealthCheck())
         );
@@ -172,11 +177,11 @@ withLayer(Image.layer, {
           ])
         );
 
+        const connected = yield* Queue.takeAll(connections);
+
         assert.strictEqual(status, HttpStatus.fromLiteral("BadRequest"));
 
-        assert.deepStrictEqual(yield* Queue.takeAll(connections), [
-          "connected",
-        ]);
+        assert.deepStrictEqual(connected, ["connected"]);
       }),
     60_000
   );

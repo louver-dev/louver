@@ -132,7 +132,8 @@ const behindProxy = (
         headers: { "accept-encoding": "gzip, br" },
       });
 
-      const code = yield* decompress(yield* arrayBuffer);
+      const compressed = yield* arrayBuffer;
+      const code = yield* decompress(compressed);
 
       assert.strictEqual(headers["content-encoding"], "br");
 
@@ -203,6 +204,7 @@ const behindProxy = (
         .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect)));
 
       const token = yield* assistant.receiveToken(url);
+      const callStatus = yield* assistant.call(token);
 
       assert.deepStrictEqual(
         Arr.map([...documents, headers["www-authenticate"] ?? ""], (text) =>
@@ -218,7 +220,7 @@ const behindProxy = (
         `${address}/louver/auth`
       );
 
-      assert.strictEqual(yield* assistant.call(token), ok);
+      assert.strictEqual(callStatus, ok);
     })
   );
 

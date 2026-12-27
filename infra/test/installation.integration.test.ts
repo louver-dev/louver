@@ -80,11 +80,9 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
         });
 
         const assistant = yield* openAssistant(origin);
+        const callStatus = yield* assistant.call(secret);
 
-        assert.strictEqual(
-          yield* assistant.call(secret),
-          HttpStatus.fromLiteral("Ok")
-        );
+        assert.strictEqual(callStatus, HttpStatus.fromLiteral("Ok"));
       }),
     60_000
   );
