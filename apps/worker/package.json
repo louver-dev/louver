@@ -2,6 +2,7 @@
   "name": "@louver/worker",
   "version": "0.0.0",
   "private": true,
+  "license": "ISC",
   "type": "module",
   "exports": {
     "./test-app": "./test/setup/app.ts",

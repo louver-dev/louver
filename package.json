@@ -2,6 +2,7 @@
   "name": "louver-monorepo",
   "version": "0.0.0",
   "private": true,
+  "license": "ISC",
   "type": "module",
   "scripts": {
     "prepare": "vp config --no-agent && effect-tsgo patch --no-typescript --tsrs --oxlint"

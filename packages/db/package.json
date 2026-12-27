@@ -2,6 +2,7 @@
   "name": "@louver/db",
   "version": "0.0.0",
   "private": true,
+  "license": "ISC",
   "type": "module",
   "sideEffects": false,
   "exports": {
