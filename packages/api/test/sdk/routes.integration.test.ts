@@ -82,7 +82,8 @@ onSqlite(Layer.merge(Services, App), (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { client, inProduction } = yield* openShop("server");
-      const rulesets = yield* received(yield* client.rulesets());
+      const published = yield* client.rulesets();
+      const rulesets = yield* received(published);
       const first = yield* takeFrom(rulesets);
 
       yield* flags.saveConfig({
@@ -108,12 +109,11 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const { client, flag, inProduction, projectId, secret } =
         yield* openShop("client");
 
-      const values = yield* received(
-        yield* client.flags({
-          payload: { context: { user: { key: "u1" } }, sdkKey: secret },
-        })
-      );
+      const evaluated = yield* client.flags({
+        payload: { context: { user: { key: "u1" } }, sdkKey: secret },
+      });
 
+      const values = yield* received(evaluated);
       const hidden = yield* takeFrom(values);
 
       yield* flags.saveConfig({
@@ -125,15 +125,13 @@ onSqlite(Layer.merge(Services, App), (it) => {
       yield* editFlag({ flagId: flag.id, projectId }, { clientSide: true });
 
       const shown = yield* takeFrom(values);
+      const rulesetsOutcome = yield* outcomeOf(client.rulesets());
 
       assert.deepStrictEqual(hidden.flags, {});
 
       assert.deepStrictEqual(shown.flags, { checkout: { color: "red" } });
 
-      assert.strictEqual(
-        yield* outcomeOf(client.rulesets()),
-        "ServerKeyRequired"
-      );
+      assert.strictEqual(rulesetsOutcome, "ServerKeyRequired");
     })
   );
 
@@ -143,7 +141,10 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const { client, inProduction } = yield* openShop("server");
       const { environmentId, projectId } = inProduction;
 
-      yield* takeFrom(yield* received(yield* client.rulesets()));
+      const publishedToFirst = yield* client.rulesets();
+      const rulesetsOfFirst = yield* received(publishedToFirst);
+
+      yield* takeFrom(rulesetsOfFirst);
 
       const ref = { environmentId, projectId };
 
@@ -154,21 +155,25 @@ onSqlite(Layer.merge(Services, App), (it) => {
       });
 
       const second = yield* clientFor(secret);
-      const rulesets = yield* received(yield* second.rulesets());
+      const publishedToSecond = yield* second.rulesets();
+      const rulesetsOfSecond = yield* received(publishedToSecond);
 
-      yield* takeFrom(rulesets);
+      yield* takeFrom(rulesetsOfSecond);
 
-      const early = yield* Queue.take(rulesets).pipe(
+      const early = yield* Queue.take(rulesetsOfSecond).pipe(
         Effect.timeoutOption("300 millis")
       );
 
       yield* keys.delete({ ...ref, sdkKeyId: key.id });
 
+      const openConnection = yield* outcomeOf(takeFrom(rulesetsOfSecond));
+      const newConnection = yield* outcomeOf(second.rulesets());
+
       assert.isTrue(Option.isNone(early));
 
-      assert.strictEqual(yield* outcomeOf(takeFrom(rulesets)), "Done");
+      assert.strictEqual(openConnection, "Done");
 
-      assert.strictEqual(yield* outcomeOf(second.rulesets()), "SdkKeyRejected");
+      assert.strictEqual(newConnection, "SdkKeyRejected");
     })
   );
 
@@ -177,11 +182,13 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const { client, secret } = yield* openShop("client");
 
       const connect = Effect.gen(function* () {
-        const values = yield* client.flags({
+        const evaluated = yield* client.flags({
           payload: { context: {}, sdkKey: secret },
         });
 
-        yield* takeFrom(yield* received(values));
+        const values = yield* received(evaluated);
+
+        yield* takeFrom(values);
       });
 
       const countTimers = Effect.sync(() =>
@@ -197,7 +204,9 @@ onSqlite(Layer.merge(Services, App), (it) => {
 
       yield* Effect.repeat(connect, { times: 19 });
 
-      assert.isBelow((yield* countTimers) - forOne, 10);
+      const forTwenty = yield* countTimers;
+
+      assert.isBelow(forTwenty - forOne, 10);
     })
   );
 
