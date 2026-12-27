@@ -4,6 +4,8 @@ import { spock } from "vitest-spock/node";
 
 import { ignorePatterns, lint } from "./lint.config.ts";
 
+const buildWorker = "vp run worker";
+
 export default defineConfig({
   lint,
   fmt: {
@@ -30,20 +32,19 @@ export default defineConfig({
       check: { cache: false, command: "vp check --continue-on-error" },
       demo: {
         cache: false,
-        dependsOn: ["worker"],
-        command: "vpx apps/worker/test/demo.run.ts",
+        command: [buildWorker, "vpx apps/worker/test/demo.run.ts"],
       },
       dev: { cache: false, command: "vpx apps/worker/test/dev.run.ts" },
       docker: {
         cache: false,
-        dependsOn: ["worker"],
-        command:
+        command: [
+          buildWorker,
           "docker build --file infra/docker/Dockerfile --tag louver:local .",
+        ],
       },
       e2e: {
         cache: false,
-        dependsOn: ["worker"],
-        command: "vp run @louver/e2e#test",
+        command: [buildWorker, "vp run @louver/e2e#test"],
       },
       fallow: {
         cache: false,
@@ -55,8 +56,7 @@ export default defineConfig({
       },
       fuzz: {
         cache: false,
-        dependsOn: ["worker"],
-        command: "vpx e2e/test/fuzz/fuzz.run.ts",
+        command: [buildWorker, "vpx e2e/test/fuzz/fuzz.run.ts"],
       },
       migrations: {
         cache: false,
@@ -86,14 +86,13 @@ export default defineConfig({
       },
       spock: {
         dependsOn: ["spock:lint", "spock:prove"],
-        command: "spock fmt --check spec",
+        command: "spock check spec",
       },
-      "spock:lint": { command: "spock lint spec" },
+      "spock:lint": {
+        command: ["spock fmt --check spec", "spock lint spec"],
+      },
       "spock:prove": {
-        command: [
-          "spock prove spec --model any_number --timeout 60",
-          "spock check spec",
-        ],
+        command: "spock prove spec --model any_number --timeout 60",
       },
       "test:changed": { cache: false, command: "vp test run --changed" },
       "web-guidance": {
@@ -140,7 +139,10 @@ export default defineConfig({
       },
       {
         test: {
-          include: ["{apps,packages}/**/*.isolated.test.{ts,tsx}"],
+          include: [
+            "{apps,packages}/**/*.isolated.test.{ts,tsx}",
+            "test/**/*.isolated.test.ts",
+          ],
           name: "isolated",
         },
       },
