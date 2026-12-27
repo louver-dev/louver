@@ -55,7 +55,6 @@ export const testRules: Rules = {
   "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }],
   "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
   ...disable({
-    "Names the steps of a test": ["effecttsgo/yield-in-call-argument"],
     "Asks for the opposite of another active rule": [
       "vitest/prefer-to-be-falsy",
       "vitest/prefer-to-be-truthy",
