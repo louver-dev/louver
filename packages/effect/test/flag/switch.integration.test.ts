@@ -266,7 +266,7 @@ it.effect("a rule stays that somebody saves at the same moment", () =>
         saveConfig: (input) =>
           Effect.andThen(saveRule, flags.saveConfig(input)),
       },
-      environmentByKey(shop)
+      Effect.orDie(environmentByKey(shop))
     );
 
     const failure = yield* Effect.flip(turnOn(checkout));

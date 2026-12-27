@@ -174,7 +174,7 @@ it.live("a remote app follows Louver to the rules of a restored backup", () =>
   Effect.gen(function* () {
     const flags = yield* connect(unknownKey);
 
-    yield* Effect.sleep("100 millis");
+    yield* awaitValue(flags.changes(color), "restored");
 
     assert.strictEqual(yield* flags.get(color), "restored");
   }).pipe(

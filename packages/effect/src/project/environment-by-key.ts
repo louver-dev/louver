@@ -7,6 +7,7 @@ import type { Projects } from "@louver/server/projects";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 /** The keys of a project and of one of its environments. */
@@ -106,6 +107,15 @@ export const environmentByKeyIn = ({
         projectId,
       } satisfies typeof EnvironmentRefSchema.Type;
     },
-    Effect.retry({ times: 5 }),
-    Effect.orDie
+    Effect.retry({
+      times: 5,
+      while: Predicate.or(
+        Predicate.isTagged("KeyTaken"),
+        Predicate.isTagged("ProjectNotFound")
+      ),
+    }),
+    Effect.catchTag(
+      ["InvalidProject", "KeyTaken", "NameTaken", "ProjectNotFound"],
+      Effect.die
+    )
   );

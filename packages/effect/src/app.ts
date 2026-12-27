@@ -45,7 +45,10 @@ const flagsLayer = (options: AppOptions) =>
         projects: yield* Projects,
       });
 
-      const { environmentId } = yield* environmentByKey(withDefaults(options));
+      const { environmentId } = yield* environmentByKey(
+        withDefaults(options)
+      ).pipe(Effect.orDie);
+
       const rulesets = yield* Rulesets;
 
       return yield* flagsFrom(

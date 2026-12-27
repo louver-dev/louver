@@ -135,7 +135,8 @@ export class Management extends Context.Service<
         const environmentByKey = environmentByKeyIn({ environments, projects });
 
         const environment = environmentByKey(withDefaults(keys)).pipe(
-          Effect.provideService(Access, everything)
+          Effect.provideService(Access, everything),
+          Effect.orDie
         );
 
         return {
