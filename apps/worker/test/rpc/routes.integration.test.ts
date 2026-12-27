@@ -91,7 +91,8 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         );
 
       const { text } = yield* send(100);
-      const answers = Fn.pipe(yield* text, Str.trim, Str.split("\n"));
+      const body = yield* text;
+      const answers = Fn.pipe(body, Str.trim, Str.split("\n"));
       const log = yield* Queue.take(logs);
       const { status } = yield* send(101);
 
@@ -185,6 +186,8 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       const changed = yield* Queue.take(elements);
 
+      const entry = yield* Queue.take(logs);
+
       const seen = Arr.map([snapshot, changed], (event) => [
         event._tag,
         ...Arr.map(
@@ -203,7 +206,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       ]);
 
       assert.match(
-        yield* Queue.take(logs),
+        entry,
         /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"flags.watch"\}\]/u
       );
     })
@@ -236,13 +239,14 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       ).pipe(Stream.runDrain, Effect.flip);
 
       const { status } = yield* post("/louver/auth/sign-out", {}, headers);
+      const current = yield* rpc("users.current", undefined);
 
       assert.deepStrictEqual(
         [saved._tag, watched._tag, status],
         ["Unauthorized", "Unauthorized", HttpStatus.fromLiteral("Unauthorized")]
       );
 
-      assert.deepStrictEqual(yield* rpc("users.current", undefined), user);
+      assert.deepStrictEqual(current, user);
     })
   );
 
@@ -275,12 +279,13 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         yield* rpc("flags.create", { ...checkout, projectId });
 
         const { _tag } = yield* Fiber.join(watching);
+        const sentAfterwards = yield* Queue.size(elements);
 
         assert.strictEqual(first, "Snapshot");
 
         assert.strictEqual(_tag, "Unauthorized");
 
-        assert.strictEqual(yield* Queue.size(elements), 0);
+        assert.strictEqual(sentAfterwards, 0);
       })
   );
 });

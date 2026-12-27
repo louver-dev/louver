@@ -128,12 +128,13 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         );
 
         const [atStart, again] = yield* Queue.takeN(setupCodes, 2);
+        const entry = yield* Queue.take(logs);
 
         assert.strictEqual(_tag, "WrongSetupCode");
 
         assert.deepStrictEqual(again, atStart);
 
-        assert.include(yield* Queue.take(logs), "WrongSetupCode");
+        assert.include(entry, "WrongSetupCode");
       })
     );
 
@@ -182,7 +183,9 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
           ])
         );
 
-        const rulesets = yield* Stream.toQueue(yield* app.rulesets(), {
+        const published = yield* app.rulesets();
+
+        const rulesets = yield* Stream.toQueue(published, {
           capacity: "unbounded",
         });
 
@@ -220,12 +223,12 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         const { href } = yield* startApp(settings, storage);
         const { rpc } = yield* openBrowser(href);
 
-        assert.isTrue(yield* rpc("setup.isDone", undefined));
+        const isDone = yield* rpc("setup.isDone", undefined);
+        const recorded = yield* auditEvents(storage.resourcePersistencePath);
 
-        assert.deepStrictEqual(
-          yield* auditEvents(storage.resourcePersistencePath),
-          ["user.created"]
-        );
+        assert.isTrue(isDone);
+
+        assert.deepStrictEqual(recorded, ["user.created"]);
       })
     );
 
@@ -243,6 +246,8 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
 
         yield* post("/louver/auth/sign-in/email", {});
 
+        const line = yield* Queue.take(logs);
+
         const entry = yield* Schema.decodeEffect(
           Schema.fromJsonString(
             Schema.Struct({
@@ -252,7 +257,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
               ]),
             })
           )
-        )(yield* Queue.take(logs));
+        )(line);
 
         assert.strictEqual(entry.level, "warn");
 

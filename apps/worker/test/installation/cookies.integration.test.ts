@@ -38,11 +38,14 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         { concurrency: 1 }
       );
 
+      const languageOfFirst = yield* languageOf(first);
+      const languageOfSecond = yield* languageOf(second);
+
       assert.lengthOf(users, 2);
 
-      assert.strictEqual(yield* languageOf(first), "de");
+      assert.strictEqual(languageOfFirst, "de");
 
-      assert.strictEqual(yield* languageOf(second), "en");
+      assert.strictEqual(languageOfSecond, "en");
     })
   );
 });

@@ -50,8 +50,10 @@ export const callTool = (
  * whether the user of the token let the assistant create a flag.
  */
 export const openAssistant = Effect.fnUntraced(function* (address: string) {
+  const http = yield* HttpClient.HttpClient;
+
   const client = HttpClient.mapRequestInput(
-    yield* HttpClient.HttpClient,
+    http,
     HttpClientRequest.prependUrl(address)
   );
 

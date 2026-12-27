@@ -76,9 +76,10 @@ it.layer(Shop.layer)((test) => {
     Effect.gen(function* () {
       const { href } = yield* Shop;
       const { client: browser, post } = yield* openBrowser(href);
+      const http = yield* HttpClient.HttpClient;
 
       const assistant = HttpClient.mapRequestInput(
-        yield* HttpClient.HttpClient,
+        http,
         HttpClientRequest.prependUrl(href)
       );
 
@@ -137,6 +138,8 @@ it.layer(Shop.layer)((test) => {
         listProjects("/", tokens.access_token)
       );
 
+      const projects = yield* text;
+
       assert.deepStrictEqual(resource, {
         authorization_servers: [`${appUrl}/louver/auth`],
         resource: `${appUrl}/louver/mcp`,
@@ -149,7 +152,7 @@ it.layer(Shop.layer)((test) => {
 
       assert.isTrue(Str.startsWith(consent.url, "/consent?"));
 
-      assert.include(yield* text, '"key":"shop"');
+      assert.include(projects, '"key":"shop"');
     })
   );
 
@@ -171,8 +174,9 @@ it.layer(Shop.layer)((test) => {
       );
 
       const entries = yield* Queue.takeAll(logs);
+      const projects = yield* text;
 
-      assert.include(yield* text, '"key":"shop"');
+      assert.include(projects, '"key":"shop"');
 
       assert.include(
         Arr.join(entries, "\n"),
@@ -205,8 +209,10 @@ it.layer(Shop.layer)((test) => {
         })
       );
 
+      const refusal = yield* text;
+
       assert.include(
-        yield* text,
+        refusal,
         "maintainerId: No user with this id has a role in the project"
       );
     })
@@ -286,16 +292,15 @@ it.layer(Shop.layer)((test) => {
         project: "shop",
       });
 
+      const flagsInShop = yield* rpc("flags.list", { projectId: project.id });
+
       assert.include(projects, '"key":"shop"');
 
       assert.notInclude(projects, "secret");
 
       assert.include(flag, String.raw`This needs the role \"editor\"`);
 
-      assert.deepStrictEqual(
-        yield* rpc("flags.list", { projectId: project.id }),
-        []
-      );
+      assert.deepStrictEqual(flagsInShop, []);
     })
   );
 });

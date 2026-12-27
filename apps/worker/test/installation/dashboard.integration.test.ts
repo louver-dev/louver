@@ -103,12 +103,15 @@ it.layer(NewApp.layer)((test) => {
         return { isSaved: "set-cookie" in headers, status };
       });
 
-      assert.deepStrictEqual(yield* choose(origin), {
+      const fromOwnPage = yield* choose(origin);
+      const fromAttacker = yield* choose("https://attacker.example");
+
+      assert.deepStrictEqual(fromOwnPage, {
         isSaved: true,
         status: HttpStatus.fromLiteral("NoContent"),
       });
 
-      assert.deepStrictEqual(yield* choose("https://attacker.example"), {
+      assert.deepStrictEqual(fromAttacker, {
         isSaved: false,
         status: HttpStatus.fromLiteral("Forbidden"),
       });
@@ -119,24 +122,25 @@ it.layer(NewApp.layer)((test) => {
     Effect.gen(function* () {
       const { href } = yield* NewApp;
       const visitor = yield* openBrowser(href);
+      const kilobytes = yield* kilobytesOfCode(visitor, "/sign-in");
 
-      assert.isBelow(yield* kilobytesOfCode(visitor, "/sign-in"), 231);
+      assert.isBelow(kilobytes, 231);
     })
   );
 
   test.effect("loads little code for the flag list", () =>
     Effect.gen(function* () {
-      const owner = yield* setUpOwner(yield* startApp());
+      const installation = yield* startApp();
+      const owner = yield* setUpOwner(installation);
 
       yield* owner.rpc("projects.create", {
         key: EntityKeySchema.make("kiosk"),
         name: NameSchema.make("Kiosk"),
       });
 
-      assert.isBelow(
-        yield* kilobytesOfCode(owner, "/projects/kiosk/flags"),
-        301
-      );
+      const kilobytes = yield* kilobytesOfCode(owner, "/projects/kiosk/flags");
+
+      assert.isBelow(kilobytes, 301);
     })
   );
 });

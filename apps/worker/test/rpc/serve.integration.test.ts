@@ -103,7 +103,9 @@ it.layer(App)((test) => {
 
   test.effect("says what is wrong with a payload", () =>
     Effect.gen(function* () {
-      assert.include(yield* answerTo("/rpc", '{"times":"many"}'), "times");
+      const answer = yield* answerTo("/rpc", '{"times":"many"}');
+
+      assert.include(answer, "times");
     })
   );
 
