@@ -4,8 +4,6 @@ import { spock } from "vitest-spock/node";
 
 import { ignorePatterns, lint } from "./lint.config.ts";
 
-const changesItsProcess = "apps/dashboard/test/server/base-path.test.ts";
-
 export default defineConfig({
   lint,
   fmt: {
@@ -133,15 +131,19 @@ export default defineConfig({
         test: {
           exclude: [
             ...configDefaults.exclude,
-            "**/*.integration.test.{ts,tsx}",
-            changesItsProcess,
+            "**/*.{integration,isolated}.test.{ts,tsx}",
           ],
           include: ["{apps,packages}/**/*.test.{ts,tsx}", "test/**/*.test.ts"],
           isolate: false,
           name: "unit",
         },
       },
-      { test: { include: [changesItsProcess], name: "process" } },
+      {
+        test: {
+          include: ["{apps,packages}/**/*.isolated.test.{ts,tsx}"],
+          name: "isolated",
+        },
+      },
       {
         plugins: [spock({ rootDir: import.meta.dirname })],
         test: {

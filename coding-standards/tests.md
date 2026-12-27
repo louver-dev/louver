@@ -12,7 +12,7 @@ Each test earns its place: a realistic mistake in our code turns it red, and no 
 
 Test each behaviour once, at the first level that can prove it:
 
-1. **Unit test**: logic without I/O. If a rule holds for every input, such as a calculation or a round trip, use a property test, in Effect code `it.effect.prop` from `@effect/vitest`.
+1. **Unit test**: logic without I/O. If a rule holds for every input, such as a calculation or a round trip, use a property test, in Effect code `it.effect.prop` from `@effect/vitest`. Unit tests share processes. A test that changes its process for good, such as the base path of all links, needs the name `*.isolated.test.ts`.
 2. **Integration test** (`*.integration.test.ts`): exercise the boundary between components, such as a service and its database.
 3. **Playwright** in `e2e`: one test per important user journey through dashboard, API and database, plus what only the whole system shows, such as sessions and server-rendered HTML. Each test has a server and a database of its own, so it creates the data that it needs. After a click or step that navigates, assert the new page first, with `await expect(page).toHaveURL(...)` or its heading, and only then interact with it. A locator can still match the page you are leaving.
 

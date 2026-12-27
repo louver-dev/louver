@@ -226,7 +226,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "func-names": ["error", "always", { generators: "never" }],
     "github/filenames-match-regex": [
       "error",
-      String.raw`^[a-z0-9-]+(?:\.(?:integration\.test|[a-z0-9-]+))?$`,
+      String.raw`^[a-z0-9-]+(?:\.(?:(?:integration|isolated)\.test|[a-z0-9-]+))?$`,
     ],
     "id-length": ["error", { checkGeneric: false, exceptions: ["_"] }],
     "import/no-namespace": [

@@ -9,7 +9,7 @@ import * as Path from "effect/Path";
 import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
 
 const testFile =
-  /^(?<workspace>.+?)\/test\/(?<name>.+?)(?:\.integration)?\.test\.tsx?$/u;
+  /^(?<workspace>.+?)\/test\/(?<name>.+?)(?:\.(?:integration|isolated))?\.test\.tsx?$/u;
 
 const findStrayTests = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
