@@ -55,7 +55,7 @@ jobs:
       - name: Lint, prove, and check the models
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 -- spec pnpm-lock.yaml vite.config.ts .github/workflows/ci.yml
+            git diff --quiet HEAD^1 -- spec spock.toml pnpm-lock.yaml vite.config.ts .github/workflows/ci.yml
           then
             echo "This change does not touch the models."
           else
