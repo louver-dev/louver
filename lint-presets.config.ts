@@ -120,7 +120,7 @@ export const inEffectCode = disable({
   ],
   "Is for packages that promise a stability": ["effecttsgo/api-stability-leak"],
   "Knows only the test functions of Vitest": ["sonarjs/no-empty-test-file"],
-  "Reports the inferred results of effects": [
+  "Takes the types of Effect for mutable ones": [
     "typescript/prefer-readonly-parameter-types",
   ],
 });
