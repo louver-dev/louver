@@ -63,7 +63,7 @@ const loadPage = (world: World) =>
       question: Option.none(),
       tab: newTab,
     },
-    TabNews.Refreshed({ answer: answerOf(world) })
+    TabNews.RefreshedUser({ answer: answerOf(world) })
   );
 
 const begin = loadPage({
@@ -98,7 +98,7 @@ const actions = {
   comeBack: when(
     ({ isAway }) => isAway,
     (world) =>
-      hear({ ...world, isAway: false }, TabNews.Moved({ isBack: true }))
+      hear({ ...world, isAway: false }, TabNews.ChangedPage({ isBack: true }))
   ),
   edit: when(
     (world) => showsPerson(world) && Option.isNone(world.draft),
@@ -114,7 +114,7 @@ const actions = {
   ),
   hearRefusal: when(
     ({ isRefused }) => isRefused,
-    (world) => hear({ ...world, isRefused: false }, TabNews.Refused())
+    (world) => hear({ ...world, isRefused: false }, TabNews.RefusedRequest())
   ),
   hearReply: (world) =>
     world.question.pipe(
@@ -122,7 +122,7 @@ const actions = {
       Option.map((answer) =>
         hear(
           { ...world, question: Option.none() },
-          TabNews.Answered({ answer })
+          TabNews.CompletedAskUser({ answer })
         )
       )
     ),
@@ -140,13 +140,13 @@ const actions = {
     (world) => ({ ...world, isConnected: false })
   ),
   moveOn: when(shows("over"), (world) =>
-    hear(world, TabNews.Moved({ isBack: false }))
+    hear(world, TabNews.ChangedPage({ isBack: false }))
   ),
   openSignIn: when(shows("over"), leaveFor),
   refresh: when(
     (world) =>
       world.isConnected && (showsPerson(world) || shows("silent")(world)),
-    (world) => hear(world, TabNews.Refreshed({ answer: answerOf(world) }))
+    (world) => hear(world, TabNews.RefreshedUser({ answer: answerOf(world) }))
   ),
   reply: when(
     ({ question }) => Option.exists(question, Option.isNone),

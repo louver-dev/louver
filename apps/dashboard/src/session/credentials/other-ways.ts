@@ -21,7 +21,7 @@ export const OtherWays = (
   const go = (next: Step, text: string) =>
     Button(html, {
       busy: isBusy,
-      onPress: CredentialsMessage.WentTo({ step: next }),
+      onPress: CredentialsMessage.WentToStep({ step: next }),
       variant: "quiet",
     }).children(text);
 

@@ -23,19 +23,22 @@ import { AtRightAddress } from "../session/right-address.ts";
 import { Texts } from "../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Admitted: {},
-  Opened: {},
-  Retried: {},
-  Returned: { href: Schema.String },
+  AdmittedUser: {},
+  FinishedOpening: {},
+  PressedRetry: {},
+  ReturnedToAssistant: { href: Schema.String },
 });
 
 const opensAnApp = (href: string) => !/^(?:https?:|\/)/u.test(href);
 
 const RetrySignIn = loadAgain("session/RetrySignIn", IsSetUp);
 
-const SignInEvents = UiSchema.TaggedEnum({ Admitted: {}, Opened: {} });
+const SignInEvents = UiSchema.TaggedEnum({
+  AdmittedUser: {},
+  FinishedOpening: {},
+});
 
-/** Signs in, or creates the first user of a new installation. `Admitted` says that the user is signed in: show the next page under this one. `Opened` says that this page is out of sight. */
+/** Signs in, or creates the first user of a new installation. `AdmittedUser` says that the user is signed in: show the next page under this one. `FinishedOpening` says that this page is out of sight. */
 export const SignInPage = Html.component({
   events: SignInEvents,
   message: Message,
@@ -48,10 +51,10 @@ export const SignInPage = Html.component({
   .make({
     init: () => ({ isAtAssistant: false }),
     update: {
-      Admitted: (state) => state.emit(SignInEvents.Admitted()),
-      Opened: (state) => state.emit(SignInEvents.Opened()),
-      Retried: (state) => state.run(RetrySignIn.make()),
-      Returned: (state, { href }) => {
+      AdmittedUser: (state) => state.emit(SignInEvents.AdmittedUser()),
+      FinishedOpening: (state) => state.emit(SignInEvents.FinishedOpening()),
+      PressedRetry: (state) => state.run(RetrySignIn.make()),
+      ReturnedToAssistant: (state, { href }) => {
         const next = state.run(Router.Load.make({ href }).pipe(Command.asNoop));
 
         return opensAnApp(href)
@@ -74,10 +77,11 @@ export const SignInPage = Html.component({
           CredentialsPage(html, {
             key: isDone ? "sign-in" : "setup",
             onEmit: {
-              Admitted: () => Message.Admitted(),
+              AdmittedUser: () => Message.AdmittedUser(),
+              FinishedOpening: () => Message.FinishedOpening(),
               LostLink: Fn.constUndefined,
-              Opened: () => Message.Opened(),
-              Returned: ({ href }) => Message.Returned({ href }),
+              ReturnedToAssistant: ({ href }) =>
+                Message.ReturnedToAssistant({ href }),
               SavedPassword: Fn.constUndefined,
             },
             props: {
@@ -92,7 +96,7 @@ export const SignInPage = Html.component({
       return AtRightAddress(html, {
         slots: {
           page: PageState(html, {
-            onEmit: { Retried: () => Message.Retried() },
+            onEmit: { Retried: () => Message.PressedRetry() },
             props: { size: "full", status: loadStatus(isSetUp) },
             slots: { page },
           }),

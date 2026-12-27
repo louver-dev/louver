@@ -9,12 +9,12 @@ import { Late } from "./late-pages.ts";
 const { Unseen } = TabEvent.cases;
 
 const Message = UiSchema.TaggedEnum({
-  Closed: {},
-  Heard: { unseen: Unseen },
+  HeardUnseen: { unseen: Unseen },
+  RequestedCloseMessage: {},
 });
 
 const hearUnseen = hearTab(TabEvent.guards.Unseen, (unseen) =>
-  Message.Heard({ unseen })
+  Message.HeardUnseen({ unseen })
 );
 
 /** Says at the lower edge of the window that the person left before they saw a secret, until they close it. */
@@ -26,8 +26,8 @@ export const UnseenNotice = Html.component({
   init: () => ({ unseen: Option.none() }),
   subscriptions: () => [hearUnseen],
   update: {
-    Closed: () => ({ unseen: Option.none() }),
-    Heard: (_state, { unseen }) => ({ unseen: Option.some(unseen) }),
+    HeardUnseen: (_state, { unseen }) => ({ unseen: Option.some(unseen) }),
+    RequestedCloseMessage: () => ({ unseen: Option.none() }),
   },
   view: (html, model) =>
     html.div
@@ -40,7 +40,7 @@ export const UnseenNotice = Html.component({
           onNone: () => false,
           onSome: (unseen) =>
             Late.UnseenMessage(html, {
-              onEmit: { Closed: () => Message.Closed() },
+              onEmit: { RequestedClose: () => Message.RequestedCloseMessage() },
               props: { unseen },
             }),
         })

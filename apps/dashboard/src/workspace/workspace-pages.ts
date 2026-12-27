@@ -57,11 +57,11 @@ const needsFlags = (
 ) => project !== undefined && showsFlags(route);
 
 const Message = UiSchema.TaggedEnum({
-  Crashed: { key: Schema.String },
+  CrashedPage: { key: Schema.String },
   EnteredProject: { key: EntityKeySchema },
   LoadedFlags: {},
+  PressedRetry: {},
   PressedSignOut: {},
-  Retried: {},
 });
 
 const signedIn = <A, E>(
@@ -122,17 +122,17 @@ export const WorkspacePages = Html.component({
   },
   subscriptions: () => [loadOtherPages],
   update: {
-    Crashed: (state, { key }) => state.evolve({ crashedKey: key }),
+    CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
     EnteredProject: (state, { key }) =>
       state.evolve({ lastProjectKey: Option.some(key) }),
     LoadedFlags: (state) => state.evolve({ hasLoadedFlags: true }),
+    PressedRetry: (state) =>
+      state.evolve({ attempt: Num.increment }).run(RetryWorkspace.make()),
     PressedSignOut: (state) =>
       state.send(
         SigningOut,
         SigningOutMessage.PressedSignOut({ place: "page" })
       ),
-    Retried: (state) =>
-      state.evolve({ attempt: Num.increment }).run(RetryWorkspace.make()),
   },
   view: (html, { attempt, crashedKey, hasLoadedFlags, lastProjectKey }) => {
     const { isSignedIn, route } = html.props;
@@ -185,7 +185,7 @@ export const WorkspacePages = Html.component({
             }),
           PageState(html, {
             key: "page",
-            onEmit: { Retried: () => Message.Retried() },
+            onEmit: { Retried: () => Message.PressedRetry() },
             props: {
               size: "page",
               status: hasCrashed ? "unknown" : status,
@@ -196,7 +196,7 @@ export const WorkspacePages = Html.component({
                 guardedPage(html, page, {
                   hasCrashed,
                   key,
-                  onCrash: Message.Crashed({ key }),
+                  onCrash: Message.CrashedPage({ key }),
                 }),
             },
           }),

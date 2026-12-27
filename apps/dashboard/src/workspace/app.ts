@@ -46,9 +46,9 @@ const SignInPage = lateComponent(
 const Workspace = lateComponent("Workspace", () => import("./workspace.ts"));
 
 const Message = UiSchema.TaggedEnum({
-  Admitted: {},
+  AdmittedUser: {},
   ChangedRoute: { route: AppRoute },
-  Opened: {},
+  FinishedOpening: {},
 });
 
 const isWorkspace = Schema.is(WorkspaceRoute);
@@ -105,7 +105,7 @@ const Pages = Html.component({
     ),
   ],
   update: {
-    Admitted: (state) => {
+    AdmittedUser: (state) => {
       const { address, page } = afterSignIn(nextAddress(state.model.route));
 
       return AppRoute.guards.Consent(page)
@@ -119,7 +119,7 @@ const Pages = Html.component({
         hasWorkspace: (hasWorkspace) => hasWorkspace || isWorkspace(route),
         route: () => route,
       }),
-    Opened: (state) => state.evolve({ isOpening: false }),
+    FinishedOpening: (state) => state.evolve({ isOpening: false }),
   },
   view: (html, { hasWorkspace, isOpening, route }) => {
     const fallback = brokenFallback(html);
@@ -139,8 +139,8 @@ const Pages = Html.component({
         SignInPage(html, {
           fallback,
           onEmit: {
-            Admitted: () => Message.Admitted(),
-            Opened: () => Message.Opened(),
+            AdmittedUser: () => Message.AdmittedUser(),
+            FinishedOpening: () => Message.FinishedOpening(),
           },
           props: {
             notice: AppRoute.guards.SignIn(route)

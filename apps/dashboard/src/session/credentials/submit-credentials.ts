@@ -50,7 +50,7 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
 
         const href = yield* ask(query);
 
-        return CredentialsMessage.Succeeded({
+        return CredentialsMessage.SucceededSubmitCredentials({
           href: Option.isSome(href) ? href : yield* Fiber.join(nextPage),
         });
       });
@@ -73,7 +73,7 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
         ).pipe(
           Effect.catchTag("Rejected", ({ reason }) =>
             Effect.succeed(
-              CredentialsMessage.Failed({
+              CredentialsMessage.FailedSubmitCredentials({
                 problem:
                   reason === undefined
                     ? (`${kind}Wrong` as const)
@@ -99,7 +99,9 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
           return yield* signIn(credentials);
         },
         Effect.catchTag("WrongSetupCode", () =>
-          Effect.succeed(CredentialsMessage.Failed({ problem: "codeWrong" }))
+          Effect.succeed(
+            CredentialsMessage.FailedSubmitCredentials({ problem: "codeWrong" })
+          )
         ),
         Effect.tapError(() => Query.invalidate(IsSetUp))
       );
@@ -111,7 +113,11 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
             token: Redacted.make(Str.slice(1)(router.location().hash)),
           })
           .pipe(
-            Effect.as(CredentialsMessage.Succeeded({ href: Option.none() })),
+            Effect.as(
+              CredentialsMessage.SucceededSubmitCredentials({
+                href: Option.none(),
+              })
+            ),
             Effect.catchTag("Rejected", () =>
               Effect.succeed(CredentialsMessage.LostLink())
             )
@@ -131,16 +137,22 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
         submit(credentials).pipe(
           Effect.catchTags({
             CodeNeeded: () =>
-              Effect.succeed(CredentialsMessage.WentTo({ step: "app-code" })),
+              Effect.succeed(
+                CredentialsMessage.WentToStep({ step: "app-code" })
+              ),
             Rejected: () =>
               Effect.succeed(
-                CredentialsMessage.Failed({ problem: "credentialsWrong" })
+                CredentialsMessage.FailedSubmitCredentials({
+                  problem: "credentialsWrong",
+                })
               ),
             TooManyAttempts: ({ seconds }) =>
               Effect.succeed(CredentialsMessage.RequestedWait({ seconds })),
           }),
           Effect.orElseSucceed(() =>
-            CredentialsMessage.Failed({ problem: "unavailable" })
+            CredentialsMessage.FailedSubmitCredentials({
+              problem: "unavailable",
+            })
           )
         );
     })

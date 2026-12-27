@@ -9,22 +9,23 @@ import { Texts } from "../texts/i18n.ts";
 
 const { Unseen } = TabEvent.cases;
 
-const Closed = UiSchema.TaggedEnum({ Closed: {} });
+const Events = UiSchema.TaggedEnum({ RequestedClose: {} });
+const Message = UiSchema.TaggedEnum({ PressedClose: {} });
 
 const keyOf = ({ isKept, thing }: typeof Unseen.Type) =>
   thing !== "link" && isKept ? (`${thing}Kept` as const) : thing;
 
 /** What the person has to know about a secret that they did not see. */
 export const UnseenMessage = Html.component({
-  events: Closed,
-  message: Closed,
+  events: Events,
+  message: Message,
   model: Schema.Struct({}),
   name: "UnseenMessage",
   props: Schema.Struct({ unseen: Unseen }),
   reads: { i18n: Texts },
 }).make({
   init: () => ({}),
-  update: { Closed: (state) => state.emit(Closed.Closed()) },
+  update: { PressedClose: (state) => state.emit(Events.RequestedClose()) },
   view: (html) => {
     const { unseen } = html.props;
     const { text } = unseenTexts(html.reads.i18n);
@@ -40,7 +41,7 @@ export const UnseenMessage = Html.component({
         IconButton(html, {
           icon: "close",
           label: text("close"),
-          onPress: Closed.Closed(),
+          onPress: Message.PressedClose(),
         })
       );
   },

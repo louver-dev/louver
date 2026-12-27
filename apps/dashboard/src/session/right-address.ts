@@ -22,14 +22,14 @@ export const RightAddress = Context.Reference<
 });
 
 const Message = UiSchema.TaggedEnum({
-  Found: { href: Schema.Option(Schema.String) },
+  FoundAddress: { href: Schema.Option(Schema.String) },
 });
 
 const findAddress = Subscription.make(
   "FindAddress",
   RightAddress.pipe(
     Effect.flatten,
-    Effect.map((href) => Message.Found({ href })),
+    Effect.map((href) => Message.FoundAddress({ href })),
     Stream.fromEffect
   )
 );
@@ -47,7 +47,7 @@ export const AtRightAddress = Html.component({
 }).make({
   init: () => ({ href: Option.none() }),
   subscriptions: () => [findAddress],
-  update: { Found: (_state, { href }) => ({ href }) },
+  update: { FoundAddress: (_state, { href }) => ({ href }) },
   view: (html, { href: found }) => {
     const { i18n } = html.reads;
 

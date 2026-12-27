@@ -30,7 +30,7 @@ import { Queries } from "./queries.ts";
 import { UnseenNotice } from "./unseen-notice.ts";
 import { WorkspacePages } from "./workspace-pages.ts";
 
-const refused = hearRefused(() => TabNews.Refused());
+const refused = hearRefused(() => TabNews.RefusedRequest());
 
 const WorkspaceNoDeps = Html.component({
   message: TabNews,
@@ -42,12 +42,12 @@ const WorkspaceNoDeps = Html.component({
       args: ({ props }) => (props.route === undefined ? undefined : {}),
       onChange: (result) =>
         AsyncResult.isSuccess(result) && !result.waiting
-          ? TabNews.Refreshed({
+          ? TabNews.RefreshedUser({
               answer: Answer.Somebody({ userId: result.value.id }),
             })
-          : onSignedOut(() => TabNews.Refreshed({ answer: Answer.Nobody() }))(
-              result
-            ),
+          : onSignedOut(() =>
+              TabNews.RefreshedUser({ answer: Answer.Nobody() })
+            )(result),
       query: GetCurrentUser,
     },
   },
@@ -57,7 +57,7 @@ const WorkspaceNoDeps = Html.component({
   onPropsChange: (props, previous) =>
     props.route === undefined || Equal.equals(props.route, previous.route)
       ? undefined
-      : TabNews.Moved({ isBack: previous.route === undefined }),
+      : TabNews.ChangedPage({ isBack: previous.route === undefined }),
   subscriptions: ({ model, props }) => [
     refused,
     props.route !== undefined &&
@@ -78,7 +78,7 @@ const WorkspaceNoDeps = Html.component({
       asking: () =>
         next.run(
           AskUser.make().pipe(
-            Command.map((answer) => TabNews.Answered({ answer }))
+            Command.map((answer) => TabNews.CompletedAskUser({ answer }))
           )
         ),
       changed: () =>

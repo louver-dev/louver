@@ -29,10 +29,10 @@ const Frame = Html.ref("Entrance", "div");
 const FormElement = Html.ref("CredentialsForm", "form");
 
 const CredentialsEvents = UiSchema.TaggedEnum({
-  Admitted: {},
+  AdmittedUser: {},
+  FinishedOpening: {},
   LostLink: {},
-  Opened: {},
-  Returned: { href: Schema.String },
+  ReturnedToAssistant: { href: Schema.String },
   SavedPassword: {},
 });
 
@@ -57,7 +57,7 @@ const Definition = Html.component({
 const isSent = (stage: typeof StageSchema.Type) =>
   stage === "checking" || stage === "open";
 
-const submit = Definition.update("Submitted", (state) => {
+const submit = Definition.update("SubmittedForm", (state) => {
   const { form, stage, wait } = state.model;
   const isBusy = isSent(stage) || wait.left > 0;
   const submitted = CredentialsForm.submit(form);
@@ -74,27 +74,30 @@ const submit = Definition.update("Submitted", (state) => {
   );
 });
 
-const succeed = Definition.update("Succeeded", (state, { href }) => {
-  if (state.props.purpose === "password") {
-    return state.emit(CredentialsEvents.SavedPassword());
+const succeed = Definition.update(
+  "SucceededSubmitCredentials",
+  (state, { href }) => {
+    if (state.props.purpose === "password") {
+      return state.emit(CredentialsEvents.SavedPassword());
+    }
+
+    return Option.match(href, {
+      onNone: () =>
+        state
+          .evolve({ stage: "open" })
+          .emit(CredentialsEvents.AdmittedUser())
+          .run(
+            HtmlCommand.waitForAnimations(Frame, () =>
+              CredentialsMessage.FinishedOpening()
+            )
+          ),
+      onSome: (address) =>
+        state.emit(CredentialsEvents.ReturnedToAssistant({ href: address })),
+    });
   }
+);
 
-  return Option.match(href, {
-    onNone: () =>
-      state
-        .evolve({ stage: "open" })
-        .emit(CredentialsEvents.Admitted())
-        .run(
-          HtmlCommand.waitForAnimations(Frame, () =>
-            CredentialsMessage.Opened()
-          )
-        ),
-    onSome: (address) =>
-      state.emit(CredentialsEvents.Returned({ href: address })),
-  });
-});
-
-const goTo = Definition.update("WentTo", (state, { step }) =>
+const goTo = Definition.update("WentToStep", (state, { step }) =>
   state
     .evolve({
       form: CredentialsForm.toStep(step),
@@ -114,7 +117,7 @@ const leave = Definition.update("LeftField", (state, { field }) => {
   });
 });
 
-const countDown = Definition.update("Waited", (state) => {
+const countDown = Definition.update("TickedCountdown", (state) => {
   const { left, total } = state.model.wait;
 
   return state.evolve({
@@ -182,7 +185,7 @@ const view = Definition.view((html, model) => {
           .ref(FormElement)
           .attr("novalidate", "")
           .class("mt-8 flex flex-col"),
-        onSubmit: CredentialsMessage.Submitted(),
+        onSubmit: CredentialsMessage.SubmittedForm(),
       }),
       ...OtherWays(html, {
         i18n,
@@ -219,7 +222,7 @@ const CredentialsPageNoDeps = Definition.make({
         "Countdown",
         Stream.tick("1 second").pipe(
           Stream.drop(1),
-          Stream.map(() => CredentialsMessage.Waited())
+          Stream.map(() => CredentialsMessage.TickedCountdown())
         )
       ),
   ],
@@ -239,24 +242,25 @@ const CredentialsPageNoDeps = Definition.make({
         form: CredentialsForm.change(field, value),
         stage: stageAfterEdit,
       }),
-    Failed: (state, { problem }) =>
+    FailedSubmitCredentials: (state, { problem }) =>
       state
         .evolve({
           form: CredentialsForm.reject(problem),
           stage: "closed",
         })
         .run(focusInvalid(FormElement)),
+    FinishedOpening: (state) => state.emit(CredentialsEvents.FinishedOpening()),
     LeftField: leave,
     LostLink: (state) => state.emit(CredentialsEvents.LostLink()),
-    Opened: (state) => state.emit(CredentialsEvents.Opened()),
     RequestedWait: (state, { seconds }) =>
       state.evolve({
         form: CredentialsForm.reject("tooManyAttempts"),
         stage: "rest",
         wait: { left: seconds, total: seconds },
       }),
-    Submitted: submit,
-    Succeeded: succeed,
+    SubmittedForm: submit,
+    SucceededSubmitCredentials: succeed,
+    TickedCountdown: countDown,
     ToggledPassword: (state, { isShown }) => state.evolve({ isShown }),
     ToggledTrust: (state) =>
       state.evolve({
@@ -265,8 +269,7 @@ const CredentialsPageNoDeps = Definition.make({
           !state.model.form.values.isTrusted
         ),
       }),
-    Waited: countDown,
-    WentTo: goTo,
+    WentToStep: goTo,
   },
   view,
 });
@@ -275,9 +278,9 @@ const CredentialsPageNoDeps = Definition.make({
  * The page for people who are not in Louver yet, with the form that lets them in. It waits when
  * the server refuses more attempts, and it opens when the server lets the user in.
  *
- * `Admitted` says that the user is signed in: show the next page under this one. `Opened` says that
+ * `AdmittedUser` says that the user is signed in: show the next page under this one. `FinishedOpening` says that
  * this page is out of sight, and `LostLink` that the token of the link does not work any more.
- * `Returned` says that the user signed in for an assistant, which waits at the address `href`.
+ * `ReturnedToAssistant` says that the user signed in for an assistant, which waits at the address `href`.
  */
 export const CredentialsPage = CredentialsPageNoDeps.pipe(
   Component.provide(

@@ -58,10 +58,10 @@ export const SetPasswordPage = Html.component({
           slots: {
             page: CredentialsPage(html, {
               onEmit: {
-                Admitted: Fn.constUndefined,
+                AdmittedUser: Fn.constUndefined,
+                FinishedOpening: Fn.constUndefined,
                 LostLink: () => Message.LostLink(),
-                Opened: Fn.constUndefined,
-                Returned: Fn.constUndefined,
+                ReturnedToAssistant: Fn.constUndefined,
                 SavedPassword: () => Message.SavedPassword(),
               },
               props: { purpose: "password" },

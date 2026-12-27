@@ -15,16 +15,16 @@ export const Answer = UiSchema.TaggedEnum({
 /**
  * What a tab can hear about its session.
  *
- * - `Answered`: the answer to the question who is signed in.
- * - `Moved`: another page of the workspace shows. `isBack` says that the person was outside of it, for example at the sign-in.
- * - `Refreshed`: the tab loaded the user again without a question.
- * - `Refused`: the server refused a request, because the session is over or belongs to somebody else.
+ * - `CompletedAskUser`: the answer to the question who is signed in.
+ * - `ChangedPage`: another page of the workspace shows. `isBack` says that the person was outside of it, for example at the sign-in.
+ * - `RefreshedUser`: the tab loaded the user again without a question.
+ * - `RefusedRequest`: the server refused a request, because the session is over or belongs to somebody else.
  */
 export const TabNews = UiSchema.TaggedEnum({
-  Answered: { answer: Answer },
-  Moved: { isBack: Schema.Boolean },
-  Refreshed: { answer: Answer },
-  Refused: {},
+  ChangedPage: { isBack: Schema.Boolean },
+  CompletedAskUser: { answer: Answer },
+  RefreshedUser: { answer: Answer },
+  RefusedRequest: {},
 });
 
 /**
@@ -42,7 +42,7 @@ export const TabSessionSchema = Schema.Struct({
 
 type TabSession = typeof TabSessionSchema.Type;
 
-/** A new tab. It gets to know its user with the first `Refreshed`. */
+/** A new tab. It gets to know its user with the first `RefreshedUser`. */
 export const newTab = {
   stage: "signedIn",
   userId: Option.none(),
@@ -73,13 +73,13 @@ export const hearNews = (
   news: typeof TabNews.Type
 ) =>
   TabNews.match(news, {
-    Answered: ({ answer }) =>
-      isLeaving(tab) ? Option.none() : believe(tab, answer),
-    Moved: ({ isBack }) =>
+    ChangedPage: ({ isBack }) =>
       isBack || tab.stage === "over" ? at(tab, "asking") : Option.none(),
-    Refreshed: ({ answer }) =>
+    CompletedAskUser: ({ answer }) =>
+      isLeaving(tab) ? Option.none() : believe(tab, answer),
+    RefreshedUser: ({ answer }) =>
       isLeaving(tab) || tab.stage === "asking"
         ? Option.none()
         : believe(tab, answer),
-    Refused: () => (isLeaving(tab) ? Option.none() : at(tab, "asking")),
+    RefusedRequest: () => (isLeaving(tab) ? Option.none() : at(tab, "asking")),
   });
