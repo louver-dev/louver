@@ -94,8 +94,8 @@ export const LogRpcLayer = Layer.succeed(
 
       return yield* handler.pipe(
         Effect.provideService(FirstChunk, logStream),
-        Effect.onExit((exit) =>
-          Effect.gen(function* () {
+        Effect.onExit(
+          Effect.fnUntraced(function* (exit) {
             const isInRequest = yield* exit.pipe(outcomeOf, logOnce);
 
             if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {

@@ -2,6 +2,7 @@ import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import type { Page, Request, Route } from "@playwright/test";
 import * as Arr from "effect/Array";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
@@ -121,7 +122,10 @@ test.describe("after an update of Louver", () => {
     shop: { openFlags, problem, retry },
   }) => {
     await page.route("**/*", async (route) => {
-      await route.fulfill({ body: "Bad gateway", status: 502 });
+      await route.fulfill({
+        body: "Bad gateway",
+        status: HttpStatus.fromLiteral("BadGateway"),
+      });
     });
 
     const isChecked = page.waitForResponse(

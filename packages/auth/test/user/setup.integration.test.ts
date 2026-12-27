@@ -14,12 +14,14 @@ import { Installation, InstallationWithOwner } from "../setup/node.ts";
 
 const secretOf = (letter: string) => Redacted.make(Str.repeat(letter, 32));
 
-const codeAfterStart = (secret: Redacted.Redacted) =>
-  Effect.gen(function* () {
+const codeAfterStart = Effect.fnUntraced(
+  function* (secret: Redacted.Redacted) {
     yield* secret.pipe(Setup.layer, Layer.fresh, Layer.build);
 
     return yield* setupCodes;
-  }).pipe(Effect.provide(Layer.fresh(Log.layer)));
+  },
+  Effect.provide(Layer.fresh(Log.layer))
+);
 
 const NewInstallation = Installation.pipe(Layer.provideMerge(Log.layer));
 
