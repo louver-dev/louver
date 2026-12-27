@@ -146,10 +146,38 @@
 .entrance-recess {
   position: absolute;
   inset: 0;
-  box-shadow:
-    inset 0 2svh 5svh #3c301f8c,
-    inset 3svh 0 6svh #3c301f59,
-    inset 0 -1.2svh 3svh #8f6b3e6b;
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(66 52 33 / 57.3%) 0svh,
+      rgb(62 49 32 / 40.1%) 1.5svh,
+      rgb(60 48 31 / 23.5%) 3svh,
+      rgb(60 48 31 / 7.9%) 5svh,
+      transparent 7.5svh
+    ),
+    linear-gradient(
+      to right,
+      rgb(75 59 37 / 59.5%) 0svh,
+      rgb(69 54 34 / 39.8%) 1.5svh,
+      rgb(63 50 32 / 23.4%) 3svh,
+      rgb(60 48 31 / 10%) 5svh,
+      transparent 9svh
+    ),
+    linear-gradient(
+      to left,
+      rgb(86 67 41 / 45.8%) 0svh,
+      rgb(80 62 39 / 22.6%) 1.5svh,
+      rgb(69 55 34 / 7.9%) 3svh,
+      transparent 5.5svh
+    ),
+    linear-gradient(
+      to top,
+      rgb(99 76 46 / 51.2%) 0svh,
+      rgb(102 78 47 / 37.3%) 1svh,
+      rgb(101 77 46 / 22.6%) 2svh,
+      rgb(88 68 41 / 7.5%) 3.5svh,
+      transparent 5.5svh
+    );
 
   [data-stage="open"] & {
     opacity: 0;
@@ -195,7 +223,7 @@
       light-dark(#e9e5db, #434243) 94%,
       light-dark(#fff6df, #736b60)
     );
-  box-shadow: inset 0 1px 1px #ffffff47;
+  box-shadow: inset 0 1px #ffffff47;
   transition: transform 300ms var(--ease-out);
 
   &:nth-child(1) {
