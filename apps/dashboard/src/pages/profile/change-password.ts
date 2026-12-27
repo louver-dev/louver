@@ -27,13 +27,13 @@ import type { PasswordsSchema } from "./run-change-password.ts";
 import { OutcomeSchema, RunChangePassword } from "./run-change-password.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { outcome: OutcomeSchema },
-  Changed: {
+  ChangedField: {
     field: PasswordFieldSchema,
     password: Schema.Redacted(Schema.String),
   },
-  Confirmed: {},
-  Submitted: {},
+  CompletedRunChangePassword: { outcome: OutcomeSchema },
+  ConfirmedChange: {},
+  SubmittedForm: {},
   ToggledField: { field: PasswordFieldSchema, isShown: Schema.Boolean },
   ToggledQuestion: { isOpen: Schema.Boolean },
 });
@@ -49,7 +49,7 @@ const start = () => ({
 
 const change = (passwords: typeof PasswordsSchema.Type) =>
   RunChangePassword.make(passwords).pipe(
-    Command.map((outcome) => Message.Answered({ outcome }))
+    Command.map((outcome) => Message.CompletedRunChangePassword({ outcome }))
   );
 
 const lossOf = (lists: {
@@ -109,7 +109,7 @@ const field = Definition.fragment(
         : profileTexts(i18n).text("changePassword.current"),
       onShow: (isNextShown) =>
         Message.ToggledField({ field: name, isShown: isNextShown }),
-      onUpdate: (password) => Message.Changed({ field: name, password }),
+      onUpdate: (password) => Message.ChangedField({ field: name, password }),
       showLabel: i18n.text("password.show"),
       value: form.values[name],
     });
@@ -140,7 +140,7 @@ const question = Definition.fragment((html, isOpen: boolean) => {
     i18n,
     isOpen,
     confirm: texts.text("changePassword.submit"),
-    onConfirm: Message.Confirmed(),
+    onConfirm: Message.ConfirmedChange(),
     onToggle: (isNextOpen) => Message.ToggledQuestion({ isOpen: isNextOpen }),
     text: loss,
     title: texts.text("changePassword.question"),
@@ -150,7 +150,12 @@ const question = Definition.fragment((html, isOpen: boolean) => {
 const ChangePasswordNoDeps = Definition.make({
   init: start,
   update: {
-    Answered: (state, { outcome }) => {
+    ChangedField: (state, { field: changed, password }) =>
+      state.evolve({
+        form: PasswordForm.change(changed, password),
+        outcome: "none",
+      }),
+    CompletedRunChangePassword: (state, { outcome }) => {
       if (outcome === "changed") {
         return { ...start(), outcome };
       }
@@ -161,19 +166,14 @@ const ChangePasswordNoDeps = Definition.make({
             .evolve({ form: PasswordForm.refuse(outcome) })
             .run(focusInvalid(FormElement));
     },
-    Changed: (state, { field: changed, password }) =>
-      state.evolve({
-        form: PasswordForm.change(changed, password),
-        outcome: "none",
-      }),
-    Confirmed: (state) =>
+    ConfirmedChange: (state) =>
       state.evolve({ isQuestionOpen: false }).run(
         ...Option.match(PasswordForm.passwords(state.model.form), {
           onNone: () => [],
           onSome: (passwords) => [change(passwords)],
         })
       ),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       const form = PasswordForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, outcome: "none" });
 
@@ -221,7 +221,7 @@ const ChangePasswordNoDeps = Definition.make({
           .ref(FormElement)
           .attrs({ "aria-labelledby": "profile-password", novalidate: "" })
           .class("grid gap-4"),
-        onSubmit: Message.Submitted(),
+        onSubmit: Message.SubmittedForm(),
       }),
       question(html, isQuestionOpen)
     );

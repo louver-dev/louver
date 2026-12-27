@@ -19,7 +19,7 @@ export const TwoFactorRequest = UiSchema.TaggedEnum({
   TurnOff: { password: SecretSchema },
 });
 
-const unanswered = () => Effect.succeed(TwoFactorMessage.Unanswered());
+const unanswered = () => Effect.succeed(TwoFactorMessage.LostAnswer());
 
 /** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. It goes on when the person leaves the page, so no page keeps what is not true any more. When the session is over, the workspace leads to the sign-in. */
 export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
@@ -35,16 +35,19 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
         Confirm: ({ backupCodes, code }) =>
           Effect.as(
             twoFactor.confirm(code),
-            TwoFactorMessage.GotCodes({ backupCodes })
+            TwoFactorMessage.GotBackupCodes({ backupCodes })
           ),
         Renew: ({ password }) =>
           Effect.map(twoFactor.renewBackupCodes(password), (backupCodes) =>
-            TwoFactorMessage.GotCodes({ backupCodes })
+            TwoFactorMessage.GotBackupCodes({ backupCodes })
           ),
         Start: ({ password }) =>
-          Effect.map(twoFactor.start(password), TwoFactorMessage.Started),
+          Effect.map(twoFactor.start(password), TwoFactorMessage.StartedSetup),
         TurnOff: ({ password }) =>
-          Effect.as(twoFactor.turnOff(password), TwoFactorMessage.Finished()),
+          Effect.as(
+            twoFactor.turnOff(password),
+            TwoFactorMessage.SucceededChangeTwoFactor()
+          ),
       });
 
       return ({ request }) => {
@@ -58,15 +61,17 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
             Rejected: ({ reason }) =>
               Effect.succeed(
                 reason === "changed"
-                  ? TwoFactorMessage.Finished()
-                  : TwoFactorMessage.Refused({
+                  ? TwoFactorMessage.SucceededChangeTwoFactor()
+                  : TwoFactorMessage.FailedChangeTwoFactor({
                       problem: reason === undefined ? wrong : "tooManyAttempts",
                     })
               ),
             ServerBroken: unanswered,
             TooManyAttempts: () =>
               Effect.succeed(
-                TwoFactorMessage.Refused({ problem: "tooManyAttempts" })
+                TwoFactorMessage.FailedChangeTwoFactor({
+                  problem: "tooManyAttempts",
+                })
               ),
             Unauthorized: () => Effect.interrupt,
             Unreachable: unanswered,

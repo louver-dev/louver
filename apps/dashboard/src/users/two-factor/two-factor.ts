@@ -58,7 +58,7 @@ const Definition = Html.component({
   restore: false,
 });
 
-const submit = Definition.update("Submitted", (state) => {
+const submit = Definition.update("SubmittedForm", (state) => {
   const { backupCodes, goal } = state.model;
   const form = TwoFactorForm.submit(state.model.form);
   const next = state.evolve({ form: () => form, isUnanswered: false });
@@ -153,7 +153,7 @@ const content = Definition.fragment(
           formRef: FormElement,
           isBusy: html.isRunning(ChangeTwoFactor),
           isDanger: goal === "turnOff",
-          onSubmit: TwoFactorMessage.Submitted(),
+          onSubmit: TwoFactorMessage.SubmittedForm(),
           problem: isUnanswered ? i18n.text("form.unanswered") : undefined,
           submit:
             goal === "turnOn" && form.values.asked === "password"
@@ -188,11 +188,11 @@ const TwoFactorNoDeps = Definition.make({
           isOpen: false,
         })
         .run(goBack(state.model.goal)),
-    Finished: (state) =>
+    FailedChangeTwoFactor: (state, { problem }) =>
       state
-        .evolve({ form: emptied, isOpen: false })
-        .run(goBack(state.model.goal)),
-    GotCodes: (state, { backupCodes }) =>
+        .evolve({ form: TwoFactorForm.refuse(problem) })
+        .run(focusInvalid(FormElement)),
+    GotBackupCodes: (state, { backupCodes }) =>
       state.evolve({
         address: Option.none(),
         backupCodes: Option.some(backupCodes),
@@ -200,12 +200,9 @@ const TwoFactorNoDeps = Definition.make({
         hasCodes: true,
         isOpen: true,
       }),
+    LostAnswer: (state) => state.evolve({ isUnanswered: true }),
     Opened: (_state, { goal }) => ({ ...start(), goal, isOpen: true }),
-    Refused: (state, { problem }) =>
-      state
-        .evolve({ form: TwoFactorForm.refuse(problem) })
-        .run(focusInvalid(FormElement)),
-    Started: (state, { address, backupCodes }) =>
+    StartedSetup: (state, { address, backupCodes }) =>
       state.model.isOpen
         ? state
             .evolve({
@@ -215,10 +212,13 @@ const TwoFactorNoDeps = Definition.make({
             })
             .run(HtmlCommand.focus(CodeField, () => Component.noop))
         : state.model,
-    Submitted: submit,
+    SubmittedForm: submit,
+    SucceededChangeTwoFactor: (state) =>
+      state
+        .evolve({ form: emptied, isOpen: false })
+        .run(goBack(state.model.goal)),
     ToggledPassword: (state, { isShown }) =>
       state.evolve({ isPasswordShown: isShown }),
-    Unanswered: (state) => state.evolve({ isUnanswered: true }),
   },
   view: (html, model) => {
     const { goal, hasCodes, isOpen } = model;

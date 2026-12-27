@@ -31,14 +31,17 @@ import { rightsOf, rightsQueries } from "./rights.ts";
 import { UserTable } from "./user-table.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { change: Change, problem: Schema.Option(ChangeProblemSchema) },
-  Asked: { change: Change },
+  AskedChange: { change: Change },
   AskedLink: { person: PersonSchema },
-  Confirmed: {},
-  FoundAddress: { address: Schema.String },
-  LostPerson: {},
   ClosedNextStep: {},
-  Invited: InvitedSchema.fields,
+  CompletedChangeUser: {
+    change: Change,
+    problem: Schema.Option(ChangeProblemSchema),
+  },
+  CompletedFindAddress: { address: Schema.String },
+  ConfirmedChange: {},
+  InvitedUser: InvitedSchema.fields,
+  LostPerson: {},
   PressedRetry: {},
   ToggledMenu: { isOpen: Schema.Boolean, userId: UserIdSchema },
   ToggledQuestion: { isOpen: Schema.Boolean },
@@ -95,7 +98,24 @@ const UsersOverviewNoDeps = Definition.make({
     problem: Option.none(),
   }),
   update: {
-    Answered: (state, { change, problem }) => {
+    AskedChange: (state, { change }) =>
+      state.evolve({
+        asked: Option.some(change),
+        isAsking: true,
+        news: Option.none(),
+        problem: Option.none(),
+      }),
+    AskedLink: (state, { person }) =>
+      state.evolve({
+        link: ({ number }) => ({
+          number: number + 1,
+          person: Option.some(person),
+        }),
+        news: Option.none(),
+      }),
+    ClosedNextStep: (state) =>
+      state.evolve({ invited: Option.none() }).run(focusTitle),
+    CompletedChangeUser: (state, { change, problem }) => {
       const { asked, isAsking } = state.model;
 
       const isInSight =
@@ -116,24 +136,8 @@ const UsersOverviewNoDeps = Definition.make({
 
       return isInSight ? informed.run(focusTitle) : informed;
     },
-    Asked: (state, { change }) =>
-      state.evolve({
-        asked: Option.some(change),
-        isAsking: true,
-        news: Option.none(),
-        problem: Option.none(),
-      }),
-    AskedLink: (state, { person }) =>
-      state.evolve({
-        link: ({ number }) => ({
-          number: number + 1,
-          person: Option.some(person),
-        }),
-        news: Option.none(),
-      }),
-    ClosedNextStep: (state) =>
-      state.evolve({ invited: Option.none() }).run(focusTitle),
-    Confirmed: (state) =>
+    CompletedFindAddress: (state, { address }) => state.evolve({ address }),
+    ConfirmedChange: (state) =>
       Option.match(state.model.asked, {
         onNone: () => state.model,
         onSome: (change) =>
@@ -142,12 +146,13 @@ const UsersOverviewNoDeps = Definition.make({
               change,
               isOwn: change.person.id === state.props.user.id,
             }).pipe(
-              Command.map((problem) => Message.Answered({ change, problem }))
+              Command.map((problem) =>
+                Message.CompletedChangeUser({ change, problem })
+              )
             )
           ),
       }),
-    FoundAddress: (state, { address }) => state.evolve({ address }),
-    Invited: (state, invited) =>
+    InvitedUser: (state, invited) =>
       state.evolve({ invited: Option.some(invited), news: Option.none() }),
     LostPerson: (state) => state.run(focusTitle),
     PressedRetry: (state) => state.run(RetryPeople.make()),
@@ -175,7 +180,7 @@ const UsersOverviewNoDeps = Definition.make({
     return html.div
       .onMount(
         findPasswordPage.pipe(
-          Mount.map((found) => Message.FoundAddress({ address: found }))
+          Mount.map((found) => Message.CompletedFindAddress({ address: found }))
         )
       )
       .children(
@@ -195,7 +200,9 @@ const UsersOverviewNoDeps = Definition.make({
           i18n,
           action: [
             InviteUser(html, {
-              onEmit: { Invited: (somebody) => Message.Invited(somebody) },
+              onEmit: {
+                InvitedUser: (somebody) => Message.InvitedUser(somebody),
+              },
               props: { address },
             }),
           ],
@@ -212,7 +219,7 @@ const UsersOverviewNoDeps = Definition.make({
 
                 return action === "Link"
                   ? Message.AskedLink({ person })
-                  : Message.Asked({ change: Change[action]({ person }) });
+                  : Message.AskedChange({ change: Change[action]({ person }) });
               },
               onToggle: (userId, isOpen) =>
                 Message.ToggledMenu({ isOpen, userId }),
@@ -245,7 +252,7 @@ const UsersOverviewNoDeps = Definition.make({
               i18n,
               isBusy: html.isRunning(ChangeUser, { change }),
               isOpen: isAsking,
-              onConfirm: Message.Confirmed(),
+              onConfirm: Message.ConfirmedChange(),
               onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
               problem: Option.map(model.problem, (reason) =>
                 texts.text(`problem.${reason}`)

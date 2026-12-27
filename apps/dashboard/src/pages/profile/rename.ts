@@ -28,11 +28,11 @@ class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
 }) {}
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { name: Schema.String },
+  ChangedName: { name: Schema.String },
   ChangedSavedName: { name: Schema.String, previous: Schema.String },
-  Failed: {},
-  Renamed: { name: NameSchema },
-  Submitted: {},
+  FailedRunRename: {},
+  SubmittedForm: {},
+  SucceededRunRename: { name: NameSchema },
 });
 
 const RenameNoDeps = Html.component({
@@ -54,19 +54,15 @@ const RenameNoDeps = Html.component({
       ? undefined
       : Message.ChangedSavedName({ name, previous }),
   update: {
-    Changed: (state, { name }) =>
+    ChangedName: (state, { name }) =>
       state.evolve({
         form: NameForm.change(name),
         outcome: "none",
       }),
     ChangedSavedName: (state, saved) =>
       state.evolve({ form: NameForm.follow(saved) }),
-    Failed: (state) => state.evolve({ outcome: "failed" }),
-    Renamed: (state, { name }) =>
-      Option.contains(NameForm.value(state.model.form), name)
-        ? state.evolve({ outcome: "saved" })
-        : state.model,
-    Submitted: (state) => {
+    FailedRunRename: (state) => state.evolve({ outcome: "failed" }),
+    SubmittedForm: (state) => {
       const form = NameForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, outcome: "none" });
 
@@ -77,14 +73,18 @@ const RenameNoDeps = Html.component({
             next.run(
               RunRename.make({ name }).pipe(
                 Command.match({
-                  onFailure: () => Message.Failed(),
-                  onSuccess: () => Message.Renamed({ name }),
+                  onFailure: () => Message.FailedRunRename(),
+                  onSuccess: () => Message.SucceededRunRename({ name }),
                 })
               )
             ),
         })
       );
     },
+    SucceededRunRename: (state, { name }) =>
+      Option.contains(NameForm.value(state.model.form), name)
+        ? state.evolve({ outcome: "saved" })
+        : state.model,
   },
   view: (html, { form, outcome }) => {
     const { i18n } = html.reads;
@@ -103,7 +103,7 @@ const RenameNoDeps = Html.component({
           ),
           key: "name",
           label: i18n.text("form.name"),
-          onUpdate: (name) => Message.Changed({ name }),
+          onUpdate: (name) => Message.ChangedName({ name }),
           value: form.values.name,
         }),
         html.div.children(
@@ -125,7 +125,7 @@ const RenameNoDeps = Html.component({
       element: html.form
         .attrs({ "aria-labelledby": "profile-name", novalidate: "" })
         .class("grid gap-4"),
-      onSubmit: Message.Submitted(),
+      onSubmit: Message.SubmittedForm(),
     });
   },
 });

@@ -21,9 +21,9 @@ import { RunCreateLink } from "./run-create-link.ts";
 const Events = UiSchema.TaggedEnum({ LostPerson: {} });
 
 const Message = UiSchema.TaggedEnum({
-  Confirmed: {},
-  Created: { link: PasswordLinkSchema },
-  Failed: { problem: ChangeProblemSchema },
+  ConfirmedLink: {},
+  FailedRunCreateLink: { problem: ChangeProblemSchema },
+  SucceededRunCreateLink: { link: PasswordLinkSchema },
   Toggled: { isOpen: Schema.Boolean },
 });
 
@@ -42,20 +42,20 @@ const CreateLinkNoDeps = Html.component({
 }).make({
   init: () => ({ isOpen: true, link: Option.none(), problem: Option.none() }),
   update: {
-    Confirmed: (state) =>
+    ConfirmedLink: (state) =>
       state.evolve({ problem: Option.none() }).run(
         RunCreateLink.make({ userId: state.props.person.id }).pipe(
           Command.match({
             onFailure: (error) =>
-              Message.Failed({ problem: changeProblem(error) }),
-            onSuccess: (link) => Message.Created({ link }),
+              Message.FailedRunCreateLink({ problem: changeProblem(error) }),
+            onSuccess: (link) => Message.SucceededRunCreateLink({ link }),
           })
         )
       ),
-    Created: (state, { link }) =>
-      state.evolve({ isOpen: true, link: Option.some(shownLink(link)) }),
-    Failed: (state, { problem }) =>
+    FailedRunCreateLink: (state, { problem }) =>
       state.evolve({ problem: Option.some(problem) }),
+    SucceededRunCreateLink: (state, { link }) =>
+      state.evolve({ isOpen: true, link: Option.some(shownLink(link)) }),
     Toggled: (state, { isOpen }) => {
       const next = state.evolve({ isOpen, link: Option.map(forget) });
 
@@ -89,7 +89,7 @@ const CreateLinkNoDeps = Html.component({
               i18n,
               confirm: texts.text("invite.submit"),
               isBusy: html.isRunning(RunCreateLink),
-              onPress: Message.Confirmed(),
+              onPress: Message.ConfirmedLink(),
             }),
           ],
           onSome: (shown) => [

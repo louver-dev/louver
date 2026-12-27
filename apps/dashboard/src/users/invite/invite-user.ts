@@ -32,16 +32,16 @@ import {
 import { InviteForm } from "./invite-form.ts";
 import { RunCreateUser } from "./run-create-user.ts";
 
-const Events = UiSchema.TaggedEnum({ Invited: InvitedSchema.fields });
+const Events = UiSchema.TaggedEnum({ InvitedUser: InvitedSchema.fields });
 
 const FieldSchema = Schema.Literals(["email", "name"]);
 
 const Message = UiSchema.TaggedEnum({
-  Changed: { field: FieldSchema, value: Schema.String },
-  Created: { link: PasswordLinkSchema, ...InvitedSchema.fields },
-  Failed: { failure: ChangeProblemSchema },
-  Submitted: {},
-  TakenEmail: {},
+  ChangedField: { field: FieldSchema, value: Schema.String },
+  FailedRunCreateUser: { failure: ChangeProblemSchema },
+  FoundEmailTaken: {},
+  SubmittedForm: {},
+  SucceededRunCreateUser: { link: PasswordLinkSchema, ...InvitedSchema.fields },
   Toggled: { isOpen: Schema.Boolean },
   ToggledOwner: {},
 });
@@ -105,7 +105,7 @@ const fields = Definition.fragment(
         ),
         key: name,
         label: i18n.text(`form.${name}`),
-        onUpdate: (value) => Message.Changed({ field: name, value }),
+        onUpdate: (value) => Message.ChangedField({ field: name, value }),
         value: form.values[name],
       });
 
@@ -142,17 +142,13 @@ const fields = Definition.fragment(
 const InviteUserNoDeps = Definition.make({
   init: start,
   update: {
-    Changed: (state, { field, value }) =>
+    ChangedField: (state, { field, value }) =>
       state.evolve({ form: (form) => InviteForm.change(form, field, value) }),
-    Created: (state, { isOwner, link, person }) =>
-      state.evolve({
-        invited: Option.some({ isOwner, person }),
-        isOpen: true,
-        link: Option.some(shownLink(link)),
-      }),
-    Failed: (state, { failure }) =>
+    FailedRunCreateUser: (state, { failure }) =>
       state.evolve({ failure: Option.some(failure) }),
-    Submitted: (state) => {
+    FoundEmailTaken: (state) =>
+      state.evolve({ form: InviteForm.taken }).run(focusInvalid(FormElement)),
+    SubmittedForm: (state) => {
       const form = InviteForm.submit(state.model.form);
       const { isOwner } = state.model;
       const next = state.evolve({ failure: Option.none(), form: () => form });
@@ -165,10 +161,12 @@ const InviteUserNoDeps = Definition.make({
               Command.match({
                 onFailure: (error) =>
                   Predicate.isTagged(error, "EmailTaken")
-                    ? Message.TakenEmail()
-                    : Message.Failed({ failure: changeProblem(error) }),
+                    ? Message.FoundEmailTaken()
+                    : Message.FailedRunCreateUser({
+                        failure: changeProblem(error),
+                      }),
                 onSuccess: ({ link, user }) =>
-                  Message.Created({
+                  Message.SucceededRunCreateUser({
                     isOwner,
                     link,
                     person: { id: user.id, name: user.name },
@@ -178,8 +176,12 @@ const InviteUserNoDeps = Definition.make({
           ),
       });
     },
-    TakenEmail: (state) =>
-      state.evolve({ form: InviteForm.taken }).run(focusInvalid(FormElement)),
+    SucceededRunCreateUser: (state, { isOwner, link, person }) =>
+      state.evolve({
+        invited: Option.some({ isOwner, person }),
+        isOpen: true,
+        link: Option.some(shownLink(link)),
+      }),
     Toggled: (state, { isOpen }) => {
       if (isOpen) {
         return { ...start(), isOpen };
@@ -189,7 +191,7 @@ const InviteUserNoDeps = Definition.make({
 
       return Option.match(state.model.invited, {
         onNone: () => closed,
-        onSome: (invited) => closed.emit(Events.Invited(invited)),
+        onSome: (invited) => closed.emit(Events.InvitedUser(invited)),
       });
     },
     ToggledOwner: (state) => state.evolve({ isOwner: Bool.not }),
@@ -217,7 +219,7 @@ const InviteUserNoDeps = Definition.make({
                 .ref(FormElement)
                 .attr("novalidate", "")
                 .class("mt-4 grid gap-4"),
-              onSubmit: Message.Submitted(),
+              onSubmit: Message.SubmittedForm(),
             }),
           ],
           onSome: (shown) => [
@@ -245,7 +247,7 @@ const InviteUserNoDeps = Definition.make({
   },
 });
 
-/** The button that opens the form for a new user. The dialog then shows the link once, and `Invited` comes when it closes. */
+/** The button that opens the form for a new user. The dialog then shows the link once, and `InvitedUser` comes when it closes. */
 export const InviteUser = InviteUserNoDeps.pipe(
   Component.provide(RunCreateUser.live)
 );
