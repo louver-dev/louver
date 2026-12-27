@@ -201,7 +201,7 @@
   top: calc(var(--index) * 100% / var(--blades) - 0.12%);
   width: 100%;
   height: calc(102.4% / var(--blades));
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background:
     url("./grain.svg"),
     linear-gradient(

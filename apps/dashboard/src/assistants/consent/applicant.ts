@@ -67,7 +67,7 @@ export const Applicant = <M>(
 
   return html.div.children(
     PageHeading(html)
-      .class("text-4xl font-bold tracking-[-0.03em] text-balance")
+      .class("text-4xl font-bold tracking-tight text-balance")
       .children(texts.text("title")),
     html.p.class("mt-3.5 text-soft").children(texts.text("lead")),
     html.dl

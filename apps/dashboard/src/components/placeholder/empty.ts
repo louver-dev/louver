@@ -12,11 +12,11 @@ export const Empty = <M, C extends View.Children<M>>(
 ) =>
   html.section
     .class(
-      "flex flex-col items-center px-6 pt-[14vh] pb-10 text-center wrap-anywhere"
+      "flex flex-col items-center px-6 pt-upper pb-10 text-center wrap-anywhere"
     )
     .children(
       html.svg
-        .class("mb-3.5 w-16 fill-none stroke-mark stroke-[1.5]")
+        .class("mb-3.5 w-16 fill-none stroke-mark line-thin")
         .attrs({
           "aria-hidden": "true",
           "stroke-linecap": "round",

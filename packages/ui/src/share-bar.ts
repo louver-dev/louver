@@ -28,7 +28,7 @@ const signs = {
 export const ShareSign = <M>(html: Html.H<M>, tone: keyof typeof signs) =>
   html.span
     .attr("aria-hidden", "true")
-    .class("inline-block size-2.5 flex-none rounded-[3px]", signs[tone]);
+    .class("inline-block size-2.5 flex-none rounded-2xs", signs[tone]);
 
 /**
  * A thin bar that shows how a whole is divided. What the parts leave open stays gray. Screen
@@ -63,9 +63,7 @@ export const ShareBar = <M>(
         (end, index) =>
           html.path
             .key(`end-${index}`)
-            .class(
-              "stroke-page stroke-[1.5px] [vector-effect:non-scaling-stroke]"
-            )
+            .class("stroke-page line-thin [vector-effect:non-scaling-stroke]")
             .attr("d", `M${end} 0v1`)
       )
     );

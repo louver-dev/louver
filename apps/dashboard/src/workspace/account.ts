@@ -31,7 +31,7 @@ export const Account = <M>(
 
   return html.div
     .class(
-      "flex items-center gap-1 border-t border-line px-3 pt-2 pb-safe-2",
+      "flex items-center gap-1 border-t border-line px-3 pt-2 pb-over-safe-2",
       isRail && "max-wide:flex-col-reverse max-wide:gap-0.5"
     )
     .children(

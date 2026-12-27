@@ -16,6 +16,7 @@
       "enablers": ["vite-plus"],
       "entryPoints": [
         "apps/worker/src/index.ts",
+        "class-rules.config.ts",
         "apps/worker/test/{demo,dev}.run.ts",
         "e2e/test/fuzz/{fuzz.run,spec}.ts",
         "infra/**/*.run.ts",
@@ -25,7 +26,6 @@
       "toolingDependencies": [
         "@durability/lint",
         "@interfere/landmines",
-        "@shadcn/lint",
         "@tanstack/intent",
         "eslint-plugin-github",
         "eslint-plugin-jsdoc",
@@ -43,6 +43,7 @@
           "pattern": "apps/worker/src/index.ts",
           "exports": ["Louver", "default"],
         },
+        { "pattern": "class-rules.config.ts", "exports": ["default"] },
         { "pattern": "infra/**/*.run.ts", "exports": ["default"] },
         { "pattern": "e2e/test/fuzz/spec.ts", "exports": ["*"] },
         {

@@ -90,7 +90,7 @@ export const EntranceFrame = <
       .id("content")
       .attr("tabindex", "-1")
       .class(
-        "entrance-content grid w-1/2 grow place-items-center pt-6 pb-10 max-[1100px]:w-[54%] max-desktop:w-full max-desktop:pt-[calc(var(--banner)+2.125rem)] max-desktop:pb-6"
+        "entrance-content grid w-1/2 grow place-items-center pt-6 pb-10 max-[1100px]:w-[54%] max-desktop:w-full max-desktop:pt-below-banner max-desktop:pb-6"
       )
       .children(
         html.div

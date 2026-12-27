@@ -30,13 +30,13 @@ export const Switch = <M>(
           "aria-label": label,
         })
         .class(
-          "relative h-6 w-10 flex-none rounded-full bg-field transition-colors duration-140 after:absolute after:-inset-2.5 data-checked:bg-green motion-reduce:transition-none forced-colors:border forced-colors:data-checked:bg-[Highlight]"
+          "relative h-6 w-10 flex-none rounded-full bg-field transition-colors duration-140 after:absolute after:-inset-2.5 data-checked:bg-green motion-reduce:transition-none forced-colors:border forced-colors:data-checked:bg-highlight"
         )
         .children(
           parts
             .thumb(html.span)
             .class(
-              "absolute top-0.75 left-0.75 grid size-4.5 place-items-center rounded-full bg-[#fff] text-[#57534e] transition-[translate] duration-140 ease-out data-checked:translate-x-4 motion-reduce:transition-none forced-colors:bg-[ButtonText]"
+              "absolute top-0.75 left-0.75 grid size-4.5 place-items-center rounded-full bg-knob text-on-knob transition-transform duration-140 ease-out data-checked:translate-x-4 motion-reduce:transition-none forced-colors:bg-button-text"
             )
             .children(isBusy && BusyRing(html).class("size-3"))
         ),

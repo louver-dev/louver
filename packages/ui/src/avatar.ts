@@ -21,7 +21,7 @@ const initials = (name: string) => {
 export const Avatar = <M>(html: Html.H<M>, name: string) =>
   html.span
     .class(
-      "grid size-6 flex-none place-items-center rounded-sm bg-ink text-[0.65625rem] font-bold tracking-[0.02em] text-page"
+      "grid size-6 flex-none place-items-center rounded-sm bg-ink text-3xs font-bold tracking-wide text-page"
     )
     .attr("aria-hidden", "true")
     .children(initials(name));

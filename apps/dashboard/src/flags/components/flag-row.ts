@@ -132,7 +132,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
             html.kbd
               .attr("aria-hidden", "true")
               .class(
-                "ms-1.5 -my-0.5 hidden h-4.5 place-items-center rounded-sm border border-edge px-1.25 align-middle font-sans text-[0.6875rem] text-soft group-has-[#flag-search:focus]/page:inline-grid pointer-coarse:hidden!"
+                "ms-1.5 -my-0.5 hidden h-4.5 place-items-center rounded-sm border border-edge px-1.25 align-middle font-sans text-2xs text-soft group-has-[#flag-search:focus]/page:inline-grid pointer-coarse:hidden!"
               )
               .children("Enter"),
           Arr.map(reasonHits(html, options), ({ kind, parts }) =>
@@ -156,9 +156,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
             )
             .children(
               state === "new"
-                ? html.span
-                    .attr("aria-hidden", "true")
-                    .class("border-t-[1.5px] border-dashed border-edge")
+                ? html.span.attr("aria-hidden", "true").class("dashed-line")
                 : ShareBar(html, {
                     parts: Arr.flatMap(shares, ({ share, tone }) =>
                       tone === "stone" ? [] : [{ share, tone }]

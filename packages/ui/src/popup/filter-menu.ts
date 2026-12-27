@@ -92,7 +92,7 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
               .attr("aria-label", label)
               .class(
                 "w-65 origin-(--transform-origin) rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
-                "transition-[opacity,scale] duration-140 ease-out data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:scale-100! motion-reduce:transition-opacity"
+                "transition-pop duration-140 ease-out data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:scale-100! motion-reduce:transition-opacity"
               )
               .children(
                 search !== undefined &&

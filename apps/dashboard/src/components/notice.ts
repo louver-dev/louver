@@ -6,9 +6,9 @@ import { PageHeading } from "./page-heading.ts";
 const looks = {
   full: {
     lead: "mt-3.5 mb-6 text-md",
-    title: "text-4xl font-bold tracking-[-0.03em]",
+    title: "text-4xl font-bold tracking-tight",
   },
-  page: { lead: "mt-2 mb-5", title: "text-xl font-bold tracking-[-0.02em]" },
+  page: { lead: "mt-2 mb-5", title: "text-xl font-bold tracking-snug" },
 };
 
 /** Fills a page that has nothing to show, and says why and what helps. */

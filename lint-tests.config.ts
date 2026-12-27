@@ -38,7 +38,6 @@ export const testRules: Rules = {
     {
       allow: [
         "node:assert/strict",
-        "node:async_hooks",
         "node:events",
         "node:http",
         "node:net",

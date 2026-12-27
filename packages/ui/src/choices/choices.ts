@@ -40,13 +40,13 @@ const CheckBox = <M>(
       html.input
         .attr("type", "checkbox")
         .class(
-          "peer size-4 cursor-pointer appearance-none rounded-[4px] border border-field bg-panel outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto"
+          "peer size-4 cursor-pointer appearance-none rounded-xs border border-field bg-panel outline-none checked:border-ink checked:bg-ink forced-colors:appearance-auto"
         )
         .checked(options.isPicked)
         .on("change", options.onPick),
       html.span
         .class(
-          "pointer-events-none absolute hidden text-on-primary peer-checked:block forced-colors:hidden! *:[svg]:size-3.5 *:[svg]:stroke-[2.4]"
+          "pointer-events-none absolute hidden text-on-primary peer-checked:block forced-colors:hidden! *:[svg]:size-3.5 *:[svg]:line-bold"
         )
         .children(Icon(html, "check"))
     );

@@ -41,7 +41,7 @@ export const Page = <
         .children(
           PageHeading(html)
             .class(
-              "truncate text-xl font-bold tracking-[-0.02em] tablet:last:pe-90",
+              "truncate text-xl font-bold tracking-snug tablet:last:pe-90",
               hasBar && "flex-none max-tablet:sr-only"
             )
             .children(title),
@@ -107,7 +107,7 @@ export const SubPage = <
           .children(
             PageHeading(html)
               .class(
-                "min-w-0 text-[1.625rem]/8 font-bold tracking-[-0.03em] text-balance wrap-anywhere hyphens-auto"
+                "min-w-0 text-2xl/8 font-bold tracking-tight text-balance wrap-anywhere hyphens-auto"
               )
               .children(title),
             html.div.class("min-w-0").children(lead),

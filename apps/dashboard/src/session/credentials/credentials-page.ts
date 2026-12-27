@@ -150,7 +150,7 @@ const view = Definition.view((html, model) => {
 
   return Entrance(html, {
     children: [
-      html.h1.class("text-4xl font-bold tracking-[-0.03em]").children(title),
+      html.h1.class("text-4xl font-bold tracking-tight").children(title),
       lead !== undefined &&
         html.p.id(leadId).class("mt-3.5 text-pretty text-soft").children(lead),
       notice !== undefined &&

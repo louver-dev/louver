@@ -34,7 +34,7 @@ export const SearchFrame = <M, R = never>(
       html.kbd
         .attr("aria-hidden", "true")
         .class(
-          "pointer-events-none absolute end-2 grid h-5 min-w-5 place-items-center rounded-sm border border-edge px-1.25 font-sans text-[0.75rem] peer-focus:hidden max-tablet:hidden pointer-coarse:hidden"
+          "pointer-events-none absolute end-2 grid h-5 min-w-5 place-items-center rounded-sm border border-edge px-1.25 font-sans text-xs peer-focus:hidden max-tablet:hidden pointer-coarse:hidden"
         )
         .children(shortcut),
     value !== "" &&

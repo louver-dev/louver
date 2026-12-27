@@ -47,7 +47,7 @@ export const RowToggle = <C extends View.Children<typeof EditorMessage.Type>>(
       }),
       html.span
         .class(
-          "grid h-5 flex-none place-items-center text-soft transition-[rotate] duration-140 ease-out motion-reduce:transition-none [&_svg]:size-4",
+          "grid h-5 flex-none place-items-center text-soft transition-transform duration-140 ease-out motion-reduce:transition-none [&_svg]:size-4",
           isOpen && "rotate-180"
         )
         .children(Icon(html, "down"))

@@ -63,7 +63,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     plugins,
     antiSlop,
     landmines,
-    shadcn,
+    { ...shadcn, jsPlugins: [] },
   ],
   jsPlugins: [
     { name: "durability", specifier: "@durability/lint" },
@@ -71,7 +71,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     { name: "jsdoc-js", specifier: "eslint-plugin-jsdoc" },
     { name: "playwright", specifier: "eslint-plugin-playwright" },
     { name: "react-doctor", specifier: "oxlint-plugin-react-doctor" },
-    { name: "shadcn", specifier: "@shadcn/lint" },
+    { name: "shadcn", specifier: "./class-rules.config.ts" },
     { name: "sonarjs", specifier: "eslint-plugin-sonarjs" },
     { name: "tsdoc", specifier: "eslint-plugin-tsdoc" },
     { name: "landmines", specifier: "@interfere/landmines" },
@@ -80,7 +80,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
   options: { denyWarnings: true, typeAware: true, typeCheck: true },
   settings: {
     ...jsPluginSettings,
-    shadcn: { mergeFunctions: ["class"], ui: "packages/ui/src" },
+    shadcn: { ui: "packages/ui/src" },
     jsdoc: { tagNamePreference: { template: "typeParam" } },
   },
   overrides: [
@@ -154,6 +154,12 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       }),
     },
     {
+      files: ["packages/auth/src/session/request-context.ts"],
+      rules: {
+        "import/no-nodejs-modules": ["error", { allow: ["node:async_hooks"] }],
+      },
+    },
+    {
       files: ["packages/contracts/**"],
       rules: { "max-classes-per-file": ["error", 2] },
     },
@@ -225,7 +231,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         ],
       },
     ],
-    "import/no-nodejs-modules": ["error", { allow: ["node:async_hooks"] }],
+    "import/no-nodejs-modules": "error",
     "import/max-dependencies": ["error", { max: 25 }],
     "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
     "landmines/no-comments": ["error", { allow: ["SAFETY"] }],

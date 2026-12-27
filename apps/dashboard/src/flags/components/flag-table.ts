@@ -179,9 +179,7 @@ const Rest = <M>(
     html.svg
       .key(String(count))
       .attrs({ "aria-hidden": "true", height: `${left}em` })
-      .class(
-        "block w-full bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1em-1px),var(--color-line)_calc(1em-1px)_1em)] text-[2.5625rem] max-tablet:text-[4.4375rem]"
-      )
+      .class("block w-full empty-rows")
       .onMount(
         HtmlMount.OnScreen({ rootMargin: "800px 0px" }).pipe(
           Mount.map(onNearEnd)

@@ -9,7 +9,7 @@ import type { Translator } from "../../texts/i18n.ts";
 export const Hits = <M>(html: Html.H<M>, text: string, query: string) =>
   Arr.map(highlight(text, query), ({ isHit, text: part }) =>
     isHit
-      ? html.mark.class("rounded-[3px] bg-sky/26 text-inherit").children(part)
+      ? html.mark.class("rounded-2xs bg-sky/26 text-inherit").children(part)
       : part
   );
 

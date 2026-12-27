@@ -6,9 +6,7 @@ export const Brand = <M>(
   options: { readonly isRail?: boolean | undefined } = {}
 ) =>
   html.span
-    .class(
-      "inline-flex items-center gap-2 text-[1.1875rem] font-black tracking-[-0.04em]"
-    )
+    .class("inline-flex items-center gap-2 wordmark font-black")
     .children(
       html.svg
         .class("h-5.5 w-5.25 flex-none")
