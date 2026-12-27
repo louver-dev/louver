@@ -57,7 +57,8 @@ const findStrayTests = Effect.fnUntraced(function* (root: string) {
 layer(NodeServices.layer)("tests", (it) => {
   it.effect("have the path of the module that they exercise", () =>
     Effect.gen(function* () {
-      const { strays, tests } = yield* findStrayTests(yield* repositoryRoot);
+      const root = yield* repositoryRoot;
+      const { strays, tests } = yield* findStrayTests(root);
 
       assert.isNotEmpty(tests);
 
