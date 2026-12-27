@@ -74,16 +74,7 @@ const AnswerRequestNoDeps = Html.component({
     ),
   ],
   update: {
-    Answered: (state, { href, isAllowed }) =>
-      state
-        .evolve({ outcome: isAllowed ? "allowed" : "refused" })
-        .run(focusNotice, Router.Load.make({ href }).pipe(Command.asNoop)),
-    ChangedLimits: (state, { change }) =>
-      state.evolve({ limits: (form) => LimitsForm.change(form, change) }),
-    Failed: (state) => state.evolve({ hasFailed: true }),
-    LostRequest: (state) => state.evolve({ outcome: "lost" }).run(focusNotice),
-    LostSession: (state) => state.run(ReloadPage.make().pipe(Command.asNoop)),
-    PressedAnswer: (state, { isAllowed }) => {
+    AnsweredRequest: (state, { isAllowed }) => {
       const next = state.evolve({ hasFailed: false });
 
       if (!isAllowed) {
@@ -99,7 +90,16 @@ const AnswerRequestNoDeps = Html.component({
         ? checked.run(SendAnswer.make({ limits }))
         : checked;
     },
+    ChangedLimits: (state, { change }) =>
+      state.evolve({ limits: (form) => LimitsForm.change(form, change) }),
+    FailedSendAnswer: (state) => state.evolve({ hasFailed: true }),
+    LostRequest: (state) => state.evolve({ outcome: "lost" }).run(focusNotice),
+    LostSession: (state) => state.run(ReloadPage.make().pipe(Command.asNoop)),
     PressedRetry: (state) => state.run(RetryRequest.make()),
+    SucceededSendAnswer: (state, { href, isAllowed }) =>
+      state
+        .evolve({ outcome: isAllowed ? "allowed" : "refused" })
+        .run(focusNotice, Router.Load.make({ href }).pipe(Command.asNoop)),
   },
   view: (html, { hasFailed, limits, outcome }) => {
     const { i18n } = html.reads;
@@ -135,8 +135,8 @@ const AnswerRequestNoDeps = Html.component({
             }),
             AnswerButtons(html, {
               onEmit: {
-                Answered: ({ isAllowed }) =>
-                  AnswerMessage.PressedAnswer({ isAllowed }),
+                AnsweredRequest: ({ isAllowed }) =>
+                  AnswerMessage.AnsweredRequest({ isAllowed }),
               },
               props: { isSending: isRunning },
             }),

@@ -10,7 +10,7 @@ import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.t
 import { Texts } from "../../texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
-  FoundAddress: { address: Schema.String },
+  CompletedFindAddress: { address: Schema.String },
 });
 
 /** The commands and the address that connect an assistant with this installation. */
@@ -22,7 +22,7 @@ export const ConnectAssistant = Html.component({
 }).make({
   init: () => ({ address: "" }),
   update: {
-    FoundAddress: (state, { address }) => state.evolve({ address }),
+    CompletedFindAddress: (state, { address }) => state.evolve({ address }),
   },
   view: (html, { address }) => {
     const { i18n } = html.reads;
@@ -56,7 +56,9 @@ export const ConnectAssistant = Html.component({
           .class("grid gap-4 rounded-lg border border-line bg-panel p-4")
           .onMount(
             FindAddress({ path: "/louver/mcp" }).pipe(
-              Mount.map((found) => Message.FoundAddress({ address: found }))
+              Mount.map((found) =>
+                Message.CompletedFindAddress({ address: found })
+              )
             )
           )
           .children(

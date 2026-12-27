@@ -22,9 +22,9 @@ import { limitsSummary } from "./limits-summary.ts";
 import { SaveLimits } from "./save-limits.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { isSaved: Schema.Boolean },
-  Changed: { change: LimitsChange },
-  Submitted: {},
+  ChangedLimits: { change: LimitsChange },
+  CompletedSaveLimits: { isSaved: Schema.Boolean },
+  SubmittedForm: {},
   Toggled: { isOpen: Schema.Boolean },
 });
 
@@ -48,7 +48,9 @@ const ChangeLimitsNoDeps = Html.component({
     isWaiting: false,
   }),
   update: {
-    Answered: (state, { isSaved }) =>
+    ChangedLimits: (state, { change }) =>
+      state.evolve({ form: (form) => LimitsForm.change(form, change) }),
+    CompletedSaveLimits: (state, { isSaved }) =>
       state.model.isWaiting
         ? state.evolve({
             hasFailed: !isSaved,
@@ -56,9 +58,7 @@ const ChangeLimitsNoDeps = Html.component({
             isWaiting: false,
           })
         : state.model,
-    Changed: (state, { change }) =>
-      state.evolve({ form: (form) => LimitsForm.change(form, change) }),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       const form = LimitsForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, hasFailed: false });
       const { subject } = state.props;
@@ -72,7 +72,9 @@ const ChangeLimitsNoDeps = Html.component({
             .evolve({ isWaiting: true })
             .run(
               SaveLimits.make({ limits, subject }).pipe(
-                Command.map((isSaved) => Message.Answered({ isSaved }))
+                Command.map((isSaved) =>
+                  Message.CompletedSaveLimits({ isSaved })
+                )
               )
             ),
       });
@@ -108,11 +110,11 @@ const ChangeLimitsNoDeps = Html.component({
               i18n,
               form,
               projects,
-              onChange: (change) => Message.Changed({ change }),
+              onChange: (change) => Message.ChangedLimits({ change }),
             }),
           ],
           isBusy: html.isRunning(SaveLimits, { subject }),
-          onSubmit: Message.Submitted(),
+          onSubmit: Message.SubmittedForm(),
           problem: hasFailed ? i18n.text("form.unanswered") : undefined,
           submit: texts.text("save"),
         }),

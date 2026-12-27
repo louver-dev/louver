@@ -4,11 +4,11 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LimitsChange } from "../limits/limits-form.ts";
 
 export const AnswerMessage = UiSchema.TaggedEnum({
-  Answered: { href: Schema.String, isAllowed: Schema.Boolean },
+  AnsweredRequest: { isAllowed: Schema.Boolean },
   ChangedLimits: { change: LimitsChange },
-  Failed: {},
+  FailedSendAnswer: {},
   LostRequest: {},
   LostSession: {},
-  PressedAnswer: { isAllowed: Schema.Boolean },
   PressedRetry: {},
+  SucceededSendAnswer: { href: Schema.String, isAllowed: Schema.Boolean },
 });

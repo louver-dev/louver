@@ -37,7 +37,9 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
             thing: "token",
           })
         ).pipe(
-          Effect.map(({ secret }) => NewTokenMessage.Created({ secret })),
+          Effect.map(({ secret }) =>
+            NewTokenMessage.SucceededSendNewToken({ secret })
+          ),
           Effect.catchTag("ExpiryTooLate", ({ latest }) =>
             Effect.succeed(
               NewTokenMessage.FoundLimit({
@@ -50,7 +52,7 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
               })
             )
           ),
-          Effect.orElseSucceed(() => NewTokenMessage.Failed())
+          Effect.orElseSucceed(() => NewTokenMessage.FailedSendNewToken())
         );
       });
     })

@@ -65,18 +65,12 @@ const CreateTokenNoDeps = Definition.make({
       state.evolve({ form: (form) => TokenForm.changeLimits(form, change) }),
     ChangedName: (state, { name }) =>
       state.evolve({ form: (form) => TokenForm.changeName(form, name) }),
-    Created: (state, { secret }) =>
-      state.evolve({
-        isCreated: true,
-        isOpen: true,
-        secret: Option.some(secret),
-      }),
-    Failed: (state) => state.evolve({ hasFailed: true }),
+    FailedSendNewToken: (state) => state.evolve({ hasFailed: true }),
     FoundLimit: (state, limit) =>
       state.evolve({ form: (form) => TokenForm.restrict(form, limit) }),
     PickedLifetime: (state, { lifetime }) =>
       state.evolve({ form: (form) => ({ ...form, lifetime }) }),
-    Submitted: (state) => {
+    SubmittedForm: (state) => {
       const form = TokenForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, hasFailed: false });
 
@@ -87,6 +81,12 @@ const CreateTokenNoDeps = Definition.make({
         onSome: (details) => next.run(SendNewToken.make(details)),
       });
     },
+    SucceededSendNewToken: (state, { secret }) =>
+      state.evolve({
+        isCreated: true,
+        isOpen: true,
+        secret: Option.some(secret),
+      }),
     Toggled: (state, { isOpen }) =>
       isOpen
         ? { ...start(), isOpen }
@@ -149,7 +149,7 @@ const CreateTokenNoDeps = Definition.make({
               }),
             ],
             element: html.form.attr("novalidate", "").class("mt-4 grid gap-4"),
-            onSubmit: NewTokenMessage.Submitted(),
+            onSubmit: NewTokenMessage.SubmittedForm(),
           }),
         isCreated &&
           ShownOnce(html, {

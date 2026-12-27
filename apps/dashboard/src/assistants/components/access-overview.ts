@@ -23,11 +23,11 @@ import { ConnectAssistant } from "./connect-assistant.ts";
 import { TokenTable } from "./token-table.ts";
 
 const Message = UiSchema.TaggedEnum({
-  Answered: { isGone: Schema.Boolean, subject: Subject },
-  Asked: { subject: Subject },
-  Confirmed: {},
+  CompletedRemoveAccess: { isGone: Schema.Boolean, subject: Subject },
+  ConfirmedRemoval: {},
+  PressedRemove: { subject: Subject },
   PressedRetry: {},
-  Toggled: { isOpen: Schema.Boolean },
+  ToggledQuestion: { isOpen: Schema.Boolean },
 });
 
 const RetryAccess = loadAgain(
@@ -89,8 +89,8 @@ const question = Definition.fragment(
       i18n,
       isOpen,
       isBusy: html.isRunning(RemoveAccess, { subject }),
-      onConfirm: Message.Confirmed(),
-      onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+      onConfirm: Message.ConfirmedRemoval(),
+      onToggle: (isNextOpen) => Message.ToggledQuestion({ isOpen: isNextOpen }),
       problem: hasFailed ? i18n.text("form.unanswered") : undefined,
     });
   }
@@ -103,7 +103,7 @@ const AccessOverviewNoDeps = Definition.make({
     subject: Option.none(),
   }),
   update: {
-    Answered: (state, { isGone, subject }) => {
+    CompletedRemoveAccess: (state, { isGone, subject }) => {
       const { stage, subject: asked } = state.model;
 
       const isAsking =
@@ -127,13 +127,7 @@ const AccessOverviewNoDeps = Definition.make({
         ? informed.run(HtmlCommand.focus(title, () => Component.noop))
         : informed;
     },
-    Asked: (state, { subject }) =>
-      state.evolve({
-        news: Option.none(),
-        stage: "asking",
-        subject: Option.some(subject),
-      }),
-    Confirmed: (state) =>
+    ConfirmedRemoval: (state) =>
       Option.match(state.model.subject, {
         onNone: () => state.model,
         onSome: (subject) =>
@@ -141,12 +135,20 @@ const AccessOverviewNoDeps = Definition.make({
             .evolve({ stage: "asking" })
             .run(
               RemoveAccess.make({ subject }).pipe(
-                Command.map((isGone) => Message.Answered({ isGone, subject }))
+                Command.map((isGone) =>
+                  Message.CompletedRemoveAccess({ isGone, subject })
+                )
               )
             ),
       }),
+    PressedRemove: (state, { subject }) =>
+      state.evolve({
+        news: Option.none(),
+        stage: "asking",
+        subject: Option.some(subject),
+      }),
     PressedRetry: (state) => state.run(RetryAccess.make()),
-    Toggled: (state, { isOpen }) =>
+    ToggledQuestion: (state, { isOpen }) =>
       state.evolve({ stage: isOpen ? "asking" : "closed" }),
   },
   view: (html, { news, stage, subject }) => {
@@ -155,7 +157,7 @@ const AccessOverviewNoDeps = Definition.make({
     const { assistants, tokens } = html.queries;
 
     const onAsk = (asked: typeof Subject.Type) =>
-      Message.Asked({ subject: asked });
+      Message.PressedRemove({ subject: asked });
 
     return html.div.children(
       ListSection(html, {

@@ -27,13 +27,16 @@ export class SendAnswer extends Command.Service<SendAnswer>()(
 
         return consent.answer({ limits, query }).pipe(
           Effect.map((href) =>
-            AnswerMessage.Answered({ href, isAllowed: Option.isSome(limits) })
+            AnswerMessage.SucceededSendAnswer({
+              href,
+              isAllowed: Option.isSome(limits),
+            })
           ),
           Effect.catchTags({
             Rejected: () => Effect.succeed(AnswerMessage.LostRequest()),
             Unauthorized: () => Effect.succeed(AnswerMessage.LostSession()),
           }),
-          Effect.orElseSucceed(() => AnswerMessage.Failed())
+          Effect.orElseSucceed(() => AnswerMessage.FailedSendAnswer())
         );
       };
     })

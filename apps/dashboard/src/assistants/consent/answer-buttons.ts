@@ -16,11 +16,11 @@ const readyAfter = "500 millis";
 const Message = UiSchema.TaggedEnum({
   BecameReady: {},
   FocusedWindow: {},
-  Pressed: { isAllowed: Schema.Boolean },
+  PressedAnswer: { isAllowed: Schema.Boolean },
 });
 
 const AnswerEvents = UiSchema.TaggedEnum({
-  Answered: { isAllowed: Schema.Boolean },
+  AnsweredRequest: { isAllowed: Schema.Boolean },
 });
 
 /**
@@ -51,7 +51,8 @@ export const AnswerButtons = Html.component({
     BecameReady: (state) => state.evolve({ isReady: true }),
     FocusedWindow: (state) =>
       state.evolve({ focuses: Num.increment, isReady: false }),
-    Pressed: (state, answer) => state.emit(AnswerEvents.Answered(answer)),
+    PressedAnswer: (state, answer) =>
+      state.emit(AnswerEvents.AnsweredRequest(answer)),
   },
   view: (html, { isReady }) => {
     const texts = consentTexts(html.reads.i18n);
@@ -59,7 +60,7 @@ export const AnswerButtons = Html.component({
     const button = (isAllowed: boolean) =>
       Button(html, {
         busy: html.props.isSending || !isReady,
-        onPress: Message.Pressed({ isAllowed }),
+        onPress: Message.PressedAnswer({ isAllowed }),
         size: "large",
         variant: isAllowed ? "primary" : "framed",
       })

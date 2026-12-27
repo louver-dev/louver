@@ -8,10 +8,10 @@ import { LifetimeSchema, LimitSchema } from "./token-form.ts";
 export const NewTokenMessage = UiSchema.TaggedEnum({
   ChangedLimits: { change: LimitsChange },
   ChangedName: { name: Schema.String },
-  Created: { secret: AccessTokenSecretSchema },
-  Failed: {},
+  FailedSendNewToken: {},
   FoundLimit: LimitSchema.fields,
   PickedLifetime: { lifetime: LifetimeSchema },
-  Submitted: {},
+  SubmittedForm: {},
+  SucceededSendNewToken: { secret: AccessTokenSecretSchema },
   Toggled: { isOpen: Schema.Boolean },
 });
