@@ -21,11 +21,17 @@ it.effect("a test sets some flags, the others keep their default", () =>
   Effect.gen(function* () {
     const { get } = yield* Flags;
 
-    assert.isTrue(yield* get(checkout));
+    const lastCheckout = yield* get(checkout);
 
-    assert.isNull(yield* get(banner));
+    assert.isTrue(lastCheckout);
 
-    assert.strictEqual(yield* get(limit), 1);
+    const emptyBanner = yield* get(banner);
+
+    assert.isNull(emptyBanner);
+
+    const untouchedLimit = yield* get(limit);
+
+    assert.strictEqual(untouchedLimit, 1);
   }).pipe(
     Effect.provide(
       Flags.layerTest([
@@ -41,7 +47,9 @@ it.effect("a test sees the values that a page would get", () =>
   Effect.gen(function* () {
     const { forClient } = yield* Flags;
 
-    assert.deepStrictEqual(yield* forClient, { flags: { checkout: true } });
+    const forPage = yield* forClient;
+
+    assert.deepStrictEqual(forPage, { flags: { checkout: true } });
   }).pipe(
     Effect.provide(
       Flags.layerTest([
@@ -65,13 +73,19 @@ it.effect("a read has the type of the values or the schema of its flag", () =>
       Flag.oneOf("columns", { default: 1, values: [1, 2] })
     );
 
-    expectTypeOf(yield* get(theme)).toEqualTypeOf<"dark" | "light">();
+    const currentTheme = yield* get(theme);
+
+    expectTypeOf(currentTheme).toEqualTypeOf<"dark" | "light">();
 
     expectTypeOf(columns).toEqualTypeOf<1 | 2>();
 
-    expectTypeOf(yield* get(banner)).toEqualTypeOf<string | null>();
+    const currentBanner = yield* get(banner);
 
-    expectTypeOf(yield* get(limit)).toEqualTypeOf<number>();
+    expectTypeOf(currentBanner).toEqualTypeOf<string | null>();
+
+    const currentLimit = yield* get(limit);
+
+    expectTypeOf(currentLimit).toEqualTypeOf<number>();
   }).pipe(Effect.provide(Flags.layerTest([])))
 );
 
@@ -83,10 +97,9 @@ it.live("the changes of a fixed value have it and stay open", () =>
       Effect.timeoutOption("20 millis")
     );
 
-    assert.deepStrictEqual(
-      yield* Stream.runHead(changes(limit)),
-      Option.some(5)
-    );
+    const firstChange = yield* Stream.runHead(changes(limit));
+
+    assert.deepStrictEqual(firstChange, Option.some(5));
 
     assert.isTrue(Option.isNone(ended));
   }).pipe(Effect.provide(Flags.layerTest([[limit, 5]])))

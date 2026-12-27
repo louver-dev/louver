@@ -14,13 +14,11 @@ export const unknownKey = Redacted.make(`louver_server_${Str.repeat("a", 43)}`);
 export const connect = Effect.fnUntraced(function* (sdkKey: Redacted.Redacted) {
   const url = yield* HttpServer.addressFormattedWith(Effect.succeed);
 
-  return yield* Flags.pipe(
-    Effect.provideContext(
-      yield* Layer.build(
-        Flags.layerRemote({ sdkKey: Config.succeed(sdkKey), url })
-      )
-    )
+  const appContext = yield* Layer.build(
+    Flags.layerRemote({ sdkKey: Config.succeed(sdkKey), url })
   );
+
+  return yield* Flags.pipe(Effect.provideContext(appContext));
 });
 
 export const answering = (

@@ -41,7 +41,9 @@ const refOf = Effect.fnUntraced(function* (key: string) {
 const configOf = Effect.fnUntraced(function* (key: string) {
   const { flags } = yield* Management;
 
-  return yield* flags.getConfig(yield* refOf(key));
+  const ref = yield* refOf(key);
+
+  return yield* flags.getConfig(ref);
 });
 
 const changeByHand = Effect.fnUntraced(function* (
@@ -120,7 +122,9 @@ it.live.each([{ users: ["user-1"] }, { users: [] }])(
 
       yield* awaitValue(Flags.changes(checkout), false);
 
-      assert.deepStrictEqual(yield* usersWithCheckout, users);
+      const servedUsers = yield* usersWithCheckout;
+
+      assert.deepStrictEqual(servedUsers, users);
     }).pipe(Effect.provide(App))
 );
 
@@ -134,7 +138,9 @@ it.live("a flag that is new in Louver keeps its default value", () =>
       Effect.timeout("10 seconds")
     );
 
-    assert.isTrue(yield* Flags.get(checkout));
+    const afterAllowing = yield* Flags.get(checkout);
+
+    assert.isTrue(afterAllowing);
   }).pipe(Effect.provide(App))
 );
 
@@ -250,13 +256,14 @@ it.effect.each<{
 
 it.effect("a rule stays that somebody saves at the same moment", () =>
   Effect.gen(function* () {
-    const { environmentByKey, flags } = yield* Management;
+    const management = yield* Management;
+    const { environmentByKey, flags } = management;
 
     yield* Management.turnOff(checkout);
 
     const saveRule = yield* changeByHand({ rules: [ruleByHand] }).pipe(
       Effect.orDie,
-      Effect.provideService(Management, yield* Management),
+      Effect.provideService(Management, management),
       Effect.cached
     );
 

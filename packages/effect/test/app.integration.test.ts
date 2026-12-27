@@ -48,7 +48,9 @@ it.live("a change in the database reaches the app without a restart", () =>
 
     assert.strictEqual(before, "grey");
 
-    assert.strictEqual(yield* flags.get(color), "blue");
+    const afterChange = yield* flags.get(color);
+
+    assert.strictEqual(afterChange, "blue");
 
     assert.strictEqual(ofAda, "red");
   }).pipe(Effect.provide(App))
@@ -113,11 +115,10 @@ it.live("an app starts although another environment has the name", () =>
 
     yield* environmentByKey({ ...keys, environment: "staging" });
 
+    const bothEnvironments = yield* environments.list(projectId);
+
     assert.deepStrictEqual(
-      Arr.map(yield* environments.list(projectId), ({ key, name }) => [
-        key,
-        name,
-      ]),
+      Arr.map(bothEnvironments, ({ key, name }) => [key, name]),
       [
         ["production", "Staging"],
         ["staging", "staging 2"],
@@ -164,11 +165,19 @@ it.live("an app has the default for a value that it cannot read", () => {
 
     yield* awaitValue(flags.changes(color), "red");
 
-    assert.strictEqual(yield* flags.get(upperCase), "RED");
+    const inUpperCase = yield* flags.get(upperCase);
 
-    assert.strictEqual(yield* flags.get(broken), "GREY");
+    assert.strictEqual(inUpperCase, "RED");
 
-    assert.isTrue(yield* flags.get(Flag.boolean("color", { default: true })));
+    const fromBrokenSchema = yield* flags.get(broken);
+
+    assert.strictEqual(fromBrokenSchema, "GREY");
+
+    const asBoolean = yield* flags.get(
+      Flag.boolean("color", { default: true })
+    );
+
+    assert.isTrue(asBoolean);
 
     const warnings = Arr.filter(lines, (line) =>
       Str.includes(line, "does not match")
@@ -209,7 +218,9 @@ it.live("a stream skips a change that leaves the value as it was", () =>
       "blue"
     );
 
-    assert.deepStrictEqual(yield* Ref.get(seen), ["red", "blue"]);
+    const seenColors = yield* Ref.get(seen);
+
+    assert.deepStrictEqual(seenColors, ["red", "blue"]);
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 

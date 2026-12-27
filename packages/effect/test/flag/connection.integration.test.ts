@@ -59,7 +59,9 @@ it.live(
 
       assert.strictEqual(atTheStart, "red");
 
-      assert.strictEqual(yield* flags.get(color), "blue");
+      const withoutKey = yield* flags.get(color);
+
+      assert.strictEqual(withoutKey, "blue");
     }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
@@ -97,9 +99,12 @@ it.live.each([
   },
 ])("an app whose key is $reason starts at once, with its defaults", ({ key }) =>
   Effect.gen(function* () {
-    const flags = yield* connect(yield* key).pipe(Effect.timeout("2 seconds"));
+    const sdkKey = yield* key;
+    const flags = yield* connect(sdkKey).pipe(Effect.timeout("2 seconds"));
 
-    assert.strictEqual(yield* flags.get(color), "grey");
+    const defaultColor = yield* flags.get(color);
+
+    assert.strictEqual(defaultColor, "grey");
   }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
@@ -150,7 +155,9 @@ it.live("a key may end with the line break of its file", () =>
 
     const flags = yield* connect(Redacted.make(`${Redacted.value(sdkKey)}\n`));
 
-    assert.strictEqual(yield* flags.get(color), "red");
+    const servedColor = yield* flags.get(color);
+
+    assert.strictEqual(servedColor, "red");
   }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
@@ -158,7 +165,9 @@ it.live("an app starts with its defaults while Louver is down", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;
 
-    assert.strictEqual(yield* flags.get(color), "grey");
+    const whileDown = yield* flags.get(color);
+
+    assert.strictEqual(whileDown, "grey");
   }).pipe(
     Effect.provide(
       Flags.layerRemote({
@@ -176,7 +185,9 @@ it.live("a remote app follows Louver to the rules of a restored backup", () =>
 
     yield* awaitValue(flags.changes(color), "restored");
 
-    assert.strictEqual(yield* flags.get(color), "restored");
+    const restored = yield* flags.get(color);
+
+    assert.strictEqual(restored, "restored");
   }).pipe(
     Effect.scoped,
     Effect.provide(

@@ -23,8 +23,10 @@ const connectOnTestClock = Effect.fnUntraced(function* (
     answering
   );
 
+  const serverContext = yield* Layer.build(Server);
+
   const start = yield* connect(unknownKey).pipe(
-    Effect.provide(yield* Layer.build(Server)),
+    Effect.provide(serverContext),
     Effect.forkScoped
   );
 
@@ -75,7 +77,9 @@ it.effect("an app waits 5 seconds for a server that never answers", () =>
 
     assert.isTrue(isWaiting);
 
-    assert.strictEqual(yield* flags.get(color), "grey");
+    const afterTimeout = yield* flags.get(color);
+
+    assert.strictEqual(afterTimeout, "grey");
   }).pipe(Effect.scoped)
 );
 

@@ -14,7 +14,8 @@ it.effect("a key has the kind of its reader and a name to find it again", () =>
     const ofService = yield* Management.createSdkKey("server", "Mail service");
     const ofBrowser = yield* Management.createSdkKey("client");
 
-    const keys = yield* sdkKeys.list(yield* environmentByKey(shop));
+    const environment = yield* environmentByKey(shop);
+    const keys = yield* sdkKeys.list(environment);
 
     assert.match(Redacted.value(ofService), /^louver_server_/u);
 
