@@ -32,44 +32,34 @@ const segments = browserAt("/projects/kiosk/segments", {
 });
 
 layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
-  it.effect("leads to the best flag", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const router = yield* Router.Router;
+  it.effect(
+    "leads to the best flag, and keeps its results until the list is gone",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
 
-      yield* app.click(search);
+        yield* app.click(search);
 
-      yield* app.type(search, "check");
+        yield* app.type(search, "check");
 
-      yield* app.keydown(search, "Enter");
+        yield* app.keydown(search, "Enter");
 
-      expect(router.location().url).toBe("/projects/kiosk/flags/flag-9");
+        yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
 
-      yield* app.expect(role("heading", { name: "New checkout" })).toExist();
+        yield* app
+          .expect(Locator.text("Not configured: New checkoutflag-9"))
+          .toExist();
 
-      yield* app.expect(Locator.attr("aria-busy", "true")).toBeAbsent();
-    })
+        expect(router.location().url).toBe("/projects/kiosk/flags/flag-9");
+
+        yield* app.expect(role("heading", { name: "New checkout" })).toExist();
+
+        yield* app.expect(Locator.attr("aria-busy", "true")).toBeAbsent();
+      })
   );
 
-  it.effect("keeps its results until the list is gone", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(search);
-
-      yield* app.type(search, "check");
-
-      yield* app.keydown(search, "Enter");
-
-      yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
-
-      yield* app
-        .expect(Locator.text("Not configured: New checkoutflag-9"))
-        .toExist();
-    })
-  );
-
-  it.effect("leads to all results in the list", () =>
+  it.effect("leads to all results in the list, and is empty after that", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
       const router = yield* Router.Router;
@@ -83,23 +73,6 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       );
 
       expect(router.location().url).toBe("/projects/kiosk/flags?query=flag");
-
-      yield* app.expect(search).toBeAbsent();
-    })
-  );
-
-  it.effect("is empty when a person comes back from the list", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const router = yield* Router.Router;
-
-      yield* app.click(search);
-
-      yield* app.type(search, "flag");
-
-      yield* app.click(
-        role("option", { name: "Show all 9 results in the list" })
-      );
 
       yield* app.expect(search).toBeAbsent();
 

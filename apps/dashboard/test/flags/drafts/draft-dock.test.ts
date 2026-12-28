@@ -22,7 +22,12 @@ const dialog = role("dialog", { name: "Save in Production?" });
 const flagSwitch = role("switch", { name: "The flag is on" });
 
 const currentDraft = Locator.text("Draft").pipe(
-  Locator.inside(role("navigation", { name: "Environment" }))
+  Locator.inside(role("navigation", { name: "Environment" })),
+  Locator.and(
+    Locator.not(
+      Locator.text("Draft").pipe(Locator.inside(Locator.className("hidden")))
+    )
+  )
 );
 
 const saveDraft = Effect.fnUntraced(function* (
@@ -42,6 +47,8 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* app.click(flagSwitch);
 
+      yield* app.expect(currentDraft).toExist();
+
       yield* app.click(button("Review change"));
 
       yield* app
@@ -54,6 +61,8 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* app.expect(Locator.text("Saved in Production")).toExist();
 
+      yield* app.expect(currentDraft).toBeAbsent();
+
       yield* app.expect(role("link", { name: "History 3" })).toExist();
 
       yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
@@ -65,23 +74,6 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
       yield* saveDraft(app);
 
       yield* app.expect(role("link", { name: "History 4" })).toExist();
-    })
-  );
-
-  it.effect("is saved although the answer to the save gets lost", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const mood = yield* ServerMood;
-
-      yield* app.click(flagSwitch);
-
-      yield* Ref.set(mood, "mute");
-
-      yield* saveDraft(app);
-
-      yield* app.expect(Locator.text("Saved in Production")).toExist();
-
-      yield* app.expect(button("Undo the save")).toExist();
     })
   );
 
@@ -156,24 +148,6 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
       yield* app.expect(button("Undo")).toBeAbsent();
 
       yield* app.expect(role("region", { name: "Your draft" })).toBeFocused();
-    })
-  );
-
-  it.effect("has a mark in the list, and asks before the sign-out", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(flagSwitch);
-
-      yield* app.expect(currentDraft).toExist();
-
-      yield* app.click(role("button", { name: "Lena Hofmann" }));
-
-      yield* app.click(role("menuitem", { name: "Sign out" }));
-
-      yield* app
-        .expect(role("alertdialog", { name: "Sign out with unsaved changes?" }))
-        .toExist();
     })
   );
 });

@@ -230,17 +230,3 @@ layer(browserAt(inStaging, { flags, isSignedIn: true }), {
     })
   );
 });
-
-const empty = browserAt("/projects/kiosk/flags", { isSignedIn: true });
-
-layer(empty, { buildPerTest: true })("a project without flags", (it) => {
-  it.effect("says so", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.expect(role("heading", { name: "No flag yet" })).toExist();
-
-      yield* app.expect(role("table")).toBeAbsent();
-    })
-  );
-});

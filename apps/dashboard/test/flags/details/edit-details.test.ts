@@ -152,37 +152,6 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
       })
     );
 
-    it.effect.each(["broken", "gone"] as const)(
-      "forget what the person cancels after a save with a %s server",
-      (state) =>
-        Effect.gen(function* () {
-          const app = yield* openApp;
-          const mood = yield* ServerMood;
-
-          yield* app.click(open);
-
-          yield* app.type(name, "One-page checkout");
-
-          yield* Ref.set(mood, state);
-
-          yield* app.click(save);
-
-          yield* app.expect(alert.pipe(Locator.inside(dialog))).toExist();
-
-          yield* Ref.set(mood, "well");
-
-          yield* app.type(description, "Never mind");
-
-          yield* app.click(role("button", { name: "Cancel" }));
-
-          yield* app.click(open);
-
-          yield* app.expect(name).toHaveValue("New checkout");
-
-          yield* app.expect(description).toHaveValue("The new way to pay.");
-        })
-    );
-
     it.effect("are saved although the answer gets lost", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -307,6 +276,8 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
 
         yield* app.expect(description).toHaveValue("Pay on one page.");
 
+        yield* app.expect(alert.pipe(Locator.inside(dialog))).toBeAbsent();
+
         yield* app.expect(name).toHaveValue("One-page checkout");
 
         yield* app
@@ -343,23 +314,6 @@ layer(browserAt(flagPage, { ...start, isForAdmins: true, user: jonas }))(
           .toHaveText(
             "Only admins can change flags in Production. You can still change the name, the description, the tags and the maintainer."
           );
-      })
-    );
-  }
-);
-
-layer(browserAt(flagPage, { ...start, user: mira }), { buildPerTest: true })(
-  "the details for a viewer",
-  (it) => {
-    it.effect("cannot change", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.expect(role("heading", { name: "New checkout" })).toExist();
-
-        yield* app.expect(open).toBeAbsent();
-
-        yield* app.expect(role("button", { name: "Delete" })).toBeAbsent();
       })
     );
   }

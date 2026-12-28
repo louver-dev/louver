@@ -180,55 +180,47 @@ layer(signedIn, { buildPerTest: true })("the editor of a flag", (it) => {
     })
   );
 
-  it.effect("says what a new exception needs until it has it", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const missing = Locator.text("Enter at least one key.");
+  it.effect(
+    "says what a new exception needs until it has it or is cancelled",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const missing = Locator.text("Enter at least one key.");
 
-      const wrongKind = Locator.text(
-        "Enter a kind without spaces, such as user."
-      );
+        const wrongKind = Locator.text(
+          "Enter a kind without spaces, such as user."
+        );
 
-      yield* app.click(button("Add exception"));
+        yield* app.click(button("Add exception"));
 
-      yield* app.type(label("Kind"), "two words");
+        yield* app.type(label("Kind"), "two words");
 
-      yield* app.submit(label("Keys"));
+        yield* app.submit(label("Keys"));
 
-      yield* app.focus(label("Keys"));
+        yield* app.focus(label("Keys"));
 
-      yield* app.focus(label("Kind"));
+        yield* app.focus(label("Kind"));
 
-      yield* app.focus(label("Keys"));
+        yield* app.focus(label("Keys"));
 
-      yield* app.expect(missing).toExist();
+        yield* app.expect(missing).toExist();
 
-      yield* app.expect(wrongKind).toExist();
+        yield* app.expect(wrongKind).toExist();
 
-      yield* app.type(label("Keys"), "bob");
+        yield* app.type(label("Keys"), "bob");
 
-      yield* app.expect(missing).toBeAbsent();
+        yield* app.expect(missing).toBeAbsent();
 
-      yield* app.expect(wrongKind).toExist();
-    })
-  );
+        yield* app.expect(wrongKind).toExist();
 
-  it.effect("opens the form for an exception again without the old error", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+        yield* app.click(button("Cancel"));
 
-      yield* app.click(button("Add exception"));
+        yield* app.click(button("Add exception"));
 
-      yield* app.click(button("Add exception"));
+        yield* app.expect(label("Keys")).toExist();
 
-      yield* app.click(button("Cancel"));
-
-      yield* app.click(button("Add exception"));
-
-      yield* app.expect(label("Keys")).toExist();
-
-      yield* app.expect(Locator.text("Enter at least one key.")).toBeAbsent();
-    })
+        yield* app.expect(wrongKind).toBeAbsent();
+      })
   );
 
   it.effect("changes the order with a button too", () =>

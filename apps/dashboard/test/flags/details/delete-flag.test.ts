@@ -20,55 +20,43 @@ const key = label("Enter flag-1 to delete it");
 layer(browserAt(`${flagPage}?env=staging`, withNewCheckout), {
   buildPerTest: true,
 })("a flag to delete", (it) => {
-  it.effect("goes away after the person entered its key", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+  it.effect(
+    "goes away after the person entered its key, also for the way back",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
 
-      yield* app.click(role("button", { name: "Delete" }));
+        yield* app.click(role("button", { name: "Delete" }));
 
-      yield* app
-        .expect(Locator.text("It is on right now in Production."))
-        .toExist();
+        yield* app
+          .expect(Locator.text("It is on right now in Production."))
+          .toExist();
 
-      yield* app.type(key, "New checkout");
+        yield* app.type(key, "New checkout");
 
-      yield* app.submit(key);
+        yield* app.submit(key);
 
-      yield* app
-        .expect(Locator.text("This is not the key of the flag."))
-        .toExist();
+        yield* app
+          .expect(Locator.text("This is not the key of the flag."))
+          .toExist();
 
-      yield* app.type(key, "flag-1");
+        yield* app.type(key, "flag-1");
 
-      yield* app.submit(key);
+        yield* app.submit(key);
 
-      yield* app.expect(Locator.text("No flag yet")).toExist();
+        yield* app.expect(Locator.text("No flag yet")).toExist();
 
-      yield* app.expect(role("dialog")).toBeAbsent();
-    })
-  );
+        yield* app.expect(role("dialog")).toBeAbsent();
 
-  it.effect("does not exist when the person goes back to its page", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const router = yield* Router.Router;
+        yield* router.back;
 
-      yield* app.click(role("button", { name: "Delete" }));
+        yield* app
+          .expect(role("heading", { name: "This flag does not exist" }))
+          .toExist();
 
-      yield* app.type(key, "flag-1");
-
-      yield* app.submit(key);
-
-      yield* app.expect(Locator.text("No flag yet")).toExist();
-
-      yield* router.back;
-
-      yield* app
-        .expect(role("heading", { name: "This flag does not exist" }))
-        .toExist();
-
-      yield* app.expect(role("dialog")).toBeAbsent();
-    })
+        yield* app.expect(role("dialog")).toBeAbsent();
+      })
   );
 });
 

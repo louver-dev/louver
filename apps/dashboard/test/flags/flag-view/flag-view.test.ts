@@ -41,6 +41,12 @@ layer(at(flagPage, asViewer), { buildPerTest: true })(
           yield* app.expect(role("switch")).toBeAbsent();
 
           yield* app
+            .expect(role("button", { name: "Edit details" }))
+            .toBeAbsent();
+
+          yield* app.expect(role("button", { name: "Delete" })).toBeAbsent();
+
+          yield* app
             .expect(
               Locator.text(
                 "You can only read this project. Ask an admin for a higher role."

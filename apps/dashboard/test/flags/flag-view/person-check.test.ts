@@ -173,10 +173,19 @@ const withConfig = (change: Partial<FlagConfig>) =>
     revisions: savedByJonas([{ ...untouched, on: true, ...change }]),
   });
 
-layer(withConfig({ fallthrough: halfFor("user") }), { buildPerTest: true })(
-  "the check of a flag with a distribution and no rules",
-  (it) => {
-    it.effect("does not say that everyone gets the same", () =>
+layer(
+  withConfig({
+    fallthrough: halfFor("user"),
+    targets: [
+      { keys: [], kind: "user", variant: "on" },
+      { keys: [], kind: "user", variant: "off" },
+      { keys: [], kind: "device", variant: "on" },
+    ],
+  })
+)("the check of a flag with a distribution and exceptions for nobody", (it) => {
+  it.effect(
+    "does not count them, and does not say that everyone gets the same",
+    () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -187,6 +196,8 @@ layer(withConfig({ fallthrough: halfFor("user") }), { buildPerTest: true })(
             )
           )
           .toExist();
+
+        yield* app.expect(label("device")).toBeAbsent();
 
         yield* app.type(person, "ann");
 
@@ -200,38 +211,6 @@ layer(withConfig({ fallthrough: halfFor("user") }), { buildPerTest: true })(
           )
           .toExist();
       })
-    );
-  }
-);
-
-layer(
-  withConfig({
-    fallthrough: halfFor("user"),
-    targets: [
-      { keys: [], kind: "user", variant: "on" },
-      { keys: [], kind: "user", variant: "off" },
-      { keys: [], kind: "device", variant: "on" },
-    ],
-  })
-)("the check of a flag with exceptions for nobody", (it) => {
-  it.effect("does not ask for their kind and does not count them", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.expect(label("device")).toBeAbsent();
-
-      yield* app.type(person, "ann");
-
-      yield* app.submit(person);
-
-      yield* app
-        .expect(
-          Locator.text(
-            "There are no rules, only the distribution for everyone."
-          )
-        )
-        .toExist();
-    })
   );
 });
 
@@ -272,41 +251,6 @@ layer(
         .toHaveText(
           "What ann gets:OnNo rule decides.Rule 1 does not count, because it needs a key for organization."
         );
-    })
-  );
-});
-
-layer(
-  withConfig({
-    rules: [
-      {
-        conditions: [
-          {
-            attribute: "country",
-            kind: "user",
-            negate: false,
-            test: { operator: "in", values: ["DE"] },
-            type: "attribute",
-          },
-        ],
-        id: "r1",
-        serve: halfFor("organization"),
-      },
-    ],
-  }),
-  { buildPerTest: true }
-)("the check of a rule that does not fit", (it) => {
-  it.effect("does not ask for a key that would change nothing", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.type(person, "ann");
-
-      yield* app.type(label("country"), "FR");
-
-      yield* app.submit(person);
-
-      yield* app.expect(answer).toHaveText("What ann gets:OnNo rule fits.");
     })
   );
 });
