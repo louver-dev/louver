@@ -10,7 +10,7 @@ import { flagOf, serves } from "../../setup/overview.ts";
 
 const { role } = HtmlLocator;
 
-const names = Arr.makeBy(120, (index) => `Flag ${index + 1}`);
+const names = Arr.makeBy(240, (index) => `Flag ${index + 1}`);
 
 const flags = Arr.map(names, (name, index) =>
   flagOf(index + 1, {
@@ -30,33 +30,41 @@ const longList = browserAt("/projects/kiosk/flags", {
 });
 
 layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
-  it.effect("draws the first flags, and more as a person scrolls", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+  it.effect(
+    "draws the first flags, and larger parts as a person scrolls on",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* app.expect(flag(40)).toExist();
+        yield* app.expect(flag(40)).toExist();
 
-      yield* app.expect(flag(41)).toBeAbsent();
+        yield* app.expect(flag(41)).toBeAbsent();
 
-      yield* app.mounted(HtmlMount.OnScreen, true);
+        yield* app.mounted(HtmlMount.OnScreen, true);
 
-      yield* app.expect(flag(100)).toExist();
+        yield* app.expect(flag(100)).toExist();
 
-      yield* app.expect(flag(101)).toBeAbsent();
+        yield* app.expect(flag(101)).toBeAbsent();
 
-      yield* app.mounted(HtmlMount.OnScreen, true);
+        yield* app.mounted(HtmlMount.OnScreen, true);
 
-      yield* app.expect(flag(120)).toExist();
+        yield* app.expect(flag(160)).toExist();
 
-      yield* app.expect(more).toBeAbsent();
-    })
+        yield* app.expect(flag(161)).toBeAbsent();
+
+        yield* app.mounted(HtmlMount.OnScreen, true);
+
+        yield* app.expect(flag(240)).toExist();
+
+        yield* app.expect(more).toBeAbsent();
+      })
   );
 
   it.effect("tells a screen reader how long the whole list is", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.expect(role("table")).toHaveAttribute("aria-rowcount", "123");
+      yield* app.expect(role("table")).toHaveAttribute("aria-rowcount", "243");
 
       yield* app
         .expect(role("row", { name: /^Not configured/u }))
@@ -67,7 +75,7 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
         .toHaveAttribute("aria-rowindex", "43");
 
       yield* app
-        .expect(role("rowheader", { name: "Not configured 90" }))
+        .expect(role("rowheader", { name: "Not configured 210" }))
         .toExist();
     })
   );
@@ -81,6 +89,12 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
         yield* app.click(more);
 
         yield* app.expect(flag(41)).toBeFocused();
+
+        yield* app.click(more);
+
+        yield* app.click(more);
+
+        yield* app.expect(flag(161)).toBeFocused();
       })
   );
 

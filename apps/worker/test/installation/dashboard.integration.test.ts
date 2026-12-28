@@ -140,7 +140,7 @@ it.layer(NewApp.layer)((test) => {
 
       const kilobytes = yield* kilobytesOfCode(owner, "/projects/kiosk/flags");
 
-      assert.isBelow(kilobytes, 298);
+      assert.isBelow(kilobytes, 299);
     })
   );
 });

@@ -39,31 +39,40 @@ const stuck = "[@media(min-height:35.0625rem)]:sticky";
 const groupCell =
   "z-1 border-b border-line bg-sunk max-tablet:top-15 tablet:top-[calc(3.75rem+var(--bar)+var(--cols))]";
 
-const sizes = { first: 40, more: 60 } as const;
+const sizes = { first: 40, growth: 0.5, more: 60 } as const;
 
-/** How many flags the table draws for a search. */
+/** How many flags the table draws for a search, and how many of them the last look for more added. */
 export const DrawnFlagsSchema = Schema.Struct({
+  added: Schema.Natural,
   count: Schema.Natural,
   query: Schema.String,
 });
 
 /** What the table draws before a person looks for more. */
 export const firstFlags: typeof DrawnFlagsSchema.Type = {
+  added: 0,
   count: sizes.first,
   query: "",
 };
 
-const countFor = (drawn: typeof DrawnFlagsSchema.Type, query: string) =>
-  drawn.query === query ? drawn.count : sizes.first;
+const drawnFor = (drawn: typeof DrawnFlagsSchema.Type, query: string) =>
+  drawn.query === query ? drawn : firstFlags;
 
-/** The next part of the flags. Another search starts with its first flags again. */
+/**
+ * The next part of the flags. Another search starts with its first flags again.
+ *
+ * Each part draws all earlier rows again. So a part grows with what is drawn, and the way to the
+ * end of a long list takes few parts.
+ */
 export const moreFlags = (
   drawn: typeof DrawnFlagsSchema.Type,
   query: string
-) => ({
-  count: countFor(drawn, query) + sizes.more,
-  query,
-});
+) => {
+  const { count } = drawnFor(drawn, query);
+  const added = Math.max(sizes.more, Math.floor(count * sizes.growth));
+
+  return { count: count + added, added, query };
+};
 
 const NextFlag = Html.ref("NextFlag", "a");
 
@@ -74,7 +83,7 @@ export const focusNextFlag = HtmlCommand.Focus.make({ ref: NextFlag }).pipe(
 
 const drawnGroups = (
   groups: ReturnType<typeof listFlags>["groups"],
-  drawn: number
+  { added, count: drawn }: typeof DrawnFlagsSchema.Type
 ) => {
   const [, placed] = Arr.mapAccum(
     groups,
@@ -92,7 +101,7 @@ const drawnGroups = (
             listed,
             linkRef: Option.liftPredicate(
               NextFlag,
-              () => left - index === sizes.more
+              () => left - index === added
             ),
             rowIndex: firstRow + index,
           })),
@@ -188,11 +197,8 @@ const Rest = <M>(
   );
 };
 
-const Table = <M>(
-  html: Html.H<M>,
-  options: FlagTableOptions<M> & { readonly count: number }
-) => {
-  const { environmentName: environment, i18n, list } = options;
+const Table = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
+  const { drawn, environmentName: environment, i18n, list } = options;
 
   return html.table
     .attrs({
@@ -212,7 +218,7 @@ const Table = <M>(
       ),
       Head(html, options),
       Arr.map(
-        drawnGroups(list.groups, options.count),
+        drawnGroups(list.groups, drawn),
         ({ count, rowIndex, rows, state }) =>
           html.tbody
             .key(Option.getOrElse(state, () => "all"))
@@ -280,11 +286,12 @@ const Table = <M>(
  * for more flags before a person sees that room.
  */
 export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
-  const { drawn, list, query } = options;
-  const count = countFor(drawn, query);
+  const { list, query } = options;
+  const drawn = drawnFor(options.drawn, query);
+  const { count } = drawn;
 
   return [
-    Table(html, { ...options, count }),
+    Table(html, { ...options, drawn }),
     list.count > count &&
       Rest(html, { ...options, count, left: list.count - count }),
   ];
