@@ -24,6 +24,7 @@
     "./louver": "./src/louver/louver.ts",
     "./louver-mark": "./src/louver/mark.ts",
     "./menu": "./src/popup/menu.ts",
+    "./paste-list": "./src/fields/paste-list.ts",
     "./percent-input": "./src/fields/percent-input.ts",
     "./qr-code": "./src/qr-code.ts",
     "./radio-list": "./src/choices/radio-list.ts",
