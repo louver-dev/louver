@@ -1,5 +1,5 @@
 import type { FlagDefinition } from "@louver/core/definition";
-import type { ServedFlags } from "@louver/core/evaluation";
+import type { ServedFlags, ServedUpdate } from "@louver/core/evaluation";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import type { Json } from "@louver/core/ruleset/flag";
 
@@ -55,23 +55,25 @@ const warnAbout = (url: string) => (error: Error) => {
 
 const makeValues = (initial: ServedFlags | undefined) => {
   const listeners = new Set<() => void>();
-  let values = new Map(Object.entries(initial?.flags ?? {}));
+  const values = new Map(Object.entries(initial?.flags ?? {}));
 
-  const keepReference = (key: string, value: Json) => {
-    const known = values.get(key);
+  const update = ({ flags, removed = [...values.keys()] }: ServedUpdate) => {
+    const before = new Map(values);
 
-    return JSON.stringify(known) === JSON.stringify(value)
-      ? (known ?? value)
-      : value;
-  };
+    for (const key of removed) {
+      values.delete(key);
+    }
 
-  const replace = (flags: ServedFlags["flags"]) => {
-    values = new Map(
-      Object.entries(flags).map(([key, value]) => [
+    for (const [key, value] of Object.entries(flags)) {
+      const known = before.get(key);
+
+      values.set(
         key,
-        keepReference(key, value),
-      ])
-    );
+        JSON.stringify(known) === JSON.stringify(value)
+          ? (known ?? value)
+          : value
+      );
+    }
 
     for (const listener of listeners) {
       queueMicrotask(() => {
@@ -82,7 +84,7 @@ const makeValues = (initial: ServedFlags | undefined) => {
     }
   };
 
-  return { listeners, replace, read: (key: string) => values.get(key) };
+  return { listeners, update, read: (key: string) => values.get(key) };
 };
 
 /**
@@ -96,7 +98,7 @@ export const createStore = ({
   onError = warnAbout(url),
   ...options
 }: StoreOptions) => {
-  const { listeners, read, replace } = makeValues(initial);
+  const { listeners, read, update } = makeValues(initial);
   const cache = new WeakMap();
   const observers: Observers = cache;
   const initialValues = new Map(Object.entries(initial?.flags ?? {}));
@@ -128,7 +130,7 @@ export const createStore = ({
       if (shownContext !== currentContext) {
         shownContext = currentContext;
 
-        replace({});
+        update({ flags: {} });
       }
 
       finish();
@@ -141,10 +143,10 @@ export const createStore = ({
       url,
       context,
       onError,
-      onFlags: ({ flags }) => {
+      onFlags: (served) => {
         shownContext = key;
 
-        replace(flags);
+        update(served);
 
         finish();
       },

@@ -1,4 +1,4 @@
-import type { ServedFlags } from "@louver/core/evaluation";
+import type { ServedUpdate } from "@louver/core/evaluation";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 
 import { eventReader } from "./event-stream.ts";
@@ -39,14 +39,14 @@ export interface ConnectionOptions {
 export interface Session extends ConnectionOptions {
   readonly context: EvaluationContext;
   readonly onError: (error: Error) => void;
-  readonly onFlags: (served: ServedFlags) => void;
+  readonly onFlags: (served: ServedUpdate) => void;
   readonly onRefused: () => void;
 }
 
 const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isServedFlags = (value: unknown): value is ServedFlags =>
+const isServedFlags = (value: unknown): value is ServedUpdate =>
   isObject(value) && "flags" in value && isObject(value.flags);
 
 const parseServedFlags = (text: string) => {
@@ -133,7 +133,7 @@ export const followFlags = (session: Session) => {
   let delay = firstDelay;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
-  const onFlags = (served: ServedFlags) => {
+  const onFlags = (served: ServedUpdate) => {
     delay = firstDelay;
 
     session.onFlags(served);

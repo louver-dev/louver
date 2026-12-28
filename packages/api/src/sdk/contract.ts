@@ -1,10 +1,10 @@
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import { RulesetUpdateSchema } from "@louver/contracts/ruleset/ruleset";
 import {
   SdkKeyRejected,
   ServerKeyRequired,
 } from "@louver/contracts/sdk/secret";
-import { ServedFlagsSchema } from "@louver/contracts/sdk/served-flags";
+import { ServedUpdateSchema } from "@louver/contracts/sdk/served-flags";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
@@ -34,13 +34,16 @@ const FlagsRequest = Schema.Struct({
   sdkKey: Schema.RedactedFromValue(Schema.String),
 });
 
-/** The HTTP API for the SDKs. A browser sends its key in a body of plain text, so it does not have to ask first if it may send the request. Both streams start with the current state and end when somebody deletes the SDK key. */
+/** The HTTP API for the SDKs. A browser sends its key in a body of plain text, so it does not have to ask first if it may send the request. Both streams start with the current state and end when somebody deletes the SDK key. After a change, a stream sends only what is different from the event before. Such an event has the property `removed`, with the keys of what is gone. An event without `removed` always has everything, also in the middle of a stream. */
 export const SdkApi = HttpApi.make("louver-sdk").add(
   HttpApiGroup.make("sdk", { topLevel: true })
     .add(
       HttpApiEndpoint.get("rulesets", "/rulesets", {
         error: ServerKeyRequired.pipe(HttpApiSchema.status("Forbidden")),
-        success: HttpApiSchema.StreamSse({ data: RulesetSchema, keepAlive }),
+        success: HttpApiSchema.StreamSse({
+          data: RulesetUpdateSchema,
+          keepAlive,
+        }),
       }).middleware(SdkKeyAuth),
       HttpApiEndpoint.post("flags", "/flags", {
         error: rejected,
@@ -48,7 +51,7 @@ export const SdkApi = HttpApi.make("louver-sdk").add(
           HttpApiSchema.asText()
         ),
         success: HttpApiSchema.StreamSse({
-          data: ServedFlagsSchema,
+          data: ServedUpdateSchema,
           keepAlive,
         }),
       })

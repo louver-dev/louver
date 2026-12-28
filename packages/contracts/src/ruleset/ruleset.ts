@@ -1,4 +1,5 @@
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import type { RulesetUpdate } from "@louver/core/ruleset/update";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Record from "effect/Record";
@@ -9,7 +10,7 @@ import { recordByKey } from "../key.ts";
 import { FlagSchema } from "./flag.ts";
 import { SegmentSchema } from "./segment.ts";
 
-const usesKnownSegments = Schema.makeFilter<Ruleset>(({ flags, segments }) =>
+const findUnknownSegments = ({ flags, segments }: Ruleset) =>
   Fn.pipe(
     flags,
     Record.toEntries,
@@ -36,13 +37,29 @@ const usesKnownSegments = Schema.makeFilter<Ruleset>(({ flags, segments }) =>
         )
       )
     )
-  )
-);
+  );
+
+const RulesetFieldsSchema = Schema.Struct({
+  version: Schema.Natural,
+  flags: recordByKey(FlagSchema),
+  segments: recordByKey(SegmentSchema),
+});
 
 export const RulesetSchema = modelSchema<Ruleset>()(
+  RulesetFieldsSchema.check(Schema.makeFilter<Ruleset>(findUnknownSegments))
+);
+
+const KeysSchema = Schema.Array(Schema.String);
+
+export const RulesetUpdateSchema = modelSchema<RulesetUpdate>()(
   Schema.Struct({
-    version: Schema.Natural,
-    flags: recordByKey(FlagSchema),
-    segments: recordByKey(SegmentSchema),
-  }).check(usesKnownSegments)
+    ...RulesetFieldsSchema.fields,
+    removed: Schema.optionalKey(
+      Schema.Struct({ flags: KeysSchema, segments: KeysSchema })
+    ),
+  }).check(
+    Schema.makeFilter<RulesetUpdate>((update) =>
+      update.removed === undefined ? findUnknownSegments(update) : []
+    )
+  )
 );

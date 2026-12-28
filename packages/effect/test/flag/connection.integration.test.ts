@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { Flags } from "@louver/effect";
+import { Flag, Flags } from "@louver/effect";
 import * as Arr from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -10,10 +10,12 @@ import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 
 import {
   answering,
   connect,
+  flagServing,
   rulesetOfSize,
   rulesetServing,
   unknownKey,
@@ -202,6 +204,42 @@ it.live("a remote app follows Louver to the rules of a restored backup", () =>
           rulesetServing(2, "lost") + rulesetServing(1, "restored"),
           { contentType: "text/event-stream" }
         )
+      )
+    )
+  )
+);
+
+const threeFlags = Arr.join(
+  [
+    flagServing("color", "red"),
+    flagServing("font", "mono"),
+    flagServing("size", "large"),
+  ],
+  ","
+);
+
+const everythingThenChanges = Stream.make(
+  `data: {"flags":{${threeFlags}},"segments":{},"version":1}\n\n`,
+  `data: {"flags":{${flagServing("color", "blue")}},"removed":{"flags":["size"],"segments":[]},"segments":{},"version":2}\n\n`
+).pipe(Stream.concat(Stream.never), Stream.encodeText);
+
+it.live("a remote app applies the changes to the rules that it has", () =>
+  Effect.gen(function* () {
+    const flags = yield* connect(unknownKey);
+
+    yield* awaitValue(flags.changes(color), "blue");
+
+    const font = yield* flags.get(Flag.string("font", { default: "none" }));
+    const size = yield* flags.get(Flag.string("size", { default: "none" }));
+
+    assert.deepStrictEqual({ font, size }, { font: "mono", size: "none" });
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      answering(
+        HttpServerResponse.stream(everythingThenChanges, {
+          contentType: "text/event-stream",
+        })
       )
     )
   )

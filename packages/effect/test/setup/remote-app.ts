@@ -33,8 +33,11 @@ export const answering = (
     disableLogger: true,
   }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
 
+export const flagServing = (key: string, value: string) =>
+  `"${key}":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}`;
+
 const rulesServing = (version: number, value: string) =>
-  `{"flags":{"color":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}},"segments":{},"version":${version}}`;
+  `{"flags":{${flagServing("color", value)}},"segments":{},"version":${version}}`;
 
 export const rulesetServing = (version: number, value: string) =>
   `data: ${rulesServing(version, value)}\n\n`;

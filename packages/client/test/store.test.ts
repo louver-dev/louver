@@ -57,6 +57,34 @@ describe(createClient, () => {
     expect(listener.mock.calls).toStrictEqual([[{ columns: 2 }]]);
   });
 
+  it("applies changes, and replaces everything when an event has no list of removed flags", async () => {
+    const { client, server } = await start();
+
+    const { send } = await server.stream(0);
+
+    const read = () => [client.get(color), client.get(layout)];
+
+    send({ flags: { color: "blue", layout: { columns: 2 } } });
+
+    await client.ready;
+
+    const [, wide] = read();
+
+    send({ flags: { color: "red" }, removed: [] });
+
+    await expect.poll(() => client.get(color)).toBe("red");
+
+    expect(client.get(layout)).toBe(wide);
+
+    send({ flags: {}, removed: ["color"] });
+
+    await expect.poll(read).toStrictEqual(["grey", { columns: 2 }]);
+
+    send({ flags: { color: "green" } });
+
+    await expect.poll(read).toStrictEqual(["green", { columns: 1 }]);
+  });
+
   it("never shows a new user what still arrives for the previous one", async () => {
     const { client, server } = await start({
       context: { user: { key: "ada" } },

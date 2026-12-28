@@ -78,7 +78,7 @@ const takeFrom = <A, E>(queue: Queue.Dequeue<A, E>) =>
   Queue.take(queue).pipe(Effect.timeout("10 seconds"));
 
 onSqlite(Layer.merge(Services, App), (it) => {
-  it.effect("a server key gets the rules, and each change of them", () =>
+  it.effect("a server key gets the rules once, and then only the changes", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { client, inProduction } = yield* openShop("server");
@@ -96,7 +96,11 @@ onSqlite(Layer.merge(Services, App), (it) => {
 
       assert.isFalse(first.flags["checkout"]?.on);
 
+      assert.notProperty(first, "removed");
+
       assert.isTrue(second.flags["checkout"]?.on);
+
+      assert.deepStrictEqual(second.removed, { flags: [], segments: [] });
 
       assert.isAbove(second.version, first.version);
     })
@@ -125,11 +129,15 @@ onSqlite(Layer.merge(Services, App), (it) => {
       yield* editFlag({ flagId: flag.id, projectId }, { clientSide: true });
 
       const shown = yield* takeFrom(values);
+
       const rulesetsOutcome = yield* outcomeOf(client.rulesets());
 
-      assert.deepStrictEqual(hidden.flags, {});
+      assert.deepStrictEqual(hidden, { flags: {} });
 
-      assert.deepStrictEqual(shown.flags, { checkout: { color: "red" } });
+      assert.deepStrictEqual(shown, {
+        flags: { checkout: { color: "red" } },
+        removed: [],
+      });
 
       assert.strictEqual(rulesetsOutcome, "ServerKeyRequired");
     })
