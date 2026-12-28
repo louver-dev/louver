@@ -13,17 +13,24 @@ const buildWorker = Effect.gen(function* () {
 
   yield* fs.remove(`${repository}/apps/worker/dist/index.js`, { force: true });
 
-  yield* spawner.exitCode(
-    ChildProcess.make("vp", ["build", "apps/worker", "--logLevel=error"], {
-      cwd: repository,
-      env: { NODE_ENV: "production" },
-      extendEnv: true,
-      stderr: "inherit",
-    })
-  );
+  yield* spawner
+    .exitCode(
+      ChildProcess.make("vp", ["build", "apps/worker", "--logLevel=error"], {
+        cwd: repository,
+        env: { NODE_ENV: "production" },
+        extendEnv: true,
+        stderr: "inherit",
+      })
+    )
+    .pipe(
+      Effect.filterOrFail(
+        (exitCode) => exitCode === 0,
+        () => "The Worker cannot be built."
+      )
+    );
 }).pipe(Effect.provide(NodeServices.layer));
 
-/** Builds the Worker for production, and builds it again before a rerun in watch mode. After a failed build, the tests find no Worker and fail. */
+/** Builds the Worker for production, and builds it again before a rerun in watch mode. After a failed rebuild, the tests find no Worker and fail. */
 export const setup = (project: TestProject) => {
   project.onTestsRerun(() =>
     buildWorker.pipe(Effect.ignoreCause, Effect.runPromise)
