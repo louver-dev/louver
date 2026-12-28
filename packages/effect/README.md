@@ -171,6 +171,8 @@ NodeRuntime.runMain(
 
 The service loads the rules once and evaluates flags itself, so `Flags.get` does not send a request. If the connection is lost, the flags keep their last values.
 
+When the service connects, it loads all flags and segments of the environment. Together they can have up to about 32 MiB. If they are larger, the flags keep their last values, or their defaults if the service has not loaded any rules yet. The log says what to do, and the service tries again about every 15 minutes. While the service is connected, it loads only what changed, so it finds out about the limit when it connects the next time.
+
 ## Test your code
 
 `Flags.layerTest` returns fixed values. All other flags have their default value.
