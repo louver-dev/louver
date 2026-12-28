@@ -140,64 +140,49 @@ export const saveSwitchedOn = () => {
   return Arr.map(story.pending, ({ command }) => command.args);
 };
 
-const whatIsLeft = (
-  drafts: AllDrafts,
-  shelf: "flags" | "segments" = "flags"
-) => ({
-  isKept: hasDrafts(drafts),
-  isLost: hasLostDraft(drafts, {
-    flagKey: flag.key,
-    projectId: kiosk.id,
-    shelf,
-  }),
-});
-
-/** What is left of the draft of a person who turns the flag on, and after that loads each of these `lists`. Without `environmentIds`, the environment of the draft is there. */
-export const draftsAfter = (
-  lists: readonly {
-    readonly environmentIds?: readonly (typeof production.id)[];
-    readonly flagIds: readonly (typeof flag.id)[];
-  }[]
-) => {
-  const { model } = Arr.reduce(
-    lists,
-    Story.start(Drafts, {}).send(switchOn),
-    (story, { environmentIds = [production.id], flagIds }) =>
-      story.send(
-        DraftsMessage.ArrivedList({
-          environmentIds,
-          ids: flagIds,
-          projectId: kiosk.id,
-          shelf: "flags",
-        })
-      )
-  ).current;
-
-  return whatIsLeft(model);
-};
-
-/** What is left of that draft after the person deleted the flag or the project with this `id`. */
-export const draftsAfterDelete = (id: (typeof place)["flagId" | "projectId"]) =>
-  whatIsLeft(
-    Story.start(Drafts, {})
-      .send(switchOn)
-      .send(DraftsMessage.LostSubject({ id })).current.model
-  );
-
-/** Where the draft of `segmentDraftAfter` belongs. */
 export const segmentPlace = {
   environmentId: production.id,
   projectId: kiosk.id,
   segmentId: beta.id,
 };
 
-/** What is left of the draft of a person who changes a segment, after a page sends the message that `make` chooses. */
-export const segmentDraftAfter = (
-  make: (messages: typeof DraftsMessage) => typeof DraftsMessage.Type
-) =>
-  whatIsLeft(
-    Story.start(Drafts, {})
-      .send({ ...switchOn, place: segmentPlace })
-      .send(make(DraftsMessage)).current.model,
-    "segments"
-  );
+/** What a list has, and what the drafts are of. */
+export type Shelf = "flags" | "segments";
+
+const changes = {
+  flags: switchOn,
+  segments: { ...switchOn, place: segmentPlace },
+};
+
+/** A loaded list of flags or segments. It has everything that has a draft, except for what is `missing`. */
+export const listOf = (shelf: Shelf, missing?: "environment" | "subject") =>
+  DraftsMessage.ArrivedList({
+    environmentIds: missing === "environment" ? [] : [production.id],
+    ids: missing === "subject" ? [] : [flag.id, beta.id],
+    projectId: kiosk.id,
+    shelf,
+  });
+
+/** What is left of the draft of a person who changes a flag or a segment, after these `messages`. */
+export const whatIsLeft = (
+  shelf: Shelf,
+  ...messages: readonly (typeof DraftsMessage.Type)[]
+) => {
+  const { model } = Arr.reduce(
+    messages,
+    Story.start(Drafts, {}).send(changes[shelf]),
+    (story, message) => story.send(message)
+  ).current;
+
+  return {
+    isKept: hasDrafts(model),
+    isLost: hasLostDraft(model, {
+      flagKey: flag.key,
+      projectId: kiosk.id,
+      shelf,
+    }),
+  };
+};
+
+/** Says that the person deleted the flag, the segment or the project with this `id`. */
+export const { LostSubject } = DraftsMessage;

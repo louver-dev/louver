@@ -1,77 +1,59 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import {
+  LostSubject,
   current,
-  draftsAfter,
-  draftsAfterDelete,
   exploreDrafts,
+  listOf,
   place,
   saveSwitchedOn,
-  segmentDraftAfter,
   segmentPlace,
+  whatIsLeft,
 } from "../../setup/draft-stories.ts";
 
-describe("the drafts of all flags", () => {
-  it("keep what the person changed until it is saved or thrown away", () => {
+describe("the drafts of all flags and segments", () => {
+  it("keep what the person changed until it is saved or thrown away, and are saved once at a time", () => {
     expect(exploreDrafts().states).toBeGreaterThan(1);
   });
 
   it.each([
-    ["flag", { flagIds: [] }],
-    ["environment", { environmentIds: [], flagIds: [place.flagId] }],
-  ])("come back when their %s was missing only on one list", (_what, list) => {
-    expect(draftsAfter([list])).toStrictEqual({ isKept: false, isLost: true });
+    { missing: "subject", shelf: "flags" },
+    { missing: "environment", shelf: "flags" },
+    { missing: "subject", shelf: "segments" },
+    { missing: "environment", shelf: "segments" },
+  ] as const)(
+    "of $shelf come back when their $missing was missing only on one list",
+    ({ missing, shelf }) => {
+      expect(whatIsLeft(shelf, listOf(shelf, missing))).toStrictEqual({
+        isKept: false,
+        isLost: true,
+      });
 
-    expect(draftsAfter([list, { flagIds: [place.flagId] }])).toStrictEqual({
+      expect(
+        whatIsLeft(shelf, listOf(shelf, missing), listOf(shelf))
+      ).toStrictEqual({ isKept: true, isLost: false });
+    }
+  );
+
+  it("of segments stay when a list of flags does not have them", () => {
+    expect(whatIsLeft("segments", listOf("flags", "subject"))).toStrictEqual({
       isKept: true,
       isLost: false,
     });
   });
 
-  it.each(["flagId", "projectId"] as const)(
-    "are gone for good after the person deleted what their %s names",
-    (part) => {
-      expect(draftsAfterDelete(place[part])).toStrictEqual({
+  it.each([
+    { id: place.flagId, shelf: "flags", what: "flag" },
+    { id: place.projectId, shelf: "flags", what: "project" },
+    { id: segmentPlace.segmentId, shelf: "segments", what: "segment" },
+    { id: segmentPlace.projectId, shelf: "segments", what: "project" },
+  ] as const)(
+    "of $shelf are gone for good after the person deleted the $what",
+    ({ id, shelf }) => {
+      expect(whatIsLeft(shelf, LostSubject({ id }))).toStrictEqual({
         isKept: false,
         isLost: false,
       });
-    }
-  );
-
-  it("of a segment are out of sight without their environment, and a list of flags does not touch them", () => {
-    const { environmentId, projectId, segmentId } = segmentPlace;
-
-    expect(
-      segmentDraftAfter((messages) =>
-        messages.ArrivedList({
-          projectId,
-          environmentIds: [],
-          ids: [segmentId],
-          shelf: "segments",
-        })
-      )
-    ).toStrictEqual({ isKept: false, isLost: true });
-
-    expect(
-      segmentDraftAfter((messages) =>
-        messages.ArrivedList({
-          environmentIds: [environmentId],
-          ids: [],
-          shelf: "flags",
-          projectId,
-        })
-      )
-    ).toStrictEqual({ isKept: true, isLost: false });
-  });
-
-  it.each(["projectId", "segmentId"] as const)(
-    "of a segment are gone for good after the person deleted what their %s names",
-    (part) => {
-      expect(
-        segmentDraftAfter((messages) =>
-          messages.LostSubject({ id: segmentPlace[part] })
-        )
-      ).toStrictEqual({ isKept: false, isLost: false });
     }
   );
 
