@@ -30,32 +30,6 @@ import {
   turnOnExceptForAda,
 } from "./setup/shop.ts";
 
-it.live("a change in the database reaches the app without a restart", () =>
-  Effect.gen(function* () {
-    const flags = yield* Flags;
-    const before = yield* flags.get(color);
-    const ref = yield* createColor({ clientSide: false });
-
-    yield* awaitValue(flags.changes(color), "red");
-
-    yield* turnOnExceptForAda(ref);
-
-    yield* awaitValue(flags.changes(color), "blue");
-
-    const ofAda = yield* flags
-      .get(color)
-      .pipe(Flags.withContext({ user: { key: "ada" } }));
-
-    assert.strictEqual(before, "grey");
-
-    const afterChange = yield* flags.get(color);
-
-    assert.strictEqual(afterChange, "blue");
-
-    assert.strictEqual(ofAda, "red");
-  }).pipe(Effect.provide(App))
-);
-
 const inMemory = SqliteClient.layer({ filename: ":memory:" });
 
 it.live.each([

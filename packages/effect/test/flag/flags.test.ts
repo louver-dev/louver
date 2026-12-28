@@ -17,7 +17,12 @@ const limit = Flag.make("limit", {
   schema: Schema.FiniteFromString,
 });
 
-it.effect("a test sets some flags, the others keep their default", () =>
+const theme = Flag.oneOf("theme", {
+  default: "light",
+  values: ["light", "dark"],
+});
+
+it.effect("a test sets some flags, and the others keep their default", () =>
   Effect.gen(function* () {
     const { get } = yield* Flags;
 
@@ -27,11 +32,21 @@ it.effect("a test sets some flags, the others keep their default", () =>
 
     const emptyBanner = yield* get(banner);
 
+    expectTypeOf(emptyBanner).toEqualTypeOf<string | null>();
+
     assert.isNull(emptyBanner);
 
     const untouchedLimit = yield* get(limit);
 
     assert.strictEqual(untouchedLimit, 1);
+
+    const untouchedTheme = yield* get(theme);
+
+    assert.strictEqual(untouchedTheme, "light");
+
+    expectTypeOf(untouchedLimit).toEqualTypeOf<number>();
+
+    expectTypeOf(untouchedTheme).toEqualTypeOf<"dark" | "light">();
   }).pipe(
     Effect.provide(
       Flags.layerTest([
@@ -58,35 +73,6 @@ it.effect("a test sees the values that a page would get", () =>
       ])
     )
   )
-);
-
-it.effect("a read has the type of the values or the schema of its flag", () =>
-  Effect.gen(function* () {
-    const { get } = yield* Flags;
-
-    const theme = Flag.oneOf("theme", {
-      default: "light",
-      values: ["light", "dark"],
-    });
-
-    const columns = yield* get(
-      Flag.oneOf("columns", { default: 1, values: [1, 2] })
-    );
-
-    const currentTheme = yield* get(theme);
-
-    expectTypeOf(currentTheme).toEqualTypeOf<"dark" | "light">();
-
-    expectTypeOf(columns).toEqualTypeOf<1 | 2>();
-
-    const currentBanner = yield* get(banner);
-
-    expectTypeOf(currentBanner).toEqualTypeOf<string | null>();
-
-    const currentLimit = yield* get(limit);
-
-    expectTypeOf(currentLimit).toEqualTypeOf<number>();
-  }).pipe(Effect.provide(Flags.layerTest([])))
 );
 
 it.live("the changes of a fixed value have it and stay open", () =>

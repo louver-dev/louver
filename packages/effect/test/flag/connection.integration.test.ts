@@ -92,59 +92,53 @@ it.live("a remote app gets what it missed while it had no connection", () =>
 );
 
 it.live.each([
-  { key: Effect.succeed(unknownKey), reason: "unknown" },
   {
-    key: Effect.map(createKey("client"), ({ sdkKey }) => sdkKey),
-    reason: "of a client",
+    advice: "Louver rejected this SDK key",
+    key: Effect.succeed(unknownKey),
+    reason: "unknown",
   },
-])("an app whose key is $reason starts at once, with its defaults", ({ key }) =>
-  Effect.gen(function* () {
-    const sdkKey = yield* key;
-    const flags = yield* connect(sdkKey).pipe(Effect.timeout("2 seconds"));
-
-    const defaultColor = yield* flags.get(color);
-
-    assert.strictEqual(defaultColor, "grey");
-  }).pipe(Effect.scoped, Effect.provide(Server))
-);
-
-const logsWith = Effect.fnUntraced(function* (key: Redacted.Redacted) {
-  const lines: string[] = [];
-
-  const Lines = Logger.layer([
-    Logger.map(Logger.formatJson, (line) => {
-      lines.push(line);
-    }),
-  ]);
-
-  yield* connect(key).pipe(
-    Effect.timeout("2 seconds"),
-    Effect.provide(Lines),
-    Effect.provideService(References.MinimumLogLevel, "All")
-  );
-
-  return Arr.join(lines, "\n");
-});
-
-it.live("no log shows a key that was pasted with a line break", () =>
-  Effect.gen(function* () {
-    const logs = yield* logsWith(
+  {
+    advice: "Create a key of the kind `server`",
+    key: Effect.map(createKey("client"), ({ sdkKey }) => sdkKey),
+    reason: "for browsers",
+  },
+  {
+    advice: "rejected this SDK key",
+    key: Effect.succeed(
       Redacted.make("louver_server_first\nlouver_server_second")
-    );
+    ),
+    reason: "pasted with a line break",
+  },
+])(
+  "an app whose key is $reason starts at once with its defaults, and the log says what to do without the key",
+  ({ advice, key }) =>
+    Effect.gen(function* () {
+      const lines: string[] = [];
 
-    assert.include(logs, "rejected this SDK key");
+      const Lines = Logger.layer([
+        Logger.map(Logger.formatJson, (line) => {
+          lines.push(line);
+        }),
+      ]);
 
-    assert.notInclude(logs, "louver_server_");
-  }).pipe(Effect.scoped, Effect.provide(Server))
-);
+      const sdkKey = yield* key;
 
-it.live("the log says which key an app needs if its key is for browsers", () =>
-  Effect.gen(function* () {
-    const { sdkKey } = yield* createKey("client");
-    const logs = yield* logsWith(sdkKey);
+      const flags = yield* connect(sdkKey).pipe(
+        Effect.timeout("2 seconds"),
+        Effect.provide(Lines),
+        Effect.provideService(References.MinimumLogLevel, "All")
+      );
 
-    assert.include(logs, "Create a key of the kind `server`");
-  }).pipe(Effect.scoped, Effect.provide(Server))
+      const defaultColor = yield* flags.get(color);
+
+      assert.strictEqual(defaultColor, "grey");
+
+      const logs = Arr.join(lines, "\n");
+
+      assert.include(logs, advice);
+
+      assert.notMatch(logs, /louver_(?:client|server)_/u);
+    }).pipe(Effect.scoped, Effect.provide(Server))
 );
 
 it.live("a key may end with the line break of its file", () =>
