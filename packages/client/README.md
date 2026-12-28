@@ -1,6 +1,6 @@
 # @louver/client
 
-Reads [Louver](../../README.md) flags in browsers and in Node. It has no dependencies. For React, use [`@louver/react`](../react/README.md).
+Read [Louver](../../README.md) flags in browsers and in Node. For React, use [`@louver/react`](../react/README.md).
 
 Louver is not on npm yet.
 
@@ -38,7 +38,7 @@ If you always get `false`, make sure that browsers can read the flag. For this, 
 | `await client.identify(context)` | Loads the flags of another user, for example after a login |
 | `client.close()` | Closes the connection |
 
-Until the first flags arrive, each flag has its default value. If the connection is lost, the flags keep their last values, and the console shows a warning. To handle the error yourself, pass `onError`.
+Until the first flags arrive, you get the default values. If the connection is lost, you keep the last values, and the console shows a warning. To handle the error yourself, pass `onError`.
 
 ## Use flags with other values
 
@@ -53,7 +53,7 @@ const theme = Flag.oneOf("theme", {
 });
 ```
 
-For other types, pass a [Standard Schema](https://standardschema.dev), for example from Zod or Valibot, to `Flag.make`. The schema must validate synchronously. If a value does not match, the flag has its default value.
+For other types, pass a [Standard Schema](https://standardschema.dev), for example from Zod or Valibot, to `Flag.make`. The schema must validate synchronously. If a value does not match, you get the default value.
 
 ## Show the correct values immediately
 

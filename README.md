@@ -17,7 +17,7 @@ const program = Effect.gen(function* () {
 ```
 
 > [!WARNING]
-> Louver is in development. It is not on npm. It uses unstable parts of Effect, a release candidate of Drizzle, and a beta of Alchemy. An update can break your app, so use fixed versions and back up your data.
+> Louver is in development and not on npm yet. An update can break your app, so use fixed versions and back up your data.
 
 ## Start here
 
@@ -29,7 +29,7 @@ const program = Effect.gen(function* () {
 | Read flags in other TypeScript code | [`@louver/client`](packages/client/README.md) |
 | Let an AI assistant manage the flags of your Effect app | [`@louver/mcp`](packages/mcp/README.md) |
 
-Apps get a change within seconds and do not need a restart. If Louver is not available, they keep the last values.
+Your apps get a change within seconds, without a restart. If Louver is not available, they keep the last values.
 
 ## Terms
 
@@ -38,18 +38,6 @@ Apps get a change within seconds and do not need a restart. If Louver is not ava
 - A segment is a group, such as beta testers, that the rules of many flags can use. Each environment has its own members.
 - An SDK key lets an app read the flags of one environment. A `client` key is for browsers and public. A `server` key is secret.
 
-## Work on Louver
+## Security, contributions, and license
 
-You need [Vite+](https://viteplus.dev) and Docker.
-
-```sh
-vp install
-vp run demo         # the server and its dashboard, with example data
-vp run test:changed # tests for the files that you changed
-vp run ready        # all checks and tests, except those in browsers
-vp run e2e          # the tests in browsers
-```
-
-## Security and license
-
-Report security problems [privately](SECURITY.md), not in an issue. Louver has the [ISC license](LICENSE).
+Report security problems [privately](SECURITY.md), not in an issue. To change Louver itself, read [CONTRIBUTING.md](CONTRIBUTING.md). Louver has the [ISC license](LICENSE).

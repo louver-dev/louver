@@ -1,11 +1,11 @@
 # @louver/mcp
 
-Lets an AI assistant, such as Claude, manage the feature flags of your app. You can ask it, for example: "Turn on new-checkout for 10 percent of the users."
+Let an AI assistant, such as Claude, manage the feature flags of your app. You can ask it, for example: "Turn on new-checkout for 10 percent of the users."
 
-The package adds one [MCP](https://modelcontextprotocol.io) endpoint to an app that runs [`@louver/effect`](../effect/README.md). MCP is the protocol that connects assistants to other software.
+You add one [MCP](https://modelcontextprotocol.io) endpoint to an app that uses [`@louver/effect`](../effect/README.md). MCP is the protocol that connects assistants to other software.
 
 > [!WARNING]
-> This package uses unstable parts of Effect. An update can break your app, so use fixed versions. Louver is not on npm yet.
+> Louver is in development and not on npm yet. An update can break your app, so use fixed versions.
 
 If you run the [Louver server](../../infra/README.md), you do not need this package. The server already has the endpoint.
 
@@ -143,8 +143,6 @@ A segment is a group of users that the rules of many flags can use.
 In an environment that only admins can change, `turn_flag`, `save_flag_config`, and `save_segment` need the role `admin`. In a project with such an environment, an `editor` also cannot delete flags and segments, or change the variants of a flag.
 
 If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
-
-`list_flags` returns at most 50 flags per call. If there are more, the answer has a `note` for the assistant, and `nextAfter` for the next page. Each flag has its key, name, tags, and maintainer, and the environments in which it is on. For the description, the variants, and the version of a flag, the assistant calls `get_flag`.
 
 `audit_log` can select changes by user, by environment, and by what changed. It is empty if your app does not set `audit: true` in `Louver.layer`.
 
