@@ -17,7 +17,8 @@ describe("the session of a tab", () => {
       ...(["comeBack", "reply", "hearReply", "findConnection"] as const),
       ...(["refresh", "openSignIn", "signInAnn", "comeBack"] as const),
       ...(["reply", "hearReply", "leave", "comeBack"] as const),
-      ...(["signInBob", "reply", "hearReply", "loadPage"] as const)
+      ...(["signInBob", "reply", "hearReply", "loadPage"] as const),
+      ...(["endSession", "request", "refresh", "hearRefusal"] as const)
     );
 
     return Effect.promise(() =>
@@ -43,6 +44,6 @@ describe("the session of a tab", () => {
           likeTheTab
         )
       ),
-    { arbitrary: { concurrency: 8 } }
+    { arbitrary: { concurrency: 2, runs: 40 } }
   );
 });

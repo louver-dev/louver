@@ -41,6 +41,6 @@ describe("the drafts in a browser with two tabs", () => {
           likeTheBrowser
         )
       ),
-    { arbitrary: { concurrency: 8, runs: 40 } }
+    { arbitrary: { concurrency: 2, runs: 40 } }
   );
 });

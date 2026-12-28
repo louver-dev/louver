@@ -161,7 +161,7 @@ describe("a step of a draft", () => {
           likeTheModel
         )
       ),
-    { arbitrary: { concurrency: 8, runs: 40 }, timeout: 60_000 }
+    { arbitrary: { concurrency: 2, runs: 40 }, timeout: 60_000 }
   );
 
   it.effect.prop(
