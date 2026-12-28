@@ -21,7 +21,7 @@ import {
   hasLostDraft,
 } from "../../src/flag-config/drafts/drafts.ts";
 import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
-import { kiosk, production } from "./kiosk.ts";
+import { kiosk, production, staging } from "./kiosk.ts";
 import { untouched } from "./louver/flag-configs.ts";
 import { beta } from "./louver/segments.ts";
 import { flagOf } from "./overview.ts";
@@ -183,6 +183,12 @@ export const whatIsLeft = (
     }),
   };
 };
+
+/** All environments of the project, except for the one that has the drafts. */
+export const otherEnvironments = DraftsMessage.ArrivedEnvironments({
+  environmentIds: [staging.id],
+  projectId: kiosk.id,
+});
 
 /** Says that the person deleted the flag, the segment or the project with this `id`. */
 export const { LostSubject } = DraftsMessage;

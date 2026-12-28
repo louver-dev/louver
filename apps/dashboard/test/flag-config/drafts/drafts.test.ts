@@ -5,6 +5,7 @@ import {
   current,
   exploreDrafts,
   listOf,
+  otherEnvironments,
   place,
   saveSwitchedOn,
   segmentPlace,
@@ -32,6 +33,16 @@ describe("the drafts of all flags and segments", () => {
       expect(
         whatIsLeft(shelf, listOf(shelf, missing), listOf(shelf))
       ).toStrictEqual({ isKept: true, isLost: false });
+    }
+  );
+
+  it.each(["flags", "segments"] as const)(
+    "of %s are out of sight when somebody else deleted their environment",
+    (shelf) => {
+      expect(whatIsLeft(shelf, otherEnvironments)).toStrictEqual({
+        isKept: false,
+        isLost: true,
+      });
     }
   );
 

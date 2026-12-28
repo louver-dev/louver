@@ -7,6 +7,7 @@ import * as Ssr from "effect/ui/html/testing/Ssr";
 
 import { App } from "../../src/workspace/app.ts";
 import { appProps, browserAt, openApp } from "../setup/browser.ts";
+import { signedQuery } from "../setup/louver/consent.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
 
@@ -32,17 +33,27 @@ it.effect.each([
   ["/", "Create your first project", { projects: [] }],
   ["/assistants", "Assistants (MCP)"],
   ["/audit-log", "Audit log"],
+  [`/consent?${signedQuery}`, "Allow access?"],
+  ["/new-project", "New project"],
   ["/nowhere", "This page does not exist"],
   ["/profile", "Profile"],
   ["/projects/kiosk/audit-log", "Audit log"],
   ["/projects/kiosk/flags", "Flags"],
+  ["/projects/kiosk/flags?env=staging&state=off", "Flags"],
   ["/projects/kiosk/segments", "Segments"],
   ["/projects/kiosk/segments/beta", "Beta testers"],
+  ["/projects/kiosk/segments/beta?view=history", "Beta testers"],
+  ["/projects/kiosk/segments/beta?view=uses", "Beta testers"],
   ["/projects/kiosk/settings", "Settings"],
+  ["/projects/kiosk/settings?view=members", "Settings"],
+  ["/projects/kiosk/settings?view=project", "Settings"],
+  ["/projects/kiosk/settings?view=sdk-keys", "Settings"],
+  ["/set-password", "Set a password"],
   ["/sign-in", "Sign in"],
   ["/users", "Users"],
   [flagPage, "New checkout"],
   [`${flagPage}?view=history`, "New checkout"],
+  [`${flagPage}?view=variants`, "New checkout"],
 ] as const)(
   "the browser keeps the page of the server at %s",
   ([address, title, louver]) =>
