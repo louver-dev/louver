@@ -81,7 +81,7 @@ export const flagsFrom = Effect.fnUntraced(function* <R>(
       duration: waitAtMost,
       orElse: () =>
         Effect.logWarning(
-          "Louver did not answer in time. The flags have their default values until it answers"
+          "The app did not get its flags from Louver in time. They have their default values until it gets them"
         ),
     })
   );

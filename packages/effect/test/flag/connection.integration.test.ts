@@ -11,7 +11,13 @@ import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
 
-import { answering, connect, unknownKey } from "../setup/remote-app.ts";
+import {
+  answering,
+  connect,
+  rulesetOfSize,
+  rulesetServing,
+  unknownKey,
+} from "../setup/remote-app.ts";
 import { Server, createKey } from "../setup/server.ts";
 import {
   awaitValue,
@@ -36,9 +42,6 @@ const makeCable = Effect.gen(function* () {
     }),
   };
 });
-
-const rulesetServing = (version: number, value: string) =>
-  `data: {"flags":{"color":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}},"segments":{},"version":${version}}\n\n`;
 
 it.live(
   "a remote app follows changes, and keeps its values without its key",
@@ -171,6 +174,15 @@ it.live("an app starts with its defaults while Louver is down", () =>
       })
     )
   )
+);
+
+it.live("a remote app loads rules of 30 MiB", () =>
+  Effect.gen(function* () {
+    const flags = yield* connect(unknownKey);
+    const loaded = yield* flags.get(color);
+
+    assert.strictEqual(loaded, "loaded");
+  }).pipe(Effect.scoped, Effect.provide(answering(rulesetOfSize(30))))
 );
 
 it.live("a remote app follows Louver to the rules of a restored backup", () =>
