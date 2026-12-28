@@ -1,5 +1,10 @@
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import type { LivePartsSchema } from "@louver/contracts/flag/live";
+import { LiveFlagsSchema, hasAllItems } from "@louver/contracts/flag/live";
+import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
+import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import type {
+  LivePartSchema,
+  LivePartsSchema,
+} from "@louver/contracts/flag/live-parts";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
@@ -10,6 +15,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
 import * as Stream from "effect/Stream";
 
 import { requireVisible } from "../project/access.ts";
@@ -22,7 +28,7 @@ const { Changed, SegmentsChanged, SegmentsSnapshot, Snapshot } =
 
 type LiveEvent = typeof LiveFlagsSchema.Type;
 
-type Part = (typeof LivePartsSchema.Type)[number]["part"];
+type Part = typeof LivePartSchema.Type;
 
 type EventsOf = Readonly<
   Record<
@@ -48,15 +54,27 @@ export const CallerSession = Context.Reference<
   defaultValue: () => Effect.void,
 });
 
+const requireAccess = (projectId: ProjectId) =>
+  Effect.flatten(CallerSession).pipe(Effect.andThen(requireVisible(projectId)));
+
 export class LiveFlags extends Context.Service<
   LiveFlags,
   {
-    /** Emits what is different in the given parts of the project since the versions that the caller knows, and then what changes. Without `parts`, it emits the flags. Emits a `Changed` at least every 15 seconds, even if it is empty. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
+    /** Reads all flags or all segments of the project. `watch` can go on from the version. Checks the session and the role of the caller. */
+    readonly snapshot: (project: {
+      readonly part: Part;
+      readonly projectId: ProjectId;
+    }) => Effect.Effect<
+      typeof LiveSnapshotSchema.Type,
+      ProjectNotFound | Unauthorized
+    >;
+
+    /** Emits what is different in the given parts of the project since the versions that the caller knows, and then what changes. Without `parts`, it emits the flags. For a part without a version, it emits a snapshot first. For a version that it does not remember, it emits `Forgotten` and nothing more of this part. Emits a `Changed` at least every 15 seconds, even if it is empty. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
     readonly watch: (project: {
       readonly parts?: typeof LivePartsSchema.Type;
       readonly projectId: ProjectId;
     }) => Stream.Stream<
-      typeof LiveFlagsSchema.Type,
+      LiveEvent | typeof ForgottenSchema.Type,
       ProjectNotFound | Unauthorized
     >;
   }
@@ -94,15 +112,30 @@ export class LiveFlags extends Context.Service<
       };
 
       return LiveFlags.of({
+        snapshot: ({ part, projectId }) =>
+          events[part](projectId, undefined).pipe(
+            Stream.filter(hasAllItems),
+            Stream.tap(() => requireAccess(projectId)),
+            Stream.runHead,
+            Effect.flatMap(Effect.fromOption),
+            Effect.catchTag("NoSuchElementError", Effect.die)
+          ),
         watch: ({ parts = onlyFlags, projectId }) =>
           Stream.fromIterable(parts).pipe(
             Stream.flatMap(
-              ({ part, version }) => events[part](projectId, version),
+              ({ part, version }) =>
+                events[part](projectId, version).pipe(
+                  Stream.map((event) =>
+                    version !== undefined && hasAllItems(event)
+                      ? ForgottenSchema.make({ part })
+                      : event
+                  ),
+                  Stream.takeUntil(Predicate.isTagged("Forgotten"))
+                ),
               { concurrency: "unbounded" }
             ),
             Stream.merge(signsOfLife),
-            Stream.tap(() => Effect.flatten(CallerSession)),
-            Stream.tap(() => requireVisible(projectId)),
+            Stream.tap(() => requireAccess(projectId)),
             Stream.interruptWhen(Effect.sleep("5 minutes"))
           ),
       });

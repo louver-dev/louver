@@ -18,6 +18,7 @@ import * as Fiber from "effect/Fiber";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -38,7 +39,10 @@ import {
 
 type Overview = typeof FlagOverviewSchema.Type;
 
-type Element = typeof LiveFlagsSchema.Type;
+type Element = Stream.Success<ReturnType<LiveFlags["Service"]["watch"]>>;
+
+const isLiveEvent = (element: Element) =>
+  !Predicate.isTagged(element, "Forgotten");
 
 const signOfLife = LiveFlagsSchema.cases.Changed.make({
   deleted: [],
@@ -59,7 +63,7 @@ const watchFlags = Effect.fnUntraced(function* (
   untilTheServerReads: Effect.Effect<void>
 ) {
   const flags = yield* Flags;
-  const { watch } = yield* LiveFlags;
+  const { snapshot, watch } = yield* LiveFlags;
   const { id: projectId } = yield* createProject;
 
   const page = yield* Ref.make<{
@@ -138,9 +142,10 @@ const watchFlags = Effect.fnUntraced(function* (
       const { version = "" } = yield* Ref.get(page);
 
       const elements = yield* watch({
-        parts: [{ part: "flags", version: remembers ? version : "forgotten" }],
+        parts: [remembers ? { part: "flags", version } : { part: "flags" }],
         projectId,
       }).pipe(
+        Stream.filter(isLiveEvent),
         Stream.onFirst(({ _tag }) => Ref.update(firstTags, Arr.append(_tag))),
         Stream.filter((element) => !Equal.equals(element, signOfLife)),
         Stream.toQueue({ capacity: "unbounded" })
@@ -174,6 +179,23 @@ const watchFlags = Effect.fnUntraced(function* (
     Effect.andThen(record("disconnect", [], Ref.set(isConnected, false)))
   );
 
+  const load = Effect.gen(function* () {
+    yield* record("connect", [false], Ref.set(isConnected, true));
+
+    const loaded = yield* snapshot({ part: "flags", projectId });
+
+    yield* record(
+      "receive",
+      [],
+      Ref.set(page, {
+        flags: applyLiveEvent([], loaded),
+        version: loaded.version,
+      })
+    );
+
+    yield* record("disconnect", [], Ref.set(isConnected, false));
+  });
+
   yield* whileConnected(false, [
     [save("checkout"), save("search")],
     [save("checkout"), remove("search")],
@@ -184,6 +206,8 @@ const watchFlags = Effect.fnUntraced(function* (
   yield* whileConnected(true);
 
   yield* whileConnected(false);
+
+  yield* load;
 
   yield* remove("checkout");
 
@@ -333,32 +357,6 @@ onSqlite(WithLive, (it) => {
           Arr.map(({ key }) => key)
         ),
         [[], ["testers"], []]
-      );
-    })
-  );
-
-  it.effect("a server that has just started knows an unchanged version", () =>
-    Effect.gen(function* () {
-      const { projectId } = yield* createShop;
-
-      const first = Effect.fnUntraced(
-        function* (version: string) {
-          const { watch } = yield* LiveFlags;
-
-          return yield* watch({
-            parts: [{ part: "flags", version }],
-            projectId,
-          }).pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
-        },
-        Effect.provide(LiveFlags.layer, { local: true })
-      );
-
-      const { version = "" } = yield* first("forgotten");
-      const afterRestart = yield* first(version);
-
-      assert.deepStrictEqual(
-        afterRestart,
-        LiveFlagsSchema.cases.Changed.make({ deleted: [], flags: [], version })
       );
     })
   );

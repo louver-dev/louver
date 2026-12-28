@@ -55,7 +55,7 @@ const pastEveryProxy = HttpRouter.middleware((response) =>
   )
 ).layer;
 
-/** Like `serve`, for calls that return a stream. A request has one call, and the client gets each element immediately. The log entry says how long the first element took. */
+/** Like `serve`, for a group with calls that return a stream. A request has one call, and the client gets each element of a stream immediately. The log entry says how long the first element took. */
 export const serveStreams = <Rpcs extends Rpc.Any>(
   group: RpcGroup.RpcGroup<Rpcs>,
   path: HttpRouter.PathInput

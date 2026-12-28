@@ -7,8 +7,8 @@ import * as Stream from "effect/Stream";
 import type * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import type { LiveEvent, Question } from "./live-server.ts";
 import { LiveClient } from "./services/live-client.ts";
-import type { LiveEvent, Parts } from "./share-connections.ts";
 
 /** What a live query has loaded. */
 export interface Known<Item> {
@@ -16,7 +16,10 @@ export interface Known<Item> {
   readonly version?: string | undefined;
 }
 
-const { args, error } = UiRpc.schemas({ group: LiveRpcs, tag: "flags.watch" });
+const { args, error } = UiRpc.schemas({
+  group: LiveRpcs,
+  tag: "flags.snapshot",
+});
 
 /** The options of a `Query.StreamService` that `followPart` keeps current. Read its result with `liveItems`. */
 export const liveQuery = <Item extends Schema.Top>(item: Item) => ({
@@ -40,7 +43,7 @@ export const followPart = <Item, E>({
   peek,
 }: {
   readonly apply: (known: readonly Item[], event: LiveEvent) => readonly Item[];
-  readonly part: Parts[number]["part"];
+  readonly part: Question["part"];
   readonly peek: (project: {
     readonly projectId: ProjectId;
   }) => Effect.Effect<

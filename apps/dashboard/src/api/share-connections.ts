@@ -1,7 +1,4 @@
-import type {
-  LiveFlagsSchema,
-  LivePartsSchema,
-} from "@louver/contracts/flag/live";
+import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -16,25 +13,19 @@ import * as Stream from "effect/Stream";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
-export type LiveEvent = typeof LiveFlagsSchema.Type;
-
-export type Parts = typeof LivePartsSchema.Type;
-
-type Part = Parts[number]["part"];
+import type { Forgotten, LiveEvent, Parts, Question } from "./live-server.ts";
 
 type News = LiveEvent | UiRpc.UiRpcError;
 
-interface Follower<E> {
+interface Follower<E> extends Question {
   readonly news: Queue.Queue<News, E>;
-  readonly part: Part;
-  readonly projectId: ProjectId;
   readonly version: Ref.Ref<string | undefined>;
 }
 
-type Followers<E> = readonly Follower<E | UiRpc.UiRpcError>[];
+type Followers<E> = readonly Follower<E | Forgotten | UiRpc.UiRpcError>[];
 
 type ProjectFollowers<E> = Arr.NonEmptyReadonlyArray<
-  Follower<E | UiRpc.UiRpcError>
+  Follower<E | Forgotten | UiRpc.UiRpcError>
 >;
 
 const followedParts = <E>(followers: Followers<E>) =>
@@ -66,6 +57,14 @@ const partOf = (event: LiveEvent) =>
 
 const isSignOfLife = ({ version }: LiveEvent) => version === undefined;
 
+export const isForgotten = Schema.is(ForgottenSchema);
+
+const forget = <E>(followers: Followers<E>, forgotten: Forgotten) =>
+  tellEach(
+    Arr.filter(followers, ({ part }) => part === forgotten.part),
+    ({ news }) => Queue.fail(news, forgotten)
+  );
+
 const deliver = <E>(followers: Followers<E>, event: LiveEvent) =>
   tellEach(followers, ({ news, part, version }) =>
     part === partOf(event) && !isSignOfLife(event)
@@ -77,16 +76,7 @@ const deliver = <E>(followers: Followers<E>, event: LiveEvent) =>
   );
 
 const tellLost = <E>(followers: Followers<E>, reason: UiRpc.UiRpcError) =>
-  tellEach(followers, ({ news, version }) =>
-    version.pipe(
-      Ref.get,
-      Effect.flatMap((known) =>
-        known === undefined
-          ? Queue.fail(news, reason)
-          : Queue.offer(news, reason)
-      )
-    )
-  );
+  tellEach(followers, ({ news }) => Queue.offer(news, reason));
 
 const canGoOn = <E>(current: Followers<E>, connected: Followers<E>) =>
   Arr.isReadonlyArrayNonEmpty(current) &&
@@ -94,10 +84,16 @@ const canGoOn = <E>(current: Followers<E>, connected: Followers<E>) =>
 
 const isLost = Schema.is(UiRpc.UiRpcError);
 
-const backoff = Schedule.min([
+/** Tries again as long as the connection is lost, at first after about a second and later about every 30 seconds. Each page waits a little longer or shorter, so that not all come back in the same moment. */
+export const whileLost = Schedule.min([
   Schedule.exponential("1 second"),
   Schedule.spaced("30 seconds"),
-]);
+]).pipe(
+  Schedule.jittered,
+  Schedule.while(({ input }: { readonly input: unknown }) =>
+    Effect.succeed(isLost(input))
+  )
+);
 
 const endAfterFirst = <A, E, R>(connection: Stream.Stream<A, E, R>) =>
   Ref.make(false).pipe(
@@ -118,28 +114,23 @@ const endAfterFirst = <A, E, R>(connection: Stream.Stream<A, E, R>) =>
   );
 
 const keepConnected = <E>(
-  connect: (parts: Parts) => Stream.Stream<LiveEvent, E | UiRpc.UiRpcError>,
+  connect: (
+    parts: Parts
+  ) => Stream.Stream<Forgotten | LiveEvent, E | UiRpc.UiRpcError>,
   followers: Followers<E>
 ) =>
   followedParts(followers).pipe(
     Effect.map(connect),
     Stream.unwrap,
-    Stream.timeoutOrElse({
-      duration: "35 seconds",
-      orElse: () =>
-        Stream.fail(new UiRpc.UiRpcError({ kind: "TransportError" })),
-    }),
-    Stream.tap((event) => deliver(followers, event)),
+    Stream.tap((event) =>
+      isForgotten(event) ? forget(followers, event) : deliver(followers, event)
+    ),
     endAfterFirst,
     Stream.repeat(Schedule.spaced("1 second")),
     Stream.tapError((reason) =>
       isLost(reason) ? tellLost(followers, reason) : Effect.void
     ),
-    Stream.retry(
-      Schedule.while(backoff, ({ input }: { readonly input: unknown }) =>
-        Effect.succeed(isLost(input))
-      )
-    ),
+    Stream.retry(whileLost),
     Stream.runDrain,
     Effect.catchCause((cause) =>
       tellEach(followers, ({ news }) => Queue.failCause(news, cause))
@@ -152,16 +143,16 @@ const keepConnected = <E>(
  * part, so that the server sends only the rest. The connection stays when somebody stops to follow,
  * until nobody follows the project any more. Each project has a connection of its own.
  *
- * It is connected while the page is visible, and connects again after a normal end, after an error,
- * and after 35 seconds without a sign of life. A stream fails if the server refuses a new connection,
- * or if the connection is lost while the page has nothing to show. An error of the server on an open
- * connection is only its end, because the same person can sign in again.
+ * It is connected while the page is visible, and connects again after a normal end and after an
+ * error. A stream fails if the server refuses a new connection, and with `Forgotten` if the server
+ * does not know its version. The connection then goes on for the others. An error of the server on an
+ * open connection is only its end, because the same person can sign in again.
  */
 export const shareConnections = Effect.fnUntraced(function* <E>(
   connect: (project: {
     readonly parts: Parts;
     readonly projectId: ProjectId;
-  }) => Stream.Stream<LiveEvent, E | UiRpc.UiRpcError>
+  }) => Stream.Stream<Forgotten | LiveEvent, E | UiRpc.UiRpcError>
 ) {
   const visibility = yield* Query.Visibility;
   const followers = yield* Ref.make<Followers<E>>([]);
@@ -229,11 +220,12 @@ export const shareConnections = Effect.fnUntraced(function* <E>(
   return Effect.fnUntraced(function* ({
     version,
     ...followed
-  }: Pick<Parts[number], "part"> & {
-    readonly projectId: ProjectId;
-    readonly version: string | undefined;
-  }) {
-    const news = yield* Queue.unbounded<News, E | UiRpc.UiRpcError>();
+  }: Question & { readonly version: string | undefined }) {
+    const news = yield* Queue.unbounded<
+      News,
+      E | Forgotten | UiRpc.UiRpcError
+    >();
+
     const follower = { ...followed, news, version: yield* Ref.make(version) };
 
     yield* Effect.acquireRelease(setFollowers(Arr.append(follower)), () =>

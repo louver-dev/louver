@@ -22,7 +22,7 @@ const askForEnvironments = async (route: Route) => {
   const call = route.request().postData() ?? "";
 
   await route.continue({
-    postData: Str.replace(call, "flags.watch", "environments.list"),
+    postData: Str.replace(call, "flags.snapshot", "environments.list"),
     url: Str.replace(route.request().url(), "/live/", "/rpc/"),
   });
 };

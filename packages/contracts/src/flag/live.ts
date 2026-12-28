@@ -8,25 +8,11 @@ import * as Schema from "effect/Schema";
 import { FlagIdSchema } from "../id.ts";
 import { SegmentIdSchema } from "../segment/id.ts";
 import { SegmentOverviewSchema } from "../segment/overview.ts";
+import type { ForgottenSchema } from "./live-parts.ts";
 import { FlagOverviewSchema } from "./overview.ts";
 
 const flags = Schema.Array(FlagOverviewSchema);
 const segments = Schema.Array(SegmentOverviewSchema);
-
-/** The parts of a project that a live stream can send, each at most once. Give the `version` of what you know from an earlier stream, and you get only what is different since then. */
-export const LivePartsSchema = Schema.Array(
-  Schema.Struct({
-    part: Schema.Literals(["flags", "segments"]),
-    version: Schema.optionalKey(Schema.String),
-  })
-).check(
-  Schema.makeFilter(
-    (parts) =>
-      Arr.dedupeWith(parts, (left, right) => left.part === right.part)
-        .length === parts.length,
-    { expected: "each part at most once" }
-  )
-);
 
 /** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `version` names what you know after the event. Every 15 seconds comes a `Changed` without flags and without a version: if you get nothing for longer, connect again. */
 export const LiveFlagsSchema = Schema.TaggedUnion({
@@ -43,6 +29,18 @@ export const LiveFlagsSchema = Schema.TaggedUnion({
   SegmentsSnapshot: { segments, version: Schema.String },
   Snapshot: { flags, version: Schema.String },
 });
+
+/** All flags or all segments of a project, with the `version` to follow them from. */
+export const LiveSnapshotSchema = Schema.Union([
+  LiveFlagsSchema.cases.SegmentsSnapshot,
+  LiveFlagsSchema.cases.Snapshot,
+]);
+
+/** Whether an event has all flags or all segments. */
+export const hasAllItems = LiveFlagsSchema.isAnyOf([
+  "SegmentsSnapshot",
+  "Snapshot",
+]);
 
 /** `sent` with the same objects as in `known` where nothing changed. */
 export const keepEqual = <Item extends { readonly id: string }>(
@@ -83,11 +81,11 @@ const put = <Item extends { readonly id: string }>(
 /** The flags of a project after an event of its live stream. A flag that did not change stays the same object, also in a new snapshot, and an event without a change returns `known` itself. */
 export const applyLiveEvent = (
   known: typeof flags.Type,
-  event: typeof LiveFlagsSchema.Type
+  event: typeof ForgottenSchema.Type | typeof LiveFlagsSchema.Type
 ) => ("flags" in event ? put(known, event.flags, event) : known);
 
 /** Does the same as `applyLiveEvent` for the segments of a project. */
 export const applySegmentsEvent = (
   known: typeof segments.Type,
-  event: typeof LiveFlagsSchema.Type
+  event: typeof ForgottenSchema.Type | typeof LiveFlagsSchema.Type
 ) => ("segments" in event ? put(known, event.segments, event) : known);

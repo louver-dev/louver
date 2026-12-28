@@ -6,17 +6,19 @@ import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { LimitSilence } from "../answer-limit.ts";
 import { FollowSession } from "../follow-session.ts";
+import { loadAndFollow } from "../load-and-follow.ts";
 import { ReadServerErrors, serverAt } from "../server-errors.ts";
-import { shareConnections } from "../share-connections.ts";
 
 const make = Effect.gen(function* () {
   const client = yield* RpcClient.make(LiveRpcs);
 
   return {
-    follow: yield* shareConnections((project) =>
-      UiRpc.wrapStream(client["flags.watch"](project))
-    ),
+    follow: yield* loadAndFollow({
+      load: (question) => UiRpc.wrap(client["flags.snapshot"](question)),
+      watch: (project) => UiRpc.wrapStream(client["flags.watch"](project)),
+    }),
   };
 });
 
@@ -29,6 +31,7 @@ export class LiveClient extends Context.Service<
     Layer.provide(ReadServerErrors),
     Layer.provide(FollowSession),
     Layer.provide(serverAt("/louver/live")),
+    Layer.provide(LimitSilence),
     Layer.provide(RpcSerialization.layerNdjson)
   );
 }

@@ -1,0 +1,117 @@
+import { assert, describe, it } from "@effect/vitest";
+import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import * as Effect from "effect/Effect";
+import * as Num from "effect/Number";
+import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+import * as TestQuery from "effect/ui/testing/TestQuery";
+
+import {
+  followOn,
+  lost,
+  open,
+  pageOf,
+  pass,
+  project,
+  setVisible,
+  shownFlags,
+} from "../../setup/live-page.ts";
+import {
+  recordingServer,
+  snapshots,
+  unchanged,
+} from "../../setup/louver/live-server.ts";
+
+describe("a page whose version the server forgot", () => {
+  it.effect("loads again only while it is visible", () =>
+    Effect.gen(function* () {
+      const { server } = recordingServer();
+      const attempts = yield* Ref.make(0);
+      const isBroken = yield* Ref.make(true);
+
+      const { start } = yield* followOn({
+        ...server,
+        load: (question) =>
+          Ref.update(attempts, Num.increment).pipe(
+            Effect.andThen(Ref.get(isBroken)),
+            Effect.flatMap((is) =>
+              is ? Effect.fail(lost) : server.load(question)
+            )
+          ),
+      });
+
+      const { received } = yield* start({
+        ...project,
+        part: "flags",
+        version: "old",
+      });
+
+      yield* pass(0);
+
+      const beforeHiding = yield* Ref.get(attempts);
+
+      yield* setVisible(false);
+
+      yield* pass("1 minute");
+
+      const whileHidden = yield* Ref.get(attempts);
+
+      assert.deepStrictEqual([beforeHiding, whileHidden], [1, 1]);
+
+      yield* Ref.set(isBroken, false);
+
+      yield* setVisible(true);
+
+      yield* pass(0);
+
+      const events = yield* Ref.get(received);
+
+      assert.deepStrictEqual(events, [snapshots.flags, unchanged.flags]);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("says that it may be out of date while it loads again", () => {
+    const { server } = recordingServer();
+    const isRestarted = Ref.makeUnsafe(false);
+
+    return Effect.gen(function* () {
+      yield* open;
+
+      const current = yield* shownFlags;
+
+      yield* setVisible(false);
+
+      yield* pass(0);
+
+      yield* Ref.set(isRestarted, true);
+
+      yield* setVisible(true);
+
+      yield* pass(0);
+
+      const loading = yield* shownFlags;
+
+      assert.deepStrictEqual([current.waiting, loading.waiting], [false, true]);
+    }).pipe(
+      Effect.provide(
+        pageOf({
+          load: (question) =>
+            Ref.get(isRestarted).pipe(
+              Effect.flatMap((is) =>
+                is ? Effect.never : server.load(question)
+              )
+            ),
+          watch: (question) =>
+            Ref.get(isRestarted).pipe(
+              Effect.map((is) =>
+                is
+                  ? Stream.make(ForgottenSchema.make({ part: "flags" }))
+                  : server.watch(question)
+              ),
+              Stream.unwrap
+            ),
+        })
+      )
+    );
+  });
+});
