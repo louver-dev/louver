@@ -23,24 +23,45 @@ const decodeQuoted = Schema.decodeOption(QuotedSchema);
 const unquote = (text: string) =>
   startsQuote(text) && endsQuote(text) ? decodeQuoted(text) : Option.none();
 
+const withoutSeparator = Str.replace(/[,;]$/u, "");
+
+const isQuoteMark = (text: string) => Str.trim(text) === '"';
+
+const hasUnescapedQuoteAtEnd = (piece: string) =>
+  /(?<!\\)(?:\\\\)*"\s*[,;]?$/u.test(piece);
+
 const partsOf = (line: string) => {
   const [{ item: last, open }, parts] = Arr.mapAccum(
     Str.split(line, /(?<=[,;])/u),
-    { item: 0, open: "" },
-    ({ item, open: before }, piece) => {
+    { canClose: true, item: 0, open: "" },
+    ({ canClose, item, open: before }, piece) => {
       const written = `${before}${piece}`;
-      const text = Str.replace(/[,;]$/u, "")(written);
+      const isInQuote = Str.isNonEmpty(before) || startsQuote(piece);
 
-      if (startsQuote(text) && Option.isNone(unquote(text))) {
-        return [{ item, open: written }, Option.none()];
+      const mayClose =
+        canClose &&
+        hasUnescapedQuoteAtEnd(piece) &&
+        !isQuoteMark(withoutSeparator(written));
+
+      const isOpen =
+        isInQuote &&
+        !(mayClose && Option.isSome(unquote(withoutSeparator(written))));
+
+      if (isOpen) {
+        return [
+          { item, canClose: canClose && !mayClose, open: written },
+          Option.none(),
+        ];
       }
+
+      const text = withoutSeparator(written);
 
       return Str.endsWith(",")(written)
         ? [
-            { item: item + 1, open: "" },
+            { canClose, item: item + 1, open: "" },
             Option.some({ item, text, written: text }),
           ]
-        : [{ item, open: "" }, Option.some({ item, text, written })];
+        : [{ canClose, item, open: "" }, Option.some({ item, text, written })];
     }
   );
 

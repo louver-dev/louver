@@ -1,3 +1,4 @@
+import { pasteAsList } from "@louver/ui/paste-list";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
@@ -5,6 +6,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Mount from "effect/ui/Mount";
 
+import { readValues } from "../../domain/written-values.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 
@@ -32,17 +34,30 @@ export const buttonNames = {
   }) => `remove target ${kind} ${key}`,
 };
 
+const focusWhen = (field: HTMLElement, isNext: boolean) =>
+  Effect.sync(() => {
+    if (isNext) {
+      field.focus();
+    }
+
+    return Component.noop;
+  });
+
+const forField = { args: { isNext: Schema.Boolean } };
+
 const FocusWhenNext = Mount.make(
   "FocusWhenNext",
-  { args: { isNext: Schema.Boolean } },
-  (field: HTMLElement, { isNext }) =>
-    Effect.sync(() => {
-      if (isNext) {
-        field.focus();
-      }
+  forField,
+  (field: HTMLElement, { isNext }) => focusWhen(field, isNext)
+);
 
-      return Component.noop;
-    })
+const TakeList = Mount.make(
+  "TakeList",
+  forField,
+  (field: HTMLTextAreaElement, { isNext }) =>
+    Effect.sync(() => {
+      pasteAsList(field, readValues);
+    }).pipe(Effect.andThen(focusWhen(field, isNext)))
 );
 
 /** A button that gets the focus when the control that a person pressed goes away. The update names it in `next` and runs `focusNextButton`. */
@@ -60,9 +75,10 @@ const plain = {
 } as const;
 
 /**
- * A plain field for a text of the app: an `input`, or an `area` for a list, which keeps the lines of
- * a copied column. It takes the focus when it appears and `next` names it, and otherwise with
- * `focusNextField`. A person who leaves it sees its mistake, so the editor has to know its `row`.
+ * A plain field for a text of the app: an `input`, or an `area` for a list with commas or lines
+ * between its values, so that a copied column fits. It takes the focus when it appears and `next`
+ * names it, and otherwise with `focusNextField`. A person who leaves it sees its mistake, so the
+ * editor has to know its `row`.
  */
 export const nextField = (
   html: EditorHtml,
@@ -71,17 +87,16 @@ export const nextField = (
 ) => {
   const isNext = model.next === field;
   const left = EditorMessage.LeftField({ field, row });
-  const focus = FocusWhenNext({ isNext });
 
   return {
     area: (isNext ? html.textarea.ref(NextArea) : html.textarea)
       .attrs(plain)
       .on("blur", left)
-      .onMount(focus),
+      .onMount(TakeList({ isNext })),
     input: (isNext ? html.input.ref(NextInput) : html.input)
       .attrs(plain)
       .on("blur", left)
-      .onMount(focus),
+      .onMount(FocusWhenNext({ isNext })),
   };
 };
 

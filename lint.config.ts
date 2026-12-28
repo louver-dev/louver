@@ -154,6 +154,14 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       }),
     },
     {
+      files: ["packages/ui/src/fields/paste-list.ts"],
+      rules: disable({
+        "Only execCommand inserts a text that undo takes out again": [
+          "typescript/no-deprecated",
+        ],
+      }),
+    },
+    {
       files: ["packages/auth/src/session/request-context.ts"],
       rules: {
         "import/no-nodejs-modules": ["error", { allow: ["node:async_hooks"] }],

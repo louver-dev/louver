@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import * as Arr from "effect/Array";
+import * as Str from "effect/String";
 
 import { shopTest as test } from "./setup/shop.ts";
 
@@ -52,7 +54,108 @@ const createSegment = async (page: Page) => {
   await save(page);
 };
 
+const longList = Arr.makeBy(300, (index) => `ann-${index}`);
+const column = Arr.join(longList, "\n\n");
+
+const openKeys = async (page: Page, copied: string) => {
+  await page.goto("/projects/kiosk/flags/new-checkout?env=production");
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "New checkout" })
+  ).toBeVisible();
+
+  await button(page, "Add exception").click();
+
+  const field = page.getByLabel("Keys", { exact: true });
+
+  await field.fill(copied);
+
+  await field.press("ControlOrMeta+a");
+
+  await field.press("ControlOrMeta+x");
+
+  return field;
+};
+
+const pasteAndUndo = async (field: Locator) => {
+  const press = async (keyboardKey: string) => {
+    await field.press(keyboardKey);
+
+    return await field.inputValue();
+  };
+
+  return [
+    await press("ControlOrMeta+v"),
+    await press("x"),
+    await press("ControlOrMeta+z"),
+    await press("ControlOrMeta+z"),
+    await press("ControlOrMeta+Shift+z"),
+  ];
+};
+
+const withLongList = (values: readonly string[]) =>
+  Arr.map(values, Str.replace("ann\ncarl", Arr.join(longList, ", ")));
+
 test.describe("the segments of a project", () => {
+  test("a long column of keys goes in as one line, with the undo steps of a short one", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const pasteAfterTyping = async (copied: string) => {
+      const field = await openKeys(page, copied);
+
+      await field.pressSequentially("bob, ");
+
+      return await pasteAndUndo(field);
+    };
+
+    const long = await pasteAfterTyping(column);
+
+    const short = await pasteAfterTyping("ann\ncarl");
+
+    expect(long[1]).toBe(`bob, ${Arr.join(longList, ", ")}x`);
+
+    expect(long).toStrictEqual(withLongList(short));
+  });
+
+  test("a long column of keys replaces the selected key", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const pasteOverKey = async (copied: string) => {
+      const field = await openKeys(page, copied);
+
+      await field.pressSequentially("bob, eve, kim");
+
+      await field.evaluate((area: HTMLTextAreaElement) => {
+        area.setSelectionRange("bob, ".length, "bob, eve".length);
+      });
+
+      return await pasteAndUndo(field);
+    };
+
+    const long = await pasteOverKey(column);
+
+    const short = await pasteOverKey("ann\ncarl");
+
+    expect(long[1]).toBe(`bob, ${Arr.join(longList, ", ")}x, kim`);
+
+    expect(long).toStrictEqual(withLongList(short));
+  });
+
+  test("a long column keeps its lines when a comma would change the keys", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const quote = `"bob\n${column}\ncarl"`;
+
+    const field = await openKeys(page, quote);
+
+    await field.press("ControlOrMeta+v");
+
+    await expect(field).toHaveValue(quote);
+  });
+
   test("a segment from copied columns decides who gets a flag, and cannot be deleted while it does", async ({
     page,
     shop: _shop,

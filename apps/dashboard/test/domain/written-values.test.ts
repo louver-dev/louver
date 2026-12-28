@@ -30,7 +30,7 @@ describe("values that a person writes", () => {
       texts: Schema.Array(
         Schema.Union([
           Schema.NonEmptyString,
-          Schema.NonEmptyString.check(Schema.isPattern(/^[ ",;a]{1,4}$/u)),
+          Schema.NonEmptyString.check(Schema.isPattern(/^[ ",;\\a]{1,4}$/u)),
         ])
       ),
     },

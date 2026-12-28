@@ -51,6 +51,7 @@ Button(html, { onPress: Message.Saved(), variant: "primary" }).children("Save");
 | `louver` | `Louver`: the window with its blades for a page that is `missing`, `loading` or has an `error` |
 | `louver-mark` | `LouverMark`: the same three states as a small sign beside a text |
 | `menu` | `Menu`: a button with a list of actions and links, which can mark the one in use |
+| `paste-list` | `pasteAsList`: lets the field of a list take a long copied column in a moment |
 | `percent-input` | `PercentInput`: a small input for a percent, for a list of shares |
 | `qr-code` | `QrCode`: a text for the camera of a phone |
 | `radio-list` | `RadioList`: options below each other, each with a hint, of which a person picks one |
