@@ -17,6 +17,8 @@ const limit = Flag.make("limit", {
   schema: Schema.FiniteFromString,
 });
 
+const columns = Flag.oneOf("columns", { default: 1, values: [1, 2] });
+
 const theme = Flag.oneOf("theme", {
   default: "light",
   values: ["light", "dark"],
@@ -44,7 +46,13 @@ it.effect("a test sets some flags, and the others keep their default", () =>
 
     assert.strictEqual(untouchedTheme, "light");
 
+    const untouchedColumns = yield* get(columns);
+
+    assert.strictEqual(untouchedColumns, 1);
+
     expectTypeOf(untouchedLimit).toEqualTypeOf<number>();
+
+    expectTypeOf(untouchedColumns).toEqualTypeOf<1 | 2>();
 
     expectTypeOf(untouchedTheme).toEqualTypeOf<"dark" | "light">();
   }).pipe(
