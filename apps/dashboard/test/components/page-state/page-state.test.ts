@@ -92,9 +92,12 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
     })
   );
 
-  it.effect("says that the server has an error with the live connection", () =>
+  it.effect.each([
+    ["the live connection", "deaf"],
+    ["a proxy in front of it", "down"],
+  ] as const)("says that the server has an error with %s", ([, mood]) =>
     Effect.gen(function* () {
-      const { app } = yield* openWith("deaf");
+      const { app } = yield* openWith(mood);
 
       yield* app
         .expect(message)

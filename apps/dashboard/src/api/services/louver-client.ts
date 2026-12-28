@@ -7,7 +7,7 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 
 import { LimitCalls } from "../answer-limit.ts";
 import { FollowSession } from "../follow-session.ts";
-import { ReadServerErrors } from "../server-errors.ts";
+import { ReadServerErrors, serverAt } from "../server-errors.ts";
 
 /** Calls the server at `/louver/rpc`, from the browser and from a page that renders on the server. */
 export class LouverClient extends Context.Service<
@@ -20,7 +20,7 @@ export class LouverClient extends Context.Service<
     Layer.provide(ReadServerErrors),
     Layer.provide(FollowSession),
     Layer.provide(LimitCalls),
-    Layer.provide(RpcClient.layerProtocolHttp({ url: "/louver/rpc" })),
+    Layer.provide(serverAt("/louver/rpc")),
     Layer.provide(RpcSerialization.layerNdjson)
   );
 }

@@ -7,7 +7,7 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { FollowSession } from "../follow-session.ts";
-import { ReadServerErrors } from "../server-errors.ts";
+import { ReadServerErrors, serverAt } from "../server-errors.ts";
 import { shareConnections } from "../share-connections.ts";
 
 const make = Effect.gen(function* () {
@@ -28,7 +28,7 @@ export class LiveClient extends Context.Service<
   static readonly layer = Layer.effect(this, make).pipe(
     Layer.provide(ReadServerErrors),
     Layer.provide(FollowSession),
-    Layer.provide(RpcClient.layerProtocolHttp({ url: "/louver/live" })),
+    Layer.provide(serverAt("/louver/live")),
     Layer.provide(RpcSerialization.layerNdjson)
   );
 }

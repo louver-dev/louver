@@ -58,7 +58,7 @@ test.describe("the states of a page", () => {
     await search.click();
 
     await expect(
-      page.getByText("Something went wrong. It is not your fault.")
+      page.getByText("An error happened on the server. It is not your fault.")
     ).toBeVisible();
 
     await page.unroute(live);

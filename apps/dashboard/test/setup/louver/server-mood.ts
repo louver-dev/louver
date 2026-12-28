@@ -17,6 +17,7 @@ export type Mood =
   | "broken"
   | "busy"
   | "deaf"
+  | "down"
   | "fading"
   | "forgetful"
   | "gone"
@@ -27,7 +28,7 @@ export type Mood =
   | "taken"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `fading` when a call gets lost after ten seconds, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -103,7 +104,7 @@ const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
 
 const statusOnly = (
   request: HttpClientRequest.HttpClientRequest,
-  status: "TooManyRequests" | "Unauthorized"
+  status: "BadGateway" | "TooManyRequests" | "Unauthorized"
 ) =>
   Effect.succeed(
     HttpClientResponse.fromWeb(
@@ -124,6 +125,7 @@ const answers = {
     isAuth(request) ? statusOnly(request, "TooManyRequests") : response,
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
+  down: ({ request }) => statusOnly(request, "BadGateway"),
   fading: ({ request }) => request.pipe(lost, Effect.delay("10 seconds")),
   forgetful: ({ mood, request, response }) => {
     if (Str.includes("/auth/sign-in")(request.url)) {

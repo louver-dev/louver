@@ -1,6 +1,8 @@
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as RpcClient from "effect/rpc/RpcClient";
@@ -54,3 +56,17 @@ export const ReadServerErrors = Effect.gen(function* () {
       protocol.run(clientId, (response) => receive(readable(response))),
   });
 }).pipe(Layer.effect(RpcClient.Protocol), Layer.fresh);
+
+const serverError = HttpStatus.fromLiteral("InternalServerError");
+
+const RefuseErrorPages = HttpClient.HttpClient.pipe(
+  Effect.map(HttpClient.filterStatus((status) => status < serverError)),
+  Layer.effect(HttpClient.HttpClient)
+);
+
+/**
+ * Sends calls to the server at `url`. A call fails with the kind `StatusCodeError` when the
+ * answer has a status of 500 or higher, for example from a proxy while the server restarts.
+ */
+export const serverAt = (url: string) =>
+  RpcClient.layerProtocolHttp({ url }).pipe(Layer.provide(RefuseErrorPages));
