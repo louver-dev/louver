@@ -165,6 +165,8 @@ export const dataFixtures = {
         "const create = Effect.fn(function* () {\n  yield* Effect.all([a, b], { concurrency: 2 });\n}, (write) => db.transaction(write));\nconst added = db.expectUnique(Effect.all([a, b], { concurrency: 2 }));\nconst both = db.transaction(Effect.zip(a, b, { concurrent: true }));\n",
       "packages/server/src/transactions/race-and-fork.ts":
         "const first = db.transaction(Effect.race(a, b));\nconst saved = db.transaction(\n  Effect.gen(function* () {\n    yield* save.pipe(Effect.forkChild);\n  })\n);\nconst outside = Effect.race(a, b);\n",
+      "packages/server/src/transactions/snapshot.ts":
+        'const list = Effect.fnUntraced(function* () {\n  yield* Effect.all([a, b], { concurrency: 2 });\n}, snapshot);\nconst named = Effect.fn("list")(function* () {\n  yield* Effect.all([a, b], { concurrency: 2 });\n}, db.snapshot);\nconst page = db.snapshot(Effect.all([a, b], { concurrency: 2 }));\nconst one = Effect.fnUntraced(function* () {\n  yield* Effect.all([a, b], { concurrency: 1 });\n}, snapshot);\nconst other = Effect.fnUntraced(function* () {\n  yield* Effect.all([a, b], { concurrency: 2 });\n}, Effect.orDie);\n',
       "packages/server/src/transactions/before.ts":
         "const read = Effect.all([a, b], { concurrency: 2 });\nconst saved = read.pipe(Effect.flatMap((rows) => db.transaction(save(rows))));\nconst done = Effect.gen(function* () {\n  const rows = yield* read;\n  const more = yield* Effect.all([a, b], { concurrency: 2 });\n  yield* db.transaction(save(rows, more));\n});\n",
     },
@@ -179,6 +181,9 @@ export const dataFixtures = {
       "packages/server/src/transactions/in-pipe.ts:7",
       "packages/server/src/transactions/race-and-fork.ts:1",
       "packages/server/src/transactions/race-and-fork.ts:4",
+      "packages/server/src/transactions/snapshot.ts:2",
+      "packages/server/src/transactions/snapshot.ts:5",
+      "packages/server/src/transactions/snapshot.ts:7",
     ],
   },
 };

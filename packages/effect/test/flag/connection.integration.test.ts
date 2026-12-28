@@ -1,12 +1,12 @@
 import { assert, it } from "@effect/vitest";
 import { Flag, Flags } from "@louver/effect";
+import { logTo } from "@louver/server/test-log";
 import * as Arr from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
@@ -120,17 +120,11 @@ it.live.each([
     Effect.gen(function* () {
       const lines: string[] = [];
 
-      const Lines = Logger.layer([
-        Logger.map(Logger.formatJson, (line) => {
-          lines.push(line);
-        }),
-      ]);
-
       const sdkKey = yield* key;
 
       const flags = yield* connect(sdkKey).pipe(
         Effect.timeout("2 seconds"),
-        Effect.provide(Lines),
+        Effect.provide(logTo(lines)),
         Effect.provideService(References.MinimumLogLevel, "All")
       );
 

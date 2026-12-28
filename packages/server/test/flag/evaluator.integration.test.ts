@@ -19,7 +19,6 @@ import * as Equal from "effect/Equal";
 import * as Fiber from "effect/Fiber";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Struct from "effect/Struct";
 
 import { onEachDatabase, onPostgres, onSqlite } from "../setup/databases.ts";
@@ -33,6 +32,7 @@ import {
   testers,
   withMembers,
 } from "../setup/shop.ts";
+import { firstOf } from "../setup/watched-lists.ts";
 
 const [on, beta, off] = checkout.variants;
 
@@ -135,9 +135,7 @@ const saveAndEvaluate = Effect.fnUntraced(function* ({
 
   assert.isTrue(Equal.equals(saved.config, wanted));
 
-  const rules = yield* rulesets
-    .changes(environmentId)
-    .pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
+  const rules = yield* firstOf(rulesets.changes(environmentId));
 
   const answers = yield* Effect.forEach(
     contexts,

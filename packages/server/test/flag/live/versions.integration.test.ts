@@ -6,16 +6,16 @@ import { Access } from "@louver/server/access";
 import { CallerSession, LiveFlags } from "@louver/server/live-flags";
 import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
 import { onSqlite } from "../../setup/databases.ts";
-import { Services, createShop, editFlag, testers } from "../../setup/shop.ts";
+import { createShop, editFlag, testers } from "../../setup/shop.ts";
+import { Watching, firstOf } from "../../setup/watched-lists.ts";
 
 const { Changed } = LiveFlagsSchema.cases;
 
-onSqlite(LiveFlags.layer.pipe(Layer.provideMerge(Services)), (it) => {
+onSqlite(Watching, (it) => {
   it.effect("loads nothing for somebody without a role or a session", () =>
     Effect.gen(function* () {
       const { snapshot } = yield* LiveFlags;
@@ -81,10 +81,9 @@ onSqlite(LiveFlags.layer.pipe(Layer.provideMerge(Services)), (it) => {
       const afterRestart = yield* Effect.gen(function* () {
         const { watch } = yield* LiveFlags;
 
-        return yield* watch({
-          parts: [{ part: "flags", version }],
-          projectId,
-        }).pipe(Stream.runHead, Effect.flatMap(Effect.fromOption));
+        return yield* firstOf(
+          watch({ parts: [{ part: "flags", version }], projectId })
+        );
       }).pipe(Effect.provide(LiveFlags.layer, { local: true }));
 
       assert.deepStrictEqual(

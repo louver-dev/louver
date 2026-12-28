@@ -3,22 +3,27 @@
 % A transaction has one connection. Effects that run at the same time share it, so their
 % queries wait for each other at best, and nested transactions mix up their savepoints. Read
 % what can run at the same time before the transaction starts, and `yield*` it there. This
-% looks at what `transaction`, `expectUnique`, `writeProject` and `withTransaction` get as an
-% argument, in a `pipe`, or from `(write) => transaction(write)` as a last step. It follows
-% the functions of the same file.
+% looks at what `transaction`, `snapshot`, `expectUnique`, `writeProject` and
+% `withTransaction` get as an argument, in a `pipe`, or as a last step of `Effect.fn`, also
+% from `(write) => transaction(write)`. It follows the functions of the same file.
 % semguard-ignore: reason
 transacts("transaction").
 transacts("expectUnique").
 transacts("writeProject").
 transacts("withTransaction").
+transacts("snapshot").
 inside(X, P) :- ts:argument(P, _, X).
 inside(X, P) :- ts:operand(P, _, X).
 inside(X, P) :- ts:property(P, _, X).
 inside(X, W) :- ts:expr(X, W, _, _, _, _).
 done(E) :- ts:expr(E, _, yield, _, _, _).
+takes_steps(C) :-
+  ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(pipe|fn|fnUntraced)$").
+takes_steps(C) :-
+  ts:operand(C, 0, F), ts:expr(F, _, call, "fn", _, _), ts:expr(C, _, call, _, _, _).
 % A call hands what comes before `Step` to a transaction.
 step(C, Step) :-
-  ts:expr(C, _, call, "pipe", _, _), ts:argument(C, Step, W),
+  takes_steps(C), ts:argument(C, Step, W),
   ts:expr(W, _, _, Name, _, _), transacts(Name).
 step(C, Step) :-
   ts:argument(C, Step, F), ts:param(F, _, Write), ts:names(N, Write),
