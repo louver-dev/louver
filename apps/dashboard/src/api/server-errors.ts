@@ -61,7 +61,8 @@ const serverError = HttpStatus.fromLiteral("InternalServerError");
 
 const RefuseErrorPages = HttpClient.HttpClient.pipe(
   Effect.map(HttpClient.filterStatus((status) => status < serverError)),
-  Layer.effect(HttpClient.HttpClient)
+  Layer.effect(HttpClient.HttpClient),
+  Layer.fresh
 );
 
 /**

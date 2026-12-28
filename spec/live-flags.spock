@@ -2,7 +2,8 @@
 // once for all pages, and sends each page only what differs from what it sent that page
 // before. The page puts these differences together. A page that is slow skips reads. A page
 // that connects says what it knows, from the HTML or from the connection before. If the server
-// still remembers this, it goes on from there. If not, it starts again with all flags.
+// still remembers this, it goes on from there. If not, it starts again with all flags. A page
+// loads them with a call that ends after them, and then connects with what it knows.
 type Flag;
 
 const READS_REGULARLY: Bool;

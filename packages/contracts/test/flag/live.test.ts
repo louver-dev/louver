@@ -1,9 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import {
-  LiveFlagsSchema,
-  LivePartsSchema,
-  applyLiveEvent,
-} from "@louver/contracts/flag/live";
+import { LiveFlagsSchema, applyLiveEvent } from "@louver/contracts/flag/live";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
@@ -120,17 +116,4 @@ describe("a live event", () => {
         assert.isTrue(Equal.equals(arrived, event));
       })
   );
-});
-
-describe("the parts to watch", () => {
-  const flags = { part: "flags" } as const;
-  const segments = { part: "segments" } as const;
-
-  it.each([
-    { isValid: true, parts: [flags, segments] },
-    { isValid: false, parts: [flags, segments, flags] },
-    { isValid: false, parts: [flags, { ...flags, version: "1" }] },
-  ])("have each part at most once: $parts", ({ isValid, parts }) => {
-    expect(Schema.is(LivePartsSchema)(parts)).toBe(isValid);
-  });
 });

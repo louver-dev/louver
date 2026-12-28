@@ -1,7 +1,8 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { VariantInUse } from "@louver/contracts/flag/flag";
-import type { LivePartsSchema } from "@louver/contracts/flag/live";
+import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import type { LivePartSchema } from "@louver/contracts/flag/live-parts";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
@@ -161,8 +162,8 @@ export const liveRoute = (
 ) => {
   const events: Readonly<
     Record<
-      (typeof LivePartsSchema.Type)[number]["part"],
-      Stream.Stream<typeof LiveFlagsSchema.Type>
+      typeof LivePartSchema.Type,
+      Stream.Stream<typeof LiveSnapshotSchema.Type>
     >
   > = {
     flags: flags.pipe(
@@ -186,6 +187,12 @@ export const liveRoute = (
   }).pipe(
     Layer.provide([
       LiveRpcs.toLayer({
+        "flags.snapshot": ({ part }) =>
+          events[part].pipe(
+            Stream.runHead,
+            Effect.flatMap(Effect.fromOption),
+            Effect.orDie
+          ),
         "flags.watch": ({ parts = [{ part: "flags" }] }) =>
           Stream.fromIterable(parts).pipe(
             Stream.flatMap(({ part }) => events[part], {

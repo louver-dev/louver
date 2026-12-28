@@ -1,0 +1,244 @@
+import { assert, describe, it } from "@effect/vitest";
+import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import { Unauthorized } from "@louver/contracts/user/unauthorized";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Ref from "effect/Ref";
+import * as Stream from "effect/Stream";
+import * as TestQuery from "effect/ui/testing/TestQuery";
+
+import type { Parts } from "../../src/api/live-server.ts";
+import { loadAndFollow } from "../../src/api/load-and-follow.ts";
+import { followOn, lost, pass, project } from "../setup/live-page.ts";
+import {
+  recordingServer,
+  snapshots,
+  unchanged,
+} from "../setup/louver/live-server.ts";
+import { flagOf } from "../setup/overview.ts";
+
+const flags = { ...project, part: "flags" } as const;
+const segments = { ...project, part: "segments" } as const;
+
+const isAskedWithVersion = ({ parts }: { readonly parts: Parts }) =>
+  Arr.every(parts, ({ version }) => version !== undefined);
+
+describe(loadAndFollow, () => {
+  it.effect("loads only the part whose version the server forgot", () =>
+    Effect.gen(function* () {
+      const { loads, server } = recordingServer();
+      const { start } = yield* followOn(server);
+
+      const forgotten = yield* start({ ...flags, version: "old" });
+      const known = yield* start({ ...segments, version: "no segments" });
+
+      yield* pass(0);
+
+      const loaded = yield* Ref.get(loads);
+
+      assert.deepStrictEqual(loaded, ["flags"]);
+
+      const flagEvents = yield* Ref.get(forgotten.received);
+
+      assert.deepStrictEqual(flagEvents, [snapshots.flags, unchanged.flags]);
+
+      const segmentEvents = yield* Ref.get(known.received);
+
+      assert.deepStrictEqual(segmentEvents.at(-1), unchanged.segments);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("loads again each time the server forgets the version", () =>
+    Effect.gen(function* () {
+      const { loads, server } = recordingServer();
+      const isRestarted = yield* Ref.make(false);
+
+      const { start } = yield* followOn({
+        load: (question) =>
+          Effect.andThen(Ref.set(isRestarted, false), server.load(question)),
+        watch: (question) =>
+          Ref.get(isRestarted).pipe(
+            Effect.map((hasForgotten) =>
+              hasForgotten && isAskedWithVersion(question)
+                ? Stream.make(ForgottenSchema.make({ part: "flags" }))
+                : Stream.interruptWhen(
+                    server.watch(question),
+                    Effect.sleep("5 minutes")
+                  )
+            ),
+            Stream.unwrap
+          ),
+      });
+
+      const { received } = yield* start({ ...flags, version: "old" });
+
+      yield* pass(0);
+
+      yield* Ref.set(isRestarted, true);
+
+      yield* pass("5 minutes");
+
+      yield* pass("1 second");
+
+      const loaded = yield* Ref.get(loads);
+
+      assert.deepStrictEqual(loaded, ["flags", "flags"]);
+
+      const events = yield* Ref.get(received);
+
+      assert.deepStrictEqual(events, [
+        snapshots.flags,
+        unchanged.flags,
+        snapshots.flags,
+        unchanged.flags,
+      ]);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("gets all items over the connection from another server", () =>
+    Effect.gen(function* () {
+      const { requests, server } = recordingServer();
+
+      const ofAnotherServer = LiveFlagsSchema.cases.Snapshot.make({
+        flags: [],
+        version: "of another server",
+      });
+
+      const { start } = yield* followOn({
+        ...server,
+        load: () => Effect.succeed(ofAnotherServer),
+      });
+
+      const { received } = yield* start(flags);
+
+      yield* pass(0);
+
+      const events = yield* Ref.get(received);
+
+      assert.deepStrictEqual(events, [ofAnotherServer, snapshots.flags]);
+
+      const asked = yield* Ref.get(requests);
+
+      assert.deepStrictEqual(asked, [
+        [{ part: "flags", version: "of another server" }],
+        [{ part: "flags" }],
+      ]);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect.each([{ page: "stays open" }, { page: "is closed" }])(
+    "keeps the flags current while the segments do not load, and their page $page",
+    ({ page }) =>
+      Effect.gen(function* () {
+        const { server } = recordingServer();
+
+        const changed = LiveFlagsSchema.cases.Changed.make({
+          deleted: [],
+          flags: [flagOf(2)],
+          version: "second flags",
+        });
+
+        const { start } = yield* followOn({
+          load: (question) =>
+            question.part === "segments"
+              ? Effect.fail(lost)
+              : server.load(question),
+          watch: (question) =>
+            Stream.merge(
+              server.watch(question),
+              Effect.sleep("1 minute").pipe(
+                Effect.as(changed),
+                Stream.fromEffect
+              )
+            ),
+        });
+
+        const { received } = yield* start({ ...flags, version: "first flags" });
+        const { fiber } = yield* start({ ...segments, version: "old" });
+
+        yield* pass(0);
+
+        yield* pass("30 seconds");
+
+        yield* page === "is closed" ? Fiber.interrupt(fiber) : Effect.void;
+
+        yield* pass("30 seconds");
+
+        const events = yield* Ref.get(received);
+
+        assert.deepStrictEqual(events.at(-1), changed);
+      }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("tries again to load what the server forgot", () =>
+    Effect.gen(function* () {
+      const { server } = recordingServer();
+      const isLost = yield* Ref.make(true);
+
+      const { start } = yield* followOn({
+        ...server,
+        load: (question) =>
+          Ref.getAndSet(isLost, false).pipe(
+            Effect.flatMap((is) =>
+              is ? Effect.fail(lost) : server.load(question)
+            )
+          ),
+      });
+
+      const { received } = yield* start({ ...flags, version: "old" });
+
+      yield* pass(0);
+
+      yield* pass("1200 millis");
+
+      const events = yield* Ref.get(received);
+
+      assert.deepStrictEqual(events, [snapshots.flags, unchanged.flags]);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("does not ask for the list again after a refusal", () =>
+    Effect.gen(function* () {
+      const { requests, server } = recordingServer();
+      const refusal = new Unauthorized();
+
+      const { start } = yield* followOn({
+        ...server,
+        load: () => Effect.fail(refusal),
+      });
+
+      const { fiber } = yield* start(flags);
+
+      const reason = yield* fiber.pipe(Fiber.join, Effect.flip);
+
+      assert.deepStrictEqual(reason, refusal);
+
+      const asked = yield* Ref.get(requests);
+
+      assert.lengthOf(asked, 0);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect(
+    "does not connect for a server render, which takes one element",
+    () =>
+      Effect.gen(function* () {
+        const { loads, requests, server } = recordingServer();
+        const { takeOne } = yield* followOn(server);
+
+        yield* takeOne(flags);
+
+        yield* pass(0);
+
+        const loaded = yield* Ref.get(loads);
+        const asked = yield* Ref.get(requests);
+
+        assert.deepStrictEqual(
+          { asked, loaded },
+          { asked: [], loaded: ["flags"] }
+        );
+      }).pipe(Effect.provide(TestQuery.layer()))
+  );
+});
