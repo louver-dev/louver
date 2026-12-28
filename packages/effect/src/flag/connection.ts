@@ -2,6 +2,7 @@ import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
 import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk/secret";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { applyUpdate } from "@louver/core/ruleset/update";
+import * as ByteSize from "effect/ByteSize";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
@@ -25,6 +26,9 @@ class ConnectionClosed extends Schema.TaggedError<
 
 const longestSilence = "45 seconds";
 const longestPauseBeforeJitter = "25 seconds";
+
+const largestEvent = "32 MiB";
+const pauseWhenTooLarge = "15 minutes";
 
 const endWhenSilent = HttpClient.transformResponse(
   Effect.flatMap(({ headers, request, status, stream }) =>
@@ -55,12 +59,19 @@ const refusals = new Map([
   ],
 ]);
 
+const isTooLarge = Predicate.isTagged("SseError");
+
+const tooLarge = `The rules of this environment are larger than ${largestEvent}. The flags keep their last values, or their defaults if the app has not loaded any rules yet. Delete flags or segments, or remove users from large segments. The app tries again about every ${pauseWhenTooLarge}. To load the rules sooner, restart the app`;
+
 const reconnects = Schedule.min([
   Schedule.exponential("500 millis"),
   Schedule.spaced(longestPauseBeforeJitter),
 ]).pipe(
-  Schedule.jittered,
   Schedule.setInputType<{ readonly _tag: string }>(),
+  Schedule.modifyDelay(({ duration, input }) =>
+    Effect.succeed(isTooLarge(input) ? pauseWhenTooLarge : duration)
+  ),
+  Schedule.jittered,
   Schedule.while(({ input }) => !refusals.has(input._tag))
 );
 
@@ -88,7 +99,13 @@ export const followRulesets = ({
     }).pipe(
       Effect.flatMap((client) =>
         isSdkSecret(secret)
-          ? client.rulesets({ headers: { "louver-changes-only": "true" } })
+          ? client.rulesets({
+              sseOptions: {
+                maxEventSize: ByteSize.toNumberUnsafe(
+                  ByteSize.fromInputUnsafe(largestEvent)
+                ),
+              },
+            })
           : new SdkKeyRejected()
       ),
       Effect.timeout(longestSilence)
@@ -115,12 +132,14 @@ export const followRulesets = ({
       Stream.fail(new ConnectionClosed())
     ),
     Stream.tapError((failure) => {
-      const refusal = refusals.get(failure._tag);
+      const advice = isTooLarge(failure)
+        ? tooLarge
+        : refusals.get(failure._tag);
 
       const log =
-        refusal === undefined
+        advice === undefined
           ? Effect.logWarning("No connection to Louver. Trying again")
-          : Effect.logError(refusal);
+          : Effect.logError(advice);
 
       return log.pipe(
         Effect.annotateLogs({

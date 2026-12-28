@@ -21,8 +21,6 @@ import type { Flags, ListStart } from "./flags.ts";
 import { startSegments } from "./segments.ts";
 import type { SegmentsStart } from "./segments.ts";
 
-const pageSize = 20;
-
 /** The configuration of a flag of `flagOf` that nobody has configured. */
 export const untouched = {
   fallthrough: { type: "variant", variant: "on" },
@@ -72,6 +70,8 @@ export interface FlagsStart extends ListStart, SegmentsStart {
   readonly flags?: Flags;
   /** What Jonas saves for the first flag in production a moment before the user saves for the first time. */
   readonly rival?: FlagConfig;
+  /** How many revisions of a flag the server returns at once. A real server returns fewer if they are large. */
+  readonly pageSize?: number;
   /** What is saved for the first flag in production, the oldest first. Every other flag is untouched. */
   readonly revisions?: readonly (typeof FlagRevisionSchema.Type)[];
 }
@@ -158,7 +158,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
         return Fn.pipe(
           Arr.filter(all, ({ revision }) => revision < before),
           Arr.reverse,
-          Arr.take(pageSize)
+          Arr.take(start.pageSize ?? 20)
         );
       }),
     "flags.saveConfig": Effect.fnUntraced(function* ({

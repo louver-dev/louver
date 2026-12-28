@@ -5,7 +5,6 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
@@ -13,7 +12,14 @@ import * as References from "effect/References";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import { answering, connect, unknownKey } from "../setup/remote-app.ts";
+import {
+  answering,
+  connect,
+  flagServing,
+  rulesetOfSize,
+  rulesetServing,
+  unknownKey,
+} from "../setup/remote-app.ts";
 import { Server, createKey } from "../setup/server.ts";
 import {
   awaitValue,
@@ -38,12 +44,6 @@ const makeCable = Effect.gen(function* () {
     }),
   };
 });
-
-const flagServing = (key: string, value: string) =>
-  `"${key}":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}`;
-
-const rulesetServing = (version: number, value: string) =>
-  `data: {"flags":{${flagServing("color", value)}},"segments":{},"version":${version}}\n\n`;
 
 it.live(
   "a remote app follows changes, and keeps its values without its key",
@@ -178,6 +178,15 @@ it.live("an app starts with its defaults while Louver is down", () =>
   )
 );
 
+it.live("a remote app loads rules of 30 MiB", () =>
+  Effect.gen(function* () {
+    const flags = yield* connect(unknownKey);
+    const loaded = yield* flags.get(color);
+
+    assert.strictEqual(loaded, "loaded");
+  }).pipe(Effect.scoped, Effect.provide(answering(rulesetOfSize(30))))
+);
+
 it.live("a remote app follows Louver to the rules of a restored backup", () =>
   Effect.gen(function* () {
     const flags = yield* connect(unknownKey);
@@ -209,12 +218,12 @@ const threeFlags = Arr.join(
   ","
 );
 
-const answerToChangesOnly = Stream.make(
+const everythingThenChanges = Stream.make(
   `data: {"flags":{${threeFlags}},"segments":{},"version":1}\n\n`,
   `data: {"flags":{${flagServing("color", "blue")}},"removed":{"flags":["size"],"segments":[]},"segments":{},"version":2}\n\n`
 ).pipe(Stream.concat(Stream.never), Stream.encodeText);
 
-it.live("a remote app asks only for changes and applies them", () =>
+it.live("a remote app applies the changes to the rules that it has", () =>
   Effect.gen(function* () {
     const flags = yield* connect(unknownKey);
 
@@ -227,15 +236,10 @@ it.live("a remote app asks only for changes and applies them", () =>
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      HttpServerRequest.HttpServerRequest.pipe(
-        Effect.map(({ headers }) =>
-          headers["louver-changes-only"] === "true"
-            ? HttpServerResponse.stream(answerToChangesOnly, {
-                contentType: "text/event-stream",
-              })
-            : HttpServerResponse.empty()
-        ),
-        answering
+      answering(
+        HttpServerResponse.stream(everythingThenChanges, {
+          contentType: "text/event-stream",
+        })
       )
     )
   )

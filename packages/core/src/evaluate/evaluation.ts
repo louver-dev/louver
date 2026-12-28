@@ -23,3 +23,8 @@ export type Evaluation =
 export interface ServedFlags {
   readonly flags: Readonly<Record<string, Json>>;
 }
+
+/** The next flags for a client. With `removed`, `flags` has only what is new or changed since the flags before. Without it, `flags` has everything. */
+export interface ServedUpdate extends ServedFlags {
+  readonly removed?: readonly string[];
+}

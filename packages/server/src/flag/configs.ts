@@ -5,7 +5,6 @@ import type {
 } from "@louver/contracts/flag/config";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
-import type { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
@@ -15,7 +14,7 @@ import { findVariantUses } from "@louver/contracts/ruleset/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { Flag } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -34,8 +33,7 @@ import {
   isCurrentRevision,
   unconfigured,
 } from "../ruleset/current-config.ts";
-
-const historyPageSize = 20;
+import { isOnPage } from "../ruleset/revision-page.ts";
 
 const decodeRuleset = Schema.decodeEffect(RulesetSchema, { errors: "all" });
 const placeOfFlag = ["flags", "flag"];
@@ -76,7 +74,7 @@ export class FlagConfigs extends Context.Service<
       },
       NotFound | QueryFailed
     >;
-    /** Returns one page of the saved revisions, newest first. */
+    /** Returns one page of the saved revisions, newest first. A page with large configs is shorter. */
     readonly history: (
       ref: ConfigRef & { readonly before?: number }
     ) => Effect.Effect<
@@ -85,7 +83,7 @@ export class FlagConfigs extends Context.Service<
     >;
     /** Fails if the current configuration of an environment uses one of the variants. */
     readonly requireUnused: (
-      flagId: typeof FlagIdSchema.Type,
+      flagId: ConfigRef["flagId"],
       variants: ReadonlySet<string>
     ) => Effect.Effect<void, QueryFailed | VariantInUse>;
     readonly save: (
@@ -170,7 +168,7 @@ export class FlagConfigs extends Context.Service<
       ) {
         yield* read(ref);
 
-        const { before = Number.MAX_SAFE_INTEGER, environmentId, flagId } = ref;
+        const { before, environmentId, flagId } = ref;
 
         return yield* select({
           actorId: flagRevisions.actorId,
@@ -180,14 +178,15 @@ export class FlagConfigs extends Context.Service<
         })
           .from(flagRevisions)
           .where(
-            and(
-              eq(flagRevisions.flagId, flagId),
-              eq(flagRevisions.environmentId, environmentId),
-              lt(flagRevisions.revision, before)
-            )
+            isOnPage(select, flagRevisions, {
+              before,
+              saved: and(
+                eq(flagRevisions.flagId, flagId),
+                eq(flagRevisions.environmentId, environmentId)
+              ),
+            })
           )
-          .orderBy(desc(flagRevisions.revision))
-          .limit(historyPageSize);
+          .orderBy(desc(flagRevisions.revision));
       });
 
       const write = Effect.fnUntraced(function* ({
@@ -252,7 +251,7 @@ export class FlagConfigs extends Context.Service<
       });
 
       const requireUnused = Effect.fnUntraced(function* (
-        flagId: typeof FlagIdSchema.Type,
+        flagId: ConfigRef["flagId"],
         variants: ReadonlySet<string>
       ) {
         const configs = yield* select({
@@ -260,8 +259,8 @@ export class FlagConfigs extends Context.Service<
           environmentId: flagConfigs.environmentId,
         })
           .from(flagConfigs)
-          .innerJoin(flagRevisions, isCurrentRevision(tables))
-          .where(eq(flagConfigs.flagId, flagId))
+          .crossJoin(flagRevisions)
+          .where(and(eq(flagConfigs.flagId, flagId), isCurrentRevision(tables)))
           .orderBy(flagConfigs.environmentId);
 
         const uses = Arr.flatMap(configs, ({ config, environmentId }) => {

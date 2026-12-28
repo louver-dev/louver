@@ -11,6 +11,7 @@
     "./auth": "./src/session/auth.ts",
     "./authentication": "./src/user/authentication.ts",
     "./max-token-lifetime": "./src/user/max-token-lifetime.ts",
+    "./password-turns": "./src/user/password-turns.ts",
     "./rpc": "./src/rpc.ts",
     "./setup": "./src/user/setup.ts",
     "./test-assistant": "./test/setup/assistant.ts",

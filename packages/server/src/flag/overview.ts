@@ -2,13 +2,15 @@ import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
-import { eq, getColumns } from "drizzle-orm";
+import { and, eq, getColumns } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
 import { isCurrentRevision, unconfigured } from "../ruleset/current-config.ts";
 import { eachEnvironmentReader } from "../ruleset/in-each-environment.ts";
+
+export type FlagOverview = typeof FlagOverviewSchema.Type;
 
 const summaryOf = ({ rules, targets, ...config }: FlagConfig) => ({
   ...Struct.pick(config, ["on", "offVariant", "fallthrough"]),
@@ -33,8 +35,8 @@ export const flagOverviewReader = Effect.gen(function* () {
     const revisions = yield* select(getColumns(flagRevisions))
       .from(flags)
       .innerJoin(flagConfigs, eq(flagConfigs.flagId, flags.id))
-      .innerJoin(flagRevisions, isCurrentRevision(tables))
-      .where(eq(flags.projectId, projectId));
+      .crossJoin(flagRevisions)
+      .where(and(eq(flags.projectId, projectId), isCurrentRevision(tables)));
 
     const saved = Map.groupBy(revisions, ({ flagId }) => flagId);
 
@@ -47,7 +49,7 @@ export const flagOverviewReader = Effect.gen(function* () {
             saved.get(flag.id) ?? [],
             (config = unconfigured(flag.defaultVariants)) => summaryOf(config)
           ),
-        }) satisfies typeof FlagOverviewSchema.Type
+        }) satisfies FlagOverview
     );
   }, snapshot);
 });

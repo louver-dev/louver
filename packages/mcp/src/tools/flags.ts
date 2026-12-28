@@ -22,7 +22,7 @@ import { findByKeyIn } from "../find-by-key.ts";
 import { Refused, refuse } from "../refused.ts";
 import { Version, requireVersion, versionOfFlag } from "../versions.ts";
 import { FlagDetails, flag, project } from "./fields.ts";
-import { creates, reads, replaces } from "./hints.ts";
+import { creates, replaces } from "./hints.ts";
 
 const details = {
   clientSide: Schema.Boolean.annotate({
@@ -50,7 +50,7 @@ const details = {
   name: Name.annotateKey({ description: "The name that people see." }),
   tags: Schema.Array(Schema.String).annotate({
     description:
-      'Words that group flags, for example ["checkout", "experiment"]: at most 20, each with 1 to 50 characters. To keep flags in the same group, use the tags that list_flags shows. The list replaces the tags that the flag has.',
+      'Words that group flags, for example ["checkout", "experiment"]: at most 20, each with 1 to 50 characters. To keep flags in the same group, use a tag that list_flags shows. It shows the 50 most used ones, and its search finds the others. The list replaces the tags that the flag has.',
   }),
   variants: Schema.NonEmptyArray(
     Schema.Struct({
@@ -75,23 +75,6 @@ const booleanVariants = [
 ] as const;
 
 const toolkit = Toolkit.make(
-  Tool.make("list_flags", {
-    description:
-      "Lists all flags of a project, each with the environments in which it is on. Use it to find the key of a flag. To see who gets which variant, call get_flag.",
-    failure: Refused,
-    parameters: Schema.Struct({ project }),
-    success: Schema.Struct({
-      flags: Schema.Array(
-        Schema.Struct({
-          ...FlagDetails.fields,
-          onIn: Schema.Array(Key).annotate({
-            description:
-              "The keys of the environments in which the flag is on. It is off in all others.",
-          }),
-        })
-      ),
-    }),
-  }).annotateMerge(reads),
   Tool.make("create_flag", {
     description:
       'Creates a flag in a project. The flag is off in all environments until you call turn_flag. Without variants, it is a boolean flag: the variant "on" has the value true and the variant "off" has the value false. If you pass variants, also pass defaultVariants. This needs the role "editor".',
@@ -114,7 +97,7 @@ const toolkit = Toolkit.make(
       ...Struct.map(details, Schema.optionalKey),
       expectedVersion: Version.annotate({
         description:
-          "The version of the flag itself from get_flag or list_flags. If somebody changed the flag since then, nothing is saved.",
+          "The version of the flag itself from get_flag. If somebody changed the flag since then, nothing is saved.",
       }),
       flag,
       project,
@@ -163,35 +146,6 @@ const handlers = toolkit.toLayer(
       );
 
     return toolkit.of({
-      list_flags: Effect.fnUntraced(function* (keys) {
-        const { id: projectId } = yield* findProject(keys.project);
-
-        const { known, overview } = yield* Effect.all(
-          {
-            overview: flags.overview(projectId),
-            known: environments.list(projectId),
-          },
-          { concurrency: 1 }
-        ).pipe(Effect.mapError(refuse(keys.project)));
-
-        return {
-          flags: Arr.map(overview, ({ environments: places, ...found }) => {
-            const on = new Set(
-              Arr.flatMap(places, (place) =>
-                place.on ? [place.environmentId] : []
-              )
-            );
-
-            return {
-              ...withVersion(found),
-              onIn: Arr.flatMap(known, ({ id, key }) =>
-                on.has(id) ? [key] : []
-              ),
-            };
-          }),
-        };
-      }),
-
       create_flag: Effect.fnUntraced(function* ({
         clientSide = false,
         defaultVariants = { off: "off", on: "on" },

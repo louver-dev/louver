@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 
-import type { ServedFlags } from "@louver/core/evaluation";
+import type { ServedUpdate } from "@louver/core/evaluation";
 import { expect, vi } from "vite-plus/test";
 
 const isPort = (
@@ -92,7 +92,7 @@ export const startServer = async () => {
             await once(response, "close");
           }
         },
-        send: (served: ServedFlags) => {
+        send: (served: ServedUpdate) => {
           response.write(`data: ${JSON.stringify(served)}\n\n`);
         },
         write: (bytes: Uint8Array | string) => {

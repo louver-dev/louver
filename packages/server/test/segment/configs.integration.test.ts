@@ -5,6 +5,7 @@ import { Actor } from "@louver/server/actor";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Str from "effect/String";
 
 import { onEachDatabase } from "../setup/databases.ts";
 import { Services, createTesters, withMembers } from "../setup/shop.ts";
@@ -89,6 +90,46 @@ onEachDatabase(Services, (it) => {
         [
           { actorId: "ann", config: withMembers("user-1") },
           { actorId: null, config: withMembers("user-0") },
+        ]
+      );
+    })
+  );
+
+  it.effect("large revisions come in shorter pages of at least two", () =>
+    Effect.gen(function* () {
+      const segments = yield* Segments;
+      const { segmentInProduction } = yield* createTesters;
+
+      const large = withMembers(
+        ...Arr.makeBy(50_000, (index) => `${index}-${Str.repeat("x", 30)}`)
+      );
+
+      yield* Effect.forEach(
+        [withMembers("ada"), withMembers("ben"), large, large, large],
+        (config, expectedRevision) =>
+          segments.saveConfig({
+            ...segmentInProduction,
+            config,
+            expectedRevision,
+          }),
+        { concurrency: 1 }
+      );
+
+      const first = yield* segments.history(segmentInProduction);
+
+      const second = yield* segments.history({
+        ...segmentInProduction,
+        before: 4,
+      });
+
+      assert.deepStrictEqual(
+        Arr.map(
+          [first, second],
+          Arr.map(({ revision }) => revision)
+        ),
+        [
+          [5, 4],
+          [3, 2, 1],
         ]
       );
     })

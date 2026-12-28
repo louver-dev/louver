@@ -10,10 +10,13 @@ const rulesetOf = (version: number, keys: readonly string[]) => ({
 });
 
 describe(updateBetween, () => {
-  it("is the new ruleset when a list of what is gone would be longer", () => {
-    const after = rulesetOf(2, ["a"]);
+  it.each([
+    { after: ["a"], before: ["a", "b", "c"], name: "most flags are gone" },
+    { after: ["c", "d"], before: ["a", "b"], name: "all flags are other ones" },
+  ])("is the new ruleset when $name", ({ after, before }) => {
+    const next = rulesetOf(2, after);
 
-    expect(updateBetween(rulesetOf(1, ["a", "b", "c"]), after)).toBe(after);
+    expect(updateBetween(rulesetOf(1, before), next)).toBe(next);
   });
 });
 

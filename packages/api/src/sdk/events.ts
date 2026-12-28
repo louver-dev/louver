@@ -1,6 +1,5 @@
-import type { ClientSideAnswer } from "@louver/core/evaluate";
-import { evaluateClientSide } from "@louver/core/evaluate";
-import type { ServedFlags } from "@louver/core/evaluation";
+import { evaluateClientSide, updateClientSide } from "@louver/core/evaluate";
+import type { ServedUpdate } from "@louver/core/evaluation";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import type { RulesetUpdate } from "@louver/core/ruleset/update";
@@ -23,7 +22,7 @@ const toJson = Fn.flow(
 const encoder = new TextEncoder();
 const signOfLife = encoder.encode(": keepalive\n\n");
 
-const eventOf = (data: RulesetUpdate | ServedFlags) =>
+const eventOf = (data: RulesetUpdate | ServedUpdate) =>
   encoder.encode(`data: ${toJson(data)}\n\n`);
 
 const sharedEventOf = Fn.memoize((ruleset: Ruleset) => eventOf(ruleset));
@@ -36,7 +35,20 @@ const sharedUpdatesTo = Fn.memoize((after: Ruleset) =>
   })
 );
 
-/** Makes the responses for the SDKs. `flags` sends the values of one context, and `rulesets` sends the rules. Both send everything again after each change, but with `changesOnly`, `rulesets` sends only what is different from the rules that this connection got last. All connections share one timer, and all servers that go from the same rules to the same rules share the bytes. */
+const changesFor = (context: EvaluationContext) =>
+  Stream.mapAccum(Option.none<Ruleset>, (before, ruleset: Ruleset) => {
+    const update = Option.match(before, {
+      onNone: () => evaluateClientSide(ruleset, context),
+      onSome: (last) => updateClientSide(last, ruleset, context),
+    });
+
+    return [
+      Option.some(ruleset),
+      update === undefined ? [] : [eventOf(update)],
+    ];
+  });
+
+/** Makes the responses for the SDKs. `flags` sends the values of one context, and `rulesets` sends the rules. Both send everything first, and then only what is different from the rules that this connection got last. All connections share one timer, and all servers that go from the same rules to the same rules share the bytes. */
 export const sdkResponses = Effect.gen(function* () {
   const signsOfLife = yield* Stream.tick(keepAlive).pipe(
     Stream.drop(1),
@@ -52,26 +64,12 @@ export const sdkResponses = Effect.gen(function* () {
 
   return {
     flags: (rulesets: Stream.Stream<Ruleset>, context: EvaluationContext) =>
-      rulesets.pipe(
-        Stream.mapAccum(Option.none<ClientSideAnswer>, (before, ruleset) => {
-          const last = Option.getOrUndefined(before);
-          const served = evaluateClientSide(ruleset, context, last);
+      rulesets.pipe(changesFor(context), respondWith),
 
-          return [
-            Option.some({ ruleset, served }),
-            served === last?.served ? [] : [eventOf(served)],
-          ];
-        }),
-        respondWith
-      ),
-
-    rulesets: (
-      rulesets: Stream.Stream<Ruleset>,
-      { changesOnly }: { readonly changesOnly: boolean }
-    ) =>
+    rulesets: (rulesets: Stream.Stream<Ruleset>) =>
       rulesets.pipe(
         Stream.mapAccum(Option.none<Ruleset>, (before, ruleset) => [
-          changesOnly ? Option.some(ruleset) : before,
+          Option.some(ruleset),
           [
             Option.match(before, {
               onNone: () => sharedEventOf(ruleset),

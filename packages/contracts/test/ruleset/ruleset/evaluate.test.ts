@@ -1,5 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { evaluate, evaluateClientSide } from "@louver/core/evaluate";
+import {
+  evaluate,
+  evaluateClientSide,
+  updateClientSide,
+} from "@louver/core/evaluate";
 import type { Evaluation } from "@louver/core/evaluation";
 import type {
   AttributeCondition,
@@ -11,6 +15,7 @@ import type { KeyList } from "@louver/core/ruleset/segment";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
@@ -149,7 +154,7 @@ describe("evaluate with valid rulesets", () => {
   );
 
   it.effect.prop(
-    "gives a client the same flags whether or not it knows the last answer",
+    "brings a client to the new flags with only the changes",
     {
       context: ContextSchema,
       hasNewFlag: Schema.Boolean,
@@ -180,14 +185,51 @@ describe("evaluate with valid rulesets", () => {
           },
         };
 
-        const last = {
-          ruleset: before,
-          served: evaluateClientSide(before, context),
-        };
+        const had = evaluateClientSide(before, context).flags;
+
+        const { flags, removed = Record.keys(had) } = updateClientSide(
+          before,
+          after,
+          context
+        ) ?? { flags: {}, removed: [] };
 
         assert.deepStrictEqual(
-          evaluateClientSide(after, context, last),
-          evaluateClientSide(after, context)
+          {
+            ...Record.filter(had, (_, key) => !Arr.contains(removed, key)),
+            ...flags,
+          },
+          evaluateClientSide(after, context).flags
+        );
+      })
+  );
+
+  it.effect.prop(
+    "tells a client only of flags that it has or gets",
+    {
+      clientSide: Schema.Tuple([Schema.Boolean, Schema.Boolean]),
+      context: ContextSchema,
+      newer: validRuleset,
+      older: validRuleset,
+    },
+    ({ clientSide: [wasClientSide, isClientSide], context, newer, older }) =>
+      Effect.sync(() => {
+        const rulesetWith = (
+          { flags: { checkout }, ...ruleset }: typeof older,
+          clientSide: boolean
+        ) => ({ ...ruleset, flags: { checkout: { ...checkout, clientSide } } });
+
+        const before = rulesetWith(older, wasClientSide);
+        const after = rulesetWith(newer, isClientSide);
+        const had = evaluateClientSide(before, context);
+        const has = evaluateClientSide(after, context);
+
+        const expected = isClientSide
+          ? { ...has, removed: [] }
+          : { flags: {}, removed: Record.keys(had.flags) };
+
+        assert.deepStrictEqual(
+          updateClientSide(before, after, context),
+          Equal.equals(had, has) ? undefined : expected
         );
       })
   );

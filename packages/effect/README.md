@@ -171,6 +171,8 @@ NodeRuntime.runMain(
 
 The service loads the rules once and evaluates flags itself, so `Flags.get` does not send a request. If the connection is lost, the flags keep their last values.
 
+When the service connects, it loads all flags and segments of the environment. Together they can have up to about 32 MiB. If they are larger, the flags keep their last values, or their defaults if the service has not loaded any rules yet. The log says what to do, and the service tries again about every 15 minutes. While the service is connected, it loads only what changed, so it finds out about the limit when it connects the next time.
+
 ## Test your code
 
 `Flags.layerTest` returns fixed values. All other flags have their default value.
@@ -433,6 +435,12 @@ export const turnOnAs = (
 If the role is too low, the call fails with `Forbidden`. If the user has no role in the project, it fails with `ProjectNotFound`. The history of a flag shows the id of the user.
 
 To decode ids, keys, and names from a request, use the schemas from `@louver/effect/id` and `@louver/effect/text`.
+
+## Read old configurations
+
+`flags.history(ref)` returns the saved configurations of a flag in one environment, the newest first. `segments.history` does the same for a segment.
+
+One call returns at most 20 configurations, and fewer if they are large. To get older ones, pass the lowest `revision` that you have as `before`. A short list is not the end: you have the whole history when you have revision 1. If nobody has saved a configuration, the list is empty.
 
 ## Find out who changed what
 

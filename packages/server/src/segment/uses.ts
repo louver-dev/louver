@@ -1,7 +1,7 @@
 import type { ProjectId } from "@louver/contracts/id";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
@@ -29,8 +29,8 @@ export const segmentUsesReader = Effect.gen(function* () {
     })
       .from(flags)
       .innerJoin(flagConfigs, eq(flagConfigs.flagId, flags.id))
-      .innerJoin(flagRevisions, isCurrentRevision(tables))
-      .where(eq(flags.projectId, projectId))
+      .crossJoin(flagRevisions)
+      .where(and(eq(flags.projectId, projectId), isCurrentRevision(tables)))
       .orderBy(flagConfigs.flagId, flagConfigs.environmentId);
 
     const flagsWithSegments = Arr.map(rows, ({ config, ...use }) => ({

@@ -1,4 +1,3 @@
-import { merge } from "../merge.ts";
 import type { Ruleset } from "./ruleset.ts";
 
 /** The next version of a ruleset. With `removed`, `flags` and `segments` have only what is new or changed since the version before. Without it, they have everything. */
@@ -19,7 +18,7 @@ const changesBetween = <Value>(
   removed: Object.keys(before).filter((key) => !Object.hasOwn(after, key)),
 });
 
-/** Finds what a reader of `before` needs to get to `after`. A flag or a segment that is the same object in both did not change. If more is gone than left, you get `after` itself, because it is shorter than a list of what is gone. */
+/** Finds what a reader of `before` needs to get to `after`. A flag or a segment that is the same object in both did not change. If more is gone than stays the same, you get `after` itself, because it is shorter than the changes with a list of what is gone. */
 export const updateBetween: (
   before: Ruleset,
   after: Ruleset
@@ -28,10 +27,16 @@ export const updateBetween: (
   const segments = changesBetween(before.segments, after.segments);
   const gone = flags.removed.length + segments.removed.length;
 
-  const left =
-    Object.keys(after.flags).length + Object.keys(after.segments).length;
+  const same = [
+    ...Object.entries(after.flags).filter(
+      ([key]) => !Object.hasOwn(flags.changed, key)
+    ),
+    ...Object.entries(after.segments).filter(
+      ([key]) => !Object.hasOwn(segments.changed, key)
+    ),
+  ].length;
 
-  return gone > left
+  return gone > same
     ? after
     : {
         flags: flags.changed,
@@ -39,6 +44,25 @@ export const updateBetween: (
         segments: segments.changed,
         version: after.version,
       };
+};
+
+const merge = <Value>(
+  before: Readonly<Record<string, Value>>,
+  changed: Readonly<Record<string, Value>>,
+  removed: readonly string[]
+) => {
+  if (removed.length === 0) {
+    return { ...before, ...changed };
+  }
+
+  const gone = new Set(removed);
+
+  return {
+    ...Object.fromEntries(
+      Object.entries(before).filter(([key]) => !gone.has(key))
+    ),
+    ...changed,
+  };
 };
 
 /** Applies an update to the version that it was made for. What did not change stays the same object. */
