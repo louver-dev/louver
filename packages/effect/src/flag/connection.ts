@@ -1,5 +1,7 @@
 import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
 import { SdkKeyRejected, SdkSecretSchema } from "@louver/contracts/sdk/secret";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import { applyUpdate } from "@louver/core/ruleset/update";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
@@ -37,6 +39,8 @@ const endWhenSilent = HttpClient.transformResponse(
     )
   )
 );
+
+const nothing = { flags: {}, segments: {}, version: 0 } satisfies Ruleset;
 
 const isSdkSecret = Schema.is(SdkSecretSchema);
 
@@ -83,11 +87,21 @@ export const followRulesets = ({
         ),
     }).pipe(
       Effect.flatMap((client) =>
-        isSdkSecret(secret) ? client.rulesets() : new SdkKeyRejected()
+        isSdkSecret(secret)
+          ? client.rulesets({ headers: { "louver-changes-only": "true" } })
+          : new SdkKeyRejected()
       ),
       Effect.timeout(longestSilence)
     )
   ).pipe(
+    Stream.mapAccum(
+      () => nothing,
+      (before: Ruleset, update) => {
+        const ruleset = applyUpdate(before, update);
+
+        return [ruleset, [ruleset]];
+      }
+    ),
     Stream.concat(Stream.fail(new ConnectionClosed())),
     Stream.tapCause((cause) =>
       Cause.hasDies(cause)

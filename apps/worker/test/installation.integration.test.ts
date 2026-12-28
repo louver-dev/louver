@@ -183,7 +183,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
           ])
         );
 
-        const published = yield* app.rulesets();
+        const published = yield* app.rulesets({ headers: {} });
 
         const rulesets = yield* Stream.toQueue(published, {
           capacity: "unbounded",

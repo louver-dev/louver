@@ -1,5 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import {
+  RulesetSchema,
+  RulesetUpdateSchema,
+} from "@louver/contracts/ruleset/ruleset";
 import type { Test } from "@louver/core/ruleset/condition";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Effect from "effect/Effect";
@@ -113,5 +116,18 @@ describe(RulesetSchema, () => {
 
         assert.match(ofSegment, /^Expected a key of 1 to 128 letters/u);
       })
+  );
+});
+
+describe(RulesetUpdateSchema, () => {
+  it.effect("rejects complete rules that use an unknown segment", () =>
+    Effect.gen(function* () {
+      const { message } = yield* Schema.decodeEffect(RulesetUpdateSchema)({
+        ...everything,
+        segments: {},
+      }).pipe(Effect.flip);
+
+      assert.include(message, 'segment "staff" does not exist');
+    })
   );
 });

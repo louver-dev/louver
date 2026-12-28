@@ -1,5 +1,5 @@
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
+import { RulesetUpdateSchema } from "@louver/contracts/ruleset/ruleset";
 import {
   SdkKeyRejected,
   ServerKeyRequired,
@@ -34,13 +34,21 @@ const FlagsRequest = Schema.Struct({
   sdkKey: Schema.RedactedFromValue(Schema.String),
 });
 
-/** The HTTP API for the SDKs. A browser sends its key in a body of plain text, so it does not have to ask first if it may send the request. Both streams start with the current state and end when somebody deletes the SDK key. */
+/** The HTTP API for the SDKs. A browser sends its key in a body of plain text, so it does not have to ask first if it may send the request. Both streams start with the current state and end when somebody deletes the SDK key. After a change, `rulesets` sends everything again. If a client sends the header `louver-changes-only: true`, it gets only what is different from the event before. Such an event has the property `removed`, with the keys of the flags and segments that are gone. An event without `removed` always has everything, also in the middle of a stream. */
 export const SdkApi = HttpApi.make("louver-sdk").add(
   HttpApiGroup.make("sdk", { topLevel: true })
     .add(
       HttpApiEndpoint.get("rulesets", "/rulesets", {
         error: ServerKeyRequired.pipe(HttpApiSchema.status("Forbidden")),
-        success: HttpApiSchema.StreamSse({ data: RulesetSchema, keepAlive }),
+        headers: Schema.Struct({
+          "louver-changes-only": Schema.optionalKey(
+            Schema.Literals(["false", "true"])
+          ),
+        }),
+        success: HttpApiSchema.StreamSse({
+          data: RulesetUpdateSchema,
+          keepAlive,
+        }),
       }).middleware(SdkKeyAuth),
       HttpApiEndpoint.post("flags", "/flags", {
         error: rejected,

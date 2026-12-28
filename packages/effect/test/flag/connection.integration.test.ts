@@ -1,15 +1,17 @@
 import { assert, it } from "@effect/vitest";
-import { Flags } from "@louver/effect";
+import { Flag, Flags } from "@louver/effect";
 import * as Arr from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 import * as References from "effect/References";
 import * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 
 import { answering, connect, unknownKey } from "../setup/remote-app.ts";
 import { Server, createKey } from "../setup/server.ts";
@@ -37,8 +39,11 @@ const makeCable = Effect.gen(function* () {
   };
 });
 
+const flagServing = (key: string, value: string) =>
+  `"${key}":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}`;
+
 const rulesetServing = (version: number, value: string) =>
-  `data: {"flags":{"color":{"clientSide":false,"fallthrough":{"type":"variant","variant":"only"},"offVariant":"only","on":true,"rules":[],"salt":"salt","targets":[],"variants":[{"id":"only","value":"${value}"}]}},"segments":{},"version":${version}}\n\n`;
+  `data: {"flags":{${flagServing("color", value)}},"segments":{},"version":${version}}\n\n`;
 
 it.live(
   "a remote app follows changes, and keeps its values without its key",
@@ -190,6 +195,47 @@ it.live("a remote app follows Louver to the rules of a restored backup", () =>
           rulesetServing(2, "lost") + rulesetServing(1, "restored"),
           { contentType: "text/event-stream" }
         )
+      )
+    )
+  )
+);
+
+const threeFlags = Arr.join(
+  [
+    flagServing("color", "red"),
+    flagServing("font", "mono"),
+    flagServing("size", "large"),
+  ],
+  ","
+);
+
+const answerToChangesOnly = Stream.make(
+  `data: {"flags":{${threeFlags}},"segments":{},"version":1}\n\n`,
+  `data: {"flags":{${flagServing("color", "blue")}},"removed":{"flags":["size"],"segments":[]},"segments":{},"version":2}\n\n`
+).pipe(Stream.concat(Stream.never), Stream.encodeText);
+
+it.live("a remote app asks only for changes and applies them", () =>
+  Effect.gen(function* () {
+    const flags = yield* connect(unknownKey);
+
+    yield* awaitValue(flags.changes(color), "blue");
+
+    const font = yield* flags.get(Flag.string("font", { default: "none" }));
+    const size = yield* flags.get(Flag.string("size", { default: "none" }));
+
+    assert.deepStrictEqual({ font, size }, { font: "mono", size: "none" });
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      HttpServerRequest.HttpServerRequest.pipe(
+        Effect.map(({ headers }) =>
+          headers["louver-changes-only"] === "true"
+            ? HttpServerResponse.stream(answerToChangesOnly, {
+                contentType: "text/event-stream",
+              })
+            : HttpServerResponse.empty()
+        ),
+        answering
       )
     )
   )

@@ -48,10 +48,14 @@ const handlers = HttpApiBuilder.group(
         Effect.map(keys.authenticate(payload.sdkKey), (key) =>
           respondWith.flags(rulesetsOf(key), payload.context)
         ),
-      rulesets: () =>
+      rulesets: ({ headers }) =>
         Effect.flatMap(CurrentSdkKey, (key) =>
           key.kind === "server"
-            ? Effect.succeed(respondWith.rulesets(rulesetsOf(key)))
+            ? Effect.succeed(
+                respondWith.rulesets(rulesetsOf(key), {
+                  changesOnly: headers["louver-changes-only"] === "true",
+                })
+              )
             : new ServerKeyRequired()
         ),
     });

@@ -1,3 +1,4 @@
+import { merge } from "../merge.ts";
 import type { EvaluationContext } from "../ruleset/context.ts";
 import type { Json } from "../ruleset/flag.ts";
 import type { Ruleset } from "../ruleset/ruleset.ts";
@@ -74,18 +75,13 @@ const evaluateAgain = (
     return last.served;
   }
 
-  const removed = new Set(
-    changes.flatMap(({ key, value }) => (value === undefined ? [key] : []))
+  const removed = changes.flatMap(({ key, value }) =>
+    value === undefined ? [key] : []
   );
 
-  const kept =
-    removed.size === 0
-      ? before
-      : Object.fromEntries(
-          Object.entries(before).filter(([key]) => !removed.has(key))
-        );
-
-  return { flags: { ...kept, ...Object.fromEntries(servedOf(changes)) } };
+  return {
+    flags: merge(before, Object.fromEntries(servedOf(changes)), removed),
+  };
 };
 
 /** Evaluates all flags for clients. Pass the last answer for the same context to evaluate only what changed since then. If each flag still has the same value, you get the last answer back. */

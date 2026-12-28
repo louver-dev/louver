@@ -82,7 +82,7 @@ onSqlite(Layer.merge(Services, App), (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { client, inProduction } = yield* openShop("server");
-      const published = yield* client.rulesets();
+      const published = yield* client.rulesets({ headers: {} });
       const rulesets = yield* received(published);
       const first = yield* takeFrom(rulesets);
 
@@ -99,6 +99,32 @@ onSqlite(Layer.merge(Services, App), (it) => {
       assert.isTrue(second.flags["checkout"]?.on);
 
       assert.isAbove(second.version, first.version);
+    })
+  );
+
+  it.effect("a server that asks for changes gets everything only once", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { client, inProduction } = yield* openShop("server");
+
+      const published = yield* client.rulesets({
+        headers: { "louver-changes-only": "true" },
+      });
+
+      const updates = yield* received(published);
+      const first = yield* takeFrom(updates);
+
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("beta"),
+        expectedRevision: 0,
+      });
+
+      const second = yield* takeFrom(updates);
+
+      assert.notProperty(first, "removed");
+
+      assert.deepStrictEqual(second.removed, { flags: [], segments: [] });
     })
   );
 
@@ -125,7 +151,10 @@ onSqlite(Layer.merge(Services, App), (it) => {
       yield* editFlag({ flagId: flag.id, projectId }, { clientSide: true });
 
       const shown = yield* takeFrom(values);
-      const rulesetsOutcome = yield* outcomeOf(client.rulesets());
+
+      const rulesetsOutcome = yield* outcomeOf(
+        client.rulesets({ headers: {} })
+      );
 
       assert.deepStrictEqual(hidden.flags, {});
 
@@ -141,7 +170,7 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const { client, inProduction } = yield* openShop("server");
       const { environmentId, projectId } = inProduction;
 
-      const publishedToFirst = yield* client.rulesets();
+      const publishedToFirst = yield* client.rulesets({ headers: {} });
       const rulesetsOfFirst = yield* received(publishedToFirst);
 
       yield* takeFrom(rulesetsOfFirst);
@@ -155,7 +184,7 @@ onSqlite(Layer.merge(Services, App), (it) => {
       });
 
       const second = yield* clientFor(secret);
-      const publishedToSecond = yield* second.rulesets();
+      const publishedToSecond = yield* second.rulesets({ headers: {} });
       const rulesetsOfSecond = yield* received(publishedToSecond);
 
       yield* takeFrom(rulesetsOfSecond);
@@ -167,7 +196,7 @@ onSqlite(Layer.merge(Services, App), (it) => {
       yield* keys.delete({ ...ref, sdkKeyId: key.id });
 
       const openConnection = yield* outcomeOf(takeFrom(rulesetsOfSecond));
-      const newConnection = yield* outcomeOf(second.rulesets());
+      const newConnection = yield* outcomeOf(second.rulesets({ headers: {} }));
 
       assert.isTrue(Option.isNone(early));
 

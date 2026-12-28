@@ -4,6 +4,7 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
+import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import type * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -23,7 +24,11 @@ export const connect = Effect.fnUntraced(function* (sdkKey: Redacted.Redacted) {
 
 export const answering = (
   answer:
-    | Effect.Effect<HttpServerResponse.HttpServerResponse>
+    | Effect.Effect<
+        HttpServerResponse.HttpServerResponse,
+        never,
+        HttpServerRequest.HttpServerRequest
+      >
     | HttpServerResponse.HttpServerResponse
 ) =>
   HttpRouter.serve(HttpRouter.add("GET", "/louver/sdk/rulesets", answer), {
