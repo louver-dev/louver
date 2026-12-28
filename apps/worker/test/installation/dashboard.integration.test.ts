@@ -124,7 +124,7 @@ it.layer(NewApp.layer)((test) => {
       const visitor = yield* openBrowser(href);
       const kilobytes = yield* kilobytesOfCode(visitor, "/sign-in");
 
-      assert.isBelow(kilobytes, 231);
+      assert.isBelow(kilobytes, 228);
     })
   );
 
@@ -140,7 +140,7 @@ it.layer(NewApp.layer)((test) => {
 
       const kilobytes = yield* kilobytesOfCode(owner, "/projects/kiosk/flags");
 
-      assert.isBelow(kilobytes, 301);
+      assert.isBelow(kilobytes, 298);
     })
   );
 });
