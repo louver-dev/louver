@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -11,6 +12,7 @@ import {
   deleteNewCheckout,
   flagPage,
   released,
+  saveNewCheckout,
   turnOffNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
@@ -178,14 +180,66 @@ layer(signedIn, { buildPerTest: true })("a draft of a deleted flag", (it) => {
   );
 });
 
-const overtaken = browserAt(flagPage, {
+const overtaken = {
   ...withNewCheckout,
   rival: { ...released, targets: [] },
-});
+};
 
-layer(overtaken, { buildPerTest: true })(
+const inPagesOf = (pageSize: number) =>
+  browserAt(flagPage, { ...overtaken, pageSize });
+
+layer(inPagesOf(7), { buildPerTest: true })(
+  "a draft that is far behind",
+  (it) => {
+    it.effect("names only who saved the newest 20 versions", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(flagSwitch);
+
+        yield* saveDraft(app);
+
+        yield* Effect.forEach(
+          Arr.range(3, 22),
+          (expected) => saveNewCheckout(released, expected),
+          { concurrency: 1 }
+        );
+
+        yield* app
+          .expect(
+            role("heading", {
+              name: "In the meantime, Lena Hofmann saved a change",
+            })
+          )
+          .toExist();
+      })
+    );
+  }
+);
+
+layer(inPagesOf(1), { buildPerTest: true })(
   "a draft that somebody else overtakes",
   (it) => {
+    it.effect("names everybody who saved, also with short pages", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(flagSwitch);
+
+        yield* saveDraft(app);
+
+        yield* saveNewCheckout(released, 3);
+
+        yield* app
+          .expect(
+            role("heading", {
+              name: "In the meantime, Lena Hofmann and Jonas Öztürk saved changes",
+            })
+          )
+          .toExist();
+      })
+    );
+
     it.effect("goes on top of what they saved", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

@@ -434,6 +434,12 @@ If the role is too low, the call fails with `Forbidden`. If the user has no role
 
 To decode ids, keys, and names from a request, use the schemas from `@louver/effect/id` and `@louver/effect/text`.
 
+## Read old configurations
+
+`flags.history(ref)` returns the saved configurations of a flag in one environment, the newest first. `segments.history` does the same for a segment.
+
+One call returns at most 20 configurations, and fewer if they are large. To get older ones, pass the lowest `revision` that you have as `before`. A short list is not the end: you have the whole history when you have revision 1. If nobody has saved a configuration, the list is empty.
+
 ## Find out who changed what
 
 Set `audit: true` in `Louver.layer`. Louver then records each change, and you can read the changes of a project:

@@ -112,7 +112,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(replaces),
   Tool.make("segment_history", {
     description:
-      "Lists who was in a segment in one environment after each change, the newest first, at most 20 per call. Each entry has the time and the id of the user who saved it. Use it to find out who changed a segment, or to find old members to save again with save_segment.",
+      "Lists who was in a segment in one environment after each change, the newest first, at most 20 per call, and fewer if they are large. Each entry has the time and the id of the user who saved it. Use it to find out who changed a segment, or to find old members to save again with save_segment.",
     failure: Refused,
     parameters: Schema.Struct({ before, environment, project, segment }),
     success: Schema.Struct({ revisions: Schema.Array(SegmentRevisionSchema) }),

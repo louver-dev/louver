@@ -6,6 +6,7 @@ import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Str from "effect/String";
 
 import { onEachDatabase } from "../setup/databases.ts";
 import {
@@ -149,6 +150,41 @@ onEachDatabase(Services, (it) => {
           { actorId: "ann", config: serving("on") },
           { actorId: null, config: serving("beta") },
         ]
+      );
+    })
+  );
+
+  it.effect("large revisions come in shorter pages", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { inProduction } = yield* createShop;
+
+      const keys = Arr.makeBy(
+        50_000,
+        (index) => `${index}-${Str.repeat("x", 30)}`
+      );
+
+      const large = {
+        ...serving("on"),
+        targets: [{ keys, kind: "user", variant: "beta" }],
+      };
+
+      yield* Effect.forEach(
+        Arr.makeBy(3, (index) => index),
+        (expectedRevision) =>
+          flags.saveConfig({
+            ...inProduction,
+            config: large,
+            expectedRevision,
+          }),
+        { concurrency: 1 }
+      );
+
+      const history = yield* flags.history(inProduction);
+
+      assert.deepStrictEqual(
+        Arr.map(history, ({ revision }) => revision),
+        [3, 2]
       );
     })
   );

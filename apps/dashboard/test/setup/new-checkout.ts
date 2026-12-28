@@ -1,4 +1,5 @@
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 import * as Router from "effect/ui/Router";
@@ -105,13 +106,20 @@ export const describeNewCheckout = (description: string) =>
     })
   );
 
+/** Saves what "New checkout" serves on the server, like Lena in another browser. */
+export const saveNewCheckout = (config: FlagConfig, expectedRevision: number) =>
+  asSomebodyElse((client) =>
+    client["flags.saveConfig"]({
+      config,
+      expectedRevision,
+      environmentId: production.id,
+      flagId: flagOf(1).id,
+      projectId: kiosk.id,
+    })
+  );
+
 /** Turns "New checkout" off on the server, like a save that arrives there late. */
-export const turnOffNewCheckout = asSomebodyElse((client) =>
-  client["flags.saveConfig"]({
-    config: { ...released, on: false },
-    environmentId: production.id,
-    expectedRevision: revisions.length,
-    flagId: flagOf(1).id,
-    projectId: kiosk.id,
-  })
+export const turnOffNewCheckout = saveNewCheckout(
+  { ...released, on: false },
+  revisions.length
 );
