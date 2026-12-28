@@ -4,7 +4,6 @@ import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { openBrowser, setUpOwner, signIn } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -22,7 +21,6 @@ const ok = HttpStatus.fromLiteral("Ok");
 const port = 8080;
 
 const authSecret = Str.repeat("a", 32);
-const secret = `AUTH_SECRET=${authSecret}`;
 
 const host = "0.0.0.0";
 const Address = Schema.Struct({ port: Schema.Finite });
@@ -186,22 +184,23 @@ withLayer(Image.layer, {
     60_000
   );
 
-  it.effect.each([
-    { env: ["AUTH_SECRET=short"], setting: "AUTH_SECRET" },
-    { env: [secret, "APP_URL=http://flags.example.com"], setting: "APP_URL" },
-    { env: [secret, "MAX_TOKEN_DAYS=1 year"], setting: "MAX_TOKEN_DAYS" },
-  ])(
-    "stops without a valid $setting, and names it",
-    ({ env, setting }) =>
+  it.effect(
+    "stops without valid settings, and names each of them",
+    () =>
       Effect.gen(function* () {
         const output = yield* outputOf("docker", [
           "run",
           "--rm",
-          ...Arr.map(env, (value) => `--env=${value}`),
+          "--env=AUTH_SECRET=short",
+          "--env=APP_URL=http://flags.example.com",
+          "--env=MAX_TOKEN_DAYS=1 year",
           yield* Image,
         ]);
 
-        assert.include(output, setting);
+        assert.include(
+          output,
+          "Invalid env vars: APP_URL, AUTH_SECRET, MAX_TOKEN_DAYS"
+        );
       }),
     60_000
   );
