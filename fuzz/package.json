@@ -1,0 +1,14 @@
+{
+  "name": "@louver/fuzz",
+  "version": "0.0.0",
+  "private": true,
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@antithesishq/bombadil": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "@louver/worker": "workspace:*",
+    "@playwright/test": "catalog:",
+    "effect": "catalog:"
+  }
+}

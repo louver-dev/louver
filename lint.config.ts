@@ -87,8 +87,8 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     {
       excludeFiles: withoutEffect,
       files: [
-        "{apps,infra,packages,test}/**",
-        "e2e/{*,test/*,test/{assistants,late-code,setup,sign-in}/*,**/*.run}.ts",
+        "{apps,e2e,infra,packages,test}/**",
+        "fuzz/test/*.run.ts",
         "*.config.ts",
       ],
       plugins: ["effecttsgo"],

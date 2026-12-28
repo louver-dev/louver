@@ -8,10 +8,9 @@
     "test": "playwright test"
   },
   "devDependencies": {
-    "@antithesishq/bombadil": "catalog:",
     "@effect/platform-node": "catalog:",
     "@louver/worker": "workspace:*",
-    "@playwright/test": "1.66.1",
+    "@playwright/test": "catalog:",
     "effect": "catalog:"
   }
 }

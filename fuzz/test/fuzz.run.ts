@@ -26,7 +26,7 @@ import * as Str from "effect/String";
 const port = 8972;
 const address = `http://localhost:${port}`;
 const folder = import.meta.dirname;
-const traces = `${folder}/../../node_modules/.bombadil`;
+const traces = `${folder}/../node_modules/.bombadil`;
 
 const pages = {
   assistants: "/assistants",
@@ -80,7 +80,7 @@ NodeRuntime.runMain(
     for (const { name, path, size } of starts) {
       const output = yield* spawner.string(
         ChildProcess.make(
-          `${folder}/../../node_modules/.bin/bombadil`,
+          `${folder}/../node_modules/.bin/bombadil`,
           [
             "browser",
             "fuzz",

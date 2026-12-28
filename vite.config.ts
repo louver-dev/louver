@@ -56,7 +56,7 @@ export default defineConfig({
       },
       fuzz: {
         cache: false,
-        command: [buildWorker, "vpx e2e/test/fuzz/fuzz.run.ts"],
+        command: [buildWorker, "vpx fuzz/test/fuzz.run.ts"],
       },
       migrations: {
         cache: false,

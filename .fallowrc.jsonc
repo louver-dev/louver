@@ -18,7 +18,7 @@
         "apps/worker/src/index.ts",
         "class-rules.config.ts",
         "apps/worker/test/{demo,dev}.run.ts",
-        "e2e/test/fuzz/{fuzz.run,spec}.ts",
+        "fuzz/test/{fuzz.run,spec}.ts",
         "infra/**/*.run.ts",
         "packages/*/test/setup/{bun,durable-object}.ts",
       ],
@@ -45,7 +45,7 @@
         },
         { "pattern": "class-rules.config.ts", "exports": ["default"] },
         { "pattern": "infra/**/*.run.ts", "exports": ["default"] },
-        { "pattern": "e2e/test/fuzz/spec.ts", "exports": ["*"] },
+        { "pattern": "fuzz/test/spec.ts", "exports": ["*"] },
         {
           "pattern": "infra/test/setup/build-worker.ts",
           "exports": ["setup"],
@@ -109,6 +109,7 @@
       { "name": "worker", "patterns": ["apps/worker/**"] },
       { "name": "infra", "patterns": ["infra/**"] },
       { "name": "e2e", "patterns": ["e2e/**"] },
+      { "name": "fuzz", "patterns": ["fuzz/**"] },
     ],
     "rules": [
       { "from": "core", "allow": [] },
@@ -151,6 +152,7 @@
       },
       { "from": "infra", "allow": ["contracts", "worker"] },
       { "from": "e2e", "allow": ["worker"] },
+      { "from": "fuzz", "allow": ["worker"] },
     ],
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.

@@ -204,6 +204,9 @@ catalogs:
     '@effect/vitest':
       specifier: 4.2.2
       version: 4.2.2
+    '@playwright/test':
+      specifier: 1.66.1
+      version: 1.66.1
     drizzle-orm:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
@@ -407,6 +410,21 @@ importers:
 
   e2e:
     devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2)(redis@6.4.0)
+      '@louver/worker':
+        specifier: workspace:*
+        version: link:../apps/worker
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2
+
+  fuzz:
+    devDependencies:
       '@antithesishq/bombadil':
         specifier: 'catalog:'
         version: 0.9.0
@@ -417,7 +435,7 @@ importers:
         specifier: workspace:*
         version: link:../apps/worker
       '@playwright/test':
-        specifier: 1.66.1
+        specifier: 'catalog:'
         version: 1.66.1
       effect:
         specifier: 'catalog:'

@@ -70,7 +70,7 @@ export const testRules: Rules = {
 
 const browserTests = ["e2e/test/**"];
 
-/** The rules for the browser tests, and for the program that fuzzes the dashboard. */
+/** The rules for the browser tests. */
 export const browserTestOverrides: { files: string[]; rules: Rules }[] = [
   {
     files: browserTests,
@@ -85,14 +85,5 @@ export const browserTestOverrides: { files: string[]; rules: Rules }[] = [
         ],
       }),
     },
-  },
-  {
-    files: ["e2e/test/fuzz/fuzz.run.ts"],
-    rules: disable({
-      "Reports correct code: this program has no tests": [
-        "playwright/no-nth-methods",
-        "playwright/require-hook",
-      ],
-    }),
   },
 ];
