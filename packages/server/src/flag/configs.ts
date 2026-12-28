@@ -260,8 +260,8 @@ export class FlagConfigs extends Context.Service<
           environmentId: flagConfigs.environmentId,
         })
           .from(flagConfigs)
-          .innerJoin(flagRevisions, isCurrentRevision(tables))
-          .where(eq(flagConfigs.flagId, flagId))
+          .crossJoin(flagRevisions)
+          .where(and(eq(flagConfigs.flagId, flagId), isCurrentRevision(tables)))
           .orderBy(flagConfigs.environmentId);
 
         const uses = Arr.flatMap(configs, ({ config, environmentId }) => {
