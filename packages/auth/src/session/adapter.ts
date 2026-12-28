@@ -1,3 +1,4 @@
+import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import type { BetterAuthOptions } from "better-auth";
@@ -8,7 +9,8 @@ import type {
   DBTransactionAdapter,
 } from "better-auth/adapters";
 import { createAdapterFactory } from "better-auth/adapters";
-import { and, asc, desc, getColumns, inArray, sql } from "drizzle-orm";
+import { APIError } from "better-auth/api";
+import { and, asc, desc, eq, getColumns, inArray, sql } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -30,14 +32,28 @@ type RowTypedByCaller = Pick<
   "consumeOne" | "findMany" | "findOne" | "incrementOne" | "update"
 >;
 
+const hasUser = Schema.is(Schema.Struct({ userId: UserIdSchema }));
+
 class DuplicateRow extends Schema.TaggedError<
   DuplicateRow,
   { readonly brand: unique symbol }
 >()("DuplicateRow", { code: Schema.Literal("23505") }) {}
 
+const makeBelongsToNobody = Effect.gen(function* () {
+  const db = yield* Database;
+  const { users } = yield* AuthTables;
+
+  return Effect.fnUntraced(function* (row: Query<"create">["data"]) {
+    return (
+      hasUser(row) && (yield* db.$count(users, eq(users.id, row.userId))) === 0
+    );
+  });
+});
+
 const makeQueries = Effect.gen(function* () {
   const db = yield* Database;
   const tables: Readonly<Record<string, SQLiteTable>> = yield* AuthTables;
+  const belongsToNobody = yield* makeBelongsToNobody;
 
   const resolve = Effect.fnUntraced(function* ({
     model,
@@ -83,6 +99,20 @@ const makeQueries = Effect.gen(function* () {
           Effect.catchTag(
             "UniqueViolation",
             () => new DuplicateRow({ code: "23505" })
+          ),
+          Effect.catchDefect((defect) =>
+            belongsToNobody(data).pipe(
+              Effect.catchCause(() => Effect.die(defect)),
+              Effect.flatMap((isRemoved) =>
+                isRemoved
+                  ? Effect.fail(
+                      new APIError("UNAUTHORIZED", {
+                        message: "This user does not exist any more",
+                      })
+                    )
+                  : Effect.die(defect)
+              )
+            )
           )
         );
     }),

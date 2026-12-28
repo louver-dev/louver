@@ -9,6 +9,7 @@ import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as HttpStatus from "effect/http/HttpStatus";
 import * as Record from "effect/Record";
 
 import {
@@ -22,6 +23,9 @@ import {
 import { SlowInstallation, SlowSetup } from "../../setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
+
+const ok = HttpStatus.fromLiteral("Ok");
+const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const names = ["ann", "bob", "cleo"] as const;
 
@@ -56,6 +60,25 @@ onEachDatabase(SlowInstallation, (it) => {
       );
 
       assert.isFalse((yield* rpc("users.current", undefined)).owner);
+    })
+  );
+
+  it.effect("a user whom an owner removes during the sign-in stays out", () =>
+    Effect.gen(function* () {
+      const { rpc: askOwner } = yield* Owner;
+      const { user } = yield* join();
+      const { rpc, signIn } = yield* openBrowser();
+
+      const [status] = yield* Effect.all(
+        [signIn(user.email), askOwner("users.remove", { userId: user.id })],
+        { concurrency: "unbounded" }
+      );
+
+      const answer = yield* outcomeOf(rpc("users.current", undefined));
+
+      assert.include([ok, unauthorized], status);
+
+      assert.strictEqual(answer, "Unauthorized");
     })
   );
 
