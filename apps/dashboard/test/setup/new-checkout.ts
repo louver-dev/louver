@@ -3,12 +3,12 @@ import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 import * as Router from "effect/ui/Router";
 
-import { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { jonas, kiosk, production } from "./kiosk.ts";
 import type { Start } from "./louver.ts";
 import { savedByJonas, untouched } from "./louver/flag-configs.ts";
 import { flagOf, serves } from "./overview.ts";
+import { asSomebodyElse } from "./segment-config.ts";
 
 /** What the flag "New checkout" serves in production: one rule and one exception. */
 export const released = {
@@ -71,11 +71,8 @@ export const withNewCheckout: Start = {
 };
 
 /** Deletes the flag "New checkout" on the server, like somebody else in another browser. */
-export const deleteNewCheckout = LouverClient.pipe(
-  Effect.flatMap((client) =>
-    client["flags.delete"]({ flagId: flagOf(1).id, projectId: kiosk.id })
-  ),
-  Effect.provide(LouverClient.layer)
+export const deleteNewCheckout = asSomebodyElse((client) =>
+  client["flags.delete"]({ flagId: flagOf(1).id, projectId: kiosk.id })
 );
 
 const {
@@ -87,41 +84,34 @@ const {
 });
 
 /** Deletes the flag "New checkout" on the server and creates another one with its key, like somebody else in another browser. */
-export const replaceNewCheckout = LouverClient.pipe(
-  Effect.tap(deleteNewCheckout),
-  Effect.flatMap((client) =>
+export const replaceNewCheckout = Effect.andThen(
+  deleteNewCheckout,
+  asSomebodyElse((client) =>
     client["flags.create"]({
       ...Struct.omit(details, ["createdAt", "environments"]),
       name: NameSchema.make("Night checkout"),
     })
-  ),
-  Effect.provide(LouverClient.layer)
+  )
 );
 
 /** Changes the description of "New checkout" on the server, like somebody else in another browser. */
 export const describeNewCheckout = (description: string) =>
-  LouverClient.pipe(
-    Effect.flatMap((client) =>
-      client["flags.update"]({
-        ...details,
-        description: DescriptionSchema.make(description),
-        expectedRevision: revision,
-        flagId,
-      })
-    ),
-    Effect.provide(LouverClient.layer)
+  asSomebodyElse((client) =>
+    client["flags.update"]({
+      ...details,
+      description: DescriptionSchema.make(description),
+      expectedRevision: revision,
+      flagId,
+    })
   );
 
 /** Turns "New checkout" off on the server, like a save that arrives there late. */
-export const turnOffNewCheckout = LouverClient.pipe(
-  Effect.flatMap((client) =>
-    client["flags.saveConfig"]({
-      config: { ...released, on: false },
-      environmentId: production.id,
-      expectedRevision: revisions.length,
-      flagId: flagOf(1).id,
-      projectId: kiosk.id,
-    })
-  ),
-  Effect.provide(LouverClient.layer)
+export const turnOffNewCheckout = asSomebodyElse((client) =>
+  client["flags.saveConfig"]({
+    config: { ...released, on: false },
+    environmentId: production.id,
+    expectedRevision: revisions.length,
+    flagId: flagOf(1).id,
+    projectId: kiosk.id,
+  })
 );
