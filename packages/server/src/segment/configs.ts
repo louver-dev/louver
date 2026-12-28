@@ -13,7 +13,7 @@ import type {
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import { SegmentNotFound } from "@louver/contracts/segment/segment";
 import { Database } from "@louver/db/database";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -29,8 +29,7 @@ import {
   emptySegment,
   isCurrentSegmentRevision,
 } from "../ruleset/current-config.ts";
-
-const historyPageSize = 20;
+import { isOnPage } from "../ruleset/revision-page.ts";
 
 const decodeSegment = Schema.decodeEffect(SegmentSchema, { errors: "all" });
 
@@ -54,7 +53,7 @@ export class SegmentConfigs extends Context.Service<
         },
       Missing | QueryFailed
     >;
-    /** Returns one page of the saved revisions, newest first. */
+    /** Returns one page of the saved revisions, newest first. A page with large configs is shorter. */
     readonly history: (
       ref: ConfigRef & { readonly before?: number }
     ) => Effect.Effect<
@@ -125,7 +124,7 @@ export class SegmentConfigs extends Context.Service<
       });
 
       const history = Effect.fnUntraced(function* ({
-        before = Number.MAX_SAFE_INTEGER,
+        before,
         ...ref
       }: ConfigRef & { readonly before?: number }) {
         yield* read(ref);
@@ -138,14 +137,15 @@ export class SegmentConfigs extends Context.Service<
         })
           .from(segmentRevisions)
           .where(
-            and(
-              eq(segmentRevisions.segmentId, ref.segmentId),
-              eq(segmentRevisions.environmentId, ref.environmentId),
-              lt(segmentRevisions.revision, before)
-            )
+            isOnPage(select, segmentRevisions, {
+              before,
+              saved: and(
+                eq(segmentRevisions.segmentId, ref.segmentId),
+                eq(segmentRevisions.environmentId, ref.environmentId)
+              ),
+            })
           )
-          .orderBy(desc(segmentRevisions.revision))
-          .limit(historyPageSize);
+          .orderBy(desc(segmentRevisions.revision));
       });
 
       const write = Effect.fnUntraced(function* ({

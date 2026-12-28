@@ -102,6 +102,7 @@ export class Flags extends Context.Service<
       typeof CurrentConfigSchema.Type,
       ConfigNotFound | InvalidConfig | WriteRefused
     >;
+    /** Returns the newest saved configurations below the revision `before`, newest first. There are at most 20, and fewer if they are large, so a short page is not the end: older ones exist until you have revision 1. */
     readonly history: (
       input: typeof FlagConfigRefSchema.Type & { readonly before?: number }
     ) => Effect.Effect<
