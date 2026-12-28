@@ -26,7 +26,8 @@ const sparePage = (language: typeof LanguageSchema.Type) =>
     timeZone: "UTC",
   }).pipe(Effect.map(({ html }) => html));
 
-const scripts = /<script\b[\s\S]*?<\/script>/gu;
+const code =
+  /<script\b[\s\S]*?<\/script>|<link\b[^>]*\brel="modulepreload"[^>]*>/gu;
 
 /**
  * Prepares the pages that go into `template`. Every page carries a spare page along in each
@@ -52,7 +53,7 @@ export const pagesOf = Effect.fnUntraced(function* (
     Str.replace("<!--broken-en-->", sparePages.en)
   );
 
-  const bareTemplate = preloadCode(Str.replace(template, scripts, ""), {});
+  const bareTemplate = Str.replace(template, code, "");
 
   const render = Effect.fnUntraced(function* (options: {
     readonly nonce: string;

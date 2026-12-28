@@ -2,7 +2,11 @@ import { expect } from "@playwright/test";
 import type { Request } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
 
-import { flagsCode, updatedTest as test } from "../setup/late-code.ts";
+import {
+  flagsCode,
+  updatedTest as test,
+  updateAgain,
+} from "../setup/late-code.ts";
 
 const isPageLoad = (request: Request) => request.resourceType() === "document";
 
@@ -22,6 +26,27 @@ test.describe("after an update of Louver", () => {
     await page.unroute(flagsCode);
 
     await expect(page.getByText("25 flags")).toBeVisible();
+  });
+
+  test("a person gets the version after that one too", async ({
+    page,
+    shop: { openFlags, problem },
+  }) => {
+    await updateAgain(page);
+
+    const isLoadedAgain = page.waitForRequest(isPageLoad);
+
+    await openFlags();
+
+    await isLoadedAgain;
+
+    await page.waitForRequest(isPageLoad);
+
+    await page.unroute(flagsCode);
+
+    await expect(page.getByText("25 flags")).toBeVisible();
+
+    await expect(problem).toBeHidden();
   });
 
   test("a page does not load again while a proxy answers for Louver", async ({

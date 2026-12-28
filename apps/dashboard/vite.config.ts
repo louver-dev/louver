@@ -55,17 +55,25 @@ const reachableFrom = (
 };
 
 const codeOf = (bundle: Bundle, file: string) => {
-  const next = (id: string) => {
-    const output = bundle[id];
+  const chunks = Arr.filter(
+    Record.values(bundle),
+    (output) => output.type === "chunk"
+  );
 
-    return output?.type === "chunk" ? output.imports : [];
-  };
+  const importsOf = (id: string) =>
+    Arr.flatMap(chunks, ({ fileName, imports }) =>
+      fileName === id ? imports : []
+    );
 
-  return Arr.filter(reachableFrom([file], next), (id) => {
-    const output = bundle[id];
+  const entries = Fn.pipe(
+    Arr.filter(chunks, ({ isEntry }) => isEntry),
+    Arr.map(({ fileName }) => fileName)
+  );
 
-    return output?.type === "chunk" && !output.isEntry;
-  });
+  return Arr.difference(
+    reachableFrom([file], importsOf),
+    reachableFrom(entries, importsOf)
+  );
 };
 
 const signInPages = /\/pages\/(?:consent|set-password|sign-in)\.ts$/u;
@@ -131,11 +139,18 @@ export default defineConfig({
   base: "./",
   build: {
     assetsInlineLimit: 0,
+    chunkImportMap: true,
     modulePreload: { polyfill: false },
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
+            {
+              name: "library",
+              priority: 2,
+              tags: ["$initial"],
+              test: /node_modules/u,
+            },
             { name: "start", priority: 1, tags: ["$initial"] },
             {
               includeDependenciesRecursively: false,

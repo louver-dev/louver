@@ -8,8 +8,9 @@ import * as Stream from "effect/Stream";
 
 import { RenewApp } from "./guarded-page.ts";
 
-const thisApp = import.meta.url;
-const storageKey = `louver:renewed:${thisApp}`;
+const importMap = document.querySelector('script[type="importmap"]');
+const thisVersion = `${import.meta.url} ${importMap?.textContent ?? ""}`;
+const storageKey = `louver:renewed:${thisVersion}`;
 
 const isFirstTime = Effect.try({
   catch: () => "blocked" as const,

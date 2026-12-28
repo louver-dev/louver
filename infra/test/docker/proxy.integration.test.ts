@@ -126,7 +126,7 @@ const behindProxy = (
     Effect.gen(function* () {
       const { owner } = yield* PublicServer;
       const { html } = yield* readPage(owner, "/assistants");
-      const [script = ""] = /\/assets\/[^"]+\.js/u.exec(html) ?? [];
+      const [script = ""] = /(?<=src=")[^"]+\.js/u.exec(html) ?? [];
 
       const { arrayBuffer, headers } = yield* owner.client.get(script, {
         headers: { "accept-encoding": "gzip, br" },

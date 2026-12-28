@@ -25,7 +25,7 @@ const kilobytesOfCode = Effect.fnUntraced(function* (
 ) {
   const response = yield* client.get(address);
   const page = yield* response.text;
-  const links = Str.matchAll(/\/assets\/[^"]+\.js/gu)(page);
+  const links = Str.matchAll(/(?<=(?:href|src)=")[^"]+\.js/gu)(page);
   const files = Arr.dedupe(Arr.map([...links], ([file]) => file));
 
   const sizes = yield* Effect.forEach(
@@ -58,8 +58,8 @@ it.layer(NewApp.layer)((test) => {
       const response = yield* client.get("/sign-in");
       const page = yield* response.text;
 
-      const [script = ""] = /\/assets\/[^"]+\.js/u.exec(page) ?? [];
-      const [styles = ""] = /\/assets\/[^"]+\.css/u.exec(page) ?? [];
+      const [script = ""] = /(?<=src=")[^"]+\.js/u.exec(page) ?? [];
+      const [styles = ""] = /(?<=href=")[^"]+\.css/u.exec(page) ?? [];
 
       assert.include(page, "Set up Louver");
 

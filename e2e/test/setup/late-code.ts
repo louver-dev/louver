@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import * as Str from "effect/String";
 
 import { shopTest } from "./shop.ts";
 
@@ -52,3 +53,20 @@ export const updatedTest = shopTest.extend({
     await use(page);
   },
 });
+
+/** Gives every page that loads from now on the names of a newer version. */
+export const updateAgain = async (page: Pick<Page, "route">) => {
+  await page.route("**/projects/**", async (route) => {
+    const response = await route.fetch();
+
+    const html = await response.text();
+
+    await route.fulfill({
+      body: Str.replace(
+        '{"imports":{',
+        '{"imports":{"/assets/newer.js":"/assets/newer-1.js",'
+      )(html),
+      response,
+    });
+  });
+};

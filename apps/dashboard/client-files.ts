@@ -67,7 +67,10 @@ const buildClient = Effect.gen(function* () {
     Record.fromEntries
   );
 
-  const { "index.html": template = "", ...assets } = contents;
+  const { "index.html": template = "", ...assets } = Record.remove(
+    contents,
+    "importmap.json"
+  );
 
   return {
     assets: yield* Effect.all(Record.map(assets, fileOf), {
