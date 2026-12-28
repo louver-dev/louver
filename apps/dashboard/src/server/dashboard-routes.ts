@@ -3,7 +3,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as Fn from "effect/Function";
-import type * as HttpPlatform from "effect/http/HttpPlatform";
+import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -98,9 +98,8 @@ const answerPage = Effect.fnUntraced(function* (pages: Pages) {
 export const dashboardRoutes = (({ appUrl, basePath }) =>
   HttpRouter.use(
     Effect.fnUntraced(function* (router) {
-      const platform = yield* Effect.context<
-        Digest.Digest | HttpPlatform.HttpPlatform | SecureRandom.SecureRandom
-      >();
+      const platform = yield* HttpPlatform.HttpPlatform;
+      const random = yield* SecureRandom.SecureRandom;
 
       yield* Effect.orDie(takeBasePath(basePath));
 
@@ -121,7 +120,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
 
       const pages = {
         ...(yield* pagesOf(template, preferences.read)),
-        headersOf: yield* Effect.provideContext(securityHeaders, platform),
+        headersOf: yield* securityHeaders,
       };
 
       yield* router.add(
@@ -131,7 +130,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
           Effect.flatMap(({ name = "" }) =>
             assetResponse(clientFiles.assets, name)
           ),
-          Effect.provideContext(platform)
+          Effect.provideService(HttpPlatform.HttpPlatform, platform)
         )
       );
 
@@ -148,7 +147,7 @@ export const dashboardRoutes = (({ appUrl, basePath }) =>
             Effect.logError("The server cannot answer with a page", cause)
           ),
           Effect.catchCause(() => answerBroken(pages)),
-          Effect.provideContext(platform)
+          Effect.provideService(SecureRandom.SecureRandom, random)
         )
       );
     })

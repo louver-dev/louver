@@ -7,7 +7,7 @@ import { refuse } from "../refused.ts";
 export const before = Schema.optionalKey(
   Schema.Natural.annotate({
     description:
-      "Returns only revisions lower than this one. To get older entries, pass the lowest revision that you have.",
+      "Returns only revisions lower than this one. To get older entries, pass the lowest revision that you have. If that is above 1, there are older entries, even if the list is short.",
   })
 );
 

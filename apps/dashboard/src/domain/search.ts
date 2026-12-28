@@ -1,3 +1,4 @@
+import { plain, wordsOf } from "@louver/contracts/flag/search";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
@@ -13,20 +14,6 @@ export interface Searchable {
 }
 
 const shortWord = 2;
-
-const plain = Fn.flow(
-  Str.toLowerCase,
-  Str.normalize("NFD"),
-  Str.replaceAll(/\p{Mark}/gu, ""),
-  Str.replaceAll("ß", "ss"),
-  Str.replaceAll(/[-_]/gu, " ")
-);
-
-const wordsOf = Fn.flow(
-  plain,
-  Str.split(/\s+/u),
-  Arr.filter((word) => Str.isNonEmpty(word))
-);
 
 const isInsideWord = (text: string, at: number) =>
   /[\p{Letter}\p{Number}]$/u.test(Str.slice(0, at)(text));

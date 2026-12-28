@@ -94,6 +94,7 @@ export class Segments extends Context.Service<
       typeof CurrentSegmentConfigSchema.Type,
       ConfigMissing | SaveRefused
     >;
+    /** Returns the newest saved configurations below the revision `before`, newest first. There are at most 20, and fewer if they are large, so a short page is not the end: older ones exist until you have revision 1. */
     readonly history: (
       input: typeof SegmentConfigRefSchema.Type & { readonly before?: number }
     ) => Effect.Effect<

@@ -117,7 +117,7 @@ LouverMcp.layer({
 | Tool                 | What it does                              | Role     |
 | -------------------- | ----------------------------------------- | -------- |
 | `list_projects`      | Lists projects and their environments     | `viewer` |
-| `list_flags`         | Lists the flags of a project              | `viewer` |
+| `list_flags`         | Finds flags by key, name, or tag          | `viewer` |
 | `get_flag`           | Shows a flag in each environment          | `viewer` |
 | `flag_history`       | Shows who changed a flag, and when        | `viewer` |
 | `explain_flag`       | Shows what a user gets, and why           | `viewer` |
@@ -143,6 +143,8 @@ A segment is a group of users that the rules of many flags can use.
 In an environment that only admins can change, `turn_flag`, `save_flag_config`, and `save_segment` need the role `admin`. In a project with such an environment, an `editor` also cannot delete flags and segments, or change the variants of a flag.
 
 If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
+
+`list_flags` returns at most 50 flags per call. If there are more, the answer has a `note` for the assistant, and `nextAfter` for the next page. Each flag has its key, name, tags, and maintainer, and the environments in which it is on. For the description, the variants, and the version of a flag, the assistant calls `get_flag`.
 
 `audit_log` can select changes by user, by environment, and by what changed. It is empty if your app does not set `audit: true` in `Louver.layer`.
 
