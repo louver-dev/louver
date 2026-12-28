@@ -15,12 +15,10 @@ import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type {
   ProjectSegmentSchema,
   SegmentDetailsSchema,
+  SegmentInUse,
   SegmentRefSchema,
 } from "@louver/contracts/segment/segment";
-import {
-  SegmentInUse,
-  SegmentNotFound,
-} from "@louver/contracts/segment/segment";
+import { SegmentNotFound } from "@louver/contracts/segment/segment";
 import { Database } from "@louver/db/database";
 import { and, eq } from "drizzle-orm";
 import * as Context from "effect/Context";
@@ -34,8 +32,8 @@ import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
 import { ProjectRows } from "../project/rows.ts";
 import { SegmentConfigs } from "./configs.ts";
-import { segmentOverviewReader } from "./overview.ts";
-import { segmentUsesReader } from "./uses.ts";
+import { visibleSegmentsReader } from "./overview.ts";
+import { unusedSegmentCheck } from "./uses.ts";
 
 type ProjectSegment = typeof ProjectSegmentSchema.Type;
 
@@ -114,8 +112,8 @@ export class Segments extends Context.Service<
         yield* ProjectRows;
 
       const configs = yield* SegmentConfigs;
-      const readOverview = yield* segmentOverviewReader;
-      const readUses = yield* segmentUsesReader;
+      const readOverview = yield* visibleSegmentsReader;
+      const requireUnused = yield* unusedSegmentCheck;
       const { segments } = db.tables;
 
       const isSegment = ({ projectId, segmentId }: SegmentRef) =>
@@ -144,9 +142,7 @@ export class Segments extends Context.Service<
           )
         ),
 
-        overview: Effect.fn("Segments.overview")((projectId) =>
-          Effect.andThen(requireVisible(projectId), readOverview(projectId))
-        ),
+        overview: Effect.fn("Segments.overview")(readOverview),
 
         get: Effect.fn("Segments.get")(
           (ref) => Effect.andThen(requireVisible(ref.projectId), find(ref)),
@@ -221,12 +217,8 @@ export class Segments extends Context.Service<
             "editor",
             Effect.gen(function* () {
               const { key } = yield* find(ref);
-              const usesOf = yield* readUses(ref.projectId);
-              const uses = usesOf(key);
 
-              if (uses.length > 0) {
-                return yield* new SegmentInUse({ uses });
-              }
+              yield* requireUnused(ref.projectId, key);
 
               yield* db.delete(segments).where(isSegment(ref));
 

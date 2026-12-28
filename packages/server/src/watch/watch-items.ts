@@ -20,9 +20,10 @@ interface Overview<Item> {
   readonly version: string;
 }
 
-interface Remembered<Item> {
+interface Remembered<Item, Revisions> {
   readonly overviews: readonly Overview<Item>[];
   readonly projectVersion?: string | undefined;
+  readonly revisions?: Revisions;
 }
 
 const rememberedProjects = 32;
@@ -57,15 +58,21 @@ const since = <Item extends { readonly id: string }>(
 export const watchItems = Effect.fnUntraced(function* <
   Item extends { readonly id: string },
   Encoded,
+  Revisions,
   E extends { readonly _tag: string },
 >({
   item,
   read,
 }: {
   readonly item: Schema.Codec<Item, Encoded>;
+  /** Also gets the `revisions` that it returned last for the project. */
   readonly read: (
-    projectId: ProjectId
-  ) => Effect.Effect<readonly Item[], E | EffectDrizzleQueryError>;
+    projectId: ProjectId,
+    revisions: Revisions | undefined
+  ) => Effect.Effect<
+    { readonly items: readonly Item[]; readonly revisions: Revisions },
+    E | EffectDrizzleQueryError
+  >;
 }) {
   const { digestHex } = yield* Digest.Digest;
   const { select, tables } = yield* Database;
@@ -74,7 +81,8 @@ export const watchItems = Effect.fnUntraced(function* <
 
   const remembered = yield* Cache.make({
     capacity: rememberedProjects,
-    lookup: (_: ProjectId) => Ref.make<Remembered<Item>>({ overviews: [] }),
+    lookup: (_: ProjectId) =>
+      Ref.make<Remembered<Item, Revisions>>({ overviews: [] }),
   });
 
   const nextOverview = Effect.fnUntraced(function* (
@@ -108,7 +116,7 @@ export const watchItems = Effect.fnUntraced(function* <
       return last.value;
     }
 
-    const items = yield* read(projectId);
+    const { items, revisions } = yield* read(projectId, known.revisions);
     const latest = yield* nextOverview(last, items);
 
     yield* Ref.set(memory, {
@@ -117,6 +125,7 @@ export const watchItems = Effect.fnUntraced(function* <
           ? known.overviews
           : Arr.takeRight([...known.overviews, latest], rememberedVersions),
       projectVersion: project?.version,
+      revisions,
     });
 
     return latest;

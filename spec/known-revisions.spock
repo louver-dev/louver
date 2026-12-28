@@ -1,0 +1,204 @@
+// A reader knows the configuration of a flag and reads again after each change of the
+// environment. It loads the configuration only if the saved revision is another one than it
+// knows. A restored backup counts its revisions from an older one, so the same number can
+// stand for another configuration. Therefore the reader also compares when it was saved.
+//
+// The clock can stand still or go back, so `save` takes any time. The model assumes only
+// this: after somebody restored a backup, two different saves with the same revision number
+// do not have the same time. Before that, no number repeats.
+const COMPARES_REVISIONS: Bool;
+const COMPARES_TIMES: Bool;
+const REPEATED_REVISIONS_HAVE_OTHER_TIMES: Bool;
+const LAST: Nat;
+const LAST_TIME: Nat;
+
+// `id` is the id of all rules in the environment. Changes of other flags change it too.
+struct Rules {
+    id: Nat,
+    revision: Nat,
+    saved_at: Nat,
+    on: Bool,
+}
+
+struct State {
+    rules: Rules,
+    backup: Rules,
+    known: Rules,
+    // Every change gets a new id, which does not depend on the clock.
+    last_id: Nat,
+    // Nothing changed since the last read.
+    up_to_date: Bool,
+    was_restored: Bool,
+}
+
+fn is_same_revision(left: Rules, right: Rules) -> Bool {
+    left.revision == right.revision && left.saved_at == right.saved_at
+}
+
+fn are_consistent(left: Rules, right: Rules) -> Bool {
+    (left.id == right.id ==> left == right)
+    && (is_same_revision(left, right) ==> left.on == right.on)
+}
+
+impl State {
+    action init() -> State {
+        let none = Rules { id: 0, revision: 0, saved_at: 0, on: false, };
+        State {
+            rules: none,
+            backup: none,
+            known: none,
+            last_id: 0,
+            up_to_date: true,
+            was_restored: false,
+        }
+    }
+
+    action save(self, on: Bool, at: Nat) -> State {
+        let next = self.last_id + 1;
+        let saved = Rules { id: next, revision: self.rules.revision + 1, saved_at: at, on: on, };
+        require !self.was_restored
+        || !REPEATED_REVISIONS_HAVE_OTHER_TIMES
+        || !is_same_revision(saved, self.backup) && !is_same_revision(saved, self.known);
+        Self {
+            ..self,
+            rules: saved,
+            last_id: next,
+            up_to_date: false,
+        }
+    }
+
+    action save_other(self) -> State {
+        let next = self.last_id + 1;
+        Self {
+            ..self,
+            rules:
+                Rules {
+                    ..self.rules,
+                    id: next,
+                },
+            last_id: next,
+            up_to_date: false,
+        }
+    }
+
+    action back_up(self) -> State {
+        Self {
+            ..self,
+            backup: self.rules,
+        }
+    }
+
+    action restore(self) -> State {
+        Self {
+            ..self,
+            rules: self.backup,
+            up_to_date: false,
+            was_restored: true,
+        }
+    }
+
+    action read(self) -> State {
+        Self {
+            ..self,
+            known:
+                Rules {
+                    ..self.rules,
+                    on: if self.is_known() { self.known.on } else { self.rules.on },
+                },
+            up_to_date: true,
+        }
+    }
+
+    fn is_known(self) -> Bool {
+        self.known.id == self.rules.id
+        || (!COMPARES_REVISIONS || self.known.revision == self.rules.revision)
+        && (!COMPARES_TIMES || self.known.saved_at == self.rules.saved_at)
+    }
+
+    action next(self) -> State {
+        any {
+            any on: Bool,
+            at: 0..=LAST_TIME { self.save(on, at), },
+            self.save_other(),
+            self.back_up(),
+            self.restore(),
+            self.read(),
+        }
+    }
+
+    fn knows_the_rules(self) -> Bool {
+        self.up_to_date ==> self.known == self.rules
+    }
+
+    fn equal_rules_have_equal_contents(self) -> Bool {
+        are_consistent(self.rules, self.backup)
+        && are_consistent(self.rules, self.known)
+        && are_consistent(self.backup, self.known)
+    }
+
+    fn ids_are_not_newer_than_the_last(self) -> Bool {
+        self.rules.id <= self.last_id
+        && self.backup.id <= self.last_id
+        && self.known.id <= self.last_id
+    }
+
+    fn revisions_repeat_only_after_a_restore(self) -> Bool {
+        !self.was_restored
+        ==> self.backup.revision <= self.rules.revision
+        && self.known.revision <= self.rules.revision
+    }
+
+    fn is_small(self) -> Bool {
+        self.last_id <= LAST
+    }
+}
+
+// Proved for any number of changes.
+model any_number {
+    const COMPARES_REVISIONS = true;
+    const COMPARES_TIMES = true;
+    const REPEATED_REVISIONS_HAVE_OTHER_TIMES = true;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [State::knows_the_rules];
+    inductive = [
+        State::knows_the_rules,
+        State::equal_rules_have_equal_contents,
+        State::ids_are_not_newer_than_the_last,
+        State::revisions_repeat_only_after_a_restore,
+    ];
+}
+
+model known {
+    ..any_number;
+    const LAST = 5;
+    const LAST_TIME = 2;
+    constraints = [State::is_small];
+    hidden = [
+        State::back_up,
+        State::read,
+    ];
+}
+
+model compares_only_revisions {
+    ..known;
+    const COMPARES_TIMES = false;
+    inductive = [];
+    expect = invariant(State::knows_the_rules);
+}
+
+model compares_only_times {
+    ..known;
+    const COMPARES_REVISIONS = false;
+    inductive = [];
+    expect = invariant(State::knows_the_rules);
+}
+
+// A save after a restore has the same number and the same millisecond as a lost one.
+model same_revision_at_the_same_time {
+    ..known;
+    const REPEATED_REVISIONS_HAVE_OTHER_TIMES = false;
+    inductive = [];
+    expect = invariant(State::knows_the_rules);
+}
