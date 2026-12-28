@@ -24,7 +24,7 @@ it.live.each(["2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"])(
 
       assert.deepStrictEqual(answer, {
         refused:
-          'The project "shop" has no flag with this key. Call list_flags to see its flags.',
+          'The project "shop" has no flag with this key. Call list_flags with a word of the key or the name as search to find it.',
       });
     }).pipe(Effect.scoped, Effect.provide(App))
 );

@@ -10,6 +10,8 @@ import * as Struct from "effect/Struct";
 import { isCurrentRevision, unconfigured } from "../ruleset/current-config.ts";
 import { eachEnvironmentReader } from "../ruleset/in-each-environment.ts";
 
+export type FlagOverview = typeof FlagOverviewSchema.Type;
+
 const summaryOf = ({ rules, targets, ...config }: FlagConfig) => ({
   ...Struct.pick(config, ["on", "offVariant", "fallthrough"]),
   rules: rules.length,
@@ -47,7 +49,7 @@ export const flagOverviewReader = Effect.gen(function* () {
             saved.get(flag.id) ?? [],
             (config = unconfigured(flag.defaultVariants)) => summaryOf(config)
           ),
-        }) satisfies typeof FlagOverviewSchema.Type
+        }) satisfies FlagOverview
     );
   }, snapshot);
 });

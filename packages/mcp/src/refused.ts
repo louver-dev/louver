@@ -44,7 +44,7 @@ export const unknownKey = {
   environment: (project: string) =>
     `The project "${project}" has no environment with this key. Call list_projects to see its environments.`,
   flag: (project: string) =>
-    `The project "${project}" has no flag with this key. Call list_flags to see its flags.`,
+    `The project "${project}" has no flag with this key. Call list_flags with a word of the key or the name as search to find it.`,
   project: (project: string) =>
     `There is no project with the key "${project}", or you cannot use it. Call list_projects to see the projects that you can use.`,
   segment: (project: string) =>
