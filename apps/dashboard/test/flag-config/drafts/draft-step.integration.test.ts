@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { AnyEditSchema, anyConfig } from "../../setup/flag-config.ts";
@@ -9,6 +10,109 @@ import {
   recordAnything,
   recordByName,
 } from "../../trace/record-draft.ts";
+import type { Step } from "../../trace/record-draft.ts";
+
+const stories = {
+  "keeps an undo when the revision is faster than the answer": [
+    "editRules",
+    "save",
+    "undoRules",
+    "serve",
+    "startLoad",
+    "finishLoad",
+  ],
+  "keeps an undo when the answer is lost, and the save is not": [
+    "editSwitch",
+    "save",
+    "undoSwitch",
+    "giveUp",
+    "serveUnanswered",
+    "startLoad",
+    "finishLoad",
+    "save",
+    "serve",
+    "receive",
+  ],
+  "keeps an undo when others save on top of a lost save": [
+    "editSwitch",
+    "save",
+    "undoSwitch",
+    "giveUp",
+    "serveUnanswered",
+    "othersSaveRules",
+    "startLoad",
+    "finishLoad",
+    "takeOver",
+    "save",
+  ],
+  "lets a discarded draft go when its save never arrives": [
+    "editSwitch",
+    "save",
+    "giveUp",
+    "discard",
+    "othersSaveRules",
+    "othersSaveRules",
+    "startLoad",
+    "finishLoad",
+    "bringBack",
+  ],
+  "can save again after the sign-in": [
+    "editRules",
+    "save",
+    "turnAway",
+    "receive",
+    "leave",
+    "comeBack",
+    "save",
+    "serve",
+    "receive",
+    "startLoad",
+    "finishLoad",
+  ],
+  "shows a newer revision after a late answer": [
+    "editRules",
+    "save",
+    "serve",
+    "othersSaveRules",
+    "startLoad",
+    "finishLoad",
+    "receive",
+  ],
+  "knows its save after a reload without an answer": [
+    "editRules",
+    "save",
+    "serve",
+    "giveUp",
+    "undoRules",
+    "reload",
+    "startLoad",
+    "finishLoad",
+  ],
+  "ends a save of a flag that is gone": [
+    "editRules",
+    "save",
+    "othersDelete",
+    "serve",
+    "missFlag",
+    "receive",
+  ],
+  "brings a draft back on top of a newer revision": [
+    "editRules",
+    "discard",
+    "othersSaveSwitch",
+    "startLoad",
+    "finishLoad",
+    "bringBack",
+  ],
+} satisfies Record<string, readonly Step[]>;
+
+const followsTheModel = (steps: readonly Step[], options = likeTheModel) =>
+  Effect.promise(() =>
+    expect(recordByName(...steps)).toConformTo(
+      "spec/flag-drafts.spock",
+      options
+    )
+  );
 
 describe("a step of a draft", () => {
   it.effect("follows the model, with every kind of step", () => {
@@ -38,111 +142,9 @@ describe("a step of a draft", () => {
     );
   });
 
-  it.effect("keeps an undo when the revision is faster than the answer", () => {
-    const trace = recordByName(
-      ...(["editRules", "save", "undoRules", "serve"] as const),
-      ...(["startLoad", "finishLoad"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect(
-    "keeps an undo when the answer is lost, and the save is not",
-    () => {
-      const trace = recordByName(
-        ...(["editSwitch", "save", "undoSwitch", "giveUp"] as const),
-        ...(["serveUnanswered", "startLoad", "finishLoad"] as const),
-        ...(["save", "serve", "receive"] as const)
-      );
-
-      return Effect.promise(() =>
-        expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-      );
-    }
+  it.effect.each(Rec.toEntries(stories))("%s", ([, steps]) =>
+    followsTheModel(steps)
   );
-
-  it.effect("keeps an undo when others save on top of a lost save", () => {
-    const trace = recordByName(
-      ...(["editSwitch", "save", "undoSwitch", "giveUp"] as const),
-      ...(["serveUnanswered", "othersSaveRules"] as const),
-      ...(["startLoad", "finishLoad", "takeOver", "save"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect("lets a discarded draft go when its save never arrives", () => {
-    const trace = recordByName(
-      ...(["editSwitch", "save", "giveUp", "discard"] as const),
-      ...(["othersSaveRules", "othersSaveRules"] as const),
-      ...(["startLoad", "finishLoad", "bringBack"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect("can save again after the sign-in", () => {
-    const trace = recordByName(
-      ...(["editRules", "save", "turnAway", "receive"] as const),
-      ...(["leave", "comeBack", "save", "serve"] as const),
-      ...(["receive", "startLoad", "finishLoad"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect("shows a newer revision after a late answer", () => {
-    const trace = recordByName(
-      ...(["editRules", "save", "serve", "othersSaveRules"] as const),
-      ...(["startLoad", "finishLoad", "receive"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect("knows its save after a reload without an answer", () => {
-    const trace = recordByName(
-      ...(["editRules", "save", "serve", "giveUp"] as const),
-      ...(["undoRules", "reload", "startLoad", "finishLoad"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect("ends a save of a flag that is gone", () => {
-    const trace = recordByName(
-      ...(["editRules", "save", "othersDelete"] as const),
-      ...(["serve", "missFlag", "receive"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
-
-  it.effect("brings a draft back on top of a newer revision", () => {
-    const trace = recordByName(
-      ...(["editRules", "discard", "othersSaveSwitch"] as const),
-      ...(["startLoad", "finishLoad", "bringBack"] as const)
-    );
-
-    return Effect.promise(() =>
-      expect(trace).toConformTo("spec/flag-drafts.spock", likeTheModel)
-    );
-  });
 
   it.effect.prop(
     "follows the model, whatever happens",
