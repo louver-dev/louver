@@ -2,7 +2,7 @@ import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
-import { eq, getColumns } from "drizzle-orm";
+import { and, eq, getColumns } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
@@ -33,8 +33,8 @@ export const flagOverviewReader = Effect.gen(function* () {
     const revisions = yield* select(getColumns(flagRevisions))
       .from(flags)
       .innerJoin(flagConfigs, eq(flagConfigs.flagId, flags.id))
-      .innerJoin(flagRevisions, isCurrentRevision(tables))
-      .where(eq(flags.projectId, projectId));
+      .crossJoin(flagRevisions)
+      .where(and(eq(flags.projectId, projectId), isCurrentRevision(tables)));
 
     const saved = Map.groupBy(revisions, ({ flagId }) => flagId);
 

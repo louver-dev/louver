@@ -2,7 +2,7 @@ import type { ProjectId } from "@louver/contracts/id";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { KeyList, Segment } from "@louver/core/ruleset/segment";
 import { Database } from "@louver/db/database";
-import { eq, getColumns } from "drizzle-orm";
+import { and, eq, getColumns } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
@@ -48,8 +48,10 @@ export const segmentOverviewReader = Effect.gen(function* () {
     const revisions = yield* select(getColumns(segmentRevisions))
       .from(segments)
       .innerJoin(segmentConfigs, eq(segmentConfigs.segmentId, segments.id))
-      .innerJoin(segmentRevisions, isCurrentSegmentRevision(tables))
-      .where(eq(segments.projectId, projectId));
+      .crossJoin(segmentRevisions)
+      .where(
+        and(eq(segments.projectId, projectId), isCurrentSegmentRevision(tables))
+      );
 
     const usesOf = yield* readUses(projectId);
     const saved = Map.groupBy(revisions, ({ segmentId }) => segmentId);
