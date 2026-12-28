@@ -75,21 +75,18 @@ const atFlag = Layer.mergeAll(
 );
 
 layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
-  it.effect("is there again after the tab was closed", () =>
+  it.effect("is there for 30 days after the tab was closed", () =>
     Effect.gen(function* () {
       yield* makeDraft;
 
-      const app = yield* openApp;
+      yield* TestClock.adjust("29 days");
 
-      yield* app.expect(review).toExist();
-    })
-  );
+      yield* openApp.pipe(
+        Effect.flatMap((app) => app.expect(review).toExist()),
+        Effect.scoped
+      );
 
-  it.effect("goes away after 30 days", () =>
-    Effect.gen(function* () {
-      yield* makeDraft;
-
-      yield* TestClock.adjust("31 days");
+      yield* TestClock.adjust("2 days");
 
       const app = yield* openApp;
 

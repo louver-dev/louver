@@ -124,28 +124,32 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
-    it.effect("says that it does not know, and tries again", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const loads = yield* PageLoads;
-        const mood = yield* ServerMood;
+    it.effect.each(["gone", "silent"] as const)(
+      "says that it does not know, and tries again, with a %s server",
+      (state) =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const loads = yield* PageLoads;
+          const mood = yield* ServerMood;
 
-        yield* Ref.set(mood, "gone");
+          yield* Ref.set(mood, state);
 
-        yield* app.click(account);
+          yield* app.click(account);
 
-        yield* app.click(role("menuitem", { name: "Sign out" }));
+          yield* app.click(role("menuitem", { name: "Sign out" }));
 
-        yield* app.expect(doubt).toExist();
+          yield* TestClock.adjust("36 seconds");
 
-        yield* app.expect(failure).toBeAbsent();
+          yield* app.expect(doubt).toExist();
 
-        yield* Ref.set(mood, "well");
+          yield* app.expect(failure).toBeAbsent();
 
-        yield* app.click(signOut.pipe(Locator.inside(doubt)));
+          yield* Ref.set(mood, "well");
 
-        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
-      })
+          yield* app.click(signOut.pipe(Locator.inside(doubt)));
+
+          assert.deepStrictEqual(loads.all(), ["/sign-in"]);
+        })
     );
 
     it.effect("lets nobody start a draft that would get lost", () =>
@@ -176,28 +180,6 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         yield* app.click(role("menuitem", { name: "Sign out" }));
 
         yield* app.expect(lossOfDrafts).toExist();
-      })
-    );
-
-    it.effect("can be tried again after the server did not answer", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const loads = yield* PageLoads;
-        const mood = yield* ServerMood;
-
-        yield* Ref.set(mood, "silent");
-
-        yield* app.click(account);
-
-        yield* app.click(role("menuitem", { name: "Sign out" }));
-
-        yield* TestClock.adjust("36 seconds");
-
-        yield* Ref.set(mood, "well");
-
-        yield* app.click(signOut.pipe(Locator.inside(doubt)));
-
-        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
       })
     );
   }
