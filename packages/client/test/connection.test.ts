@@ -24,7 +24,7 @@ describe(createClient, () => {
     expect(client.get(color)).toBe("grün");
   });
 
-  it("connects again after a lost connection, with growing pauses", async () => {
+  it("connects again after a lost connection, with growing pauses of at most 30 seconds", async () => {
     const { client, server } = await start();
 
     const first = await server.stream(0);
@@ -41,6 +41,10 @@ describe(createClient, () => {
 
     const attemptsInAMinute = server.contexts.length;
 
+    await passSeconds(91);
+
+    const attemptsLater = server.contexts.length - attemptsInAMinute;
+
     server.answerWith(200);
 
     await passSeconds(31);
@@ -53,6 +57,7 @@ describe(createClient, () => {
 
     expect(attemptsInAMinute).toBeGreaterThan(5);
     expect(attemptsInAMinute).toBeLessThan(12);
+    expect(attemptsLater).toBeGreaterThan(2);
   });
 
   it("starts with short pauses again after it got flags", async () => {
@@ -121,18 +126,6 @@ describe(createClient, () => {
       expect(client.get(color)).toBe("red");
     }
   );
-
-  it("never pauses longer than 30 seconds", async () => {
-    const { server } = await start({}, 503);
-
-    await passSeconds(120);
-
-    const attempts = server.contexts.length;
-
-    await passSeconds(31);
-
-    expect(server.contexts.length).toBeGreaterThan(attempts);
-  });
 
   it("connects again when Louver is silent for 45 seconds", async () => {
     const { promise: failed, resolve } = Promise.withResolvers<Error>();

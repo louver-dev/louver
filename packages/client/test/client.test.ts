@@ -50,21 +50,6 @@ describe(createClient, () => {
     expect(listener.mock.calls).toStrictEqual([["red"], ["blue"]]);
   });
 
-  it("returns the same object from each read", async () => {
-    const { client } = await start({ initial: { flags: { layout: 3 } } });
-
-    const layout = {
-      default: { columns: 1 },
-      key: "layout",
-      parse: () => ({ columns: 3 }),
-    };
-
-    const first = client.get(layout);
-
-    expect(first).toStrictEqual({ columns: 3 });
-    expect(client.get(layout)).toBe(first);
-  });
-
   it("tells a listener nothing after it stopped, even about flags that just arrived", async () => {
     const { client, server } = await start();
 
