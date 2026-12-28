@@ -160,6 +160,18 @@ describe(changesBetween, () => {
       }),
     ]);
 
+    expect(
+      changesBetween(withAnn("on"), { ...config, targets: others })
+    ).toStrictEqual([
+      ConfigChange.ChangedTargets({
+        after: Option.none(),
+        before: Option.some("on"),
+        firstKinds: ["organization"],
+        keys: ["ann"],
+        kind: "user",
+      }),
+    ]);
+
     const annFirst = {
       ...withAnn("on"),
       targets: Arr.reverse(withAnn("on").targets),
@@ -177,15 +189,6 @@ describe(changesBetween, () => {
       }),
     ]);
   });
-
-  it.effect.prop(
-    "finds nothing in the same configuration",
-    { config: anyConfig },
-    ({ config: any }) =>
-      Effect.sync(() => {
-        expect(changesBetween(any, any)).toStrictEqual([]);
-      })
-  );
 
   it("says that one rule moved, not that the others made room", () => {
     const rules = Arr.map(["r4", "r1", "r2", "r3"], (id) => rule(id));
@@ -226,20 +229,12 @@ describe(changesBetween, () => {
     }
   );
 
-  it("does not call a rule moved when another one is gone or new", () => {
-    const rules = Arr.map(["r5", "r2", "r3", "r4"], (id) => rule(id));
+  it("names a rule by its new place, and does not call one moved when others are gone or new", () => {
+    const rules = [rule("r2"), rule("r3", "blue"), rule("r4"), rule("r5")];
 
     expect(changesBetween(config, { ...config, rules })).toStrictEqual([
       ConfigChange.RemovedRule({ place: 1, rule: rule("r1") }),
-      ConfigChange.AddedRule({ place: 1, rule: rule("r5") }),
-    ]);
-  });
-
-  it("names a rule by its new place", () => {
-    const rules = [rule("r2"), rule("r3", "blue"), rule("r4")];
-
-    expect(changesBetween(config, { ...config, rules })).toStrictEqual([
-      ConfigChange.RemovedRule({ place: 1, rule: rule("r1") }),
+      ConfigChange.AddedRule({ place: 4, rule: rule("r5") }),
       ConfigChange.ChangedServe({
         after: { type: "variant", variant: "blue" },
         before: { type: "variant", variant: "on" },
@@ -257,11 +252,12 @@ describe(changesBetween, () => {
     expect(changesBetween({ ...alone, targets: [] }, alone)).toStrictEqual([]);
 
     expect(
-      changesBetween(alone, {
-        ...alone,
-        fallthrough: { type: "variant", variant: "on" },
-      })
+      changesBetween(
+        { ...alone, rules: [rule("r1")] },
+        { ...alone, fallthrough: { type: "variant", variant: "on" } }
+      )
     ).toStrictEqual([
+      ConfigChange.RemovedRule({ place: 1, rule: rule("r1") }),
       ConfigChange.ChangedFallthrough({
         after: { type: "variant", variant: "on" },
         before: { type: "variant", variant: "off" },

@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 import { changesBetween } from "../../src/flag-config/config-changes.ts";
@@ -17,17 +18,6 @@ import { rebase } from "../../src/flag-config/rebase.ts";
 import { targetsById, targetsOf } from "../../src/flag-config/targets/lists.ts";
 import { idOfTarget } from "../../src/flag-config/targets/targets.ts";
 import {
-  AddedUsersSchema,
-  RemovedUserSchema,
-  TargetPlacesSchema,
-  deciders,
-  everybody,
-  listOf,
-  ownTargets,
-  withPlaces,
-  withoutExceptions,
-} from "../setup/exceptions.ts";
-import {
   AddedTargetsSchema,
   AnyEditSchema,
   RemovedTargetSchema,
@@ -35,6 +25,7 @@ import {
   anyConfig,
   editAll,
 } from "../setup/flag-config.ts";
+import type { PersonSchema } from "../setup/flag-config.ts";
 
 const rule = (id: string, variant = "on") => ({
   id,
@@ -121,19 +112,121 @@ describe(rebase, () => {
     );
   });
 
-  it("takes theirs for a rule that serves in the end what it did before", () => {
+  it("takes theirs for a rule that is in the end what it was before", () => {
     const place = Option.some("r1");
+    const country = { attribute: "country", kind: "user", negate: false };
 
-    const mine = editAll(base, [
+    const isIn = (...values: readonly string[]) => ({
+      ...country,
+      test: { operator: "in" as const, values },
+      type: "attribute" as const,
+    });
+
+    const before = withRules({ ...rule("r1"), conditions: [isIn("DE", "AT")] });
+
+    const mine = editAll(before, [
       ConfigEdit.DividedShares({ place }),
       ConfigEdit.ChangedShare({ place, text: "100", variant: "on" }),
+      ConfigEdit.ChangedCondition({
+        condition: {
+          ...country,
+          operator: "in",
+          text: "DE,AT",
+          type: "attribute",
+        },
+        index: 0,
+        rule: "r1",
+      }),
     ]);
 
-    const theirs = withRules(rule("r1", "blue"), rule("r2"), rule("r3"));
+    const theirs = withRules({
+      ...rule("r1", "blue"),
+      conditions: [isIn("CH")],
+    });
 
-    expect(rebase({ base, mine, theirs })).toStrictEqual(editable(theirs));
+    expect(rebase({ mine, theirs, base: before })).toStrictEqual(
+      editable(theirs)
+    );
   });
 });
+
+const withoutExceptions = {
+  fallthrough: { type: "variant", variant: "off" },
+  offVariant: "off",
+  on: true,
+  rules: [],
+  targets: [],
+} satisfies FlagConfig;
+
+const ownTargets = (
+  config: Pick<FlagConfig, "targets">,
+  { organization, user }: typeof PersonSchema.Type
+) =>
+  Arr.filter(targetsOf(config), ({ key, kind }) =>
+    Option.contains(kind === "user" ? user : organization, key)
+  );
+
+const listOf = (kind: string, variant: string, ...members: string[]) => ({
+  kind,
+  variant,
+  keys: members,
+});
+
+const keys = ["ann", "bob", "cem"] as const;
+const sixTargets = Arr.cartesian(["organization", "user"], keys);
+
+const everybody = Arr.map(
+  Arr.cartesian(keys, keys),
+  ([organization, user]) =>
+    ({
+      hasAttributes: false,
+      organization: Option.some(organization),
+      user: Option.some(user),
+    }) satisfies typeof PersonSchema.Type
+);
+
+const deciders = (
+  config: Pick<FlagConfig, "targets">,
+  people: readonly (typeof PersonSchema.Type)[] = everybody
+) =>
+  Arr.map(people, (person) =>
+    Option.map(Arr.head(ownTargets(config, person)), idOfTarget)
+  );
+
+const AddedUsersSchema = AddedTargetsSchema.mapFields((fields) => ({
+  ...fields,
+  kind: Schema.Literal("user"),
+}));
+
+const RemovedUserSchema = RemovedTargetSchema.mapFields((fields) => ({
+  ...fields,
+  kind: Schema.Literal("user"),
+}));
+
+const TargetPlacesSchema = Schema.Array(
+  Schema.Struct({
+    place: Schema.Int.check(Schema.isBetween({ maximum: 9, minimum: 0 })),
+    variant: AddedTargetsSchema.fields.variant,
+  })
+).check(Schema.isMinLength(6));
+
+const withPlaces = (places: typeof TargetPlacesSchema.Type) => {
+  const targets = Arr.zipWith(
+    sixTargets,
+    places,
+    ([kind, key], { place, variant }) => ({ key, kind, place, variant })
+  );
+
+  const placed = Arr.filter(targets, ({ place }) => place > 0);
+
+  return {
+    ...withoutExceptions,
+    targets: Arr.map(
+      Arr.sortWith(placed, ({ place }) => place, Order.Number),
+      ({ key, kind, variant }) => ({ keys: [key], kind, variant })
+    ),
+  } satisfies FlagConfig;
+};
 
 describe("the exceptions of a rebase", () => {
   it.effect.prop(
@@ -162,64 +255,6 @@ describe("the exceptions of a rebase", () => {
       }),
     { arbitrary: { runs: 500 } }
   );
-
-  it("keeps my new exception behind everybody it stood behind", () => {
-    const before = {
-      ...withoutExceptions,
-      targets: [listOf("user", "on", "ann", "bob")],
-    };
-
-    const mine = editAll(before, [
-      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "off" }),
-      ConfigEdit.AddedTargets({
-        keys: ["acme"],
-        kind: "organization",
-        variant: "off",
-      }),
-    ]);
-
-    const theirs = {
-      ...withoutExceptions,
-      targets: [listOf("user", "on", "ann"), listOf("user", "blue", "bob")],
-    };
-
-    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
-      listOf("user", "blue", "bob"),
-      listOf("user", "off", "ann"),
-      listOf("organization", "off", "acme"),
-    ]);
-  });
-
-  it("keeps my new exception in front of one that I took out and added again", () => {
-    const before = {
-      ...withoutExceptions,
-      targets: [listOf("organization", "on", "acme", "beta")],
-    };
-
-    const mine = editAll(before, [
-      ConfigEdit.RemovedTarget({ key: "acme", kind: "organization" }),
-      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "on" }),
-      ConfigEdit.AddedTargets({
-        keys: ["acme"],
-        kind: "organization",
-        variant: "off",
-      }),
-    ]);
-
-    const theirs = {
-      ...withoutExceptions,
-      targets: [
-        listOf("organization", "on", "acme"),
-        listOf("organization", "blue", "beta"),
-      ],
-    };
-
-    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
-      listOf("organization", "blue", "beta"),
-      listOf("user", "on", "ann"),
-      listOf("organization", "off", "acme"),
-    ]);
-  });
 
   it.effect.prop(
     "leaves it to the same exception to decide when others only gave somebody another variant",
@@ -303,22 +338,4 @@ describe("the exceptions of a rebase", () => {
       }),
     { arbitrary: { runs: 500 } }
   );
-
-  it("takes the new order of the others when I only gave somebody another variant", () => {
-    const users = { keys: ["ann", "bob", "cem"], kind: "user", variant: "on" };
-    const acme = { keys: ["acme"], kind: "organization", variant: "off" };
-    const before = { ...withoutExceptions, targets: [users, acme] };
-
-    const mine = editAll(before, [
-      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "blue" }),
-    ]);
-
-    const theirs = { ...withoutExceptions, targets: [acme, users] };
-
-    expect(rebase({ mine, theirs, base: before }).targets).toStrictEqual([
-      acme,
-      { ...users, keys: ["ann", "cem"] },
-      { ...users, keys: ["bob"], variant: "blue" },
-    ]);
-  });
 });

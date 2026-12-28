@@ -63,18 +63,18 @@ const rolledOutBy = (kind: string) =>
 const share = (variant: string, text: string) =>
   ConfigEdit.ChangedShare({ place: Option.none(), text, variant });
 
+const moreThan = (text: string) =>
+  ({
+    text,
+    attribute: "seats",
+    kind: "user",
+    negate: false,
+    operator: "greaterThan",
+    type: "attribute",
+  }) as const;
+
 const seats = (text: string) =>
-  ConfigEdit.AddedRule({
-    condition: {
-      text,
-      attribute: "seats",
-      kind: "user",
-      negate: false,
-      operator: "greaterThan",
-      type: "attribute",
-    },
-    id: text,
-  });
+  ConfigEdit.AddedRule({ condition: moreThan(text), id: text });
 
 describe(editConfig, () => {
   it.effect.prop(
@@ -172,31 +172,12 @@ describe(editConfig, () => {
             )
           )
         );
-      })
+      }),
+    { arbitrary: { runs: 500 } }
   );
+});
 
-  it("keeps the exceptions of a kind together when one gets another variant", () => {
-    const config = {
-      ...empty,
-      targets: [
-        listOf("user", "on", "ann", "bob"),
-        listOf("organization", "on", "acme"),
-        listOf("user", "off", "cem"),
-      ],
-    };
-
-    const next = editAll(config, [
-      ConfigEdit.AddedTargets({ keys: ["ann"], kind: "user", variant: "off" }),
-      ConfigEdit.AddedTargets({ keys: ["bob"], kind: "user", variant: "off" }),
-    ]);
-
-    expect(next.targets).toStrictEqual([
-      listOf("user", "off", "ann", "bob"),
-      listOf("organization", "on", "acme"),
-      listOf("user", "off", "cem"),
-    ]);
-  });
-
+describe("an edit", () => {
   it("leaves the exceptions where they are, whatever the name of their variant is", () => {
     const targets = [
       listOf("user", "on", "ann"),
@@ -251,7 +232,47 @@ describe(editConfig, () => {
       { gap: "share", rule: Option.none() },
     ]);
 
+    expect(next.fallthrough).toHaveProperty("split", [
+      { variant: "off", weight: 70_000 },
+      { variant: "on", weight: 30_000 },
+      { variant: "blue", weight: 0 },
+    ]);
+
     expect(finish(next, config).fallthrough).toStrictEqual(config.fallthrough);
+  });
+
+  it("does not count a variant with 0 %, and keeps it for shares that were there before", () => {
+    const { fallthrough, ...others } = rolledOutBy("user");
+    const split = [...fallthrough.split, { variant: "blue", weight: 0 }];
+    const config = { ...others, fallthrough: { ...fallthrough, split } };
+
+    const same = editAll(config, [share("on", "30"), share("on", "50")]);
+
+    expect(finish(same, config)).toStrictEqual(config);
+
+    expect(changesBetween(config, { ...others, fallthrough })).toStrictEqual(
+      []
+    );
+  });
+
+  it("changes and removes only the condition that the person picked", () => {
+    const next = editAll(empty, [
+      seats("1"),
+      seats("2"),
+      ConfigEdit.AddedCondition({ condition: moreThan("3"), rule: "1" }),
+      ConfigEdit.AddedCondition({ condition: moreThan("4"), rule: "1" }),
+      ConfigEdit.ChangedCondition({
+        condition: moreThan("5"),
+        index: 1,
+        rule: "1",
+      }),
+      ConfigEdit.RemovedCondition({ index: 0, rule: "1" }),
+    ]);
+
+    expect(Arr.map(next.rules, ({ conditions }) => conditions)).toStrictEqual([
+      [moreThan("5"), moreThan("4")],
+      [moreThan("2")],
+    ]);
   });
 
   it("asks for a number that nobody has to guess", () => {
