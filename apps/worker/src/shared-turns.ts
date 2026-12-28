@@ -1,9 +1,9 @@
+import { onePasswordAtATime } from "@louver/auth/password-turns";
 import * as Arr from "effect/Array";
 import * as Layer from "effect/Layer";
 import * as Scheduler from "effect/Scheduler";
 
-/** Runs the waiting tasks of all requests with one timer. workerd refuses more than 10,000 timers, and after a change each open stream has tasks that wait. */
-export const SharedTurns = Layer.sync(Scheduler.Scheduler, () => {
+const OneTimer = Layer.sync(Scheduler.Scheduler, () => {
   const waiting = new Set<() => void>();
   let isPlanned = false;
 
@@ -31,3 +31,6 @@ export const SharedTurns = Layer.sync(Scheduler.Scheduler, () => {
     };
   });
 });
+
+/** Shares the one thread of workerd between all requests. Their waiting tasks run with one timer, because workerd refuses more than 10,000 timers and after a change each open stream has tasks that wait. Passwords wait for each other, because a hash stops the thread. */
+export const SharedTurns = Layer.merge(OneTimer, onePasswordAtATime);

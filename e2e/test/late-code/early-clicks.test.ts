@@ -91,6 +91,29 @@ test.describe("a click before the code of the page works", () => {
     ).toBeVisible();
   });
 
+  test("a page that a person scrolled before the start stays where it is", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await markStart(page);
+
+    const loadCode = await holdCode(page);
+
+    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+    await page.getByRole("button", { name: "Dark view" }).waitFor();
+
+    await page.evaluate(() => {
+      scrollTo({ behavior: "instant", top: 200 });
+    });
+
+    loadCode();
+
+    await expect(page.getByRole("document")).toContainClass("started");
+
+    expect(await page.evaluate(() => scrollY)).toBe(200);
+  });
+
   test("an early click is forgotten when the person clicks somewhere else", async ({
     page,
     shop: _shop,

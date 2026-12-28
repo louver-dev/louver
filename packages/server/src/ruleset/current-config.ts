@@ -16,7 +16,7 @@ const isSameRevision = (config: RevisionColumns, saved: RevisionColumns) =>
     eq(saved.revision, config.revision)
   );
 
-/** Joins a row of `flagConfigs` with the one revision that it serves. */
+/** Joins a row of `flagConfigs` with the one revision that it serves. Use it in the `where` after a `crossJoin` of `flagRevisions`: SQLite then finds the config first. With an `innerJoin`, it can read all old revisions of each flag instead. A `leftJoin` is also fine if the `where` has no condition on `flagRevisions`. */
 export const isCurrentRevision = ({
   flagConfigs,
   flagRevisions,
@@ -36,7 +36,7 @@ export const unconfigured = ({ off, on }: typeof DefaultVariantsSchema.Type) =>
     fallthrough: { type: "variant", variant: on },
   }) satisfies FlagConfig;
 
-/** Joins a row of `segmentConfigs` with the one revision that it serves. */
+/** Joins a row of `segmentConfigs` with the one revision that it serves. Use it like `isCurrentRevision`. */
 export const isCurrentSegmentRevision = ({
   segmentConfigs,
   segmentRevisions,
