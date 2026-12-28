@@ -1,51 +1,28 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { nameAfter } from "../../setup/component-stories.ts";
 
-const names = { saved: Schema.String, start: Schema.String };
+const NameSchema = Schema.Literals(["", "Kiosk", "Bakery"]);
 
-describe("the field for a name", () => {
-  it.effect.prop(
-    "shows the new saved name while nobody typed",
-    names,
-    ({ saved, start }) =>
-      Effect.sync(() => {
-        assert.strictEqual(nameAfter({ start, saved: [saved] }), saved);
-      })
-  );
+it.effect.prop(
+  "the field for a name keeps what a person typed until Louver saved it, and shows the saved name otherwise",
+  {
+    saved: Schema.Array(NameSchema).check(Schema.isMaxLength(4)),
+    start: NameSchema,
+    typed: Schema.Option(NameSchema),
+  },
+  ({ saved, start, typed }) =>
+    Effect.sync(() => {
+      const shown = typed.pipe(
+        Option.filter((name) => !Arr.contains(saved, name)),
+        Option.orElse(() => Arr.last(saved)),
+        Option.getOrElse(() => start)
+      );
 
-  it.effect.prop(
-    "keeps every text that a person typed",
-    { ...names, typed: Schema.String },
-    ({ saved, start, typed }) =>
-      Effect.sync(() => {
-        assert.strictEqual(nameAfter({ start, typed, saved: [saved] }), typed);
-      })
-  );
-
-  it.effect.prop(
-    "keeps the old name that a person typed again",
-    names,
-    ({ saved, start }) =>
-      Effect.sync(() => {
-        assert.strictEqual(
-          nameAfter({ start, saved: [saved], typed: start }),
-          start
-        );
-      })
-  );
-
-  it.effect.prop(
-    "follows the next name after the typed one is saved",
-    { ...names, typed: Schema.String },
-    ({ saved, start, typed }) =>
-      Effect.sync(() => {
-        assert.strictEqual(
-          nameAfter({ start, typed, saved: [typed, saved] }),
-          saved
-        );
-      })
-  );
-});
+      assert.strictEqual(nameAfter({ saved, start, typed }), shown);
+    })
+);

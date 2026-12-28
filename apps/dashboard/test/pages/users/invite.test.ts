@@ -34,7 +34,13 @@ const inviteNora = Effect.gen(function* () {
 
   yield* app.click(submit);
 
+  yield* app
+    .expect(link)
+    .toHaveValue(`https://louver.example/set-password#${linkToken}`);
+
   yield* app.click(button("Done"));
+
+  yield* app.expect(link).toBeAbsent();
 
   yield* app.expect(nextStep).toExist();
 
@@ -44,26 +50,32 @@ const inviteNora = Effect.gen(function* () {
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
   "the next step after an invitation",
   (it) => {
-    it.effect("stays until the person closes it", () =>
-      Effect.gen(function* () {
-        const app = yield* inviteNora;
+    it.effect(
+      "leads to the members, and stays until the person closes it",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* inviteNora;
 
-        yield* app.click(actions);
+          yield* app
+            .expect(HtmlLocator.role("link", { name: "Members of Kiosk" }))
+            .toHaveAttribute("href", "/projects/kiosk/settings?view=members");
 
-        yield* app.click(item("Remove"));
+          yield* app.click(actions);
 
-        yield* app.click(answerIn("Cancel"));
+          yield* app.click(item("Remove"));
 
-        yield* app.expect(nextStep).toExist();
+          yield* app.click(answerIn("Cancel"));
 
-        yield* app.click(button("Close"));
+          yield* app.expect(nextStep).toExist();
 
-        yield* app.expect(nextStep).toBeAbsent();
+          yield* app.click(button("Close"));
 
-        yield* app
-          .expect(HtmlLocator.role("heading", { name: /^All users/u }))
-          .toBeFocused();
-      })
+          yield* app.expect(nextStep).toBeAbsent();
+
+          yield* app
+            .expect(HtmlLocator.role("heading", { name: /^All users/u }))
+            .toBeFocused();
+        })
     );
 
     it.effect("goes away with the invited person", () =>
@@ -87,36 +99,6 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
   "an invitation",
   (it) => {
-    it.effect("shows its link once, and then what comes next", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-
-        yield* app.click(invite);
-
-        yield* app.type(name, "Nora Lind");
-
-        yield* app.type(email, "nora@kiosk.example");
-
-        yield* app.click(submit);
-
-        yield* app
-          .expect(link)
-          .toHaveValue(`https://louver.example/set-password#${linkToken}`);
-
-        yield* app.click(button("Done"));
-
-        yield* app.expect(link).toBeAbsent();
-
-        yield* app.expect(button("Actions for Nora Lind")).toExist();
-
-        yield* app.expect(text("Next step: give Nora Lind a role")).toExist();
-
-        yield* app
-          .expect(HtmlLocator.role("link", { name: "Members of Kiosk" }))
-          .toHaveAttribute("href", "/projects/kiosk/settings?view=members");
-      })
-    );
-
     it.effect("of an owner needs no next step", () =>
       Effect.gen(function* () {
         const app = yield* openUsers;

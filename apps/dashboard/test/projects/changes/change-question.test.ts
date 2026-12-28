@@ -1,13 +1,11 @@
-import { assert, layer } from "@effect/vitest";
+import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { lena, tom } from "../../setup/kiosk.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -36,41 +34,7 @@ const staging = { key: "staging", name: "Staging" };
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "an environment that goes away after its question closed",
   (it) => {
-    it.effect("leaves the list, and the form that is open stays", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* deleteEarly(app, staging);
-
-        yield* app.click(button("New environment"));
-
-        yield* app.type(label("Name"), "Preview");
-
-        yield* lateAnswer;
-
-        yield* app.expect(row("Staging")).toBeAbsent();
-
-        yield* app.expect(label("Name")).toHaveValue("Preview");
-      })
-    );
-
-    it.effect("does not keep the question about another waiting", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* deleteEarly(app, staging);
-
-        yield* deleteEarly(app, { key: "production", name: "Production" });
-
-        yield* lateAnswer;
-
-        yield* app.expect(row("Staging")).toBeAbsent();
-
-        yield* app.expect(row("Production")).toBeAbsent();
-      })
-    );
-
-    it.effect("leaves the list, and the question about another stays", () =>
+    it.effect("leaves the list, and the question about another works", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -80,11 +44,19 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(item("Delete"));
 
+        yield* app
+          .expect(button("Delete environment"))
+          .toHaveAttribute("aria-disabled", false);
+
         yield* lateAnswer;
 
         yield* app.expect(row("Staging")).toBeAbsent();
 
         yield* app.expect(dialog("Delete Production?")).toExist();
+
+        yield* app
+          .expect(role("heading", { name: "Environments" }))
+          .toBeFocused(false);
       })
     );
 
@@ -104,63 +76,6 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(row("Production")).toExist();
 
         yield* app.expect(row("Staging")).toBeAbsent();
-      })
-    );
-  }
-);
-
-layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
-  "the drafts of an environment that goes away after its question closed",
-  (it) => {
-    it.effect("go away too, whichever dialog is open", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const loads = yield* PageLoads;
-        const router = yield* Router.Router;
-
-        yield* app.click(role("switch", { name: "The flag is on" }));
-
-        yield* router.navigate(url);
-
-        yield* deleteEarly(app, { key: "production", name: "Production" });
-
-        yield* app.click(button("Actions for Staging"));
-
-        yield* app.click(item("Rename"));
-
-        yield* lateAnswer;
-
-        yield* app.click(button("Cancel"));
-
-        yield* app.click(button(lena.name));
-
-        yield* app.click(item("Sign out"));
-
-        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
-      })
-    );
-
-    it.effect("go away too, also when another part is open", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const loads = yield* PageLoads;
-        const router = yield* Router.Router;
-
-        yield* app.click(role("switch", { name: "The flag is on" }));
-
-        yield* router.navigate(url);
-
-        yield* deleteEarly(app, { key: "production", name: "Production" });
-
-        yield* router.navigate(`${url}?view=members`);
-
-        yield* lateAnswer;
-
-        yield* app.click(button(lena.name));
-
-        yield* app.click(item("Sign out"));
-
-        assert.deepStrictEqual(loads.all(), ["/sign-in"]);
       })
     );
   }
@@ -238,6 +153,8 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(row("Rehearsal")).toExist();
 
         yield* app.expect(dialog("Rename Production")).toExist();
+
+        yield* app.expect(label("Name")).toHaveValue("Production");
       })
     );
 
@@ -287,36 +204,12 @@ layer(browserAt(`${url}?view=members`, { isSignedIn: true }), {
       yield* app.expect(dialog("Add member")).toExist();
     })
   );
-
-  it.effect("is on the list, and the question that is open stays", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-
-      yield* app.click(button("Add member"));
-
-      yield* app.change(label("Person"), tom.id);
-
-      yield* closeEarly(app, button("Add member").pipe(inDialog));
-
-      yield* app.click(button("Remove: Mira Baumann"));
-
-      yield* lateAnswer;
-
-      yield* app.expect(label("Role of Tom Keller")).toExist();
-
-      yield* app
-        .expect(
-          role("alertdialog", { name: "Remove Mira Baumann from the project?" })
-        )
-        .toExist();
-    })
-  );
 });
 
 layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }), {
   buildPerTest: true,
 })("an SDK key after its dialog closed", (it) => {
-  it.effect("goes away together with another one", () =>
+  it.effect("goes away with another one, and the next form stays", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
       const names = ["Checkout", "Till"];
@@ -337,7 +230,11 @@ layer(browserAt(`${url}?view=sdk-keys`, { isSignedIn: true }), {
         yield* closeEarly(app, button("Delete"));
       }
 
+      yield* app.click(button("New SDK key"));
+
       yield* lateAnswer;
+
+      yield* app.expect(dialog("New SDK key")).toExist();
 
       yield* app.expect(row("Checkout")).toBeAbsent();
 

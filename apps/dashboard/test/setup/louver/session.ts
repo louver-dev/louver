@@ -27,6 +27,7 @@ const RequestSchema = Schema.Struct({
   email: Schema.optional(Schema.String),
   oauth_query: Schema.optional(Schema.String),
   password: Schema.optional(Schema.String),
+  revokeOtherSessions: Schema.optional(Schema.Boolean),
   token: Schema.optional(Schema.String),
 });
 
@@ -60,10 +61,11 @@ export const sessionRoutes = Effect.fnUntraced(function* (options: {
   /** The address of the assistant that sent the user to the sign-in. */
   readonly assistant: string | undefined;
   readonly endAccess: Effect.Effect<unknown>;
+  readonly endOtherSessions: Effect.Effect<void>;
   readonly isSignedIn: Ref.Ref<boolean>;
   readonly people: Effect.Success<ReturnType<typeof startPeople>>;
 }) {
-  const { endAccess, isSignedIn, people } = options;
+  const { endAccess, endOtherSessions, isSignedIn, people } = options;
   const wrongAttempts = yield* Ref.make(0);
   const done = HttpServerResponse.json({});
 
@@ -111,10 +113,21 @@ export const sessionRoutes = Effect.fnUntraced(function* (options: {
     );
 
   return Layer.mergeAll(
-    route("/change-password", ({ currentPassword }) =>
-      currentPassword === passphrase
-        ? Effect.andThen(endAccess, done)
-        : Effect.succeed(empty("BadRequest"))
+    route(
+      "/change-password",
+      Effect.fnUntraced(function* ({ currentPassword, revokeOtherSessions }) {
+        if (currentPassword !== passphrase) {
+          return empty("BadRequest");
+        }
+
+        yield* endAccess;
+
+        if (revokeOtherSessions === true) {
+          yield* endOtherSessions;
+        }
+
+        return yield* done;
+      })
     ),
     route("/reset-password", ({ token }) =>
       token === linkToken ? done : Effect.succeed(empty("BadRequest"))

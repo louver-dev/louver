@@ -1,5 +1,6 @@
-import { layer } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -21,52 +22,65 @@ const question = HtmlLocator.role("alertdialog", {
 const inQuestion = (name: string) => Locator.inside(question, button(name));
 const submit = button("Change password");
 
+const otherBrowser = Ref.makeUnsafe(true);
+
 const connected = browserAt("/profile", {
+  otherBrowser,
   access: { assistants: claudeTwice, tokens: [releaseToken] },
   isSignedIn: true,
 });
 
 layer(connected, { buildPerTest: true })("ChangePassword", (it) => {
-  it.effect("says what a new password ends, and changes it after a yes", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+  it.effect(
+    "says what a new password ends, and signs out the other browsers after a yes",
+    () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* app.click(submit);
+        yield* app.click(submit);
 
-      yield* app.expect(alert).toHaveCount(2);
+        yield* app.expect(alert).toHaveCount(2);
 
-      yield* app.type(current, passphrase);
+        yield* app.type(current, passphrase);
 
-      yield* app.type(next, "too short");
+        yield* app.type(next, "too short");
 
-      yield* app.expect(alert).toHaveText("6 characters are missing.");
+        yield* app.expect(alert).toHaveText("6 characters are missing.");
 
-      yield* app.type(next, newPassphrase);
+        yield* app.type(next, newPassphrase);
 
-      yield* app.click(submit);
+        yield* app.click(submit);
 
-      yield* app
-        .expect(
-          Locator.text(
-            "2 assistants will be disconnected. One token will be deleted."
+        yield* app
+          .expect(
+            Locator.text(
+              "2 assistants will be disconnected. One token will be deleted."
+            )
           )
-        )
-        .toExist();
+          .toExist();
 
-      yield* app.click(inQuestion("Cancel"));
+        yield* app.click(inQuestion("Cancel"));
 
-      yield* app.expect(changed).toBeAbsent();
+        yield* app.expect(changed).toBeAbsent();
 
-      yield* app.click(submit);
+        const before = yield* Ref.get(otherBrowser);
 
-      yield* app.click(inQuestion("Change password"));
+        assert.isTrue(before);
 
-      yield* app.expect(changed).toExist();
+        yield* app.click(submit);
 
-      yield* app.expect(current).toHaveValue("");
+        yield* app.click(inQuestion("Change password"));
 
-      yield* app.expect(next).toHaveValue("");
-    })
+        yield* app.expect(changed).toExist();
+
+        const after = yield* Ref.get(otherBrowser);
+
+        assert.isFalse(after);
+
+        yield* app.expect(current).toHaveValue("");
+
+        yield* app.expect(next).toHaveValue("");
+      })
   );
 });
 

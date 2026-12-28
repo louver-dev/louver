@@ -37,6 +37,8 @@ export interface Start extends FlagsStart, PeopleStart, SettingsStart {
   readonly isSignedIn?: boolean;
   /** The entries of the audit log. A test can add some while the page is open. */
   readonly log?: Ref.Ref<readonly Entry[]>;
+  /** Whether Lena is signed in with `sessionCookie` too. */
+  readonly otherBrowser?: Ref.Ref<boolean>;
   readonly projects?: readonly (typeof ProjectSchema.Type)[];
 }
 
@@ -52,10 +54,10 @@ export const louverRoutes = (start: Start = {}) =>
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
     const settings = yield* startSettings(start);
 
+    const otherBrowser = start.otherBrowser ?? (yield* Ref.make(true));
+
     const people = yield* startPeople(start, (cookies = "") =>
-      Str.includes(sessionCookie)(cookies)
-        ? Effect.succeed(true)
-        : Ref.get(isSignedIn)
+      Ref.get(Str.includes(sessionCookie)(cookies) ? otherBrowser : isSignedIn)
     );
 
     const projects = yield* startProjects(start.projects ?? [kiosk], settings);
@@ -92,6 +94,7 @@ export const louverRoutes = (start: Start = {}) =>
       people,
       assistant: start.assistant,
       endAccess: access.endAll,
+      endOtherSessions: Ref.set(otherBrowser, false),
     });
 
     return Layer.mergeAll(

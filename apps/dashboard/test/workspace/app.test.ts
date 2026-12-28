@@ -29,6 +29,7 @@ it.effect(
 );
 
 it.effect.each([
+  ["/", "Create your first project", { projects: [] }],
   ["/assistants", "Assistants (MCP)"],
   ["/audit-log", "Audit log"],
   ["/nowhere", "This page does not exist"],
@@ -44,7 +45,7 @@ it.effect.each([
   [`${flagPage}?view=history`, "New checkout"],
 ] as const)(
   "the browser keeps the page of the server at %s",
-  ([address, title]) =>
+  ([address, title, louver]) =>
     Effect.gen(function* () {
       const { head } = yield* appProps.pipe(
         Effect.flatMap((props) => Ssr.ssr(App, props))
@@ -55,6 +56,7 @@ it.effect.each([
       Effect.provide(
         browserAt(address, {
           ...withNewCheckout,
+          ...louver,
           isSignedIn: address !== "/sign-in",
         })
       )

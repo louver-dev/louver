@@ -185,26 +185,20 @@ layer(browserAt(`/sign-in?${signedQuery}`, { assistant: appAddress }), {
 const installation = browserAt("/sign-in", { isSetUp: false });
 
 layer(installation, { buildPerTest: true })("a new installation", (it) => {
-  it.effect.each([
-    { autocomplete: "one-time-code", field: code },
-    { autocomplete: "name", field: HtmlLocator.label("Name") },
-    { autocomplete: "username", field: email },
-    { autocomplete: "new-password", field: newPassword },
-  ])(
-    "asks for the $autocomplete, and says so to the browser",
-    ({ autocomplete, field }) =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
+  it.effect("says to the browser what belongs in each field", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
 
+      for (const [field, autocomplete] of [
+        [code, "one-time-code"],
+        [HtmlLocator.label("Name"), "name"],
+        [email, "username"],
+        [newPassword, "new-password"],
+      ] as const) {
         yield* app.expect(field).toHaveAttribute("autocomplete", autocomplete);
 
         yield* app.expect(field).toHaveAttribute("required", "");
-      })
-  );
-
-  it.effect("opens the keyboard for an email", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+      }
 
       yield* app.expect(email).toHaveAttribute("type", "email");
     })

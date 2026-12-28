@@ -20,7 +20,12 @@ const flagSwitch = role("switch", { name: "The flag is on" });
 const missingPage = role("heading", { name: "This page does not exist" });
 
 const currentDraft = Locator.text("Draft").pipe(
-  Locator.inside(role("navigation", { name: "Environment" }))
+  Locator.inside(role("navigation", { name: "Environment" })),
+  Locator.and(
+    Locator.not(
+      Locator.text("Draft").pipe(Locator.inside(Locator.className("hidden")))
+    )
+  )
 );
 
 type OpenApp = Effect.Success<typeof openApp>;

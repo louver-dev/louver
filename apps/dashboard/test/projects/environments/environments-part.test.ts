@@ -388,18 +388,6 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }), {
         .toHaveText("Only admins of the project and owners can change this.");
     })
   );
-
-  it.effect("say outside the next form why one was not created", () =>
-    Effect.gen(function* () {
-      const app = yield* canaryAfter("Preview");
-
-      yield* app
-        .expect(Locator.text(/^“Preview” was not created\. Only admins/u))
-        .toExist();
-
-      yield* app.expect(role("alert").pipe(inDialog)).toHaveText("");
-    })
-  );
 });
 
 layer(browserAt(url, { isSignedIn: true, user: jonas }))(

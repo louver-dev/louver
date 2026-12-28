@@ -2,6 +2,7 @@ import { SaveCookie } from "@louver/i18n/save-cookie";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -63,12 +64,14 @@ export const nameAfter = ({
 }: {
   readonly saved: readonly string[];
   readonly start: string;
-  readonly typed?: string;
+  readonly typed: Option.Option<string>;
 }) => {
-  const form =
-    typed === undefined
-      ? NameForm.init(start)
-      : Fn.pipe(NameForm.init(start), NameForm.change(typed), NameForm.submit);
+  const opened = NameForm.init(start);
+
+  const form = Option.match(typed, {
+    onNone: () => opened,
+    onSome: (name) => Fn.pipe(opened, NameForm.change(name), NameForm.submit),
+  });
 
   return Arr.reduce(saved, form, (now, name) => NameForm.follow(name)(now))
     .values.name;

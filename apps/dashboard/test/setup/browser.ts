@@ -96,9 +96,9 @@ export const comeBack = TestHost.setVisible(false).pipe(
   Effect.andThen(TestHost.setVisible(true))
 );
 
-const openWith = (address: string) =>
+const openWith = (path: string) =>
   Effect.tap(openApp, (app) =>
-    app.mounted(FindAddress, `https://louver.example${address}`)
+    app.mounted(FindAddress({ path }), `https://louver.example${path}`)
   );
 
 /** Opens the page of the assistants, for a browser that is at its address. */

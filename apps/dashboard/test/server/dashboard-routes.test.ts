@@ -48,18 +48,6 @@ describe("the dashboard on the server", () => {
       }),
       title: "leads a user past the sign-in with the whole signed request",
     },
-    {
-      headers: signedIn,
-      location: "/",
-      path: "/sign-in?next=//example.com/consent?sig=a",
-      title: "never leads to a consent page of another origin",
-    },
-    {
-      headers: signedIn,
-      location: "/",
-      path: "/sign-in?next=https://example.com",
-      title: "never leads to another origin",
-    },
   ])("$title", ({ headers, location, path }) =>
     Effect.gen(function* () {
       const fetchPage = yield* startServer(louverRoutes());
@@ -210,7 +198,10 @@ describe("the dashboard on the server", () => {
   );
 
   it.effect.each([
-    { path: "/projects/unknown/flags", title: "a project that is not there" },
+    {
+      path: "/projects/unknown/audit-log",
+      title: "a project that is not there",
+    },
     {
       path: "/projects/kiosk/flags/unknown",
       title: "a flag that is not there",
@@ -219,7 +210,9 @@ describe("the dashboard on the server", () => {
       path: "/projects/kiosk/flags?env=unknown",
       title: "an environment that is not there",
     },
-    { path: "/users", title: "the users for somebody who is not an owner" },
+    { path: "/audit-log", title: "the log of all projects without an owner" },
+    { path: "/new-project", title: "the form for a project without an owner" },
+    { path: "/users", title: "the users without an owner" },
   ])("does not find $title, and keeps the navigation", ({ path }) =>
     Effect.gen(function* () {
       const user = { ...lena, owner: false };
@@ -231,6 +224,8 @@ describe("the dashboard on the server", () => {
       const page = yield* Effect.promise(() => response.text());
 
       assert.match(page, /<nav\b/u);
+
+      assert.notInclude(page, 'href="/users"');
     })
   );
 

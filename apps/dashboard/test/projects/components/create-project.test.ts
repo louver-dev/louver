@@ -1,9 +1,10 @@
-import { layer } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 
 import { leaveWhileSaving } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
@@ -131,6 +132,7 @@ layer(owner, { buildPerTest: true })("another project", (it) => {
   it.effect("starts with the environments that the owner picked", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
+      const router = yield* Router.Router;
 
       yield* app.expect(heading("New project")).toExist();
 
@@ -140,9 +142,11 @@ layer(owner, { buildPerTest: true })("another project", (it) => {
 
       yield* app.expect(checkbox("Staging")).toBeChecked(false);
 
-      yield* app.click(checkbox("Staging"));
+      yield* app.click(checkbox("Development"));
 
-      yield* app.expect(checkbox("Staging")).toBeChecked();
+      yield* app.click(checkbox("Development"));
+
+      yield* app.expect(checkbox("Development")).toBeChecked();
 
       yield* app.type(name, bakery.name);
 
@@ -152,11 +156,19 @@ layer(owner, { buildPerTest: true })("another project", (it) => {
         .expect(HtmlLocator.role("button", { name: "Project Bakery" }))
         .toExist();
 
-      yield* app.expect(heading("Flags")).toExist();
-
       yield* app
         .expect(HtmlLocator.role("button", { name: "New flag" }))
         .toExist();
+
+      yield* router.navigate("/projects/bakery/settings");
+
+      yield* app
+        .expect(HtmlLocator.role("table"))
+        .toHaveText(/Developmentdevelopment.*Productionproduction/u);
+
+      yield* app
+        .expect(HtmlLocator.role("row", { name: /Staging/u }))
+        .toBeAbsent();
     })
   );
 });
@@ -171,6 +183,8 @@ layer(browserAt("/", guest), { buildPerTest: true })(
         const app = yield* openApp;
 
         yield* app.expect(heading("No project yet")).toExist();
+
+        assert.strictEqual(app.root.head().title, "No project yet · Louver");
 
         yield* app.expect(submit).toBeAbsent();
       })

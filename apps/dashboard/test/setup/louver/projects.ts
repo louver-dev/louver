@@ -1,5 +1,6 @@
 import { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
+import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { UserSchema } from "@louver/contracts/user/user";
@@ -19,18 +20,31 @@ export const startProjects = Effect.fnUntraced(function* (
     readonly allowed: Effect.Effect<void, Forbidden>;
     /** Whether the user sees projects at all. */
     readonly isInside: (user: typeof UserSchema.Type) => Effect.Effect<boolean>;
+    /** Gives a new project its environments. */
+    readonly startWith: (
+      environments: readonly Pick<
+        typeof EnvironmentSchema.Type,
+        "key" | "name"
+      >[]
+    ) => Effect.Effect<void>;
   }
 ) {
-  const { allowed, isInside } = options;
+  const { allowed, isInside, startWith } = options;
   const projects = yield* Ref.make(start);
 
   return {
-    "projects.create": Effect.fnUntraced(function* ({ key, name }) {
+    "projects.create": Effect.fnUntraced(function* ({
+      environments,
+      key,
+      name,
+    }) {
       if (key === kiosk.key && name !== kiosk.name) {
         return yield* new KeyTaken();
       }
 
       const project = key === kiosk.key ? kiosk : { ...bakery, key, name };
+
+      yield* startWith(environments ?? []);
 
       yield* Ref.update(projects, Arr.append(project));
 

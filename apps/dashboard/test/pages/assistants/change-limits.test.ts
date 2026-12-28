@@ -62,24 +62,6 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
     })
   );
 
-  it.effect("starts with what the assistant can do now", () =>
-    Effect.gen(function* () {
-      const app = yield* openAssistants;
-
-      yield* app.click(
-        button("Change what Claude Code 2 can do: Read only, Kiosk")
-      );
-
-      yield* app.expect(field("Read only")).toBeChecked();
-
-      yield* app.expect(field("All projects")).toBeChecked(false);
-
-      yield* app.expect(field("Kiosk")).toBeChecked();
-
-      yield* app.expect(field("Bakery")).toBeChecked(false);
-    })
-  );
-
   it.effect("stays as it is if the server does not answer", () =>
     Effect.gen(function* () {
       const app = yield* openAssistants;
@@ -164,6 +146,10 @@ layer(sameNames, { buildPerTest: true })(
             "Change what Release script (…p2Wd) can do: Read only, Kiosk (kiosk-2)"
           )
         );
+
+        yield* app.expect(field("Read only")).toBeChecked();
+
+        yield* app.expect(field("All projects")).toBeChecked(false);
 
         yield* app.expect(field("Kiosk (kiosk)")).toBeChecked(false);
 

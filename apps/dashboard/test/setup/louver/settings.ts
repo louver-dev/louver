@@ -228,5 +228,19 @@ export const startSettings = Effect.fnUntraced(function* (
       Effect.map((all) => owner || Arr.some(all, ({ userId }) => userId === id))
     );
 
-  return { allowed, handlers, isInside };
+  const startWith = (
+    picked: readonly Pick<typeof EnvironmentSchema.Type, "key" | "name">[]
+  ) =>
+    Ref.set(
+      environments,
+      Arr.map(picked, (details, index) => ({
+        ...production,
+        ...details,
+        id: EnvironmentIdSchema.make(
+          `019c0000-0000-7000-8000-00000000031${index}`
+        ),
+      }))
+    );
+
+  return { allowed, handlers, isInside, startWith };
 });

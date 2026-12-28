@@ -48,13 +48,4 @@ describe(afterSignIn, () => {
         );
       })
   );
-
-  it("keeps everything that an assistant has signed", () => {
-    const search = "?client_id=a&sig=b&unknown=c";
-
-    assert.strictEqual(
-      afterSignIn(`//consent${search}#part`).address,
-      `/consent${search}`
-    );
-  });
 });

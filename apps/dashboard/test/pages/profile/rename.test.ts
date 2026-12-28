@@ -109,32 +109,13 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
   "the name of somebody who has just seen the list of users",
   (it) => {
-    it.effect("is new there too", () =>
-      Effect.gen(function* () {
-        const app = yield* openUsers;
-        const router = yield* Router.Router;
-
-        yield* app.expect(row(lena.name)).toExist();
-
-        yield* router.navigate("/profile");
-
-        yield* app.type(name, newName);
-
-        yield* app.click(save);
-
-        yield* app.expect(Locator.text("Name saved.")).toExist();
-
-        yield* router.navigate("/users");
-
-        yield* app.expect(row(newName)).toExist();
-      })
-    );
-
     it.effect("is new there too after the person left the page early", () =>
       Effect.gen(function* () {
         const app = yield* openUsers;
         const router = yield* Router.Router;
         const mood = yield* ServerMood;
+
+        yield* app.expect(row(lena.name)).toExist();
 
         yield* router.navigate("/profile");
 
