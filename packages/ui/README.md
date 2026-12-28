@@ -1,8 +1,6 @@
 # @louver/ui
 
-The look of Louver: colors, type, icons, and controls that work with the keyboard and with screen readers. The controls are view functions for [Effect UI](https://effect.website).
-
-The package knows nothing about flags, routes or languages. Pass every text as an option.
+Build pages that look like Louver. The package has colors, type, icons, and controls for [Effect UI](https://effect.website). All controls work with the keyboard and with screen readers.
 
 ## Set up
 
@@ -84,7 +82,3 @@ The theme replaces the colors, text sizes, corners, shadows and window widths of
 | Window widths | `tablet` from 721 px, `desktop` from 861 px, `wide` from 1241 px |
 
 Each color has a light and a dark value, so you rarely need `dark:`.
-
-## Add a control
-
-Take the headless part from `effect/ui/kit` and give it its look here. Other packages cannot import the kit. Animate popups with transitions, and turn movement off with `motion-reduce:`.

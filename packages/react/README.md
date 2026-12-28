@@ -1,6 +1,6 @@
 # @louver/react
 
-Reads [Louver](../../README.md) flags in React 19. Louver is not on npm yet.
+Read [Louver](../../README.md) flags in React 19. Louver is not on npm yet.
 
 ## Quick start
 

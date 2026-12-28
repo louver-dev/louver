@@ -1,6 +1,6 @@
 # @louver/i18n
 
-Texts, dates and numbers in the language of the visitor, for apps with [Effect UI](https://effect.website). The keys and the values of each text have types, so a missing translation does not compile.
+Show texts, dates, and numbers in the language of the visitor, in apps with [Effect UI](https://effect.website). If a translation is missing, your app does not compile.
 
 ## Set up
 

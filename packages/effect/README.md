@@ -3,7 +3,7 @@
 Feature flags for [Effect](https://effect.website) apps. Louver runs inside your app and keeps the flags in your database: SQLite or Postgres. You do not need a separate server.
 
 > [!WARNING]
-> This package uses unstable parts of Effect and a release candidate of Drizzle. An update can break your app, so use fixed versions. Louver is not on npm yet.
+> Louver is in development and not on npm yet. An update can break your app, so use fixed versions.
 
 ## Quick start
 
@@ -169,9 +169,9 @@ NodeRuntime.runMain(
 );
 ```
 
-The service loads the rules once and evaluates flags itself, so `Flags.get` does not send a request. If the connection is lost, the flags keep their last values.
+`Flags.get` does not send a request, so you can call it as often as you want. If the connection is lost, the flags keep their last values.
 
-When the service connects, it loads all flags and segments of the environment. Together they can have up to about 32 MiB. If they are larger, the flags keep their last values, or their defaults if the service has not loaded any rules yet. The log says what to do, and the service tries again about every 15 minutes. While the service is connected, it loads only what changed, so it finds out about the limit when it connects the next time.
+The flags and segments of one environment can have up to about 32 MiB. If they are larger, the service cannot load them when it connects. The flags then keep their last values, or their default values after a start, and the log says what to do.
 
 ## Test your code
 

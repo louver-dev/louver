@@ -17,9 +17,11 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 
 It works on a phone too, in English and German, with a light and a dark look.
 
+The dashboard keeps a change to the rules of a flag or to a segment as a draft until you save it. A draft can have the keys of real users, and it stays in your browser. On a computer that you share, sign out when you are done. This deletes your drafts.
+
 ## Start it on your computer
 
-There is no published image yet, so build it from this repository. You need [Vite+](https://viteplus.dev) and Docker. You need no proxy and no certificate.
+There is no published image yet, so build it from this repository. You need [Vite+](https://viteplus.dev) and Docker.
 
 ```sh
 vp install
