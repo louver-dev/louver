@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 
 import { AppRoute } from "../../src/routes.ts";
-import { lena } from "../setup/kiosk.ts";
+import { mira } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
 import { signedQuery } from "../setup/louver/consent.ts";
 import { flagOf } from "../setup/overview.ts";
@@ -203,38 +203,6 @@ describe("the dashboard on the server", () => {
     })
   );
 
-  it.effect.each([
-    {
-      path: "/projects/unknown/audit-log",
-      title: "a project that is not there",
-    },
-    {
-      path: "/projects/kiosk/flags/unknown",
-      title: "a flag that is not there",
-    },
-    {
-      path: "/projects/kiosk/flags?env=unknown",
-      title: "an environment that is not there",
-    },
-    { path: "/audit-log", title: "the log of all projects without an owner" },
-    { path: "/new-project", title: "the form for a project without an owner" },
-    { path: "/users", title: "the users without an owner" },
-  ])("does not find $title, and keeps the navigation", ({ path }) =>
-    Effect.gen(function* () {
-      const user = { ...lena, owner: false };
-      const fetchPage = yield* startServer(louverRoutes({ user }));
-      const response = yield* fetchPage(path, signedIn);
-
-      assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));
-
-      const page = yield* Effect.promise(() => response.text());
-
-      assert.match(page, /<nav\b/u);
-
-      assert.notInclude(page, 'href="/users"');
-    })
-  );
-
   it.effect("answers other addresses with a page or a redirect", () =>
     Effect.gen(function* () {
       const fetchPage = yield* startServer(louverRoutes());
@@ -284,6 +252,43 @@ describe("an address with a wrong value", () => {
       assert.strictEqual(response.status, HttpStatus.fromLiteral("Found"));
 
       assert.strictEqual(response.headers.get("location"), location);
+    })
+  );
+});
+
+describe("a page that does not exist", () => {
+  it.effect.each([
+    {
+      path: "/projects/unknown/audit-log",
+      title: "a project that is not there",
+    },
+    {
+      path: "/projects/kiosk/flags/unknown",
+      title: "a flag that is not there",
+    },
+    {
+      path: "/projects/kiosk/segments/unknown",
+      title: "a segment that is not there",
+    },
+    {
+      path: "/projects/kiosk/flags?env=unknown",
+      title: "an environment that is not there",
+    },
+    { path: "/audit-log", title: "the log of all projects without an owner" },
+    { path: "/new-project", title: "the form for a project without an owner" },
+    { path: "/users", title: "the users without an owner" },
+  ])("answers with the navigation and the status 404 for $title", ({ path }) =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes({ user: mira }));
+      const response = yield* fetchPage(path, signedIn);
+
+      assert.strictEqual(response.status, HttpStatus.fromLiteral("NotFound"));
+
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.match(page, /<nav\b/u);
+
+      assert.notInclude(page, 'href="/users"');
     })
   );
 });
