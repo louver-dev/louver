@@ -26,7 +26,6 @@
     "@louver/core": "workspace:*",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "happy-dom": "catalog:",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "vite-plus": "catalog:"

@@ -1,0 +1,49 @@
+import type { ServedUpdate } from "@louver/core/evaluation";
+import { vi } from "vite-plus/test";
+import { commands } from "vite-plus/test/browser";
+
+import type { Stream } from "./browser.config.ts";
+
+declare module "vite-plus/test/browser" {
+  interface BrowserCommands {
+    readonly findStream: (stream: Stream) => Promise<void>;
+    readonly readContexts: (url: string) => Promise<readonly string[]>;
+    readonly sendFlags: (stream: Stream, served: ServedUpdate) => Promise<void>;
+    readonly startServer: () => Promise<string>;
+    readonly startWith: (url: string, served: ServedUpdate) => Promise<void>;
+    readonly stopServer: (url: string) => Promise<void>;
+    readonly waitForEnd: (stream: Stream) => Promise<void>;
+  }
+}
+
+/** Starts the test server for a test that runs in a browser. */
+export const startServer = async () => {
+  const url = await commands.startServer();
+
+  return {
+    contexts: async () => await commands.readContexts(url),
+    startWith: async (served: ServedUpdate) => {
+      await commands.startWith(url, served);
+    },
+    stop: async () => {
+      await commands.stopServer(url);
+    },
+    stream: async (index: number) => {
+      const stream: Stream = { index, url };
+
+      await vi.waitFor(async () => {
+        await commands.findStream(stream);
+      });
+
+      return {
+        ended: async () => {
+          await commands.waitForEnd(stream);
+        },
+        send: async (served: ServedUpdate) => {
+          await commands.sendFlags(stream, served);
+        },
+      };
+    },
+    url,
+  };
+};

@@ -1,4 +1,3 @@
-// @vitest-environment happy-dom
 import { startServer } from "@louver/client/test-server";
 import { Flag, FlagsProvider, TestFlagsProvider } from "@louver/react";
 import { Profiler, StrictMode, Suspense, use } from "react";
@@ -75,23 +74,23 @@ describe(FlagsProvider, () => {
   it("follows the flags in strict mode, where React mounts everything twice", async () => {
     const { appFor, page, server, showsColor } = await start();
 
+    const request = vi.spyOn(globalThis, "fetch");
+
+    await server.startWith(serving("red"));
+
     const root = createRoot(page);
 
     onTestFinished(() => {
       root.unmount();
+
+      request.mockRestore();
     });
 
     root.render(<StrictMode>{appFor()}</StrictMode>);
 
-    const mountedAndRemoved = await server.stream(0);
+    await showsColor("red");
 
-    const mountedAgain = await server.stream(1);
-
-    mountedAndRemoved.send(serving("red"));
-
-    mountedAgain.send(serving("red"));
-
-    await expect(showsColor("red")).resolves.toBeUndefined();
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it("follows the flags of its user, and loads them again only for another user", async () => {
@@ -99,19 +98,23 @@ describe(FlagsProvider, () => {
 
     const root = createRoot(page);
 
+    onTestFinished(() => {
+      root.unmount();
+    });
+
     root.render(appFor(ada));
 
     await showsColor("grey");
 
     const ofAda = await server.stream(0);
 
-    ofAda.send(serving("red"));
+    await ofAda.send(serving("red"));
 
     await showsColor("red");
 
     root.render(appFor(adaAgain));
 
-    ofAda.send(serving("blue"));
+    await ofAda.send(serving("blue"));
 
     await showsColor("blue");
 
@@ -119,7 +122,7 @@ describe(FlagsProvider, () => {
 
     const ofBob = await server.stream(1);
 
-    ofBob.send(serving("green"));
+    await ofBob.send(serving("green"));
 
     await showsColor("green");
 
@@ -127,7 +130,7 @@ describe(FlagsProvider, () => {
 
     await ofBob.ended();
 
-    expect(server.contexts).toStrictEqual([
+    await expect(server.contexts()).resolves.toStrictEqual([
       '{"context":{"user":{"key":"ada"}},"sdkKey":"key"}',
       '{"context":{"user":{"key":"bob"}},"sdkKey":"key"}',
     ]);
@@ -155,13 +158,13 @@ describe(FlagsProvider, () => {
 
     const { send } = await server.stream(0);
 
-    send({ flags: { color: "red", layout: { columns: 3 } } });
+    await send({ flags: { color: "red", layout: { columns: 3 } } });
 
     await showsColor("red");
 
     const rendersBefore = onRender.mock.calls.length;
 
-    send({ flags: { color: "blue", layout: { columns: 3 } } });
+    await send({ flags: { color: "blue", layout: { columns: 3 } } });
 
     await showsColor("blue");
 
@@ -192,9 +195,13 @@ describe(FlagsProvider, () => {
       onRecoverableError,
     });
 
+    onTestFinished(() => {
+      root.unmount();
+    });
+
     const { send } = await server.stream(0);
 
-    send(serving("blue"));
+    await send(serving("blue"));
 
     await showsColor("blue");
 
@@ -203,8 +210,6 @@ describe(FlagsProvider, () => {
     resolve(undefined);
 
     await expect.poll(() => page.textContent).toBe("blueblue");
-
-    root.unmount();
 
     expect(whileLoading).toBe("bluered");
     expect(onRecoverableError).not.toHaveBeenCalled();

@@ -5,7 +5,6 @@ import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 
 import type { ServedUpdate } from "@louver/core/evaluation";
-import { expect, vi } from "vite-plus/test";
 
 const isPort = (
   address: ReturnType<ReturnType<typeof createServer>["address"]>
@@ -16,6 +15,7 @@ export const startServer = async () => {
   const contexts: string[] = [];
   const streams: ServerResponse[] = [];
   let status = 200;
+  let first = "";
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
     response.setHeader("access-control-allow-origin", "*");
@@ -48,6 +48,8 @@ export const startServer = async () => {
     if (status === 200) {
       response.flushHeaders();
 
+      response.write(first);
+
       streams.push(response);
     } else {
       response.end();
@@ -71,14 +73,15 @@ export const startServer = async () => {
     answerWith: (next: number) => {
       status = next;
     },
-    stream: async (index: number) => {
-      const response = await vi.waitFor(() => {
-        const found = streams[index];
+    startWith: (event: string) => {
+      first = event;
+    },
+    stream: (index: number) => {
+      const response = streams[index];
 
-        expect.assert(found);
-
-        return found;
-      });
+      if (!response) {
+        throw new Error(`the server has no connection ${index} yet`);
+      }
 
       return {
         cut: () => {

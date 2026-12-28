@@ -6,6 +6,8 @@ import { ignorePatterns, lint } from "./lint.config.ts";
 
 const buildWorker = "vp run worker";
 
+const inEveryProject = { allowOnly: false, maxWorkers: "50%" };
+
 export default defineConfig({
   lint,
   fmt: {
@@ -111,28 +113,29 @@ export default defineConfig({
       "vp check --fix",
       () => "fallow --fail-on-findings --no-cache --quiet",
       () => "semguard check --no-server",
-      () => "vp test run test/mirror.test.ts test/near-copies.test.ts",
+      () =>
+        "vp test run --project=unit test/mirror.test.ts test/near-copies.test.ts",
     ],
   },
   test: {
-    allowOnly: false,
+    ...inEveryProject,
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       "**/.semguard/**",
       "**/apps/dashboard/{client-files.ts,index.html}",
       "**/apps/{dashboard,worker}/{src/**,.env.schema}",
       "**/infra/docker/**",
+      "**/packages/client/test/setup/{browser.config,server}.ts",
       "**/packages/{i18n,ui}/src/**",
       "**/semguard.toml",
       "**/spec/**",
     ],
-    maxWorkers: "50%",
     projects: [
       {
         test: {
           exclude: [
             ...configDefaults.exclude,
-            "**/*.{integration,isolated}.test.{ts,tsx}",
+            "**/*.{browser,integration,isolated}.test.{ts,tsx}",
           ],
           include: ["{apps,packages}/**/*.test.{ts,tsx}", "test/**/*.test.ts"],
           isolate: false,
@@ -146,6 +149,14 @@ export default defineConfig({
             "test/**/*.isolated.test.ts",
           ],
           name: "isolated",
+        },
+      },
+      {
+        extends: "packages/client/test/setup/browser.config.ts",
+        test: {
+          ...inEveryProject,
+          include: ["{apps,packages}/**/*.browser.test.{ts,tsx}"],
+          name: "browser",
         },
       },
       {
