@@ -1,6 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Layer from "effect/Layer";
+import * as Num from "effect/Number";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 
 import { AppRoute } from "../../src/routes.ts";
 import { mira } from "../setup/kiosk.ts";
@@ -102,6 +107,39 @@ describe("the dashboard on the server", () => {
         response.headers.get("cache-control"),
         "private, no-store"
       );
+    })
+  );
+
+  it.effect("ends each of its own requests after the answer", () =>
+    Effect.gen(function* () {
+      const opened = yield* Ref.make(0);
+      const closed = yield* Ref.make(0);
+
+      const countRequests = HttpRouter.middleware(
+        (response) =>
+          Effect.acquireRelease(Ref.update(opened, Num.increment), () =>
+            Ref.update(closed, Num.increment)
+          ).pipe(Effect.andThen(response)),
+        { global: true }
+      );
+
+      const fetchPage = yield* louverRoutes().pipe(
+        Layer.merge(countRequests),
+        startServer
+      );
+
+      const response = yield* fetchPage("/projects/kiosk/flags", signedIn);
+
+      yield* Effect.promise(() => response.text());
+
+      yield* TestClock.adjust(0);
+
+      const ofThePage = yield* Ref.get(opened);
+      const ended = yield* Ref.get(closed);
+
+      assert.isAbove(ofThePage, 1);
+
+      assert.strictEqual(ended, ofThePage);
     })
   );
 
