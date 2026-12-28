@@ -30,6 +30,18 @@ const readRules = Fn.flow(
   Effect.runPromise
 );
 
+const createEnvironment = async (page: Page) => {
+  await page.getByRole("button", { name: "New environment" }).click();
+
+  await page.getByLabel("Name").fill("Preview");
+
+  await page.getByLabel("Name").press("Enter");
+
+  await page.getByRole("link", { name: "Go to the SDK keys" }).click();
+
+  await expect(page).toHaveURL(/env=preview/u);
+};
+
 const createKey = async (page: Page) => {
   await page.getByRole("button", { name: "New SDK key" }).click();
 
@@ -37,75 +49,59 @@ const createKey = async (page: Page) => {
 
   await page.getByLabel("Name").press("Enter");
 
-  return await page.getByLabel("SDK key", { exact: true }).inputValue();
+  await page.getByRole("button", { name: "Copy" }).click();
+
+  await expect(
+    page.getByRole("status").filter({ hasText: "Copied" })
+  ).toHaveCount(1);
+
+  const sdkKey = await page.getByLabel("SDK key", { exact: true }).inputValue();
+
+  await page.getByRole("button", { name: "Done" }).click();
+
+  return sdkKey;
 };
 
-const keyRow = (page: Page) => page.getByRole("row", { name: "Checkout" });
-
 test.describe("the settings of a project", () => {
-  test("a new environment gets a key for an app, until somebody deletes the key", async ({
+  test("a new environment gets a key for an app, which leaves no trace and works until somebody deletes it", async ({
     installation: { address },
     page,
-    shop: _shop,
+    shop: { openFlags },
   }) => {
-    await page.getByRole("button", { name: "New environment" }).click();
+    const row = page.getByRole("row", { name: "Checkout" });
 
-    await page.getByLabel("Name").fill("Preview");
-
-    await page.getByLabel("Name").press("Enter");
-
-    await page.getByRole("link", { name: "Go to the SDK keys" }).click();
-
-    await expect(page).toHaveURL(/env=preview/u);
+    await createEnvironment(page);
 
     const sdkKey = await createKey(page);
 
-    await page.getByRole("button", { name: "Copy" }).click();
+    await row.waitFor();
 
-    await expect(
-      page.getByRole("status").filter({ hasText: "Copied" })
-    ).toHaveCount(1);
+    await openFlags();
+
+    await page.waitForURL(/\/flags/u);
+
+    await page.goBack();
+
+    await expect(row).toBeVisible();
+
+    expect(await readTraces(page)).not.toContain(sdkKey);
 
     expect(await readRules(address, sdkKey)).toBe(ok);
 
-    await page.getByRole("button", { name: "Done" }).click();
-
     await page.getByRole("button", { name: "Delete: Checkout" }).click();
 
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Delete" })
-      .click();
+    const question = page.getByRole("alertdialog");
 
-    await expect(keyRow(page)).toBeHidden();
+    await question.getByRole("button", { name: "Delete" }).click();
+
+    await question.waitFor({ state: "hidden" });
+
+    await expect(row).toBeHidden();
 
     expect(await readRules(address, sdkKey)).toBe(unauthorized);
   });
 
-  test("nothing of a new key stays in the page", async ({
-    page,
-    shop: { openFlags },
-  }) => {
-    await page.goto("/projects/kiosk/settings?env=production&view=sdk-keys");
-
-    const sdkKey = await createKey(page);
-
-    await page.getByRole("button", { name: "Done" }).click();
-
-    await expect(keyRow(page)).toBeVisible();
-
-    await openFlags();
-
-    await expect(page).toHaveURL(/\/flags/u);
-
-    await page.goBack();
-
-    await expect(keyRow(page)).toBeVisible();
-
-    expect(await readTraces(page)).not.toContain(sdkKey);
-  });
-
-  test("a project that somebody else deletes takes the open dialog with it", async ({
+  test("a project that somebody else deletes takes the open dialog with it, and the page leads to the start", async ({
     context,
     page,
     shop: _shop,
@@ -134,6 +130,12 @@ test.describe("the settings of a project", () => {
 
     await expect(
       page.getByRole("heading", { name: "This page does not exist" })
+    ).toBeFocused();
+
+    await page.getByRole("link", { name: "Go to the start page" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Create your first project" })
     ).toBeFocused();
   });
 });

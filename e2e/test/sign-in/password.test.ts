@@ -1,13 +1,31 @@
-import { owner, password } from "@louver/worker/test-app";
+import { owner } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
-import * as Redacted from "effect/Redacted";
+import type { Page } from "@playwright/test";
 
 import { enterPassword, shopTest as test } from "../setup/shop.ts";
 
 const segments = "/projects/kiosk/segments";
 
+const enterWrongPassword = async (page: Page) => {
+  const field = page.getByLabel("Password", { exact: true });
+
+  await page.getByLabel("Email").fill(owner.email);
+
+  await field.fill("a wrong password");
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText(
+    "The email or the password is wrong."
+  );
+
+  await expect(field).toBeFocused();
+
+  await expect(page.getByLabel("Email")).toHaveValue(owner.email);
+};
+
 test.describe("the sign-in with a password", () => {
-  test("a user signs out, and signs in again to open a page", async ({
+  test("a user signs out, and opens a page after correcting a wrong password", async ({
     page,
     shop: _shop,
   }) => {
@@ -20,6 +38,8 @@ test.describe("the sign-in with a password", () => {
     await page.goto(segments);
 
     await expect(page).toHaveURL(/\/sign-in\?next=/u);
+
+    await enterWrongPassword(page);
 
     await enterPassword(page);
 
@@ -34,34 +54,5 @@ test.describe("the sign-in with a password", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Flags" })
     ).toBeFocused();
-  });
-
-  test("a user corrects a wrong password", async ({ page, shop: _shop }) => {
-    const field = page.getByLabel("Password", { exact: true });
-    const signIn = page.getByRole("button", { name: "Sign in" });
-
-    await page.context().clearCookies();
-
-    await page.goto(`/sign-in?next=${segments}`);
-
-    await page.getByLabel("Email").fill(owner.email);
-
-    await field.fill("a wrong password");
-
-    await signIn.click();
-
-    await expect(page.getByRole("alert")).toHaveText(
-      "The email or the password is wrong."
-    );
-
-    await expect(field).toBeFocused();
-
-    await expect(page.getByLabel("Email")).toHaveValue(owner.email);
-
-    await field.fill(Redacted.value(password));
-
-    await signIn.click();
-
-    await expect(page).toHaveURL(segments);
   });
 });

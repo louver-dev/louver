@@ -33,6 +33,8 @@ test.describe("the first visit", () => {
 
     await page.getByLabel("Key").fill("kiosk");
 
+    await page.getByRole("checkbox", { name: "Staging" }).uncheck();
+
     await page.getByRole("button", { name: "Create project" }).click();
 
     await expect(page).toHaveURL("/projects/kiosk/flags");
@@ -40,6 +42,12 @@ test.describe("the first visit", () => {
     await expect(
       page.getByRole("heading", { name: "Flags", exact: true })
     ).toBeFocused();
+
+    await page.goto("/projects/kiosk/settings?view=sdk-keys");
+
+    await expect(
+      page.getByRole("navigation", { name: "Environment" }).getByRole("link")
+    ).toHaveText(["Development", "Production"]);
   });
 
   test("a person at another address of the server gets the right one", async ({

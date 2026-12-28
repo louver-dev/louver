@@ -1,0 +1,147 @@
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import * as HttpStatus from "effect/http/HttpStatus";
+
+import type { Assistant } from "./setup/app.ts";
+import { readHistory, readTraces } from "./setup/history.ts";
+import { enterPassword, shopTest as test } from "./setup/shop.ts";
+
+const ok = HttpStatus.fromLiteral("Ok");
+const unauthorized = HttpStatus.fromLiteral("Unauthorized");
+
+const newFlag = { key: "from-assistant", project: "kiosk" };
+
+const connect = async (page: Page, assistant: Assistant) => {
+  await page.context().clearCookies();
+
+  await page.goto(assistant.signIn);
+
+  await expect(page).toHaveURL(/\/sign-in\?/u);
+
+  await enterPassword(page);
+
+  await page.waitForURL(/\/consent\?/u);
+
+  await expect(page.getByText("assistant.test")).toBeVisible();
+
+  await page.getByRole("button", { name: "Allow" }).click();
+
+  await page.waitForURL(assistant.callback);
+
+  return await assistant.receiveToken(page.url());
+};
+
+const allowChanges = async (page: Page) => {
+  const access = (rights: string) =>
+    page.getByRole("button", {
+      name: `Change what The assistant can do: ${rights}`,
+    });
+
+  const dialog = page.getByRole("dialog");
+
+  await access("Read only").click();
+
+  await dialog.getByLabel("Read and change").check();
+
+  await dialog.getByLabel("All projects").uncheck();
+
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Choose at least one project."
+  );
+
+  await dialog.getByLabel("Kiosk").check();
+
+  await dialog.getByRole("button", { name: "Save" }).click();
+
+  await expect(access("Read and change, Kiosk")).toBeFocused();
+};
+
+const createToken = async (page: Page) => {
+  await page.goto("/assistants");
+
+  await page.getByRole("button", { name: "Create token" }).click();
+
+  await page.getByLabel("Name").fill("Release script");
+
+  await page.getByLabel("Name").press("Enter");
+
+  const token = await page.getByLabel("Token", { exact: true }).inputValue();
+
+  expect(await readHistory(page)).not.toContain(token);
+
+  await page.getByRole("button", { name: "Done" }).click();
+
+  return token;
+};
+
+test.describe("the assistants of a user", () => {
+  test("a connected assistant reads, then changes one project, until the user disconnects it", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    const token = await connect(page, assistant);
+
+    expect(await assistant.call(token)).toBe(ok);
+
+    expect(await assistant.createFlag(token, newFlag)).toBe(false);
+
+    await page.goto("/assistants");
+
+    await allowChanges(page);
+
+    expect(await assistant.createFlag(token, newFlag)).toBe(true);
+
+    await page
+      .getByRole("button", { name: "Disconnect: The assistant" })
+      .click();
+
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Disconnect" })
+      .click();
+
+    await expect(
+      page.getByText("No assistant is connected yet.")
+    ).toBeVisible();
+
+    expect(await assistant.call(token)).toBe(unauthorized);
+  });
+
+  test("a token leaves no trace in the page, and gives access until the user deletes it", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    const token = await createToken(page);
+
+    const remove = page.getByRole("button", { name: "Delete: Release script" });
+
+    await remove.waitFor();
+
+    await page.getByRole("link", { name: "Users", exact: true }).click();
+
+    await page.waitForURL("/users");
+
+    await page.goBack();
+
+    await expect(remove).toBeVisible();
+
+    expect(await readTraces(page)).not.toContain(token);
+
+    expect(await assistant.call(token)).toBe(ok);
+
+    await remove.click();
+
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+
+    await expect(page.getByText("No tokens.")).toBeVisible();
+
+    expect(await assistant.call(token)).toBe(unauthorized);
+  });
+});

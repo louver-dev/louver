@@ -1,28 +1,28 @@
 import { expect } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { shopTest as test } from "./setup/shop.ts";
 
 const email = "nora@kiosk.example";
 const passphrase = "correct horse battery";
 
-const openInvitation = async (page: Page) => {
+const invite = async (page: Page) => {
+  const dialog = page.getByRole("dialog");
+
   await page.getByRole("link", { name: "Users" }).click();
 
   await page.getByRole("button", { name: "Invite user" }).click();
 
-  return page.getByRole("dialog");
-};
+  await expect(dialog.getByLabel("Name")).toBeFocused();
 
-const createLink = async (dialog: Locator) => {
   await dialog.getByLabel("Name").fill("Nora Lind");
 
   await dialog.getByLabel("Email").fill(email);
 
   await dialog.getByRole("button", { name: "Create link" }).click();
-};
 
-const takeLink = async (dialog: Locator) => {
+  await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
+
   const link = await dialog.getByLabel("Link").inputValue();
 
   await dialog.getByRole("button", { name: "Done" }).click();
@@ -44,60 +44,41 @@ const setPassword = async (visitor: Page, link: string) => {
   await visitor.getByRole("button", { name: "Sign in" }).click();
 };
 
-const noProject = (visitor: Page) =>
-  visitor.getByRole("heading", { name: "No project yet" });
+const addToKiosk = async (page: Page) => {
+  const dialog = page.getByRole("dialog");
+
+  await page.getByRole("link", { name: "Members of Kiosk" }).click();
+
+  await page.getByRole("button", { name: "Add member" }).click();
+
+  await dialog
+    .getByLabel("Person")
+    .selectOption({ label: `Nora Lind (${email})` });
+
+  await dialog.getByRole("radio", { name: "Editor" }).check();
+
+  await dialog.getByRole("button", { name: "Add member" }).click();
+};
 
 test.describe("the users of an installation", () => {
-  test("an owner invites a person, who sets a password and signs in", async ({
+  test("an owner invites a person, who signs in and sees a project after getting a role in it", async ({
     page,
     shop: _shop,
     visitor,
   }) => {
-    const dialog = await openInvitation(page);
-
-    await expect(dialog.getByLabel("Name")).toBeFocused();
-
-    await createLink(dialog);
-
-    await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
-
-    const link = await takeLink(dialog);
+    const link = await invite(page);
 
     expect(await page.content()).not.toContain(new URL(link).hash);
 
     await setPassword(visitor, link);
 
-    await expect(noProject(visitor)).toBeVisible();
+    await expect(
+      visitor.getByRole("heading", { name: "No project yet" })
+    ).toBeVisible();
 
     await expect(visitor.getByRole("link", { name: "Users" })).toBeHidden();
-  });
 
-  test("a person sees a project after getting a role in it", async ({
-    page,
-    shop: _shop,
-    visitor,
-  }) => {
-    const invitation = await openInvitation(page);
-
-    await createLink(invitation);
-
-    await setPassword(visitor, await takeLink(invitation));
-
-    await expect(noProject(visitor)).toBeVisible();
-
-    await page.getByRole("link", { name: "Members of Kiosk" }).click();
-
-    await page.getByRole("button", { name: "Add member" }).click();
-
-    const dialog = page.getByRole("dialog");
-
-    await dialog
-      .getByLabel("Person")
-      .selectOption({ label: `Nora Lind (${email})` });
-
-    await dialog.getByRole("radio", { name: "Editor" }).check();
-
-    await dialog.getByRole("button", { name: "Add member" }).click();
+    await addToKiosk(page);
 
     await expect(page.getByLabel("Role of Nora Lind")).toHaveValue("editor");
 
@@ -129,37 +110,6 @@ test.describe("the users of an installation", () => {
 });
 
 test.describe("the menus of the navigation", () => {
-  test("an owner creates a second project and goes back with the menu", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await page.getByRole("button", { name: "Project Kiosk" }).click();
-
-    await page.getByRole("menuitem", { name: "New project" }).click();
-
-    await page.getByLabel("Name").fill("Bakery");
-
-    await expect(page.getByLabel("Key")).toHaveValue("bakery");
-
-    await page.getByRole("checkbox", { name: "Staging" }).uncheck();
-
-    await page.getByRole("button", { name: "Create project" }).click();
-
-    await expect(page).toHaveURL("/projects/bakery/flags");
-
-    await page.getByRole("link", { name: "Segments" }).click();
-
-    await page.getByRole("button", { name: "Project Bakery" }).click();
-
-    await page.getByRole("menuitem", { name: "Kiosk" }).click();
-
-    await expect(page).toHaveURL("/projects/kiosk/segments");
-
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Segments" })
-    ).toBeFocused();
-  });
-
   test("a menu opens and closes with the press that VoiceOver sends in Safari", async ({
     page,
     shop: _shop,
