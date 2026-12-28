@@ -5,9 +5,6 @@ import * as Predicate from "effect/Predicate";
 import * as Record from "effect/Record";
 import * as Str from "effect/String";
 
-import { de } from "../../src/texts/de.ts";
-import { en } from "../../src/texts/en.ts";
-
 interface Text {
   readonly key: string;
   readonly value: string;
@@ -47,20 +44,16 @@ const byArea = (files: Files) =>
     placeholders(file),
   ]);
 
-const withoutLanguage = Str.replace(/(?:De|En)\./u, ".");
+const withoutLanguage = Str.replace(/De\.|En\.|^(?:de|en)\./u, ".");
 
 describe("the German texts", () => {
   it("have the values and elements of the English ones", () => {
-    assert.deepStrictEqual(placeholders(de), placeholders(en));
-  });
-
-  it("have the values and elements of the English ones in each area", () => {
     const [german, english] = Arr.map(
       [
-        import.meta.glob<Files[string]>("../../src/texts/areas/*/de.ts", {
+        import.meta.glob<Files[string]>("../../src/texts/**/de.ts", {
           eager: true,
         }),
-        import.meta.glob<Files[string]>("../../src/texts/areas/*/en.ts", {
+        import.meta.glob<Files[string]>("../../src/texts/**/en.ts", {
           eager: true,
         }),
       ],

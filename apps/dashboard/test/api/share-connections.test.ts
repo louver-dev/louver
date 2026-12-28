@@ -180,7 +180,10 @@ describe(shareConnections, () => {
     );
   });
 
-  it.effect("connects again after the end of a stream", () =>
+  it.effect.each([
+    { end: "the end of a stream", stream: Stream.empty },
+    { end: "a stream that ends with an error", stream: refused },
+  ])("connects again after $end", ({ stream }) =>
     Effect.gen(function* () {
       yield* open;
 
@@ -193,23 +196,7 @@ describe(shareConnections, () => {
       const afterReconnect = yield* shown;
 
       assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
-    }).pipe(Effect.provide(serverWith(Stream.empty)))
-  );
-
-  it.effect("connects again when the server ends a stream with an error", () =>
-    Effect.gen(function* () {
-      yield* open;
-
-      const beforeReconnect = yield* shown;
-
-      assert.deepStrictEqual(beforeReconnect, showing("Flag 1"));
-
-      yield* pass("1 second");
-
-      const afterReconnect = yield* shown;
-
-      assert.deepStrictEqual(afterReconnect, showing("Flag 2"));
-    }).pipe(Effect.provide(serverWith(refused)))
+    }).pipe(Effect.provide(serverWith(stream)))
   );
 
   it.effect("fails when the server refuses the next connection too", () =>

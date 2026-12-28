@@ -152,6 +152,8 @@ layer(browserAt(`/sign-in?${signedQuery}`), { buildPerTest: true })(
         yield* app.click(signIn);
 
         assert.deepStrictEqual(loads.all(), [assistant]);
+
+        yield* app.expect(heading("Access allowed")).toBeAbsent();
       })
     );
   }

@@ -233,19 +233,7 @@ layer(browserAt(page, forAdmins))(
 layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
   "a segment to delete",
   (it) => {
-    it.effect("goes away, and the list shows instead", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(button("Delete"));
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app.expect(heading("No segment yet")).toExist();
-      })
-    );
-
-    it.effect("does not exist when the person goes back to its page", () =>
+    it.effect("gives way to the list, and Back finds no segment", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const router = yield* Router.Router;

@@ -4,11 +4,12 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { LouverClient } from "../../src/api/services/louver-client.ts";
+import type { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { comeBack } from "./browser.ts";
 import type { openApp } from "./browser.ts";
 import { ServerMood } from "./louver/server-mood.ts";
+import { asSomebodyElse } from "./segment-config.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 
@@ -38,12 +39,10 @@ export const leaveWhileSaving = Effect.fnUntraced(function* (
 });
 
 /** Makes a change in another tab, and returns to this one ten minutes later. */
-export const changeElsewhere = <A, E, R>(
-  change: (louver: LouverClient["Service"]) => Effect.Effect<A, E, R>
+export const changeElsewhere = <A, E>(
+  change: (louver: LouverClient["Service"]) => Effect.Effect<A, E>
 ) =>
-  LouverClient.pipe(
-    Effect.flatMap(change),
-    Effect.provide(LouverClient.layer),
+  asSomebodyElse(change).pipe(
     Effect.andThen(TestClock.adjust("10 minutes")),
     Effect.andThen(comeBack)
   );
