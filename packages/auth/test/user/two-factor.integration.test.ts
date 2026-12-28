@@ -50,10 +50,15 @@ const trustBrowser = Effect.fnUntraced(function* (
 });
 
 onEachDatabase(Services, (it) => {
-  it.effect("the password alone does not sign in any more", () =>
+  it.effect("neither the password nor the code signs in alone", () =>
     Effect.gen(function* () {
       const { authenticator, user } = yield* joinWithAuthenticator;
       const laptop = yield* openBrowser();
+      const code = yield* authenticator.code;
+
+      const withoutPassword = yield* laptop.post("/two-factor/verify-totp", {
+        code,
+      });
 
       yield* laptop.signIn(user.email);
 
@@ -65,30 +70,16 @@ onEachDatabase(Services, (it) => {
 
       const withWrongCode = yield* isSignedIn(laptop);
 
-      const right = yield* laptop.post("/two-factor/verify-totp", {
-        code: yield* authenticator.code,
-      });
+      const right = yield* laptop.post("/two-factor/verify-totp", { code });
 
       assert.deepStrictEqual(
-        [withPassword, wrong, withWrongCode, right],
-        [false, unauthorized, false, ok]
+        [withoutPassword, withPassword, wrong, withWrongCode, right],
+        [unauthorized, false, unauthorized, false, ok]
       );
 
       const current = yield* laptop.rpc("users.current", undefined);
 
       assert.deepStrictEqual(current, { ...user, twoFactorEnabled: true });
-    })
-  );
-
-  it.effect("a code without the password is worth nothing", () =>
-    Effect.gen(function* () {
-      const { authenticator } = yield* joinWithAuthenticator;
-      const { post } = yield* openBrowser();
-
-      const code = yield* authenticator.code;
-      const withoutPassword = yield* post("/two-factor/verify-totp", { code });
-
-      assert.strictEqual(withoutPassword, unauthorized);
     })
   );
 
@@ -266,9 +257,9 @@ onEachDatabase(Services, (it) => {
 });
 
 onEachDatabase(Services, (it) => {
-  it.effect("an owner helps somebody who lost the phone", () =>
+  it.effect("an owner helps others who lost the phone, not themselves", () =>
     Effect.gen(function* () {
-      const { rpc: askOwner } = yield* Owner;
+      const { rpc: askOwner, user: owner } = yield* Owner;
       const { rpc, user } = yield* joinWithAuthenticator;
       const { id: userId } = user;
       const laptop = yield* openBrowser();
@@ -278,7 +269,13 @@ onEachDatabase(Services, (it) => {
         rpc("users.removeTwoFactor", { userId })
       );
 
+      const outcomeForOwnAccount = yield* outcomeOf(
+        askOwner("users.removeTwoFactor", { userId: owner.id })
+      );
+
       assert.strictEqual(outcomeForUser, "Forbidden");
+
+      assert.strictEqual(outcomeForOwnAccount, "Forbidden");
 
       yield* askOwner("users.removeTwoFactor", { userId });
 
@@ -289,19 +286,6 @@ onEachDatabase(Services, (it) => {
       const current = yield* laptop.rpc("users.current", undefined);
 
       assert.deepStrictEqual(current, user);
-    })
-  );
-
-  it.effect("owners need the password for their own account", () =>
-    Effect.gen(function* () {
-      const { rpc, user } = yield* Owner;
-      const { id: userId } = user;
-
-      const outcomeForOwner = yield* outcomeOf(
-        rpc("users.removeTwoFactor", { userId })
-      );
-
-      assert.strictEqual(outcomeForOwner, "Forbidden");
     })
   );
 

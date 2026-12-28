@@ -20,7 +20,11 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
-import { Services } from "../setup/connected-user.ts";
+import {
+  Services,
+  authenticateWith,
+  outcomeWith,
+} from "../setup/connected-user.ts";
 import { Owner, invite, join } from "../setup/installation.ts";
 
 const newToken = {
@@ -29,18 +33,7 @@ const newToken = {
   name: NameSchema.make("laptop"),
 };
 
-const authenticate = Effect.fnUntraced(function* (authorization: string) {
-  const authentication = yield* Authentication;
-
-  const { user } = yield* authentication.authenticate(
-    Headers.fromInput({ authorization })
-  );
-
-  return user;
-});
-
-const authenticateWith = (secret: Redacted.Redacted) =>
-  authenticate(`Bearer ${Redacted.value(secret)}`);
+const readOnly = { projects: "all", readOnly: true } as const;
 
 onEachDatabase(Services, (it) => {
   it.effect("a token acts as its user until the user deletes it", () =>
@@ -60,7 +53,7 @@ onEachDatabase(Services, (it) => {
 
       yield* rpc("accessTokens.delete", { accessTokenId: token.id });
 
-      const deletedOutcome = yield* authenticateWith(secret).pipe(outcomeOf);
+      const deletedOutcome = yield* outcomeWith(secret);
       const actorOfOther = yield* authenticateWith(other.secret);
       const afterDeletion = yield* rpc("accessTokens.list", undefined);
 
@@ -72,7 +65,7 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("nobody sees or deletes the token of another user", () =>
+  it.effect("nobody sees or changes the token of another user", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
       const { rpc, user } = yield* join();
@@ -84,11 +77,23 @@ onEachDatabase(Services, (it) => {
         askOwner("accessTokens.delete", { accessTokenId: token.id })
       );
 
+      const limitByOwner = yield* outcomeOf(
+        askOwner("accessTokens.limit", {
+          accessTokenId: token.id,
+          limits: readOnly,
+        })
+      );
+
       const actor = yield* authenticateWith(secret);
+      const unchanged = yield* rpc("accessTokens.list", undefined);
 
       assert.deepStrictEqual(seenByOwner, []);
 
       assert.strictEqual(deletionByOwner, "AccessTokenNotFound");
+
+      assert.strictEqual(limitByOwner, "AccessTokenNotFound");
+
+      assert.deepStrictEqual(unchanged, [token]);
 
       assert.deepStrictEqual(actor, user);
     })
@@ -138,8 +143,7 @@ onEachDatabase(Services, (it) => {
 
       yield* askOwner("users.remove", { userId });
 
-      const outcomeAfterRemoval =
-        yield* authenticateWith(secret).pipe(outcomeOf);
+      const outcomeAfterRemoval = yield* outcomeWith(secret);
 
       const tokensLeft = yield* $count(
         accessTokens,
@@ -156,37 +160,10 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("a new password from a link deletes the tokens of the user", () =>
-    Effect.gen(function* () {
-      const { rpc: askOwner } = yield* Owner;
-      const { rpc, setPassword, user } = yield* join();
-      const other = yield* join();
-      const { secret } = yield* rpc("accessTokens.create", newToken);
-      const kept = yield* other.rpc("accessTokens.create", newToken);
-
-      const link = yield* askOwner("users.createPasswordLink", {
-        userId: user.id,
-      });
-
-      const actorBeforeReset = yield* authenticateWith(secret);
-
-      assert.deepStrictEqual(actorBeforeReset, user);
-
-      yield* setPassword(link);
-
-      const outcomeAfterReset = yield* authenticateWith(secret).pipe(outcomeOf);
-      const actorOfKept = yield* authenticateWith(kept.secret);
-
-      assert.strictEqual(outcomeAfterReset, "Unauthorized");
-
-      assert.deepStrictEqual(actorOfKept, other.user);
-    })
-  );
-
   it.effect("only a bearer header with the whole secret is accepted", () =>
     Effect.gen(function* () {
       const { create } = yield* AccessTokens;
-      const authentication = yield* Authentication;
+      const { authenticate } = yield* Authentication;
       const { user } = yield* invite();
       const created = yield* create(user.id, newToken);
       const secret = Redacted.value(created.secret);
@@ -201,13 +178,12 @@ onEachDatabase(Services, (it) => {
           `Bearer ${secret} ${secret}`,
           `Bearer ${Str.slice(secret, 0, -1)}`,
         ],
-        (header) => outcomeOf(authenticate(header)),
+        (authorization) =>
+          outcomeOf(authenticate(Headers.fromInput({ authorization }))),
         { concurrency: 1 }
       );
 
-      const withoutHeader = yield* outcomeOf(
-        authentication.authenticate(Headers.empty)
-      );
+      const withoutHeader = yield* outcomeOf(authenticate(Headers.empty));
 
       assert.deepStrictEqual(outcomes.slice(0, 2), ["Success", "Success"]);
 
@@ -218,13 +194,17 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("the audit log has the ids of each created and deleted token", () =>
+  it.effect("the audit log has each token, its new limits and its end", () =>
     Effect.gen(function* () {
       const { select, tables } = yield* Database;
       const { rpc, user } = yield* join();
       const { id: userId, name: userName } = user;
       const { token } = yield* rpc("accessTokens.create", newToken);
       const accessTokenId = token.id;
+
+      yield* rpc("accessTokens.limit", { accessTokenId, limits: readOnly });
+
+      const limited = yield* rpc("accessTokens.list", undefined);
 
       yield* rpc("accessTokens.delete", { accessTokenId });
 
@@ -233,12 +213,18 @@ onEachDatabase(Services, (it) => {
         .where(eq(tables.auditEvents.actorId, userId))
         .orderBy(tables.auditEvents.id);
 
+      assert.deepStrictEqual(limited, [{ ...token, limits: readOnly }]);
+
       assert.deepStrictEqual(
         Arr.map(events, ({ event: { _tag, ...ids } }) => [_tag, ids]),
         [
           [
             "accessToken.created",
             { accessTokenId, userId, userName, limits: noLimits },
+          ],
+          [
+            "accessToken.limited",
+            { accessTokenId, userId, userName, limits: readOnly },
           ],
           ["accessToken.deleted", { accessTokenId, userId, userName }],
         ]

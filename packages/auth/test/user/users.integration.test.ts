@@ -131,7 +131,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
     })
   );
 
-  it.effect("only an owner changes users", () =>
+  it.effect("only an owner changes others, and everybody the own name", () =>
     Effect.gen(function* () {
       const { user: owner } = yield* Owner;
       const { rpc, user } = yield* join();
@@ -148,6 +148,8 @@ onEachDatabase(InstallationWithOwner, (it) => {
         { concurrency: 1 }
       );
 
+      const renamed = yield* rpc("users.rename", { name: somebody.name });
+      const current = yield* rpc("users.current", undefined);
       const listed = yield* rpc("users.list", undefined);
       const ids = Arr.map(listed, ({ id }) => id);
 
@@ -157,6 +159,10 @@ onEachDatabase(InstallationWithOwner, (it) => {
         "Forbidden",
         "Forbidden",
       ]);
+
+      assert.deepStrictEqual(renamed, { ...user, name: somebody.name });
+
+      assert.deepStrictEqual(current, renamed);
 
       assert.includeMembers(ids, [owner.id, userId]);
     })
@@ -208,20 +214,6 @@ onEachDatabase(InstallationWithOwner, (it) => {
           ["user.renamed", name, owner.id, name, null],
         ]);
       })
-  );
-
-  it.effect("everybody changes the own name", () =>
-    Effect.gen(function* () {
-      const { rpc, user } = yield* join();
-      const { name } = yield* newUser;
-
-      const renamed = yield* rpc("users.rename", { name });
-      const current = yield* rpc("users.current", undefined);
-
-      assert.deepStrictEqual(renamed, { ...user, name });
-
-      assert.deepStrictEqual(current, renamed);
-    })
   );
 
   it.effect("an email address belongs to one user, however it is typed", () =>

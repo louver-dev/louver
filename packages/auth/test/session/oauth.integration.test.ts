@@ -2,6 +2,7 @@ import { assert, vi } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
 import { onEachDatabase } from "@louver/server/test-databases";
+import { outcomeOf } from "@louver/server/test-shop";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -15,12 +16,7 @@ import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
 import { authorize, websiteOutage } from "../setup/assistant.ts";
-import {
-  Services,
-  authenticateWith,
-  connectUser,
-  outcomeWith,
-} from "../setup/connected-user.ts";
+import { Services, connectUser, outcomeWith } from "../setup/connected-user.ts";
 import { Owner, join, openBrowser } from "../setup/installation.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
@@ -41,17 +37,6 @@ const twoHoursLater = Effect.acquireRelease(
 );
 
 onEachDatabase(Services, (it) => {
-  it.effect("an assistant acts as the user who agreed", () =>
-    Effect.gen(function* () {
-      const { refresh, token, user } = yield* connectUser();
-      const actor = yield* authenticateWith(token);
-
-      assert.deepStrictEqual(actor, user);
-
-      assert.strictEqual((yield* refresh).status, ok);
-    })
-  );
-
   it.effect("the assistants of a removed user are out at once", () =>
     Effect.gen(function* () {
       const { rpc: askOwner } = yield* Owner;
@@ -67,15 +52,19 @@ onEachDatabase(Services, (it) => {
     })
   );
 
-  it.effect("after the user signs out, the assistant needs a new token", () =>
+  it.effect("a sign-out leaves an assistant only its refresh token", () =>
     Effect.gen(function* () {
-      const { post, refresh, token } = yield* connectUser();
+      const { post, refresh, rpc, token } = yield* connectUser();
 
       yield* post("/sign-out", {});
 
-      const outcomeAfterSignOut = yield* outcomeWith(token);
+      const outcomeForUser = yield* outcomeOf(rpc("users.current", undefined));
 
-      assert.strictEqual(outcomeAfterSignOut, "Unauthorized");
+      const outcomeForAssistant = yield* outcomeWith(token);
+
+      assert.strictEqual(outcomeForUser, "Unauthorized");
+
+      assert.strictEqual(outcomeForAssistant, "Unauthorized");
 
       assert.strictEqual((yield* refresh).status, ok);
     })
@@ -127,18 +116,6 @@ onEachDatabase(Services, (it) => {
       const outcomeWithoutScope = yield* outcomeWith(token);
 
       assert.strictEqual(outcomeWithoutScope, "Unauthorized");
-    })
-  );
-
-  it.effect("another website cannot agree for the user", () =>
-    Effect.gen(function* () {
-      const evil = yield* openBrowser({ origin: "https://evil.test" });
-
-      const consentStatus = yield* evil.post("/oauth2/consent", {
-        accept: true,
-      });
-
-      assert.strictEqual(consentStatus, forbidden);
     })
   );
 

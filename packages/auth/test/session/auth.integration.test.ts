@@ -87,22 +87,6 @@ onEachDatabase(InstallationWithOwner, (it) => {
       })
   );
 
-  it.effect("signs out", () =>
-    Effect.gen(function* () {
-      const { post, rpc } = yield* join();
-
-      const signOutStatus = yield* post("/sign-out", {});
-
-      const outcomeAfterwards = yield* outcomeOf(
-        rpc("users.current", undefined)
-      );
-
-      assert.strictEqual(signOutStatus, ok);
-
-      assert.strictEqual(outcomeAfterwards, "Unauthorized");
-    })
-  );
-
   it.effect("another website cannot use the session", () =>
     Effect.gen(function* () {
       const { user } = yield* Owner;
@@ -117,10 +101,13 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       const evil = yield* openBrowser({ origin });
       const evilSignIn = yield* evil.signIn(user.email);
+      const evilConsent = yield* evil.post("/oauth2/consent", { accept: true });
 
       assert.strictEqual(outcomeInSession, "Unauthorized");
 
       assert.strictEqual(evilSignIn, forbidden);
+
+      assert.strictEqual(evilConsent, forbidden);
     })
   );
 

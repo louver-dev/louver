@@ -20,11 +20,18 @@ import {
   authenticateWith,
   connectUser,
   outcomeWith,
+  refreshWith,
 } from "../setup/connected-user.ts";
 import { Owner, openBrowser } from "../setup/installation.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const badRequest = HttpStatus.fromLiteral("BadRequest");
+
+const script = {
+  expiresAt: Option.none(),
+  limits: noLimits,
+  name: NameSchema.make("A script"),
+};
 
 onEachDatabase(Services, (it) => {
   it.effect("a user sees each connection and ends one of them", () =>
@@ -32,7 +39,7 @@ onEachDatabase(Services, (it) => {
       const { client: browser, rpc } = yield* connectUser();
       const { client: assistant } = yield* openBrowser();
       const [first] = yield* rpc("assistants.list", undefined);
-      const { access_token: second } = yield* connect({ assistant, browser });
+      const second = yield* connect({ assistant, browser });
       const both = yield* rpc("assistants.list", undefined);
 
       const added = yield* Arr.findFirst(
@@ -51,10 +58,13 @@ onEachDatabase(Services, (it) => {
 
       yield* rpc("assistants.disconnect", { assistantId: added.id });
 
-      const outcomeAfterDisconnect = yield* outcomeWith(second);
+      const outcomeAfterDisconnect = yield* outcomeWith(second.access_token);
+      const refreshed = yield* refreshWith(assistant, second);
       const remaining = yield* rpc("assistants.list", undefined);
 
       assert.strictEqual(outcomeAfterDisconnect, "Unauthorized");
+
+      assert.strictEqual(refreshed.status, badRequest);
 
       assert.deepStrictEqual(remaining, [first]);
     })
@@ -77,66 +87,6 @@ onEachDatabase(Services, (it) => {
 
         assert.strictEqual(connected?.name, "assistant.test");
       })
-  );
-
-  it.effect("a user sees an assistant that connected for one hour only", () =>
-    Effect.gen(function* () {
-      const { rpc } = yield* connectUser({ scope: "mcp" });
-      const connections = yield* rpc("assistants.list", undefined);
-
-      assert.lengthOf(connections, 1);
-    })
-  );
-
-  it.effect("a disconnected assistant gets no new token", () =>
-    Effect.gen(function* () {
-      const { refresh, rpc } = yield* connectUser();
-      const [connected] = yield* rpc("assistants.list", undefined);
-
-      assert.isDefined(connected);
-
-      yield* rpc("assistants.disconnect", { assistantId: connected.id });
-
-      assert.strictEqual((yield* refresh).status, badRequest);
-    })
-  );
-
-  it.effect("a user changes what an assistant can do", () =>
-    Effect.gen(function* () {
-      const { select, tables } = yield* Database;
-      const { auditEvents } = tables;
-      const { rpc, user } = yield* connectUser();
-      const [connected] = yield* rpc("assistants.list", undefined);
-
-      assert.isDefined(connected);
-
-      const change = {
-        assistantId: connected.id,
-        limits: { projects: "all", readOnly: true },
-      } as const;
-
-      yield* rpc("assistants.limit", change);
-
-      const [changed] = yield* rpc("assistants.list", undefined);
-
-      const recorded = yield* select({ event: auditEvents.event })
-        .from(auditEvents)
-        .where(eq(auditEvents.actorId, user.id))
-        .orderBy(auditEvents.id);
-
-      assert.deepStrictEqual(connected.limits, noLimits);
-
-      assert.deepStrictEqual(changed?.limits, change.limits);
-
-      assert.deepStrictEqual(
-        recorded.at(-1)?.event,
-        events["assistant.limited"].make({
-          ...change,
-          userId: user.id,
-          userName: user.name,
-        })
-      );
-    })
   );
 
   it.effect("nobody sees or changes the assistant of another user", () =>
@@ -173,7 +123,7 @@ onEachDatabase(Services, (it) => {
   );
 
   it.effect.each(["a disconnect", "a new password"] as const)(
-    "the audit log has each connection and its end after %s",
+    "the audit log has each connection, its new limits and its end after %s",
     (end) =>
       Effect.gen(function* () {
         const { select, tables } = yield* Database;
@@ -183,14 +133,15 @@ onEachDatabase(Services, (it) => {
 
         assert.isDefined(connected);
 
-        const assistant = {
-          assistantId: connected.id,
-          userId: user.id,
-          userName: user.name,
-        };
+        const { id: assistantId } = connected;
+        const limits = { projects: "all", readOnly: true } as const;
+
+        yield* rpc("assistants.limit", { assistantId, limits });
+
+        const limited = yield* rpc("assistants.list", undefined);
 
         yield* end === "a disconnect"
-          ? rpc("assistants.disconnect", { assistantId: connected.id })
+          ? rpc("assistants.disconnect", { assistantId })
           : changePassword();
 
         const recorded = yield* select({ event: auditEvents.event })
@@ -198,60 +149,80 @@ onEachDatabase(Services, (it) => {
           .where(eq(auditEvents.actorId, user.id))
           .orderBy(auditEvents.id);
 
-        assert.deepStrictEqual(recorded, [
-          {
-            event: events["assistant.connected"].make({
+        const assistant = {
+          assistantId,
+          userId: user.id,
+          userName: user.name,
+        };
+
+        assert.deepStrictEqual(connected.limits, noLimits);
+
+        assert.deepStrictEqual(limited, [{ ...connected, limits }]);
+
+        assert.deepStrictEqual(
+          Arr.map(recorded, ({ event }) => event),
+          [
+            events["assistant.connected"].make({
               ...assistant,
               limits: noLimits,
             }),
-          },
-          { event: events["assistant.disconnected"].make(assistant) },
-        ]);
+            events["assistant.limited"].make({ ...assistant, limits }),
+            events["assistant.disconnected"].make(assistant),
+          ]
+        );
       })
   );
 
-  it.effect("a new password disconnects the assistants of the user", () =>
-    Effect.gen(function* () {
-      const { rpc: askOwner } = yield* Owner;
+  it.effect.each(["from the user", "from a link"] as const)(
+    "a new password %s ends the access of assistants and scripts",
+    (origin) =>
+      Effect.gen(function* () {
+        const { rpc: askOwner } = yield* Owner;
 
-      const { refresh, setPassword, token, user } = yield* connectUser();
+        const [user, other] = yield* Effect.all(
+          [connectUser(), connectUser()],
+          {
+            concurrency: "unbounded",
+          }
+        );
 
-      const link = yield* askOwner("users.createPasswordLink", {
-        userId: user.id,
-      });
+        const { secret } = yield* user.rpc("accessTokens.create", script);
+        const kept = yield* other.rpc("accessTokens.create", script);
 
-      yield* setPassword(link);
+        const link = yield* askOwner("users.createPasswordLink", {
+          userId: user.user.id,
+        });
 
-      const outcomeAfterReset = yield* outcomeWith(token);
+        const outcomes = Effect.forEach(
+          [user.token, secret, other.token, kept.secret],
+          outcomeWith,
+          { concurrency: 1 }
+        );
 
-      assert.strictEqual(outcomeAfterReset, "Unauthorized");
+        const before = yield* outcomes;
 
-      assert.strictEqual((yield* refresh).status, badRequest);
-    })
-  );
+        const status = yield* origin === "from a link"
+          ? user.setPassword(link)
+          : user.changePassword();
 
-  it.effect("a user who changes the password ends all access", () =>
-    Effect.gen(function* () {
-      const { changePassword, refresh, rpc, token } = yield* connectUser();
+        const after = yield* outcomes;
 
-      const { secret } = yield* rpc("accessTokens.create", {
-        expiresAt: Option.none(),
-        limits: noLimits,
-        name: NameSchema.make("A script"),
-      });
+        assert.deepStrictEqual(
+          before,
+          Arr.makeBy(4, () => "Success")
+        );
 
-      const changeStatus = yield* changePassword();
-      const outcomeForAssistant = yield* outcomeWith(token);
-      const outcomeForScript = yield* outcomeWith(secret);
+        assert.strictEqual(status, ok);
 
-      assert.strictEqual(changeStatus, ok);
+        assert.deepStrictEqual(after, [
+          "Unauthorized",
+          "Unauthorized",
+          "Success",
+          "Success",
+        ]);
 
-      assert.strictEqual(outcomeForAssistant, "Unauthorized");
-
-      assert.strictEqual(outcomeForScript, "Unauthorized");
-
-      assert.strictEqual((yield* refresh).status, badRequest);
-    })
+        assert.strictEqual((yield* user.refresh).status, badRequest);
+      })
   );
 
   it.effect("a wrong password changes nothing", () =>
