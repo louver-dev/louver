@@ -6,7 +6,6 @@ import {
 } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { UserIdSchema } from "@louver/contracts/user/user";
-import { ChangeSignal } from "@louver/db/change-signal";
 import { Access } from "@louver/server/access";
 import { Flags } from "@louver/server/flags";
 import { LiveFlags } from "@louver/server/live-flags";
@@ -26,6 +25,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
 import { onEachDatabase, onSqlite } from "../setup/databases.ts";
+import { loseSignals } from "../setup/lost-signals.ts";
 import {
   Services,
   checkout,
@@ -43,11 +43,6 @@ type Element = typeof LiveFlagsSchema.Type;
 const signOfLife = LiveFlagsSchema.cases.Changed.make({
   deleted: [],
   flags: [],
-});
-
-const loseSignals = Layer.succeed(ChangeSignal, {
-  announce: () => Effect.void,
-  changes: () => Stream.make(undefined),
 });
 
 const revisionsOf = (flags: readonly Pick<Overview, "key" | "revision">[]) =>

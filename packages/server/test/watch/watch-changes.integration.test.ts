@@ -1,6 +1,5 @@
-import { assert, vi } from "@effect/vitest";
+import { assert } from "@effect/vitest";
 import { ChangeSignal } from "@louver/db/change-signal";
-import { Database } from "@louver/db/database";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import * as Arr from "effect/Array";
@@ -16,6 +15,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import { onSqlite } from "../setup/databases.ts";
 import { Services, createShop, serving } from "../setup/shop.ts";
+import { spyOnDatabase } from "../setup/spied-database.ts";
 import { versionsOf } from "../setup/versions.ts";
 
 onSqlite(Services, (it) => {
@@ -24,8 +24,7 @@ onSqlite(Services, (it) => {
       const flags = yield* Flags;
       const { inProduction } = yield* createShop;
       const { environmentId } = inProduction;
-      const database = { ...(yield* Database) };
-      const reads = vi.spyOn(database, "snapshot");
+      const { provideTo, snapshots } = yield* spyOnDatabase;
 
       yield* Effect.gen(function* () {
         const { changes } = yield* Rulesets;
@@ -60,16 +59,9 @@ onSqlite(Services, (it) => {
         yield* Fiber.joinAll(readers).pipe(Effect.timeout("10 seconds"));
 
         yield* readToTheEnd.pipe(Effect.timeout("10 seconds"));
-      }).pipe(
-        Effect.provide(
-          Rulesets.layer.pipe(Layer.provide(Layer.succeed(Database, database))),
-          {
-            local: true,
-          }
-        )
-      );
+      }).pipe(provideTo(Rulesets.layer));
 
-      assert.isAtMost(reads.mock.calls.length, 15);
+      assert.isAtMost(snapshots.mock.calls.length, 15);
     })
   );
 
@@ -77,8 +69,7 @@ onSqlite(Services, (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { inProduction, inStaging } = yield* createShop;
-      const database = { ...(yield* Database) };
-      const reads = vi.spyOn(database, "snapshot");
+      const { provideTo, snapshots } = yield* spyOnDatabase;
 
       yield* Effect.gen(function* () {
         const production = yield* versionsOf(inProduction.environmentId);
@@ -95,23 +86,16 @@ onSqlite(Services, (it) => {
         });
 
         yield* Queue.take(staging);
-      }).pipe(
-        Effect.provide(
-          Rulesets.layer.pipe(Layer.provide(Layer.succeed(Database, database))),
-          { local: true }
-        )
-      );
+      }).pipe(provideTo(Rulesets.layer));
 
-      assert.strictEqual(reads.mock.calls.length, 3);
+      assert.strictEqual(snapshots.mock.calls.length, 3);
     })
   );
 
   it.effect("while nothing changes, a look costs one query", () =>
     Effect.gen(function* () {
       const { inProduction } = yield* createShop;
-      const database = { ...(yield* Database) };
-      const queries = vi.spyOn(database, "select");
-      const looks = vi.spyOn(database, "snapshot");
+      const { provideTo, queries, snapshots } = yield* spyOnDatabase;
 
       yield* Effect.gen(function* () {
         const versions = yield* versionsOf(inProduction.environmentId);
@@ -120,18 +104,13 @@ onSqlite(Services, (it) => {
 
         queries.mockClear();
 
-        looks.mockClear();
+        snapshots.mockClear();
 
         yield* TestClock.adjust("5 minutes");
-      }).pipe(
-        Effect.provide(
-          Rulesets.layer.pipe(Layer.provide(Layer.succeed(Database, database))),
-          { local: true }
-        )
-      );
+      }).pipe(provideTo(Rulesets.layer));
 
       assert.deepStrictEqual(
-        [looks.mock.calls.length, queries.mock.calls.length],
+        [snapshots.mock.calls.length, queries.mock.calls.length],
         [10, 10]
       );
     }).pipe(Effect.provide(TestClock.layer()))
@@ -140,8 +119,7 @@ onSqlite(Services, (it) => {
   it.effect("nothing reads after the last reader left", () =>
     Effect.gen(function* () {
       const { inProduction } = yield* createShop;
-      const database = { ...(yield* Database) };
-      const reads = vi.spyOn(database, "snapshot");
+      const { provideTo, snapshots } = yield* spyOnDatabase;
 
       yield* Effect.gen(function* () {
         const { changes } = yield* Rulesets;
@@ -149,14 +127,9 @@ onSqlite(Services, (it) => {
         yield* Stream.runHead(changes(inProduction.environmentId));
 
         yield* TestClock.adjust("5 minutes");
-      }).pipe(
-        Effect.provide(
-          Rulesets.layer.pipe(Layer.provide(Layer.succeed(Database, database))),
-          { local: true }
-        )
-      );
+      }).pipe(provideTo(Rulesets.layer));
 
-      assert.strictEqual(reads.mock.calls.length, 1);
+      assert.strictEqual(snapshots.mock.calls.length, 1);
     }).pipe(Effect.provide(TestClock.layer()))
   );
 
