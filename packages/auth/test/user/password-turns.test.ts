@@ -72,3 +72,39 @@ it.effect("passwords get their turn in the order in which they came", () =>
     assert.deepStrictEqual(finished, several);
   }).pipe(Effect.provide(onePasswordAtATime))
 );
+
+it.effect("the next password waits for the hash of a request that left", () =>
+  Effect.gen(function* () {
+    const takeTurn = yield* PasswordTurns;
+    const order = yield* Ref.make<readonly string[]>([]);
+    const gate = yield* Deferred.make();
+    const finish = (name: string) => Ref.update(order, Arr.append(name));
+
+    const first = yield* gate.pipe(
+      Deferred.await,
+      Effect.andThen(finish("first")),
+      takeTurn,
+      Effect.forkChild({ startImmediately: true })
+    );
+
+    const second = yield* finish("second").pipe(
+      takeTurn,
+      Effect.forkChild({ startImmediately: true })
+    );
+
+    const leaving = yield* first.pipe(
+      Fiber.interrupt,
+      Effect.forkChild({ startImmediately: true })
+    );
+
+    yield* Effect.repeat(Effect.yieldNow, { times: 50 });
+
+    yield* Deferred.succeed(gate, undefined);
+
+    yield* Fiber.joinAll([leaving, second]);
+
+    const finished = yield* Ref.get(order);
+
+    assert.deepStrictEqual(finished, ["first", "second"]);
+  }).pipe(Effect.provide(onePasswordAtATime))
+);

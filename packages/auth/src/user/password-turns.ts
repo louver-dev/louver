@@ -11,7 +11,7 @@ export const PasswordTurns = Context.Reference<
   defaultValue: () => Fn.identity,
 });
 
-/** Hashes one password at a time. After each, waiting requests run before the next password. A request needs several turns to finish, so one turn is not enough. Use it where a hash stops everything else, as in workerd. Node and Bun hash on other threads and do not need it. */
+/** Hashes one password at a time. After each, waiting requests run before the next password. A request needs several turns to finish, so one turn is not enough. A hash that started runs to its end, because nobody can stop it. Use it where a hash stops everything else, as in workerd. Node and Bun hash on other threads and do not need it. */
 export const onePasswordAtATime = Layer.effect(
   PasswordTurns,
   Effect.gen(function* () {
@@ -30,6 +30,10 @@ export const onePasswordAtATime = Layer.effect(
       { interruptible: true }
     );
 
-    return (hash) => takeTurn.pipe(Effect.andThen(hash), Effect.scoped);
+    return (hash) =>
+      takeTurn.pipe(
+        Effect.andThen(Effect.uninterruptible(hash)),
+        Effect.scoped
+      );
   })
 );
