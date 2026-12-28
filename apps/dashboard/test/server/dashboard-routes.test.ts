@@ -48,6 +48,12 @@ describe("the dashboard on the server", () => {
       }),
       title: "leads a user past the sign-in with the whole signed request",
     },
+    {
+      headers: signedIn,
+      location: "/",
+      path: "/sign-in?next=https://example.com",
+      title: "never leads to another origin",
+    },
   ])("$title", ({ headers, location, path }) =>
     Effect.gen(function* () {
       const fetchPage = yield* startServer(louverRoutes());
