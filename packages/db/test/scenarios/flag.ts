@@ -6,18 +6,12 @@ import {
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
 
 import { Database } from "../../src/database.ts";
-
-class RevisionConflict extends Schema.TaggedError<
-  RevisionConflict,
-  { readonly brand: unique symbol }
->()("RevisionConflict", {}) {}
 
 export const config = {
   fallthrough: { type: "variant", variant: "on" },
@@ -116,41 +110,4 @@ export const bumpVersion = Effect.fnUntraced(function* (
   yield* update(tables.environments)
     .set({ version })
     .where(eq(tables.environments.id, environment));
-});
-
-export const saveConfig = Effect.fnUntraced(function* (
-  { environment, flag }: Flag,
-  expected: number
-) {
-  const { insert, select, tables, update } = yield* Database;
-  const { environments, flagConfigs, flagRevisions } = tables;
-  const createdAt = yield* DateTime.nowAsDate;
-  const revision = expected + 1;
-
-  const isCurrent = and(
-    eq(flagConfigs.flagId, flag),
-    eq(flagConfigs.environmentId, environment)
-  );
-
-  yield* update(environments)
-    .set({ version: revision })
-    .where(eq(environments.id, environment));
-
-  const [current] = yield* select().from(flagConfigs).where(isCurrent);
-
-  if (current?.revision !== expected) {
-    return yield* new RevisionConflict();
-  }
-
-  yield* insert(flagRevisions).values({
-    config: { ...config, on: false },
-    environmentId: environment,
-    flagId: flag,
-    createdAt,
-    revision,
-  });
-
-  yield* update(flagConfigs).set({ revision }).where(isCurrent);
-
-  return revision;
 });

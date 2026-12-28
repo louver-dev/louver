@@ -1,54 +1,50 @@
 import assert from "node:assert/strict";
 
-import * as Arr from "effect/Array";
+import { eq } from "drizzle-orm";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Order from "effect/Order";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
 import { ChangeSignal } from "../../src/change-signal.ts";
 import { Database } from "../../src/database.ts";
-import { bumpVersion, createFlag, readVersion, saveConfig } from "./flag.ts";
+import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 
 export const changeScenarios = {
-  "one of two concurrent changes wins and signals once": Effect.gen(
-    function* () {
-      const { afterCommit, transaction } = yield* Database;
-      const flag = yield* createFlag;
-      const signals = yield* Ref.make<readonly number[]>([]);
+  "concurrent changes of one row wait for each other": Effect.gen(function* () {
+    const { afterCommit, tables, transaction, update } = yield* Database;
+    const flag = yield* createFlag;
+    const signals = yield* Ref.make<readonly number[]>([]);
 
-      const save = transaction(
-        Effect.gen(function* () {
-          const revision = yield* saveConfig(flag, 1);
+    const holdRow = update(tables.environments)
+      .set({ projectId: flag.project })
+      .where(eq(tables.environments.id, flag.environment));
 
-          yield* afterCommit(
-            Ref.update(signals, (sent) => [...sent, revision])
-          );
+    const raise = transaction(
+      Effect.gen(function* () {
+        yield* holdRow;
 
-          yield* Effect.sleep("50 millis");
-        })
-      ).pipe(
-        Effect.as("saved"),
-        Effect.catchTag("RevisionConflict", () => Effect.succeed("conflict"))
-      );
+        const version = (yield* readVersion(flag)) ?? 0;
+        const next = version + 1;
 
-      const outcomes = yield* Effect.all([save, save], {
-        concurrency: "unbounded",
-      });
+        yield* Effect.sleep("50 millis");
 
-      assert.deepEqual(Arr.sort(outcomes, Order.String), ["conflict", "saved"]);
+        yield* bumpVersion(flag, next);
 
-      const sentSignals = yield* Ref.get(signals);
+        yield* afterCommit(Ref.update(signals, (sent) => [...sent, next]));
+      })
+    );
 
-      assert.deepEqual(sentSignals, [2]);
+    yield* Effect.all([raise, raise], { concurrency: "unbounded" });
 
-      const savedVersion = yield* readVersion(flag);
+    const sentSignals = yield* Ref.get(signals);
+    const lastVersion = yield* readVersion(flag);
 
-      assert.equal(savedVersion, 2);
-    }
-  ),
+    assert.deepEqual(sentSignals, [2, 3]);
+
+    assert.equal(lastVersion, 3);
+  }),
 
   "a listener that reads after a signal sees the change": Effect.gen(
     function* () {
