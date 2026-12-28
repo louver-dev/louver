@@ -2,7 +2,8 @@ import { Flag, createClient } from "@louver/client";
 import { createStore } from "@louver/client/store";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { color, passSeconds, serving, start } from "./setup/client.ts";
+import { color, passSeconds, serving } from "./setup/any-client.ts";
+import { start } from "./setup/client.ts";
 
 const isLayout = (value: unknown): value is { readonly columns: number } =>
   typeof value === "object" && value !== null && "columns" in value;

@@ -30,6 +30,12 @@ export default defineConfig({
     browser: {
       commands: {
         readContexts: (_, url: string) => serverAt(url).contexts,
+        answerWith: (_, url: string, status: number) => {
+          serverAt(url).answerWith(status);
+        },
+        endStream: (_, stream: Stream) => {
+          open(stream).end();
+        },
         findStream: (_, stream: Stream) => {
           open(stream);
         },

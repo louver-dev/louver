@@ -6,6 +6,8 @@ import type { Stream } from "./browser.config.ts";
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
+    readonly answerWith: (url: string, status: number) => Promise<void>;
+    readonly endStream: (stream: Stream) => Promise<void>;
     readonly findStream: (stream: Stream) => Promise<void>;
     readonly readContexts: (url: string) => Promise<readonly string[]>;
     readonly sendFlags: (stream: Stream, served: ServedUpdate) => Promise<void>;
@@ -21,6 +23,9 @@ export const startServer = async () => {
   const url = await commands.startServer();
 
   return {
+    answerWith: async (status: number) => {
+      await commands.answerWith(url, status);
+    },
     contexts: async () => await commands.readContexts(url),
     startWith: async (served: ServedUpdate) => {
       await commands.startWith(url, served);
@@ -36,6 +41,9 @@ export const startServer = async () => {
       });
 
       return {
+        end: async () => {
+          await commands.endStream(stream);
+        },
         ended: async () => {
           await commands.waitForEnd(stream);
         },
