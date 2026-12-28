@@ -62,19 +62,19 @@ const partsOf: Readonly<
   InstallationLog: [Late.AuditLogPage, Late.JumpSearch],
   Home: [Late.FlagsPage, Late.NewProjectPage],
   Flag: [Late.FlagsPage, LateFlagAt, Late.JumpSearch],
-  Assistants: [Late.AssistantsPage, Late.JumpSearch, Late.UnseenMessage],
+  Assistants: [Late.AssistantsPage, Late.JumpSearch],
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.ProfilePage, Late.JumpSearch],
   Segment: [Late.SegmentsPage, LateSegmentAt, Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
-  Settings: [Late.SettingsPage, Late.JumpSearch, Late.UnseenMessage],
-  Users: [Late.UsersPage, Late.JumpSearch, Late.UnseenMessage],
+  Settings: [Late.SettingsPage, Late.JumpSearch],
+  Users: [Late.UsersPage, Late.JumpSearch],
 };
 
 const isInWorkspace = Schema.is(WorkspaceRoute);
 
-/** Loads the code for the page at `route`, before the page shows, and of the message about a secret where a person can make one. It never fails: a page without its code says so itself. */
+/** Loads the code that the page at `route` shows. It never fails: a page without its code says so itself. */
 export const loadPage = Effect.fnUntraced(function* (
   route: typeof AppRoute.Type
 ) {
@@ -87,11 +87,11 @@ export const loadPage = Effect.fnUntraced(function* (
   }
 });
 
-/** Loads the code of the other pages in the background, one after the other, once the first page works. So they open at once. */
+/** Loads the message about a secret and the code of the other pages in the background, one after the other, once the first page works. So they open at once. */
 export const loadOtherPages = Subscription.make(
   "LoadOtherPages",
   Effect.forEach(
-    Arr.dedupe(Arr.flatten(Rec.values(partsOf))),
+    Arr.dedupe([Late.UnseenMessage, ...Arr.flatten(Rec.values(partsOf))]),
     ({ preload }) => Effect.promise(preload),
     { concurrency: 1, discard: true }
   ).pipe(Stream.fromEffectDrain)

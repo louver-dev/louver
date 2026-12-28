@@ -124,7 +124,7 @@ it.layer(NewApp.layer)((test) => {
       const visitor = yield* openBrowser(href);
       const kilobytes = yield* kilobytesOfCode(visitor, "/sign-in");
 
-      assert.isBelow(kilobytes, 228);
+      assert.isBelow(kilobytes, 229);
     })
   );
 

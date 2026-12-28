@@ -1,4 +1,5 @@
 import { SaveCookie } from "@louver/i18n/save-cookie";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -56,6 +57,31 @@ const isWorkspace = Schema.is(WorkspaceRoute);
 const nextAddress = (route: typeof AppRoute.Type) =>
   AppRoute.guards.SignIn(route) ? route.search.next : undefined;
 
+const partsOutside = {
+  Consent: [ConsentPage],
+  NotFound: [],
+  SetPassword: [SetPasswordPage],
+  SignIn: [SignInPage],
+};
+
+/**
+ * Loads the code of the page at `route`. Do it before the dashboard takes over the HTML from the
+ * server: a part whose code comes later is put into the page again, and Safari then scrolls to the top.
+ */
+export const loadFirstPage = Effect.fnUntraced(function* (
+  route: typeof AppRoute.Type
+) {
+  const parts = isWorkspace(route) ? [Workspace] : partsOutside[route._tag];
+
+  yield* Effect.all(
+    [
+      ...Arr.map(parts, ({ preload }) => Effect.promise(preload)),
+      loadPage(route),
+    ],
+    { concurrency: "unbounded", discard: true }
+  );
+});
+
 const loadNextPage = Effect.map(Router.Router, ({ location }) =>
   Effect.suspend(() => {
     const { address, page } = AppRoute.resolve(location().url).pipe(
@@ -64,10 +90,7 @@ const loadNextPage = Effect.map(Router.Router, ({ location }) =>
       afterSignIn
     );
 
-    return Effect.all(
-      [Effect.promise(() => Workspace.preload()), loadPage(page)],
-      { concurrency: "unbounded", discard: true }
-    ).pipe(
+    return loadFirstPage(page).pipe(
       Effect.as(Option.none()),
       Effect.timeoutOrElse({
         duration: "10 seconds",
