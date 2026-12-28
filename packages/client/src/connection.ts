@@ -43,6 +43,11 @@ export interface Session extends ConnectionOptions {
   readonly onRefused: () => void;
 }
 
+const runtime: Partial<Pick<typeof globalThis, "addEventListener">> =
+  globalThis;
+
+const longer = (delay: number) => Math.min(delay * growth, longestDelay);
+
 const isObject = (value: unknown): value is object =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -123,7 +128,7 @@ const receive = async (
 };
 
 /**
- * Loads the flags of one context and gets changes. It reconnects until Louver rejects the request.
+ * Loads the flags of one context and gets changes. It reconnects until Louver rejects the request, sooner when the browser is online again.
  *
  * @param session - The context, and the functions to call when something happens.
  * @returns A function that ends the connection.
@@ -131,23 +136,45 @@ const receive = async (
 export const followFlags = (session: Session) => {
   const connection = new AbortController();
   let delay = firstDelay;
-  let retry: ReturnType<typeof setTimeout> | undefined;
+  let delayOnline = firstDelay;
+  let retries: ReturnType<typeof setTimeout>[] = [];
 
   const onFlags = (served: ServedUpdate) => {
     delay = firstDelay;
 
+    delayOnline = firstDelay;
+
     session.onFlags(served);
   };
 
-  const scheduleRetry = () => {
-    retry = setTimeout(
-      () => {
-        void connect();
-      },
-      delay * (1 - jitter * Math.random())
-    );
+  const cancelRetries = () => {
+    for (const retry of retries) {
+      clearTimeout(retry);
+    }
 
-    delay = Math.min(delay * growth, longestDelay);
+    retries = [];
+  };
+
+  const retryAfter = (wait: number) => {
+    retries.push(
+      setTimeout(() => {
+        cancelRetries();
+
+        void connect();
+      }, wait)
+    );
+  };
+
+  const retrySooner = () => {
+    if (delayOnline < delay) {
+      delay = delayOnline;
+
+      delayOnline = longer(delayOnline);
+
+      if (retries.length > 0) {
+        retryAfter(firstDelay * growth * Math.random());
+      }
+    }
   };
 
   const handle = (error: Error) => {
@@ -156,9 +183,13 @@ export const followFlags = (session: Session) => {
     }
 
     if (error instanceof RefusedError) {
+      connection.abort();
+
       session.onRefused();
     } else {
-      scheduleRetry();
+      retryAfter(delay * (1 - jitter * Math.random()));
+
+      delay = longer(delay);
     }
 
     session.onError(error);
@@ -176,10 +207,14 @@ export const followFlags = (session: Session) => {
     }
   };
 
+  runtime.addEventListener?.("online", retrySooner, {
+    signal: connection.signal,
+  });
+
   void connect();
 
   return () => {
-    clearTimeout(retry);
+    cancelRetries();
 
     connection.abort();
   };
