@@ -31,6 +31,7 @@
   "devDependencies": {
     "@effect/ui-devtools": "catalog:",
     "@effect/vitest": "catalog:",
+    "happy-dom": "catalog:",
     "vitest-spock": "catalog:"
   }
 }

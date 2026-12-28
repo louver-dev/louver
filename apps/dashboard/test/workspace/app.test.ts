@@ -1,28 +1,62 @@
-import { assert, layer } from "@effect/vitest";
+// @vitest-environment happy-dom
+import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
+import * as Ssr from "effect/ui/html/testing/Ssr";
 
-import { browserAt, openApp } from "../setup/browser.ts";
+import { App } from "../../src/workspace/app.ts";
+import { appProps, browserAt, openApp } from "../setup/browser.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
 
-layer(browserAt("/profile", { isSignedIn: true }))(
-  "the title of a tab",
-  (it) => {
-    it.effect("says that the page loads, and then its name", () =>
-      Effect.gen(function* () {
-        const mood = yield* ServerMood;
+it.effect(
+  "the title of a tab says that the page loads, and then its name",
+  () =>
+    Effect.gen(function* () {
+      const mood = yield* ServerMood;
 
-        yield* Ref.set(mood, "late");
+      yield* Ref.set(mood, "late");
 
-        const { root } = yield* openApp;
+      const { root } = yield* openApp;
 
-        assert.strictEqual(root.head().title, "Loading · Louver");
+      assert.strictEqual(root.head().title, "Loading · Louver");
 
-        yield* TestClock.adjust("1 minute");
+      yield* TestClock.adjust("1 minute");
 
-        assert.strictEqual(root.head().title, "Profile · Louver");
-      })
-    );
-  }
+      assert.strictEqual(root.head().title, "Profile · Louver");
+    }).pipe(Effect.provide(browserAt("/profile", { isSignedIn: true })))
+);
+
+it.effect.each([
+  ["/assistants", "Assistants (MCP)"],
+  ["/audit-log", "Audit log"],
+  ["/nowhere", "This page does not exist"],
+  ["/profile", "Profile"],
+  ["/projects/kiosk/audit-log", "Audit log"],
+  ["/projects/kiosk/flags", "Flags"],
+  ["/projects/kiosk/segments", "Segments"],
+  ["/projects/kiosk/segments/beta", "Beta testers"],
+  ["/projects/kiosk/settings", "Settings"],
+  ["/sign-in", "Sign in"],
+  ["/users", "Users"],
+  [flagPage, "New checkout"],
+  [`${flagPage}?view=history`, "New checkout"],
+] as const)(
+  "the browser keeps the page of the server at %s",
+  ([address, title]) =>
+    Effect.gen(function* () {
+      const { head } = yield* appProps.pipe(
+        Effect.flatMap((props) => Ssr.ssr(App, props))
+      );
+
+      assert.strictEqual(head.title, `${title} · Louver`);
+    }).pipe(
+      Effect.provide(
+        browserAt(address, {
+          ...withNewCheckout,
+          isSignedIn: address !== "/sign-in",
+        })
+      )
+    )
 );

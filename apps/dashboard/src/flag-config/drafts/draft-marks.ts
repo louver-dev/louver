@@ -61,14 +61,10 @@ export const DraftTag = <M>(
   }
 ) => {
   const { drafts, i18n, place } = options;
-  const tag = Tag(html).children(i18n.text("draft.name"));
-
-  if (drafts.isRestored) {
-    return hasDraft(drafts, place) ? tag : undefined;
-  }
+  const { isRestored } = drafts;
 
   return html.span
-    .attr("data-draft-tag", keyOf(place))
-    .class("hidden")
-    .children(tag);
+    .attr("data-draft-tag", isRestored ? undefined : keyOf(place))
+    .class(hasDraft(drafts, place) ? "contents" : "hidden")
+    .children(Tag(html).children(i18n.text("draft.name")));
 };

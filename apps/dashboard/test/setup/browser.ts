@@ -9,6 +9,7 @@ import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { FindAddress } from "../../src/components/copy/find-address.ts";
+import { loadLateCode } from "../../src/components/page-state/late-component.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { ownClient } from "../../src/server/own-client.ts";
 import { App } from "../../src/workspace/app.ts";
@@ -32,10 +33,10 @@ const client = HttpRouter.HttpRouter.pipe(
   Layer.unwrap
 );
 
-/** A browser at `url`, and a server that starts as `louver` says. */
+/** A browser at `url`, and a server that starts as `louver` says. The code of all pages is there, so a slow computer does not make a page late. */
 export const browserAt = (url: string, louver: Start = {}) =>
-  Layer.unwrap(
-    Effect.sync(() => {
+  loadLateCode.pipe(
+    Effect.map(() => {
       const history = Router.memoryHistory(url);
 
       return Layer.mergeAll(
@@ -49,34 +50,22 @@ export const browserAt = (url: string, louver: Start = {}) =>
           Layer.provideMerge(serverMood)
         )
       ).pipe(Layer.provideMerge(TestHost.layer()));
-    })
+    }),
+    Layer.unwrap
   );
 
-/** All code of the pages. A test that loads it first does not depend on how fast the computer is. */
-export const loadCode = Effect.promise(() =>
-  Promise.all([
-    import("../../src/flags/components/jump-search.ts"),
-    import("../../src/pages/assistants.ts"),
-    import("../../src/pages/new-project.ts"),
-    import("../../src/pages/profile.ts"),
-    import("../../src/pages/projects/audit-log.ts"),
-    import("../../src/pages/projects/flag.ts"),
-    import("../../src/pages/projects/flags.ts"),
-    import("../../src/pages/projects/segments.ts"),
-    import("../../src/pages/users.ts"),
-    import("../../src/pages/projects/settings.ts"),
-    import("../../src/segments/page/segment-at.ts"),
-    import("../../src/workspace/unseen-message.ts"),
-    import("../../src/workspace/workspace.ts"),
-  ])
+/** What the dashboard starts with at the address of the browser. */
+export const appProps = AppRoute.pipe(
+  Router.props,
+  Effect.map(({ route }) => ({
+    route,
+    visitor: { language: "en", theme: "system", timeZone: "UTC" } as const,
+  }))
 );
 
-const visitor = { language: "en", theme: "system", timeZone: "UTC" } as const;
-
 /** Opens the dashboard at the address of the browser. */
-export const openApp = loadCode.pipe(
-  Effect.andThen(Router.props(AppRoute)),
-  Effect.flatMap(({ route }) => HtmlPlay.make(App, { route, visitor }))
+export const openApp = appProps.pipe(
+  Effect.flatMap((props) => HtmlPlay.make(App, props))
 );
 
 /** Opens the page for a sign-in without a page load, like a link. */
