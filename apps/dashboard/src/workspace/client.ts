@@ -18,7 +18,7 @@ import { loadLateCode } from "../components/page-state/late-component.ts";
 import { renewApp } from "../components/page-state/renew-app.ts";
 import { AppRoute } from "../routes.ts";
 import { RightAddress } from "../session/right-address.ts";
-import { App } from "./app.ts";
+import { App, loadFirstPage } from "./app.ts";
 
 const StateSchema = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)
@@ -55,13 +55,13 @@ const Dashboard = Effect.gen(function* () {
     yield* loadLateCode;
   }
 
-  return HtmlHydrate.hydrateEffect(
-    App,
-    HtmlHydrate.decodeProps(App, state),
-    container,
-    state,
-    { fallback: (failure, html) => brokenFallback(html)(failure) }
-  ).pipe(
+  const props = yield* HtmlHydrate.decodeProps(App, state);
+
+  yield* loadFirstPage(props.route).pipe(Effect.timeoutOption("1 second"));
+
+  return HtmlHydrate.hydrateEffect(App, props, container, state, {
+    fallback: (failure, html) => brokenFallback(html)(failure),
+  }).pipe(
     Effect.flatMap(({ adopted }) =>
       adopted.pipe(Effect.andThen(reportReady), Effect.forkScoped)
     ),
