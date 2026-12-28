@@ -115,6 +115,8 @@ test.describe("the page of a flag", () => {
 
     await page.getByRole("link", { exact: true, name: "New checkout" }).click();
 
+    await expect(page).toHaveURL(/\/flags\/new-checkout/u);
+
     await expect(await press("Variants")).toBeFocused();
 
     await expect(await press("Rules")).toBeFocused();

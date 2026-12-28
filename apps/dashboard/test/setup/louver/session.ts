@@ -25,6 +25,7 @@ const RequestSchema = Schema.Struct({
   code: Schema.optional(Schema.String),
   currentPassword: Schema.optional(Schema.String),
   email: Schema.optional(Schema.String),
+  newPassword: Schema.optional(Schema.String),
   oauth_query: Schema.optional(Schema.String),
   password: Schema.optional(Schema.String),
   revokeOtherSessions: Schema.optional(Schema.Boolean),
@@ -115,14 +116,16 @@ export const sessionRoutes = Effect.fnUntraced(function* (options: {
   return Layer.mergeAll(
     route(
       "/change-password",
-      Effect.fnUntraced(function* ({ currentPassword, revokeOtherSessions }) {
-        if (currentPassword !== passphrase) {
+      Effect.fnUntraced(function* (request) {
+        const { currentPassword, newPassword = passphrase } = request;
+
+        if (currentPassword !== passphrase || newPassword === passphrase) {
           return empty("BadRequest");
         }
 
         yield* endAccess;
 
-        if (revokeOtherSessions === true) {
+        if (request.revokeOtherSessions === true) {
           yield* endOtherSessions;
         }
 

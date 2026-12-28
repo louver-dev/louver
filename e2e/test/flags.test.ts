@@ -67,7 +67,9 @@ test.describe("the list of flags", () => {
 
     await expect(sheet).toBeHidden();
 
-    await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
+    await searchIn(page).fill("results search");
+
+    await expect(page.getByText("1 of 25 flags")).toBeVisible();
   });
 
   test("a user filters the flags, and the filter is still there after a reload", async ({

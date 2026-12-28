@@ -68,6 +68,10 @@ layer(pageAt(""))("the filters of the audit log", (it) => {
       yield* app.expect(role("heading", { name: "No change found" })).toExist();
 
       expect(router.location().url).toBe(`${address}?env=staging&person=jonas`);
+
+      yield* app.click(role("checkbox", { name: "Production" }));
+
+      yield* app.expect(byJonas).toExist();
     })
   );
 });

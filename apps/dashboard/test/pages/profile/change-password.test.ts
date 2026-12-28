@@ -37,6 +37,8 @@ layer(connected, { buildPerTest: true })("ChangePassword", (it) => {
       Effect.gen(function* () {
         const app = yield* openApp;
 
+        yield* Ref.set(otherBrowser, true);
+
         yield* app.click(submit);
 
         yield* app.expect(alert).toHaveCount(2);

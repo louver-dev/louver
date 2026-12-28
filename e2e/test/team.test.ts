@@ -11,6 +11,8 @@ const invite = async (page: Page) => {
 
   await page.getByRole("link", { name: "Users" }).click();
 
+  await expect(page).toHaveURL("/users");
+
   await page.getByRole("button", { name: "Invite user" }).click();
 
   await expect(dialog.getByLabel("Name")).toBeFocused();
@@ -48,6 +50,8 @@ const addToKiosk = async (page: Page) => {
   const dialog = page.getByRole("dialog");
 
   await page.getByRole("link", { name: "Members of Kiosk" }).click();
+
+  await expect(page).toHaveURL(/view=members/u);
 
   await page.getByRole("button", { name: "Add member" }).click();
 

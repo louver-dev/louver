@@ -258,7 +258,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 );
 ```
 
-Add a call that your page needs to `test/setup/louver.ts`. The calls for the settings of a project are in `test/setup/louver/settings.ts`.
+The tests run against a small Louver in memory. It takes its calls from `@louver/rpc`, so TypeScript tells you when a new call has no answer there. Add the answer to the file of its area in `test/setup/louver`.
 
 `vp run e2e` goes through the built app in Chromium, Firefox and WebKit. Keep it for what only a real browser can show. If the browsers are missing, run `vp exec --filter @louver/e2e playwright install`.
 
