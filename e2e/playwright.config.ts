@@ -10,7 +10,10 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], permissions: ["clipboard-write"] },
     },
     { name: "firefox", use: devices["Desktop Firefox"] },
-    { name: "webkit", use: devices["Desktop Safari"] },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"], deviceScaleFactor: 1 },
+    },
   ],
   use: {
     contextOptions: { reducedMotion: "reduce" },
