@@ -33,6 +33,8 @@ const readEverything = Effect.gen(function* () {
 
   yield* flags.overview(projectId);
 
+  yield* flags.page({ projectId });
+
   yield* segments.overview(projectId);
 
   yield* watchedLists(projectId);

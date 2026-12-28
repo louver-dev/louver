@@ -22,6 +22,7 @@
     "./segments": "./src/segment/segments.ts",
     "./secrets": "./src/secret/secrets.ts",
     "./test-databases": "./test/setup/databases.ts",
+    "./test-log": "./test/setup/log.ts",
     "./test-shop": "./test/setup/shop.ts",
     "./test-trace": "./test/setup/trace.ts"
   },

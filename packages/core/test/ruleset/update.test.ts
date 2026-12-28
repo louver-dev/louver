@@ -3,9 +3,16 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { flagWith } from "../setup/rulesets.ts";
 
-const rulesetOf = (version: number, keys: readonly string[]) => ({
-  flags: Object.fromEntries(keys.map((key) => [key, flagWith({})])),
-  segments: {},
+const flag = flagWith({});
+const segment = { excluded: [], included: [], rules: [] };
+
+const rulesetOf = (
+  version: number,
+  keys: readonly string[],
+  segmentKeys: readonly string[] = []
+) => ({
+  flags: Object.fromEntries(keys.map((key) => [key, flag])),
+  segments: Object.fromEntries(segmentKeys.map((key) => [key, segment])),
   version,
 });
 
@@ -17,6 +24,22 @@ describe(updateBetween, () => {
     const next = rulesetOf(2, after);
 
     expect(updateBetween(rulesetOf(1, before), next)).toBe(next);
+  });
+
+  it("is the new ruleset when most segments are gone", () => {
+    const next = rulesetOf(2, ["a"]);
+
+    expect(updateBetween(rulesetOf(1, ["a"], ["x", "y"]), next)).toBe(next);
+  });
+
+  it("only names what is gone when more stays", () => {
+    const before = rulesetOf(1, ["a", "b", "c"]);
+    const after = rulesetOf(2, ["a", "b"]);
+
+    expect(updateBetween(before, after)).toStrictEqual({
+      ...rulesetOf(2, []),
+      removed: { flags: ["c"], segments: [] },
+    });
   });
 });
 

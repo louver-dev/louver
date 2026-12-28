@@ -1,8 +1,8 @@
+import { logTo } from "@louver/server/test-log";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 
 /** Everything that was logged, oldest first. */
 export class Log extends Context.Service<Log, readonly string[]>()(
@@ -12,14 +12,7 @@ export class Log extends Context.Service<Log, readonly string[]>()(
     Effect.sync(() => {
       const lines: string[] = [];
 
-      return Layer.merge(
-        Layer.succeed(this, lines),
-        Logger.layer([
-          Logger.map(Logger.formatJson, (line) => {
-            lines.push(line);
-          }),
-        ])
-      );
+      return Layer.merge(Layer.succeed(this, lines), logTo(lines));
     })
   );
 }

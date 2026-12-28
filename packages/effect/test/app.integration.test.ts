@@ -7,13 +7,13 @@ import { Management } from "@louver/effect/management";
 import * as Louver from "@louver/effect/postgres";
 import * as Sqlite from "@louver/effect/sqlite/node";
 import { Name } from "@louver/effect/text";
+import { logTo } from "@louver/server/test-log";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
@@ -126,12 +126,6 @@ const broken = Flag.make("color", {
 it.live("an app has the default for a value that it cannot read", () => {
   const lines: string[] = [];
 
-  const Lines = Logger.layer([
-    Logger.map(Logger.formatJson, (line) => {
-      lines.push(line);
-    }),
-  ]);
-
   return Effect.gen(function* () {
     const flags = yield* Flags;
 
@@ -158,7 +152,7 @@ it.live("an app has the default for a value that it cannot read", () => {
     );
 
     assert.strictEqual(warnings.length, 1);
-  }).pipe(Effect.provide(Layer.merge(App, Lines)));
+  }).pipe(Effect.provide(Layer.merge(App, logTo(lines))));
 });
 
 it.live("a stream skips a change that leaves the value as it was", () =>

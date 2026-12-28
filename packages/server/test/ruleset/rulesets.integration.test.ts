@@ -9,7 +9,6 @@ import { Rulesets } from "@louver/server/rulesets";
 import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 
 import { onEachDatabase, onPostgres } from "../setup/databases.ts";
 import { readWhileWriting } from "../setup/read-while-writing.ts";
@@ -25,6 +24,7 @@ import {
   serving,
   withMembers,
 } from "../setup/shop.ts";
+import { firstOf } from "../setup/watched-lists.ts";
 
 const { clientSide, variants } = checkout;
 
@@ -37,10 +37,7 @@ const currentRules = Effect.fnUntraced(function* (
 ) {
   const { changes } = yield* Rulesets;
 
-  return yield* changes(environmentId).pipe(
-    Stream.runHead,
-    Effect.flatMap(Effect.fromOption)
-  );
+  return yield* firstOf(changes(environmentId));
 });
 
 onEachDatabase(Services, (it) => {
