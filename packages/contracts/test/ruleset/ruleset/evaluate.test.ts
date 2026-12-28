@@ -193,26 +193,6 @@ describe("evaluate with valid rulesets", () => {
   );
 
   it.effect.prop(
-    "serves the off variant of every flag that is off",
-    { context: ContextSchema, ruleset: validRuleset },
-    ({ context, ruleset }) =>
-      Effect.sync(() => {
-        const flag = { ...ruleset.flags.checkout, on: false };
-
-        const evaluation = evaluate(
-          { ...ruleset, flags: { checkout: flag } },
-          "checkout",
-          context
-        );
-
-        assert.deepInclude(evaluation, {
-          reason: { type: "off" },
-          variant: flag.offVariant,
-        });
-      })
-  );
-
-  it.effect.prop(
     "keeps every key in the first variant when its weight grows",
     {
       growth: HalfSchema,

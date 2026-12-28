@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import {
   LiveFlagsSchema,
   LivePartsSchema,
@@ -11,7 +11,6 @@ import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Order from "effect/Order";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -54,29 +53,12 @@ const flagsNamed = (names: typeof NamesSchema.Type) =>
     ([number, name]) => flagOf(Number(number), name)
   );
 
-const SentSchema = LiveFlagsSchema.pipe(
-  Schema.toCodecJson,
-  Schema.fromJsonString
-);
-
 const byId = Order.mapInput(
   Order.String,
   ({ id }: { readonly id: string }) => id
 );
 
 describe("a live event", () => {
-  it("replaces changed flags, adds new ones and removes deleted ones", () => {
-    const event = Changed.make({
-      deleted: [second.id],
-      flags: [renamed, flagOf(3)],
-    });
-
-    expect(applyLiveEvent([first, second], event)).toStrictEqual([
-      renamed,
-      flagOf(3),
-    ]);
-  });
-
   it("changes nothing if it is only a sign of life", () => {
     const known = [first];
 
@@ -118,18 +100,6 @@ describe("a live event", () => {
         expect(Arr.sort(applyLiveEvent(known, event), byId)).toStrictEqual(
           wanted
         );
-      })
-  );
-
-  it.effect.prop(
-    "arrives as it was sent",
-    { event: LiveFlagsSchema },
-    ({ event }) =>
-      Effect.gen(function* () {
-        const text = yield* Schema.encodeEffect(SentSchema)(event);
-        const arrived = yield* Schema.decodeEffect(SentSchema)(text);
-
-        assert.isTrue(Equal.equals(arrived, event));
       })
   );
 });

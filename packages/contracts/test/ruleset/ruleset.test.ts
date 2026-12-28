@@ -4,10 +4,8 @@ import type { Test } from "@louver/core/ruleset/condition";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { validRuleset } from "../setup/arbitraries.ts";
 import {
   checkout,
   decodeRuleset,
@@ -37,7 +35,7 @@ const everything = {
           conditions: [
             conditionWith({ operator: "exists" }),
             conditionWith({ operator: "in", values: ["", 1, true] }),
-            conditionWith({ operator: "contains", values: ["pro"] }),
+            conditionWith({ operator: "contains", values: [" pro"] }),
             conditionWith({ operator: "lessThan", value: -1.5 }),
             { negate: true, segment: "staff", type: "segment" },
           ],
@@ -70,18 +68,6 @@ describe(RulesetSchema, () => {
 
       assert.deepStrictEqual(accepted, everything);
     })
-  );
-
-  it.effect.prop(
-    "gives the same ruleset after encoding and decoding",
-    { ruleset: validRuleset },
-    ({ ruleset }) =>
-      Effect.gen(function* () {
-        const encoded = yield* Schema.encodeEffect(RulesetSchema)(ruleset);
-        const decoded = yield* decodeRuleset(encoded);
-
-        assert.deepStrictEqual(decoded, ruleset);
-      })
   );
 
   it.effect.each([

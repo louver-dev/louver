@@ -1,5 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
+import {
+  FlagConfigSchema,
+  VariantsSchema,
+} from "@louver/contracts/ruleset/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { AttributeCondition } from "@louver/core/ruleset/condition";
 import type { Flag } from "@louver/core/ruleset/flag";
@@ -53,7 +56,10 @@ describe(RulesetSchema, () => {
       {
         fallthrough: rollout(["on", 10_000], ["gone", 90_000]),
         offVariant: "gone",
-        rules: [{ conditions: [], id: "all", serve: gone }],
+        rules: [
+          { conditions: [], id: "one", serve: gone },
+          { conditions: [], id: "split", serve: rollout(["gone", 100_000]) },
+        ],
         targets: [{ keys: [], kind: "user", variant: "gone" }],
       },
       [
@@ -63,6 +69,8 @@ describe(RulesetSchema, () => {
         'at ["flags"]["checkout"]["targets"][0]["variant"]',
         'variant "gone" does not exist',
         'at ["flags"]["checkout"]["rules"][0]["serve"]["variant"]',
+        'variant "gone" does not exist',
+        'at ["flags"]["checkout"]["rules"][1]["serve"]["split"][0]["variant"]',
         'variant "gone" does not exist',
         'at ["flags"]["checkout"]["fallthrough"]["split"][1]["variant"]',
       ],
@@ -151,15 +159,6 @@ describe(RulesetSchema, () => {
       '["rules"][0]["conditions"][0]["test"]["values"][1]',
     ],
     [
-      "a missing variant in the rollout of a rule",
-      {
-        rules: [
-          { conditions: [], id: "all", serve: rollout(["gone", 100_000]) },
-        ],
-      },
-      '["rules"][0]["serve"]["split"][0]["variant"]',
-    ],
-    [
       "a negative weight",
       { fallthrough: rollout(["on", 100_001], ["off", -1]) },
       '["fallthrough"]["split"][1]["weight"]',
@@ -227,6 +226,37 @@ describe(FlagConfigSchema, () => {
       assert.include(message, 'rule "all" already exists');
 
       assert.include(message, "this user already has a target");
+    })
+  );
+});
+
+const nested = (levels: number) =>
+  Arr.reduce(Arr.range(1, levels), 1, (inner: Schema.Json, level) =>
+    level % 2 === 0 ? [inner] : { inner }
+  );
+
+const messageFor = (levels: number) =>
+  Schema.decodeEffect(VariantsSchema)([
+    { id: "on", value: nested(levels) },
+  ]).pipe(
+    Effect.match({
+      onFailure: ({ message }) => message,
+      onSuccess: () => "valid",
+    })
+  );
+
+describe(VariantsSchema, () => {
+  it.effect("a value has at most 32 levels", () =>
+    Effect.gen(function* () {
+      const atLimit = yield* messageFor(32);
+      const overLimit = yield* messageFor(33);
+
+      assert.strictEqual(atLimit, "valid");
+
+      assert.strictEqual(
+        overLimit,
+        'the value has more than 32 levels of objects and arrays\n  at [0]["value"]'
+      );
     })
   );
 });
