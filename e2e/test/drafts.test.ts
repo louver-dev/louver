@@ -198,12 +198,18 @@ test.describe("the drafts of a user", () => {
 
     const question = page.waitForEvent("dialog");
 
-    await page.close({ runBeforeUnload: true });
+    const reload = page.evaluate(() => {
+      location.reload();
+    });
 
     const dialog = await question;
 
-    await dialog.accept();
-
     expect(dialog.type()).toBe("beforeunload");
+
+    await dialog.dismiss();
+
+    await reload;
+
+    await expect(shareOfOn(page)).toHaveValue("50");
   });
 });
