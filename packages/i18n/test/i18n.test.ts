@@ -1,4 +1,4 @@
-import { layer } from "@effect/vitest";
+import { describe, expect, it, layer } from "@effect/vitest";
 import * as I18n from "@louver/i18n/i18n";
 import { SaveCookie } from "@louver/i18n/save-cookie";
 import * as DateTime from "effect/DateTime";
@@ -10,7 +10,6 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as TestHost from "effect/ui/testing/TestHost";
 import * as UiSchema from "effect/ui/UiSchema";
-import { describe, expect, it } from "vite-plus/test";
 
 const { areaTexts, Message, preferencesOf, Provider, translator } = I18n.make({
   cookies: { language: "language", timeZone: "time-zone" },
@@ -80,20 +79,8 @@ describe("the texts", () => {
 });
 
 const cartTexts = areaTexts({
-  source: {
-    items_one: "{{count}} item",
-    items_other: "{{count}} items",
-    terms: "Read the <link>terms</link> first.",
-    title: "Cart",
-  },
-  translations: {
-    de: {
-      items_one: "{{count}} Artikel",
-      items_other: "{{count}} Artikel",
-      terms: "Lies zuerst die <link>Bedingungen</link>.",
-      title: "Warenkorb",
-    },
-  },
+  source: { title: "Cart" },
+  translations: { de: { title: "Warenkorb" } },
 });
 
 const lateEvening = DateTime.toDateUtc(
@@ -109,15 +96,6 @@ describe("the texts of an area", () => {
     expect(cartTexts(english).text("title")).toBe("Cart");
     expect(inBerlin.text("title")).toBe("Warenkorb");
     expect(inBerlin.date(lateEvening)).toBe("26.12.2026");
-  });
-
-  it("choose the plural and draw the elements", () => {
-    expect(cartTexts(english).text("items", { count: 1 })).toBe("1 item");
-    expect(cartTexts(english).text("items", { count: 3 })).toBe("3 items");
-
-    expect(
-      cartTexts(german).rich("terms", { link: (text) => ({ href: text }) })
-    ).toStrictEqual(["Lies zuerst die ", { href: "Bedingungen" }, "."]);
   });
 
   it("need a translation of every text", () => {

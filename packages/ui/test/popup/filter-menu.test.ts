@@ -68,38 +68,30 @@ const pear = role("checkbox", { name: "Pear 3" });
 const search = role("searchbox", { name: "Search fruits" });
 
 layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
-  it.effect("says what is picked on its button, and empties the filter", () =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Fruits, {});
+  it.effect(
+    "keeps the focus on a picked option, says it on its button, and empties the filter",
+    () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Fruits, {});
 
-      yield* play.click(role("button", { name: "Fruit" }));
+        yield* play.click(role("button", { name: "Fruit" }));
 
-      yield* play.click(pear);
+        yield* play.focus(pear);
 
-      yield* play.expect(pear).toBeChecked();
+        yield* play.click(pear);
 
-      yield* play.expect(role("button", { name: "Fruit, Pear" })).toExist();
+        yield* play.expect(pear).toBeChecked();
 
-      yield* play.click(role("button", { name: "Remove the filter" }));
+        yield* play.expect(pear).toBeFocused();
 
-      yield* play.expect(role("button", { name: "Fruit" })).toExist();
+        yield* play.expect(role("button", { name: "Fruit, Pear" })).toExist();
 
-      yield* play.expect(pear).toBeChecked(false);
-    })
-  );
+        yield* play.click(role("button", { name: "Remove the filter" }));
 
-  it.effect("keeps the focus on an option after the first pick", () =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Fruits, {});
+        yield* play.expect(role("button", { name: "Fruit" })).toExist();
 
-      yield* play.click(role("button", { name: "Fruit" }));
-
-      yield* play.focus(pear);
-
-      yield* play.click(pear);
-
-      yield* play.expect(pear).toBeFocused();
-    })
+        yield* play.expect(pear).toBeChecked(false);
+      })
   );
 
   it.effect("says so when no option fits the search", () =>

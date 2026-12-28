@@ -97,35 +97,29 @@ describe(TextField, () => {
 });
 
 describe(PasswordField, () => {
-  it.effect("reads its hint after its name", () =>
-    Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(Account, {});
+  it.effect(
+    "reads its hint after its name, and shows and hides what is typed",
+    () =>
+      Effect.gen(function* () {
+        const scene = yield* HtmlScene.make(Account, {});
 
-      scene
-        .expect(password)
-        .toHaveAccessibleName("Password")
-        .expect(password)
-        .toHaveAttribute("aria-describedby", /-description$/u);
-    })
-  );
-
-  it.effect("shows and hides what is typed", () =>
-    Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(Account, {});
-
-      scene
-        .type(password, "summer light on the wall")
-        .expect(password)
-        .toHaveAttribute("type", "password")
-        .click(HtmlLocator.role("button", { name: "Show password" }))
-        .expect(password)
-        .toHaveAttribute("type", "text")
-        .expect(password)
-        .toHaveValue("summer light on the wall")
-        .click(HtmlLocator.role("button", { name: "Hide password" }))
-        .expect(password)
-        .toHaveAttribute("type", "password");
-    })
+        scene
+          .expect(password)
+          .toHaveAccessibleName("Password")
+          .expect(password)
+          .toHaveAttribute("aria-describedby", /-description$/u)
+          .type(password, "summer light on the wall")
+          .expect(password)
+          .toHaveAttribute("type", "password")
+          .click(HtmlLocator.role("button", { name: "Show password" }))
+          .expect(password)
+          .toHaveAttribute("type", "text")
+          .expect(password)
+          .toHaveValue("summer light on the wall")
+          .click(HtmlLocator.role("button", { name: "Hide password" }))
+          .expect(password)
+          .toHaveAttribute("type", "password");
+      })
   );
 });
 

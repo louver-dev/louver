@@ -49,7 +49,11 @@ describe(Button, () => {
 
         scene
           .expect(save)
-          .toHaveAttributes({ "aria-disabled": "true", disabled: false });
+          .toHaveAttributes({ "aria-disabled": "true", disabled: false })
+          .click(save)
+          .expectIgnored()
+          .expect(status)
+          .toHaveText("Saved 0 times");
       })
   );
 });

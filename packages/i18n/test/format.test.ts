@@ -10,23 +10,27 @@ const dateOf = Fn.flow(DateTime.makeUnsafe<string>, DateTime.toDateUtc);
 const now = dateOf("2026-12-25T23:30:00Z");
 
 describe(formatFor, () => {
-  it("writes a date in the language and the time zone", () => {
-    expect(formatFor("en", "UTC").date(now)).toBe("Dec 25, 2026");
-    expect(formatFor("de", "Europe/Berlin").date(now)).toBe("26.12.2026");
-
-    expect(formatFor("de", "Europe/Berlin").dateTime(now)).toBe(
-      "26.12.2026, 00:30"
-    );
-  });
-
-  it("writes a day and a time of the time zone", () => {
+  it("writes dates and times in the language and the time zone", () => {
     const english = formatFor("en", "UTC");
     const german = formatFor("de", "Europe/Berlin");
 
-    expect(english.day(now)).toBe("Friday, December 25, 2026");
-    expect(german.day(now)).toBe("Samstag, 26. Dezember 2026");
-    expect(english.time(now)).toBe("11:30 PM");
-    expect(german.time(now)).toBe("00:30");
+    expect([
+      english.date(now),
+      english.day(now),
+      english.time(now),
+    ]).toStrictEqual(["Dec 25, 2026", "Friday, December 25, 2026", "11:30 PM"]);
+
+    expect([
+      german.date(now),
+      german.day(now),
+      german.time(now),
+      german.dateTime(now),
+    ]).toStrictEqual([
+      "26.12.2026",
+      "Samstag, 26. Dezember 2026",
+      "00:30",
+      "26.12.2026, 00:30",
+    ]);
   });
 
   it.for([

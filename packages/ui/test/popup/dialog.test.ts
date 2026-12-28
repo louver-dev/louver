@@ -52,30 +52,24 @@ const question = HtmlLocator.role("alertdialog", {
 });
 
 layer(TestHost.layer(), { buildPerTest: true })("Dialog", (it) => {
-  it.effect("closes after a press beside it", () =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Page, {});
+  it.effect(
+    "has its title below the one of the page, and closes after a press beside it",
+    () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Page, {});
 
-      yield* play.click(open);
+        yield* play.click(open);
 
-      yield* play.expect(dialog).toExist();
+        yield* play.expect(dialog).toExist();
 
-      yield* play.click(beside);
+        yield* play
+          .expect(HtmlLocator.role("heading", { level: 2 }))
+          .toHaveText("Delete the flag?");
 
-      yield* play.expect(dialog).toBeAbsent();
-    })
-  );
+        yield* play.click(beside);
 
-  it.effect("leaves the first level of headings to the page", () =>
-    Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Page, {});
-
-      yield* play.click(open);
-
-      yield* play
-        .expect(HtmlLocator.role("heading", { level: 2 }))
-        .toHaveText("Delete the flag?");
-    })
+        yield* play.expect(dialog).toBeAbsent();
+      })
   );
 
   it.effect("closes only from its button while it is locked", () =>
