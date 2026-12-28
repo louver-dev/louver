@@ -106,7 +106,7 @@ export const places = extract(({ document }) => {
 
   return Array.from(links, (link) => {
     const tags = (link.closest("th") ?? link).querySelectorAll(
-      "span:not([data-draft-tag], [data-draft-tag] *)"
+      "span:not(.hidden, .hidden *)"
     );
 
     const subject = subjectOf(link.href);
