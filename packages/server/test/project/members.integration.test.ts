@@ -1,14 +1,11 @@
 import { assert } from "@effect/vitest";
 import { AlreadyMember } from "@louver/contracts/project/member";
-import { UserIdSchema } from "@louver/contracts/user/user";
 import { Members } from "@louver/server/members";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "../setup/databases.ts";
-import { Services, createShop, newId, outcomeOf } from "../setup/shop.ts";
-
-const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
+import { Services, createShop, newUser, outcomeOf } from "../setup/shop.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("adding a member never changes the role that they have", () =>

@@ -1,4 +1,5 @@
 import { assert } from "@effect/vitest";
+import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import { Database } from "@louver/db/database";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
@@ -13,7 +14,15 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
 import { onEachDatabase } from "../../setup/databases.ts";
-import { Services, createShop, outcomeOf, serving } from "../../setup/shop.ts";
+import {
+  Services,
+  checkout,
+  createShop,
+  createTesters,
+  named,
+  outcomeOf,
+  serving,
+} from "../../setup/shop.ts";
 import { versionsOf } from "../../setup/versions.ts";
 
 onEachDatabase(Services, (it) => {
@@ -180,6 +189,38 @@ onEachDatabase(Services, (it) => {
       const newest = yield* Queue.take(seen);
 
       assert.strictEqual(newest, first + 5);
+    })
+  );
+
+  it.effect("what did not change stays the same object", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { changes } = yield* Rulesets;
+      const { inProduction, projectId } = yield* createTesters;
+      const seen = yield* Queue.unbounded<Ruleset>();
+
+      yield* flags.create({ ...checkout, ...named("search"), projectId });
+
+      yield* changes(inProduction.environmentId).pipe(
+        Stream.runForEach((ruleset) => Queue.offer(seen, ruleset)),
+        Effect.forkScoped
+      );
+
+      const before = yield* Queue.take(seen);
+
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("beta"),
+        expectedRevision: 0,
+      });
+
+      const after = yield* Effect.timeout(Queue.take(seen), "10 seconds");
+
+      assert.notDeepEqual(after.flags["checkout"], before.flags["checkout"]);
+
+      assert.strictEqual(after.flags["search"], before.flags["search"]);
+
+      assert.strictEqual(after.segments["testers"], before.segments["testers"]);
     })
   );
 });

@@ -18,11 +18,11 @@ import {
   checkout,
   createProject,
   createShop,
+  createTesters,
   named,
   newId,
   outcomeOf,
   serving,
-  testers,
   withMembers,
 } from "../setup/shop.ts";
 
@@ -154,23 +154,20 @@ onEachDatabase(Services, (it) => {
   it.effect("holds the segments with their members in the environment", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { inProduction, inStaging, projectId } = yield* createShop;
-      const { environmentId } = inProduction;
 
-      const { id: segmentId } = yield* segments.create({
-        ...testers,
-        projectId,
-      });
+      const { inProduction, inStaging, segmentInProduction } =
+        yield* createTesters;
 
       yield* segments.saveConfig({
+        ...segmentInProduction,
         config: withMembers("ada"),
         expectedRevision: 0,
-        environmentId,
-        projectId,
-        segmentId,
       });
 
-      const { segments: inUse } = yield* currentRules(environmentId);
+      const { segments: inUse } = yield* currentRules(
+        inProduction.environmentId
+      );
+
       const { segments: empty } = yield* currentRules(inStaging.environmentId);
 
       assert.deepStrictEqual(inUse, { testers: withMembers("ada") });
@@ -188,13 +185,8 @@ onPostgres(Services, (it) => {
       const flags = yield* Flags;
       const segments = yield* Segments;
       const { tables, update } = yield* Database;
-      const { inProduction, projectId } = yield* createShop;
+      const { inProduction, segmentInProduction } = yield* createTesters;
       const { environmentId } = inProduction;
-
-      const { id: segmentId } = yield* segments.create({
-        ...testers,
-        projectId,
-      });
 
       yield* flags.saveConfig({
         ...inProduction,
@@ -203,11 +195,9 @@ onPostgres(Services, (it) => {
       });
 
       yield* segments.saveConfig({
+        ...segmentInProduction,
         config: withMembers(),
         expectedRevision: 0,
-        environmentId,
-        projectId,
-        segmentId,
       });
 
       const read = Effect.gen(function* () {

@@ -27,8 +27,8 @@ import {
   Services,
   checkout,
   createShop,
+  createTesters,
   named,
-  outcomeOf,
   servingSegment,
   testers,
   withMembers,
@@ -168,19 +168,14 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const segments = yield* Segments;
-      const { inProduction, inStaging, projectId } = yield* createShop;
 
-      const { id: segmentId } = yield* segments.create({
-        ...testers,
-        projectId,
-      });
+      const { inProduction, inStaging, segmentInProduction } =
+        yield* createTesters;
 
       yield* segments.saveConfig({
+        ...segmentInProduction,
         config: withMembers("ada"),
-        environmentId: inProduction.environmentId,
         expectedRevision: 0,
-        projectId,
-        segmentId,
       });
 
       const explain = (
@@ -225,33 +220,6 @@ onEachDatabase(Services, (it) => {
         missing,
         missing,
       ]);
-    })
-  );
-
-  it.effect("a flag of another project is not found", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { inProduction } = yield* createShop;
-      const other = yield* createShop;
-      const { environmentId } = other.inProduction;
-
-      const outcomes = yield* Effect.all(
-        [
-          outcomeOf(
-            flags.evaluate({
-              ...inProduction,
-              context: {},
-              flagId: other.flag.id,
-            })
-          ),
-          outcomeOf(
-            flags.evaluate({ ...inProduction, context: {}, environmentId })
-          ),
-        ],
-        { concurrency: 1 }
-      );
-
-      assert.deepStrictEqual(outcomes, ["FlagNotFound", "EnvironmentNotFound"]);
     })
   );
 });

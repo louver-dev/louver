@@ -90,6 +90,7 @@ onEachDatabase(Services, (it) => {
       const useConfig = (ref: typeof inProduction) => [
         outcomeOf(flags.getConfig(ref)),
         outcomeOf(flags.history(ref)),
+        outcomeOf(flags.evaluate({ ...ref, context: {} })),
         outcomeOf(flags.saveConfig({ ...ref, ...save })),
       ];
 
@@ -107,7 +108,7 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(
         withOtherFlag,
-        Arr.makeBy(6, () => "FlagNotFound")
+        Arr.makeBy(7, () => "FlagNotFound")
       );
 
       const withOtherEnvironment = yield* Effect.all(
@@ -117,7 +118,7 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(
         withOtherEnvironment,
-        Arr.makeBy(3, () => "EnvironmentNotFound")
+        Arr.makeBy(4, () => "EnvironmentNotFound")
       );
 
       const otherAfterwards = yield* flags.get({

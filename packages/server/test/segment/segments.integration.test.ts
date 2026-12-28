@@ -11,6 +11,7 @@ import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   createShop,
+  createTesters,
   named,
   newId,
   outcomeOf,
@@ -142,14 +143,11 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const segments = yield* Segments;
-      const { inProduction, inStaging, projectId } = yield* createShop;
 
-      const { id: segmentId } = yield* segments.create({
-        ...testers,
-        projectId,
-      });
+      const { inProduction, inStaging, projectId, segment } =
+        yield* createTesters;
 
-      const remove = segments.delete({ projectId, segmentId });
+      const remove = segments.delete({ projectId, segmentId: segment.id });
 
       const save = (
         ref: typeof inProduction,

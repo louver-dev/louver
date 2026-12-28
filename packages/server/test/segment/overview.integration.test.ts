@@ -11,8 +11,7 @@ import { onEachDatabase, onPostgres } from "../setup/databases.ts";
 import { readWhileWriting } from "../setup/read-while-writing.ts";
 import {
   Services,
-  createProject,
-  createShop,
+  createTesters,
   named,
   serving,
   servingSegment,
@@ -21,10 +20,14 @@ import {
 } from "../setup/shop.ts";
 
 const config = {
-  excluded: [{ keys: ["eve"], kind: "user" }],
+  excluded: [
+    { keys: ["eve", "eve"], kind: "user" },
+    { keys: ["eve"], kind: "user" },
+  ],
   included: [
-    { keys: ["ada", "bob"], kind: "user" },
-    { keys: ["kiosk"], kind: "company" },
+    { keys: ["ada", "ada", "eve"], kind: "user" },
+    { keys: ["ada"], kind: "user" },
+    { keys: ["ada", "eve"], kind: "company" },
   ],
   rules: [
     {
@@ -41,25 +44,8 @@ const config = {
   ],
 } satisfies Segment;
 
-const createTesters = Effect.gen(function* () {
-  const segments = yield* Segments;
-  const shop = yield* createShop;
-  const { inProduction, projectId } = shop;
-  const segment = yield* segments.create({ ...testers, projectId });
-
-  return {
-    ...shop,
-    segmentInProduction: {
-      environmentId: inProduction.environmentId,
-      segmentId: segment.id,
-      projectId,
-    },
-    segment,
-  };
-});
-
 onEachDatabase(Services, (it) => {
-  it.effect("counts who is in a segment and names the flags that use it", () =>
+  it.effect("counts each key once and names the flags that use it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const segments = yield* Segments;
@@ -139,48 +125,6 @@ onEachDatabase(Services, (it) => {
       ]);
 
       assert.isAtLeast(Number(lastChange?.createdAt), Number(startedAt));
-    })
-  );
-
-  it.effect("a key counts once, and only as excluded if it is both", () =>
-    Effect.gen(function* () {
-      const segments = yield* Segments;
-      const { projectId, segmentInProduction } = yield* createTesters;
-
-      yield* segments.saveConfig({
-        ...segmentInProduction,
-        config: {
-          excluded: [
-            { keys: ["eve", "eve"], kind: "user" },
-            { keys: ["eve"], kind: "user" },
-          ],
-          included: [
-            { keys: ["ada", "ada", "eve"], kind: "user" },
-            { keys: ["ada"], kind: "user" },
-            { keys: ["ada", "eve"], kind: "company" },
-          ],
-          rules: [],
-        },
-        expectedRevision: 0,
-      });
-
-      const [overview] = yield* segments.overview(projectId);
-      const production = overview?.environments[0];
-
-      assert.strictEqual(production?.excluded, 1);
-
-      assert.strictEqual(production?.included, 3);
-    })
-  );
-
-  it.effect("a project can have no segments", () =>
-    Effect.gen(function* () {
-      const segments = yield* Segments;
-      const { id: projectId } = yield* createProject;
-
-      const ofEmptyProject = yield* segments.overview(projectId);
-
-      assert.deepStrictEqual(ofEmptyProject, []);
     })
   );
 });

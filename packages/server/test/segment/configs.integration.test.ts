@@ -7,19 +7,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
 import { onEachDatabase } from "../setup/databases.ts";
-import { Services, createShop, testers, withMembers } from "../setup/shop.ts";
-
-const createTesters = Effect.gen(function* () {
-  const segments = yield* Segments;
-  const { inProduction, inStaging, projectId } = yield* createShop;
-  const { id: segmentId } = yield* segments.create({ ...testers, projectId });
-  const ref = { projectId, segmentId };
-
-  return {
-    inProduction: { ...ref, environmentId: inProduction.environmentId },
-    inStaging: { ...ref, environmentId: inStaging.environmentId },
-  };
-});
+import { Services, createTesters, withMembers } from "../setup/shop.ts";
 
 const empty = {
   config: { excluded: [], included: [], rules: [] },
@@ -30,14 +18,14 @@ onEachDatabase(Services, (it) => {
   it.effect("each environment has its own members", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { inProduction, inStaging } = yield* createTesters;
+      const { segmentInProduction, segmentInStaging } = yield* createTesters;
 
-      const unsaved = yield* segments.getConfig(inProduction);
+      const unsaved = yield* segments.getConfig(segmentInProduction);
 
       assert.deepStrictEqual(unsaved, empty);
 
       const saved = yield* segments.saveConfig({
-        ...inProduction,
+        ...segmentInProduction,
         config: withMembers("ada"),
         expectedRevision: 0,
       });
@@ -47,11 +35,11 @@ onEachDatabase(Services, (it) => {
         revision: 1,
       });
 
-      const current = yield* segments.getConfig(inProduction);
+      const current = yield* segments.getConfig(segmentInProduction);
 
       assert.deepStrictEqual(current, saved);
 
-      const untouched = yield* segments.getConfig(inStaging);
+      const untouched = yield* segments.getConfig(segmentInStaging);
 
       assert.deepStrictEqual(untouched, empty);
     })
@@ -60,27 +48,34 @@ onEachDatabase(Services, (it) => {
   it.effect("the history shows who saved what, newest first and in pages", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { inProduction, inStaging } = yield* createTesters;
+      const { segmentInProduction, segmentInStaging } = yield* createTesters;
 
-      const save = (ref: typeof inProduction, expectedRevision: number) =>
+      const save = (
+        ref: typeof segmentInProduction,
+        expectedRevision: number
+      ) =>
         segments.saveConfig({
           ...ref,
           config: withMembers(`user-${expectedRevision}`),
           expectedRevision,
         });
 
-      yield* save(inStaging, 0);
+      yield* save(segmentInStaging, 0);
 
-      yield* save(inProduction, 0);
+      yield* save(segmentInProduction, 0);
 
       yield* Effect.forEach(
         Arr.range(1, 21),
-        (expected) => save(inProduction, expected),
+        (expected) => save(segmentInProduction, expected),
         { concurrency: 1 }
       ).pipe(Effect.provideService(Actor, "ann"));
 
-      const first = yield* segments.history(inProduction);
-      const second = yield* segments.history({ ...inProduction, before: 3 });
+      const first = yield* segments.history(segmentInProduction);
+
+      const second = yield* segments.history({
+        ...segmentInProduction,
+        before: 3,
+      });
 
       assert.lengthOf(first, 20);
 
@@ -102,11 +97,11 @@ onEachDatabase(Services, (it) => {
   it.effect("an invalid or outdated change saves nothing", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { inProduction } = yield* createTesters;
+      const { segmentInProduction } = yield* createTesters;
 
       const outdated = yield* segments
         .saveConfig({
-          ...inProduction,
+          ...segmentInProduction,
           config: withMembers("ada"),
           expectedRevision: 1,
         })
@@ -114,7 +109,7 @@ onEachDatabase(Services, (it) => {
 
       const invalid = yield* segments
         .saveConfig({
-          ...inProduction,
+          ...segmentInProduction,
           config: withMembers("ada", ""),
           expectedRevision: 0,
         })
@@ -137,7 +132,7 @@ onEachDatabase(Services, (it) => {
         })
       );
 
-      const afterRefusals = yield* segments.getConfig(inProduction);
+      const afterRefusals = yield* segments.getConfig(segmentInProduction);
 
       assert.deepStrictEqual(afterRefusals, empty);
     })

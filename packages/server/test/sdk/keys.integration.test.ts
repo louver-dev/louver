@@ -29,8 +29,9 @@ const runMigration = Effect.fnUntraced(function* (
 });
 
 onEachDatabase(Services, (it) => {
-  it.effect("a secret opens its environment until its key is deleted", () =>
+  it.effect("a secret opens its environment until one of them is deleted", () =>
     Effect.gen(function* () {
+      const environments = yield* Environments;
       const { authenticate, create, delete: remove, list } = yield* SdkKeys;
       const { inProduction, inStaging, projectId } = yield* createShop;
 
@@ -79,13 +80,29 @@ onEachDatabase(Services, (it) => {
 
       assert.deepStrictEqual(remainingKeys, [client.key]);
 
-      const outcomes = yield* Effect.forEach(
-        [server, client],
+      const outcomes = Effect.forEach(
+        [server, client, other],
         ({ secret }) => outcomeOf(authenticate(secret)),
         { concurrency: 1 }
       );
 
-      assert.deepStrictEqual(outcomes, ["SdkKeyRejected", "Success"]);
+      const withoutKey = yield* outcomes;
+
+      yield* environments.delete(production);
+
+      const withoutEnvironment = yield* outcomes;
+
+      assert.deepStrictEqual(withoutKey, [
+        "SdkKeyRejected",
+        "Success",
+        "Success",
+      ]);
+
+      assert.deepStrictEqual(withoutEnvironment, [
+        "SdkKeyRejected",
+        "SdkKeyRejected",
+        "Success",
+      ]);
     })
   );
 
@@ -124,27 +141,6 @@ onEachDatabase(Services, (it) => {
           random
         );
       }).pipe(Effect.provide(Secrets.layer))
-  );
-
-  it.effect("a deleted environment takes its keys along", () =>
-    Effect.gen(function* () {
-      const environments = yield* Environments;
-      const { authenticate, create } = yield* SdkKeys;
-      const { inProduction, projectId } = yield* createShop;
-
-      const production = {
-        environmentId: inProduction.environmentId,
-        projectId,
-      };
-
-      const { secret } = yield* create({ ...production, kind: "server", name });
-
-      yield* environments.delete(production);
-
-      const outcome = yield* outcomeOf(authenticate(secret));
-
-      assert.strictEqual(outcome, "SdkKeyRejected");
-    })
   );
 
   it.effect("keys of different environments and projects never mix", () =>

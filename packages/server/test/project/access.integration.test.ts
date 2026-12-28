@@ -1,7 +1,6 @@
 import { assert } from "@effect/vitest";
 import type { ProjectId } from "@louver/contracts/id";
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
-import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Access } from "@louver/server/access";
 import { AuditLog } from "@louver/server/audit-log";
@@ -24,13 +23,13 @@ import {
   editFlag,
   named,
   newId,
+  newUser,
   outcomeOf,
   serving,
   testers,
   withMembers,
 } from "../setup/shop.ts";
 
-const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
 const { name } = named("new");
 
 const callers = ["stranger", ...ProjectRoleSchema.literals, "owner"] as const;

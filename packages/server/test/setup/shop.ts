@@ -5,6 +5,7 @@ import type {
 } from "@louver/contracts/flag/flag";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { UserIdSchema } from "@louver/contracts/user/user";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Segment } from "@louver/core/ruleset/segment";
 import { AuditLog } from "@louver/server/audit-log";
@@ -33,6 +34,8 @@ export const Services = Layer.mergeAll(
 );
 
 export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
+
+export const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
 
 export const named = (key: string) => ({
   key: EntityKeySchema.make(key),
@@ -156,5 +159,21 @@ export const createShop = Effect.gen(function* () {
     flag,
     projectId,
     projectKey,
+  };
+});
+
+/** A shop with the segment "testers", which has no members yet. */
+export const createTesters = Effect.gen(function* () {
+  const segments = yield* Segments;
+  const shop = yield* createShop;
+  const { inProduction, inStaging, projectId } = shop;
+  const segment = yield* segments.create({ ...testers, projectId });
+  const ref = { projectId, segmentId: segment.id };
+
+  return {
+    ...shop,
+    segment,
+    segmentInProduction: { ...ref, environmentId: inProduction.environmentId },
+    segmentInStaging: { ...ref, environmentId: inStaging.environmentId },
   };
 });
