@@ -23,7 +23,7 @@ import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { CreateSegment } from "./create-segment.ts";
-import { NoHits, NoSegments, SegmentTable } from "./segment-table.ts";
+import { NoSegmentFound, NoSegments, SegmentTable } from "./segment-table.ts";
 
 const Message = UiSchema.TaggedEnum({ TypedQuery: { query: Schema.String } });
 
@@ -133,7 +133,7 @@ export const SegmentList = Html.component({
               create
             ),
           Arr.isReadonlyArrayEmpty(shown)
-            ? NoHits(html, {
+            ? NoSegmentFound(html, {
                 i18n,
                 onClear: Message.TypedQuery({ query: "" }),
                 query: search.query,

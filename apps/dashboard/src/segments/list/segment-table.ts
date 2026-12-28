@@ -71,7 +71,7 @@ export const NoSegments = <M, C extends View.Children<M>>(
 };
 
 /** Takes the place of the table when a search finds nothing. */
-export const NoHits = <M>(
+export const NoSegmentFound = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;

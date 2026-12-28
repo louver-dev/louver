@@ -17,6 +17,18 @@ import { louverRoutes } from "./louver.ts";
 import type { Start } from "./louver.ts";
 import { moodyClient, serverMood } from "./louver/server-mood.ts";
 
+/** Makes the code of all pages ready. The files load with the test file, before the time of a test starts. */
+export const loadCode = Effect.as(
+  loadLateCode,
+  import.meta.glob(
+    [
+      "../../src/{flags,pages,segments,workspace}/**/*.ts",
+      "!../../src/workspace/client.ts",
+    ],
+    { eager: true }
+  )
+);
+
 /** The addresses that the page opened with a full page load. */
 export class PageLoads extends Context.Service<
   PageLoads,
@@ -33,9 +45,9 @@ const client = HttpRouter.HttpRouter.pipe(
   Layer.unwrap
 );
 
-/** A browser at `url`, and a server that starts as `louver` says. The code of all pages is there, so a slow computer does not make a page late. */
+/** A browser at `url`, and a server that starts as `louver` says. */
 export const browserAt = (url: string, louver: Start = {}) =>
-  loadLateCode.pipe(
+  loadCode.pipe(
     Effect.map(() => {
       const history = Router.memoryHistory(url);
 
