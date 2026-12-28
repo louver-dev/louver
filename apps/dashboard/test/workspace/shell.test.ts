@@ -33,6 +33,10 @@ layer(signedIn, { buildPerTest: true })("Shell", (it) => {
         .toHaveAttribute("aria-current", "page");
 
       yield* app.expect(link("Flags")).toHaveAttribute("aria-current", false);
+
+      yield* router.push(AppRoute.Users());
+
+      yield* app.expect(link("Users")).toHaveAttribute("aria-current", "page");
     })
   );
 
