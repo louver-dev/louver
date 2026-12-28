@@ -1,16 +1,13 @@
 import { Forbidden } from "@louver/contracts/project/access";
-import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
-import { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import { LastOwner } from "@louver/contracts/user/owner";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import {
-  EmailSchema,
   EmailTaken,
   UserIdSchema,
   UserNotFound,
-  UserSchema,
 } from "@louver/contracts/user/user";
-import type { UserId } from "@louver/contracts/user/user";
+import type { UserId, UserSchema } from "@louver/contracts/user/user";
+import { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -18,51 +15,13 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
-import * as Rpc from "effect/rpc/Rpc";
-import * as RpcGroup from "effect/rpc/RpcGroup";
-import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
 import { jonas, lena, mira, tom } from "../kiosk.ts";
+import type { HandlersOf } from "./calls.ts";
 
 /** The token of every link for a password. */
 export const linkToken = "token-of-the-link";
-
-const { name, owner } = UserSchema.fields;
-const userId = UserIdSchema;
-
-export const peopleCalls = RpcGroup.make(
-  Rpc.make("users.create", {
-    error: Schema.Union([EmailTaken, Forbidden, Unauthorized]),
-    payload: { email: EmailSchema, name, owner },
-    success: Schema.Struct({ link: PasswordLinkSchema, user: UserSchema }),
-  }),
-  Rpc.make("users.createPasswordLink", {
-    error: Schema.Union([Forbidden, Unauthorized, UserNotFound]),
-    payload: { userId },
-    success: PasswordLinkSchema,
-  }),
-  Rpc.make("users.current", { error: Unauthorized, success: UserSchema }),
-  Rpc.make("users.list", { success: Schema.Array(ListedUserSchema) }),
-  Rpc.make("users.remove", {
-    error: Schema.Union([Forbidden, LastOwner, Unauthorized, UserNotFound]),
-    payload: { userId },
-  }),
-  Rpc.make("users.removeTwoFactor", {
-    error: Schema.Union([Forbidden, Unauthorized, UserNotFound]),
-    payload: { userId },
-  }),
-  Rpc.make("users.rename", {
-    error: Unauthorized,
-    payload: { name },
-    success: UserSchema,
-  }),
-  Rpc.make("users.setOwner", {
-    error: Schema.Union([Forbidden, LastOwner, Unauthorized, UserNotFound]),
-    payload: { owner, userId },
-    success: UserSchema,
-  })
-);
 
 export interface PeopleStart {
   /** Everyone before somebody else changed the users. The first list still shows it. */
@@ -109,11 +68,11 @@ export const startPeople = Effect.fnUntraced(function* (
       : yield* new Unauthorized();
   });
 
-  const asOwner = Effect.fnUntraced(function* (cookies?: string) {
-    const current = yield* signedIn(cookies);
-
-    return current.owner ? current : yield* new Forbidden({ needs: "owner" });
-  });
+  const asOwner = Effect.filterOrFail(
+    CurrentUser,
+    ({ owner }) => owner,
+    () => new Forbidden({ needs: "owner" })
+  );
 
   const change = Effect.fnUntraced(function* (
     id: UserId,
@@ -152,9 +111,9 @@ export const startPeople = Effect.fnUntraced(function* (
     }))
   );
 
-  const handlers = peopleCalls.toLayer({
-    "users.create": Effect.fnUntraced(function* (details, { headers }) {
-      yield* asOwner(headers["cookie"]);
+  const handlers = {
+    "users.create": Effect.fnUntraced(function* (details) {
+      yield* asOwner;
 
       const everybody = yield* Ref.get(all);
 
@@ -178,12 +137,9 @@ export const startPeople = Effect.fnUntraced(function* (
 
       return { link: yield* link, user: created };
     }),
-    "users.createPasswordLink": (payload, { headers }) =>
-      asOwner(headers["cookie"]).pipe(
-        Effect.andThen(known(payload.userId)),
-        Effect.andThen(link)
-      ),
-    "users.current": (_payload, { headers }) => signedIn(headers["cookie"]),
+    "users.createPasswordLink": (payload) =>
+      asOwner.pipe(Effect.andThen(known(payload.userId)), Effect.andThen(link)),
+    "users.current": () => CurrentUser,
     "users.list": () =>
       Ref.getAndSet(outdated, Option.none()).pipe(
         Effect.flatMap(
@@ -196,8 +152,8 @@ export const startPeople = Effect.fnUntraced(function* (
           }))
         )
       ),
-    "users.remove": Effect.fnUntraced(function* (payload, { headers }) {
-      yield* asOwner(headers["cookie"]);
+    "users.remove": Effect.fnUntraced(function* (payload) {
+      yield* asOwner;
 
       yield* requireOtherOwner(payload.userId);
 
@@ -208,8 +164,8 @@ export const startPeople = Effect.fnUntraced(function* (
         Arr.filter(({ id }) => id !== payload.userId)
       );
     }),
-    "users.removeTwoFactor": (payload, { headers }) =>
-      asOwner(headers["cookie"]).pipe(
+    "users.removeTwoFactor": (payload) =>
+      asOwner.pipe(
         Effect.filterOrFail(
           ({ id }) => id !== payload.userId,
           () => new Forbidden({ needs: "owner" })
@@ -219,13 +175,13 @@ export const startPeople = Effect.fnUntraced(function* (
         ),
         Effect.asVoid
       ),
-    "users.rename": Effect.fnUntraced(function* (next, { headers }) {
-      const { id } = yield* signedIn(headers["cookie"]);
+    "users.rename": Effect.fnUntraced(function* (next) {
+      const { id } = yield* CurrentUser;
 
       return yield* Effect.orDie(change(id, Struct.assign(next)));
     }),
-    "users.setOwner": Effect.fnUntraced(function* (payload, { headers }) {
-      yield* asOwner(headers["cookie"]);
+    "users.setOwner": Effect.fnUntraced(function* (payload) {
+      yield* asOwner;
 
       if (!payload.owner) {
         yield* requireOtherOwner(payload.userId);
@@ -236,7 +192,7 @@ export const startPeople = Effect.fnUntraced(function* (
         Struct.assign({ owner: payload.owner })
       );
     }),
-  });
+  } satisfies HandlersOf<"users">;
 
   const setTwoFactor = (twoFactorEnabled: boolean) =>
     currentId.pipe(

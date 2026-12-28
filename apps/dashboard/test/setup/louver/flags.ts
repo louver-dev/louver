@@ -1,34 +1,25 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
-import {
-  FlagDetailsSchema,
-  FlagRefSchema,
-  ProjectFlagSchema,
-  VariantInUse,
-} from "@louver/contracts/flag/flag";
-import { LiveFlagsSchema, LivePartsSchema } from "@louver/contracts/flag/live";
+import { VariantInUse } from "@louver/contracts/flag/flag";
+import type { LivePartsSchema } from "@louver/contracts/flag/live";
+import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
-import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { UserId } from "@louver/contracts/user/user";
+import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Rpc from "effect/rpc/Rpc";
-import * as RpcGroup from "effect/rpc/RpcGroup";
-import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
-import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { production } from "../kiosk.ts";
-
-const { key, projectId } = ProjectFlagSchema.fields;
+import type { HandlersOf } from "./calls.ts";
 
 /** The key that another flag of the project has. */
 export const takenKey = EntityKeySchema.make("new-checkout");
@@ -40,42 +31,6 @@ const issues = [
   { message: "not a name", path: ["name"] },
   { message: "not a value", path: ["variants", 1, "value"] },
 ];
-
-export const listCalls = RpcGroup.make(
-  Rpc.make("flags.create", {
-    error: Schema.Union([InvalidFlag, KeyTaken]),
-    payload: { ...FlagDetailsSchema.fields, key, projectId },
-    success: ProjectFlagSchema,
-  }),
-  Rpc.make("flags.delete", { error: Forbidden, payload: FlagRefSchema }),
-  Rpc.make("flags.update", {
-    error: Schema.Union([
-      Forbidden,
-      InvalidFlag,
-      RevisionConflict,
-      VariantInUse,
-    ]),
-    payload: {
-      ...FlagRefSchema.fields,
-      ...FlagDetailsSchema.fields,
-      expectedRevision: Schema.Natural,
-    },
-    success: ProjectFlagSchema,
-  }),
-  Rpc.make("flags.list", {
-    payload: { projectId },
-    success: Schema.Array(ProjectFlagSchema),
-  })
-);
-
-const liveCalls = RpcGroup.make(
-  Rpc.make("flags.watch", {
-    error: ProjectNotFound,
-    payload: { projectId, parts: LivePartsSchema },
-    stream: true,
-    success: LiveFlagsSchema,
-  })
-);
 
 /** The flags of Kiosk, each with its state in every environment. */
 export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
@@ -101,7 +56,7 @@ export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
   { isForAdmins = false, leaver, rivalDetails: rival }: ListStart
 ) =>
-  listCalls.of({
+  ({
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -194,7 +149,10 @@ export const listHandlers = (
 
       return yield* change(details);
     }),
-  });
+  }) satisfies Pick<
+    HandlersOf<"flags">,
+    "flags.create" | "flags.delete" | "flags.list" | "flags.update"
+  >;
 
 /** Sends all flags, and all segments to a page that asks for them, at the start and after every change. */
 export const liveRoute = (
@@ -222,20 +180,19 @@ export const liveRoute = (
   };
 
   return RpcServer.layerHttp({
-    group: liveCalls,
+    group: LiveRpcs,
     path: "/louver/live",
     protocol: "http",
   }).pipe(
     Layer.provide([
-      liveCalls.toLayer({
-        "flags.watch": ({ parts }) =>
+      LiveRpcs.toLayer({
+        "flags.watch": ({ parts = [{ part: "flags" }] }) =>
           Stream.fromIterable(parts).pipe(
             Stream.flatMap(({ part }) => events[part], {
               concurrency: "unbounded",
             })
           ),
       }),
-      RpcSerialization.layerNdjson,
     ])
   );
 };

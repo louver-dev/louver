@@ -1,11 +1,8 @@
+import type { FlagConfigRefSchema } from "@louver/contracts/flag/config";
 import {
-  CurrentConfigSchema,
-  FlagConfigRefSchema,
   FlagRevisionSchema,
   RevisionConflict,
 } from "@louver/contracts/flag/config";
-import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
-import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
 import { evaluate } from "@louver/core/evaluate";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
@@ -14,50 +11,17 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
-import * as Rpc from "effect/rpc/Rpc";
-import * as RpcGroup from "effect/rpc/RpcGroup";
-import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, lena, production } from "../kiosk.ts";
 import { flagOf, serves } from "../overview.ts";
-import { listCalls, listHandlers, liveRoute } from "./flags.ts";
+import type { HandlersOf } from "./calls.ts";
+import { listHandlers, liveRoute } from "./flags.ts";
 import type { Flags, ListStart } from "./flags.ts";
-import { segmentCalls } from "./segment-calls.ts";
 import { startSegments } from "./segments.ts";
 import type { SegmentsStart } from "./segments.ts";
 
 const pageSize = 20;
-
-export const flagCalls = RpcGroup.make(
-  Rpc.make("flags.evaluate", {
-    payload: {
-      ...FlagConfigRefSchema.fields,
-      context: EvaluationContextSchema,
-    },
-    success: ServedVariantSchema,
-  }),
-  Rpc.make("flags.getConfig", {
-    payload: FlagConfigRefSchema,
-    success: CurrentConfigSchema,
-  }),
-  Rpc.make("flags.history", {
-    payload: {
-      ...FlagConfigRefSchema.fields,
-      before: Schema.optionalKey(Schema.Natural),
-    },
-    success: Schema.Array(FlagRevisionSchema),
-  }),
-  Rpc.make("flags.saveConfig", {
-    error: RevisionConflict,
-    payload: {
-      ...FlagConfigRefSchema.fields,
-      config: CurrentConfigSchema.fields.config,
-      expectedRevision: Schema.Natural,
-    },
-    success: CurrentConfigSchema,
-  })
-).merge(listCalls, segmentCalls);
 
 /** The configuration of a flag of `flagOf` that nobody has configured. */
 export const untouched = {
@@ -163,7 +127,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
     );
   });
 
-  const handlers = flagCalls.toLayer({
+  const handlers = {
     ...listHandlers(flags, start),
     ...segments.handlers,
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
@@ -217,7 +181,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
 
       return yield* save(lena.id, config);
     }),
-  });
+  } satisfies HandlersOf<"flags" | "segments">;
 
   return { handlers, live: liveRoute(flags, segments.changes) };
 });

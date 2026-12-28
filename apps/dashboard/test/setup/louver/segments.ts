@@ -23,7 +23,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, kiosk, lena, production } from "../kiosk.ts";
-import { segmentCalls } from "./segment-calls.ts";
+import type { HandlersOf } from "./calls.ts";
 
 const pageSize = 20;
 
@@ -199,7 +199,7 @@ export const startSegments = Effect.fnUntraced(function* ({
       ),
       Effect.orDie
     ),
-    handlers: segmentCalls.of({
+    handlers: {
       "segments.create": Effect.fnUntraced(function* ({
         projectId: _projectId,
         ...details
@@ -307,6 +307,6 @@ export const startSegments = Effect.fnUntraced(function* ({
 
         return next;
       }),
-    }),
+    } satisfies HandlersOf<"segments">,
   };
 });

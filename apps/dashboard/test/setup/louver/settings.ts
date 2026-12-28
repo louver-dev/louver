@@ -3,23 +3,12 @@ import { KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import {
   EnvironmentNotFound,
-  EnvironmentRefSchema,
   EnvironmentSchema,
   NameTaken,
 } from "@louver/contracts/project/environment";
-import {
-  AlreadyMember,
-  MemberNotFound,
-  MemberRefSchema,
-  MemberSchema,
-} from "@louver/contracts/project/member";
-import {
-  SdkKeyNotFound,
-  SdkKeyRefSchema,
-  SdkKeySchema,
-} from "@louver/contracts/sdk/key";
-import { SdkSecretSchema } from "@louver/contracts/sdk/secret";
-import { NameSchema } from "@louver/contracts/text";
+import type { MemberSchema } from "@louver/contracts/project/member";
+import { AlreadyMember } from "@louver/contracts/project/member";
+import { SdkKeySchema } from "@louver/contracts/sdk/key";
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -27,80 +16,10 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
-import * as Rpc from "effect/rpc/Rpc";
-import * as RpcGroup from "effect/rpc/RpcGroup";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
 
 import { members as firstMembers, production, staging } from "../kiosk.ts";
-
-const { projectId } = EnvironmentRefSchema.fields;
-
-export const settingsCalls = RpcGroup.make(
-  Rpc.make("environments.create", {
-    error: Schema.Union([Forbidden, KeyTaken, NameTaken]),
-    payload: Struct.pick(EnvironmentSchema.fields, [
-      "key",
-      "name",
-      "projectId",
-    ]),
-    success: EnvironmentSchema,
-  }),
-  Rpc.make("environments.delete", {
-    error: Schema.Union([EnvironmentNotFound, Forbidden]),
-    payload: EnvironmentRefSchema,
-  }),
-  Rpc.make("environments.list", {
-    payload: { projectId },
-    success: Schema.Array(EnvironmentSchema),
-  }),
-  Rpc.make("environments.rename", {
-    error: Schema.Union([EnvironmentNotFound, Forbidden, NameTaken]),
-    payload: { ...EnvironmentRefSchema.fields, name: NameSchema },
-    success: EnvironmentSchema,
-  }),
-  Rpc.make("environments.setAdminsOnly", {
-    error: Schema.Union([EnvironmentNotFound, Forbidden]),
-    payload: { ...EnvironmentRefSchema.fields, adminsOnly: Schema.Boolean },
-    success: EnvironmentSchema,
-  }),
-  Rpc.make("members.add", {
-    error: Schema.Union([AlreadyMember, Forbidden]),
-    payload: MemberSchema,
-    success: MemberSchema,
-  }),
-  Rpc.make("members.list", {
-    payload: { projectId },
-    success: Schema.Array(MemberSchema),
-  }),
-  Rpc.make("members.listAll", { success: Schema.Array(MemberSchema) }),
-  Rpc.make("members.remove", {
-    error: Schema.Union([Forbidden, MemberNotFound]),
-    payload: MemberRefSchema,
-  }),
-  Rpc.make("members.set", {
-    error: Forbidden,
-    payload: MemberSchema,
-    success: MemberSchema,
-  }),
-  Rpc.make("sdkKeys.create", {
-    error: Forbidden,
-    payload: {
-      ...EnvironmentRefSchema.fields,
-      ...Struct.pick(SdkKeySchema.fields, ["kind", "name"]),
-    },
-    success: Schema.Struct({ key: SdkKeySchema, secret: SdkSecretSchema }),
-  }),
-  Rpc.make("sdkKeys.delete", {
-    error: Schema.Union([Forbidden, SdkKeyNotFound]),
-    payload: SdkKeyRefSchema,
-  }),
-  Rpc.make("sdkKeys.list", {
-    payload: EnvironmentRefSchema,
-    success: Schema.Array(SdkKeySchema),
-  })
-);
+import type { HandlersOf } from "./calls.ts";
 
 /** The end of the secret of every new SDK key. Its start says which kind it has. */
 export const secretEnd = `${Str.repeat(39)("k")}Zm4Q`;
@@ -182,7 +101,7 @@ export const startSettings = Effect.fnUntraced(function* (
     return isTaken ? yield* new NameTaken() : undefined;
   });
 
-  const handlers = settingsCalls.toLayer({
+  const handlers = {
     "environments.create": Effect.fnUntraced(function* (details) {
       yield* allowed;
 
@@ -301,7 +220,7 @@ export const startSettings = Effect.fnUntraced(function* (
         Ref.get(keys),
         Arr.filter((key) => key.environmentId === environmentId)
       ),
-  });
+  } satisfies HandlersOf<"environments" | "members" | "sdkKeys">;
 
   const isInside = ({ id, owner }: typeof UserSchema.Type) =>
     members.pipe(
