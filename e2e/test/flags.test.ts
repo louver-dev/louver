@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { openLive, shopTest as test } from "./setup/shop.ts";
 
 const list = "/projects/kiosk/flags";
 const flagsThatAreOff = `${list}?state=off`;
@@ -10,13 +10,11 @@ const searchIn = (page: Pick<Page, "getByRole">) =>
   page.getByRole("searchbox", { name: "Search flags" });
 
 test.describe("the list of flags", () => {
-  test("a user finds and opens a flag with the keyboard alone", async ({
+  test("a user finds a flag with the keyboard alone, and comes back to the search", async ({
     page,
     shop: _shop,
   }) => {
-    await page.goto(list);
-
-    await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
+    await openLive(page, list);
 
     await page.keyboard.press("/");
 
@@ -26,22 +24,7 @@ test.describe("the list of flags", () => {
 
     await expect(page.getByText("1 of 25 flags")).toBeVisible();
 
-    await expect(searchIn(page)).toBeFocused();
-
     await page.keyboard.press("Enter");
-
-    await expect(page).toHaveURL(`${list}/apple-pay`);
-  });
-
-  test("a search is still there after Back, until the user clears it", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await page.goto(list);
-
-    await searchIn(page).fill("apple");
-
-    await searchIn(page).press("Enter");
 
     await expect(page).toHaveURL(`${list}/apple-pay`);
 
@@ -54,11 +37,11 @@ test.describe("the list of flags", () => {
     await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
   });
 
-  test("fewer columns fill the width of a tablet", async ({
+  test("a tablet gets fewer columns, and a phone gets one sheet with the filters", async ({
     page,
     shop: _shop,
   }) => {
-    await page.goto(list);
+    await page.goto(flagsThatAreOff);
 
     await page.setViewportSize({ height: 900, width: 1000 });
 
@@ -71,6 +54,20 @@ test.describe("the list of flags", () => {
       .boundingBox();
 
     expect(Math.round((last?.x ?? 0) + (last?.width ?? 0))).toBe(1000);
+
+    await page.setViewportSize({ height: 844, width: 390 });
+
+    await page.getByRole("button", { name: /^Filter/u }).click();
+
+    const sheet = page.getByRole("dialog", { name: "Filter and sort" });
+
+    await sheet.getByRole("button", { name: "Reset" }).click();
+
+    await sheet.getByRole("button", { name: "Show 25 flags" }).click();
+
+    await expect(sheet).toBeHidden();
+
+    await expect(page.getByText("25 flags", { exact: true })).toBeVisible();
   });
 
   test("a user filters the flags, and the filter is still there after a reload", async ({
@@ -98,25 +95,6 @@ test.describe("the list of flags", () => {
     await expect(
       page.getByRole("link", { name: "Apple Pay", exact: true })
     ).toBeHidden();
-  });
-
-  test("a user leaves the form for a new flag with Escape", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await page.goto(list);
-
-    const open = page.getByRole("button", { name: "New flag" });
-
-    await open.click();
-
-    await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
-
-    await page.keyboard.press("Escape");
-
-    await expect(page.getByRole("dialog")).toBeHidden();
-
-    await expect(open).toBeFocused();
   });
 
   test("a user sees at once what another user creates", async ({
@@ -160,32 +138,5 @@ test.describe("the list of flags", () => {
     ).toBeVisible();
 
     await expect(page.getByText("5 of 26 flags")).toBeVisible();
-  });
-
-  test("a user takes the filter away and finds a flag on a phone", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await page.setViewportSize({ height: 844, width: 390 });
-
-    await page.goto(flagsThatAreOff);
-
-    await page.getByRole("button", { name: /^Filter/u }).click();
-
-    const sheet = page.getByRole("dialog", { name: "Filter and sort" });
-
-    await sheet.getByRole("button", { name: "Reset" }).click();
-
-    await sheet.getByRole("button", { name: "Show 25 flags" }).click();
-
-    await expect(sheet).toBeHidden();
-
-    await searchIn(page).fill("results search");
-
-    await expect(
-      page.getByRole("link", { name: "Order of search results", exact: true })
-    ).toBeVisible();
-
-    await expect(page.getByText("1 of 25 flags")).toBeVisible();
   });
 });

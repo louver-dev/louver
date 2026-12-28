@@ -12,9 +12,9 @@ const save = async (page: Tab) => {
   await page.getByRole("button", { name: /^Review/u }).click();
 
   await button(page, "Save in Production").click();
-};
 
-const saved = (page: Tab) => page.getByText("Saved in Production");
+  await expect(page.getByText("Saved in Production")).toBeVisible();
+};
 
 const createSegment = async (page: Page) => {
   await page.goto("/projects/kiosk/segments?env=production");
@@ -24,59 +24,40 @@ const createSegment = async (page: Page) => {
   await page.getByLabel("Name", { exact: true }).fill("Beta testers");
 
   await page.keyboard.press("Enter");
-};
 
-const addKeys = async (page: Page) => {
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Beta testers" })
+  ).toBeFocused();
+
   await button(page, "Add keys").click();
 
   await page.getByLabel("Keys", { exact: true }).fill("ann\nbob smith\n");
 
   await page.keyboard.press("Enter");
+
+  await expect(button(page, "Add keys")).toBeFocused();
+
+  await expect(button(page, "Person is ann or bob smith")).toBeVisible();
+
+  await button(page, "Add rule").click();
+
+  await page.getByRole("combobox", { name: "Attribute" }).fill("country");
+
+  await page.getByRole("textbox", { name: "Values" }).fill("DE\nAT\nCH");
+
+  await expect(
+    page.getByRole("button", { name: /country is DE, AT, or CH/u })
+  ).toBeVisible();
+
+  await save(page);
 };
 
 test.describe("the segments of a project", () => {
-  test("a user creates a segment from copied columns of keys and values", async ({
+  test("a segment from copied columns decides who gets a flag, and cannot be deleted while it does", async ({
     page,
     shop: _shop,
   }) => {
     await createSegment(page);
-
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Beta testers" })
-    ).toBeFocused();
-
-    await addKeys(page);
-
-    await expect(button(page, "Add keys")).toBeFocused();
-
-    await expect(button(page, "Person is ann or bob smith")).toBeVisible();
-
-    await button(page, "Add rule").click();
-
-    await page.getByRole("combobox", { name: "Attribute" }).fill("country");
-
-    await page.getByRole("textbox", { name: "Values" }).fill("DE\nAT\nCH");
-
-    await expect(
-      page.getByRole("button", { name: /country is DE, AT, or CH/u })
-    ).toBeVisible();
-
-    await save(page);
-
-    await expect(saved(page)).toBeVisible();
-  });
-
-  test("a segment decides who gets a flag, and cannot be deleted while it does", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await createSegment(page);
-
-    await addKeys(page);
-
-    await save(page);
-
-    await expect(saved(page)).toBeVisible();
 
     await test.step("use the segment in a rule of a flag", async () => {
       await page.goto("/projects/kiosk/flags/new-checkout?env=production");
@@ -88,8 +69,6 @@ test.describe("the segments of a project", () => {
         .selectOption("Beta testers");
 
       await save(page);
-
-      await expect(saved(page)).toBeVisible();
 
       await page.getByRole("textbox", { name: "Person" }).fill("ann");
 

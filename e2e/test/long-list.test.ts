@@ -15,13 +15,16 @@ const openList = async (page: Page) => {
   await expect(page.getByText("175 flags", { exact: true })).toBeVisible();
 };
 
-const readScroll = async (page: Page) =>
-  await page.evaluate(() => Math.round(scrollY));
-
 const scrollDown = async (page: Page, top: number) => {
   await page.evaluate((height) => {
     scrollTo({ behavior: "instant", top: height });
   }, top);
+};
+
+const placeAtPart40 = async (page: Page) => {
+  await expect(linkTo(page, "Part 40")).toBeInViewport();
+
+  return await page.evaluate(() => Math.round(scrollY));
 };
 
 const nextLinkKey = (browserName: string) =>
@@ -30,24 +33,17 @@ const nextLinkKey = (browserName: string) =>
 test.describe("a long list of flags", () => {
   test.use({ moreFlags: 150 });
 
-  test("a user scrolls to the last flag", async ({ page, shop: _shop }) => {
+  test("a user scrolls to the last flag, and is at the same place after Back and a reload", async ({
+    page,
+    shop: _shop,
+  }) => {
     await openList(page);
 
     await expect(linkTo(page, "Part 1")).toBeHidden();
 
-    await scrollDown(page, 10_000);
-
-    await expect(linkTo(page, "Part 1")).toBeInViewport();
-  });
-
-  test("a user comes back to the same place", async ({ page, shop: _shop }) => {
-    await openList(page);
-
     await scrollDown(page, 5000);
 
-    await expect(linkTo(page, "Part 40")).toBeInViewport();
-
-    const place = await readScroll(page);
+    const place = await placeAtPart40(page);
 
     await linkTo(page, "Part 40").click();
 
@@ -55,28 +51,15 @@ test.describe("a long list of flags", () => {
 
     await page.goBack();
 
-    await expect(linkTo(page, "Part 40")).toBeInViewport();
-
-    expect(await readScroll(page)).toBe(place);
-  });
-
-  test("a user is at the same place after a reload", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await openList(page);
-
-    await scrollDown(page, 5000);
-
-    await expect(linkTo(page, "Part 40")).toBeInViewport();
-
-    const place = await readScroll(page);
+    expect(await placeAtPart40(page)).toBe(place);
 
     await page.reload();
 
-    await expect(linkTo(page, "Part 40")).toBeInViewport();
+    expect(await placeAtPart40(page)).toBe(place);
 
-    expect(await readScroll(page)).toBe(place);
+    await scrollDown(page, 10_000);
+
+    await expect(linkTo(page, "Part 1")).toBeInViewport();
   });
 
   test("the keyboard goes on past the first part of the list", async ({

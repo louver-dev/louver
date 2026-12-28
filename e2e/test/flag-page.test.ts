@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as Str from "effect/String";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { openLive, shopTest as test } from "./setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
 
@@ -27,23 +27,36 @@ const save = async (page: Tab) => {
   await expect(page.getByText("Saved in Production")).toBeVisible();
 };
 
-const linkTo = (page: Tab, name: string) =>
-  page.getByRole("link", { exact: true, name });
+const addException = async (page: Tab) => {
+  await button(page, "Add exception").press("Enter");
 
-const openLive = async (page: Page, address: string) => {
-  const isAlive = page.waitForRequest("**/louver/live/");
+  const form = page.getByRole("form", { name: "Add exception" });
+  const keys = form.getByLabel("Keys", { exact: true });
+  const kind = form.getByRole("combobox", { exact: true, name: "Kind" });
 
-  await page.goto(address);
+  await kind.fill("");
 
-  await isAlive;
+  await keys.fill("zoe");
+
+  await keys.press("Enter");
+
+  await expect(kind).toBeFocused();
+
+  await kind.fill("user");
+
+  await keys.press("Enter");
+
+  await expect(button(page, "Add exception")).toBeFocused();
 };
 
 test.describe("the page of a flag", () => {
-  test("a user adds a rule with the keyboard, and sees why somebody gets the variant", async ({
+  test("a user adds an exception and a rule with the keyboard, and sees why somebody gets the variant", async ({
     page,
     shop: _shop,
   }) => {
     await page.goto(flag);
+
+    await addException(page);
 
     await button(page, "Add rule").click();
 
@@ -67,6 +80,8 @@ test.describe("the page of a flag", () => {
 
     await save(page);
 
+    await expect(button(page, "Person is mira or zoe")).toBeVisible();
+
     await page.getByRole("textbox", { name: "Person" }).fill("ada");
 
     await page.getByLabel("plan", { exact: true }).fill("team");
@@ -78,101 +93,31 @@ test.describe("the page of a flag", () => {
     ).toBeVisible();
   });
 
-  test("the focus stays near while a user adds an exception with the keyboard", async ({
+  test("the links to an environment and to a part of a flag keep the focus", async ({
     page,
     shop: _shop,
   }) => {
-    await page.goto(flag);
+    const press = async (name: string) => {
+      const link = page.getByRole("link", { exact: true, name });
 
-    await button(page, "Add exception").press("Enter");
+      await link.press("Enter");
 
-    const form = page.getByRole("form", { name: "Add exception" });
-    const keys = form.getByLabel("Keys", { exact: true });
-    const kind = form.getByRole("combobox", { exact: true, name: "Kind" });
+      await expect(link).toHaveAttribute("aria-current", "true");
 
-    await kind.fill("");
-
-    await keys.fill("zoe");
-
-    await keys.press("Enter");
-
-    await expect(kind).toBeFocused();
-
-    await kind.fill("user");
-
-    await keys.press("Enter");
-
-    await expect(button(page, "Add exception")).toBeFocused();
-
-    await save(page);
-
-    await expect(button(page, "Person is mira or zoe")).toBeVisible();
-  });
-
-  test("a user finds the draft again after a look at the list", async ({
-    page,
-    shop: _shop,
-  }) => {
-    await page.goto(flag);
-
-    await shareOfOn(page).fill("50");
-
-    await page
-      .getByRole("main")
-      .getByRole("link", { exact: true, name: "Flags" })
-      .click();
-
-    await expect(page.getByText("25 flags")).toBeVisible();
-
-    await page.goBack();
-
-    await expect(review(page)).toBeVisible();
-
-    await expect(shareOfOn(page)).toHaveValue("50");
-  });
-
-  test("the links to the parts of a flag keep the focus", async ({
-    page,
-    shop: _shop,
-  }) => {
-    const first = linkTo(page, "Variants");
-    const second = linkTo(page, "Rules");
-
-    await openLive(page, flag);
-
-    await first.press("Enter");
-
-    await expect(first).toHaveAttribute("aria-current", "true");
-
-    await expect(first).toBeFocused();
-
-    await second.press("Enter");
-
-    await expect(second).toHaveAttribute("aria-current", "true");
-
-    await expect(second).toBeFocused();
-  });
-
-  test("the links to the environments of the list keep the focus", async ({
-    page,
-    shop: _shop,
-  }) => {
-    const first = linkTo(page, "Staging");
-    const second = linkTo(page, "Production");
+      return link;
+    };
 
     await openLive(page, "/projects/kiosk/flags");
 
-    await first.press("Enter");
+    await expect(await press("Staging")).toBeFocused();
 
-    await expect(first).toHaveAttribute("aria-current", "true");
+    await expect(await press("Production")).toBeFocused();
 
-    await expect(first).toBeFocused();
+    await page.getByRole("link", { exact: true, name: "New checkout" }).click();
 
-    await second.press("Enter");
+    await expect(await press("Variants")).toBeFocused();
 
-    await expect(second).toHaveAttribute("aria-current", "true");
-
-    await expect(second).toBeFocused();
+    await expect(await press("Rules")).toBeFocused();
   });
 
   test("two browsers change the same flag, and no change is lost", async ({

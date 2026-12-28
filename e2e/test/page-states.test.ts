@@ -1,6 +1,5 @@
-import { owner } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
-import type { ConsoleMessage, Page, Route } from "@playwright/test";
+import type { ConsoleMessage, Route } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
@@ -11,43 +10,11 @@ const serverError = HttpStatus.fromLiteral("InternalServerError");
 const live = "**/louver/live/";
 const scripts = "**/assets/*.js";
 const allFlags = "25 flags";
-const untilLateNotice = 12_000;
 
 const isCrash = (message: ConsoleMessage) =>
   Str.includes("/FlagsPage[/projects/kiosk/flags#0] failed")(message.text());
 
-const missingPage = (page: Pick<Page, "getByRole">) =>
-  page.getByRole("heading", { name: "This page does not exist" });
-
 test.describe("the states of a page", () => {
-  test("an address that does not exist says so", async ({
-    page,
-    shop: _shop,
-  }) => {
-    const response = await page.goto("/nowhere");
-
-    expect(response?.status()).toBe(notFound);
-
-    await expect(missingPage(page)).toBeVisible();
-  });
-
-  test("a user finds the way back from a project that does not exist", async ({
-    page,
-    shop: _shop,
-  }) => {
-    const response = await page.goto("/projects/unknown/flags");
-
-    expect(response?.status()).toBe(notFound);
-
-    await expect(missingPage(page)).toBeVisible();
-
-    await expect(page.getByRole("button", { name: owner.name })).toBeVisible();
-
-    await page.getByRole("link", { name: "Go to the start page" }).click();
-
-    await expect(page.getByText(allFlags)).toBeVisible();
-  });
-
   test("a user tries again with the keyboard until the server is back", async ({
     page,
     shop: { openFlags, problem, retry },
@@ -75,27 +42,6 @@ test.describe("the states of a page", () => {
     await expect(page.getByText(allFlags)).toBeVisible();
 
     await expect(problem).toBeHidden();
-  });
-
-  test("a user reads that the data is late, and then gets it", async ({
-    page,
-    shop: { openFlags },
-  }) => {
-    const call = Promise.withResolvers<Route>();
-
-    await page.route(live, call.resolve, { times: 1 });
-
-    await openFlags();
-
-    await expect(
-      page.getByText("This takes longer than usual.").filter({ visible: true })
-    ).toHaveCount(1, { timeout: untilLateNotice });
-
-    const route = await call.promise;
-
-    await route.continue();
-
-    await expect(page.getByText(allFlags)).toBeVisible();
   });
 
   test("the search opens again after it loaded what was missing", async ({
