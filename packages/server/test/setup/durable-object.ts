@@ -11,11 +11,14 @@ import * as Layer from "effect/Layer";
 
 import {
   Services,
+  checkout,
   createShop,
   named,
+  serving,
   servingSegment,
   testers,
 } from "./shop.ts";
+import { Watching, watchedLists } from "./watched-lists.ts";
 
 const manySegments = Effect.gen(function* () {
   const flags = yield* Flags;
@@ -54,7 +57,39 @@ const manySegments = Effect.gen(function* () {
   assert.deepEqual(reason, { rollout: false, type: "fallthrough" });
 });
 
+const manyNewConfigurations = Effect.gen(function* () {
+  const flags = yield* Flags;
+  const { inProduction, projectId } = yield* createShop;
+
+  yield* watchedLists(projectId);
+
+  yield* Effect.forEach(
+    Arr.makeBy(120, (index) => named(`flag-${index}`)),
+    Effect.fnUntraced(function* (name) {
+      const { id } = yield* flags.create({ ...checkout, ...name, projectId });
+
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("beta"),
+        expectedRevision: 0,
+        flagId: id,
+      });
+    }),
+    { concurrency: 1, discard: true }
+  );
+
+  const { flags: known } = yield* watchedLists(projectId);
+
+  const expected = yield* flags.overview(projectId);
+
+  assert.deepEqual(known, expected);
+});
+
 export const Louver: DurableObject = durableObject({
+  "many new configurations": Effect.provide(
+    manyNewConfigurations,
+    Watching.pipe(Layer.provideMerge(layer))
+  ),
   "many segments": Effect.provide(
     manySegments,
     Services.pipe(Layer.provideMerge(layer))

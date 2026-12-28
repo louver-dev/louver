@@ -6,7 +6,7 @@ import { ProjectNotFound } from "@louver/contracts/project/project";
 import type { Description, Name } from "@louver/contracts/text";
 import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -89,9 +89,11 @@ export const flagPageReader = Effect.gen(function* () {
       flagId: flagConfigs.flagId,
     })
       .from(flagConfigs)
-      .innerJoin(flagRevisions, isCurrentRevision(tables))
       .innerJoin(environments, eq(environments.id, flagConfigs.environmentId))
-      .where(inArray(flagConfigs.flagId, idsOf(page)))
+      .crossJoin(flagRevisions)
+      .where(
+        and(inArray(flagConfigs.flagId, idsOf(page)), isCurrentRevision(tables))
+      )
       .orderBy(environments.id);
 
     return Map.groupBy(

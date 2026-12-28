@@ -1,11 +1,19 @@
-import type { ProjectId } from "@louver/contracts/id";
+import type { FlagIdSchema, ProjectId } from "@louver/contracts/id";
+import { SegmentInUse } from "@louver/contracts/segment/segment";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
-import { Database } from "@louver/db/database";
-import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Order from "effect/Order";
 
-import { isCurrentRevision } from "../ruleset/current-config.ts";
+import type {
+  CurrentRevisions,
+  SavedConfig,
+} from "../ruleset/current-revisions.ts";
+import {
+  currentRevisionsReader,
+  savedFlags,
+} from "../ruleset/current-revisions.ts";
+import { environmentsReader } from "../ruleset/served-environments.ts";
 
 const segmentsIn = ({ rules }: FlagConfig) =>
   new Set(
@@ -16,31 +24,57 @@ const segmentsIn = ({ rules }: FlagConfig) =>
     )
   );
 
-/** Reads the current rules of all flags in a project. The result is a function that finds the flags that use the segment with a key. */
-export const segmentUsesReader = Effect.gen(function* () {
-  const { select, tables } = yield* Database;
-  const { flagConfigs, flagRevisions, flags } = tables;
+const useOf = ({
+  config,
+  environmentId,
+  id: flagId,
+}: SavedConfig<typeof FlagIdSchema.Type, FlagConfig>) => {
+  const segments = segmentsIn(config);
 
-  return Effect.fnUntraced(function* (projectId: ProjectId) {
-    const rows = yield* select({
-      config: flagRevisions.config,
-      environmentId: flagConfigs.environmentId,
-      flagId: flagConfigs.flagId,
-    })
-      .from(flags)
-      .innerJoin(flagConfigs, eq(flagConfigs.flagId, flags.id))
-      .crossJoin(flagRevisions)
-      .where(and(eq(flags.projectId, projectId), isCurrentRevision(tables)))
-      .orderBy(flagConfigs.flagId, flagConfigs.environmentId);
+  return segments.size === 0
+    ? undefined
+    : { segments: [...segments], use: { environmentId, flagId } };
+};
 
-    const flagsWithSegments = Arr.map(rows, ({ config, ...use }) => ({
-      segments: segmentsIn(config),
-      use,
-    }));
+/** Reads which segments the current rules of the flags in a project use. */
+export const segmentUsesReader = currentRevisionsReader(savedFlags, useOf);
 
-    return (key: string) =>
-      Arr.flatMap(flagsWithSegments, ({ segments, use }) =>
-        segments.has(key) ? [use] : []
-      );
+const inOrder = Order.Struct({
+  flagId: Order.String,
+  environmentId: Order.String,
+});
+
+/** The flags that use each segment, by the key of the segment. */
+export const usesBySegment = (
+  revisions: CurrentRevisions<ReturnType<typeof useOf>>
+) => {
+  const uses = Arr.flatMap([...revisions.values()], ({ byId }) =>
+    Arr.flatMap([...byId.values()], ({ value }) =>
+      value === undefined
+        ? []
+        : Arr.map(value.segments, (segment) => ({ segment, use: value.use }))
+    )
+  );
+
+  const bySegment = Map.groupBy(uses, ({ segment }) => segment);
+
+  return (key: string) =>
+    Arr.sort(
+      Arr.map(bySegment.get(key) ?? [], ({ use }) => use),
+      inOrder
+    );
+};
+
+/** Creates a check that fails with `SegmentInUse` if the current rules of a flag use a segment. Run it in the transaction that deletes the segment. */
+export const unusedSegmentCheck = Effect.gen(function* () {
+  const readEnvironments = yield* environmentsReader;
+  const readUses = yield* segmentUsesReader;
+
+  return Effect.fnUntraced(function* (projectId: ProjectId, key: string) {
+    const environments = yield* readEnvironments(projectId);
+    const revisions = yield* readUses({ environments, projectId });
+    const uses = usesBySegment(revisions)(key);
+
+    return yield* uses.length === 0 ? Effect.void : new SegmentInUse({ uses });
   });
 });

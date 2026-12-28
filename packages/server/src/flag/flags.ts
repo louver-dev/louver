@@ -39,7 +39,7 @@ import { decodeDetails, servesTheSame } from "./details.ts";
 import type { EvaluateFlag } from "./evaluator.ts";
 import { flagEvaluator } from "./evaluator.ts";
 import type { FlagOverview } from "./overview.ts";
-import { flagOverviewReader } from "./overview.ts";
+import { visibleFlagsReader } from "./overview.ts";
 import type { FlagPage, FlagPageInput } from "./page.ts";
 import { flagPageReader } from "./page.ts";
 
@@ -128,7 +128,7 @@ export class Flags extends Context.Service<
 
       const configs = yield* FlagConfigs;
       const evaluate = yield* flagEvaluator;
-      const readOverview = yield* flagOverviewReader;
+      const readOverview = yield* visibleFlagsReader;
       const readPage = yield* flagPageReader;
       const { flags } = db.tables;
 
@@ -158,9 +158,7 @@ export class Flags extends Context.Service<
           )
         ),
 
-        overview: Effect.fn("Flags.overview")((projectId) =>
-          Effect.andThen(requireVisible(projectId), readOverview(projectId))
-        ),
+        overview: Effect.fn("Flags.overview")(readOverview),
 
         page: Effect.fn("Flags.page")((input) =>
           Effect.andThen(requireVisible(input.projectId), readPage(input))

@@ -12,7 +12,7 @@ import { createTrace } from "vitest-spock";
 
 import { onPostgres, onSqlite } from "../../setup/databases.ts";
 import { loseSignals } from "../../setup/lost-signals.ts";
-import { Services, createShop, serving } from "../../setup/shop.ts";
+import { Services, checkout, createShop, serving } from "../../setup/shop.ts";
 import { versionsOf } from "../../setup/versions.ts";
 
 const withoutSignals = Effect.provide(
@@ -115,13 +115,13 @@ onSqlite(Services, (it) => {
 
         yield* update(tables.environments).set({ versionId: "newer" });
 
-        yield* update(tables.flagRevisions).set({
-          config: sql`'{"on":"a newer format"}'`,
+        yield* update(tables.flags).set({
+          variants: sql`'"a newer format"'`,
         });
 
         yield* TestClock.adjust("2 minutes");
 
-        yield* update(tables.flagRevisions).set({ config: serving("on") });
+        yield* update(tables.flags).set({ variants: checkout.variants });
 
         yield* TestClock.adjust("1 second");
 

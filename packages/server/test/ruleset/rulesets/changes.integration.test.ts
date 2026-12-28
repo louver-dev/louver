@@ -5,6 +5,7 @@ import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
+import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -22,6 +23,7 @@ import {
   named,
   outcomeOf,
   serving,
+  withMembers,
 } from "../../setup/shop.ts";
 import { versionsOf } from "../../setup/versions.ts";
 
@@ -196,10 +198,23 @@ onEachDatabase(Services, (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { changes } = yield* Rulesets;
-      const { inProduction, projectId } = yield* createTesters;
+      const segments = yield* Segments;
+
+      const { inProduction, projectId, segmentInProduction } =
+        yield* createTesters;
+
+      const saveTesters = (expectedRevision: number) =>
+        segments.saveConfig({
+          ...segmentInProduction,
+          config: withMembers("ada"),
+          expectedRevision,
+        });
+
       const seen = yield* Queue.unbounded<Ruleset>();
 
       yield* flags.create({ ...checkout, ...named("search"), projectId });
+
+      yield* saveTesters(0);
 
       yield* changes(inProduction.environmentId).pipe(
         Stream.runForEach((ruleset) => Queue.offer(seen, ruleset)),
@@ -213,6 +228,10 @@ onEachDatabase(Services, (it) => {
         config: serving("beta"),
         expectedRevision: 0,
       });
+
+      yield* Effect.timeout(Queue.take(seen), "10 seconds");
+
+      yield* saveTesters(1);
 
       const after = yield* Effect.timeout(Queue.take(seen), "10 seconds");
 
