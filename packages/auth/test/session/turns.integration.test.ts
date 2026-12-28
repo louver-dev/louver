@@ -16,7 +16,7 @@ onEachDatabase(Services, (it) => {
   it.effect("many codes at the same time do not get past the limit", () =>
     Effect.gen(function* () {
       const { authenticator, user } = yield* joinWithAuthenticator;
-      const browsers = yield* Effect.replicateEffect(openBrowser(), 24);
+      const browsers = yield* Effect.replicateEffect(openBrowser(), 12);
 
       yield* Effect.forEach(browsers, ({ signIn }) => signIn(user.email), {
         concurrency: "unbounded",

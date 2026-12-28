@@ -11,7 +11,6 @@ import type {
   VariantInUse,
 } from "@louver/contracts/flag/flag";
 import { FlagNotFound } from "@louver/contracts/flag/flag";
-import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import { FlagIdSchema } from "@louver/contracts/id";
 import type {
@@ -39,7 +38,10 @@ import { FlagConfigs } from "./configs.ts";
 import { decodeDetails, servesTheSame } from "./details.ts";
 import type { EvaluateFlag } from "./evaluator.ts";
 import { flagEvaluator } from "./evaluator.ts";
+import type { FlagOverview } from "./overview.ts";
 import { flagOverviewReader } from "./overview.ts";
+import type { FlagPage, FlagPageInput } from "./page.ts";
+import { flagPageReader } from "./page.ts";
 
 const idsOf = (variants: (typeof ProjectFlagSchema.Type)["variants"]) =>
   new Set(Arr.map(variants, ({ id }) => id));
@@ -66,10 +68,11 @@ export class Flags extends Context.Service<
     /** Returns every flag with what each environment serves. Do not call it in a transaction of your app, because a change at the same time can then mix old and new flags. */
     readonly overview: (
       projectId: ProjectId
-    ) => Effect.Effect<
-      readonly (typeof FlagOverviewSchema.Type)[],
-      ProjectNotFound
-    >;
+    ) => Effect.Effect<readonly FlagOverview[], ProjectNotFound>;
+    /** Returns at most 50 flags, sorted by key. With `search`, only those that have every word of it in their key, name or tags. For the next page, pass the same `search` and `nextAfter` as `after`. Do not call it in a transaction of your app, because a change at the same time can then mix old and new flags. */
+    readonly page: (
+      input: FlagPageInput
+    ) => Effect.Effect<FlagPage, ProjectNotFound>;
     readonly get: (
       flag: typeof FlagRefSchema.Type
     ) => Effect.Effect<typeof ProjectFlagSchema.Type, FlagMissing>;
@@ -126,6 +129,7 @@ export class Flags extends Context.Service<
       const configs = yield* FlagConfigs;
       const evaluate = yield* flagEvaluator;
       const readOverview = yield* flagOverviewReader;
+      const readPage = yield* flagPageReader;
       const { flags } = db.tables;
 
       const columns = Struct.omit(getColumns(flags), ["salt"]);
@@ -156,6 +160,10 @@ export class Flags extends Context.Service<
 
         overview: Effect.fn("Flags.overview")((projectId) =>
           Effect.andThen(requireVisible(projectId), readOverview(projectId))
+        ),
+
+        page: Effect.fn("Flags.page")((input) =>
+          Effect.andThen(requireVisible(input.projectId), readPage(input))
         ),
 
         get: Effect.fn("Flags.get")(

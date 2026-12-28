@@ -30,7 +30,7 @@ const Message = UiSchema.TaggedEnum({
 
 const enoughRevisions = 20;
 
-const nameEverybody = (
+const namesEverybody = (
   newestFirst: readonly Pick<typeof CurrentConfigSchema.Type, "revision">[],
   base: Pick<typeof CurrentConfigSchema.Type, "revision">
 ) =>
@@ -71,7 +71,7 @@ export const OutdatedDraft = Html.component({
         Option.exists(
           ({ items, more }) =>
             Predicate.isTagged(more, "Available") &&
-            !nameEverybody(items, state.props.base)
+            !namesEverybody(items, state.props.base)
         )
       );
 
@@ -88,7 +88,7 @@ export const OutdatedDraft = Html.component({
     const names = html.queries.revisions.pipe(
       AsyncResult.value,
       Option.map(({ items }) => items),
-      Option.filter((items) => nameEverybody(items, base)),
+      Option.filter((items) => namesEverybody(items, base)),
       Option.getOrElse(Arr.empty<typeof FlagRevisionSchema.Type>),
       Arr.take(enoughRevisions),
       Arr.filter(({ revision }) => revision > base.revision),

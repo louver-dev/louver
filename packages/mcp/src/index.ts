@@ -15,6 +15,7 @@ import { ownerOfToken } from "./token.ts";
 import { auditLogTools } from "./tools/audit-log.ts";
 import { configTools } from "./tools/configs.ts";
 import { flagTools } from "./tools/flags.ts";
+import { listFlagsTools } from "./tools/list-flags.ts";
 import type { MembersOf } from "./tools/members.ts";
 import { memberTools } from "./tools/members.ts";
 import { projectTools } from "./tools/projects.ts";
@@ -30,7 +31,7 @@ const defaultPath = "/louver/mcp";
 
 const instructions = `Louver manages feature flags. A project has flags and environments, such as "production" and "staging". A flag has the same variants in all environments, but each environment has its own configuration: on or off, targets, rules and a fallthrough.
 
-Tools take keys, not ids or names. Call list_projects first to find the keys of projects and environments, then list_flags or get_flag.
+Tools take keys, not ids or names. Call list_projects first to find the keys of projects and environments, then list_flags to find the key of a flag, or get_flag if you know it. In a project with many flags, list_flags shows them in pages, so use its search.
 
 To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. To find out why a user gets a variant, call explain_flag. To find out who changed something, call audit_log.
 
@@ -74,6 +75,7 @@ export const layer = <R = never>({
         ],
         registrations: Layer.mergeAll(
           projectTools,
+          listFlagsTools,
           flagTools,
           configTools,
           segmentTools,

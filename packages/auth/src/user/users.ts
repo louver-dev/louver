@@ -23,7 +23,6 @@ import type { ProjectRoles } from "@louver/server/access";
 import { Audit, events } from "@louver/server/audit";
 import type { HoldUser } from "@louver/server/members";
 import { Members } from "@louver/server/members";
-import { hashPassword } from "better-auth/crypto";
 import { and, eq, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -31,11 +30,11 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../auth-tables.ts";
 import { PasswordLinks } from "./password-links.ts";
+import { passwords } from "./passwords.ts";
 import { UserWrites, userColumns } from "./writes.ts";
 
 type User = typeof UserSchema.Type;
@@ -98,6 +97,7 @@ export class Users extends Context.Service<
       const links = yield* PasswordLinks;
       const members = yield* Members;
       const { accounts, users } = yield* AuthTables;
+      const { hash } = yield* passwords;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
       const { canSignIn, change, isSetUp, requireOtherOwner, write } =
@@ -131,9 +131,7 @@ export class Users extends Context.Service<
               return yield* new AlreadySetUp();
             }
 
-            const hash = yield* Effect.promise(() =>
-              password.pipe(Redacted.value, hashPassword)
-            );
+            const hashed = yield* hash(password);
 
             return yield* db.transaction(
               Effect.gen(function* () {
@@ -152,7 +150,7 @@ export class Users extends Context.Service<
                   .values({
                     accountId: userId,
                     id: yield* uuidV7(),
-                    password: hash,
+                    password: hashed,
                     providerId: "credential",
                     updatedAt: createdAt,
                     createdAt,
