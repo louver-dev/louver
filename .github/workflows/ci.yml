@@ -93,7 +93,7 @@ jobs:
           persist-credentials: false
       - *setup
       - name: Test
-        run: vp test run --project='!app' --shard="$PART" --maxWorkers=100%
+        run: vp test run --project='!app' --project='!browser' --shard="$PART" --maxWorkers=100%
         env:
           PART: ${{ matrix.part }}
           # In memory, because the disk is what the SQLite tests wait for.
@@ -144,6 +144,10 @@ jobs:
         run: vp run e2e --project "$BROWSER" --workers 100%
         env:
           BROWSER: ${{ matrix.browser }}
+      # Here, because this job has the browser already.
+      - name: Test the packages in Chromium
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        run: vp test run --project=browser
       # Open a trace with `vp exec --filter @louver/e2e playwright show-trace <file>`.
       - name: Keep the traces of failed tests
         if: failure()

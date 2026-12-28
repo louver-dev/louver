@@ -16,6 +16,7 @@
     "@shadcn/lint": "0.2.5",
     "@tanstack/intent": "0.5.7",
     "@types/node": "26.6.12",
+    "@vitest/browser-playwright": "catalog:",
     "effect": "catalog:",
     "eslint-plugin-github": "6.1.2",
     "eslint-plugin-jsdoc": "65.10.1",

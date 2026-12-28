@@ -13,7 +13,7 @@ export const start = async (
   options: Partial<Parameters<typeof createClient>[0]> = {},
   status = 200
 ) => {
-  const server = await startServer();
+  const { stream, ...server } = await startServer();
 
   onTestFinished(server.stop);
 
@@ -39,7 +39,14 @@ export const start = async (
     client.close();
   });
 
-  return { client, firstError, server };
+  return {
+    client,
+    firstError,
+    server: {
+      ...server,
+      stream: async (index: number) => await vi.waitFor(() => stream(index)),
+    },
+  };
 };
 
 export const passSeconds = async (seconds: number) => {

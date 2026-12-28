@@ -20,7 +20,7 @@
         "apps/worker/test/{demo,dev}.run.ts",
         "fuzz/test/{fuzz.run,spec}.ts",
         "infra/**/*.run.ts",
-        "packages/*/test/setup/{bun,durable-object}.ts",
+        "packages/*/test/setup/{browser.config,bun,durable-object}.ts",
       ],
       "entryPointRole": "support",
       "toolingDependencies": [
@@ -58,6 +58,10 @@
         {
           "pattern": "apps/worker/src/env.gen.ts",
           "exports": ["config", "generated"],
+        },
+        {
+          "pattern": "packages/*/test/setup/browser.config.ts",
+          "exports": ["default"],
         },
         {
           "pattern": "packages/*/test/setup/durable-object.ts",

@@ -27,6 +27,7 @@ catalog:
   "@effect/ui-devtools": 4.2.2
   "@effect/vitest": 4.2.2
   "@playwright/test": 1.66.1
+  "@vitest/browser-playwright": 5.1.2
   drizzle-orm: 1.0.0-rc.6
   effect: 4.2.2
   happy-dom: 21.0.4
