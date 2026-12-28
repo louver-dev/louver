@@ -24,6 +24,7 @@ import { isCodeSignIn, requireNewCode } from "./code-sign-in.ts";
 import { consentPath, lacksLimits } from "./consent.ts";
 import { FollowUps, needsFollowUp } from "./follow-ups.ts";
 import { oauthPlugins } from "./oauth.ts";
+import { betterAuthPasswords } from "./passwords.ts";
 import { inRequest, requestRunner } from "./request-context.ts";
 import { endTurn, startTurn } from "./turns.ts";
 
@@ -97,6 +98,7 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
       minPasswordLength: passwordLength.minimum,
       onPasswordReset: ({ user }) =>
         runPromise(passwordChanged(UserIdSchema.make(user.id))),
+      password: yield* betterAuthPasswords,
       revokeSessionsOnPasswordReset: true,
     },
     hooks: {
