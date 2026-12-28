@@ -134,10 +134,12 @@ jobs:
     steps:
       - *checkout
       - *setup
+      # The runner has the system packages for Chromium and Firefox. The Ubuntu mirror can take minutes.
       - name: Install the browser
-        run: vp exec --filter @louver/e2e playwright install --with-deps "$BROWSER"
+        run: vp exec --filter @louver/e2e playwright install $SYSTEM_PACKAGES "$BROWSER"
         env:
           BROWSER: ${{ matrix.browser }}
+          SYSTEM_PACKAGES: ${{ matrix.browser == 'webkit' && '--with-deps' || '' }}
       - name: Test
         run: vp run e2e --project "$BROWSER" --workers 100%
         env:
