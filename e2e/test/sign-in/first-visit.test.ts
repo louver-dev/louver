@@ -1,9 +1,12 @@
+import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
+import * as Redacted from "effect/Redacted";
 
 import { test } from "../setup/app.ts";
+import { enterPassword } from "../setup/shop.ts";
 
 test.describe("the first visit", () => {
-  test("a new installation gets its first user and project", async ({
+  test("a new installation gets its first project, and its first user, who can sign in again", async ({
     installation,
     page,
   }) => {
@@ -15,9 +18,9 @@ test.describe("the first visit", () => {
 
     await page.getByLabel("Name").fill("Lena Hofmann");
 
-    await page.getByLabel("Email").fill("lena@kiosk.example");
+    await page.getByLabel("Email").fill(owner.email);
 
-    await page.getByLabel("New password").fill("correct horse battery");
+    await page.getByLabel("New password").fill(Redacted.value(password));
 
     await page.getByRole("button", { name: "Create account" }).click();
 
@@ -43,7 +46,11 @@ test.describe("the first visit", () => {
       page.getByRole("heading", { name: "Flags", exact: true })
     ).toBeFocused();
 
+    await page.context().clearCookies();
+
     await page.goto("/projects/kiosk/settings?view=sdk-keys");
+
+    await enterPassword(page);
 
     await expect(
       page.getByRole("navigation", { name: "Environment" }).getByRole("link")
