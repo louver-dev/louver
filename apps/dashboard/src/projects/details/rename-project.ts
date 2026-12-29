@@ -20,7 +20,7 @@ import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
   changeProblem,
-  reloadSettings,
+  staleSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
@@ -30,6 +30,7 @@ class RunRenameProject extends UiRpc.CommandService<RunRenameProject>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: staleSettings,
     tag: "projects.rename",
   }
 ) {}
@@ -144,5 +145,5 @@ const RenameProjectNoDeps = Html.component({
  * `labelledBy` is the id of the title that names the form.
  */
 export const RenameProject = RenameProjectNoDeps.pipe(
-  Component.provide(changeLayer(RunRenameProject, reloadSettings))
+  Component.provide(changeLayer(RunRenameProject))
 );

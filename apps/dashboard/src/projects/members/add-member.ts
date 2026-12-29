@@ -23,7 +23,6 @@ import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
   changeProblem,
-  reloadSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { RunAddMember } from "./run-add-member.ts";
@@ -232,5 +231,5 @@ const AddMemberNoDeps = Html.component({
  * `people` are those without a role. If there are none, it says so, and an owner gets a link to the users.
  */
 export const AddMember = AddMemberNoDeps.pipe(
-  Component.provide(changeLayer(RunAddMember, reloadSettings))
+  Component.provide(changeLayer(RunAddMember))
 );

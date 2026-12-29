@@ -56,6 +56,27 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
     })
   );
 
+  it.effect("loads the list again when the answer got lost", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+      const mood = yield* ServerMood;
+      const disconnect = button("Disconnect: Claude Code 1");
+
+      yield* app.click(disconnect);
+
+      yield* Ref.set(mood, "mute");
+
+      yield* app.click(
+        Locator.inside(
+          question("Disconnect Claude Code 1?"),
+          button("Disconnect")
+        )
+      );
+
+      yield* app.expect(disconnect).toBeAbsent();
+    })
+  );
+
   it.effect("marks an expired token, and deletes it after a yes", () =>
     Effect.gen(function* () {
       const app = yield* openAssistants;

@@ -27,7 +27,6 @@ import {
   ChangeProblemSchema,
   ReloadSettings,
   answer,
-  reloadSettings,
 } from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
 import { LeaveProject } from "../changes/leave-project.ts";
@@ -289,6 +288,6 @@ const MembersPartNoDeps = Definition.make({
  * `LeftProject` says that the person removed themselves. The part then opens the start page.
  */
 export const MembersPart = MembersPartNoDeps.pipe(
-  Component.provide(changeLayer(RunSetRole, reloadSettings)),
+  Component.provide(changeLayer(RunSetRole)),
   Component.provide(LeaveProject.layer)
 );

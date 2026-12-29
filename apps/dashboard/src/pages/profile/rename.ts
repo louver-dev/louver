@@ -8,7 +8,6 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
-import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
@@ -25,6 +24,7 @@ import { Texts } from "../../texts/i18n.ts";
 class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
   client: LouverClient,
   group: UserRpcs,
+  invalidates: () => [GetCurrentUser, ListPeople],
   tag: "users.rename",
 }) {}
 
@@ -132,7 +132,5 @@ const RenameNoDeps = Html.component({
 
 /** The form that changes the name of the signed-in user. The email stays as it is. */
 export const Rename = RenameNoDeps.pipe(
-  Component.provide(
-    changeLayer(RunRename, Query.invalidate(GetCurrentUser, ListPeople))
-  )
+  Component.provide(changeLayer(RunRename))
 );

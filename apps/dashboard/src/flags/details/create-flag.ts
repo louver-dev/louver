@@ -81,8 +81,8 @@ const CreateFlagNoDeps = Html.component({
   },
   reads: { i18n: Texts },
   restore: (model) =>
-    model.isOpen && Option.isNone(model.created)
-      ? { ...model, isSaving: false }
+    model.isOpen && !model.isSaving && Option.isNone(model.created)
+      ? model
       : start(),
 }).make({
   init: start,

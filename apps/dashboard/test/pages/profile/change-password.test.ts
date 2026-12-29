@@ -4,8 +4,11 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
+import { kiosk } from "../../setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
+import { lateAnswer } from "../../setup/louver/late-answer.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { passphrase } from "../../setup/louver/session.ts";
 
 const alert = HtmlLocator.role("alert");
@@ -85,6 +88,38 @@ layer(connected, { buildPerTest: true })("ChangePassword", (it) => {
       })
   );
 });
+
+const alsoElsewhere = Ref.makeUnsafe(true);
+
+layer(browserAt("/profile", { isSignedIn: true, otherBrowser: alsoElsewhere }))(
+  "a new password for a person who leaves the page at once",
+  (it) => {
+    it.effect("is saved to the end", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.type(current, passphrase);
+
+        yield* app.type(next, newPassphrase);
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(submit);
+
+        yield* goToAuditLog(kiosk);
+
+        yield* app.expect(submit).toBeAbsent();
+
+        yield* lateAnswer;
+
+        const isSignedInElsewhere = yield* Ref.get(alsoElsewhere);
+
+        assert.isFalse(isSignedInElsewhere);
+      })
+    );
+  }
+);
 
 layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
   "a new password without assistants and tokens",

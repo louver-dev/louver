@@ -9,7 +9,7 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "../../setup/away.ts";
+import { leaveWhileSaving, visitProfile } from "../../setup/away.ts";
 import { browserAt, openUsers } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, lena, mira, tom } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
@@ -88,6 +88,22 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(actions(tom)).toBeAbsent();
 
         yield* app.expect(heading("All users 3")).toBeFocused();
+      })
+    );
+
+    it.effect("removes a user, also when the owner leaves at once", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(actions(tom));
+
+        yield* app.click(item("Remove"));
+
+        yield* leaveWhileSaving(app, ["Remove"]);
+
+        yield* app.expect(heading("All users 3")).toExist();
+
+        yield* app.expect(actions(tom)).toBeAbsent();
       })
     );
 

@@ -10,7 +10,6 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
-import * as UiStruct from "effect/ui/UiStruct";
 import * as Validation from "effect/ui/Validation";
 
 import { BusyStatus } from "../../components/form/busy-status.ts";
@@ -63,6 +62,13 @@ const problemAfter = (error: string) =>
 
 const FormElement = Html.ref("CreateProjectForm", "form");
 
+const start = () => ({
+  environments: environmentNames,
+  form: validation.init({ key: "", name: "" }),
+  isKeyEdited: false,
+  isSaving: false,
+});
+
 const CreateProjectNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
@@ -73,14 +79,9 @@ const CreateProjectNoDeps = Html.component({
   }),
   name: "CreateProject",
   reads: { i18n: Texts },
-  restore: (model) => UiStruct.evolve(model, { isSaving: false }),
+  restore: (model) => (model.isSaving ? start() : model),
 }).make({
-  init: () => ({
-    environments: environmentNames,
-    form: validation.init({ key: "", name: "" }),
-    isKeyEdited: false,
-    isSaving: false,
-  }),
+  init: start,
   update: {
     ChangedField: (state, { field, value }) => {
       if (state.model.isSaving) {

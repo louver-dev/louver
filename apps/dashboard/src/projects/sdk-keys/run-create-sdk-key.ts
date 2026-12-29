@@ -6,7 +6,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { takeBackUnseen } from "../../session/take-back.ts";
-import { reloadSettings } from "../changes/change-problem.ts";
+import { staleSettings } from "../changes/change-problem.ts";
 import { RunDeleteSdkKey } from "../changes/sdk-key.ts";
 
 /** Makes an SDK key. The answer has the whole key, which nobody can read again. If the person leaves before that, it deletes the key again. */
@@ -15,6 +15,7 @@ export class RunCreateSdkKey extends UiRpc.CommandService<RunCreateSdkKey>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: staleSettings,
     tag: "sdkKeys.create",
   }
 ) {
@@ -34,10 +35,5 @@ export class RunCreateSdkKey extends UiRpc.CommandService<RunCreateSdkKey>()(
           thing: "sdkKey",
         }));
     })
-  ).pipe(
-    Layer.provide([
-      changeLayer(this, reloadSettings),
-      changeLayer(RunDeleteSdkKey, reloadSettings),
-    ])
-  );
+  ).pipe(Layer.provide([changeLayer(this), changeLayer(RunDeleteSdkKey)]));
 }

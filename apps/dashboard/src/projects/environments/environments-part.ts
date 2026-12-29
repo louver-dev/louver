@@ -31,7 +31,6 @@ import {
   ChangeProblemSchema,
   ReloadSettings,
   answer,
-  reloadSettings,
 } from "../changes/change-problem.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 import { CreateEnvironment } from "./create-environment.ts";
@@ -251,5 +250,5 @@ const EnvironmentsPartNoDeps = Definition.make({
 
 /** The environments of a project, with everything that people who may change them can do. */
 export const EnvironmentsPart = EnvironmentsPartNoDeps.pipe(
-  Component.provide(changeLayer(RunSetAdminsOnly, reloadSettings))
+  Component.provide(changeLayer(RunSetAdminsOnly))
 );

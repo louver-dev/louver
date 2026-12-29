@@ -195,7 +195,7 @@ layer(browserAt("/", guest), { buildPerTest: true })(
 layer(browserAt("/new-project", { isSignedIn: true }))(
   "the form for a new project",
   (it) => {
-    it.effect("is free again after a person left the page during a save", () =>
+    it.effect("starts over after a person left the page during a save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -205,7 +205,13 @@ layer(browserAt("/new-project", { isSignedIn: true }))(
 
         yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
 
-        yield* app.expect(name).toHaveValue("Night shop");
+        yield* app.expect(name).toHaveValue("");
+
+        yield* app.click(HtmlLocator.role("button", { name: /^Project/u }));
+
+        yield* app
+          .expect(HtmlLocator.role("menuitem", { name: "Night shop" }))
+          .toExist();
       })
     );
   }

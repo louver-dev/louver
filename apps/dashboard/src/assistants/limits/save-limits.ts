@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
 import { changeLayer } from "../../session/change-layer.ts";
-import { changeAccess } from "../change-access.ts";
+import { changeAccess, staleAccess } from "../change-access.ts";
 import { Subject } from "../subject.ts";
 import { RunLimitAssistant } from "./run-limit-assistant.ts";
 import { RunLimitToken } from "./run-limit-token.ts";
@@ -17,6 +17,7 @@ export class SaveLimits extends Command.Service<SaveLimits>()(
   {
     args: { limits: AccessLimitsSchema, subject: Subject },
     group: ["subject"],
+    invalidates: staleAccess,
     success: Schema.Boolean,
   }
 ) {

@@ -1,4 +1,6 @@
 import { layer } from "@effect/vitest";
+import { EntityKeySchema } from "@louver/contracts/key";
+import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -7,16 +9,21 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
+import { kiosk } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { asSomebodyElse } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
 const discard = role("button", { name: "Discard" });
 
-const fromStaging = role("button", { name: "Staging" }).pipe(
-  Locator.inside(role("group", { name: "Take over from" }))
-);
+const from = (name: string) =>
+  role("button", { name }).pipe(
+    Locator.inside(role("group", { name: "Take over from" }))
+  );
+
+const fromStaging = from("Staging");
 
 const signedIn = browserAt(flagPage, withNewCheckout);
 
@@ -102,6 +109,31 @@ layer(signedIn, { buildPerTest: true })(
         yield* app.expect(fromStaging).toExist();
 
         yield* app.expect(problem).toBeAbsent();
+      })
+    );
+
+    it.effect("does not wait for an environment that was picked before", () =>
+      Effect.gen(function* () {
+        yield* asSomebodyElse((louver) =>
+          louver["environments.create"]({
+            key: EntityKeySchema.make("canary"),
+            name: NameSchema.make("Canary"),
+            projectId: kiosk.id,
+          })
+        );
+
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(fromStaging);
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(from("Canary"));
+
+        yield* app.expect(discard).toExist();
       })
     );
 

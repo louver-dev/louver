@@ -3,7 +3,6 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Command from "effect/ui/Command";
-import * as Query from "effect/ui/Query";
 
 import { changeLayer } from "../../session/change-layer.ts";
 import { takeBackUnseen } from "../../session/take-back.ts";
@@ -16,13 +15,16 @@ import { TokenDetailsSchema, TokenForm } from "./token-form.ts";
 /** Creates the token. The lifetime starts when the command runs. If the person leaves before the secret is there, it deletes the token again. */
 export class SendNewToken extends Command.Service<SendNewToken>()(
   "assistants/SendNewToken",
-  { args: TokenDetailsSchema, success: NewTokenMessage }
+  {
+    args: TokenDetailsSchema,
+    invalidates: () => [ListAccessTokens],
+    success: NewTokenMessage,
+  }
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const create = yield* RunCreateToken;
       const remove = yield* RunDeleteToken;
-      const reload = Query.invalidate(ListAccessTokens);
 
       return Effect.fnUntraced(function* (details) {
         const { limits, name: newName } = details;
@@ -30,10 +32,10 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
         const expiresAt = TokenForm.expiry(details, now);
 
         return yield* takeBackUnseen(
-          Effect.tap(create({ expiresAt, limits, name: newName }), reload),
+          create({ expiresAt, limits, name: newName }),
           ({ token: { id, name } }) => ({
             name,
-            takeBack: Effect.andThen(remove({ accessTokenId: id }), reload),
+            takeBack: remove({ accessTokenId: id }),
             thing: "token",
           })
         ).pipe(

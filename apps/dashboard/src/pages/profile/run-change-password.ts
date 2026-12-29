@@ -2,7 +2,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
-import * as Query from "effect/ui/Query";
 
 import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
@@ -20,10 +19,14 @@ export const OutcomeSchema = Schema.Literals([
   "unavailable",
 ]);
 
-/** Changes the password of the signed-in user. A wrong current password is a result, not an error. When the session is over, the workspace leads to the sign-in. */
+/** Changes the password of the signed-in user. A wrong current password is a result, not an error. It goes on when the person leaves the page, because the answer brings a new session. When the session is over, the workspace leads to the sign-in. */
 export class RunChangePassword extends Command.Service<RunChangePassword>()(
   "session/RunChangePassword",
-  { args: PasswordsSchema, success: OutcomeSchema }
+  {
+    args: PasswordsSchema,
+    invalidates: () => [ListAccessTokens, ListAssistants],
+    success: OutcomeSchema,
+  }
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -31,7 +34,6 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
 
       return (passwords) =>
         changePassword(passwords).pipe(
-          Effect.andThen(Query.invalidate(ListAccessTokens, ListAssistants)),
           Effect.as("changed" as const),
           Effect.catchTags({
             Rejected: () => Effect.succeed("currentWrong" as const),
@@ -39,7 +41,8 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
             TooManyAttempts: () => Effect.succeed("tooManyAttempts" as const),
             Unauthorized: () => Effect.interrupt,
             Unreachable: () => Effect.succeed("unavailable" as const),
-          })
+          }),
+          Effect.uninterruptible
         );
     })
   ).pipe(Layer.provide(Session.layer));

@@ -16,12 +16,7 @@ import { Question } from "../../components/question.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { TabEvent } from "../../session/tab-events.ts";
 import { Texts } from "../../texts/i18n.ts";
-import {
-  ChangeProblemSchema,
-  answer,
-  reloadSettings,
-  whyUnchanged,
-} from "./change-problem.ts";
+import { ChangeProblemSchema, answer, whyUnchanged } from "./change-problem.ts";
 import { RunDeleteEnvironment } from "./environment.ts";
 import { RunRemoveMember } from "./member.ts";
 import { RunDeleteProject } from "./project.ts";
@@ -185,15 +180,15 @@ const ChangeQuestionNoDeps = Html.component({
 export const ChangeQuestion = ChangeQuestionNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(
-      changeLayer(RunDeleteEnvironment, reloadSettings, ({ environmentId }) =>
-        TabEvent.Deleted({ id: environmentId })
-      ),
-      changeLayer(RunDeleteProject, reloadSettings, ({ projectId: id }) =>
-        TabEvent.Deleted({ id })
-      ),
-      changeLayer(RunDeleteSdkKey, reloadSettings),
-      changeLayer(RunRemoveMember, reloadSettings),
-      changeLayer(RunSetRole, reloadSettings)
+      changeLayer(RunDeleteEnvironment, {
+        event: ({ environmentId }) => TabEvent.Deleted({ id: environmentId }),
+      }),
+      changeLayer(RunDeleteProject, {
+        event: ({ projectId: id }) => TabEvent.Deleted({ id }),
+      }),
+      changeLayer(RunDeleteSdkKey),
+      changeLayer(RunRemoveMember),
+      changeLayer(RunSetRole)
     )
   )
 );

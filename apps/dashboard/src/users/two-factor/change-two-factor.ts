@@ -2,7 +2,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Command from "effect/ui/Command";
-import * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { SecretSchema } from "../../domain/session/secret.ts";
@@ -24,12 +23,15 @@ const unanswered = () => Effect.succeed(TwoFactorMessage.LostAnswer());
 /** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. It goes on when the person leaves the page, so no page keeps what is not true any more. When the session is over, the workspace leads to the sign-in. */
 export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
   "session/ChangeTwoFactor",
-  { args: { request: TwoFactorRequest }, success: TwoFactorMessage }
+  {
+    args: { request: TwoFactorRequest },
+    invalidates: () => [GetCurrentUser, ListPeople],
+    success: TwoFactorMessage,
+  }
 ) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const twoFactor = yield* TwoFactor;
-      const showChange = Query.invalidate(GetCurrentUser, ListPeople);
 
       const send = TwoFactorRequest.match({
         Confirm: ({ backupCodes, code }) =>
@@ -56,7 +58,6 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
           : "passwordWrong";
 
         return send(request).pipe(
-          Effect.onExit(() => showChange),
           Effect.catchTags({
             Rejected: ({ reason }) =>
               Effect.succeed(

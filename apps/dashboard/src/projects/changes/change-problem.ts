@@ -2,7 +2,6 @@ import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
-import * as Query from "effect/ui/Query";
 
 import { loadAgain } from "../../components/page-state/load.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
@@ -61,7 +60,8 @@ export const whyUnchanged = (
     Match.orElse((known) => settingsTexts(i18n).text(`problem.${known}`))
   );
 
-const settings = [
+/** What a change of the settings makes stale, for the `invalidates` of its command: the settings, and who may change them. */
+export const staleSettings = () => [
   GetCurrentUser,
   ListAllMembers,
   ListEnvironments,
@@ -72,7 +72,7 @@ const settings = [
 ];
 
 /** Loads the settings again, and who may change them. */
-export const ReloadSettings = loadAgain("projects/ReloadSettings", ...settings);
-
-/** The same as `ReloadSettings`, for the `changeLayer` of every change of the settings. */
-export const reloadSettings = Query.invalidate(...settings);
+export const ReloadSettings = loadAgain(
+  "projects/ReloadSettings",
+  ...staleSettings()
+);
