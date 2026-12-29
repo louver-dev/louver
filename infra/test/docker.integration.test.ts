@@ -10,6 +10,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
@@ -27,6 +28,20 @@ const authSecret = Str.repeat("a", 32);
 const host = "0.0.0.0";
 const Address = Schema.Struct({ port: Schema.Finite });
 const privateHost = "assistant.example.com";
+
+const ComposeConfig = Schema.fromJsonString(
+  Schema.Struct({
+    services: Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        logging: Schema.Struct({
+          driver: Schema.String,
+          options: Schema.Record(Schema.String, Schema.String),
+        }),
+      })
+    ),
+  })
+);
 
 const start = Effect.fnUntraced(function* (
   environment: Readonly<Record<string, string>> = {}
@@ -262,4 +277,33 @@ withLayer(Image.layer, {
       assert.include(output, "variable DOMAIN is missing");
     })
   );
+
+  for (const { setting, size } of [
+    { setting: "", size: "100m" },
+    { setting: "20m", size: "20m" },
+  ]) {
+    it.effect(`the compose file limits every log to files of ${size}`, () =>
+      Effect.gen(function* () {
+        const output = yield* outputOf("env", [
+          `MAX_LOG_SIZE=${setting}`,
+          "DOMAIN=flags.example.com",
+          "docker",
+          "compose",
+          "--file=infra/docker/compose.yaml",
+          "config",
+          "--format=json",
+        ]);
+
+        const { services } = yield* Schema.decodeEffect(ComposeConfig)(output);
+
+        assert.deepStrictEqual(
+          Record.map(services, ({ logging }) => logging),
+          Record.map(services, () => ({
+            driver: "local",
+            options: { "max-file": "5", "max-size": size },
+          }))
+        );
+      })
+    );
+  }
 });
