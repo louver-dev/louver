@@ -55,6 +55,29 @@ layer(browserAt("/", empty), { buildPerTest: true })(
       })
     );
 
+    it.effect("does not blame the key when the server is gone", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.type(name, kiosk.name);
+
+        yield* Ref.set(mood, "gone");
+
+        yield* app.click(submit);
+
+        yield* app.expect(alert).toHaveText(/^Louver did not answer\./u);
+
+        yield* app.expect(key).toHaveAttribute("aria-invalid", false);
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(submit);
+
+        yield* app.expect(heading("Flags")).toExist();
+      })
+    );
+
     it.effect("suggests a key from the name until the person writes one", () =>
       Effect.gen(function* () {
         const app = yield* openApp;

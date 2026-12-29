@@ -15,6 +15,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { DialogButtons } from "../../components/form/dialog-buttons.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -54,6 +55,7 @@ const start = () => ({
   invited: Option.none(),
   isOpen: false,
   isOwner: false,
+  isSending: false,
   link: Option.none(),
 });
 
@@ -74,6 +76,7 @@ const Definition = Html.component({
     invited: Schema.Option(InvitedSchema),
     isOpen: Schema.Boolean,
     isOwner: Schema.Boolean,
+    isSending: Schema.Boolean,
     link: Schema.Option(ShownLinkSchema),
   }),
   name: "InviteUser",
@@ -145,9 +148,15 @@ const InviteUserNoDeps = Definition.make({
     ChangedField: (state, { field, value }) =>
       state.evolve({ form: (form) => InviteForm.change(form, field, value) }),
     FailedRunCreateUser: (state, { failure }) =>
-      state.evolve({ failure: Option.some(failure) }),
+      state.model.isOpen
+        ? state.evolve({ failure: Option.some(failure), isSending: false })
+        : state.set(start()).run(SayUnsaved.make()),
     FoundEmailTaken: (state) =>
-      state.evolve({ form: InviteForm.taken }).run(focusInvalid(FormElement)),
+      state.model.isOpen
+        ? state
+            .evolve({ form: InviteForm.taken, isSending: false })
+            .run(focusInvalid(FormElement))
+        : state.set(start()).run(SayUnsaved.make()),
     SubmittedForm: (state) => {
       const form = InviteForm.submit(state.model.form);
       const { isOwner } = state.model;
@@ -156,7 +165,7 @@ const InviteUserNoDeps = Definition.make({
       return Option.match(InviteForm.details(form), {
         onNone: () => next,
         onSome: (details) =>
-          next.run(
+          next.evolve({ isSending: true }).run(
             RunCreateUser.make({ ...details, owner: isOwner }).pipe(
               Command.match({
                 onFailure: (error) =>
@@ -180,11 +189,14 @@ const InviteUserNoDeps = Definition.make({
       state.evolve({
         invited: Option.some({ isOwner, person }),
         isOpen: true,
+        isSending: false,
         link: Option.some(shownLink(link)),
       }),
     Toggled: (state, { isOpen }) => {
       if (isOpen) {
-        return { ...start(), isOpen };
+        return state.model.isSending
+          ? state.evolve({ isOpen })
+          : { ...start(), isOpen };
       }
 
       const closed = state.evolve({ isOpen, link: Option.map(forget) });
@@ -196,7 +208,8 @@ const InviteUserNoDeps = Definition.make({
     },
     ToggledOwner: (state) => state.evolve({ isOwner: Bool.not }),
   },
-  view: (html, { failure, form, invited, isOpen, isOwner, link }) => {
+  view: (html, { failure, form, invited, link, ...model }) => {
+    const { isOpen, isOwner, isSending } = model;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
 
@@ -212,7 +225,7 @@ const InviteUserNoDeps = Definition.make({
                   close,
                   i18n,
                   confirm: texts.text("invite.submit"),
-                  isBusy: html.isRunning(RunCreateUser),
+                  isBusy: isSending,
                 }),
               ],
               element: html.form
@@ -247,7 +260,7 @@ const InviteUserNoDeps = Definition.make({
   },
 });
 
-/** The button that opens the form for a new user. The dialog then shows the link once, and `InvitedUser` comes when it closes. */
+/** The button that opens the form for a new user. The dialog then shows the link once, and `InvitedUser` comes when it closes. While the server works, it opens with the same form again. */
 export const InviteUser = InviteUserNoDeps.pipe(
   Component.provide(RunCreateUser.live)
 );

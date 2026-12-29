@@ -15,6 +15,7 @@ import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
 import { ListProjects } from "../../projects/queries/list-projects.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { LimitsFields } from "../limits/limits-fields.ts";
@@ -28,6 +29,7 @@ const start = () => ({
   hasFailed: false,
   isCreated: false,
   isOpen: false,
+  isSending: false,
   secret: Option.none(),
 });
 
@@ -38,6 +40,7 @@ const Definition = Html.component({
     hasFailed: Schema.Boolean,
     isCreated: Schema.Boolean,
     isOpen: Schema.Boolean,
+    isSending: Schema.Boolean,
     secret: Schema.Option(SecretSchema),
   }),
   name: "CreateToken",
@@ -65,9 +68,17 @@ const CreateTokenNoDeps = Definition.make({
       state.evolve({ form: (form) => TokenForm.changeLimits(form, change) }),
     ChangedName: (state, { name }) =>
       state.evolve({ form: (form) => TokenForm.changeName(form, name) }),
-    FailedSendNewToken: (state) => state.evolve({ hasFailed: true }),
+    FailedSendNewToken: (state) =>
+      state.model.isOpen
+        ? state.evolve({ hasFailed: true, isSending: false })
+        : state.set(start()).run(SayUnsaved.make()),
     FoundLimit: (state, limit) =>
-      state.evolve({ form: (form) => TokenForm.restrict(form, limit) }),
+      state.model.isOpen
+        ? state.evolve({
+            form: (form) => TokenForm.restrict(form, limit),
+            isSending: false,
+          })
+        : state.set(start()).run(SayUnsaved.make()),
     PickedLifetime: (state, { lifetime }) =>
       state.evolve({ form: (form) => ({ ...form, lifetime }) }),
     SubmittedForm: (state) => {
@@ -78,21 +89,24 @@ const CreateTokenNoDeps = Definition.make({
 
       return Option.match(TokenForm.details(form, projects), {
         onNone: () => next,
-        onSome: (details) => next.run(SendNewToken.make(details)),
+        onSome: (details) =>
+          next.evolve({ isSending: true }).run(SendNewToken.make(details)),
       });
     },
     SucceededSendNewToken: (state, { secret }) =>
       state.evolve({
         isCreated: true,
         isOpen: true,
+        isSending: false,
         secret: Option.some(secret),
       }),
     Toggled: (state, { isOpen }) =>
-      isOpen
+      isOpen && !state.model.isSending
         ? { ...start(), isOpen }
         : state.evolve({ isOpen, secret: Option.none() }),
   },
-  view: (html, { form, hasFailed, isCreated, isOpen, secret }) => {
+  view: (html, { form, hasFailed, isCreated, secret, ...model }) => {
+    const { isOpen, isSending } = model;
     const { i18n } = html.reads;
     const texts = assistantsTexts(i18n);
 
@@ -145,7 +159,7 @@ const CreateTokenNoDeps = Definition.make({
                 close,
                 i18n,
                 confirm: texts.text("createToken.submit"),
-                isBusy: html.isRunning(SendNewToken),
+                isBusy: isSending,
               }),
             ],
             element: html.form.attr("novalidate", "").class("mt-4 grid gap-4"),
@@ -173,7 +187,7 @@ const CreateTokenNoDeps = Definition.make({
   },
 });
 
-/** The button that opens the form for a new access token. The dialog then shows the secret once, and forgets it when it closes. */
+/** The button that opens the form for a new access token. The dialog then shows the secret once, and forgets it when it closes. While the server works, it opens with the same form again. */
 export const CreateToken = CreateTokenNoDeps.pipe(
   Component.provide(SendNewToken.layer)
 );

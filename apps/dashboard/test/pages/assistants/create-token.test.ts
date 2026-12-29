@@ -5,6 +5,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openAssistants } from "../../setup/browser.ts";
 import { newSecret } from "../../setup/louver/access.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const dialog = HtmlLocator.role("dialog");
@@ -77,6 +78,53 @@ layer(limited, { buildPerTest: true })("a new token with a limit", (it) => {
       yield* app.click(button("Done"));
 
       yield* app.expect(Locator.text("Jan 31, 1970")).toExist();
+    })
+  );
+
+  it.effect("shows a late limit in the form that asked", () =>
+    Effect.gen(function* () {
+      const app = yield* openForm;
+
+      yield* app.type(name, "Nightly report");
+
+      yield* closeEarly(app, create);
+
+      yield* app.click(button("Create token"));
+
+      yield* app.expect(name).toHaveValue("Nightly report");
+
+      yield* lateAnswer;
+
+      yield* app.expect(lifetime).toHaveValue("latest");
+
+      yield* app.click(create);
+
+      yield* app.click(button("Done"));
+
+      yield* app.expect(button("Delete: Nightly report")).toExist();
+    })
+  );
+
+  it.effect("leaves the next form alone if the limit comes late", () =>
+    Effect.gen(function* () {
+      const app = yield* openForm;
+      const open = button("Create token");
+
+      yield* app.type(name, "Nightly report");
+
+      yield* closeEarly(app, create);
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(Locator.text(/^Louver did not confirm one of your changes/u))
+        .toExist();
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("");
+
+      yield* app.expect(lifetime).toHaveValue("quarter");
     })
   );
 });

@@ -5,6 +5,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openUsers } from "../../setup/browser.ts";
 import { mira } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { linkToken } from "../../setup/louver/people.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -146,6 +147,62 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
           .toExist();
 
         yield* app.expect(name).toHaveValue("Nora Lind");
+      })
+    );
+
+    it.effect("that fails late says so in its own form", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(invite);
+
+        yield* app.type(name, "Nora Lind");
+
+        yield* app.type(email, mira.email);
+
+        yield* closeEarly(app, submit);
+
+        yield* app.click(invite);
+
+        yield* app.expect(name).toHaveValue("Nora Lind");
+
+        yield* app.expect(submit).toHaveAttribute("aria-disabled", "true");
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(text("Somebody with this email already has an account."))
+          .toExist();
+
+        yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
+      })
+    );
+
+    it.effect("that fails late leaves the form for the next user alone", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(invite);
+
+        yield* app.type(name, "Nora Lind");
+
+        yield* app.type(email, mira.email);
+
+        yield* closeEarly(app, submit);
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(text("Louver did not confirm one of your changes."))
+          .toExist();
+
+        yield* app.click(invite);
+
+        yield* app.expect(name).toHaveValue("");
+
+        yield* app
+          .expect(text("Somebody with this email already has an account."))
+          .toBeAbsent();
       })
     );
   }

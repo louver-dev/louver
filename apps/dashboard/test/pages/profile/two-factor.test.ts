@@ -294,6 +294,41 @@ layer(on, { buildPerTest: true })(
       })
     );
 
+    it.effect("leaves the focus alone if the answer comes late", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+        const newPassword = HtmlLocator.label("New password");
+
+        yield* closeEarly(app, inDialog(question, button("Turn off")));
+
+        yield* app.focus(newPassword);
+
+        yield* lateAnswer;
+
+        yield* app.expect(isOff).toExist();
+
+        yield* app.expect(newPassword).toBeFocused();
+      })
+    );
+
+    it.effect("says that it is still on if the password was wrong", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+
+        yield* app.type(password(question), "a wrong password");
+
+        yield* closeEarly(app, inDialog(question, button("Turn off")));
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
+          .toExist();
+
+        yield* app.expect(isOn).toExist();
+      })
+    );
+
     it.effect("gives new backup codes for the password", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
