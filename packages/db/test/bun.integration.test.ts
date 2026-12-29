@@ -18,6 +18,7 @@ const decodeOutcomes = Schema.decodeEffect(
 const allPassed = {
   ...Record.map({ ...scenarios, ...sqliteMigrations }, () => "passed"),
   "starts together and again on its data": "passed",
+  "hears commits of other connections, but not its own": "passed",
 };
 
 withLayer(NodeServices.layer, { excludeTestServices: true })("Bun", (it) => {

@@ -3,11 +3,13 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
+import * as RcRef from "effect/RcRef";
+import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
 import { Database } from "./database.ts";
 
-/** Reports changes of projects and environments. On Postgres, the signal reaches all processes that use the database. On SQLite, it reaches only the listeners in the same layer. */
+/** Reports changes of projects and environments. On Postgres, the signal reaches all processes that use the database. On SQLite, it reaches the listeners in the same layer immediately, and those of other processes after about a second if the file is in WAL mode. */
 export class ChangeSignal extends Context.Service<
   ChangeSignal,
   {
@@ -43,15 +45,23 @@ export const signalsInProcess = Effect.gen(function* () {
   };
 });
 
-export const layerInProcess = Layer.effect(
-  ChangeSignal,
-  Effect.gen(function* () {
-    const { afterCommit } = yield* Database;
-    const { changes, publish } = yield* signalsInProcess;
+/** `watchOthers` runs as long as somebody listens. It gets the effect that reports a possible change of everything. */
+export const layerInProcess = (
+  watchOthers: (
+    publishGap: Effect.Effect<unknown>
+  ) => Effect.Effect<void, never, Scope.Scope>
+) =>
+  Layer.effect(
+    ChangeSignal,
+    Effect.gen(function* () {
+      const { afterCommit } = yield* Database;
+      const { changes, publish, publishGap } = yield* signalsInProcess;
+      const watch = yield* RcRef.make({ acquire: watchOthers(publishGap) });
 
-    return {
-      announce: (ids) => afterCommit(publish(ids)),
-      changes,
-    };
-  })
-);
+      return {
+        announce: (ids) => afterCommit(publish(ids)),
+        changes: (id) =>
+          watch.pipe(RcRef.get, Effect.as(changes(id)), Stream.unwrap),
+      };
+    })
+  );

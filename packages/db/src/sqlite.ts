@@ -8,6 +8,7 @@ import type { Queries } from "./database.ts";
 import { Database } from "./database.ts";
 import { migrateSqlite } from "./migrate.ts";
 import { migrations } from "./migrations/sqlite.gen.ts";
+import { onCommitOfOthers } from "./other-connections.ts";
 import { auditEvents } from "./schema/sqlite/audit.ts";
 import { flagConfigs, flagRevisions, flags } from "./schema/sqlite/flags.ts";
 import {
@@ -46,7 +47,16 @@ export const sqliteLayer = <R>(
   sharedConnection?: WeakKey
 ) =>
   Layer.provideMerge(
-    layerInProcess,
+    makeDrizzle.pipe(
+      Effect.map(({ $client }) =>
+        layerInProcess((publishGap) =>
+          sharedConnection === undefined
+            ? onCommitOfOthers($client, publishGap)
+            : Effect.void
+        )
+      ),
+      Layer.unwrap
+    ),
     Layer.effect(
       Database,
       makeDrizzle.pipe(

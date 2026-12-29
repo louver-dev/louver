@@ -65,7 +65,7 @@ A percentage below 100 needs a user with a key. Without one, the flag is `false`
 
 Each call replaces the last one, so pass `users` again if you still need them. If somebody set rules or exceptions for the flag in another way, for example with an assistant, `turnOn` fails with `RulesWouldBeLost` and changes nothing. Change the flag there, or pass `replace: true` to delete them.
 
-Running apps get a change without a restart. With SQLite, a change from another process can take up to 30 seconds. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
+Running apps get a change without a restart. With SQLite, a change from another process arrives after about a second. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
 
 ## Use it in a web server
 
@@ -212,7 +212,7 @@ const LouverLayer = Louver.layer({ url: Config.Redacted("DATABASE_URL") });
 
 If your app already has an Effect SQL client, use `Louver.layerFromClient()`. All tables of Louver start with `louver_`.
 
-If more than one process serves your app, use Postgres. Each process then gets a change immediately. With SQLite, another process can need up to 30 seconds.
+If more than one process serves your app, use Postgres. Each process then gets a change immediately. With SQLite, another process gets it after about a second. If your own SQLite client sets `disableWAL: true`, it can take up to 30 seconds.
 
 `Louver.layer` also takes these settings:
 

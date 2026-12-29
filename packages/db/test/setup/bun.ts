@@ -10,6 +10,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { scenarios } from "../scenarios.ts";
+import { hearsOtherConnections } from "../scenarios/other-connections.ts";
 import { startsTogetherAndAgain } from "../scenarios/starts.ts";
 import { sqliteMigrations } from "./sqlite-migrations.ts";
 
@@ -26,6 +27,9 @@ const tests: Readonly<Record<string, Effect.Effect<void, unknown>>> = {
   ),
   "starts together and again on its data": startsTogetherAndAgain(
     layerFromFile(filename)
+  ),
+  "hears commits of other connections, but not its own": hearsOtherConnections(
+    layerFromFile(`${filename}-${process.pid}`)
   ),
   ...Record.map(
     sqliteMigrations,
