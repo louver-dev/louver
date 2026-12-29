@@ -17,7 +17,12 @@ import {
 import { changeLayer } from "../../session/change-layer.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { opening, problemNews, whenRightsGo } from "../changes/change-news.ts";
+import {
+  opening,
+  problemNews,
+  whenBack,
+  whenRightsGo,
+} from "../changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
@@ -88,6 +93,7 @@ const Definition = Html.component({
     people: { args: () => ({}), query: ListPeople },
   },
   reads: { i18n: Texts },
+  restore: whenBack,
 });
 
 const MembersPartNoDeps = Definition.make({

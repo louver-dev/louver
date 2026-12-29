@@ -35,6 +35,7 @@ const DeleteProjectNoDeps = Html.component({
   name: "DeleteProject",
   props: Schema.Struct({ project: ProjectSchema }),
   reads: { i18n: Texts },
+  restore: false,
   slots: ["contents"],
 }).make({
   init: () => ({ isOpen: false, problem: Option.none() }),

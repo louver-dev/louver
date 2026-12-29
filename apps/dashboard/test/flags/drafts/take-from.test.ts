@@ -5,6 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
@@ -77,6 +78,31 @@ layer(signedIn, { buildPerTest: true })(
 
           yield* app.expect(discard).toExist();
         })
+    );
+
+    it.effect("forgets an old problem after Back", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        const problem = Locator.text(
+          "This configuration does not load. Try again."
+        );
+
+        yield* Ref.set(mood, "gone");
+
+        yield* app.click(fromStaging);
+
+        yield* app.expect(problem).toExist();
+
+        yield* Ref.set(mood, "well");
+
+        yield* visitProfile(app);
+
+        yield* app.expect(fromStaging).toExist();
+
+        yield* app.expect(problem).toBeAbsent();
+      })
     );
 
     it.effect("keeps what the person changes while it loads", () =>

@@ -22,6 +22,7 @@ import {
   ChangeNews,
   changeNews,
   opening,
+  whenBack,
   whenRightsGo,
 } from "../changes/change-news.ts";
 import {
@@ -74,6 +75,7 @@ const SdkKeysPartNoDeps = Html.component({
     },
   },
   reads: { i18n: Texts },
+  restore: (model) => ({ ...whenBack(model), hasNewKey: false }),
 }).make({
   init: () => ({
     asked: Option.none(),

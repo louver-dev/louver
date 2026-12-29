@@ -24,6 +24,7 @@ import {
   ChangeNews,
   changeNews,
   opening,
+  whenBack,
   whenRightsGo,
 } from "../changes/change-news.ts";
 import {
@@ -92,6 +93,7 @@ const Definition = Html.component({
     },
   },
   reads: { i18n: Texts },
+  restore: (model) => ({ ...whenBack(model), openMenu: Option.none() }),
 });
 
 const EnvironmentsPartNoDeps = Definition.make({

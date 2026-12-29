@@ -89,6 +89,7 @@ const ChangeQuestionNoDeps = Html.component({
     title: Schema.String,
   }),
   reads: { i18n: Texts },
+  restore: false,
   slots: ["note"],
 }).make({
   init: () => ({ problem: Option.none() }),

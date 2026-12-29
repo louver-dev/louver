@@ -4,6 +4,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 
@@ -76,6 +77,36 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app.expect(row("Production")).toExist();
 
         yield* app.expect(row("Staging")).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(browserAt(url, { isSignedIn: true }))(
+  "the question about an environment after a visit to another page",
+  (it) => {
+    it.effect("is closed, and does not know the key any more", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const key = label("Enter staging to delete it");
+
+        yield* app.click(button("Actions for Staging"));
+
+        yield* app.click(item("Delete"));
+
+        yield* app.type(key, "staging");
+
+        yield* visitProfile(app);
+
+        yield* app.expect(row("Staging")).toExist();
+
+        yield* app.expect(key).toBeAbsent();
+
+        yield* app.click(button("Actions for Staging"));
+
+        yield* app.click(item("Delete"));
+
+        yield* app.expect(key).toHaveValue("");
       })
     );
   }

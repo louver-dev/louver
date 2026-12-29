@@ -67,6 +67,7 @@ const TakeFromNoDeps = Html.component({
     flag: FlagOverviewSchema,
   }),
   reads: { i18n: Texts },
+  restore: false,
 }).make({
   init: () => ({
     answer: Option.none(),

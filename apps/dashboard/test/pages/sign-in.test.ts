@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 
 import { AppRoute } from "../../src/routes.ts";
 import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
@@ -40,6 +41,34 @@ layer(visit, { buildPerTest: true })("the sign-in", (it) => {
       yield* app.expect(heading("Segments")).toExist();
 
       yield* app.expect(signIn).toBeAbsent();
+    })
+  );
+
+  it.effect("is free again after a person left it during a sign-in", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+      const router = yield* Router.Router;
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(passwordField, passphrase);
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.click(signIn);
+
+      yield* router.push(AppRoute.SetPassword());
+
+      yield* app.expect(signIn).toBeAbsent();
+
+      yield* router.back;
+
+      yield* app.expect(signIn).toHaveAttribute("aria-disabled", false);
+
+      yield* app.expect(email).toHaveValue(lena.email);
+
+      yield* app.expect(alert).toBeAbsent();
     })
   );
 
