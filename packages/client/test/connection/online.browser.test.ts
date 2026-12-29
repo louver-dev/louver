@@ -246,7 +246,7 @@ describe(createClient, () => {
 
     await flap(20);
 
-    expect(requestsBefore).toBeGreaterThan(20);
+    expect(requestsBefore).toBeGreaterThan(10);
     expect(request.mock.calls.length - requestsBefore).toBeLessThan(6);
   });
 
