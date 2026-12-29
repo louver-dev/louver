@@ -17,12 +17,16 @@ type Expected<E> = Exclude<
   { readonly _tag: EffectDrizzleQueryError["_tag"] }
 >;
 
-/** Runs a read again every second until the database answers. */
+/** Runs a read again every second until the database answers. A read gets one minute, so that it can wait for a busy database but not forever for a dead connection. */
 export const retryRead = <A, E extends { readonly _tag: string } = never>(
   read: Effect.Effect<A, E | EffectDrizzleQueryError>
 ) =>
   read.pipe(
     Effect.catchTag("EffectDrizzleQueryError", Effect.die),
+    Effect.timeoutOrElse({
+      duration: "1 minute",
+      orElse: () => Effect.die(new Cause.TimeoutError("Read timed out")),
+    }),
     Effect.tapDefect((defect) =>
       Effect.logWarning(
         "Could not read after a change. Trying again in 1 second",
