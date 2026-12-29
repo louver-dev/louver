@@ -1,5 +1,8 @@
 # Louver
 
+> [!WARNING]
+> Louver is still under development, and its packages are not on npm yet. An update can break your app or your data, so make a backup first.
+
 Feature flags that you run yourself. Turn a feature on for a few users, then for everyone, without a new release.
 
 ```ts
@@ -15,9 +18,6 @@ const program = Effect.gen(function* () {
   );
 });
 ```
-
-> [!WARNING]
-> Louver is in development and not on npm yet. An update can break your app, so use fixed versions and back up your data.
 
 ## Start here
 
