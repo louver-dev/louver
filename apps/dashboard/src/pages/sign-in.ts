@@ -18,6 +18,7 @@ import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
 import { NoticeSchema } from "../domain/session/notice.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
+import { prepareNextPage } from "../session/credentials/prepare-next-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
 import { AtRightAddress } from "../session/right-address.ts";
 import { Texts } from "../texts/i18n.ts";
@@ -50,6 +51,9 @@ export const SignInPage = Html.component({
 })
   .make({
     init: () => ({ isAtAssistant: false }),
+    subscriptions: ({ queries }) => [
+      queries.isSetUp.pipe(AsyncResult.value, Option.isSome) && prepareNextPage,
+    ],
     update: {
       AdmittedUser: (state) => state.emit(SignInEvents.AdmittedUser()),
       FinishedOpening: (state) => state.emit(SignInEvents.FinishedOpening()),

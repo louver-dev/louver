@@ -19,8 +19,12 @@ const SignedIn = Schema.Struct({
 const addressIn = ({ url }: typeof SignedIn.Type) =>
   Option.fromUndefinedOr(url);
 
+/** Whether an assistant sent the user to the sign-in. `query` is the part of the page address after the `?`. */
+export const isFromAssistant = (query: string) =>
+  new URLSearchParams(query).has("sig");
+
 const requestOf = (query: string) =>
-  new URLSearchParams(query).has("sig") ? { oauth_query: query } : {};
+  isFromAssistant(query) ? { oauth_query: query } : {};
 
 /** Signs in and out, and changes the password. The browser keeps the session in a cookie that scripts cannot read. */
 export class Session extends Context.Service<

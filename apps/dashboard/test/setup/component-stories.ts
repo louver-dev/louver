@@ -1,18 +1,25 @@
 import { SaveCookie } from "@louver/i18n/save-cookie";
 import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
+import * as Num from "effect/Number";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { NameForm } from "../../src/components/form/name-form.ts";
 import { PageState } from "../../src/components/page-state/page-state.ts";
 import { Theme } from "../../src/components/theme/theme.ts";
+import { SignInPage } from "../../src/pages/sign-in.ts";
 import { preferencesAddress } from "../../src/routes.ts";
+import { NextPage } from "../../src/session/credentials/next-page.ts";
+import { RightAddress } from "../../src/session/right-address.ts";
 import { Texts } from "../../src/texts/i18n.ts";
 
 const statuses = ["connection", "loading", "ready"] as const;
@@ -47,14 +54,18 @@ const Section = Html.component({
     ),
 });
 
-/** A page state with a button for each status of its data. */
-export const SwitchedSection = Component.provide(Section, [
+const englishVisitor = [
   {
     props: () => ({ language: "en" as const, timeZone: "UTC" }),
     provider: Texts,
   },
   { props: () => ({ theme: "light" as const }), provider: Theme },
-]).pipe(Component.provide(SaveCookie.layer(preferencesAddress)));
+] as const;
+
+/** A page state with a button for each status of its data. */
+export const SwitchedSection = Component.provide(Section, englishVisitor).pipe(
+  Component.provide(SaveCookie.layer(preferencesAddress))
+);
 
 /** The text in the field for the name `start`, after a person sent `typed` and Louver saved each name in `saved`. */
 export const nameAfter = ({
@@ -76,3 +87,24 @@ export const nameAfter = ({
   return Arr.reduce(saved, form, (now, name) => NameForm.follow(name)(now))
     .values.name;
 };
+
+const SignIn = Component.provide(SignInPage, englishVisitor).pipe(
+  Component.provide(SaveCookie.layer(preferencesAddress))
+);
+
+/** Opens the sign-in and counts how often it loads the next page before anybody signs in. People can sign in at the `rightAddress`, or here if there is none. */
+export const earlyLoads = Effect.fnUntraced(function* (
+  rightAddress: Option.Option<string> = Option.none()
+) {
+  const loads = yield* Ref.make(0);
+
+  yield* HtmlPlay.make(SignIn, {}).pipe(
+    Effect.provideService(
+      NextPage,
+      Ref.update(loads, Num.increment).pipe(Effect.as(Option.none()))
+    ),
+    Effect.provideService(RightAddress, Effect.succeed(rightAddress))
+  );
+
+  return yield* Ref.get(loads);
+});
