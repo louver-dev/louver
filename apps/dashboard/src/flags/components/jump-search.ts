@@ -13,7 +13,7 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/live-query.ts";
+import { allowedList, liveItems } from "../../api/known-items.ts";
 import {
   ProblemSchema,
   loadAgain,
@@ -58,13 +58,15 @@ const isProblem = Schema.is(ProblemSchema);
 
 type Loaded = Readonly<Record<"environments" | "flags", QueryResult>>;
 
-const retryAfterProblem = ({ environments, flags }: Loaded) =>
-  isProblem(loadStatus(environments, flags)) ? [RetrySearch.make()] : [];
+const statusOf = ({ environments, flags }: Loaded) =>
+  loadStatus(environments, allowedList(flags));
+
+const retryAfterProblem = (loaded: Loaded) =>
+  isProblem(statusOf(loaded)) ? [RetrySearch.make()] : [];
 
 const start = () => ({ isOpen: false, isUsed: false, query: "" });
 
-const isLoading = ({ environments, flags }: Loaded) =>
-  loadStatus(environments, flags) === "loading";
+const isLoading = (loaded: Loaded) => statusOf(loaded) === "loading";
 
 const flagOf = (route: typeof WorkspaceRoute.Type) =>
   AppRoute.guards.Flag(route)
@@ -97,6 +99,7 @@ export const JumpSearch = Html.component({
         model.isUsed ? { projectId: props.project.id } : undefined,
       dropPrevious: true,
       query: WatchFlags,
+      restore: false,
     },
     people: {
       args: ({ model }) => (model.isUsed ? {} : undefined),
@@ -176,7 +179,7 @@ export const JumpSearch = Html.component({
     const { i18n, visits } = html.reads;
     const { flags, environments, people } = html.queries;
     const { route } = html.props;
-    const status = loadStatus(environments, flags);
+    const status = statusOf(html.queries);
 
     const hasNoEnvironment = AsyncResult.value(environments).pipe(
       Option.exists(Arr.isReadonlyArrayEmpty)
@@ -190,7 +193,7 @@ export const JumpSearch = Html.component({
       environment: AsyncResult.value(environments).pipe(
         Option.flatMap((known) => searchTarget(known, route).environment)
       ),
-      flags: flags.pipe(liveItems, AsyncResult.value),
+      flags: flags.pipe(allowedList, liveItems, AsyncResult.value),
     }).pipe(
       Option.map((loaded) =>
         jumpResults(html, {

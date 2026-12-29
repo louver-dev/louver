@@ -2,6 +2,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
+import { hasArrived } from "../../api/known-items.ts";
 import { DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 
 type ListMessage = ReturnType<typeof DraftsMessage.ArrivedList>;
@@ -22,7 +23,9 @@ export const arrivedList = (
 ) =>
   Option.all({
     environments: AsyncResult.value(lists.environments),
-    items: AsyncResult.value(lists.items),
+    items: AsyncResult.value(lists.items).pipe(
+      Option.filter(() => hasArrived(lists.items))
+    ),
   }).pipe(
     Option.map(({ environments, items }) =>
       DraftsMessage.ArrivedList({

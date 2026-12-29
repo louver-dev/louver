@@ -24,6 +24,8 @@ import {
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagLinks } from "../uses/flag-links.ts";
+import { KnownUsesSchema, knownWith } from "../uses/known-uses.ts";
+import { UsesAnswer } from "../uses/uses-answer.ts";
 import { flagsUsing } from "../uses/uses-part.ts";
 import { RunDeleteSegment } from "./run-delete-segment.ts";
 
@@ -47,6 +49,7 @@ const Message = UiSchema.TaggedEnum({
 const PropsSchema = Schema.Struct({
   environments: Schema.Array(EnvironmentSchema),
   flags: Schema.Array(FlagOverviewSchema),
+  knownUses: KnownUsesSchema,
   isOpen: Schema.Boolean,
   projectKey: EntityKeySchema,
   segment: SegmentOverviewSchema,
@@ -107,12 +110,15 @@ const DeleteSegmentNoDeps = Html.component({
       state.emit(Events.DeletedSegment({ segmentId })),
   },
   view: (html, { refusal, uses: found }) => {
-    const { environments, flags, isOpen, projectKey, segment } = html.props;
+    const { environments, flags, knownUses, isOpen } = html.props;
+    const { projectKey, segment } = html.props;
     const { i18n } = html.reads;
     const { text } = segmentsTexts(i18n);
     const uses = Option.getOrElse(found, () => segment.uses);
     const isUsed = Arr.isReadonlyArrayNonEmpty(uses);
     const { name } = segment;
+    const known = knownWith(knownUses, segment.uses, flags);
+    const unused = known === "all" ? ` ${text("delete.unused")}` : "";
 
     const places = Arr.filter(
       Arr.map(environments, (environment) => ({
@@ -125,6 +131,15 @@ const DeleteSegmentNoDeps = Html.component({
     return Dialog(html, {
       isOpen,
       children: (close) => [
+        html.div.class("mt-3 text-soft has-[p:empty]:mt-0").children(
+          UsesAnswer(html, {
+            props: {
+              answer: text(isUsed ? "uses.lead" : "delete.unused"),
+              isSaidBeside: true,
+              known,
+            },
+          })
+        ),
         isUsed &&
           html.ul.class("mt-4 grid gap-4").children(
             Arr.map(places, ({ environment, users }) =>
@@ -165,7 +180,9 @@ const DeleteSegmentNoDeps = Html.component({
               onPress: Message.PressedDelete(),
             }),
       ],
-      description: text(isUsed ? "delete.inUse" : "delete.lead"),
+      description: isUsed
+        ? text("delete.inUse")
+        : `${text("delete.lead")}${unused}`,
       isQuestion: true,
       onToggle: () => Message.RequestedClose(),
       title: text(isUsed ? "delete.inUseTitle" : "delete.title", { name }),

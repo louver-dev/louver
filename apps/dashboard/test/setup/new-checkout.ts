@@ -84,13 +84,32 @@ const {
   name: NameSchema.make("New checkout"),
 });
 
-/** Deletes the flag "New checkout" on the server and creates another one with its key, like somebody else in another browser. */
-export const replaceNewCheckout = Effect.andThen(
-  deleteNewCheckout,
+const create = (key: typeof details.key) =>
   asSomebodyElse((client) =>
     client["flags.create"]({
       ...Struct.omit(details, ["createdAt", "environments"]),
+      key,
       name: NameSchema.make("Night checkout"),
+    })
+  );
+
+/** Deletes the flag "New checkout" on the server and creates another one with its key, like somebody else in another browser. */
+export const replaceNewCheckout = Effect.andThen(
+  deleteNewCheckout,
+  create(details.key)
+);
+
+const { key: nightKey } = flagOf(2);
+
+/** Creates the flag "Night checkout" on the server, like somebody else in another browser. */
+export const createNightCheckout = create(nightKey);
+
+/** Opens the flag "Night checkout" without a page load, like a link. */
+export const goToNightCheckout = Effect.flatMap(Router.Router, (router) =>
+  router.push(
+    AppRoute.Flag({
+      params: { flagKey: nightKey, projectKey: kiosk.key },
+      search: {},
     })
   )
 );

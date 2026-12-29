@@ -1,11 +1,19 @@
-import { layer } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import {
+  browserAt,
+  goToAuditLog,
+  openApp,
+  savedPage,
+} from "../../setup/browser.ts";
+import { kiosk } from "../../setup/kiosk.ts";
 import { flagOf, serves } from "../../setup/overview.ts";
 
 const { role } = HtmlLocator;
@@ -113,6 +121,46 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
       yield* app.expect(flag(40)).toExist();
 
       yield* app.expect(flag(41)).toBeAbsent();
+    })
+  );
+
+  it.effect("does not go into the browser history", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.expect(flag(1)).toExist();
+
+      yield* goToAuditLog(kiosk);
+
+      yield* router.back;
+
+      const saved = yield* savedPage;
+
+      expect(saved).toContain("FlagsPage");
+
+      expect(saved).not.toContain("Flag 1");
+    })
+  );
+
+  it.effect("is as long as before when a person comes back much later", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.mounted(HtmlMount.OnScreen, true);
+
+      yield* app.expect(flag(100)).toExist();
+
+      yield* goToAuditLog(kiosk);
+
+      yield* app.expect(role("heading", { name: "Audit log" })).toExist();
+
+      yield* TestClock.adjust("10 minutes");
+
+      yield* router.back;
+
+      yield* app.expect(flag(100)).toExist();
     })
   );
 });

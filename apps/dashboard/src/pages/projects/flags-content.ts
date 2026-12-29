@@ -17,7 +17,8 @@ import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { LateFlagAt } from "./flag.ts";
 
-const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
+/** The addresses of the list and of one flag. */
+export const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
 
 const hrefIn = (route: typeof FlagsRoute.Type, env: EntityKey) =>
   FlagsRoute.match(route, {
@@ -33,7 +34,8 @@ export const FlagsContent = <M, R>(
   options: {
     readonly create: View.Children<M, R>;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
-    readonly flags: readonly (typeof FlagOverviewSchema.Type)[];
+    /** Nothing until the flags are there, for a page that the person comes back to. */
+    readonly flags: readonly (typeof FlagOverviewSchema.Type)[] | undefined;
     readonly guard: GuardOptions<M>;
     readonly i18n: Translator;
     readonly isLost: boolean;
@@ -58,7 +60,7 @@ export const FlagsContent = <M, R>(
         title: i18n.text("flags.title"),
       }),
     page: (environment) => {
-      const shared = { environment, environments, flags, now, people };
+      const shared = { environment, environments, now, people };
 
       return html.div.children(
         FlagsRoute.match(route, {
@@ -74,7 +76,7 @@ export const FlagsContent = <M, R>(
             guardedPage(
               html,
               FlagList(html, {
-                props: { ...shared, route: list },
+                props: { ...shared, flags, route: list },
                 slots: { create: html.div.children(options.create) },
               }),
               guard

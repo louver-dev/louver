@@ -3,6 +3,7 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Story from "effect/ui/testing/Story";
 
@@ -21,6 +22,7 @@ import {
   hasLostDraft,
 } from "../../src/flag-config/drafts/drafts.ts";
 import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
+import { arrivedList } from "../../src/pages/projects/arrived-list.ts";
 import { kiosk, production, staging } from "./kiosk.ts";
 import { untouched } from "./louver/flag-configs.ts";
 import { beta } from "./louver/segments.ts";
@@ -162,6 +164,18 @@ export const listOf = (shelf: Shelf, missing?: "environment" | "subject") =>
     projectId: kiosk.id,
     shelf,
   });
+
+/** What the drafts hear when the list of flags is empty, after it has arrived or while the tab connects again. */
+export const emptyList = (when: "arrived" | "reconnecting") =>
+  Option.toArray(
+    arrivedList(
+      { projectId: kiosk.id, shelf: "flags" },
+      {
+        environments: AsyncResult.success([production]),
+        items: AsyncResult.success([], { waiting: when === "reconnecting" }),
+      }
+    )
+  );
 
 /** What is left of the draft of a person who changes a flag or a segment, after these `messages`. */
 export const whatIsLeft = (

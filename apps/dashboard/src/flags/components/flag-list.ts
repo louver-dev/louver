@@ -65,7 +65,8 @@ const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
 
 /**
  * The flags of a project in one environment, with the search, the filters and the order that the
- * address says. The button for a new flag goes into the slot `create`.
+ * address says. The button for a new flag goes into the slot `create`. Without `flags` it shows
+ * nothing, and keeps what the person had open until they are there.
  */
 export const FlagList = Html.component({
   message: Message,
@@ -77,7 +78,7 @@ export const FlagList = Html.component({
   props: Schema.Struct({
     environment: EnvironmentSchema,
     environments: Schema.Array(EnvironmentSchema),
-    flags: Schema.Array(FlagOverviewSchema),
+    flags: FlagOverviewSchema.pipe(Schema.Array, Schema.UndefinedOr),
     now: Schema.Date,
     people: Schema.Array(OtherUserSchema),
     route: AppRoute.subset(["Flags"]),
@@ -110,6 +111,10 @@ export const FlagList = Html.component({
     const { drafts, i18n } = html.reads;
 
     const { environment, flags, now, people, route } = html.props;
+
+    if (flags === undefined) {
+      return html.div();
+    }
 
     if (Arr.isReadonlyArrayEmpty(flags)) {
       return NoFlags(html, {

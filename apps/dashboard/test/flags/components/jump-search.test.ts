@@ -9,7 +9,13 @@ import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
+import { loseAccess } from "../../setup/away.ts";
+import {
+  browserAt,
+  goToAuditLog,
+  openApp,
+  savedPage,
+} from "../../setup/browser.ts";
 import { bakery, kiosk, staging } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagOf, serves } from "../../setup/overview.ts";
@@ -29,6 +35,16 @@ const result = role("option").pipe(
 const segments = browserAt("/projects/kiosk/segments", {
   flags,
   isSignedIn: true,
+});
+
+const findCheckout = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.type(search, "check");
+
+  yield* app
+    .expect(role("option"))
+    .toHaveText("Not configured: New checkoutflag-9");
 });
 
 layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
@@ -83,6 +99,41 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
     })
   );
+
+  it.effect("offers no flag once the server refuses the project", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(search);
+
+      yield* findCheckout(app);
+
+      yield* loseAccess;
+
+      yield* app.expect(role("option")).toBeAbsent();
+    })
+  );
+
+  it.effect("keeps the flags that it knows out of the browser history", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(search);
+
+      yield* findCheckout(app);
+
+      yield* goToAuditLog(kiosk);
+
+      yield* router.back;
+
+      const saved = yield* savedPage;
+
+      expect(saved).toContain("JumpSearch");
+
+      expect(saved).not.toContain("New checkout");
+    })
+  );
 });
 
 const closeWithProblem = Effect.gen(function* () {
@@ -106,16 +157,6 @@ const closeWithProblem = Effect.gen(function* () {
   yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
 
   return app;
-});
-
-const findCheckout = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.type(search, "check");
-
-  yield* app
-    .expect(role("option"))
-    .toHaveText("Not configured: New checkoutflag-9");
 });
 
 layer(segments.pipe(Layer.provideMerge(TestGlobalEvents.layer)), {

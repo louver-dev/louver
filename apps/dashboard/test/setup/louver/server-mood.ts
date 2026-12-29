@@ -11,14 +11,16 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
-import { jonas } from "../kiosk.ts";
+import { jonas, kiosk } from "../kiosk.ts";
 
 export type Mood =
   | "broken"
   | "busy"
+  | "closed"
   | "deaf"
   | "down"
   | "fading"
+  | "flagless"
   | "forgetful"
   | "gone"
   | "late"
@@ -28,7 +30,7 @@ export type Mood =
   | "taken"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses the project on the live connection and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads all flags, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -69,8 +71,14 @@ const answered = (
 const failure =
   '{"_tag":"Failure","cause":[{"_tag":"Die","defect":"The database is gone"}]}';
 
-const refusal =
-  '{"_tag":"Failure","cause":[{"_tag":"Fail","error":{"_tag":"Unauthorized"}}]}';
+const refusalWith = (error: string) =>
+  `{"_tag":"Failure","cause":[{"_tag":"Fail","error":${error}}]}`;
+
+const refusal = refusalWith('{"_tag":"Unauthorized"}');
+
+const noProject = refusalWith(
+  `{"_tag":"ProjectNotFound","projectId":"${kiosk.id}"}`
+);
 
 const isPublic = (request: HttpClientRequest.HttpClientRequest) =>
   /"setup\.isDone"/u.test(textOf(request));
@@ -99,6 +107,10 @@ interface Call {
 const isLive = ({ url }: HttpClientRequest.HttpClientRequest) =>
   Str.includes("/live")(url);
 
+const loadsAllFlags = (request: HttpClientRequest.HttpClientRequest) =>
+  /"flags\.snapshot"/u.test(textOf(request)) &&
+  /"part":"flags"/u.test(textOf(request));
+
 const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
   Str.includes("/louver/auth/")(url);
 
@@ -123,10 +135,18 @@ const answers = {
     ),
   busy: ({ request, response }) =>
     isAuth(request) ? statusOnly(request, "TooManyRequests") : response,
+  closed: ({ request }) =>
+    isLive(request)
+      ? Effect.succeed(answered(request, noProject))
+      : lost(request),
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
   down: ({ request }) => statusOnly(request, "BadGateway"),
   fading: ({ request }) => request.pipe(lost, Effect.delay("10 seconds")),
+  flagless: ({ request, response }) =>
+    loadsAllFlags(request)
+      ? Effect.succeed(answered(request, failure))
+      : response,
   forgetful: ({ mood, request, response }) => {
     if (Str.includes("/auth/sign-in")(request.url)) {
       return Effect.andThen(Ref.set(mood, "well"), response);

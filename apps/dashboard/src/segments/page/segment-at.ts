@@ -93,7 +93,7 @@ export const SegmentAt = Html.component({
   },
   view: (html, { attempt, question }) => {
     const { isLoading, segments, ...props } = html.props;
-    const { environment, environments, flags, route } = props;
+    const { environment, environments, flags, knownUses, route } = props;
 
     const segment = segmentOfRoute(segments, route);
 
@@ -132,6 +132,7 @@ export const SegmentAt = Html.component({
             props: {
               environments,
               flags,
+              knownUses,
               isOpen: asked.isOpen,
               projectKey: route.params.projectKey,
               segment: Arr.findFirst(

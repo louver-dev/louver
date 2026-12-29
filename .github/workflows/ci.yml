@@ -134,8 +134,9 @@ jobs:
     steps:
       - *checkout
       - *setup
-      # The runner has the system packages for Chromium and Firefox. The Ubuntu mirror can take minutes.
+      # The runner has the system packages for Chromium and Firefox. If the Ubuntu mirror hangs, run the job again.
       - name: Install the browser
+        timeout-minutes: 3
         run: vp exec --filter @louver/e2e playwright install $SYSTEM_PACKAGES "$BROWSER"
         env:
           BROWSER: ${{ matrix.browser }}

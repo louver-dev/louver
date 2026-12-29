@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import { PageHeading } from "../../components/page-heading.ts";
+import { PageHeading } from "../../components/page/page-heading.ts";
 import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { LimitsFields } from "../limits/limits-fields.ts";

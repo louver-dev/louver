@@ -40,6 +40,7 @@ it.effect.each([
   ["/projects/kiosk/audit-log", "Audit log"],
   ["/projects/kiosk/flags", "Flags"],
   ["/projects/kiosk/flags?env=staging&state=off", "Flags"],
+  ["/projects/kiosk/flags/flag-9", "Flag"],
   ["/projects/kiosk/segments", "Segments"],
   ["/projects/kiosk/segments/beta", "Beta testers"],
   ["/projects/kiosk/segments/beta?view=history", "Beta testers"],

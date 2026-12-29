@@ -183,5 +183,5 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
     }),
   } satisfies HandlersOf<"flags" | "segments">;
 
-  return { handlers, live: liveRoute(flags, segments.changes) };
+  return { handlers, live: liveRoute(flags, segments.changes, start) };
 });

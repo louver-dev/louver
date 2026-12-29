@@ -7,14 +7,9 @@ import * as Stream from "effect/Stream";
 import type * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import type { Known } from "./known-items.ts";
 import type { LiveEvent, Question } from "./live-server.ts";
 import { LiveClient } from "./services/live-client.ts";
-
-/** What a live query has loaded. */
-export interface Known<Item> {
-  readonly items: readonly Item[];
-  readonly version?: string | undefined;
-}
 
 const { args, error } = UiRpc.schemas({
   group: LiveRpcs,
@@ -30,11 +25,6 @@ export const liveQuery = <Item extends Schema.Top>(item: Item) => ({
     version: Schema.optional(Schema.String),
   }),
 });
-
-/** What a live query has loaded, such as the flags of a project. */
-export const liveItems = <Item, E>(
-  result: AsyncResult.AsyncResult<Known<Item>, E>
-) => AsyncResult.map(result, ({ items }) => items);
 
 /** Keeps the result of a live query current. `apply` puts an event into the items that the page has, and `peek` is the one of the query. */
 export const followPart = <Item, E>({
