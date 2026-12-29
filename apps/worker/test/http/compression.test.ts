@@ -1,3 +1,6 @@
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
+
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -38,7 +41,7 @@ const app = Layer.mergeAll(
   HttpRouter.add(
     "GET",
     "/louver/sdk/rulesets",
-    HttpServerResponse.stream(Stream.empty, {
+    HttpServerResponse.stream(Stream.encodeText(Stream.make(flags)), {
       contentType: "text/event-stream",
     })
   ),
@@ -69,9 +72,13 @@ const get = Effect.fnUntraced(function* (
     handler(new Request(`http://localhost${path}`, { headers }))
   );
 
-  const body = yield* Effect.promise(() => response.text());
+  const bytes = yield* Effect.promise(() => response.bytes());
 
-  return { body, headers: response.headers };
+  return {
+    bytes,
+    body: new TextDecoder().decode(bytes),
+    headers: response.headers,
+  };
 });
 
 const everything = { "accept-encoding": "gzip, br" };
@@ -139,6 +146,16 @@ describe("compression", () => {
       });
 
       assert.strictEqual(headers.get("content-encoding"), example.encoding);
+    })
+  );
+
+  it.effect("sends the rules for servers as a complete gzip file", () =>
+    Effect.gen(function* () {
+      const { bytes } = yield* get("/louver/sdk/rulesets", everything);
+
+      const rules = yield* Effect.promise(() => promisify(gunzip)(bytes));
+
+      assert.strictEqual(new TextDecoder().decode(rules), flags);
     })
   );
 

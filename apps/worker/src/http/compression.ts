@@ -12,6 +12,9 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
+import * as Stream from "effect/Stream";
+
+import { sharedGzip } from "./shared-gzip.ts";
 
 const personal = /^(?:application\/(?:json|x-ndjson)|text\/html)\b/u;
 const ownSite = /^(?:none|same-origin)$/u;
@@ -21,6 +24,7 @@ const blanks = new TextEncoder().encode(" \t");
 const pathOfRulesets = "/louver/sdk/rulesets";
 
 const isWhole = Predicate.isTagged("Uint8Array");
+const isStream = Predicate.isTagged("Stream");
 
 const isPersonal = ({ body, headers }: HttpServerResponse.HttpServerResponse) =>
   isWhole(body) &&
@@ -36,17 +40,25 @@ const comesFromOwnSite = ({ headers }: HttpServerRequest.HttpServerRequest) =>
     ownSite.test(site)
   );
 
+const withEncoded = (
+  response: HttpServerResponse.HttpServerResponse,
+  content: BodyInit
+) => {
+  const { headers, status } = response;
+
+  return HttpServerResponse.setBody(
+    response,
+    HttpBody.raw(
+      new Response(content, { encodeBody: "manual", headers, status })
+    )
+  );
+};
+
 const keepEncoding = (response: HttpServerResponse.HttpServerResponse) => {
-  const { body, headers, status } = response;
+  const { body, headers } = response;
 
   return isWhole(body) && Headers.has(headers, "content-encoding")
-    ? HttpServerResponse.setBody(
-        response,
-        HttpBody.raw(
-          new Response(body.body, { encodeBody: "manual", headers, status }),
-          { contentType: body.contentType }
-        )
-      )
+    ? withEncoded(response, body.body)
     : response;
 };
 
@@ -90,6 +102,15 @@ const compress = Effect.gen(function* () {
           "content-encoding",
           encoding
         );
+
+        if (isStream(body)) {
+          const content = yield* body.stream.pipe(
+            sharedGzip,
+            Stream.toReadableStreamEffect()
+          );
+
+          return withEncoded(named, content);
+        }
 
         if (!isWhole(body)) {
           return named;
@@ -135,8 +156,8 @@ const compress = Effect.gen(function* () {
  * a change would wait for the next one.
  *
  * The rules for servers are a stream that gets gzip. No other website can ask for them, because the
- * request needs the secret SDK key in a header. workerd compresses this stream itself and sends
- * each change at once. Brotli would need 1.5 MB of memory for each open stream, gzip needs 0.3 MB.
+ * request needs the secret SDK key in a header. Servers that get the same event share its compressed
+ * bytes, because many of them connect at the same time after a restart.
  */
 export const Compression = HttpRouter.middleware(
   Effect.map(

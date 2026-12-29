@@ -53,6 +53,10 @@ const restrictedImports = (message: string, regex: string) =>
     ],
   }) satisfies Rules;
 
+const allowNodeModule: (name: string) => Rules = (name) => ({
+  "import/no-nodejs-modules": ["error", { allow: [name] }],
+});
+
 export const lint: NonNullable<UserConfig["lint"]> = {
   ignorePatterns,
   env: core.env,
@@ -163,9 +167,11 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     },
     {
       files: ["packages/auth/src/session/request-context.ts"],
-      rules: {
-        "import/no-nodejs-modules": ["error", { allow: ["node:async_hooks"] }],
-      },
+      rules: allowNodeModule("node:async_hooks"),
+    },
+    {
+      files: ["apps/worker/src/http/shared-gzip.ts"],
+      rules: allowNodeModule("node:zlib"),
     },
     {
       files: ["packages/contracts/**"],
