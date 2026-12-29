@@ -73,9 +73,6 @@ Set the user once per request with `Flags.withContext`. Provide the Louver layer
 
 ```ts
 // server.ts
-import { createServer } from "node:http";
-
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Flag, Flags } from "@louver/effect";
 import * as Louver from "@louver/effect/sqlite/node";
@@ -84,6 +81,8 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
+
+import { NodeServer } from "./node-server.ts";
 
 const newCheckout = Flag.boolean("new-checkout");
 
@@ -103,11 +102,13 @@ const checkout = HttpRouter.add(
 
 const Server = HttpRouter.serve(Layer.merge(checkout, Louver.routes)).pipe(
   Layer.provide(Louver.layer({ file: "louver.db" })),
-  Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
+  Layer.provide(NodeServer)
 );
 
 NodeRuntime.runMain(Layer.launch(Server));
 ```
+
+`NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.2/ai-docs/src/01_effect/06_running/20_layer-launch.ts). The next examples expect port 3000.
 
 `Louver.routes` sends flags to browsers and to other services. If only this app reads flags, leave it out.
 
