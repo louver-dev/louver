@@ -1,5 +1,6 @@
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer as withLayer } from "@effect/vitest";
+import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { openBrowser, setUpOwner, signIn } from "@louver/worker/test-app";
@@ -10,6 +11,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
@@ -180,6 +182,47 @@ withLayer(Image.layer, {
         assert.strictEqual(status, HttpStatus.fromLiteral("BadRequest"));
 
         assert.deepStrictEqual(connected, ["connected"]);
+      }),
+    60_000
+  );
+
+  it.effect(
+    "stops by itself while a dashboard is open",
+    () =>
+      Effect.gen(function* () {
+        const { container, url } = yield* start();
+
+        const { live, rpc } = yield* setUpOwner({
+          href: `${url}/`,
+          origin: url,
+          setupCodes: yield* setupCodesOf(container),
+        });
+
+        const { id: projectId } = yield* rpc("projects.create", {
+          key: EntityKeySchema.make("kiosk"),
+          name: NameSchema.make("Kiosk"),
+        });
+
+        const events = yield* Stream.toQueue(
+          live("flags.watch", { projectId }),
+          { capacity: "unbounded" }
+        );
+
+        yield* Queue.take(events);
+
+        const id = container.getId();
+
+        yield* outputOf("docker", ["stop", "--timeout=-1", id]).pipe(
+          Effect.timeout("10 seconds")
+        );
+
+        const state = yield* outputOf("docker", [
+          "inspect",
+          "--format={{.State.Status}}",
+          id,
+        ]);
+
+        assert.strictEqual(Str.trim(state), "exited");
       }),
     60_000
   );

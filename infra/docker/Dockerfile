@@ -30,6 +30,9 @@ RUN useradd --system --create-home louver && install --directory --owner louver 
 WORKDIR /app
 USER louver
 ENV APP_URL=http://localhost:8080 VARLOCK_TELEMETRY_DISABLED=true
+# After SIGTERM, workerd waits until all connections end. Dashboards keep theirs open for minutes, and SDKs
+# for as long as they run. So running requests get one second, and then Varlock ends workerd.
+ENV _VARLOCK_FORCE_KILL_TIMEOUT_MS=1000
 VOLUME /data
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s \
