@@ -52,6 +52,13 @@ const Definition = Html.component({
     purpose: PurposeSchema,
   }),
   reads: { i18n: Texts },
+  restore: ({ form, wait }) => ({
+    form: CredentialsForm.toStep(form.values.step)(form),
+    isShown: false,
+    quarters: 0,
+    stage: "rest" as const,
+    wait,
+  }),
 });
 
 const isSent = (stage: typeof StageSchema.Type) =>

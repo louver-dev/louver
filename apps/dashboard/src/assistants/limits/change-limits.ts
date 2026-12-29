@@ -40,6 +40,7 @@ const ChangeLimitsNoDeps = Html.component({
   props: Schema.Struct({ limits: AccessLimitsSchema, subject: Subject }),
   queries: { projects: { args: () => ({}), query: ListProjects } },
   reads: { i18n: Texts },
+  restore: false,
 }).make({
   init: ({ props }) => ({
     form: LimitsForm.edit(props.limits),

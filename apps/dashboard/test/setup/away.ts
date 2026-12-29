@@ -17,13 +17,25 @@ const tenMinutes = TestClock.adjust("10 minutes");
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 
+/** Opens the profile like a link, and presses Back in the browser. */
+export const visitProfile = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const router = yield* Router.Router;
+
+  yield* router.push(AppRoute.Profile());
+
+  yield* app.expect(HtmlLocator.role("heading", { name: "Profile" })).toExist();
+
+  yield* router.back;
+});
+
 /** Presses each button while the server is late, leaves the page, and comes back a minute later. */
 export const leaveWhileSaving = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
   presses: readonly string[]
 ) {
   const mood = yield* ServerMood;
-  const router = yield* Router.Router;
 
   yield* Ref.set(mood, "late");
 
@@ -31,11 +43,7 @@ export const leaveWhileSaving = Effect.fnUntraced(function* (
     concurrency: 1,
   });
 
-  yield* router.push(AppRoute.Profile());
-
-  yield* app.expect(HtmlLocator.role("heading", { name: "Profile" })).toExist();
-
-  yield* router.back;
+  yield* visitProfile(app);
 
   yield* Ref.set(mood, "well");
 

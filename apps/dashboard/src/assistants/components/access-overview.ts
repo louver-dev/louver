@@ -6,6 +6,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
+import * as UiStruct from "effect/ui/UiStruct";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListSection } from "../../components/list-section.ts";
@@ -54,6 +55,8 @@ const Definition = Html.component({
     tokens: { args: () => ({}), query: ListAccessTokens },
   },
   reads: { i18n: Texts },
+  restore: (model) =>
+    UiStruct.evolve(model, { news: Option.none(), stage: "closed" }),
 });
 
 const question = Definition.fragment(

@@ -91,6 +91,7 @@ const AddMemberNoDeps = Html.component({
     projectId: ProjectIdSchema,
   }),
   reads: { i18n: Texts },
+  restore: false,
 }).make({
   init: start,
   update: {

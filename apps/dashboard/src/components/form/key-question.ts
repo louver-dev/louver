@@ -43,6 +43,7 @@ export const KeyQuestion = Html.component({
     wrong: Schema.String,
   }),
   reads: { i18n: Texts },
+  restore: false,
   slots: ["note"],
 }).make({
   init: start,

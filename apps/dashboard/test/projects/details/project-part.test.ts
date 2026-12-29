@@ -6,7 +6,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import { expect } from "vite-plus/test";
 
-import { changeElsewhere } from "../../setup/away.ts";
+import { changeElsewhere, visitProfile } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas, kiosk } from "../../setup/kiosk.ts";
 
@@ -35,6 +35,12 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
         yield* app
           .expect(role("navigation", { name: "Sections" }))
           .toHaveText(/Corner shop/u);
+
+        yield* visitProfile(app);
+
+        yield* app.expect(name).toHaveValue("Corner shop");
+
+        yield* app.expect(Locator.text("Name saved.")).toBeAbsent();
       })
     );
 

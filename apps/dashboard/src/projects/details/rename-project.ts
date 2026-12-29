@@ -9,6 +9,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
+import * as UiStruct from "effect/ui/UiStruct";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
@@ -57,6 +58,7 @@ const RenameProjectNoDeps = Html.component({
     project: ProjectSchema,
   }),
   reads: { i18n: Texts },
+  restore: (model) => UiStruct.evolve(model, { outcome: Option.none() }),
 }).make({
   init: ({ props }) => ({
     form: NameForm.init(props.project.name),

@@ -84,6 +84,13 @@ const Definition = Html.component({
     people: { args: () => ({}), query: ListPeople },
   },
   reads: { i18n: Texts },
+  restore: (model) => ({
+    ...model,
+    isAsking: false,
+    link: { ...model.link, person: Option.none() },
+    news: Option.none(),
+    openMenu: Option.none(),
+  }),
 });
 
 const UsersOverviewNoDeps = Definition.make({

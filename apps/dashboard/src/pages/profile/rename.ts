@@ -11,6 +11,7 @@ import * as Html from "effect/ui/html/Html";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
+import * as UiStruct from "effect/ui/UiStruct";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
@@ -44,6 +45,7 @@ const RenameNoDeps = Html.component({
   name: "Rename",
   props: Schema.Struct({ user: UserSchema }),
   reads: { i18n: Texts },
+  restore: (model) => UiStruct.evolve(model, { outcome: "none" }),
 }).make({
   init: ({ props }) => ({
     form: NameForm.init(props.user.name),

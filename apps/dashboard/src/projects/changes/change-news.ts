@@ -19,6 +19,13 @@ export const opening = <D extends string>(dialog: D) => ({
   news: Option.none(),
 });
 
+/** For the `restore` of a list: after Back no dialog is open, and no old news shows. */
+export const whenBack = <M extends object>(model: M) => ({
+  ...model,
+  dialog: "none" as const,
+  news: Option.none(),
+});
+
 /**
  * Says on the page that a change did not work, and why. `about.name` is that of the thing or the
  * person, and `outcome` is the text for a change that surely did not happen.

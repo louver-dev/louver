@@ -9,6 +9,7 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openUsers } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, lena, mira, tom } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
@@ -142,6 +143,24 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         yield* app.click(item("Link for a new password"));
 
         yield* app.expect(button("Create link")).toExist();
+      })
+    );
+
+    it.effect("asks nothing again after a visit to another page", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(actions(mira));
+
+        yield* app.click(item("Link for a new password"));
+
+        yield* app.click(button("Cancel"));
+
+        yield* visitProfile(app);
+
+        yield* app.expect(actions(mira)).toExist();
+
+        yield* app.expect(button("Create link")).toBeAbsent();
       })
     );
   }

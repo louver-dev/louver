@@ -75,6 +75,7 @@ export const DraftDock = Html.component({
   name: "DraftDock",
   props: PropsSchema,
   reads: { i18n: Texts },
+  restore: false,
   slots: ["review"],
 }).make({
   init: () => ({ isReviewing: false }),

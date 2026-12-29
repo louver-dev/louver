@@ -5,6 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -88,6 +89,37 @@ layer(browserAt(url, { isSignedIn: true }))("a new SDK key", (it) => {
     })
   );
 });
+
+layer(browserAt(url, { isSignedIn: true }))(
+  "an SDK key that a person left with Back before they pressed “Done”",
+  (it) => {
+    it.effect("does not open the form again when they return", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("New SDK key"));
+
+        yield* app.type(label("Name", { exact: false }), "Checkout");
+
+        yield* app.click(button("Create key"));
+
+        yield* app.expect(secret).toExist();
+
+        yield* visitProfile(app);
+
+        yield* app.expect(row).toExist();
+
+        yield* app.expect(role("dialog")).toBeAbsent();
+
+        yield* app.click(button("Delete: Checkout"));
+
+        yield* app.click(button("Cancel"));
+
+        yield* app.expect(role("dialog")).toBeAbsent();
+      })
+    );
+  }
+);
 
 const tillAfterCheckout = Effect.gen(function* () {
   const app = yield* openApp;
