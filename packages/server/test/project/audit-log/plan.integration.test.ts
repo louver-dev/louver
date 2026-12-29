@@ -2,7 +2,11 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
 import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
-import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import {
+  EnvironmentIdSchema,
+  FlagIdSchema,
+  ProjectIdSchema,
+} from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { layerFromFile } from "@louver/db/node";
@@ -44,6 +48,8 @@ const pagesOfBigLog = Effect.gen(function* () {
   yield* storeEntries(projectWithNewerEntries, manyActors);
 
   const before = yield* Effect.map(newId, (id) => AuditRecordIdSchema.make(id));
+  const flagId = yield* Effect.map(newId, (id) => FlagIdSchema.make(id));
+  const flag = { flagIds: [flagId] };
   const actor = { actorIds: ["bob"] };
   const environment = { environmentIds: [environmentId] };
   const subject = { subjects: ["member"] } as const;
@@ -69,6 +75,18 @@ const pagesOfBigLog = Effect.gen(function* () {
       index: "project_subject",
       others: ["bob"],
       place: [projectId, "member"],
+    },
+    {
+      filter: flag,
+      index: "project_subject",
+      others: [flagId],
+      place: [projectId, "flag"],
+    },
+    {
+      filter: { ...actor, ...flag },
+      index: "project_actor",
+      others: ["flag", flagId],
+      place: [projectId, "bob"],
     },
     { filter: actor, index: "actor", isWhole: true, place: ["bob"] },
     { filter: subject, index: "subject", isWhole: true, place: ["member"] },

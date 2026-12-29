@@ -26,7 +26,15 @@ const tupleOf = (parts: readonly SQLWrapper[]) =>
 
 const withoutIndex = (column: AnyColumn) => sql`(${column} || '')`;
 
-/** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. */
+const subjectsOf = ({
+  flagIds = [],
+  subjects = [],
+}: typeof AuditFilterSchema.Type) =>
+  flagIds.length > 0 && (subjects.length === 0 || subjects.includes("flag"))
+    ? (["flag"] as const)
+    : subjects;
+
+/** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. The filter by flags has no index: it reads all events of flags in the project, until the page is full. */
 export const newestEventsReader = Effect.gen(function* () {
   const { select, tables } = yield* Database;
   const { auditEvents } = tables;
@@ -69,9 +77,14 @@ export const newestEventsReader = Effect.gen(function* () {
       readonly projectId?: ProjectId;
     }
   ) {
-    const { actorIds = [], environmentIds = [], subjects = [] } = page;
+    const { actorIds = [], environmentIds = [], flagIds = [] } = page;
     const { before = afterEveryId, projectId: project } = page;
+    const subjects = subjectsOf(page);
     const ofSubjects = { column: subject, values: subjects };
+
+    const fitsFlags = Arr.isReadonlyArrayNonEmpty(flagIds)
+      ? inArray(sql`(${auditEvents.event} ->> 'flagId')`, flagIds)
+      : undefined;
 
     const ofOthers = [
       { column: actorId, values: actorIds },
@@ -95,9 +108,12 @@ export const newestEventsReader = Effect.gen(function* () {
       return yield* readWhere(inProject, [], before);
     }
 
-    const fitsOthers = Arr.map(others, (other) =>
-      inArray(withoutIndex(other.column), other.values)
-    );
+    const fitsOthers = [
+      ...Arr.map(others, (other) =>
+        inArray(withoutIndex(other.column), other.values)
+      ),
+      fitsFlags,
+    ];
 
     const fitsProject =
       project === undefined ? undefined : eq(withoutIndex(projectId), project);

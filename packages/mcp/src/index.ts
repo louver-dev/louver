@@ -33,7 +33,7 @@ const instructions = `Louver manages feature flags. A project has flags and envi
 
 Tools take keys, not ids or names. Call list_projects first to find the keys of projects and environments, then list_flags to find the key of a flag, or get_flag if you know it. In a project with many flags, list_flags shows them in pages, so use its search.
 
-To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. To find out why a user gets a variant, call explain_flag. To find out who changed something, call audit_log.
+To turn a flag on or off, use turn_flag. To change who gets which variant, read the configuration with get_flag, change it and save all of it with save_flag_config. To find out why a user gets a variant, call explain_flag. To find out who changed something, call audit_log, for one flag with its key as flag. To find flags that nobody configured for a long time, compare the days in list_flags.
 
 A segment is a group of users that many flags can use. Create it with create_segment, fill it with save_segment, and use its key in the rules of a flag.
 

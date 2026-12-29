@@ -7,6 +7,7 @@ import { Flags } from "@louver/server/flags";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
@@ -126,6 +127,69 @@ onEachDatabase(Services, (it) => {
           ["production, staging", ""],
           ["staging", ""],
         ]
+      );
+    })
+  );
+
+  it.effect("a flag tells when it was created and last configured", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { tables, update } = yield* Database;
+
+      const { flag, inProduction, inStaging, projectId } = yield* createShop;
+
+      const { createdAt } = yield* createFlag(named("search"), projectId);
+
+      const configureAt = Effect.fnUntraced(function* (
+        ref: typeof inStaging,
+        isOn: boolean,
+        { expectedRevision, time }: { expectedRevision: number; time: string }
+      ) {
+        yield* flags.saveConfig({
+          ...ref,
+          config: { ...serving("on"), on: isOn },
+          expectedRevision,
+        });
+
+        yield* update(tables.flagRevisions)
+          .set({ createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(time)) })
+          .where(eq(tables.flagRevisions.environmentId, ref.environmentId));
+      });
+
+      const readTimes = Effect.map(flags.page({ projectId }), (page) =>
+        Arr.map(page.flags, (one) => [one.createdAt, one.configuredAt])
+      );
+
+      const production = "2030-03-04T00:00:00.000Z";
+      const staging = "2030-05-06T00:00:00.000Z";
+
+      yield* configureAt(inProduction, false, {
+        expectedRevision: 0,
+        time: production,
+      });
+
+      yield* configureAt(inStaging, true, {
+        expectedRevision: 0,
+        time: "2030-01-02T00:00:00.000Z",
+      });
+
+      const newestInProduction = yield* readTimes;
+
+      yield* configureAt(inStaging, true, {
+        expectedRevision: 1,
+        time: staging,
+      });
+
+      const newestInStaging = yield* readTimes;
+
+      const expected = (time: string) => [
+        [flag.createdAt, DateTime.toDateUtc(DateTime.makeUnsafe(time))],
+        [createdAt, undefined],
+      ];
+
+      assert.deepStrictEqual(
+        [newestInProduction, newestInStaging],
+        [expected(production), expected(staging)]
       );
     })
   );

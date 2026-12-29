@@ -474,6 +474,7 @@ const changesOfAda = Effect.gen(function* () {
 | --- | --- |
 | `actorIds` | Changes by these users |
 | `environmentIds` | Changes in these environments |
+| `flagIds` | Changes of these flags and their configurations, also after somebody deleted them |
 | `subjects` | Changes of a `project`, `environment`, `member`, `sdkKey`, `flag`, `segment`, `user`, `accessToken`, or `assistant` |
 
 A list can have up to 30 values. For the next page, pass the same filters again.

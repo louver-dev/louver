@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { AuditSubjectSchema } from "./audit-event.ts";
-import { EnvironmentIdSchema } from "./id.ts";
+import { EnvironmentIdSchema, FlagIdSchema } from "./id.ts";
 import { isStorable } from "./text.ts";
 
 /** How many values each list of an `AuditFilterSchema` can have. */
@@ -20,6 +20,7 @@ export const AuditFilterSchema = Schema.Struct({
   environmentIds: Schema.optionalKey(
     Schema.Array(EnvironmentIdSchema).check(isShortList)
   ),
+  flagIds: Schema.optionalKey(Schema.Array(FlagIdSchema).check(isShortList)),
   subjects: Schema.optionalKey(
     Schema.Array(AuditSubjectSchema).check(isShortList)
   ),

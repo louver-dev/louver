@@ -75,7 +75,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(replaces),
   Tool.make("flag_history", {
     description:
-      "Lists the saved configurations of a flag in one environment, the newest first, at most 20 per call, and fewer if they are large. Each entry has the time and the id of the user who saved it. Use it to find out who changed a flag, or to find an old configuration to save again with save_flag_config.",
+      "Lists the saved configurations of a flag in one environment, the newest first, at most 20 per call, and fewer if they are large. Each entry has the time and the id of the user who saved it. Use it to find out who changed the configuration of a flag, or to find an old configuration to save again with save_flag_config.",
     failure: Refused,
     parameters: Schema.Struct({
       ...place,

@@ -7,7 +7,9 @@ import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -25,6 +27,13 @@ const ListedFlag = Schema.Struct({
   onIn: Schema.Array(Key).annotate({
     description:
       "The keys of the environments in which the flag is on. It is off in all others.",
+  }),
+  createdAt: Schema.String.annotate({
+    description: 'The day on which the flag was created, such as "2026-01-31".',
+  }),
+  configuredAt: Schema.optionalKey(Schema.String).annotateKey({
+    description:
+      "The day on which somebody last turned the flag on or off, or changed its targets, rules or fallthrough, in an environment that still exists. Missing if nobody did.",
   }),
   maintainerId: Schema.optionalKey(UserId).annotateKey({
     description: "Missing if nobody looks after the flag.",
@@ -60,7 +69,7 @@ const FlagList = Schema.Struct({
 const toolkit = Toolkit.make(
   Tool.make("list_flags", {
     description:
-      "Finds flags of a project, sorted by key, at most 50 per call. Use it to find the key of a flag from words of its name or tags. If you know the key, call get_flag instead. As long as an answer has nextAfter, there are more flags: to answer a question about all flags, read every page. Each flag has the environments in which it is on (onIn). Three fields are only there if they are special: maintainerId if somebody looks after the flag, clientSide: true if browsers read it, and hasDescription: false if it has no description. To see the description, the variants or who gets which variant, call get_flag.",
+      "Finds flags of a project, sorted by key, at most 50 per call. Use it to find the key of a flag from words of its name or tags. If you know the key, call get_flag instead. As long as an answer has nextAfter, there are more flags: to answer a question about all flags, read every page. Each flag has the environments in which it is on (onIn), the day on which it was created (createdAt), and the day on which somebody last saved its configuration in an environment that still exists (configuredAt, missing if nobody did). Use these days to find flags that nobody changed for a long time. They are in UTC, and they do not show a new name, description, tags or variants: to check these for a flag that looks old, call audit_log with flag. Three more fields are only there if they are special: maintainerId if somebody looks after the flag, clientSide: true if browsers read it, and hasDescription: false if it has no description. To see the description, the variants or who gets which variant, call get_flag.",
     failure: Refused,
     parameters: Schema.Struct({
       after: Schema.optionalKey(Key).annotateKey({
@@ -81,12 +90,19 @@ type FlagPage = Effect.Success<
   ReturnType<Management["Service"]["flags"]["page"]>
 >;
 
+const dayOf = Fn.flow(DateTime.fromDateUnsafe, DateTime.formatIsoDateUtc);
+
 const listed = ({
   clientSide,
+  configuredAt,
+  createdAt,
   description,
   maintainerId,
   ...shown
 }: FlagPage["flags"][number]) => {
+  const configured =
+    configuredAt === undefined ? {} : { configuredAt: dayOf(configuredAt) };
+
   const maintainer = maintainerId === null ? {} : { maintainerId };
   const browsers = clientSide ? { clientSide: true as const } : {};
 
@@ -96,6 +112,8 @@ const listed = ({
 
   return {
     ...shown,
+    ...configured,
+    createdAt: dayOf(createdAt),
     ...maintainer,
     ...browsers,
     ...undescribed,

@@ -111,6 +111,14 @@ it.live("the assistant filters the changes and reads older ones", () =>
 
     assert.deepStrictEqual(olderMatches, Arr.drop(matches, 1));
 
+    const afterLastPage = yield* call("audit_log", {
+      ...project,
+      ...byEditor,
+      before: matches[2]?.["id"] ?? "",
+    });
+
+    assert.deepStrictEqual(afterLastPage, { result: { entries: [] } });
+
     const stagingEntries = yield* entries({
       environments: ["staging"],
       subjects: ["flag"],
@@ -131,6 +139,48 @@ it.live("the assistant filters the changes and reads older ones", () =>
         'The project "shop" has no environment with this key. Call list_projects to see its environments.',
     });
   }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("the assistant finds out who created one flag", () =>
+  Effect.gen(function* () {
+    const { call, entries } = yield* connectWithChanges;
+    const admin = yield* connect("admin");
+
+    yield* admin.call("create_flag", { ...project, key: "dark-mode" });
+
+    yield* admin.call("create_flag", { ...project, key: "search" });
+
+    const log = yield* entries({ flag: "dark-mode" });
+
+    assert.deepStrictEqual(
+      Arr.map(log, Struct.pick(["actorId", "key", "type"])),
+      [{ actorId: "admin", key: "dark-mode", type: "flag.created" }]
+    );
+
+    const ofDeletedFlag = yield* call("audit_log", flag);
+
+    assert.deepStrictEqual(ofDeletedFlag, {
+      refused:
+        'The project "shop" has no flag with this key. Call list_flags with a word of the key or the name as search to find it.',
+    });
+  }).pipe(Effect.scoped, Effect.provide(App))
+);
+
+it.live("the assistant learns that an empty log does not prove anything", () =>
+  Effect.gen(function* () {
+    const { call } = yield* connect("editor");
+
+    yield* call("create_flag", { ...project, key: "new-checkout" });
+
+    const log = yield* call("audit_log", flag);
+
+    assert.deepStrictEqual(log, {
+      result: {
+        entries: [],
+        note: "No entry fits. This does not mean that nobody changed anything, because an app can run without this log. flag_history and segment_history still show who saved a configuration.",
+      },
+    });
+  }).pipe(Effect.scoped, Effect.provide(serve(Mcp, { audit: false })))
 );
 
 const decodeRecords = Schema.decodeUnknownEffect(
