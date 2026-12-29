@@ -11,13 +11,16 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
     Effect.gen(function* () {
       const cookies = yield* Ref.make<readonly Cookies.Cookie[]>([]);
 
-      const open = (port: number) =>
-        startApp({ ...settings, APP_URL: `http://localhost:${port}` }).pipe(
-          Effect.flatMap((app) => setUpOwner(app, cookies))
-        );
+      const [firstApp, secondApp] = yield* Effect.all(
+        [
+          startApp({ ...settings, APP_URL: "http://localhost:8080" }),
+          startApp({ ...settings, APP_URL: "http://localhost:9000" }),
+        ],
+        { concurrency: 2 }
+      );
 
-      const first = yield* open(8080);
-      const second = yield* open(9000);
+      const first = yield* setUpOwner(firstApp, cookies);
+      const second = yield* setUpOwner(secondApp, cookies);
 
       const languageOf = ({ client }: Pick<typeof first, "client">) =>
         client.get("/profile").pipe(
