@@ -54,4 +54,5 @@ Without more setup, the server and the first render in the browser use the defau
 ## Good to know
 
 - If the connection is lost, the flags keep their last values, and the console shows a warning. To handle the error yourself, pass `onError`.
-- Each `FlagsProvider` keeps one connection open. Over HTTP/1.1, a browser allows six connections to one address, so the seventh tab waits. Serve the routes over HTTP/2.
+- A hidden browser tab gets no changes, not even when a flag is turned off: it disconnects two seconds after a person leaves it, and loads the current flags when they return. The same is true for a picture-in-picture window of that tab.
+- Each `FlagsProvider` in a visible tab keeps one connection open. Over HTTP/1.1, a browser allows six connections to one address, so the seventh visible window waits. Serve the routes over HTTP/2.

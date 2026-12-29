@@ -1,0 +1,27 @@
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <title>
+      A tab with a client. It is XHTML because Vite adds its own script to HTML,
+      which reloads a page that was frozen.
+    </title>
+    <script>
+      void import("../../src/index.ts").then(({ Flag, createClient }) => {
+        const client = createClient({
+          sdkKey: "key",
+          url: new URLSearchParams(location.search).get("louver"),
+          onError: ({ message }) => {
+            document.title = message;
+          },
+        });
+
+        client.subscribe(Flag.string("color", { default: "grey" }), (color) => {
+          document.title = color;
+
+          if (color === "closed") {
+            client.close();
+          }
+        });
+      });
+    </script>
+  </head>
+</html>

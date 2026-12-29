@@ -105,6 +105,7 @@ For nginx on the same computer, this is enough:
 ```nginx
 server {
   listen 443 ssl;
+  http2 on;
   server_name flags.example.com;
   ssl_certificate /etc/letsencrypt/live/flags.example.com/fullchain.pem;
   ssl_certificate_key /etc/letsencrypt/live/flags.example.com/privkey.pem;
@@ -115,6 +116,8 @@ server {
   }
 }
 ```
+
+For an nginx before version 1.25.1, remove `http2 on;` and write `listen 443 ssl http2;`. Other proxies need HTTP/2 too: over HTTP/1.1, a browser opens only six connections to one address, and each visible page of the dashboard or of an app that reads flags keeps one open.
 
 ## Settings
 

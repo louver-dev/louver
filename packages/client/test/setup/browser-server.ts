@@ -2,15 +2,23 @@ import type { ServedUpdate } from "@louver/core/evaluation";
 import { vi } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 
-import type { Stream } from "./browser.config.ts";
+import type { Instruction, Stream } from "./browser.config.ts";
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     readonly answerWith: (url: string, status: number) => Promise<void>;
+    readonly closeTab: (tab: string) => Promise<void>;
     readonly endStream: (stream: Stream) => Promise<void>;
     readonly findStream: (stream: Stream) => Promise<void>;
+    readonly instructTab: (
+      tab: string,
+      instruction: Instruction
+    ) => Promise<void>;
+    readonly openTab: (url: string) => Promise<string>;
     readonly readContexts: (url: string) => Promise<readonly string[]>;
+    readonly readTitle: (tab: string) => Promise<string>;
     readonly sendFlags: (stream: Stream, served: ServedUpdate) => Promise<void>;
+    readonly showTab: (tab: string) => Promise<void>;
     readonly startServer: () => Promise<string>;
     readonly startWith: (url: string, served: ServedUpdate) => Promise<void>;
     readonly stopServer: (url: string) => Promise<void>;

@@ -28,7 +28,7 @@ export interface Client {
 }
 
 /**
- * Creates a client that reads flags in browsers and in other runtimes that have `fetch`. It connects immediately and gets changes until you call `close`.
+ * Creates a client that reads flags in browsers and in other runtimes that have `fetch`. It connects immediately and gets changes until you call `close`. A hidden browser tab gets no changes until a person returns to it.
  *
  * @returns The client. Wait for `ready` before you read the first flag.
  */
