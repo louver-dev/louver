@@ -21,9 +21,6 @@ If you run the [Louver server](../../infra/README.md), you do not need this pack
 
    ```ts
    // server.ts
-   import { createServer } from "node:http";
-
-   import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
    import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
    import * as Louver from "@louver/effect/sqlite/node";
    import * as LouverMcp from "@louver/mcp";
@@ -31,26 +28,28 @@ If you run the [Louver server](../../infra/README.md), you do not need this pack
    import * as HttpRouter from "effect/http/HttpRouter";
    import * as Layer from "effect/Layer";
 
+   import { NodeServer } from "./node-server.ts";
+
    const Mcp = LouverMcp.layerToken({
      token: Config.Redacted("LOUVER_MCP_TOKEN"),
    });
 
    const Server = HttpRouter.serve(Mcp).pipe(
      Layer.provide(Louver.layer({ file: "louver.db" })),
-     Layer.provide(NodeHttpServer.layer(createServer, { port: 3000 }))
+     Layer.provide(NodeServer)
    );
 
    NodeRuntime.runMain(Layer.launch(Server));
    ```
 
-3. Start the app, and connect your assistant. For Claude Code:
+   `NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.2/ai-docs/src/01_effect/06_running/20_layer-launch.ts). If your app has routes already, merge them: `HttpRouter.serve(Layer.merge(routes, Mcp))`.
+
+3. Start the app, and connect your assistant. If your app does not use port 3000, change the port in the address. For Claude Code:
 
    ```sh
    claude mcp add --transport http louver http://localhost:3000/louver/mcp \
      --header "Authorization: Bearer $LOUVER_MCP_TOKEN"
    ```
-
-If your app has routes already, merge them: `HttpRouter.serve(Layer.merge(routes, Mcp))`.
 
 Everyone who has the token can change all flags. In production, serve the endpoint over HTTPS.
 
@@ -64,8 +63,9 @@ import type { ProjectId } from "@louver/effect/id";
 import * as LouverMcp from "@louver/mcp";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import type * as Headers from "effect/http/Headers";
+import * as Headers from "effect/http/Headers";
 import * as Option from "effect/Option";
+import * as Str from "effect/String";
 
 type Role = "admin" | "editor" | "viewer";
 
@@ -84,8 +84,17 @@ export class Users extends Context.Service<
 
 const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
   const users = yield* Users;
-  const token = (headers["authorization"] ?? "").replace("Bearer ", "");
-  const user = yield* users.findByToken(token);
+
+  const token = Headers.get(headers, "authorization").pipe(
+    Option.filter(Str.startsWith("Bearer ")),
+    Option.map(Str.replace("Bearer ", ""))
+  );
+
+  if (Option.isNone(token)) {
+    return Option.none();
+  }
+
+  const user = yield* users.findByToken(token.value);
 
   return Option.map(user, ({ id }) => ({ id, roles: users.rolesOf(id) }));
 });
