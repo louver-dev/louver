@@ -1,4 +1,4 @@
-import { layer } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -6,8 +6,9 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp, saveDraft } from "../../setup/browser.ts";
+import { lateAnswer } from "../../setup/louver/late-answer.ts";
+import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
   flagPage,
@@ -31,14 +32,6 @@ const currentDraft = Locator.text("Draft").pipe(
     )
   )
 );
-
-const saveDraft = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(button("Review change"));
-
-  yield* app.click(button("Save in Production"));
-});
 
 const signedIn = browserAt(flagPage, withNewCheckout);
 
@@ -76,6 +69,34 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
       yield* saveDraft(app);
 
       yield* app.expect(role("link", { name: "History 4" })).toExist();
+    })
+  );
+
+  it.effect("does not load again after the save", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+      const calls = yield* ServerCalls;
+
+      yield* app.click(flagSwitch);
+
+      yield* Ref.set(mood, "behind");
+
+      yield* Ref.set(calls, []);
+
+      yield* saveDraft(app);
+
+      yield* app.expect(role("link", { name: "History 3" })).toExist();
+
+      yield* lateAnswer;
+
+      yield* app.expect(Locator.text("Saved in Production")).toExist();
+
+      yield* app.expect(currentDraft).toBeAbsent();
+
+      const all = yield* Ref.get(calls);
+
+      assert.notInclude(all, "flags.getConfig");
     })
   );
 

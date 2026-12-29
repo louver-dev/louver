@@ -1,4 +1,5 @@
 import { expectedUserHeader } from "@louver/contracts/user/expected-user";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -7,6 +8,7 @@ import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
@@ -14,6 +16,7 @@ import * as Str from "effect/String";
 import { jonas, kiosk } from "../kiosk.ts";
 
 export type Mood =
+  | "behind"
   | "broken"
   | "busy"
   | "closed"
@@ -22,6 +25,7 @@ export type Mood =
   | "fading"
   | "flagless"
   | "forgetful"
+  | "full"
   | "gone"
   | "late"
   | "mute"
@@ -30,14 +34,23 @@ export type Mood =
   | "taken"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses the project on the live connection and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads all flags, `forgetful` when it does not know the session any more until the next sign-in, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
+/** How the server feels: `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses the project on the live connection and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads all flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
 );
 
+/** The names of all calls to the server, the first one first. */
+export const ServerCalls = Context.Reference<Ref.Ref<readonly string[]>>(
+  "@louver/dashboard/test/setup/server-mood/ServerCalls",
+  { defaultValue: () => Ref.makeUnsafe<readonly string[]>([]) }
+);
+
 /** A server of its own, which feels well at first. */
-export const serverMood = Layer.effect(ServerMood, Ref.make<Mood>("well"));
+export const serverMood = Layer.mergeAll(
+  Layer.effect(ServerMood, Ref.make<Mood>("well")),
+  Layer.effect(ServerCalls, Ref.make<readonly string[]>([]))
+);
 
 const lost = (request: HttpClientRequest.HttpClientRequest) =>
   Effect.fail(
@@ -55,6 +68,16 @@ const makesNoSense = (request: HttpClientRequest.HttpClientRequest) =>
   /"(?:assistants\.list|flags\.evaluate|flags\.history|flags\.saveConfig)"/u.test(
     textOf(request)
   );
+
+const callOf = (request: HttpClientRequest.HttpClientRequest) =>
+  request.pipe(
+    textOf,
+    Str.match(/(?<="tag":")[^"]+/u),
+    Option.match({ onNone: () => request.url, onSome: ([tag]) => tag })
+  );
+
+const isSave = (request: HttpClientRequest.HttpClientRequest) =>
+  request.pipe(callOf, Str.endsWith(".saveConfig"));
 
 const answered = (
   request: HttpClientRequest.HttpClientRequest,
@@ -116,7 +139,7 @@ const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
 
 const statusOnly = (
   request: HttpClientRequest.HttpClientRequest,
-  status: "BadGateway" | "TooManyRequests" | "Unauthorized"
+  status: Parameters<typeof HttpStatus.fromLiteral>[0]
 ) =>
   Effect.succeed(
     HttpClientResponse.fromWeb(
@@ -125,7 +148,13 @@ const statusOnly = (
     )
   );
 
+const aWhile = "10 seconds";
+
 const answers = {
+  behind: ({ request, response }) =>
+    isSave(request)
+      ? Effect.tap(response, () => Effect.sleep(aWhile))
+      : response,
   broken: ({ request }) =>
     Effect.succeed(
       HttpClientResponse.fromWeb(
@@ -142,7 +171,7 @@ const answers = {
   deaf: ({ request, response }) =>
     isLive(request) ? Effect.succeed(answered(request, failure)) : response,
   down: ({ request }) => statusOnly(request, "BadGateway"),
-  fading: ({ request }) => request.pipe(lost, Effect.delay("10 seconds")),
+  fading: ({ request }) => request.pipe(lost, Effect.delay(aWhile)),
   flagless: ({ request, response }) =>
     loadsAllFlags(request)
       ? Effect.succeed(answered(request, failure))
@@ -156,8 +185,10 @@ const answers = {
       ? response
       : Effect.succeed(answered(request, refusal));
   },
+  full: ({ request, response }) =>
+    isLive(request) ? response : statusOnly(request, "PayloadTooLarge"),
   gone: ({ request }) => lost(request),
-  late: ({ response }) => Effect.delay(response, "10 seconds"),
+  late: ({ response }) => Effect.delay(response, aWhile),
   mute: ({ mood, request, response }) =>
     isLive(request)
       ? response
@@ -186,11 +217,14 @@ const answers = {
 export const moodyClient = Effect.gen(function* () {
   const calmClient = yield* HttpClient.HttpClient;
   const mood = yield* ServerMood;
+  const calls = yield* ServerCalls;
 
   return HttpClient.transform(
     calmClient,
     Effect.fnUntraced(function* (response, request) {
       const now = yield* Ref.get(mood);
+
+      yield* Ref.update(calls, Arr.append(callOf(request)));
 
       return yield* answers[now]({ mood, request, response });
     })

@@ -5,6 +5,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -92,6 +93,29 @@ export const appProps = AppRoute.pipe(
 export const openApp = appProps.pipe(
   Effect.flatMap((props) => HtmlPlay.make(App, props))
 );
+
+const { label, role } = HtmlLocator;
+
+/** Saves the draft on the page of a flag or a segment in production. */
+export const saveDraft = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.click(role("button", { name: "Review change" }));
+
+  yield* app.click(role("button", { name: "Save in Production" }));
+});
+
+/** Adds keys on the page of a segment, with a comma between two of them. */
+export const addKeys = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  keys: string
+) {
+  yield* app.click(role("button", { name: "Add keys" }));
+
+  yield* app.type(label("Keys"), keys);
+
+  yield* app.submit(label("Keys"));
+});
 
 /** Opens the page for a sign-in without a page load, like a link. */
 export const goToSignIn = Effect.flatMap(Router.Router, (router) =>

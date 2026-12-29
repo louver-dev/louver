@@ -87,7 +87,7 @@ export const segments = RpcGroup.make(
       config: CurrentSegmentConfigSchema.fields.config,
       expectedRevision: Schema.Natural,
     },
-    success: CurrentSegmentConfigSchema,
+    success: Schema.Struct({ revision: Schema.Natural }),
   }),
   Rpc.make("history", {
     error: Schema.Union(configMissing),

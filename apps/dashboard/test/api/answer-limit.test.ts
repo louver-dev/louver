@@ -7,13 +7,16 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
+import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LimitSilence } from "../../src/api/answer-limit.ts";
 import { LiveClient } from "../../src/api/services/live-client.ts";
 import { LouverClient } from "../../src/api/services/louver-client.ts";
+import { kiosk, production } from "../setup/kiosk.ts";
 import { project } from "../setup/live-page.ts";
+import { beta } from "../setup/louver/segments.ts";
 
 const slowly = (pieces: number) =>
   Stream.make("piece").pipe(
@@ -49,6 +52,40 @@ const read = HttpClient.get("/list").pipe(
   Effect.flatMap(({ stream }) => Stream.runCollect(stream)),
   Effect.forkScoped
 );
+
+describe("the limit for a call", () => {
+  it.effect("gives a large segment the time to arrive", () =>
+    Effect.gen(function* () {
+      const client = yield* LouverClient;
+
+      const saving = yield* client["segments.saveConfig"]({
+        config: {
+          excluded: [],
+          included: [{ keys: [Str.repeat("a", 960_000)], kind: "user" }],
+          rules: [],
+        },
+        environmentId: production.id,
+        expectedRevision: 0,
+        projectId: kiosk.id,
+        segmentId: beta.id,
+      }).pipe(Effect.flip, Effect.forkScoped);
+
+      yield* TestClock.adjust("89 seconds");
+
+      assert.isUndefined(saving.pollUnsafe());
+
+      yield* TestClock.adjust("1 second");
+
+      const { _tag } = yield* Fiber.join(saving);
+
+      assert.strictEqual(_tag, "RpcClientError");
+    }).pipe(
+      Effect.provide(
+        LouverClient.layer.pipe(Layer.provide(clientFor(Effect.never)))
+      )
+    )
+  );
+});
 
 describe("the limit for silence", () => {
   it.effect("lets a long answer arrive as long as pieces come", () =>

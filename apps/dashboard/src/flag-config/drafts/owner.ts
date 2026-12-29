@@ -17,6 +17,7 @@ const WordsSchema = Schema.Struct({
   missing: Schema.String,
   removed: Schema.String,
   review: Schema.String,
+  tooLarge: Schema.String,
 });
 
 /**
@@ -62,6 +63,7 @@ export const wordsOf = (i18n: Translator, { words }: Pick<Owner, "words">) =>
     missing: editorTexts(i18n).text("draft.refused.missing"),
     removed: i18n.text("change.removedTargets"),
     review: editorTexts(i18n).text("draft.review.lead"),
+    tooLarge: editorTexts(i18n).text("draft.refused.tooLarge"),
   } satisfies typeof WordsSchema.Type);
 
 /** Why the server did not save the draft of `owner`. */
@@ -70,6 +72,6 @@ export const refusalText = (
   owner: Pick<Owner, "words">,
   refusal: typeof RefusalSchema.Type
 ) =>
-  refusal === "invalid" || refusal === "missing"
+  refusal === "invalid" || refusal === "missing" || refusal === "tooLarge"
     ? wordsOf(i18n, owner)[refusal]
     : editorTexts(i18n).text(`draft.refused.${refusal}`);

@@ -13,7 +13,10 @@ import { liveItems } from "../../api/known-items.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";
-import { DraftSection } from "../../flag-config/drafts/draft-marks.ts";
+import {
+  DraftSection,
+  versionToLoad,
+} from "../../flag-config/drafts/draft-marks.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
@@ -59,10 +62,12 @@ const Definition = Html.component({
   props: InEnvironmentPropsSchema,
   queries: {
     config: {
-      args: ({ props }) => ({
-        ...placeOf(props),
-        revision: revisionIn(props.flag, props.environment.id),
-      }),
+      args: ({ props, reads }) =>
+        versionToLoad(
+          reads.drafts,
+          placeOf(props),
+          revisionIn(props.flag, props.environment.id)
+        ),
       onChange: (result) =>
         whenRefused(() => Message.LostAccess())(result) ??
         Message.ArrivedConfig(),

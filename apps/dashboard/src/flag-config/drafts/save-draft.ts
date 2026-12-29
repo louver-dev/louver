@@ -5,6 +5,7 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
 
+import { tooLarge } from "../../api/server-errors.ts";
 import { GetConfig } from "../../projects/queries/get-config.ts";
 import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
 import type { DraftPlace } from "./all-drafts.ts";
@@ -14,7 +15,12 @@ import { RunSaveConfig } from "./run-save-config.ts";
 import { RunSaveSegment } from "./run-save-segment.ts";
 import { segmentOfConfig } from "./segment-config.ts";
 
-const refusalOf = (error: { readonly _tag: string }) =>
+interface SaveError {
+  readonly _tag: string;
+  readonly status?: number | undefined;
+}
+
+const refusalOf = (error: SaveError) =>
   Match.value(error).pipe(
     Match.when({ _tag: "RevisionConflict" }, () => "conflict" as const),
     Match.when({ _tag: "Forbidden" }, () => "forbidden" as const),
@@ -31,6 +37,7 @@ const refusalOf = (error: { readonly _tag: string }) =>
       () => "missing" as const
     ),
     Match.when({ _tag: "Unauthorized" }, () => "signedOut" as const),
+    Match.when({ status: tooLarge }, () => "tooLarge" as const),
     Match.orElse(() => "unavailable" as const)
   );
 
@@ -42,7 +49,7 @@ const LoadSegment = Command.make("LoadSegment", {}, () =>
   Query.invalidate(GetSegmentConfig).pipe(Effect.as(Component.noop))
 );
 
-const refused = (error: { readonly _tag: string }) =>
+const refused = (error: SaveError) =>
   SaveAnswer.Refused({ refusal: refusalOf(error) });
 
 /** Sends the draft of a flag or a segment to the server. */
@@ -52,25 +59,23 @@ export const saveDraft = (
     config,
     expectedRevision,
   }: Option.Option.Value<ReturnType<typeof startSave>>["request"]
-) =>
-  "flagId" in place
+) => {
+  const answer = {
+    onFailure: refused,
+    onSuccess: ({ revision }: { readonly revision: number }) =>
+      SaveAnswer.Saved({ result: { config, revision } }),
+  };
+
+  return "flagId" in place
     ? RunSaveConfig.make({ ...place, config, expectedRevision }).pipe(
-        Command.match({
-          onFailure: refused,
-          onSuccess: (result) => SaveAnswer.Saved({ result }),
-        })
+        Command.match(answer)
       )
     : RunSaveSegment.make({
         ...place,
         config: segmentOfConfig(config),
         expectedRevision,
-      }).pipe(
-        Command.match({
-          onFailure: refused,
-          onSuccess: ({ revision }) =>
-            SaveAnswer.Saved({ result: { config, revision } }),
-        })
-      );
+      }).pipe(Command.match(answer));
+};
 
 /** Loads what somebody else has saved, after the server refused a save because of it. */
 export const loadAfter = (

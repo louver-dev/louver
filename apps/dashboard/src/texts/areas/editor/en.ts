@@ -30,6 +30,8 @@ export const editorTextsEn = {
       missing: "This flag or this environment does not exist any more.",
       signedOut:
         "Not saved, because your session was over. Your draft is still here.",
+      tooLarge:
+        "Not saved, because the flag is too large. Its exceptions and rules can have at most 1 MB together. Take some out, or move the keys into a segment.",
       unavailable:
         "Louver did not answer. Your draft is still here. It may be saved anyway, so check before you try again.",
     },

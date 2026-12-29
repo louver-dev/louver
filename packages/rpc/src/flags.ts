@@ -101,7 +101,7 @@ export const flags = RpcGroup.make(
       config: CurrentConfigSchema.fields.config,
       expectedRevision,
     },
-    success: CurrentConfigSchema,
+    success: Schema.Struct({ revision: Schema.Natural }),
   }),
   Rpc.make("history", {
     error: Schema.Union(configMissing),

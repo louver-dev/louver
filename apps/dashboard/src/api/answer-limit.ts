@@ -1,4 +1,6 @@
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -6,6 +8,7 @@ import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcClientError from "effect/rpc/RpcClientError";
+import type * as RpcMessage from "effect/rpc/RpcMessage";
 import * as Stream from "effect/Stream";
 
 /**
@@ -15,7 +18,22 @@ import * as Stream from "effect/Stream";
  */
 export const answerLimit = "30 seconds";
 
-/** Fails each call that is not done after `answerLimit`, like a call without a connection. */
+const slowestUpload = 16_000;
+
+const limitFor = (request: RpcMessage.FromClientEncoded) => {
+  const { contentLength } = HttpBody.jsonUnsafe(request);
+
+  return Duration.sum(
+    Duration.fromInputUnsafe(answerLimit),
+    Duration.seconds(Math.floor(contentLength / slowestUpload))
+  );
+};
+
+/**
+ * Fails each call that is not done in time, like a call without a connection. The limit is
+ * `answerLimit`, and one more second for each full 16 kB of the request. So a large segment arrives
+ * even over a connection that sends only 128 kbit/s.
+ */
 export const LimitCalls = RpcClient.Protocol.pipe(
   Effect.map((protocol) =>
     RpcClient.Protocol.of({
@@ -23,7 +41,7 @@ export const LimitCalls = RpcClient.Protocol.pipe(
       send: (clientId, request, transferables) =>
         protocol.send(clientId, request, transferables).pipe(
           Effect.timeoutOrElse({
-            duration: answerLimit,
+            duration: limitFor(request),
             orElse: () =>
               Effect.fail(
                 new RpcClientError.RpcClientError({
