@@ -20,7 +20,7 @@ import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
   answer,
-  reloadSettings,
+  staleSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { EnvironmentFields, NameAndKeyForm } from "./key-form.ts";
@@ -30,6 +30,7 @@ class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: staleSettings,
     runGroup: ["key"],
     tag: "environments.create",
   }
@@ -183,5 +184,5 @@ const CreateEnvironmentNoDeps = Html.component({
  * `CreatedEnvironment`, and `RefusedEnvironment` comes instead of a problem in the form.
  */
 export const CreateEnvironment = CreateEnvironmentNoDeps.pipe(
-  Component.provide(changeLayer(RunCreateEnvironment, reloadSettings))
+  Component.provide(changeLayer(RunCreateEnvironment))
 );

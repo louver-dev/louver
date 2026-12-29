@@ -14,5 +14,5 @@ export class RunLoadConfig extends UiRpc.CommandService<RunLoadConfig>()(
     tag: "flags.getConfig",
   }
 ) {
-  static readonly live = changeLayer(this);
+  static readonly live = changeLayer(this, { isRead: true });
 }

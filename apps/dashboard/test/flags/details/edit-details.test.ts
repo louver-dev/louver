@@ -54,7 +54,7 @@ const rivalDetails = {
 layer(browserAt(flagPage, start), { buildPerTest: true })(
   "the details of a flag",
   (it) => {
-    it.effect("can change after a person left the page during a save", () =>
+    it.effect("are saved, and can change, after a person left early", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -68,7 +68,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.expect(save).toHaveAttribute("aria-disabled", false);
 
-        yield* app.expect(name).toHaveValue("New checkout");
+        yield* app.expect(name).toHaveValue("One-page checkout");
       })
     );
 

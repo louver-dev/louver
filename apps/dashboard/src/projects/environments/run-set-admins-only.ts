@@ -2,6 +2,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { staleSettings } from "../changes/change-problem.ts";
 import { changeOne } from "../queries/change-one.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 
@@ -11,6 +12,7 @@ export class RunSetAdminsOnly extends UiRpc.CommandService<RunSetAdminsOnly>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: staleSettings,
     optimistic: ({ adminsOnly, environmentId, projectId }) => [
       ListEnvironments.patch({ projectId }, (environments) =>
         changeOne(environments, ({ id }) => id === environmentId, {

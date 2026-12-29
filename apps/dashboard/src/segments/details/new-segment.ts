@@ -9,7 +9,6 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
-import * as UiStruct from "effect/ui/UiStruct";
 
 import { Texts } from "../../texts/i18n.ts";
 import { RunCreateSegment } from "./run-create-segment.ts";
@@ -45,7 +44,7 @@ const NewSegmentNoDeps = Html.component({
   name: "NewSegment",
   props: Schema.Struct({ projectId: ProjectIdSchema }),
   reads: { i18n: Texts },
-  restore: (model) => UiStruct.evolve(model, { isSaving: false }),
+  restore: (model) => (model.isSaving ? start : model),
 }).make({
   init: () => start,
   update: {

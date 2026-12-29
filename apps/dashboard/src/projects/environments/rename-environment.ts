@@ -19,7 +19,7 @@ import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
   answer,
-  reloadSettings,
+  staleSettings,
   whyUnchanged,
 } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
@@ -29,6 +29,7 @@ class RunRenameEnvironment extends UiRpc.CommandService<RunRenameEnvironment>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: staleSettings,
     runGroup: ["environmentId"],
     tag: "environments.rename",
   }
@@ -174,5 +175,5 @@ const RenameEnvironmentNoDeps = Html.component({
  * person closed the form before the server said no.
  */
 export const RenameEnvironment = RenameEnvironmentNoDeps.pipe(
-  Component.provide(changeLayer(RunRenameEnvironment, reloadSettings))
+  Component.provide(changeLayer(RunRenameEnvironment))
 );
