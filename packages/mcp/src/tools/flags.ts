@@ -45,7 +45,7 @@ const details = {
   }),
   maintainerId: Schema.NullOr(UserId).annotate({
     description:
-      "The id of the user who looks after the flag, or null if nobody does. flag_history shows the ids of users who changed a flag.",
+      "The id of the user who looks after the flag, or null if nobody does. audit_log shows the ids of users who changed a flag.",
   }),
   name: Name.annotateKey({ description: "The name that people see." }),
   tags: Schema.Array(Schema.String).annotate({

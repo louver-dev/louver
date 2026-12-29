@@ -47,15 +47,16 @@ export const authenticate = Effect.fnUntraced(function* (
 
 export const Mcp = LouverMcp.layer({ authenticate });
 
-export const serve = <E, R>(routes: Layer.Layer<never, E, R>) =>
+export const serve = <E, R>(
+  routes: Layer.Layer<never, E, R>,
+  { audit = true }: { readonly audit?: boolean } = {}
+) =>
   HttpRouter.serve(routes, {
     disableListenLog: true,
     disableLogger: true,
   }).pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(
-      Louver.layer({ ...production, audit: true, file: ":memory:" })
-    )
+    Layer.provideMerge(Louver.layer({ ...production, audit, file: ":memory:" }))
   );
 
 export const App = serve(Mcp);

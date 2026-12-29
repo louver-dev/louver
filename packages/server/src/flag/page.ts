@@ -25,6 +25,9 @@ type FlagRow = Pick<
 
 export interface ListedFlag {
   readonly clientSide: boolean;
+  /** When somebody last saved a configuration of the flag, in an environment that still exists. It is `undefined` if nobody did. */
+  readonly configuredAt: Date | undefined;
+  readonly createdAt: Date;
   readonly description: Description;
   readonly key: EntityKey;
   readonly maintainerId: UserId | null;
@@ -75,6 +78,12 @@ const mostUsedFirst = (tags: readonly string[]) => {
   );
 };
 
+const newestOf = (saved: readonly { readonly createdAt: Date }[]) => {
+  const times = Arr.map(saved, ({ createdAt }) => createdAt);
+
+  return Arr.isArrayNonEmpty(times) ? Arr.max(times, Order.Date) : undefined;
+};
+
 const idsOf = (page: readonly FlagRow[]) => Arr.map(page, ({ id }) => id);
 
 /** Reads one page of the flags that have every word of a search in their key, name or tags. It does not check the role of the caller. */
@@ -82,9 +91,10 @@ export const flagPageReader = Effect.gen(function* () {
   const { select, snapshot, tables } = yield* Database;
   const { environments, flagConfigs, flagRevisions, flags, projects } = tables;
 
-  const readOnIn = Effect.fnUntraced(function* (page: readonly FlagRow[]) {
+  const readSaved = Effect.fnUntraced(function* (page: readonly FlagRow[]) {
     const saved = yield* select({
       config: flagRevisions.config,
+      createdAt: flagRevisions.createdAt,
       environment: environments.key,
       flagId: flagConfigs.flagId,
     })
@@ -96,10 +106,7 @@ export const flagPageReader = Effect.gen(function* () {
       )
       .orderBy(environments.id);
 
-    return Map.groupBy(
-      Arr.filter(saved, ({ config }) => config.on),
-      ({ flagId }) => flagId
-    );
+    return Map.groupBy(saved, ({ flagId }) => flagId);
   });
 
   return Effect.fnUntraced(function* ({
@@ -130,11 +137,12 @@ export const flagPageReader = Effect.gen(function* () {
       after === undefined ? found : Arr.filter(found, ({ key }) => key > after);
 
     const page = Arr.take(rest, pageSize);
-    const onIn = yield* readOnIn(page);
+    const savedByFlag = yield* readSaved(page);
 
     const details = yield* select(
       Struct.pick(flags, [
         "clientSide",
+        "createdAt",
         "description",
         "id",
         "key",
@@ -147,10 +155,17 @@ export const flagPageReader = Effect.gen(function* () {
       .where(inArray(flags.id, idsOf(page)));
 
     return {
-      flags: Arr.map(Arr.sort(details, byKey), ({ id, ...flag }) => ({
-        ...flag,
-        onIn: Arr.map(onIn.get(id) ?? [], ({ environment }) => environment),
-      })),
+      flags: Arr.map(Arr.sort(details, byKey), ({ id, ...flag }) => {
+        const saved = savedByFlag.get(id) ?? [];
+
+        return {
+          ...flag,
+          configuredAt: newestOf(saved),
+          onIn: Arr.flatMap(saved, ({ config, environment }) =>
+            config.on ? [environment] : []
+          ),
+        };
+      }),
       nextAfter:
         rest.length > page.length
           ? Option.getOrUndefined(Arr.last(page))?.key

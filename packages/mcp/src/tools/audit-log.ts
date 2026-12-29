@@ -25,7 +25,7 @@ import * as Struct from "effect/Struct";
 
 import { findByKeyIn } from "../find-by-key.ts";
 import { Refused, refuse } from "../refused.ts";
-import { environment, project } from "./fields.ts";
+import { environment, flag, project } from "./fields.ts";
 import { reads } from "./hints.ts";
 
 const Entry = Schema.Struct({
@@ -143,10 +143,13 @@ const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
   };
 };
 
+const withoutEntries =
+  "No entry fits. This does not mean that nobody changed anything, because an app can run without this log. flag_history and segment_history still show who saved a configuration.";
+
 const toolkit = Toolkit.make(
   Tool.make("audit_log", {
     description:
-      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time and the id of the user, and also the name if the app knows it. An entry must match all filters that you pass, and one value of a filter is enough. To see what somebody saved, call flag_history or segment_history. The list is empty if the app does not record changes.",
+      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time and the id of the user, and also the name if the app knows it. An entry must match all filters that you pass, and one value of a filter is enough. To find out who created or changed one flag, pass flag instead of reading page after page. To see what somebody saved, call flag_history or segment_history. If the list is empty, read note.",
     failure: Refused,
     parameters: Schema.Struct({
       actorIds: AuditFilterSchema.fields.actorIds.annotateKey({
@@ -162,13 +165,22 @@ const toolkit = Toolkit.make(
           description:
             "Returns only changes in these environments. Changes that belong to no environment, such as a new name of a flag, are then left out.",
         }),
+      flag: Schema.optionalKey(flag).annotateKey({
+        description:
+          'Returns only changes of the flag with this key, in all environments. "flag.updated" means a new name, description, tags, variants or other details, and the log does not say which. The flag must still exist, and entries of a deleted flag that had the same key are left out. For a deleted flag, leave this out, pass "flag" in subjects, and look for its key in the entries.',
+      }),
       subjects: AuditFilterSchema.fields.subjects.annotateKey({
         description:
           'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment".',
       }),
       project,
     }),
-    success: Schema.Struct({ entries: Schema.Array(Entry) }),
+    success: Schema.Struct({
+      note: Schema.optionalKey(Schema.String).annotateKey({
+        description: "What it means that no entry fits.",
+      }),
+      entries: Schema.Array(Entry),
+    }),
   }).annotateMerge(reads)
 );
 
@@ -176,11 +188,12 @@ const handlers = toolkit.toLayer(
   Effect.gen(function* () {
     const management = yield* Management;
     const { auditLog, environments, flags, segments } = management;
-    const { findEnvironment, findProject } = findByKeyIn(management);
+    const { findEnvironment, findFlag, findProject } = findByKeyIn(management);
 
     return toolkit.of({
       audit_log: Effect.fnUntraced(function* ({
         environments: environmentKeys = [],
+        flag: flagKey,
         project: projectKey,
         ...page
       }) {
@@ -197,11 +210,19 @@ const handlers = toolkit.toLayer(
           { concurrency: "unbounded" }
         );
 
+        const ofFlag =
+          flagKey === undefined
+            ? {}
+            : yield* findFlag({ flag: flagKey, project: projectKey }).pipe(
+                Effect.map(({ id }) => ({ flagIds: [id] }))
+              );
+
         const { known, records } = yield* Effect.all(
           {
             known: environments.list(projectId),
             records: auditLog.ofProject({
               ...page,
+              ...ofFlag,
               environmentIds: Arr.map(chosen, ({ id }) => id),
               projectId,
             }),
@@ -221,7 +242,11 @@ const handlers = toolkit.toLayer(
           ({ id, key }) => [id, key]
         );
 
-        return { entries: Arr.map(records, entryIn(keys)) };
+        const entries = Arr.map(records, entryIn(keys));
+
+        return page.before === undefined && entries.length === 0
+          ? { note: withoutEntries, entries }
+          : { entries };
       }),
     });
   })

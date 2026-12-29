@@ -119,7 +119,7 @@ LouverMcp.layer({
 | `list_projects`      | Lists projects and their environments     | `viewer` |
 | `list_flags`         | Finds flags by key, name, or tag          | `viewer` |
 | `get_flag`           | Shows a flag in each environment          | `viewer` |
-| `flag_history`       | Shows who changed a flag, and when        | `viewer` |
+| `flag_history`       | Shows who configured a flag, and when     | `viewer` |
 | `explain_flag`       | Shows what a user gets, and why           | `viewer` |
 | `list_segments`      | Lists the segments of a project           | `viewer` |
 | `get_segment`        | Shows who is in a segment                 | `viewer` |
@@ -144,7 +144,7 @@ In an environment that only admins can change, `turn_flag`, `save_flag_config`, 
 
 If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
 
-`audit_log` can select changes by user, by environment, and by what changed. It is empty if your app does not set `audit: true` in `Louver.layer`.
+`audit_log` can select changes by flag, by user, by environment, and by what changed. It finds the changes of one flag only while the flag exists. The log is empty if your app does not set `audit: true` in `Louver.layer`.
 
 `list_members` is there on the Louver server. In your own app, pass `membersOf` to `LouverMcp.layer`, because only your app knows its users. No tool can change a role.
 
