@@ -48,6 +48,7 @@ const Definition = Html.component({
   name: "PageState",
   props: Schema.Struct({ size: SizeSchema, status: LoadStatusSchema }),
   reads: { i18n: Texts },
+  restore: false,
   slots: ["page"],
 });
 

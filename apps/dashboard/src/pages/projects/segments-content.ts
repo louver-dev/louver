@@ -10,10 +10,12 @@ import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
-import type { RightsSchema } from "../../projects/can-edit.ts";
+import { rightsIn } from "../../projects/can-edit.ts";
+import type { Members, RightsSchema } from "../../projects/can-edit.ts";
 import { InEnvironment } from "../../projects/components/in-environment.ts";
 import { AppRoute } from "../../routes.ts";
 import { SegmentList } from "../../segments/list/segment-list.ts";
+import type { KnownUsesSchema } from "../../segments/uses/known-uses.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { LateSegmentAt } from "./segment.ts";
@@ -30,19 +32,25 @@ export const SegmentsContent = <M>(
     readonly i18n: Translator;
     /** Whether newer segments are on their way. */
     readonly isLoading: boolean;
+    readonly knownUses: typeof KnownUsesSchema.Type;
+    readonly members: Members;
     readonly now: Date;
     readonly people: readonly (typeof OtherUserSchema.Type)[];
     readonly project: typeof ProjectSchema.Type;
-    /** What the person may do in at least one environment. */
-    readonly rights: typeof RightsSchema.Type;
     readonly route: typeof SegmentsRoute.Type;
     readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
     readonly user: typeof UserSchema.Type;
   }
 ) => {
   const { environments, guard, i18n, now, people, project } = options;
-  const { rights, route, segments } = options;
+  const { members, route, segments, user } = options;
   const { text } = segmentsTexts(i18n);
+
+  const rights: typeof RightsSchema.Type = rightsIn(
+    { adminsOnly: false },
+    user,
+    members
+  );
 
   return InEnvironment(html, {
     environments,
@@ -71,7 +79,7 @@ export const SegmentsContent = <M>(
         segments,
       };
 
-      const { flags, isLoading, user } = options;
+      const { flags, isLoading, knownUses } = options;
 
       return html.div.children(
         SegmentsRoute.match(route, {
@@ -79,7 +87,14 @@ export const SegmentsContent = <M>(
             guardedPage(
               html,
               LateSegmentAt(html, {
-                props: { ...shared, flags, isLoading, user, route: one },
+                props: {
+                  ...shared,
+                  flags,
+                  isLoading,
+                  knownUses,
+                  user,
+                  route: one,
+                },
               }),
               guard
             ),

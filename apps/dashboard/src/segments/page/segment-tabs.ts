@@ -23,10 +23,10 @@ const searchOf = {
 export const SegmentTabs = <M>(
   html: Html.H<M>,
   options: {
-    /** How much each part has. */
+    /** How much each part has, if that is known. */
     readonly counts: {
       readonly history: number | undefined;
-      readonly uses: number;
+      readonly uses: number | undefined;
     };
     readonly current: typeof EnvironmentSchema.Type;
     readonly drafts: typeof AllDraftsSchema.Type;

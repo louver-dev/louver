@@ -6,9 +6,10 @@ import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/live-query.ts";
+import { allowedList, isRefused, liveItems } from "../../api/known-items.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { Drafts } from "../../flag-config/drafts/drafts.ts";
@@ -24,7 +25,7 @@ import { ListPeople } from "../../projects/queries/list-people.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { arrivedList } from "./arrived-list.ts";
-import { FlagsContent } from "./flags-content.ts";
+import { FlagsContent, FlagsRoute } from "./flags-content.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedList: {},
@@ -37,9 +38,12 @@ const Events = UiSchema.TaggedEnum({ LoadedFlags: {} });
 
 const RetryFlags = loadAgain("flags/RetryFlags", ListEnvironments, WatchFlags);
 
-const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
-
-/** The list of all flags of a project, or the page of the one in the address. `LoadedFlags` says that it has the data, or an error to show. */
+/**
+ * The list of all flags of a project, or the page of the one in the address. `LoadedFlags` says that
+ * it has the data, or an error to show. Back to the list finds the same place, also when the flags
+ * have to load again. If they do not load, a retry still finds the open filter, its text and the
+ * number of flags, but starts at the top. Back to a flag does not wait for the list.
+ */
 export const FlagsPage = Html.component({
   children: ({ props: { project, route, user } }) => ({
     create:
@@ -53,6 +57,8 @@ export const FlagsPage = Html.component({
   model: Schema.Struct({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
+    /** The page that the person came back to with Back or Forward. */
+    returnedTo: Schema.optional(Schema.Literals(["Flag", "Flags"])),
   }),
   name: "FlagsPage",
   props: Schema.Struct({
@@ -72,11 +78,13 @@ export const FlagsPage = Html.component({
         whenRefused(() => Message.LostAccess())(result) ??
         Message.ArrivedList(),
       query: WatchFlags,
+      restore: false,
     },
     now: { args: () => ({}), query: CurrentTime },
     people: { args: () => ({}), query: ListPeople },
   },
   reads: { i18n: Texts },
+  restore: (model, { route }) => ({ ...model, returnedTo: route._tag }),
 }).make({
   head: ({ props: { route }, reads: { i18n } }) => [
     Head.title(
@@ -84,6 +92,9 @@ export const FlagsPage = Html.component({
     ),
   ],
   init: () => ({ attempt: 0, crashedKey: "" }),
+  subscriptions: ({ model: { returnedTo }, queries: { flags } }) => [
+    returnedTo === "Flags" && AsyncResult.isInitial(flags) && Router.unsettled,
+  ],
   update: {
     ArrivedList: (state) => {
       const { environments, flags } = state.queries;
@@ -98,7 +109,9 @@ export const FlagsPage = Html.component({
         })
       );
 
-      return loadStatus(environments, flags) === "loading"
+      const needed = state.model.returnedTo === "Flag" ? environments : flags;
+
+      return loadStatus(environments, needed) === "loading"
         ? next
         : next.emit(Events.LoadedFlags());
     },
@@ -106,16 +119,25 @@ export const FlagsPage = Html.component({
     LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
       state
-        .evolve({ attempt: (attempt) => attempt + 1 })
+        .evolve({
+          attempt: (attempt) =>
+            attempt + Number(state.model.crashedKey === `${attempt}`),
+        })
         .run(RetryFlags.make()),
   },
-  view: (html, { attempt, crashedKey }) => {
+  view: (html, { attempt, crashedKey, returnedTo }) => {
     const { project, route, user } = html.props;
-    const { environments, flags, now, people } = html.queries;
+    const { environments, now, people } = html.queries;
+    const list = allowedList(html.queries.flags);
+
+    const flags =
+      returnedTo === "Flag" ? AsyncResult.success([]) : liveItems(list);
+
+    const items = AsyncResult.value(flags);
+
     const { i18n } = html.reads;
 
-    const flagKey = AppRoute.guards.Flag(route) ? route.params.flagKey : "";
-    const pageKey = `${flagKey}#${attempt}`;
+    const pageKey = `${attempt}`;
     const hasCrashed = pageKey === crashedKey;
 
     const guard = {
@@ -126,7 +148,10 @@ export const FlagsPage = Html.component({
 
     const page = Option.all({
       environments: AsyncResult.value(environments),
-      flags: flags.pipe(liveItems, AsyncResult.value),
+      flags:
+        returnedTo === undefined
+          ? items
+          : items.pipe(Option.getOrUndefined, Option.some),
       now: AsyncResult.value(now),
     }).pipe(
       Option.map((known) =>
@@ -138,7 +163,10 @@ export const FlagsPage = Html.component({
           route,
           user,
           create: [html.children.create()],
-          isLost: flags.waiting,
+          isLost:
+            Option.isSome(items) &&
+            !isRefused(list) &&
+            (list.waiting || loadStatus(list) !== "ready"),
           people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
         })
       ),

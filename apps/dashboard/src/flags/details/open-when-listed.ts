@@ -9,7 +9,7 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/live-query.ts";
+import { liveItems } from "../../api/known-items.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 
@@ -33,6 +33,7 @@ export const OpenWhenListed = Html.component({
       args: ({ props }) => ({ projectId: props.projectId }),
       onChange: () => Message.ArrivedFlags(),
       query: WatchFlags,
+      restore: false,
     },
   },
 }).make({

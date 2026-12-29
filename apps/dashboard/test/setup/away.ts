@@ -8,8 +8,12 @@ import type { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { comeBack } from "./browser.ts";
 import type { openApp } from "./browser.ts";
+import { bakery } from "./kiosk.ts";
 import { ServerMood } from "./louver/server-mood.ts";
+import type { Mood } from "./louver/server-mood.ts";
 import { asSomebodyElse } from "./segment-config.ts";
+
+const tenMinutes = TestClock.adjust("10 minutes");
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 
@@ -38,11 +42,55 @@ export const leaveWhileSaving = Effect.fnUntraced(function* (
   yield* TestClock.adjust("1 minute");
 });
 
+/** Takes the access to the project away from an open page. The page connects again a minute later, and its other calls get lost. */
+export const loseAccess = Effect.gen(function* () {
+  const server = yield* ServerMood;
+
+  yield* Ref.set(server, "closed");
+
+  yield* TestClock.adjust("1 minute");
+
+  yield* comeBack;
+});
+
 /** Makes a change in another tab, and returns to this one ten minutes later. */
 export const changeElsewhere = <A, E>(
   change: (louver: LouverClient["Service"]) => Effect.Effect<A, E>
 ) =>
   asSomebodyElse(change).pipe(
-    Effect.andThen(TestClock.adjust("10 minutes")),
+    Effect.andThen(tenMinutes),
     Effect.andThen(comeBack)
   );
+
+/** Goes from a page of Kiosk to the flags of the bakery and to the profile, ten minutes each, and back to the page. By then the tab has forgotten the flags of Kiosk, and the server feels like `mood`. It needs both projects. */
+export const returnMuchLater = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  mood: Mood
+) {
+  const server = yield* ServerMood;
+  const router = yield* Router.Router;
+
+  yield* router.push(
+    AppRoute.Flags({ params: { projectKey: bakery.key }, search: {} })
+  );
+
+  yield* app.expect(button("Project Bakery")).toExist();
+
+  yield* tenMinutes;
+
+  yield* router.push(AppRoute.Profile());
+
+  yield* app.expect(HtmlLocator.role("heading", { name: "Profile" })).toExist();
+
+  yield* tenMinutes;
+
+  yield* Ref.set(server, mood);
+
+  yield* router.back;
+
+  yield* app.expect(button("Project Bakery")).toExist();
+
+  yield* router.back;
+
+  yield* app.expect(button("Project Kiosk")).toExist();
+});

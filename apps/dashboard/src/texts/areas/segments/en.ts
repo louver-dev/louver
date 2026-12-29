@@ -24,9 +24,10 @@ export const segmentsTextsEn = {
     confirm: "Delete segment",
     inUse: "Take it out of the rules of these flags first:",
     inUseTitle: "{{name}} is still in use",
-    lead: "The segment goes away in every environment, with its members and its history. No flag uses it.",
+    lead: "The segment goes away in every environment, with its members and its history.",
     open: "Delete",
     title: "Delete {{name}}?",
+    unused: "No flag uses it.",
   },
   details: {
     keyTaken: "Another segment already has this key.",
@@ -85,7 +86,9 @@ export const segmentsTextsEn = {
     active_one: "It changes who gets what from {{count}} active flag:",
     active_other: "It changes who gets what from {{count}} active flags:",
     activeNone: "No active flag uses the segment here.",
+    failed: "Louver could not load which flags use the segment.",
     lead: "The rules of these flags ask for the segment.",
+    loading: "The flags that use the segment are still loading.",
     none: "No flag uses this segment. Add it as a condition in the rules of a flag.",
   },
   view: {

@@ -28,9 +28,10 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     confirm: "Segment löschen",
     inUse: "Nimm es zuerst aus den Regeln dieser Flags:",
     inUseTitle: "{{name}} wird noch genutzt",
-    lead: "Das Segment verschwindet in jeder Umgebung, mit allen, die dazugehören, und mit seinem Verlauf. Kein Flag nutzt es.",
+    lead: "Das Segment verschwindet in jeder Umgebung, mit allen, die dazugehören, und mit seinem Verlauf.",
     open: "Löschen",
     title: "{{name}} löschen?",
+    unused: "Kein Flag nutzt es.",
   },
   details: {
     keyTaken: "Diesen Schlüssel hat schon ein anderes Segment.",
@@ -93,7 +94,9 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     active_other:
       "Damit ändert sich, wer was von {{count}} aktiven Flags bekommt:",
     activeNone: "Kein aktives Flag nutzt das Segment hier.",
+    failed: "Die Flags, die das Segment nutzen, konnten nicht geladen werden.",
     lead: "Die Regeln dieser Flags fragen nach dem Segment.",
+    loading: "Die Flags, die das Segment nutzen, laden noch.",
     none: "Kein Flag nutzt dieses Segment. Nimm es als Bedingung in die Regeln eines Flags auf.",
   },
   view: {

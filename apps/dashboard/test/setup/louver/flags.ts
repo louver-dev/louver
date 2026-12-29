@@ -13,6 +13,7 @@ import type { UserId } from "@louver/contracts/user/user";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as RpcServer from "effect/rpc/RpcServer";
@@ -45,6 +46,8 @@ const isRivalNeeded = (
 ) => flag.revision === 1 && expectedRevision === 1;
 
 export interface ListStart {
+  /** How long the flags take to arrive on each live connection. */
+  readonly flagsDelay?: Duration.Input;
   /** Whether only admins can change flags in production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
   /** Who lost the role in the project a moment ago, so the list of members still has them. */
@@ -158,7 +161,8 @@ export const listHandlers = (
 /** Sends all flags, and all segments to a page that asks for them, at the start and after every change. */
 export const liveRoute = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>
+  segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>,
+  { flagsDelay = 0 }: ListStart
 ) => {
   const events: Readonly<
     Record<
@@ -168,6 +172,7 @@ export const liveRoute = (
   > = {
     flags: flags.pipe(
       SubscriptionRef.changes,
+      Stream.onStart(Effect.sleep(flagsDelay)),
       Stream.map((all) =>
         LiveFlagsSchema.cases.Snapshot.make({ flags: all, version: "flags" })
       )

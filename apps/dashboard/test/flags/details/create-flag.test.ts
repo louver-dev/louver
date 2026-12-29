@@ -3,11 +3,12 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving } from "../../setup/away.ts";
+import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas, mira } from "../../setup/kiosk.ts";
+import { bakery, jonas, kiosk, mira } from "../../setup/kiosk.ts";
 import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
@@ -28,7 +29,10 @@ const notJson = "This is not JSON. Put a text in quotes.";
 
 const url = "/projects/kiosk/flags";
 
-const signedIn = browserAt(url, { isSignedIn: true });
+const signedIn = browserAt(url, {
+  isSignedIn: true,
+  projects: [kiosk, bakery],
+});
 
 layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
   it.effect("creates the first flag, and says what is wrong before", () =>
@@ -80,6 +84,40 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
       yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
 
       yield* app.expect(name).toHaveValue("");
+    })
+  );
+
+  it.effect("keeps what the person typed when the flags do not load", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+      const server = yield* ServerMood;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Night checkout");
+
+      yield* returnMuchLater(app, "gone");
+
+      yield* router.forward;
+
+      yield* app
+        .expect(HtmlLocator.role("button", { name: "Project Bakery" }))
+        .toExist();
+
+      yield* router.back;
+
+      yield* app
+        .expect(HtmlLocator.role("button", { name: "Try again" }))
+        .toExist();
+
+      yield* Ref.set(server, "well");
+
+      yield* app.click(HtmlLocator.role("button", { name: "Try again" }));
+
+      yield* TestClock.adjust("1 second");
+
+      yield* app.expect(name).toHaveValue("Night checkout");
     })
   );
 

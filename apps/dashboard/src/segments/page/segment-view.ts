@@ -5,7 +5,7 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SubPage } from "../../components/page.ts";
+import { SubPage } from "../../components/page/sub-page.ts";
 import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { FlagSummary } from "../../flags/flag-view/flag-summary.ts";
 import { Visits } from "../../flags/visits.ts";
@@ -16,6 +16,7 @@ import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { EditSegment } from "../details/edit-segment.ts";
 import { segmentIn, sizeWords } from "../list/size-words.ts";
+import { knownWith } from "../uses/known-uses.ts";
 import { flagsUsing } from "../uses/uses-part.ts";
 import { SegmentInEnvironment } from "./segment-in-environment.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
@@ -47,11 +48,12 @@ export const SegmentView = Html.component({
   },
   view: (html) => {
     const { environment, environments, flags, now, people } = html.props;
-    const { rights, route, segment, user } = html.props;
+    const { knownUses, rights, route, segment, user } = html.props;
     const { drafts, i18n, visits } = html.reads;
     const { params, search } = route;
     const { text } = segmentsTexts(i18n);
     const state = Option.getOrUndefined(segmentIn(segment, environment.id));
+    const known = knownWith(knownUses, segment.uses, flags);
 
     return SubPage(html, {
       actions:
@@ -82,14 +84,25 @@ export const SegmentView = Html.component({
           segment,
           counts: {
             history: state?.revision,
-            uses: flagsUsing(segment.uses, { environment, flags }).length,
+            uses:
+              known === "all" || known === "last"
+                ? flagsUsing(segment.uses, { environment, flags }).length
+                : undefined,
           },
           current: environment,
           sizeIn: (environmentId) => sizeWords(i18n, segment, environmentId),
         }),
         SegmentInEnvironment(html, {
           key: `${segment.id} ${environment.id}`,
-          props: { environment, flags, people, route, segment, user },
+          props: {
+            environment,
+            flags,
+            knownUses,
+            people,
+            route,
+            segment,
+            user,
+          },
         }),
       ],
       lead: [

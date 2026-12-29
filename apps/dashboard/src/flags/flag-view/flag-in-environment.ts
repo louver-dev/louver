@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/live-query.ts";
+import { liveItems } from "../../api/known-items.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";

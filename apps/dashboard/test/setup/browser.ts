@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -29,11 +30,20 @@ export const loadCode = Effect.as(
   )
 );
 
-/** The addresses that the page opened with a full page load. */
+/** What the browser remembers: `all` addresses that the page opened with a full page load, and the `current` entry of its history. */
 export class PageLoads extends Context.Service<
   PageLoads,
-  { readonly all: () => readonly string[] }
+  {
+    readonly all: () => readonly string[];
+    readonly current: ReturnType<typeof Router.memoryHistory>["current"];
+  }
 >()("@louver/dashboard/test/setup/browser/PageLoads") {}
+
+/** What the browser history keeps of the page that the person is at, as JSON. */
+export const savedPage = PageLoads.pipe(
+  Effect.map(({ current }) => current().state),
+  Effect.flatMap(Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown)))
+);
 
 const client = HttpRouter.HttpRouter.pipe(
   Effect.map((router) =>
@@ -53,7 +63,10 @@ export const browserAt = (url: string, louver: Start = {}) =>
 
       return Layer.mergeAll(
         Router.memory({ history, routes: AppRoute }),
-        Layer.succeed(PageLoads, { all: history.loaded }),
+        Layer.succeed(PageLoads, {
+          all: history.loaded,
+          current: history.current,
+        }),
         moodyClient.pipe(
           Layer.provide(client),
           Layer.provide(

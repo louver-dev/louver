@@ -4,7 +4,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 
-import { liveItems } from "../../api/live-query.ts";
+import { liveItems } from "../../api/known-items.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
@@ -24,6 +24,7 @@ export const ProjectContents = Html.component({
     flags: {
       args: ({ props }) => ({ projectId: props.project.id }),
       query: WatchFlags,
+      restore: false,
     },
   },
   reads: { i18n: Texts },

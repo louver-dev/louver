@@ -14,7 +14,7 @@ import * as Str from "effect/String";
 
 import { lena } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
-import { withNewCheckout } from "../setup/new-checkout.ts";
+import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
 import { flagOf } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 
@@ -200,6 +200,18 @@ describe("the pages from the server", () => {
       const page = yield* Effect.promise(() => response.text());
 
       assert.lengthOf(Str.split(page, '"person-4000"'), 2);
+    })
+  );
+
+  it.effect("have each person with an exception once", () =>
+    Effect.gen(function* () {
+      const fetchPage = yield* startServer(louverRoutes(withNewCheckout));
+
+      const response = yield* fetchPage(flagPage, { cookie: sessionCookie });
+
+      const page = yield* Effect.promise(() => response.text());
+
+      assert.lengthOf(Str.split(page, '"ann"'), 2);
     })
   );
 });

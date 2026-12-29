@@ -78,6 +78,8 @@ export interface SegmentsStart {
   readonly segmentRival?: Segment;
   /** Flags that started to use the first segment a moment ago, so only the server knows of them. */
   readonly newUses?: (typeof SegmentOverviewSchema.Type)["uses"];
+  /** The flags that use the first segment, for a test that changes them. Only a new live connection notices the change. */
+  readonly usesNow?: Ref.Ref<(typeof SegmentOverviewSchema.Type)["uses"]>;
   /** The flags that use the first segment. */
   readonly segmentUses?: (typeof SegmentOverviewSchema.Type)["uses"];
   /** Whether the project starts without the first segment. */
@@ -118,6 +120,7 @@ export const startSegments = Effect.fnUntraced(function* ({
   segmentRival,
   newUses = [],
   segmentUses = [],
+  usesNow = Ref.makeUnsafe(segmentUses),
   withoutSegments = false,
 }: SegmentsStart) {
   const rival = yield* Ref.make(Option.fromUndefinedOr(segmentRival));
@@ -188,7 +191,18 @@ export const startSegments = Effect.fnUntraced(function* ({
 
   return {
     changes: SubscriptionRef.changes(segments).pipe(
-      Stream.map(Arr.map((segment) => overviewOf(segment)))
+      Stream.mapEffect((all) =>
+        usesNow.pipe(
+          Ref.get,
+          Effect.map((uses) =>
+            Arr.map(all, (segment) =>
+              overviewOf(
+                segment.details.id === beta.id ? { ...segment, uses } : segment
+              )
+            )
+          )
+        )
+      )
     ),
     first: known(beta.id).pipe(
       Effect.map(({ revisions }) =>

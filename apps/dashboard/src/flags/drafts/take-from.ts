@@ -14,6 +14,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { BusyStatus } from "../../components/form/busy-status.ts";
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { isSameConfig } from "../../flag-config/config-changes.ts";
 import { DraftSchema, changesIn } from "../../flag-config/draft.ts";
 import type { Draft } from "../../flag-config/draft.ts";
@@ -29,7 +30,7 @@ const Events = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
-  EndedWork: {},
+  ChangedWork: {},
   FailedRunLoadConfig: {},
   PressedAnyway: { config: FlagConfigSchema },
   PressedEnvironment: { id: EnvironmentIdSchema },
@@ -72,14 +73,14 @@ const TakeFromNoDeps = Html.component({
     source: Option.none(),
     work: Option.none(),
   }),
-  onPropsChange: ({ draft }, previous) =>
-    Option.isSome(workIn(previous.draft)) && Option.isNone(workIn(draft))
-      ? Message.EndedWork()
-      : undefined,
   update: {
-    EndedWork: (state) =>
+    ChangedWork: (state) =>
       state.evolve({
-        answer: Option.filter((answer) => !Answer.guards.Changed(answer)),
+        answer: Option.filter(
+          (answer) =>
+            !Answer.guards.Changed(answer) ||
+            changesIn(state.props.draft).isChanged
+        ),
       }),
     FailedRunLoadConfig: (state) =>
       state.evolve({ answer: Option.some(Answer.Failed()) }),
@@ -157,6 +158,10 @@ const TakeFromNoDeps = Html.component({
         "mt-3 flex flex-wrap items-center gap-1.5 wrap-anywhere outline-none"
       )
       .children(
+        WhenChanged(html, {
+          onEmit: { ChangedValue: () => Message.ChangedWork() },
+          props: { value: changesIn(draft).isChanged },
+        }),
         BusyStatus(html, { i18n, isBusy: isLoading }),
         html.span
           .class("me-1 text-sm text-soft")

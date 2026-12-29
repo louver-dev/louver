@@ -5,13 +5,15 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving } from "../../setup/away.ts";
+import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas, mira, tom } from "../../setup/kiosk.ts";
+import { bakery, jonas, kiosk, mira, tom } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
+  describeNewCheckout,
   flagPage,
   replaceNewCheckout,
   withNewCheckout,
@@ -41,6 +43,7 @@ const start = {
     ...(withNewCheckout.flags ?? []),
     flagOf(2, { tags: ["payment", "search"] }),
   ],
+  projects: [kiosk, bakery],
 };
 
 const rivalDetails = {
@@ -67,6 +70,46 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue("New checkout");
       })
+    );
+
+    it.effect.each(["silent", "gone"] as const)(
+      "keep what the person typed when the flags do not load again: %s",
+      (mood) =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const router = yield* Router.Router;
+          const server = yield* ServerMood;
+
+          yield* app.click(open);
+
+          yield* app.type(name, "One-page checkout");
+
+          yield* returnMuchLater(app, mood);
+
+          yield* router.forward;
+
+          yield* app
+            .expect(role("button", { name: "Project Bakery" }))
+            .toExist();
+
+          yield* router.back;
+
+          yield* app.expect(name).toHaveValue("One-page checkout");
+
+          yield* TestClock.adjust("1 minute");
+
+          yield* app.expect(name).toHaveValue("One-page checkout");
+
+          yield* Ref.set(server, "well");
+
+          yield* describeNewCheckout("Changed meanwhile");
+
+          yield* TestClock.adjust("1 minute");
+
+          yield* app.expect(name).toHaveValue("One-page checkout");
+
+          yield* app.expect(description).toHaveValue("Changed meanwhile");
+        })
     );
 
     it.effect("do not go to another flag that got the same key", () =>

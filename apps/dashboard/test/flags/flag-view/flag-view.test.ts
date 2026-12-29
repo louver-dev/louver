@@ -1,11 +1,19 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { mira } from "../../setup/kiosk.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
+import {
+  createNightCheckout,
+  flagPage,
+  goToNightCheckout,
+  withNewCheckout,
+} from "../../setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 
@@ -133,6 +141,44 @@ layer(at("/projects/kiosk/flags/flag-9"), { buildPerTest: true })(
         yield* app
           .expect(role("link", { name: "Show all flags" }))
           .toHaveAttribute("href", "/projects/kiosk/flags");
+      })
+    );
+  }
+);
+
+layer(at("/projects/kiosk/flags"), { buildPerTest: true })(
+  "a flag that is newer than the list in the tab",
+  (it) => {
+    it.effect("is not called missing while the tab connects again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const server = yield* ServerMood;
+
+        yield* app.expect(role("link", { name: "New checkout" })).toExist();
+
+        yield* Ref.set(server, "deaf");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* createNightCheckout;
+
+        yield* app.expect(role("link", { name: "New checkout" })).toExist();
+
+        yield* goToNightCheckout;
+
+        yield* app.expect(role("button", { name: "Project Kiosk" })).toExist();
+
+        yield* app
+          .expect(role("heading", { name: "This flag does not exist" }))
+          .toBeAbsent();
+
+        yield* Ref.set(server, "well");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* app
+          .expect(role("heading", { name: "Night checkout" }))
+          .toExist();
       })
     );
   }

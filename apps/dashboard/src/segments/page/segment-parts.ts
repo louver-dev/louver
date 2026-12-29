@@ -23,6 +23,7 @@ import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { MembersPart } from "../members/members-part.ts";
 import { segmentOwner } from "../members/segment-owner.ts";
+import { knownWith } from "../uses/known-uses.ts";
 import { AffectedFlags, UsesPart, flagsUsing } from "../uses/uses-part.ts";
 import { SegmentHistory } from "./segment-history.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
@@ -47,6 +48,7 @@ export const SegmentParts = Html.component({
     ...Struct.pick(SegmentPropsSchema.fields, [
       "environment",
       "flags",
+      "knownUses",
       "rights",
       "route",
       "segment",
@@ -92,7 +94,7 @@ export const SegmentParts = Html.component({
   },
   view: (html, { attempt, rows }) => {
     const { current, environment, flags, people, place } = html.props;
-    const { rights, route, segment } = html.props;
+    const { knownUses, rights, route, segment } = html.props;
     const { drafts, i18n } = html.reads;
     const { rich } = segmentsTexts(i18n);
     const entry = entryAt(drafts, place);
@@ -108,6 +110,7 @@ export const SegmentParts = Html.component({
       environment,
       i18n,
       flags: flagsUsing(segment.uses, { environment, flags }),
+      known: knownWith(knownUses, segment.uses, flags),
       projectKey: route.params.projectKey,
     };
 

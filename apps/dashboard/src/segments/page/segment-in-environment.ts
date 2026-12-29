@@ -6,6 +6,7 @@ import * as Struct from "effect/Struct";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { isRefused } from "../../api/known-items.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";
@@ -18,7 +19,7 @@ import {
 } from "../../flag-config/drafts/drafts.ts";
 import { loadedSegment } from "../../flag-config/drafts/segment-versions.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
-import { CheckAccess, isRefused } from "../../projects/check-access.ts";
+import { CheckAccess } from "../../projects/check-access.ts";
 import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { SegmentParts } from "./segment-parts.ts";
@@ -36,6 +37,7 @@ const PropsSchema = Schema.Struct(
   Struct.pick(SegmentPropsSchema.fields, [
     "environment",
     "flags",
+    "knownUses",
     "people",
     "route",
     "segment",
@@ -116,7 +118,8 @@ export const SegmentInEnvironment = Definition.make({
     RequestedRevision: tellDrafts,
   },
   view: (html, { attempt }) => {
-    const { environment, flags, people, route, segment, user } = html.props;
+    const { environment, flags, knownUses, people } = html.props;
+    const { route, segment, user } = html.props;
     const { config, members } = html.queries;
     const { drafts } = html.reads;
     const place = placeOf(html.props);
@@ -136,6 +139,7 @@ export const SegmentInEnvironment = Definition.make({
           props: {
             environment,
             flags,
+            knownUses,
             people,
             place,
             route,
