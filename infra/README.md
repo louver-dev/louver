@@ -85,7 +85,9 @@ This starts Louver and [Caddy](https://caddyserver.com), which gets the certific
 docker compose --project-name louver logs louver | grep "setup code"
 ```
 
-If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env`. `MAX_TOKEN_DAYS` works there too.
+If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env`. `MAX_TOKEN_DAYS` and `MAX_LOG_SIZE` work there too.
+
+Docker keeps the last five log files of Louver and of Caddy, with up to 100 MB each. To keep more or less, set `MAX_LOG_SIZE` to the size of one file, always with a unit: `20m` or `1g`.
 
 ### Use your own proxy
 
@@ -93,6 +95,7 @@ If you already have a proxy with a certificate, start only Louver, and tell it t
 
 ```sh
 docker run --detach --name louver --restart unless-stopped \
+  --log-driver local --log-opt max-size=100m --log-opt max-file=5 \
   --publish 127.0.0.1:8080:8080 --volume louver:/data \
   --env APP_URL=https://flags.example.com --env CLIENT_IP_HEADER=x-real-ip louver:local
 ```
