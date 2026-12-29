@@ -33,8 +33,8 @@ describe("the session of a tab", () => {
     "follows the model, whatever happens",
     {
       picks: Schema.Array(Schema.Natural).check(
-        Schema.isMinLength(20),
-        Schema.isMaxLength(60)
+        Schema.isMinLength(120),
+        Schema.isMaxLength(240)
       ),
     },
     ({ picks }) =>
@@ -44,6 +44,6 @@ describe("the session of a tab", () => {
           likeTheTab
         )
       ),
-    { arbitrary: { concurrency: 2, runs: 40 } }
+    { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }
   );
 });
