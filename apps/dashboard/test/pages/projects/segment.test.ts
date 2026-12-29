@@ -6,7 +6,13 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving } from "../../setup/away.ts";
-import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
+import {
+  addKeys,
+  browserAt,
+  comeBack,
+  openApp,
+  saveDraft,
+} from "../../setup/browser.ts";
 import { jonas, production } from "../../setup/kiosk.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
 import { flagOf } from "../../setup/overview.ts";
@@ -26,23 +32,6 @@ const draft = role("region", { name: "Your draft" });
 const heading = (name: string) => role("heading", { name });
 const review = role("dialog", { name: "Save in Production?" });
 const page = "/projects/kiosk/segments/beta";
-
-const addKeys = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>,
-  keys: string
-) {
-  yield* app.click(button("Add keys"));
-
-  yield* app.type(label("Keys"), keys);
-
-  yield* app.submit(label("Keys"));
-});
-
-const save = Effect.fnUntraced(function* (app: Effect.Success<typeof openApp>) {
-  yield* app.click(button("Review change"));
-
-  yield* app.click(button("Save in Production"));
-});
 
 const inUse = {
   ...withNewCheckout,
@@ -130,7 +119,7 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
 
         yield* addKeys(app, "ann");
 
-        yield* save(app);
+        yield* saveDraft(app);
 
         yield* goToBeta("history");
 
@@ -282,7 +271,7 @@ layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {
 
       yield* addKeys(app, "ann");
 
-      yield* save(app);
+      yield* saveDraft(app);
 
       yield* app
         .expect(
@@ -296,7 +285,7 @@ layer(browserAt(page, rival))("a segment that somebody else saves", (it) => {
 
       yield* app.expect(button("Person is ben, ann, or cem")).toExist();
 
-      yield* save(app);
+      yield* saveDraft(app);
 
       yield* app.expect(Locator.text("Saved in Production")).toExist();
     })

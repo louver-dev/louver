@@ -36,6 +36,8 @@ export const editorTextsDe: Translation<typeof editorTextsEn> = {
       missing: "Dieses Flag oder diese Umgebung gibt es nicht mehr.",
       signedOut:
         "Nicht gespeichert, denn deine Sitzung war abgelaufen. Dein Entwurf ist noch da.",
+      tooLarge:
+        "Nicht gespeichert, denn das Flag ist zu groß. Ausnahmen und Regeln dürfen zusammen höchstens 1 MB groß sein. Nimm einige heraus oder leg die Schlüssel in ein Segment.",
       unavailable:
         "Louver hat nicht geantwortet. Dein Entwurf ist noch da. Vielleicht ist er trotzdem gespeichert. Sieh nach, bevor du es noch einmal versuchst.",
     },

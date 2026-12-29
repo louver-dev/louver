@@ -13,6 +13,35 @@ import type { AllDraftsSchema, DraftPlace } from "./all-drafts.ts";
 import { entryAt, hasDraft } from "./drafts.ts";
 
 /**
+ * What a page asks for in a `place`, when the live list has the revision `live`. While the server
+ * saves a draft, it is the revision that the page has already, because the answer brings the next one
+ * without a load. That ends when another tab has loaded the saved revision first: the draft is then
+ * gone, or on top of that revision.
+ */
+export const versionToLoad = <P extends DraftPlace>(
+  drafts: typeof AllDraftsSchema.Type,
+  place: P,
+  live: number
+) => {
+  const { draft, newest, running } = entryAt(drafts, place);
+
+  const isWaiting = Option.exists(running, ({ result }) =>
+    Option.exists(draft, ({ base }) => base.revision < result.revision)
+  );
+
+  return {
+    ...place,
+    revision: newest.pipe(
+      Option.filter(() => isWaiting),
+      Option.match({
+        onNone: () => live,
+        onSome: ({ revision }) => revision,
+      })
+    ),
+  };
+};
+
+/**
  * A `LoadedSection` that shows the draft of a `place` on top of what the page has `loaded`. The server draws it with the saved version,
  * because it does not know the drafts. Where the browser has kept one, the script in `index.html`
  * hides the section until the draft is there, for at most 5 seconds. `onAsked` has to tell the

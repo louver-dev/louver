@@ -32,6 +32,7 @@ export const segmentOwner = (
       missing: text("members.missing"),
       removed: text("changes.removed"),
       review: text("members.review"),
+      tooLarge: text("members.tooLarge"),
     },
   } satisfies Owner;
 };

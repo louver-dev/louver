@@ -62,6 +62,8 @@ export const segmentsTextsEn = {
     review: "It applies at once to every flag that uses the segment here.",
     status: "Membership",
     title: "Who belongs to the segment",
+    tooLarge:
+      "Not saved, because the segment is too large. Its keys and rules can have at most 1 MB together, which is about 27,000 UUIDs. Take some keys out, or replace them with a rule.",
   },
   missing: {
     lead: "Somebody deleted it, or the address is wrong.",

@@ -10,7 +10,10 @@ import { isRefused } from "../../api/known-items.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/serving.ts";
-import { DraftSection } from "../../flag-config/drafts/draft-marks.ts";
+import {
+  DraftSection,
+  versionToLoad,
+} from "../../flag-config/drafts/draft-marks.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import {
   Drafts,
@@ -61,10 +64,12 @@ const Definition = Html.component({
   props: PropsSchema,
   queries: {
     config: {
-      args: ({ props }) => ({
-        ...placeOf(props),
-        revision: revisionIn(props.segment, props.environment.id),
-      }),
+      args: ({ props, reads }) =>
+        versionToLoad(
+          reads.drafts,
+          placeOf(props),
+          revisionIn(props.segment, props.environment.id)
+        ),
       onChange: () => Message.ArrivedConfig(),
       query: GetSegmentConfig,
     },

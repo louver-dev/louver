@@ -59,15 +59,23 @@ export const ReadServerErrors = Effect.gen(function* () {
 
 const serverError = HttpStatus.fromLiteral("InternalServerError");
 
+/** The status of the answer when a request is larger than the server takes. */
+export const tooLarge = HttpStatus.fromLiteral("PayloadTooLarge");
+
 const RefuseErrorPages = HttpClient.HttpClient.pipe(
-  Effect.map(HttpClient.filterStatus((status) => status < serverError)),
+  Effect.map(
+    HttpClient.filterStatus(
+      (status) => status < serverError && status !== tooLarge
+    )
+  ),
   Layer.effect(HttpClient.HttpClient),
   Layer.fresh
 );
 
 /**
  * Sends calls to the server at `url`. A call fails with the kind `StatusCodeError` when the
- * answer has a status of 500 or higher, for example from a proxy while the server restarts.
+ * answer has a status of 500 or higher, for example from a proxy while the server restarts, or when
+ * the call is `tooLarge`.
  */
 export const serverAt = (url: string) =>
   RpcClient.layerProtocolHttp({ url }).pipe(Layer.provide(RefuseErrorPages));

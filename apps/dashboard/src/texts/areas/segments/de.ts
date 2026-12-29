@@ -67,6 +67,8 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     review: "Es gilt sofort für jedes Flag, das dieses Segment hier nutzt.",
     status: "Zugehörigkeit",
     title: "Wer zum Segment gehört",
+    tooLarge:
+      "Nicht gespeichert, denn das Segment ist zu groß. Schlüssel und Regeln dürfen zusammen höchstens 1 MB groß sein, das sind etwa 27.000 UUIDs. Nimm Schlüssel heraus oder ersetze sie durch eine Regel.",
   },
   missing: {
     lead: "Jemand hat es gelöscht, oder die Adresse ist falsch.",
