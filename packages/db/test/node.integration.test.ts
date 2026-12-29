@@ -19,6 +19,10 @@ import * as TestClock from "effect/testing/TestClock";
 import { migrateSqlite } from "../src/migrate.ts";
 import { migrations } from "../src/migrations/sqlite.gen.ts";
 import { scenarios } from "./scenarios.ts";
+import {
+  checksNoFileWithoutWal,
+  hearsOtherConnections,
+} from "./scenarios/other-connections.ts";
 import { startsTogetherAndAgain } from "./scenarios/starts.ts";
 import { keepsRowsOfFirstRelease, sqliteRows } from "./scenarios/upgrade.ts";
 import { first, sqliteMigrations } from "./setup/sqlite-migrations.ts";
@@ -103,6 +107,26 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
       const filename = yield* temporaryFile;
 
       yield* startsTogetherAndAgain(layerFromFile(filename));
+    })
+  );
+
+  it.effect("hears commits of other connections, but not its own", () =>
+    Effect.gen(function* () {
+      const filename = yield* temporaryFile;
+
+      yield* hearsOtherConnections(layerFromFile(filename));
+    })
+  );
+
+  it.effect("does not check a file without WAL mode", () =>
+    Effect.gen(function* () {
+      const filename = yield* temporaryFile;
+
+      yield* checksNoFileWithoutWal(
+        layer.pipe(
+          Layer.provide(SqliteClient.layer({ disableWAL: true, filename }))
+        )
+      );
     })
   );
 
