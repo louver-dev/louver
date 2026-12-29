@@ -2,19 +2,22 @@ import type { UserId } from "@louver/contracts/user/user";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import type { LouverDatabase } from "@louver/db/louver-database";
+import { and, eq, ne } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import type { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "../auth-tables.ts";
 import { AccessTokens } from "../user/access-tokens.ts";
 import { Connections } from "../user/connections.ts";
 import { PasswordLinks } from "../user/password-links.ts";
 import { TwoFactor } from "../user/two-factor.ts";
+import { Users } from "../user/users.ts";
 import { cleanUp } from "./clean-up.ts";
 import { Agreed, codeIn, consentPath } from "./consent.ts";
+import { sessionSwapCheck } from "./session-swap.ts";
 
 const TokensSent = Schema.Struct({
   body: Schema.Struct({
@@ -29,7 +32,13 @@ const TokensSent = Schema.Struct({
 
 const PasswordChanged = Schema.Struct({
   context: Schema.Struct({
-    returned: Schema.Struct({ user: Schema.Struct({ id: UserIdSchema }) }),
+    returned: Schema.Struct({
+      token: Schema.NullOr(Schema.String),
+      user: Schema.Struct({ id: UserIdSchema }),
+    }),
+    session: Schema.Struct({
+      session: Schema.Struct({ token: Schema.String }),
+    }),
   }),
   path: Schema.Literal("/change-password"),
 });
@@ -83,8 +92,13 @@ export const needsFollowUp = Schema.is(Handled);
 export class FollowUps extends Context.Service<
   FollowUps,
   {
-    /** Ends everything that can act for the user without the new password. */
-    readonly passwordChanged: (userId: UserId) => Effect.Effect<void>;
+    /** Refuses a new session that replaces an old one, if the old one ended in the meantime. */
+    readonly checkSwap: Effect.Success<typeof sessionSwapCheck>;
+    /** Ends everything that can act for the user without the new password. The session with `keptToken` stays. Better Auth also ends sessions, but not those that start while it saves the password. */
+    readonly passwordChanged: (
+      userId: UserId,
+      keptToken?: string
+    ) => Effect.Effect<void>;
     readonly run: (
       request: FollowedUp
     ) => Effect.Effect<void, never, AuthTables | LouverDatabase>;
@@ -94,18 +108,28 @@ export class FollowUps extends Context.Service<
     this,
     Effect.gen(function* () {
       const db = yield* Database;
+      const { sessions } = yield* AuthTables;
       const accessTokens = yield* AccessTokens;
       const connections = yield* Connections;
       const links = yield* PasswordLinks;
       const twoFactor = yield* TwoFactor;
+      const checkSwap = yield* sessionSwapCheck;
 
-      const passwordChanged = (userId: UserId) =>
+      const passwordChanged = (userId: UserId, keptToken = "") =>
         db.transaction(
           Effect.all(
             [
               connections.end({ userId }),
               accessTokens.deleteAll(userId),
               links.revoke(userId),
+              db
+                .delete(sessions)
+                .where(
+                  and(
+                    eq(sessions.userId, userId),
+                    ne(sessions.token, keptToken)
+                  )
+                ),
             ],
             { concurrency: 1, discard: true }
           )
@@ -113,7 +137,12 @@ export class FollowUps extends Context.Service<
 
       const run = Effect.fnUntraced(function* (request: FollowedUp) {
         if (request.path === "/change-password") {
-          return yield* passwordChanged(request.context.returned.user.id);
+          const { returned, session } = request.context;
+
+          return yield* passwordChanged(
+            returned.user.id,
+            returned.token ?? session.session.token
+          );
         }
 
         if (request.path === consentPath) {
@@ -156,7 +185,7 @@ export class FollowUps extends Context.Service<
         return yield* cleanUp;
       });
 
-      return { passwordChanged, run };
+      return { checkSwap, passwordChanged, run };
     })
   ).pipe(
     Layer.provide([
@@ -164,6 +193,7 @@ export class FollowUps extends Context.Service<
       Connections.layer,
       PasswordLinks.layer,
       TwoFactor.layer,
+      Users.layer,
     ])
   );
 }

@@ -40,6 +40,8 @@ export interface AuthConfig {
   readonly secret: Redacted.Redacted;
 }
 
+const passwordSignIn = "/sign-in/email";
+
 const logLevels = {
   debug: "Debug",
   error: "Error",
@@ -56,9 +58,10 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
 }: AuthConfig) {
   yield* secret.pipe(checkSecret, Effect.orDie);
 
-  const { passwordChanged, run: followUp } = yield* FollowUps;
+  const { checkSwap, passwordChanged, run: followUp } = yield* FollowUps;
   const { hostname, origin } = new URL(baseUrl);
   const secrets = yield* Secrets;
+  const { checkChange, checkSignIn, ...password } = yield* betterAuthPasswords;
   const run = yield* FiberSet.makeRuntime();
 
   const runPromise = yield* requestRunner<
@@ -80,8 +83,20 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
     baseURL: origin,
     database: yield* betterAuthDatabase,
     databaseHooks: {
+      account: {
+        update: {
+          before: (_account, request) =>
+            request?.path === "/change-password"
+              ? checkChange()
+              : Promise.resolve(),
+        },
+      },
       session: {
         create: {
+          after: ({ id }, request) =>
+            request?.path === passwordSignIn
+              ? checkSignIn("sessions", id)
+              : runPromise(checkSwap(id, request)),
           before: (session, request) =>
             isCodeSignIn(request)
               ? runPromise(
@@ -90,15 +105,23 @@ export const betterAuthFor = Effect.fnUntraced(function* ({
               : Promise.resolve(),
         },
       },
+      verification: {
+        create: {
+          after: ({ id }, request) =>
+            request?.path === passwordSignIn
+              ? checkSignIn("verifications", id)
+              : Promise.resolve(),
+        },
+      },
     },
     emailAndPassword: {
+      password,
       disableSignUp: true,
       enabled: true,
       maxPasswordLength: passwordLength.maximum,
       minPasswordLength: passwordLength.minimum,
       onPasswordReset: ({ user }) =>
         runPromise(passwordChanged(UserIdSchema.make(user.id))),
-      password: yield* betterAuthPasswords,
       revokeSessionsOnPasswordReset: true,
     },
     hooks: {
