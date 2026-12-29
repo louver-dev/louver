@@ -6,23 +6,13 @@ import { recordSteps, step } from "@louver/server/test-trace";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "../../src/auth-tables.ts";
 import { Owner, invite, openBrowser } from "../setup/installation.ts";
 import { SlowInstallation } from "../setup/node.ts";
-
-const outcomes = new Map<number, string>([
-  [HttpStatus.fromLiteral("Ok"), "Success"],
-  [HttpStatus.fromLiteral("BadRequest"), "BadRequest"],
-  [HttpStatus.fromLiteral("Unauthorized"), "Unauthorized"],
-]);
-
-const outcomeOfStatus = Effect.map(
-  (status: number) => outcomes.get(status) ?? `status ${status}`
-);
+import { outcomeOfStatus } from "../setup/outcome.ts";
 
 const passwordOf = (link: number) =>
   Redacted.make(`the password of link ${link}`);

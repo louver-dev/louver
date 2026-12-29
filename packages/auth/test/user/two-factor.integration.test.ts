@@ -8,7 +8,6 @@ import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { AuthTables } from "../../src/auth-tables.ts";
@@ -18,6 +17,7 @@ import { Services } from "../setup/connected-user.ts";
 import { Owner, join, openBrowser, password } from "../setup/installation.ts";
 import type { Browser } from "../setup/two-factor.ts";
 import {
+  codeEvents,
   isSignedIn,
   joinWithAuthenticator,
   turnOn,
@@ -28,14 +28,6 @@ const badRequest = HttpStatus.fromLiteral("BadRequest");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const newPassword = Redacted.make("another good password");
-
-const isAboutCodes = Schema.is(
-  Schema.Struct({
-    _tag: Schema.Literals(["user.backupCodesRenewed", "user.twoFactorSet"]),
-    enabled: Schema.optionalKey(Schema.Boolean),
-    userId: Schema.String,
-  })
-);
 
 const trustBrowser = Effect.fnUntraced(function* (
   browser: Browser,
@@ -311,7 +303,6 @@ onEachDatabase(Services, (it) => {
 
   it.effect("the audit log says who turned it on and off", () =>
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
       const { rpc: askOwner, user: owner } = yield* Owner;
       const user = yield* joinWithAuthenticator;
       const { id: userId } = user.user;
@@ -330,15 +321,7 @@ onEachDatabase(Services, (it) => {
 
       yield* askOwner("users.removeTwoFactor", { userId });
 
-      const rows = yield* select()
-        .from(tables.auditEvents)
-        .orderBy(tables.auditEvents.id);
-
-      const events = Arr.flatMap(rows, ({ actorId, event }) =>
-        isAboutCodes(event) && event.userId === userId
-          ? [[actorId, event.enabled ?? "new codes"]]
-          : []
-      );
+      const events = yield* codeEvents(userId);
 
       assert.deepStrictEqual(events, [
         [userId, true],

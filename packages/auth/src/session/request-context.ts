@@ -4,17 +4,34 @@ import { APIError } from "better-auth/api";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
+import * as Option from "effect/Option";
 
 const requests = new AsyncLocalStorage<{
   readonly context: Context.Context<never>;
   readonly signal: AbortSignal;
 }>();
 
+class OuterCall extends Context.Service<OuterCall, object>()(
+  "@louver/auth/session/request-context/OuterCall"
+) {}
+
+const callIn = (context: Context.Context<never>) =>
+  context.pipe(
+    Context.getOption(OuterCall),
+    Option.getOrElse(() => ({}))
+  );
+
+/** An object that stands for the call of Better Auth that runs now. A call inside another one, such as in a transaction, has the object of the outer one. */
+export const currentCall = () =>
+  callIn(requests.getStore()?.context ?? Context.empty());
+
 /** Calls Better Auth. What Better Auth starts meanwhile with `inRequest` or `requestRunner` belongs to the trace and the logs of the caller. */
 export const callBetterAuth = <A>(call: () => Promise<A>) =>
-  Effect.contextWith((context: Context.Context<never>) =>
-    Effect.promise((signal) => requests.run({ context, signal }, call))
-  );
+  Effect.contextWith((outer: Context.Context<never>) => {
+    const context = Context.add(outer, OuterCall, callIn(outer));
+
+    return Effect.promise((signal) => requests.run({ context, signal }, call));
+  });
 
 /** Adds the context of the request in which Better Auth starts the effect. */
 export const inRequest = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
