@@ -103,6 +103,8 @@ test.describe("a click before the code of the page works", () => {
 
     await page.getByRole("button", { name: "Dark view" }).waitFor();
 
+    await page.waitForFunction(() => document.styleSheets.length > 0);
+
     await page.evaluate(() => {
       scrollTo({ behavior: "instant", top: 200 });
     });
