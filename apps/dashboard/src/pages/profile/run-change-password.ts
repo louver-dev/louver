@@ -6,6 +6,7 @@ import * as Command from "effect/ui/Command";
 import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
 import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
 import { Session } from "../../session/services/session.ts";
+import { tellUnsaved } from "../../session/take-back.ts";
 
 export const PasswordsSchema = Schema.Struct({
   current: Schema.Redacted(Schema.String),
@@ -34,6 +35,7 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
 
       return (passwords) =>
         changePassword(passwords).pipe(
+          tellUnsaved,
           Effect.as("changed" as const),
           Effect.catchTags({
             Rejected: () => Effect.succeed("currentWrong" as const),
@@ -41,8 +43,7 @@ export class RunChangePassword extends Command.Service<RunChangePassword>()(
             TooManyAttempts: () => Effect.succeed("tooManyAttempts" as const),
             Unauthorized: () => Effect.interrupt,
             Unreachable: () => Effect.succeed("unavailable" as const),
-          }),
-          Effect.uninterruptible
+          })
         );
     })
   ).pipe(Layer.provide(Session.layer));

@@ -8,6 +8,7 @@ import { SecretSchema } from "../../domain/session/secret.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 import { TwoFactor } from "../../session/services/two-factor.ts";
+import { takeBackUnseen, tellUnsaved } from "../../session/take-back.ts";
 import { TwoFactorMessage } from "./messages.ts";
 
 /** What the dialog asks the server for. `Confirm` takes the backup codes from `Start` with it, because the dialog forgets them when it closes. */
@@ -18,9 +19,12 @@ export const TwoFactorRequest = UiSchema.TaggedEnum({
   TurnOff: { password: SecretSchema },
 });
 
+const sayUnseen = <A, E, R>(change: Effect.Effect<A, E, R>) =>
+  takeBackUnseen(change, () => ({ thing: "backupCodes" }));
+
 const unanswered = () => Effect.succeed(TwoFactorMessage.LostAnswer());
 
-/** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. It goes on when the person leaves the page, so no page keeps what is not true any more. When the session is over, the workspace leads to the sign-in. */
+/** Turns two-factor authentication on or off, or makes new backup codes, and says what the dialog shows next. Everything but `Start` goes on when the person leaves the page. When the session is over, the workspace leads to the sign-in. */
 export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
   "session/ChangeTwoFactor",
   {
@@ -35,21 +39,28 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
 
       const send = TwoFactorRequest.match({
         Confirm: ({ backupCodes, code }) =>
-          Effect.as(
-            twoFactor.confirm(code),
-            TwoFactorMessage.GotBackupCodes({ backupCodes })
-          ),
+          twoFactor
+            .confirm(code)
+            .pipe(
+              Effect.as(TwoFactorMessage.GotBackupCodes({ backupCodes })),
+              sayUnseen
+            ),
         Renew: ({ password }) =>
-          Effect.map(twoFactor.renewBackupCodes(password), (backupCodes) =>
-            TwoFactorMessage.GotBackupCodes({ backupCodes })
+          twoFactor.renewBackupCodes(password).pipe(
+            Effect.map((backupCodes) =>
+              TwoFactorMessage.GotBackupCodes({ backupCodes })
+            ),
+            sayUnseen
           ),
         Start: ({ password }) =>
           Effect.map(twoFactor.start(password), TwoFactorMessage.StartedSetup),
         TurnOff: ({ password }) =>
-          Effect.as(
-            twoFactor.turnOff(password),
-            TwoFactorMessage.SucceededChangeTwoFactor()
-          ),
+          twoFactor
+            .turnOff(password)
+            .pipe(
+              Effect.as(TwoFactorMessage.SucceededChangeTwoFactor()),
+              tellUnsaved
+            ),
       });
 
       return ({ request }) => {
@@ -76,8 +87,7 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
               ),
             Unauthorized: () => Effect.interrupt,
             Unreachable: unanswered,
-          }),
-          Effect.uninterruptible
+          })
         );
       };
     })

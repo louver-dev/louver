@@ -13,16 +13,25 @@ import * as UiSchema from "effect/ui/UiSchema";
  *
  * - `Deleted`: an environment or a project is gone, with everything in it.
  * - `Unseen`: the person left before they saw a secret, which nobody can read again. `isKept` says
- *   that the thing with the secret still exists. A `link` has no name.
+ *   that the thing with the secret still exists. A `link` and `backupCodes` have no name.
+ * - `Unsaved`: a change failed or got no answer, and nothing on the page can say so any more, because
+ *   the person left the page or closed the dialog.
  */
 export const TabEvent = UiSchema.TaggedEnum({
   Deleted: { id: Schema.Union([EnvironmentIdSchema, ProjectIdSchema]) },
   Unseen: {
     isKept: Schema.Boolean,
     name: Schema.String,
-    thing: Schema.Literals(["link", "sdkKey", "token"]),
+    thing: Schema.Literals(["backupCodes", "link", "sdkKey", "token"]),
   },
+  Unsaved: {},
 });
+
+/** The events that the person has to read about. */
+export const MissedSchema = Schema.Union([
+  TabEvent.cases.Unsaved,
+  TabEvent.cases.Unseen,
+]);
 
 /** Brings what a change did to the parts of the tab that stay when a page closes. Without `tabEvents`, nobody hears it. */
 export const TabEvents = Context.Reference<{

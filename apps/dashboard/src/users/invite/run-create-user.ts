@@ -22,8 +22,7 @@ export class RunCreateUser extends UiRpc.CommandService<RunCreateUser>()(
     Effect.gen(function* () {
       const create = yield* RunCreateUser;
 
-      return (args) =>
-        takeBackUnseen(create(args), () => ({ name: "", thing: "link" }));
+      return (args) => takeBackUnseen(create(args), () => ({ thing: "link" }));
     })
   ).pipe(Layer.provide(changeLayer(this)));
 }
