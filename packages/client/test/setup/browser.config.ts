@@ -1,6 +1,7 @@
 import type { ServedUpdate } from "@louver/core/evaluation";
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
+import type { BrowserCommandContext } from "vite-plus/test/node";
 
 import { startServer } from "./server.ts";
 
@@ -8,6 +9,12 @@ import { startServer } from "./server.ts";
 export interface Stream {
   readonly index: number;
   readonly url: string;
+}
+
+/** A command of the Chrome DevTools Protocol for the page in a tab. */
+export interface Instruction {
+  readonly method: string;
+  readonly params: Readonly<Record<string, string>>;
 }
 
 const servers = new Map<string, Awaited<ReturnType<typeof startServer>>>();
@@ -24,14 +31,81 @@ const serverAt = (url: string) => {
 
 const open = ({ index, url }: Stream) => serverAt(url).stream(index);
 
-/** Runs tests in Chromium. The commands let them use the test server, which needs Node.js. */
+type Browser = NonNullable<
+  ReturnType<BrowserCommandContext["context"]["browser"]>
+>;
+
+const tabControls = new WeakMap<
+  Browser,
+  ReturnType<Browser["newBrowserCDPSession"]>
+>();
+
+const controlTabs = async (
+  context: Pick<BrowserCommandContext["context"], "browser">
+) => {
+  const browser = context.browser();
+
+  if (!browser) {
+    throw new Error("the browser cannot open tabs");
+  }
+
+  const control = tabControls.get(browser) ?? browser.newBrowserCDPSession();
+
+  tabControls.set(browser, control);
+
+  return await control;
+};
+
+/** Runs tests in Chromium. The commands let them use the test server, which needs Node.js, and real tabs, which hide each other. Playwright keeps its own pages always visible. */
 export default defineConfig({
   test: {
     browser: {
       commands: {
+        instructTab: async (
+          { context },
+          targetId: string,
+          instruction: Instruction
+        ) => {
+          const tabs = await controlTabs(context);
+
+          const { sessionId } = await tabs.send("Target.attachToTarget", {
+            targetId,
+          });
+
+          await tabs.send("Target.sendMessageToTarget", {
+            message: JSON.stringify({ id: 1, ...instruction }),
+            sessionId,
+          });
+        },
+        openTab: async ({ context }, url: string) => {
+          const tabs = await controlTabs(context);
+
+          const { targetId } = await tabs.send("Target.createTarget", { url });
+
+          return targetId;
+        },
+        readTitle: async ({ context }, targetId: string) => {
+          const tabs = await controlTabs(context);
+
+          const { targetInfo } = await tabs.send("Target.getTargetInfo", {
+            targetId,
+          });
+
+          return targetInfo.title;
+        },
+        showTab: async ({ context }, targetId: string) => {
+          const tabs = await controlTabs(context);
+
+          await tabs.send("Target.activateTarget", { targetId });
+        },
         readContexts: (_, url: string) => serverAt(url).contexts,
         answerWith: (_, url: string, status: number) => {
           serverAt(url).answerWith(status);
+        },
+        closeTab: async ({ context }, targetId: string) => {
+          const tabs = await controlTabs(context);
+
+          await tabs.send("Target.closeTarget", { targetId });
         },
         endStream: (_, stream: Stream) => {
           open(stream).end();
@@ -64,7 +138,7 @@ export default defineConfig({
       enabled: true,
       headless: true,
       instances: [{ browser: "chromium" }],
-      provider: playwright(),
+      provider: playwright({ launchOptions: { channel: "chromium" } }),
       screenshotFailures: false,
     },
   },

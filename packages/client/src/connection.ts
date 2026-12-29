@@ -10,6 +10,7 @@ const firstDelay = 500;
 const longestDelay = 30_000;
 const growth = 2;
 const jitter = 0.5;
+const longestAbsence = 2000;
 
 /** Louver rejected the SDK key or the context. The client does not connect again. */
 export class RefusedError extends Error {
@@ -43,8 +44,9 @@ export interface Session extends ConnectionOptions {
   readonly onRefused: () => void;
 }
 
-const runtime: Partial<Pick<typeof globalThis, "addEventListener">> =
-  globalThis;
+const runtime: Partial<
+  Pick<typeof globalThis, "addEventListener" | "document">
+> = globalThis;
 
 const longer = (delay: number) => Math.min(delay * growth, longestDelay);
 
@@ -65,14 +67,13 @@ const parseServedFlags = (text: string) => {
 };
 
 const receive = async (
-  { context, onFlags, sdkKey, url }: Session,
-  signal: AbortSignal
+  { context, sdkKey, url }: Session,
+  onFlags: Session["onFlags"],
+  request: AbortController
 ) => {
-  const silence = new AbortController();
-
   const waitForSignOfLife = () =>
     setTimeout(() => {
-      silence.abort(new Error("Louver sent nothing for 45 seconds"));
+      request.abort(new Error("Louver sent nothing for 45 seconds"));
     }, longestSilence);
 
   let timer = waitForSignOfLife();
@@ -96,7 +97,7 @@ const receive = async (
       {
         body: JSON.stringify({ context, sdkKey }),
         method: "POST",
-        signal: AbortSignal.any([signal, silence.signal]),
+        signal: request.signal,
       }
     );
 
@@ -115,7 +116,7 @@ const receive = async (
       .pipeThrough(new TextDecoderStream())
       .pipeTo(
         eventReader((event) => {
-          if (!signal.aborted) {
+          if (!request.signal.aborted) {
             onFlags(parseServedFlags(event));
           }
         })
@@ -128,7 +129,7 @@ const receive = async (
 };
 
 /**
- * Loads the flags of one context and gets changes. It reconnects until Louver rejects the request, sooner when the browser is online again.
+ * Loads the flags of one context and gets changes. It reconnects until Louver rejects the request, sooner when the browser is online again. A hidden tab disconnects once it has flags, and connects again when it is visible.
  *
  * @param session - The context, and the functions to call when something happens.
  * @returns A function that ends the connection.
@@ -138,6 +139,9 @@ export const followFlags = (session: Session) => {
   let delay = firstDelay;
   let delayOnline = firstDelay;
   let retries: ReturnType<typeof setTimeout>[] = [];
+  let request: Partial<AbortController> = {};
+  let leftAt = 0;
+  let absence: ReturnType<typeof setTimeout> | undefined;
 
   const onFlags = (served: ServedUpdate) => {
     delay = firstDelay;
@@ -145,76 +149,102 @@ export const followFlags = (session: Session) => {
     delayOnline = firstDelay;
 
     session.onFlags(served);
+
+    runtime.addEventListener?.(
+      "visibilitychange",
+      followVisibility,
+      connection
+    );
+
+    if (runtime.document?.hidden === true) {
+      pause();
+    }
   };
 
-  const cancelRetries = () => {
+  const pause = () => {
     for (const retry of retries) {
       clearTimeout(retry);
     }
 
     retries = [];
+
+    request.abort?.();
+
+    request = {};
+  };
+
+  const followVisibility = () => {
+    clearTimeout(absence);
+
+    if (runtime.document?.hidden === true) {
+      leftAt = Date.now();
+
+      absence = setTimeout(pause, longestAbsence);
+
+      return;
+    }
+
+    if (!request.signal || Math.abs(leftAt - Date.now()) > longestAbsence) {
+      void connect();
+    }
   };
 
   const retryAfter = (wait: number) => {
     retries.push(
       setTimeout(() => {
-        cancelRetries();
-
         void connect();
       }, wait)
     );
   };
 
-  const retrySooner = () => {
-    if (delayOnline < delay) {
-      delay = delayOnline;
+  const connect = async () => {
+    pause();
 
-      delayOnline = longer(delayOnline);
+    const current = new AbortController();
 
-      if (retries.length > 0) {
-        retryAfter(firstDelay * growth * Math.random());
+    request = current;
+
+    try {
+      await receive(session, onFlags, current);
+    } catch (error) {
+      if (request === current) {
+        if (error instanceof RefusedError) {
+          connection.abort();
+
+          session.onRefused();
+        } else {
+          retryAfter(delay * (1 - jitter * Math.random()));
+
+          delay = longer(delay);
+        }
+
+        session.onError(
+          error instanceof Error ? error : new Error(String(error))
+        );
       }
     }
   };
 
-  const handle = (error: Error) => {
-    if (connection.signal.aborted) {
-      return;
-    }
+  runtime.addEventListener?.(
+    "online",
+    () => {
+      if (delayOnline < delay) {
+        delay = delayOnline;
 
-    if (error instanceof RefusedError) {
-      connection.abort();
+        delayOnline = longer(delayOnline);
 
-      session.onRefused();
-    } else {
-      retryAfter(delay * (1 - jitter * Math.random()));
-
-      delay = longer(delay);
-    }
-
-    session.onError(error);
-  };
-
-  const connect = async () => {
-    try {
-      await receive({ ...session, onFlags }, connection.signal);
-    } catch (error) {
-      handle(
-        error instanceof Error
-          ? error
-          : new Error("The connection to Louver failed", { cause: error })
-      );
-    }
-  };
-
-  runtime.addEventListener?.("online", retrySooner, {
-    signal: connection.signal,
-  });
+        if (retries.length > 0) {
+          retryAfter(firstDelay * growth * Math.random());
+        }
+      }
+    },
+    connection
+  );
 
   void connect();
 
   return () => {
-    cancelRetries();
+    pause();
 
     connection.abort();
   };

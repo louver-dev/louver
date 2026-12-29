@@ -64,5 +64,6 @@ If your server uses `@louver/effect`, it can send the values with the page:
 
 ## Good to know
 
-- Each client keeps one connection open. Over HTTP/1.1, a browser allows six connections to one address, so the seventh tab waits. Serve the routes over HTTP/2.
+- A hidden browser tab gets no changes, not even when a flag is turned off: it disconnects two seconds after a person leaves it, and loads the current flags when they return. The same is true for a picture-in-picture window of that tab.
+- Each client in a visible tab keeps one connection open. Over HTTP/1.1, a browser allows six connections to one address, so the seventh visible window waits. Serve the routes over HTTP/2.
 - If you declare a type for your context, use `type`. TypeScript does not accept an `interface` here.
