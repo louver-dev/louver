@@ -1,6 +1,8 @@
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
+import * as Url from "effect/http/Url";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
@@ -24,7 +26,8 @@ export interface AccessRequest {
 const ownHosts = ["127.0.0.1", "[::1]", "localhost"];
 
 const destinationOf = (texts: ReturnType<typeof consentTexts>, address = "") =>
-  Option.liftThrowable(() => new URL(address))().pipe(
+  Url.fromString(address).pipe(
+    Result.getSuccess,
     Option.map(({ host, hostname, protocol }) => {
       if (Arr.contains(ownHosts, hostname)) {
         return texts.text("thisDevice");

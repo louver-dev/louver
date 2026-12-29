@@ -2,7 +2,8 @@ import type { EntityKey } from "@louver/contracts/key";
 import type { Name } from "@louver/contracts/text";
 import { customType, integer, text } from "drizzle-orm/sqlite-core";
 import * as Fn from "effect/Function";
-import type * as Schema from "effect/Schema";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 
 import { checkJson } from "../json.ts";
 
@@ -11,7 +12,10 @@ export const json = <Value>(schema: Schema.ConstraintCodec<Value, Value>) =>
     codec: "text:json",
     dataType: () => "text",
     fromDriver: checkJson(schema),
-    toDriver: Fn.flow(checkJson(schema), JSON.stringify),
+    toDriver: Fn.flow(
+      Schema.encodeResult(Schema.fromJsonString(schema)),
+      Result.getOrThrow
+    ),
   })().notNull();
 
 export const id = <Id extends string>() => text().$type<Id>().primaryKey();
