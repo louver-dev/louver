@@ -40,6 +40,36 @@ export const enterPassword = async (
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 
+/** Ends the session right after the next sign-in, while the sign-in page is still on top of the page that opens. */
+export const endSessionWhileOpening = async (
+  page: Pick<Page, "context" | "evaluate" | "route">
+) => {
+  await page.evaluate(async () => {
+    const styles = new CSSStyleSheet();
+
+    await styles.replace(
+      ".entrance-paper { transition-duration: 1min !important }"
+    );
+
+    document.adoptedStyleSheets = [styles];
+  });
+
+  await page.route(
+    "**/louver/auth/sign-in/email",
+    async (route) => {
+      const response = await route.fetch();
+
+      await page.context().clearCookies();
+
+      await route.fulfill({
+        body: await response.body(),
+        contentType: "application/json",
+      });
+    },
+    { times: 1 }
+  );
+};
+
 const signIn = async (
   page: Pick<Page, "request">,
   { address }: Pick<Installation, "address">

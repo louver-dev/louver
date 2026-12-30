@@ -20,6 +20,7 @@ import { NoticeSchema } from "../domain/session/notice.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { prepareNextPage } from "../session/credentials/prepare-next-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
+import { RememberSetUp } from "../session/queries/remember-set-up.ts";
 import { AtRightAddress } from "../session/right-address.ts";
 import { Texts } from "../texts/i18n.ts";
 
@@ -43,19 +44,32 @@ const SignInEvents = UiSchema.TaggedEnum({
 export const SignInPage = Html.component({
   events: SignInEvents,
   message: Message,
-  model: Schema.Struct({ isAtAssistant: Schema.Boolean }),
+  model: Schema.Struct({
+    isAtAssistant: Schema.Boolean,
+    /** Whether this page just let the first user in. It keeps the form of the setup until it is out of sight. */
+    isSettingUp: Schema.Boolean,
+  }),
   name: "SignInPage",
   props: Schema.Struct({ notice: Schema.optional(NoticeSchema) }),
   queries: { isSetUp: { args: () => ({}), query: IsSetUp } },
   reads: { i18n: Texts },
 })
   .make({
-    init: () => ({ isAtAssistant: false }),
+    init: () => ({ isAtAssistant: false, isSettingUp: false }),
     subscriptions: ({ queries }) => [
       queries.isSetUp.pipe(AsyncResult.value, Option.isSome) && prepareNextPage,
     ],
     update: {
-      AdmittedUser: (state) => state.emit(SignInEvents.AdmittedUser()),
+      AdmittedUser: (state) => {
+        const next = state.emit(SignInEvents.AdmittedUser());
+
+        return state.queries.isSetUp.pipe(
+          AsyncResult.value,
+          Option.contains(false)
+        )
+          ? next.evolve({ isSettingUp: true }).run(RememberSetUp.make())
+          : next;
+      },
       FinishedOpening: (state) => state.emit(SignInEvents.FinishedOpening()),
       PressedRetry: (state) => state.run(RetrySignIn.make()),
       ReturnedToAssistant: (state, { href }) => {
@@ -66,7 +80,7 @@ export const SignInPage = Html.component({
           : next;
       },
     },
-    view: (html, { isAtAssistant }) => {
+    view: (html, { isAtAssistant, isSettingUp }) => {
       const { isSetUp } = html.queries;
 
       if (isAtAssistant) {
@@ -77,9 +91,10 @@ export const SignInPage = Html.component({
       }
 
       const page = AsyncResult.value(isSetUp).pipe(
-        Option.map((isDone) =>
+        Option.map((isDone) => (isDone && !isSettingUp ? "sign-in" : "setup")),
+        Option.map((purpose) =>
           CredentialsPage(html, {
-            key: isDone ? "sign-in" : "setup",
+            key: purpose,
             onEmit: {
               AdmittedUser: () => Message.AdmittedUser(),
               FinishedOpening: () => Message.FinishedOpening(),
@@ -90,7 +105,7 @@ export const SignInPage = Html.component({
             },
             props: {
               notice: html.props.notice,
-              purpose: isDone ? "sign-in" : "setup",
+              purpose,
             },
           })
         ),
@@ -109,5 +124,8 @@ export const SignInPage = Html.component({
     },
   })
   .pipe(
-    Component.provide(IsSetUp.layer.pipe(Layer.provide(LouverClient.layer)))
+    Component.provide([
+      IsSetUp.layer.pipe(Layer.provide(LouverClient.layer)),
+      RememberSetUp.layer,
+    ])
   );

@@ -1,9 +1,22 @@
 import { owner, password } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import * as Redacted from "effect/Redacted";
 
 import { test } from "../setup/app.ts";
-import { enterPassword } from "../setup/shop.ts";
+import { endSessionWhileOpening, enterPassword } from "../setup/shop.ts";
+
+const setUp = async (page: Page, setupCode: string) => {
+  await page.getByLabel("Code from the server log").fill(setupCode);
+
+  await page.getByLabel("Name").fill("Lena Hofmann");
+
+  await page.getByLabel("Email").fill(owner.email);
+
+  await page.getByLabel("New password").fill(Redacted.value(password));
+
+  await page.getByRole("button", { name: "Create account" }).click();
+};
 
 test.describe("the first visit", () => {
   test("a new installation gets its first project, and its first user, who can sign in again", async ({
@@ -12,17 +25,7 @@ test.describe("the first visit", () => {
   }) => {
     await page.goto("/");
 
-    await page
-      .getByLabel("Code from the server log")
-      .fill(installation.setupCode);
-
-    await page.getByLabel("Name").fill("Lena Hofmann");
-
-    await page.getByLabel("Email").fill(owner.email);
-
-    await page.getByLabel("New password").fill(Redacted.value(password));
-
-    await page.getByRole("button", { name: "Create account" }).click();
+    await setUp(page, installation.setupCode);
 
     await expect(
       page.getByRole("heading", { name: "Create your first project" })
@@ -55,6 +58,25 @@ test.describe("the first visit", () => {
     await expect(
       page.getByRole("navigation", { name: "Environment" }).getByRole("link")
     ).toHaveText(["Development", "Production"]);
+  });
+
+  test("a first user whose session ends while the next page opens can sign in", async ({
+    installation,
+    page,
+  }) => {
+    await page.goto("/");
+
+    await endSessionWhileOpening(page);
+
+    await setUp(page, installation.setupCode);
+
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+    await enterPassword(page);
+
+    await expect(
+      page.getByRole("heading", { name: "Create your first project" })
+    ).toBeFocused();
   });
 
   test("a person at another address of the server gets the right one", async ({

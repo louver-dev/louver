@@ -2,10 +2,13 @@ import { owner } from "@louver/worker/test-app";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { enterPassword, shopTest as test } from "../setup/shop.ts";
+import {
+  endSessionWhileOpening,
+  enterPassword,
+  shopTest as test,
+} from "../setup/shop.ts";
 
 const segments = "/projects/kiosk/segments";
-const signInCall = "**/louver/auth/sign-in/email";
 
 const enterWrongPassword = async (page: Page) => {
   const field = page.getByLabel("Password", { exact: true });
@@ -23,18 +26,6 @@ const enterWrongPassword = async (page: Page) => {
   await expect(field).toBeFocused();
 
   await expect(page.getByLabel("Email")).toHaveValue(owner.email);
-};
-
-const openSlowly = async (page: Page) => {
-  await page.evaluate(async () => {
-    const styles = new CSSStyleSheet();
-
-    await styles.replace(
-      ".entrance-paper { transition-duration: 1min !important }"
-    );
-
-    document.adoptedStyleSheets = [styles];
-  });
 };
 
 test.describe("the sign-in with a password", () => {
@@ -75,20 +66,9 @@ test.describe("the sign-in with a password", () => {
   }) => {
     await addShop();
 
-    await page.route(signInCall, async (route) => {
-      const response = await route.fetch();
-
-      await page.context().clearCookies();
-
-      await route.fulfill({
-        body: await response.body(),
-        contentType: "application/json",
-      });
-    });
-
     await page.goto(`/sign-in?next=${segments}`);
 
-    await openSlowly(page);
+    await endSessionWhileOpening(page);
 
     await enterPassword(page);
 
@@ -97,8 +77,6 @@ test.describe("the sign-in with a password", () => {
         "Your session is over. Sign in again to go on where you stopped."
       )
     ).toBeVisible();
-
-    await page.unroute(signInCall);
 
     await enterPassword(page);
 

@@ -7,7 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
 import { AppRoute } from "../../src/routes.ts";
-import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
+import { PageLoads, browserAt, goToSignIn, openApp } from "../setup/browser.ts";
 import { kiosk, lena } from "../setup/kiosk.ts";
 import { setupCode } from "../setup/louver.ts";
 import { signedQuery } from "../setup/louver/consent.ts";
@@ -260,6 +260,32 @@ layer(installation, { buildPerTest: true })("a new installation", (it) => {
       yield* app.click(button("Create account"));
 
       yield* app.expect(heading("Flags")).toExist();
+    })
+  );
+
+  it.effect("asks its first user to sign in when their session is over", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.type(code, setupCode);
+
+      yield* app.type(HtmlLocator.label("Name"), lena.name);
+
+      yield* app.type(email, lena.email);
+
+      yield* app.type(newPassword, passphrase);
+
+      yield* app.click(button("Create account"));
+
+      yield* app.expect(heading("Flags")).toExist();
+
+      yield* app.expect(signIn).toBeAbsent();
+
+      yield* goToSignIn;
+
+      yield* app.expect(heading("Sign in")).toExist();
+
+      yield* app.expect(heading("Set up Louver")).toBeAbsent();
     })
   );
 });
