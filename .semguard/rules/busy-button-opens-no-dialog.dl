@@ -1,0 +1,18 @@
+% A button that opens a dialog is not `busy`: `trigger: (open) => Button(html, { element: open })`, without `busy`.
+%
+% A press on a busy button does nothing, except on this one: the dialog adds its own press to
+% `element`, so it still opens, while screen readers call the button unavailable. The unit tests
+% ignore such a press, so they do not show it. Leave `busy` out, let the dialog open, and show
+% inside it that a request is running. The buttons inside the dialog can be `busy`.
+% semguard-ignore: reason
+opener(P) :- ts:property(_, "trigger", F), ts:param(F, 0, P).
+% `trigger: drawButton`.
+opener(P) :- ts:property(_, "trigger", N), ts:names(N, B), ts:binding_init(B, F), ts:param(F, 0, P).
+opens(E) :- ts:names(E, P), opener(P).
+opens(E) :- ts:names(E, B), ts:binding_init(B, From), opens(From).
+% `open.attr("id", "invite")`.
+opens(E) :- ts:operand(E, 0, From), opens(From).
+found(File, Line) :-
+  ts:property(O, "busy", _), ts:property(O, "element", E), opens(E),
+  ts:expr(E, _, _, _, File, Line).
+found(File, Line)
