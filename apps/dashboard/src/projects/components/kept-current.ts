@@ -1,0 +1,110 @@
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as Html from "effect/ui/html/Html";
+import * as Query from "effect/ui/Query";
+import * as Subscription from "effect/ui/Subscription";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { isRefused } from "../../api/known-items.ts";
+import { growingWaits } from "../../api/share-connections.ts";
+import { untilVisible } from "../../api/while-visible.ts";
+import type { WatchVersion } from "../queries/watch-version.ts";
+
+const Events = UiSchema.TaggedEnum({ Outdated: {} });
+
+const Message = UiSchema.TaggedEnum({ ComparedVersions: {}, WaitedLong: {} });
+
+const PropsSchema = Schema.Struct({
+  isFailed: Schema.Boolean,
+  isLost: Schema.Boolean,
+  isWaiting: Schema.Boolean,
+  newest: Schema.optional(Schema.String),
+  shown: Schema.optional(Schema.String),
+});
+
+const isOutdated = (
+  { isWaiting, newest, shown }: typeof PropsSchema.Type,
+  asked: string | undefined
+) =>
+  !isWaiting &&
+  shown !== undefined &&
+  newest !== undefined &&
+  !Arr.contains([shown, asked], newest);
+
+const retries = Query.Visibility.pipe(
+  Effect.map((visibility) =>
+    Stream.fromSchedule(growingWaits).pipe(
+      Stream.mapEffect(() => untilVisible(visibility)),
+      Stream.as(Message.WaitedLong())
+    )
+  ),
+  Stream.unwrap
+);
+
+const Watcher = Html.component({
+  events: Events,
+  message: Message,
+  model: Schema.Struct({ asked: Schema.optional(Schema.String) }),
+  name: "KeptCurrent",
+  props: PropsSchema,
+  restore: false,
+}).make({
+  init: () => ({}),
+  subscriptions: ({ model: { asked }, props }) => [
+    isOutdated(props, asked) &&
+      Subscription.make("Outdated", `${props.newest}`, () =>
+        Stream.succeed(Message.ComparedVersions())
+      ),
+    props.isFailed &&
+      Subscription.make("Retry", `${props.isLost}`, () => retries),
+  ],
+  update: {
+    ComparedVersions: (state) =>
+      isOutdated(state.props, state.model.asked)
+        ? state.evolve({ asked: state.props.newest }).emit(Events.Outdated())
+        : state.model,
+    WaitedLong: (state) =>
+      state.props.isWaiting ? state.model : state.emit(Events.Outdated()),
+  },
+  view: (html) => html.span.class("hidden"),
+});
+
+/**
+ * Keeps what a page shows of a project current, and draws nothing. `shown` is the result of the
+ * query, whose value has the `version` of the project that it is from. `newest` is the result of
+ * `WatchVersion`. Load `shown` again on every `onOutdated`, with `Query.invalidate`.
+ *
+ * It compares the two versions again whenever one of them is different. So the page also gets there
+ * after a request that failed, a lost connection or an answer that came late. After a failure it asks
+ * again from time to time, and soon after the connection is back. It stops when the server refuses
+ * the project.
+ */
+export const KeptCurrent = <M, A extends { readonly version: string }>(
+  html: Html.H<M>,
+  options: {
+    readonly newest: Query.Result<typeof WatchVersion>;
+    readonly onOutdated: M;
+    readonly shown: AsyncResult.AsyncResult<A, { readonly _tag: string }>;
+  }
+) => {
+  const { newest, onOutdated, shown } = options;
+  const canAsk = !isRefused(newest) && !isRefused(shown);
+
+  return Watcher(html, {
+    onEmit: { Outdated: () => onOutdated },
+    props: {
+      isFailed: canAsk && AsyncResult.isFailure(shown),
+      isLost: newest.waiting,
+      isWaiting: !canAsk || shown.waiting,
+      newest: AsyncResult.value(newest).pipe(Option.getOrUndefined),
+      shown: AsyncResult.value(shown).pipe(
+        Option.map(({ version }) => version),
+        Option.getOrUndefined
+      ),
+    },
+  });
+};

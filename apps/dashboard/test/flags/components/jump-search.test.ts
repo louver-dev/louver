@@ -1,4 +1,4 @@
-import { describe, expect, layer } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
@@ -18,6 +18,7 @@ import {
   savedPage,
 } from "../../setup/browser.ts";
 import { bakery, kiosk, staging } from "../../setup/kiosk.ts";
+import { lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const flags = Arr.append(
@@ -46,6 +47,23 @@ const findCheckout = Effect.fnUntraced(function* (
     .expect(role("option"))
     .toHaveText("Not configured: New checkoutflag-9");
 });
+
+const submitEarly = Effect.fnUntraced(function* (query: string) {
+  const app = yield* openApp;
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "late");
+
+  yield* app.click(search);
+
+  yield* app.type(search, query);
+
+  yield* app.submit(search);
+
+  return app;
+});
+
+const answers = Effect.andThen(lateAnswer, lateAnswer);
 
 layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
   it.effect(
@@ -100,6 +118,91 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
     })
   );
 
+  it.effect("waits for the first answer after an early Enter", () =>
+    Effect.gen(function* () {
+      const app = yield* submitEarly("check");
+      const router = yield* Router.Router;
+
+      yield* answers;
+
+      expect(router.location().url).toBe("/projects/kiosk/flags/flag-9");
+
+      yield* app.expect(search).toHaveValue("");
+    })
+  );
+
+  it.effect("says that the first answer after an early Enter has nothing", () =>
+    Effect.gen(function* () {
+      const app = yield* submitEarly("nowhere");
+
+      yield* answers;
+
+      yield* app.fire(search, "keyup", { key: "Enter" });
+
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "true");
+
+      yield* app.expect(role("option")).toBeAbsent();
+    })
+  );
+
+  it.effect("opens no result of an earlier text", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+      const router = yield* Router.Router;
+
+      yield* app.click(search);
+
+      yield* findCheckout(app);
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.type(search, "---");
+
+      yield* app.keydown(search, "Enter");
+
+      expect(router.location().url).toBe("/projects/kiosk/segments");
+
+      yield* answers;
+
+      yield* app.expect(role("option", { name: /flag-1/u })).toExist();
+
+      expect(router.location().url).toBe("/projects/kiosk/segments");
+    })
+  );
+
+  it.effect("does not take Shift and Enter for a pick", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(search);
+
+      yield* findCheckout(app);
+
+      yield* app.keydown(search, "Enter", { shift: true });
+
+      yield* app.expectIgnored();
+
+      yield* app.submit(search);
+
+      expect(router.location().url).toBe("/projects/kiosk/segments");
+    })
+  );
+
+  it.effect("goes nowhere after the person left the search", () =>
+    Effect.gen(function* () {
+      const app = yield* submitEarly("check");
+      const router = yield* Router.Router;
+
+      yield* app.focus(role("link", { name: "Audit log" }));
+
+      yield* answers;
+
+      expect(router.location().url).toBe("/projects/kiosk/segments");
+    })
+  );
+
   it.effect("offers no flag once the server refuses the project", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
@@ -136,7 +239,7 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
   );
 });
 
-const closeWithProblem = Effect.gen(function* () {
+const openWithProblem = Effect.gen(function* () {
   const app = yield* openApp;
   const mood = yield* ServerMood;
 
@@ -149,6 +252,13 @@ const closeWithProblem = Effect.gen(function* () {
   yield* app.click(search);
 
   yield* app.expect(problem).toExist();
+
+  return app;
+});
+
+const closeWithProblem = Effect.gen(function* () {
+  const app = yield* openWithProblem;
+  const mood = yield* ServerMood;
 
   yield* Ref.set(mood, "well");
 
@@ -166,6 +276,38 @@ layer(segments.pipe(Layer.provideMerge(TestGlobalEvents.layer)), {
     Effect.flatMap(closeWithProblem, findCheckout)
   );
 
+  it.effect("is closed after the shortcut until the flags are there", () =>
+    Effect.gen(function* () {
+      const app = yield* openWithProblem;
+      const mood = yield* ServerMood;
+
+      yield* Ref.set(mood, "late");
+
+      yield* app.press("k", { ctrl: true });
+
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "false");
+
+      yield* lateAnswer;
+
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "true");
+    })
+  );
+
+  it.effect("goes nowhere after the person went back to the text", () =>
+    Effect.gen(function* () {
+      const app = yield* submitEarly("check");
+      const router = yield* Router.Router;
+
+      yield* app.press("k", { ctrl: true });
+
+      yield* answers;
+
+      yield* app.expect(search).toHaveAttribute("aria-expanded", "true");
+
+      expect(router.location().url).toBe("/projects/kiosk/segments");
+    })
+  );
+
   it.effect("loads again when the shortcut opens it", () =>
     Effect.gen(function* () {
       const app = yield* closeWithProblem;
@@ -177,33 +319,6 @@ layer(segments.pipe(Layer.provideMerge(TestGlobalEvents.layer)), {
       yield* findCheckout(app);
     })
   );
-});
-
-const reasons = [
-  ["broken", "An error happened on the server. It is not your fault."],
-  ["missing", "The search finds flags once this project has an environment."],
-] as const;
-
-describe.each(reasons)("the search with %s environments", (state, reason) => {
-  const page = browserAt("/projects/kiosk/segments", {
-    flags,
-    environmentsAre: state,
-    isSignedIn: true,
-  });
-
-  layer(page)((it) => {
-    it.effect("says why it finds nothing", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(search);
-
-        yield* app.type(search, "check");
-
-        yield* app.expect(Locator.text(reason)).toExist();
-      })
-    );
-  });
 });
 
 const darkMode = flagOf(2, {
@@ -235,6 +350,16 @@ layer(inStaging, { buildPerTest: true })(
         expect(router.location().url).toBe(
           "/projects/kiosk/flags/flag-2?env=staging"
         );
+      })
+    );
+
+    it.effect("is empty after an early Enter that leads to the same flag", () =>
+      Effect.gen(function* () {
+        const app = yield* submitEarly("flag-1");
+
+        yield* answers;
+
+        yield* app.expect(search).toHaveValue("");
       })
     );
 

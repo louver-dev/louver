@@ -187,9 +187,9 @@ export class FlagLists extends Context.Service<
           );
         }),
         hits: Effect.fn("FlagLists.hits")(function* (question) {
-          const { known } = yield* read(question.projectId);
+          const { known, version } = yield* read(question.projectId);
 
-          return hitsOf(known, question);
+          return { ...hitsOf(known, question), version };
         }),
         options: Effect.fn("FlagLists.options")(function* (question) {
           const { known } = yield* read(question.projectId);

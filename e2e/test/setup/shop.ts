@@ -18,11 +18,15 @@ export interface Shop {
 
 const live = "**/louver/live/";
 
-const askForEnvironments = async (route: Route) => {
-  const call = route.request().postData() ?? "";
+/** The address of all calls but the live ones. `callOf` says which call a request makes. */
+export const calls = "**/louver/rpc/";
 
+/** What a request to the server sends. */
+export const callOf = (route: Route) => route.request().postData() ?? "";
+
+const askForEnvironments = async (route: Route) => {
   await route.continue({
-    postData: Str.replace(call, "flags.snapshot", "environments.list"),
+    postData: Str.replace(callOf(route), "flags.snapshot", "environments.list"),
     url: Str.replace(route.request().url(), "/live/", "/rpc/"),
   });
 };

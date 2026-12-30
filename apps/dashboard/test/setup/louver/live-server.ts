@@ -1,15 +1,26 @@
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
+import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type {
   LiveListSchema,
+  LivePartSchema,
   LivePartsSchema,
 } from "@louver/contracts/flag/live-parts";
-import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { flagOf } from "@louver/contracts/test-overview";
+import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
+import * as RpcServer from "effect/rpc/RpcServer";
 import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 
 type Parts = typeof LivePartsSchema.Type;
 
@@ -72,4 +83,76 @@ export const recordingServer = () => {
   };
 
   return { connected, loads, requests, server };
+};
+
+/** The flags of Kiosk, each with its state in every environment. */
+export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
+
+/** The version of the project that has these flags. */
+export const versionOf = Fn.memoize((_: Flags) => SecureRandom.uuidV7Unsafe());
+
+/** Sends the version of all flags, all flags, and all segments to a page that asks for them, at the start and after every change. */
+export const liveRoute = (
+  flags: SubscriptionRef.SubscriptionRef<Flags>,
+  segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>,
+  flagsDelay: Duration.Input
+) => {
+  const lists: Readonly<
+    Record<
+      typeof LiveListSchema.Type,
+      Stream.Stream<typeof LiveSnapshotSchema.Type>
+    >
+  > = {
+    flags: flags.pipe(
+      SubscriptionRef.changes,
+      Stream.onStart(Effect.sleep(flagsDelay)),
+      Stream.map((all) =>
+        LiveFlagsSchema.cases.Snapshot.make({ flags: all, version: "flags" })
+      )
+    ),
+    segments: Stream.map(segments, (all) =>
+      LiveFlagsSchema.cases.SegmentsSnapshot.make({
+        segments: all,
+        version: "segments",
+      })
+    ),
+  };
+
+  const events: Readonly<
+    Record<
+      typeof LivePartSchema.Type,
+      Stream.Stream<typeof LiveFlagsSchema.Type>
+    >
+  > = {
+    ...lists,
+    project: flags.pipe(
+      SubscriptionRef.changes,
+      Stream.map((all) =>
+        LiveFlagsSchema.cases.ProjectChanged.make({ version: versionOf(all) })
+      )
+    ),
+  };
+
+  return RpcServer.layerHttp({
+    group: LiveRpcs,
+    path: "/louver/live",
+    protocol: "http",
+  }).pipe(
+    Layer.provide([
+      LiveRpcs.toLayer({
+        "flags.snapshot": ({ part }) =>
+          lists[part].pipe(
+            Stream.runHead,
+            Effect.flatMap(Effect.fromOption),
+            Effect.orDie
+          ),
+        "flags.watch": ({ parts = [{ part: "flags" }] }) =>
+          Stream.fromIterable(parts).pipe(
+            Stream.flatMap(({ part }) => events[part], {
+              concurrency: "unbounded",
+            })
+          ),
+      }),
+    ])
+  );
 };

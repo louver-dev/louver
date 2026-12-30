@@ -62,5 +62,5 @@ export const hitsOf = (
       }))
     ),
     total: isSearching ? all.length : 0,
-  } satisfies typeof FlagHitsSchema.Type;
+  } satisfies Omit<typeof FlagHitsSchema.Type, "version">;
 };

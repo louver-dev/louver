@@ -49,7 +49,6 @@ export interface Start extends FlagsStart, PeopleStart, SettingsStart {
 export const louverRoutes = (start: Start = {}) =>
   Effect.gen(function* () {
     const access = yield* startAccess(start.access ?? {});
-    const flags = yield* startFlags(start);
     const isSetUp = yield* Ref.make(start.isSetUp ?? true);
     const isSignedIn = yield* Ref.make(start.isSignedIn ?? false);
     const settings = yield* startSettings(start);
@@ -59,6 +58,8 @@ export const louverRoutes = (start: Start = {}) =>
     const people = yield* startPeople(start, (cookies = "") =>
       Ref.get(Str.includes(sessionCookie)(cookies) ? otherBrowser : isSignedIn)
     );
+
+    const flags = yield* startFlags(start, people.names);
 
     const projects = yield* startProjects(start.projects ?? [kiosk], settings);
 

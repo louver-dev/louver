@@ -1,14 +1,9 @@
-import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { ListedFlagSchema } from "@louver/contracts/flag/list/answer";
+import type { FlagHitsSchema } from "@louver/contracts/flag/list/hits";
 import type { EntityKey } from "@louver/contracts/key";
-import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { ListedFlag } from "../../domain/flag-list.ts";
-import { jumpList } from "../../domain/jump-list.ts";
-import { nameOf } from "../../projects/name-of.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
@@ -18,23 +13,30 @@ const everything = "/";
 const JumpResult = <M>(
   html: Html.H<M>,
   options: {
-    readonly current: Option.Option<EntityKey>;
+    readonly current: EntityKey | undefined;
+    readonly flag: typeof ListedFlagSchema.Type;
     readonly i18n: Translator;
-    readonly listed: ListedFlag;
     readonly query: string;
   }
 ) => {
-  const { current, i18n, listed, query } = options;
-  const { flag, serving } = listed;
+  const {
+    current,
+    flag: { key, name, reasons: found, serving },
+    i18n,
+    query,
+  } = options;
+
   const state = i18n.text(`flags.state.${serving.state}`);
 
-  const reasons = Arr.map(reasonHits(html, options), ({ parts }) =>
-    html.span.children(parts)
+  const reasons = Arr.map(
+    reasonHits(html, { i18n, query, reasons: found }),
+    ({ parts }) => html.span.children(parts)
   );
 
-  const notes = Option.contains(current, flag.key)
-    ? [html.span.children(i18n.text("jump.current")), ...reasons]
-    : reasons;
+  const notes =
+    current === key
+      ? [html.span.children(i18n.text("jump.current")), ...reasons]
+      : reasons;
 
   return [
     html.div
@@ -48,14 +50,14 @@ const JumpResult = <M>(
             StateIcon(html, serving.state),
             html.span.children(
               html.span.class("sr-only").children(`${state}: `),
-              Hits(html, flag.name, query)
+              Hits(html, name, query)
             )
           ),
         html.span
           .class(
             "max-w-1/2 truncate text-sm text-soft max-tablet:max-w-full max-tablet:ps-5.5"
           )
-          .children(Hits(html, flag.key, query))
+          .children(Hits(html, key, query))
       ),
     Arr.isArrayNonEmpty(notes) &&
       html.div
@@ -73,33 +75,25 @@ export const jumpResults = <M>(
   html: Html.H<M>,
   options: {
     /** The flag on the page. */
-    readonly current: Option.Option<EntityKey>;
-    readonly environment: typeof EnvironmentSchema.Type;
-    readonly flags: readonly (typeof FlagOverviewSchema.Type)[];
+    readonly current: EntityKey | undefined;
+    /** What the search found, and the text that it searched for. */
+    readonly found: Pick<typeof FlagHitsSchema.Type, "groups" | "total"> & {
+      readonly query: string;
+    };
     readonly i18n: Translator;
-    /** The keys of the flags that the person opened, the last one first. */
-    readonly opened: readonly EntityKey[];
-    readonly people: readonly (typeof OtherUserSchema.Type)[];
-    readonly query: string;
   }
 ) => {
-  const { current, environment, flags, i18n, opened, people, query } = options;
-
-  const { groups, total } = jumpList({
+  const {
     current,
-    flags,
-    opened,
-    query,
-    environmentId: environment.id,
-    language: i18n.language,
-    nameOf: nameOf(people, i18n),
-  });
+    found: { groups, query, total },
+    i18n,
+  } = options;
 
   const results = Arr.map(groups, ({ kind, rows }) => ({
-    items: Arr.map(rows, (listed) => ({
-      content: JumpResult(html, { current, i18n, listed, query }),
-      label: listed.flag.name,
-      value: listed.flag.key,
+    items: Arr.map(rows, (flag) => ({
+      content: JumpResult(html, { current, flag, i18n, query }),
+      label: flag.name,
+      value: flag.key,
     })),
     label: kind === "hits" ? undefined : i18n.text(`jump.${kind}`),
   }));

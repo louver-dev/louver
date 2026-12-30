@@ -36,7 +36,7 @@ export interface PeopleStart {
 
 const everyone = [jonas, lena, mira, tom];
 
-/** Everyone who can sign in. `signedIn` gives the user of a request, or fails without a session. */
+/** Everyone who can sign in. `names` has their names, and `signedIn` gives the user of a request, or fails without a session. */
 export const startPeople = Effect.fnUntraced(function* (
   { before, invited, people = everyone, user = lena }: PeopleStart,
   isSignedIn: (cookies?: string) => Effect.Effect<boolean>
@@ -205,6 +205,11 @@ export const startPeople = Effect.fnUntraced(function* (
     handlers,
     setTwoFactor,
     signedIn,
+    names: all.pipe(
+      Ref.get,
+      Effect.map(Arr.map(({ id, name }) => [id, name] as const)),
+      Effect.map((entries) => new Map<string, string>(entries))
+    ),
     needsCode: currentId.pipe(
       Ref.get,
       Effect.flatMap(find),

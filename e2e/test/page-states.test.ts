@@ -3,14 +3,23 @@ import type { ConsoleMessage, Route } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { callOf, calls, shopTest as test } from "./setup/shop.ts";
 
 const notFound = HttpStatus.fromLiteral("NotFound");
 const serverError = HttpStatus.fromLiteral("InternalServerError");
-const live = "**/louver/live/";
-const calls = "**/louver/rpc/";
 const scripts = "**/assets/*.js";
 const allFlags = "25 flags";
+
+const onSearch =
+  (handle: (route: Route) => Promise<void> | void) => async (route: Route) => {
+    if (Str.includes("flags.hits")(callOf(route))) {
+      await handle(route);
+
+      return;
+    }
+
+    await route.fallback();
+  };
 
 const isCrash = (message: ConsoleMessage) =>
   Str.includes("/FlagsPage[/projects/kiosk/flags#0] failed")(message.text());
@@ -80,9 +89,12 @@ test.describe("the states of a page", () => {
     const search = page.getByRole("combobox", { name: "Go to a flag" });
     const list = page.getByRole("listbox", { name: "Go to a flag" });
 
-    await page.route(live, async (route) => {
-      await route.fulfill({ status: serverError });
-    });
+    await page.route(
+      calls,
+      onSearch(async (route) => {
+        await route.fulfill({ status: serverError });
+      })
+    );
 
     await search.click();
 
@@ -90,11 +102,11 @@ test.describe("the states of a page", () => {
       page.getByText("An error happened on the server. It is not your fault.")
     ).toBeVisible();
 
-    await page.unroute(live);
+    await page.unroute(calls);
 
     const call = Promise.withResolvers<Route>();
 
-    await page.route(live, call.resolve);
+    await page.route(calls, onSearch(call.resolve));
 
     await search.press("ControlOrMeta+k");
 
@@ -105,6 +117,33 @@ test.describe("the states of a page", () => {
     await route.continue();
 
     await expect(list.getByRole("option")).not.toHaveCount(0);
+  });
+
+  test("the search opens the best flag after an Enter before the first answer", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const search = page.getByRole("combobox", { name: "Go to a flag" });
+    const isTyped = Promise.withResolvers<undefined>();
+
+    await page.route(
+      calls,
+      onSearch(async (route) => {
+        await isTyped.promise;
+
+        await route.continue();
+      })
+    );
+
+    await search.click();
+
+    await search.fill("apple");
+
+    await search.press("Enter");
+
+    isTyped.resolve(undefined);
+
+    await expect(page).toHaveURL("/projects/kiosk/flags/apple-pay");
   });
 
   test.describe("after an error of the browser app", () => {

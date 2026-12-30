@@ -1,32 +1,23 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { VariantInUse } from "@louver/contracts/flag/flag";
-import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import type {
-  LiveListSchema,
-  LivePartSchema,
-} from "@louver/contracts/flag/live-parts";
+import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
+import { hitsOf } from "@louver/contracts/flag/list/search-hits";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { UserId } from "@louver/contracts/user/user";
-import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
-import * as Layer from "effect/Layer";
-import * as RpcServer from "effect/rpc/RpcServer";
-import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { production } from "../kiosk.ts";
 import type { HandlersOf } from "./calls.ts";
+import { versionOf } from "./live-server.ts";
+import type { Flags } from "./live-server.ts";
 
 /** The key that another flag of the project has. */
 export const takenKey = EntityKeySchema.make("new-checkout");
@@ -38,9 +29,6 @@ const issues = [
   { message: "not a name", path: ["name"] },
   { message: "not a value", path: ["variants", 1, "value"] },
 ];
-
-/** The flags of Kiosk, each with its state in every environment. */
-export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
 
 /** What Jonas writes into a flag a moment before the user saves its details for the first time. */
 export type RivalDetails = Partial<typeof FlagOverviewSchema.Type>;
@@ -60,12 +48,18 @@ export interface ListStart {
   readonly rivalDetails?: RivalDetails;
 }
 
-/** The handlers for the list of flags. A new flag goes into `flags`, and every variant of a flag is in use in production. */
+/** The handlers for the list of flags. `names` has the names of all people. A new flag goes into `flags`, and every variant of a flag is in use in production. */
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
+  names: Effect.Effect<KnownFlags["names"]>,
   { isForAdmins = false, leaver, rivalDetails: rival }: ListStart
-) =>
-  ({
+) => {
+  const everything = Effect.all(
+    { flags: SubscriptionRef.get(flags), names },
+    { concurrency: 1 }
+  );
+
+  return {
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -96,6 +90,13 @@ export const listHandlers = (
             flags,
             Arr.filter(({ id }) => id !== flagId)
           ),
+    "flags.hits": (question) =>
+      everything.pipe(
+        Effect.map((all) => ({
+          ...hitsOf(all, question),
+          version: versionOf(all.flags),
+        }))
+      ),
     "flags.list": () => SubscriptionRef.get(flags),
     "flags.update": Effect.fnUntraced(function* ({
       expectedRevision,
@@ -158,75 +159,12 @@ export const listHandlers = (
 
       return yield* change(details);
     }),
-  }) satisfies Pick<
+  } satisfies Pick<
     HandlersOf<"flags">,
-    "flags.create" | "flags.delete" | "flags.list" | "flags.update"
+    | "flags.create"
+    | "flags.delete"
+    | "flags.hits"
+    | "flags.list"
+    | "flags.update"
   >;
-
-const versionOf = Fn.memoize((_: Flags) => SecureRandom.uuidV7Unsafe());
-
-/** Sends all flags, and all segments to a page that asks for them, at the start and after every change. */
-export const liveRoute = (
-  flags: SubscriptionRef.SubscriptionRef<Flags>,
-  segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>,
-  { flagsDelay = 0 }: ListStart
-) => {
-  const snapshots: Readonly<
-    Record<
-      typeof LiveListSchema.Type,
-      Stream.Stream<typeof LiveSnapshotSchema.Type>
-    >
-  > = {
-    flags: flags.pipe(
-      SubscriptionRef.changes,
-      Stream.onStart(Effect.sleep(flagsDelay)),
-      Stream.map((all) =>
-        LiveFlagsSchema.cases.Snapshot.make({ flags: all, version: "flags" })
-      )
-    ),
-    segments: Stream.map(segments, (all) =>
-      LiveFlagsSchema.cases.SegmentsSnapshot.make({
-        segments: all,
-        version: "segments",
-      })
-    ),
-  };
-
-  const events: Readonly<
-    Record<
-      typeof LivePartSchema.Type,
-      Stream.Stream<typeof LiveFlagsSchema.Type>
-    >
-  > = {
-    ...snapshots,
-    project: flags.pipe(
-      SubscriptionRef.changes,
-      Stream.map((all) =>
-        LiveFlagsSchema.cases.ProjectChanged.make({ version: versionOf(all) })
-      )
-    ),
-  };
-
-  return RpcServer.layerHttp({
-    group: LiveRpcs,
-    path: "/louver/live",
-    protocol: "http",
-  }).pipe(
-    Layer.provide([
-      LiveRpcs.toLayer({
-        "flags.snapshot": ({ part }) =>
-          snapshots[part].pipe(
-            Stream.runHead,
-            Effect.flatMap(Effect.fromOption),
-            Effect.orDie
-          ),
-        "flags.watch": ({ parts = [{ part: "flags" }] }) =>
-          Stream.fromIterable(parts).pipe(
-            Stream.flatMap(({ part }) => events[part], {
-              concurrency: "unbounded",
-            })
-          ),
-      }),
-    ])
-  );
 };

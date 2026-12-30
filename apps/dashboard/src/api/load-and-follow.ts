@@ -1,6 +1,5 @@
 import type { ProjectId } from "@louver/contracts/id";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -13,41 +12,9 @@ import {
   shareConnections,
   whileLost,
 } from "./share-connections.ts";
+import { whileVisible } from "./while-visible.ts";
 
 type Events<E> = Stream.Stream<LiveEvent, E | UiRpc.UiRpcError>;
-
-const until = ({ get, subscribe }: Query.Signal, isVisible: boolean) =>
-  Effect.suspend(() =>
-    get() === isVisible
-      ? Effect.undefined
-      : Effect.callback<undefined>((resume) => {
-          const unsubscribe = subscribe(() => {
-            unsubscribe();
-
-            resume(Effect.undefined);
-          });
-
-          return Effect.sync(unsubscribe);
-        })
-  );
-
-const whileVisible: <A, E>(
-  visibility: Query.Signal,
-  effect: Effect.Effect<A, E>
-) => Effect.Effect<A, E> = (visibility, effect) =>
-  until(visibility, true).pipe(
-    Effect.andThen(
-      Effect.raceFirst(
-        Effect.asSome(effect),
-        Effect.as(until(visibility, false), Option.none())
-      )
-    ),
-    Effect.flatMap((result) =>
-      Option.isSome(result)
-        ? Effect.succeed(result.value)
-        : whileVisible(visibility, effect)
-    )
-  );
 
 /**
  * Follows projects like `shareConnections`. `followVersion` gives the version of a project, at the

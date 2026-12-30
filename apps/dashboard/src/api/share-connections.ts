@@ -105,12 +105,14 @@ const canGoOn = <E>(current: Followers<E>, connected: Followers<E>) =>
 
 const isLost = Schema.is(UiRpc.UiRpcError);
 
-/** Tries again as long as the connection is lost, at first after about a second and later about every 30 seconds. Each page waits a little longer or shorter, so that not all come back in the same moment. */
-export const whileLost = Schedule.min([
+/** Waits about a second at first, and later about 30 seconds each time. Each page waits a little longer or shorter, so that not all come back in the same moment. */
+export const growingWaits = Schedule.min([
   Schedule.exponential("1 second"),
   Schedule.spaced("30 seconds"),
-]).pipe(
-  Schedule.jittered,
+]).pipe(Schedule.jittered);
+
+/** Tries again after `growingWaits` as long as the connection is lost. */
+export const whileLost = growingWaits.pipe(
   Schedule.while(({ input }: { readonly input: unknown }) =>
     Effect.succeed(isLost(input))
   )
