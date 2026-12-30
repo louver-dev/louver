@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Rec from "effect/Record";
-import * as Schema from "effect/Schema";
 
 import {
   likeTheTabs,
@@ -16,6 +15,7 @@ import {
   recordAnyTabs,
   recordTabs,
 } from "../../trace/record-tabs.ts";
+import { fewRuns, manyPicks } from "../../trace/record-world.ts";
 
 const waysToWrite = {
   "one tab saves and leaves, and the other one changes the flag": [
@@ -98,12 +98,7 @@ describe("the drafts in a browser with two tabs", () => {
 
   it.effect.prop(
     "follow the model, whatever happens",
-    {
-      picks: Schema.Array(Schema.Natural).check(
-        Schema.isMinLength(120),
-        Schema.isMaxLength(240)
-      ),
-    },
+    manyPicks,
     ({ picks }) =>
       Effect.promise(() =>
         expect(recordAnyTabs(picks)).toConformTo(
@@ -111,7 +106,7 @@ describe("the drafts in a browser with two tabs", () => {
           likeTheBrowser
         )
       ),
-    { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }
+    fewRuns
   );
 });
 
@@ -162,12 +157,7 @@ describe("the drafts in two tabs during a save", () => {
 
   it.effect.prop(
     "follow the model, whatever happens",
-    {
-      picks: Schema.Array(Schema.Natural).check(
-        Schema.isMinLength(120),
-        Schema.isMaxLength(240)
-      ),
-    },
+    manyPicks,
     ({ picks }) =>
       Effect.promise(() =>
         expect(recordAnySaving(picks)).toConformTo(
@@ -175,6 +165,6 @@ describe("the drafts in two tabs during a save", () => {
           likeTheTabs
         )
       ),
-    { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }
+    fewRuns
   );
 });

@@ -16,12 +16,13 @@ import { Question } from "../../components/question.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { TabEvent } from "../../session/tab-events.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { ChangeProblemSchema, answer, whyUnchanged } from "./change-problem.ts";
+import { ChangeProblemSchema, answer } from "./change-problem.ts";
 import { RunDeleteEnvironment } from "./environment.ts";
 import { RunRemoveMember } from "./member.ts";
 import { RunDeleteProject } from "./project.ts";
 import { RunSetRole } from "./role.ts";
 import { RunDeleteSdkKey } from "./sdk-key.ts";
+import { whyUnchangedIfAny } from "./why-unchanged.ts";
 
 const { projectId } = EnvironmentRefSchema.fields;
 
@@ -130,10 +131,7 @@ const ChangeQuestionNoDeps = Html.component({
         SetRole: ({ ref }) => html.isRunning(RunSetRole, ref),
       });
 
-    const problem = model.problem.pipe(
-      Option.map((why) => whyUnchanged(i18n, why)),
-      Option.getOrUndefined
-    );
+    const problem = whyUnchangedIfAny(i18n, model.problem);
 
     return needsKey === undefined
       ? Question(html, {

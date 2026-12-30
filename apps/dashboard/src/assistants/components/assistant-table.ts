@@ -1,15 +1,12 @@
 import type { AssistantSchema } from "@louver/contracts/user/assistant";
-import { Button } from "@louver/ui/button";
-import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
 import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
-import { limitsTexts } from "../../texts/areas/limits/limits-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { numberedNames } from "../distinct-names.ts";
-import { ChangeLimits } from "../limits/change-limits.ts";
 import { Subject } from "../subject.ts";
+import { AccessTable } from "./access-table.ts";
 
 /** The connected assistants, each with what it can do and a button that asks to disconnect it. */
 export const AssistantTable = <M>(
@@ -24,42 +21,26 @@ export const AssistantTable = <M>(
 ) => {
   const { i18n, items, labelledBy, now, onAsk } = options;
   const texts = assistantsTexts(i18n);
-  const disconnect = texts.text("disconnect");
 
-  return Table(html, {
+  return AccessTable(html, {
+    i18n,
     labelledBy,
-    actionColumn: disconnect,
+    onAsk,
     columns: [
       texts.text("assistant"),
-      limitsTexts(i18n).text("access"),
       texts.text("connectedAt"),
       texts.text("lastSeen"),
     ],
-    rows: Arr.map(numberedNames(items), ({ item, label }) => {
-      const subject = Subject.Assistant({ id: item.id, name: label });
-
-      return {
-        action: Button(html, {
-          isDanger: true,
-          onPress: onAsk(subject),
-          variant: "quiet",
-        })
-          .attr("aria-label", `${disconnect}: ${label}`)
-          .children(disconnect),
-        cells: [
-          {
-            content: ChangeLimits(html, {
-              key: item.id,
-              props: { limits: item.limits, subject },
-            }),
-          },
-          { text: i18n.date(item.connectedAt) },
-          { text: i18n.relativeTime(item.lastSeenAt, now) },
-        ],
-        key: item.id,
-        note: item.website,
-        title: label,
-      };
-    }),
+    remove: texts.text("disconnect"),
+    rows: Arr.map(numberedNames(items), ({ item, label }) => ({
+      cells: [
+        { text: i18n.date(item.connectedAt) },
+        { text: i18n.relativeTime(item.lastSeenAt, now) },
+      ],
+      limits: item.limits,
+      note: item.website,
+      subject: Subject.Assistant({ id: item.id, name: label }),
+      title: label,
+    })),
   });
 };

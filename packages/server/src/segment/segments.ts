@@ -1,4 +1,4 @@
-import { RevisionConflict } from "@louver/contracts/flag/config";
+import type { RevisionConflict } from "@louver/contracts/flag/config";
 import type { ProjectId } from "@louver/contracts/id";
 import type { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
@@ -30,7 +30,7 @@ import * as Struct from "effect/Struct";
 
 import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
-import { ProjectRows } from "../project/rows.ts";
+import { ProjectRows, nextRevision } from "../project/rows.ts";
 import { SegmentConfigs } from "./configs.ts";
 import { visibleSegmentsReader } from "./overview.ts";
 import { unusedSegmentCheck } from "./uses.ts";
@@ -132,14 +132,7 @@ export class Segments extends Context.Service<
 
       return Segments.of({
         list: Effect.fn("Segments.list")((projectId) =>
-          listOfProject(
-            projectId,
-            db
-              .select()
-              .from(segments)
-              .where(eq(segments.projectId, projectId))
-              .orderBy(segments.id)
-          )
+          listOfProject(projectId, segments, db.select().from(segments))
         ),
 
         overview: Effect.fn("Segments.overview")(readOverview),
@@ -188,17 +181,13 @@ export class Segments extends Context.Service<
               "editor",
               Effect.gen(function* () {
                 const segment = yield* find(ref);
-                const { revision: currentRevision } = segment;
 
-                if (currentRevision !== expectedRevision) {
-                  return yield* new RevisionConflict({ currentRevision });
-                }
+                const revision = yield* nextRevision({
+                  current: segment.revision,
+                  expected: expectedRevision,
+                });
 
-                const changes = {
-                  description,
-                  name,
-                  revision: currentRevision + 1,
-                };
+                const changes = { description, name, revision };
 
                 yield* db.update(segments).set(changes).where(isSegment(ref));
 

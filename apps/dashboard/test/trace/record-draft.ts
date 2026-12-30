@@ -1,7 +1,6 @@
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
 
 import { changesIn } from "../../src/flag-config/draft.ts";
 import type { Draft } from "../../src/flag-config/draft.ts";
@@ -71,40 +70,19 @@ const observe = (world: World) => {
 /** The name of a step in a trace. */
 export type Step = keyof typeof actions;
 
-const record = recordWorld({
+const { like, recordAny, recordSteps } = recordWorld({
   args: ["rules", "switch"],
+  model: "drafts",
   actions,
   begin,
   observe,
 });
 
-/** Runs these steps in this order. */
-export const recordByName = (...steps: readonly Step[]) =>
-  record(steps, (name) => Option.some(name));
+export { like as likeTheModel, recordSteps as recordByName };
 
 /**
- * Runs a step for each of the `picks`, which picks from the steps that are possible then. Nobody
- * deletes the flag before the last ten, because the page never shows it again.
+ * Runs a step for each of the `picks`. Nobody deletes the flag before the last ten, because the page
+ * never shows it again.
  */
 export const recordAnything = (picks: readonly number[]) =>
-  record(
-    Arr.map(picks, (pick, index) => ({
-      canDelete: index >= picks.length - 10,
-      pick,
-    })),
-    ({ canDelete, pick }, possible) => {
-      const steps = Arr.filter(
-        possible,
-        (name) => canDelete || name !== "othersDelete"
-      );
-
-      return Arr.get(steps, pick % steps.length);
-    }
-  );
-
-/** How a trace has to follow the model. */
-export const likeTheModel = {
-  maxStutters: 0,
-  model: "drafts",
-  requireFields: Record.keys(observe(begin)),
-};
+  recordAny(picks, (name, left) => left < 10 || name !== "othersDelete");

@@ -1,4 +1,5 @@
 import { nobody } from "@louver/contracts/flag/maintainer";
+import { onAndOff } from "@louver/contracts/flag/on-and-off";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import { EntityKeySchema } from "@louver/contracts/key";
@@ -134,10 +135,7 @@ export const switchesIn = (
             maintainerId: nobody,
             name: nameFromKey(key),
             tags: [],
-            variants: [
-              { id: "on", value: true },
-              { id: "off", value: false },
-            ],
+            variants: onAndOff.variants,
           }),
         onSome: Effect.succeed,
       })

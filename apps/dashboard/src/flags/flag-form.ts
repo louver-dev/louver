@@ -1,5 +1,6 @@
 import type { ProjectFlagSchema } from "@louver/contracts/flag/flag";
 import { MaintainerIdSchema, nobody } from "@louver/contracts/flag/maintainer";
+import { onAndOff } from "@louver/contracts/flag/on-and-off";
 import { TagsSchema } from "@louver/contracts/flag/tags";
 import type { InvalidFlag } from "@louver/contracts/invalid-input";
 import { DescriptionSchema } from "@louver/contracts/text";
@@ -81,14 +82,6 @@ const Edit = UiSchema.TaggedEnum({
 export type FlagFormState = typeof FlagFormSchema.Type;
 
 export type FlagFormField = typeof FieldSchema.Type;
-
-const onAndOff = {
-  defaultVariants: { off: "off", on: "on" },
-  variants: [
-    { id: "on", value: true },
-    { id: "off", value: false },
-  ],
-} as const;
 
 const isOnAndOff = ({ defaultVariants, variants }: ServedVariants) =>
   Equal.equals(defaultVariants, onAndOff.defaultVariants) &&

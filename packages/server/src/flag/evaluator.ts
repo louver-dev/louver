@@ -4,6 +4,7 @@ import { FlagNotFound } from "@louver/contracts/flag/flag";
 import { EntityKeySchema } from "@louver/contracts/key";
 import type { EnvironmentNotFound } from "@louver/contracts/project/environment";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import { segmentsIn } from "@louver/contracts/ruleset/flag";
 import { evaluate } from "@louver/core/evaluate";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import { Database } from "@louver/db/database";
@@ -33,14 +34,8 @@ export const flagEvaluator = Effect.gen(function* () {
     const { config, flag } = yield* configs.read(ref);
     const { clientSide, key, salt, variants } = flag;
 
-    const keys = Arr.dedupe(
-      Arr.flatMap(config.rules, ({ conditions }) =>
-        Arr.flatMap(conditions, (condition) =>
-          condition.type === "segment"
-            ? [EntityKeySchema.make(condition.segment)]
-            : []
-        )
-      )
+    const keys = Arr.map(segmentsIn(config), (segment) =>
+      EntityKeySchema.make(segment)
     );
 
     const segments =

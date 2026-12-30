@@ -5,8 +5,6 @@ import * as Command from "effect/ui/Command";
 
 import { loadAgain } from "../../components/page-state/load.ts";
 import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
 import { ListAllMembers } from "../queries/list-all-members.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 import { ListMembers } from "../queries/list-members.ts";
@@ -46,19 +44,6 @@ export const answer = <A, P, S>(options: {
       options.onProblem(changeProblem(error)),
     onSuccess: options.onSuccess,
   });
-
-/** Says in a form or a question why the change did not work. */
-export const whyUnchanged = (
-  i18n: Translator,
-  problem: typeof ChangeProblemSchema.Type
-) =>
-  Match.value(problem).pipe(
-    Match.whenOr("keyTaken", "nameTaken", (taken) =>
-      settingsTexts(i18n).text(`environments.${taken}`)
-    ),
-    Match.when("unavailable", () => i18n.text("form.unanswered")),
-    Match.orElse((known) => settingsTexts(i18n).text(`problem.${known}`))
-  );
 
 /** What a change of the settings makes stale, for the `invalidates` of its command: the settings, and who may change them. */
 export const staleSettings = () => [

@@ -1,4 +1,3 @@
-import type { FlagConfigRefSchema } from "@louver/contracts/flag/config";
 import {
   CurrentConfigSchema,
   FlagRevisionSchema,
@@ -14,19 +13,14 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import { configVersionsIn } from "../config-versions.ts";
 import { findByKeyIn } from "../find-by-key.ts";
 import { Refused, refuse } from "../refused.ts";
-import {
-  Version,
-  requireVersion,
-  versionOfConfig,
-  versionOfFlag,
-} from "../versions.ts";
+import { Version, versionOfFlag } from "../versions.ts";
 import { withEnvironmentsIn } from "../with-environments.ts";
 import { Config } from "./config.ts";
-import { FlagDetails, environment, flag, project } from "./fields.ts";
+import { FlagDetails, before, environment, flag, project } from "./fields.ts";
 import { reads, replaces } from "./hints.ts";
-import { before, readHistory } from "./history.ts";
 
 const place = { environment, flag, project };
 
@@ -109,23 +103,9 @@ const handlers = toolkit.toLayer(
     const { findConfig, findFlag } = findByKeyIn(management);
     const withEnvironments = withEnvironmentsIn(environments);
 
-    const read = Effect.fnUntraced(function* (
-      ref: typeof FlagConfigRefSchema.Type
-    ) {
-      const current = yield* flags.getConfig(ref);
-
-      return { ...current, version: versionOfConfig(ref, current) };
-    });
-
-    const save = Effect.fnUntraced(function* (
-      ref: typeof FlagConfigRefSchema.Type,
-      change: Pick<typeof CurrentConfigSchema.Type, "config"> & {
-        readonly expectedRevision: number;
-      }
-    ) {
-      const saved = yield* flags.saveConfig({ ...ref, ...change });
-
-      return versionOfConfig(ref, saved);
+    const { history, read, replace, save } = configVersionsIn(flags, {
+      find: findConfig,
+      idOf: ({ flagId }) => flagId,
     });
 
     return toolkit.of({
@@ -157,33 +137,9 @@ const handlers = toolkit.toLayer(
         return { on, version };
       }),
 
-      save_flag_config: Effect.fnUntraced(function* ({
-        config,
-        expectedVersion,
-        ...keys
-      }) {
-        const ref = yield* findConfig(keys);
+      save_flag_config: replace,
 
-        const version = yield* read(ref).pipe(
-          Effect.tap((current) => requireVersion(expectedVersion, current)),
-          Effect.flatMap(({ revision }) =>
-            save(ref, { config, expectedRevision: revision })
-          ),
-          Effect.mapError(refuse(keys.project))
-        );
-
-        return { version };
-      }),
-
-      flag_history: Effect.fnUntraced(function* ({ before: newest, ...keys }) {
-        const ref = yield* findConfig(keys);
-
-        return yield* readHistory(flags.history, {
-          before: newest,
-          project: keys.project,
-          ref,
-        });
-      }),
+      flag_history: history,
 
       explain_flag: Effect.fnUntraced(function* ({ context, ...keys }) {
         const ref = yield* findConfig(keys);

@@ -7,12 +7,12 @@ import type { AuditEventSchema } from "@louver/contracts/audit-event";
 import {
   AuditFilterSchema,
   auditPageSize,
+  newestFirst,
 } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Order from "effect/Order";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
@@ -60,11 +60,6 @@ const isPicked = <A>(picked: readonly A[] | undefined, value: A | undefined) =>
 const isOf = ({ event }: Entry, projectId: ProjectId | undefined) =>
   projectId === undefined ||
   ("projectId" in event && event.projectId === projectId);
-
-const newestFirst = Order.mapInput(
-  Order.flip(Order.String),
-  ({ id }: Entry) => id
-);
 
 const pageOf = (
   log: Ref.Ref<readonly Entry[]>,

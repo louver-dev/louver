@@ -2,9 +2,13 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   FlagConfigSchema,
   VariantsSchema,
+  segmentsIn,
 } from "@louver/contracts/ruleset/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
-import type { AttributeCondition } from "@louver/core/ruleset/condition";
+import type {
+  AttributeCondition,
+  Condition,
+} from "@louver/core/ruleset/condition";
 import type { Flag } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
@@ -259,4 +263,24 @@ describe(VariantsSchema, () => {
       );
     })
   );
+});
+
+describe(segmentsIn, () => {
+  it("names each segment once", () => {
+    const inBeta = {
+      negate: false,
+      segment: "beta",
+      type: "segment",
+    } satisfies Condition;
+
+    assert.deepStrictEqual(
+      segmentsIn({
+        rules: [
+          { conditions: [isPro, inBeta], id: "pro", serve: on },
+          { conditions: [inBeta], id: "all", serve: on },
+        ],
+      }),
+      ["beta"]
+    );
+  });
 });

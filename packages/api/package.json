@@ -6,6 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./past-every-proxy": "./src/http/past-every-proxy.ts",
     "./sdk": "./src/sdk/contract.ts",
     "./sdk/routes": "./src/sdk/routes.ts"
   },

@@ -10,12 +10,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import {
-  ChangeProblemSchema,
-  whyUnchanged,
-} from "../changes/change-problem.ts";
+import { ChangeProblemSchema } from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
 import { LeaveProject } from "../changes/leave-project.ts";
+import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
 
 const Events = UiSchema.TaggedEnum({ DeletedProject: {} });
 
@@ -62,14 +60,7 @@ const DeleteProjectNoDeps = Html.component({
         isDanger: true,
         onPress: Message.PressedDelete(),
       }).children(confirm),
-      ErrorText(html)
-        .class("mt-3")
-        .children(
-          problem.pipe(
-            Option.map((why) => whyUnchanged(i18n, why)),
-            Option.getOrUndefined
-          )
-        ),
+      ErrorText(html).class("mt-3").children(whyUnchangedIfAny(i18n, problem)),
       ChangeQuestion(html, {
         onEmit: {
           MadeChange: () => Message.DeletedProject(),

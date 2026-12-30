@@ -6,7 +6,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { changeLayer } from "../../session/change-layer.ts";
-import { takeBackUnseen } from "../../session/take-back.ts";
+import { tellUnseenLink } from "../password-link/tell-unseen-link.ts";
 
 /** Creates a user and the link with which they set their first password. */
 export class RunCreateUser extends UiRpc.CommandService<RunCreateUser>()(
@@ -19,10 +19,6 @@ export class RunCreateUser extends UiRpc.CommandService<RunCreateUser>()(
   }
 ) {
   static readonly live = this.toLayer(
-    Effect.gen(function* () {
-      const create = yield* RunCreateUser;
-
-      return (args) => takeBackUnseen(create(args), () => ({ thing: "link" }));
-    })
+    Effect.map(RunCreateUser, tellUnseenLink)
   ).pipe(Layer.provide(changeLayer(this)));
 }

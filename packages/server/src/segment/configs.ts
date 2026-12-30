@@ -1,4 +1,4 @@
-import { RevisionConflict } from "@louver/contracts/flag/config";
+import type { RevisionConflict } from "@louver/contracts/flag/config";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { EntityKey } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
@@ -13,7 +13,7 @@ import type {
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import { SegmentNotFound } from "@louver/contracts/segment/segment";
 import { Database } from "@louver/db/database";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -24,12 +24,12 @@ import * as Schema from "effect/Schema";
 import { Actor } from "../audit/actor.ts";
 import { Audit, events } from "../audit/audit.ts";
 import { issuesOf } from "../input/issues.ts";
-import { ProjectRows } from "../project/rows.ts";
+import { ProjectRows, nextRevision } from "../project/rows.ts";
 import {
   emptySegment,
   isCurrentSegmentRevision,
 } from "../ruleset/current-config.ts";
-import { isOnPage } from "../ruleset/revision-page.ts";
+import { revisionPage } from "../ruleset/revision-page.ts";
 
 const decodeSegment = Schema.decodeEffect(SegmentSchema, { errors: "all" });
 
@@ -129,23 +129,13 @@ export class SegmentConfigs extends Context.Service<
       }: ConfigRef & { readonly before?: number }) {
         yield* read(ref);
 
-        return yield* select({
-          actorId: segmentRevisions.actorId,
-          config: segmentRevisions.config,
-          createdAt: segmentRevisions.createdAt,
-          revision: segmentRevisions.revision,
-        })
-          .from(segmentRevisions)
-          .where(
-            isOnPage(select, segmentRevisions, {
-              before,
-              saved: and(
-                eq(segmentRevisions.segmentId, ref.segmentId),
-                eq(segmentRevisions.environmentId, ref.environmentId)
-              ),
-            })
-          )
-          .orderBy(desc(segmentRevisions.revision));
+        return yield* revisionPage(select, segmentRevisions, {
+          before,
+          saved: and(
+            eq(segmentRevisions.segmentId, ref.segmentId),
+            eq(segmentRevisions.environmentId, ref.environmentId)
+          ),
+        });
       });
 
       const write = Effect.fnUntraced(function* ({
@@ -153,15 +143,12 @@ export class SegmentConfigs extends Context.Service<
         expectedRevision,
         ...ref
       }: Parameters<SegmentConfigs["Service"]["save"]>[0]) {
-        const {
-          environmentKey,
-          key,
-          revision: currentRevision,
-        } = yield* read(ref);
+        const { environmentKey, key, revision: current } = yield* read(ref);
 
-        if (currentRevision !== expectedRevision) {
-          return yield* new RevisionConflict({ currentRevision });
-        }
+        const revision = yield* nextRevision({
+          current,
+          expected: expectedRevision,
+        });
 
         const valid = yield* decodeSegment(config).pipe(
           Effect.mapError(
@@ -170,7 +157,6 @@ export class SegmentConfigs extends Context.Service<
         );
 
         const { environmentId, projectId, segmentId } = ref;
-        const revision = currentRevision + 1;
 
         yield* insert(segmentRevisions).values({
           actorId: yield* Actor,

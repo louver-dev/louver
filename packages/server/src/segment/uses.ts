@@ -1,4 +1,5 @@
 import type { FlagIdSchema, ProjectId } from "@louver/contracts/id";
+import { segmentsIn } from "@louver/contracts/ruleset/flag";
 import { SegmentInUse } from "@louver/contracts/segment/segment";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
@@ -15,15 +16,6 @@ import {
 } from "../ruleset/current-revisions.ts";
 import { environmentsReader } from "../ruleset/served-environments.ts";
 
-const segmentsIn = ({ rules }: FlagConfig) =>
-  new Set(
-    Arr.flatMap(rules, ({ conditions }) =>
-      Arr.flatMap(conditions, (condition) =>
-        condition.type === "segment" ? [condition.segment] : []
-      )
-    )
-  );
-
 const useOf = ({
   config,
   environmentId,
@@ -31,9 +23,9 @@ const useOf = ({
 }: SavedConfig<typeof FlagIdSchema.Type, FlagConfig>) => {
   const segments = segmentsIn(config);
 
-  return segments.size === 0
+  return Arr.isReadonlyArrayEmpty(segments)
     ? undefined
-    : { segments: [...segments], use: { environmentId, flagId } };
+    : { segments, use: { environmentId, flagId } };
 };
 
 /** Reads which segments the current rules of the flags in a project use. */

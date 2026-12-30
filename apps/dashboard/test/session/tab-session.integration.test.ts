@@ -1,12 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
 
 import {
   likeTheTab,
   recordAnySession,
   recordSession,
 } from "../trace/record-session.ts";
+import { fewRuns, manyPicks } from "../trace/record-world.ts";
 
 describe("the session of a tab", () => {
   it.effect("follows the model through every step", () => {
@@ -31,12 +31,7 @@ describe("the session of a tab", () => {
 
   it.effect.prop(
     "follows the model, whatever happens",
-    {
-      picks: Schema.Array(Schema.Natural).check(
-        Schema.isMinLength(120),
-        Schema.isMaxLength(240)
-      ),
-    },
+    manyPicks,
     ({ picks }) =>
       Effect.promise(() =>
         expect(recordAnySession(picks)).toConformTo(
@@ -44,6 +39,6 @@ describe("the session of a tab", () => {
           likeTheTab
         )
       ),
-    { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }
+    fewRuns
   );
 });

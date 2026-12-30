@@ -55,6 +55,9 @@ export class UserWrites extends Context.Service<
     readonly requireOtherOwner: (
       userId: UserId
     ) => Effect.Effect<void, LastOwner | QueryFailed>;
+    readonly find: (
+      userId: UserId
+    ) => Effect.Effect<User, QueryFailed | UserNotFound>;
     readonly change: (
       userId: UserId,
       changes: Partial<Pick<User, "name" | "owner">>
@@ -117,6 +120,15 @@ export class UserWrites extends Context.Service<
         return yield* others > 0 ? Effect.void : new LastOwner();
       });
 
+      const find = Effect.fnUntraced(function* (userId: UserId) {
+        const [user] = yield* db
+          .select(userColumns({ users }))
+          .from(users)
+          .where(eq(users.id, userId));
+
+        return user ?? (yield* new UserNotFound({ userId }));
+      });
+
       const change = Effect.fnUntraced(function* (
         userId: UserId,
         changes: Partial<Pick<User, "name" | "owner">>
@@ -133,6 +145,7 @@ export class UserWrites extends Context.Service<
       return UserWrites.of({
         canSignIn,
         change,
+        find,
         isSetUp,
         requireOtherOwner,
         write,

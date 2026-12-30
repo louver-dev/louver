@@ -11,6 +11,7 @@ import {
   recordByName,
 } from "../../trace/record-draft.ts";
 import type { Step } from "../../trace/record-draft.ts";
+import { fewRuns } from "../../trace/record-world.ts";
 
 const stories = {
   "keeps an undo when the revision is faster than the answer": [
@@ -161,7 +162,7 @@ describe("a step of a draft", () => {
           likeTheModel
         )
       ),
-    { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }
+    fewRuns
   );
 
   it.effect.prop(

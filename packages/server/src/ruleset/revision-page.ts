@@ -1,27 +1,32 @@
-import type { Queries, Tables } from "@louver/db/database";
+import type { Queries } from "@louver/db/database";
 import type { SQL } from "drizzle-orm";
 import { and, desc, gte, lt, lte, or, sql } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+
+import type { RevisionTables } from "./current-revisions.ts";
 
 const mostRevisions = 20;
 const mostBytes = 2_097_152;
 const fewestRevisions = 2;
 
 /**
- * Selects one page of the revisions that match `saved`: the newest ones below `before`. A page has
- * at most 20 revisions and 2 MiB of configs, because the dashboard refuses an answer above 16 MiB.
- * It has 2 revisions even if they are larger, because the dashboard shows a revision only when it
- * can compare it with the one before it. The database adds up the sizes, so it returns no config
+ * Reads one page of the revisions that match `saved`: the newest ones below `before`, newest first.
+ * A page has at most 20 revisions and 2 MiB of configs, because the dashboard refuses an answer above
+ * 16 MiB. It has 2 revisions even if they are larger, because the dashboard shows a revision only when
+ * it can compare it with the one before it. The database adds up the sizes, so it returns no config
  * that is not on the page.
  */
-export const isOnPage = (
+export const revisionPage = <Config>(
   select: Queries["select"],
-  revisions: Tables["flagRevisions"] | Tables["segmentRevisions"],
+  revisions: RevisionTables<string, Config>["revisions"] & {
+    readonly revision: AnySQLiteColumn<{ data: number; notNull: true }>;
+  },
   {
     before = Number.MAX_SAFE_INTEGER,
     saved,
   }: { readonly before?: number | undefined; readonly saved: SQL | undefined }
 ) => {
-  const { config, revision } = revisions;
+  const { actorId, config, createdAt, revision } = revisions;
   const isOlder = and(saved, lt(revision, before));
 
   const newest = select({
@@ -50,5 +55,8 @@ export const isOnPage = (
       or(lte(counted.place, fewestRevisions), lte(counted.bytes, mostBytes))
     );
 
-  return and(isOlder, gte(revision, oldest));
+  return select({ actorId, config, createdAt, revision })
+    .from(revisions)
+    .where(and(isOlder, gte(revision, oldest)))
+    .orderBy(desc(revision));
 };

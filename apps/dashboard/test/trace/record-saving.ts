@@ -70,20 +70,17 @@ const observe = (world: SavingWorld) => ({
 /** The name of a step in a trace of two tabs. */
 export type SavingStep = keyof typeof savingActions;
 
-const record = recordWorld({
+export const {
+  like: likeTheTabs,
+  recordAny: recordAnySaving,
+  recordSteps: recordSaving,
+} = recordWorld({
   args: ["left", "right", "rules", "switch"],
   actions: savingActions,
   begin: beginSaving,
+  model: "drafts_in_tabs",
   observe,
 });
-
-/** Runs these steps in this order. */
-export const recordSaving = (...steps: readonly SavingStep[]) =>
-  record(steps, (name) => Option.some(name));
-
-/** Runs a step for each of the `picks`, which picks from the steps that are possible then. */
-export const recordAnySaving = (picks: readonly number[]) =>
-  record(picks, (pick, possible) => Arr.get(possible, pick % possible.length));
 
 const shownIn = (tab: SavingTab) => {
   const config = configShown(tab);
@@ -126,11 +123,4 @@ export const writesAfterOldTab = (...steps: readonly SavingStep[]) => {
   });
 
   return writes - world.writes;
-};
-
-/** How a trace has to follow the model. Nothing that is still in progress is left out. */
-export const likeTheTabs = {
-  maxStutters: 0,
-  model: "drafts_in_tabs",
-  requireFields: Rec.keys(observe(beginSaving)),
 };

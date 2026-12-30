@@ -14,9 +14,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { ListAccessTokens } from "../../assistants/queries/list-access-tokens.ts";
-import { ListAssistants } from "../../assistants/queries/list-assistants.ts";
+import { accessLayer, accessQueries } from "../../assistants/queries/access.ts";
 import { FormEnd } from "../../components/form/form-end.ts";
 import { Username } from "../../components/form/username.ts";
 import { Question } from "../../components/question.ts";
@@ -71,10 +69,7 @@ const Definition = Html.component({
   }),
   name: "ChangePassword",
   props: Schema.Struct({ user: UserSchema }),
-  queries: {
-    assistants: { args: () => ({}), query: ListAssistants },
-    tokens: { args: () => ({}), query: ListAccessTokens },
-  },
+  queries: accessQueries,
   reads: { i18n: Texts },
   restore: false,
 });
@@ -230,10 +225,5 @@ const ChangePasswordNoDeps = Definition.make({
 
 /** The form that changes the password. If the user has assistants or tokens, it first says how many of them the change ends. */
 export const ChangePassword = ChangePasswordNoDeps.pipe(
-  Component.provide(
-    Layer.mergeAll(ListAccessTokens.layer, ListAssistants.layer).pipe(
-      Layer.provide(LouverClient.layer),
-      Layer.merge(RunChangePassword.layer)
-    )
-  )
+  Component.provide(Layer.merge(accessLayer, RunChangePassword.layer))
 );

@@ -1,9 +1,8 @@
 import { UserIdSchema } from "@louver/contracts/user/user";
 import type { UserId } from "@louver/contracts/user/user";
-import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as Record from "effect/Record";
+import type * as Record from "effect/Record";
 import * as Str from "effect/String";
 
 import {
@@ -189,24 +188,14 @@ const observe = (world: World) => ({
   },
 });
 
-const record = recordWorld({
+export const {
+  like: likeTheTab,
+  recordAny: recordAnySession,
+  recordSteps: recordSession,
+} = recordWorld({
   args: ["ann", "bob"],
+  model: "tab",
   actions,
   begin,
   observe,
 });
-
-/** Runs these steps in this order. */
-export const recordSession = (...steps: readonly (keyof typeof actions)[]) =>
-  record(steps, (name) => Option.some(name));
-
-/** Runs a step for each of the `picks`, which picks from the steps that are possible then. */
-export const recordAnySession = (picks: readonly number[]) =>
-  record(picks, (pick, possible) => Arr.get(possible, pick % possible.length));
-
-/** How a trace has to follow the model. */
-export const likeTheTab = {
-  maxStutters: 0,
-  model: "tab",
-  requireFields: Record.keys(observe(begin)),
-};

@@ -2,8 +2,8 @@ import type {
   CurrentConfigSchema,
   FlagConfigRefSchema,
   FlagRevisionSchema,
+  RevisionConflict,
 } from "@louver/contracts/flag/config";
-import { RevisionConflict } from "@louver/contracts/flag/config";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { Forbidden } from "@louver/contracts/project/access";
@@ -14,7 +14,7 @@ import { findVariantUses } from "@louver/contracts/ruleset/flag";
 import { RulesetSchema } from "@louver/contracts/ruleset/ruleset";
 import type { Flag } from "@louver/core/ruleset/flag";
 import { Database } from "@louver/db/database";
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
@@ -27,13 +27,13 @@ import * as Schema from "effect/Schema";
 import { Actor } from "../audit/actor.ts";
 import { Audit, events } from "../audit/audit.ts";
 import { issuesOf } from "../input/issues.ts";
-import { ProjectRows } from "../project/rows.ts";
+import { ProjectRows, nextRevision } from "../project/rows.ts";
 import {
   emptySegment,
   isCurrentRevision,
   unconfigured,
 } from "../ruleset/current-config.ts";
-import { isOnPage } from "../ruleset/revision-page.ts";
+import { revisionPage } from "../ruleset/revision-page.ts";
 
 const decodeRuleset = Schema.decodeEffect(RulesetSchema, { errors: "all" });
 const placeOfFlag = ["flags", "flag"];
@@ -170,23 +170,13 @@ export class FlagConfigs extends Context.Service<
 
         const { before, environmentId, flagId } = ref;
 
-        return yield* select({
-          actorId: flagRevisions.actorId,
-          config: flagRevisions.config,
-          createdAt: flagRevisions.createdAt,
-          revision: flagRevisions.revision,
-        })
-          .from(flagRevisions)
-          .where(
-            isOnPage(select, flagRevisions, {
-              before,
-              saved: and(
-                eq(flagRevisions.flagId, flagId),
-                eq(flagRevisions.environmentId, environmentId)
-              ),
-            })
-          )
-          .orderBy(desc(flagRevisions.revision));
+        return yield* revisionPage(select, flagRevisions, {
+          before,
+          saved: and(
+            eq(flagRevisions.flagId, flagId),
+            eq(flagRevisions.environmentId, environmentId)
+          ),
+        });
       });
 
       const write = Effect.fnUntraced(function* ({
@@ -195,15 +185,12 @@ export class FlagConfigs extends Context.Service<
         ...ref
       }: ConfigRef &
         Pick<CurrentConfig, "config"> & { readonly expectedRevision: number }) {
-        const {
-          environmentKey,
-          flag,
-          revision: currentRevision,
-        } = yield* read(ref);
+        const { environmentKey, flag, revision: current } = yield* read(ref);
 
-        if (currentRevision !== expectedRevision) {
-          return yield* new RevisionConflict({ currentRevision });
-        }
+        const revision = yield* nextRevision({
+          current,
+          expected: expectedRevision,
+        });
 
         const { clientSide, salt, variants } = flag;
 
@@ -217,8 +204,6 @@ export class FlagConfigs extends Context.Service<
           { ...config, clientSide, salt, variants },
           Arr.map(known, ({ key }) => key)
         );
-
-        const revision = currentRevision + 1;
 
         yield* insert(flagRevisions).values({
           actorId: yield* Actor,

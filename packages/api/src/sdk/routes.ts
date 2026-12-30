@@ -5,10 +5,10 @@ import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
+import { pastEveryProxy } from "../http/past-every-proxy.ts";
 import { SdkApi, SdkKeyAuth } from "./contract.ts";
 import { CurrentSdkKey } from "./current-key.ts";
 import { sdkResponses } from "./events.ts";
@@ -59,16 +59,6 @@ const handlers = HttpApiBuilder.group(
 );
 
 const fromEveryOrigin = HttpRouter.middleware(HttpMiddleware.cors()).layer;
-
-const pastEveryProxy = HttpRouter.middleware((response) =>
-  Effect.map(
-    response,
-    HttpServerResponse.setHeaders({
-      "cache-control": "no-store",
-      "x-accel-buffering": "no",
-    })
-  )
-).layer;
 
 /** The routes for the SDKs. They accept requests from all origins. Each request needs an SDK key. */
 export const sdkApiLayer = HttpApiBuilder.layer(SdkApi).pipe(

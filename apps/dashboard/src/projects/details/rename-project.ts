@@ -21,9 +21,9 @@ import {
   ChangeProblemSchema,
   changeProblem,
   staleSettings,
-  whyUnchanged,
 } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
+import { whyUnchanged } from "../changes/why-unchanged.ts";
 
 class RunRenameProject extends UiRpc.CommandService<RunRenameProject>()(
   "projects/RunRenameProject",

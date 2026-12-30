@@ -20,9 +20,9 @@ import {
   ChangeProblemSchema,
   answer,
   staleSettings,
-  whyUnchanged,
 } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
+import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
 
 class RunRenameEnvironment extends UiRpc.CommandService<RunRenameEnvironment>()(
   "environments/RunRenameEnvironment",
@@ -136,10 +136,7 @@ const RenameEnvironmentNoDeps = Html.component({
     const texts = settingsTexts(i18n);
     const isTaken = Option.contains(problem, "nameTaken");
 
-    const why = problem.pipe(
-      Option.map((reason) => whyUnchanged(i18n, reason)),
-      Option.getOrUndefined
-    );
+    const why = whyUnchangedIfAny(i18n, problem);
 
     return Dialog(html, {
       isOpen,

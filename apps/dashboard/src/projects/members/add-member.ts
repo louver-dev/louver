@@ -23,8 +23,8 @@ import { Texts } from "../../texts/i18n.ts";
 import {
   ChangeProblemSchema,
   changeProblem,
-  whyUnchanged,
 } from "../changes/change-problem.ts";
+import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
 import { RunAddMember } from "./run-add-member.ts";
 
 const Events = UiSchema.TaggedEnum({
@@ -207,10 +207,7 @@ const AddMemberNoDeps = Html.component({
                 id === userId && html.isRunning(RunAddMember, { userId: id })
             ),
             onSubmit: Message.SubmittedForm(),
-            problem: problem.pipe(
-              Option.map((why) => whyUnchanged(i18n, why)),
-              Option.getOrUndefined
-            ),
+            problem: whyUnchangedIfAny(i18n, problem),
             submit: texts.text("members.submit"),
           }),
       ],

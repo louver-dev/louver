@@ -1,6 +1,6 @@
+import { pastEveryProxy } from "@louver/api/past-every-proxy";
 import * as Effect from "effect/Effect";
-import * as HttpRouter from "effect/http/HttpRouter";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import type * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import type * as Rpc from "effect/rpc/Rpc";
 import type * as RpcGroup from "effect/rpc/RpcGroup";
@@ -44,16 +44,6 @@ export const serve = <Rpcs extends Rpc.Any>(
   server(group, path).pipe(
     Layer.provide([AwaitRequestCalls, limitCalls(maxCalls)])
   );
-
-const pastEveryProxy = HttpRouter.middleware((response) =>
-  Effect.map(
-    response,
-    HttpServerResponse.setHeaders({
-      "cache-control": "no-store",
-      "x-accel-buffering": "no",
-    })
-  )
-).layer;
 
 /** Like `serve`, for a group with calls that return a stream. A request has one call, and the client gets each element of a stream immediately. The log entry says how long the first element took. */
 export const serveStreams = <Rpcs extends Rpc.Any>(

@@ -1,19 +1,15 @@
-import { passwordLength } from "@louver/contracts/user/credentials";
 import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
+import { missingCharacters } from "../../domain/session/missing-characters.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
 import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
-
-const missingCharacters = (password: Redacted.Redacted) =>
-  passwordLength.minimum - password.pipe(Redacted.value, Str.length);
 
 const validation = Validation.make({
   current: { required: "currentMissing", value: SecretSchema },
