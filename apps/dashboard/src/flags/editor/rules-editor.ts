@@ -75,6 +75,14 @@ export const EditorLogic = Component.define({
         .run(focusNextField);
     },
 
+    ClearedKeySearch: (state, { row }) =>
+      state
+        .evolve({
+          keySearches: Rec.set(row, searchKeys("")),
+          next: searchField(row),
+        })
+        .run(focusNextField),
+
     CompletedCreateRule: (state, { condition, id }) =>
       state
         .evolve({ next: conditionField({ index: 0, rule: id }, "attribute") })

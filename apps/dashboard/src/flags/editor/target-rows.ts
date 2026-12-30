@@ -42,9 +42,6 @@ const Keys = (
         shown: i18n.number(shown.length),
       });
 
-  const searched = (query: string) =>
-    EditorMessage.SearchedKeys({ query, row });
-
   return html.div.class("grid justify-items-start gap-3").children(
     isLong &&
       html.div
@@ -54,14 +51,14 @@ const Keys = (
             SearchField(html, {
               clear: {
                 label: i18n.text("flags.searchClear"),
-                onPress: searched(""),
+                onPress: EditorMessage.ClearedKeySearch({ row }),
               },
               element: nextField(html, view, {
                 field: searchField(row),
                 row,
               }).input.attr("enterkeyhint", "search"),
               label: text("keys.search"),
-              onUpdate: searched,
+              onUpdate: (query) => EditorMessage.SearchedKeys({ query, row }),
               value: look?.query ?? "",
             })
           ),

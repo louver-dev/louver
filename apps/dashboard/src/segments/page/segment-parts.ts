@@ -7,6 +7,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import {
@@ -30,6 +31,7 @@ import { SegmentPropsSchema } from "./segment-props.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedOpenRows: { open: Schema.Array(Schema.String) },
+  ChangedPart: {},
   EditedConfig: { edit: ConfigEdit },
   PressedComplete: { row: Schema.String },
   PressedRetry: {},
@@ -60,6 +62,10 @@ export const SegmentParts = Html.component({
   update: {
     ChangedOpenRows: (state, { open }) =>
       state.evolve({ rows: Struct.assign({ open }) }),
+    ChangedPart: (state) =>
+      state.props.route.search.view === undefined
+        ? state.model
+        : state.evolve({ rows: Struct.assign(OpenRows.answered) }),
     EditedConfig: (state, { edit }) => {
       const { current, place, segment } = state.props;
 
@@ -149,14 +155,20 @@ export const SegmentParts = Html.component({
       uses: () => UsesPart(html, uses),
     };
 
+    const part = route.search.view ?? "members";
+
     return html.div.children(
+      WhenChanged(html, {
+        onEmit: { ChangedValue: () => Message.ChangedPart() },
+        props: { value: part },
+      }),
       html.div.class("max-w-230 pt-5").children(
         RightsNote(html, {
           adminsOnly: rich("rights", inBold, here),
           i18n,
           rights,
         }),
-        parts[route.search.view ?? "members"]()
+        parts[part]()
       ),
       DraftDock(html, {
         onEmit: {

@@ -6,7 +6,6 @@ import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
-import * as Num from "effect/Number";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
@@ -14,6 +13,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
 import {
@@ -34,6 +34,7 @@ import { VariantsTable } from "./variants-table.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedOpenRows: { open: Schema.Array(Schema.String) },
+  ChangedPart: {},
   EditedConfig: { edit: ConfigEdit },
   PressedComplete: { row: Schema.String },
   PressedRetry: {},
@@ -73,6 +74,10 @@ export const ConfigParts = Html.component({
   init: () => ({ attempt: 0, ...OpenRows.none }),
   update: {
     ChangedOpenRows: (state, { open }) => state.evolve({ open }),
+    ChangedPart: (state) =>
+      partOf(state.props.route.search) === "rules"
+        ? state.model
+        : state.evolve(OpenRows.answered),
     EditedConfig: (state, { edit }) => {
       const { current, flag, place } = state.props;
 
@@ -99,7 +104,7 @@ export const ConfigParts = Html.component({
             )
           );
     },
-    PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
+    PressedRetry: (state) => state.evolve({ attempt: state.model.attempt + 1 }),
   },
   view: (html, { asked, attempt, open }) => {
     const { current, environment, flag, people, place, rights, route } =
@@ -109,6 +114,7 @@ export const ConfigParts = Html.component({
     const { drafts, i18n } = html.reads;
     const entry = entryAt(drafts, place);
     const canEdit = rights === "edit";
+    const part = partOf(route.search);
 
     const parts = {
       history: () =>
@@ -160,6 +166,10 @@ export const ConfigParts = Html.component({
     };
 
     return html.div.children(
+      WhenChanged(html, {
+        onEmit: { ChangedValue: () => Message.ChangedPart() },
+        props: { value: part },
+      }),
       html.div
         .class(
           "grid grid-cols-[minmax(0,1fr)_18.5rem] items-start gap-8 pt-5 max-wide:grid-cols-1"
@@ -175,7 +185,7 @@ export const ConfigParts = Html.component({
               i18n,
               rights,
             }),
-            parts[partOf(route.search)]()
+            parts[part]()
           ),
           html.aside
             .class(

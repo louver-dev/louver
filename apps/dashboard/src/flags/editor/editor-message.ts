@@ -16,6 +16,7 @@ import { TargetSchema } from "../../flag-config/targets/targets.ts";
 /** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
 export const EditorMessage = UiSchema.TaggedEnum({
   AskedToComplete: {},
+  ClearedKeySearch: { row: Schema.String },
   CompletedCreateRule: {
     condition: EditableConditionSchema,
     id: Schema.String,
@@ -65,10 +66,12 @@ const OpenRowsSchema = Schema.Struct({
 
 /**
  * The rows of the editor whose fields are `open`, and the one that the person was `asked` to
- * complete. A new `count` asks for the same row once more. The page around the editor keeps them.
+ * complete. A new `count` asks for the same row once more. The page around the editor keeps them,
+ * and assigns `answered` when the editor goes away, so that it does not ask again when it is back.
  */
 export const OpenRows = {
   Schema: OpenRowsSchema,
+  answered: { asked: { count: 0, row: "" } },
   /** Opens a row and asks the person to complete it. */
   ask: ({ asked, open }: typeof OpenRowsSchema.Type, row: string) => ({
     asked: { count: asked.count + 1, row },

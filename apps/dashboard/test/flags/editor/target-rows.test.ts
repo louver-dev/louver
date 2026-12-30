@@ -64,6 +64,8 @@ layer(browserAt(page, { ...withNewCheckout, segmentKeys: people }), {
       yield* app.click(button("Clear the search"));
 
       yield* app.expect(inRow("100 of 5,999 keys")).toExist();
+
+      yield* app.expect(search).toBeFocused();
     })
   );
 
