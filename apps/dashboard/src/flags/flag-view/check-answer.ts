@@ -4,6 +4,7 @@ import type { WithVariants } from "@louver/contracts/flag/variants";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
+import { Panel } from "@louver/ui/panel";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -155,8 +156,8 @@ export const CheckAnswer = <M>(
       variant === served.variant ? [ShareSign(html, tone)] : []
   );
 
-  return html.div
-    .class("mt-4 rounded-md border border-line bg-panel px-3 py-2.5")
+  return Panel(html)
+    .class("mt-4 px-3 py-2.5")
     .children(
       html.p
         .class("flex flex-wrap items-center gap-x-1.5 wrap-anywhere")

@@ -1,6 +1,7 @@
 import { servingIn } from "@louver/contracts/flag/serving";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
@@ -26,23 +27,19 @@ export const FlagLinks = <M>(html: Html.H<M>, options: FlagLinksOptions) => {
 
       return html.li
         .key(flag.id)
-        .class("flex min-w-0 items-center gap-2")
+        .class("flex min-w-0 items-center gap-2 pointer-coarse:py-3")
         .children(
           StateIcon(html, state),
-          html.a
-            .attr(
-              "href",
-              AppRoute.print(
-                flagRoute({
-                  projectKey,
-                  flagKey: flag.key,
-                  search: { env: environment.key },
-                })
-              )
-            )
-            .class(
-              "min-w-0 font-semibold wrap-anywhere underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:py-2.5"
-            )
+          TextLink(html, {
+            href: AppRoute.print(
+              flagRoute({
+                projectKey,
+                flagKey: flag.key,
+                search: { env: environment.key },
+              })
+            ),
+          })
+            .class("min-w-0 font-semibold wrap-anywhere")
             .children(flag.name),
           html.span
             .class("flex-none text-sm text-soft")

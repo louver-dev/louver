@@ -1,5 +1,6 @@
 import type { ListedFlagSchema } from "@louver/contracts/flag/list/answer";
 import type { EntityKey } from "@louver/contracts/key";
+import { KeyHint } from "@louver/ui/key-hint";
 import { ShareBar } from "@louver/ui/share-bar";
 import { Tag } from "@louver/ui/tag";
 import * as Arr from "effect/Array";
@@ -125,10 +126,9 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
               .class("ms-1.5")
               .children(Tag(html).children(i18n.text("draft.name"))),
           isBest &&
-            html.kbd
-              .attr("aria-hidden", "true")
+            KeyHint(html)
               .class(
-                "ms-1.5 -my-0.5 hidden h-4.5 place-items-center rounded-sm border border-edge px-1.25 align-middle font-sans text-2xs text-soft group-has-[#flag-search:focus]/page:inline-grid pointer-coarse:hidden!"
+                "ms-1.5 -my-0.5 align-middle not-group-has-[#flag-search:focus]/page:hidden"
               )
               .children("Enter"),
           Arr.map(
