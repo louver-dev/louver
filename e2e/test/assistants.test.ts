@@ -11,6 +11,16 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const newFlag = { key: "from-assistant", project: "kiosk" };
 
+const allow = async (page: Page, assistant: Assistant) => {
+  await expect(page.getByText("assistant.test")).toBeVisible();
+
+  await page.getByRole("button", { name: "Allow" }).click();
+
+  await page.waitForURL(assistant.callback);
+
+  return await assistant.receiveToken(page.url());
+};
+
 const connect = async (page: Page, assistant: Assistant) => {
   await page.context().clearCookies();
 
@@ -22,13 +32,7 @@ const connect = async (page: Page, assistant: Assistant) => {
 
   await page.waitForURL(/\/consent\?/u);
 
-  await expect(page.getByText("assistant.test")).toBeVisible();
-
-  await page.getByRole("button", { name: "Allow" }).click();
-
-  await page.waitForURL(assistant.callback);
-
-  return await assistant.receiveToken(page.url());
+  return await allow(page, assistant);
 };
 
 const allowChanges = async (page: Page) => {
@@ -108,6 +112,38 @@ test.describe("the assistants of a user", () => {
     ).toBeVisible();
 
     expect(await assistant.call(token)).toBe(unauthorized);
+  });
+
+  test("a user whose session ended before the consent signs in and allows access", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    await page.goto(assistant.signIn);
+
+    await page.waitForURL(/\/consent\?/u);
+
+    await page.context().clearCookies();
+
+    await page.reload();
+
+    await expect(page).toHaveURL(/\/sign-in\?next=/u);
+
+    const pageLoads: string[] = [];
+
+    page.on("domcontentloaded", (loaded) => {
+      pageLoads.push(loaded.url());
+    });
+
+    await enterPassword(page);
+
+    await expect(
+      page.getByRole("heading", { name: "Allow access?" })
+    ).toBeFocused();
+
+    expect(pageLoads).toStrictEqual([]);
+
+    expect(await assistant.call(await allow(page, assistant))).toBe(ok);
   });
 
   test("a token leaves no trace in the page, and gives access until the user deletes it", async ({

@@ -4,7 +4,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
@@ -28,6 +27,7 @@ import { NextPage } from "../session/credentials/next-page.ts";
 import { tabEvents } from "../session/tab-events.ts";
 import { PreferencesSchema, Texts } from "../texts/i18n.ts";
 import { loadPage } from "./late-pages.ts";
+import { OpenAddress } from "./open-address.ts";
 
 const ConsentPage = lateComponent(
   "ConsentPage",
@@ -131,13 +131,11 @@ const Pages = Html.component({
   ],
   update: {
     AdmittedUser: (state) => {
-      const { address, page } = afterSignIn(nextAddress(state.model.route));
+      const { address } = afterSignIn(nextAddress(state.model.route));
 
-      return AppRoute.guards.Consent(page)
-        ? state.run(Router.Load.make({ href: address }).pipe(Command.asNoop))
-        : state
-            .evolve({ isOpening: true })
-            .run(Router.replace(AppRoute, page).pipe(Command.asNoop));
+      return state
+        .evolve({ isOpening: true })
+        .run(OpenAddress.make({ address }));
     },
     ChangedRoute: (state, { route }) => {
       const next = state.evolve({
@@ -211,6 +209,7 @@ export const App = Component.provide(AppNoDeps, [
   Component.provide([
     SaveCookie.layer(preferencesAddress),
     Layer.effect(NextPage, loadNextPage),
+    OpenAddress.layer,
     sessionNews,
     shownUser,
     tabEvents,

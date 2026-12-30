@@ -123,8 +123,8 @@ const searchOf = (address: string) =>
  * and the browser both ask here. An address that is not a page of the dashboard leads to the start
  * page.
  *
- * To open `page` with a page load, use `address`. It is always on this server, and for the consent
- * it keeps everything that the assistant has signed.
+ * To open `page`, use `address`. It is always on this server, and for the consent it keeps
+ * everything that the assistant has signed.
  */
 export const afterSignIn = (next = "/") => {
   const page = AppRoute.resolve(next).pipe(
