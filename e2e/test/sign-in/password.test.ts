@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { enterPassword, shopTest as test } from "../setup/shop.ts";
 
 const segments = "/projects/kiosk/segments";
+const signInCall = "**/louver/auth/sign-in/email";
 
 const enterWrongPassword = async (page: Page) => {
   const field = page.getByLabel("Password", { exact: true });
@@ -22,6 +23,18 @@ const enterWrongPassword = async (page: Page) => {
   await expect(field).toBeFocused();
 
   await expect(page.getByLabel("Email")).toHaveValue(owner.email);
+};
+
+const openSlowly = async (page: Page) => {
+  await page.evaluate(async () => {
+    const styles = new CSSStyleSheet();
+
+    await styles.replace(
+      ".entrance-paper { transition-duration: 1min !important }"
+    );
+
+    document.adoptedStyleSheets = [styles];
+  });
 };
 
 test.describe("the sign-in with a password", () => {
@@ -53,6 +66,46 @@ test.describe("the sign-in with a password", () => {
 
     await expect(
       page.getByRole("heading", { level: 1, name: "Flags" })
+    ).toBeFocused();
+  });
+
+  test("a user whose session ends while the next page opens can sign in again", async ({
+    installation: { addShop },
+    page,
+  }) => {
+    await addShop();
+
+    await page.route(signInCall, async (route) => {
+      const response = await route.fetch();
+
+      await page.context().clearCookies();
+
+      await route.fulfill({
+        body: await response.body(),
+        contentType: "application/json",
+      });
+    });
+
+    await page.goto(`/sign-in?next=${segments}`);
+
+    await openSlowly(page);
+
+    await enterPassword(page);
+
+    await expect(
+      page.getByText(
+        "Your session is over. Sign in again to go on where you stopped."
+      )
+    ).toBeVisible();
+
+    await page.unroute(signInCall);
+
+    await enterPassword(page);
+
+    await expect(page).toHaveURL(segments);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Segments" })
     ).toBeFocused();
   });
 });

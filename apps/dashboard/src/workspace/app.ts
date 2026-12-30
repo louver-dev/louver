@@ -106,6 +106,7 @@ const Pages = Html.component({
     hasWorkspace: Schema.Boolean,
     isOpening: Schema.Boolean,
     route: AppRoute,
+    signInVisit: Schema.Int,
   }),
   name: "Pages",
   props: Schema.Struct({ route: AppRoute }),
@@ -121,6 +122,7 @@ const Pages = Html.component({
     route,
     hasWorkspace: isWorkspace(route),
     isOpening: false,
+    signInVisit: 0,
   }),
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model.route, (route) =>
@@ -137,14 +139,19 @@ const Pages = Html.component({
             .evolve({ isOpening: true })
             .run(Router.replace(AppRoute, page).pipe(Command.asNoop));
     },
-    ChangedRoute: (state, { route }) =>
-      state.evolve({
+    ChangedRoute: (state, { route }) => {
+      const next = state.evolve({
         hasWorkspace: (hasWorkspace) => hasWorkspace || isWorkspace(route),
         route: () => route,
-      }),
+      });
+
+      return state.model.isOpening && AppRoute.guards.SignIn(route)
+        ? next.evolve({ isOpening: false, signInVisit: (visit) => visit + 1 })
+        : next;
+    },
     FinishedOpening: (state) => state.evolve({ isOpening: false }),
   },
-  view: (html, { hasWorkspace, isOpening, route }) => {
+  view: (html, { hasWorkspace, isOpening, route, signInVisit }) => {
     const fallback = brokenFallback(html);
 
     return html.div.children(
@@ -161,6 +168,7 @@ const Pages = Html.component({
       (AppRoute.guards.SignIn(route) || isOpening) &&
         SignInPage(html, {
           fallback,
+          key: `${signInVisit}`,
           onEmit: {
             AdmittedUser: () => Message.AdmittedUser(),
             FinishedOpening: () => Message.FinishedOpening(),
