@@ -146,7 +146,7 @@ test.describe("the assistants of a user", () => {
     expect(await assistant.call(await allow(page, assistant))).toBe(ok);
   });
 
-  test("a user signs in again if the consent does not open", async ({
+  test("a user opens the consent again if it did not open after the sign-in", async ({
     assistant,
     page,
     shop: _shop,

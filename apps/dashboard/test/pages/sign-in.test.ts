@@ -225,10 +225,11 @@ layer(browserAt(AppRoute.SignIn.href({ search: { next: consent } })))(
 layer(browserAt(`/sign-in?${signedQuery}`, { assistant: consent }))(
   "the sign-in for an assistant that needs a consent",
   (it) => {
-    it.effect("can be sent again if the consent does not open", () =>
+    it.effect("opens the consent again if it did not open", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const loads = yield* PageLoads;
+        const mood = yield* ServerMood;
 
         yield* app.type(email, lena.email);
 
@@ -244,9 +245,23 @@ layer(browserAt(`/sign-in?${signedQuery}`, { assistant: consent }))(
           .expect(alert)
           .toHaveText("Louver does not answer. Try again in a moment.");
 
+        yield* Ref.set(mood, "silent");
+
         yield* app.click(signIn);
 
         assert.deepStrictEqual(loads.all(), [consent, consent]);
+
+        yield* TestClock.adjust("10 seconds");
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.type(email, "somebody@example.com");
+
+        yield* app.click(signIn);
+
+        yield* app
+          .expect(alert)
+          .toHaveText("The email or the password is wrong.");
       })
     );
   }
