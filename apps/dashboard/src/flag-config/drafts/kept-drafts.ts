@@ -12,6 +12,7 @@ import { DraftSchema } from "../draft.ts";
 import { AllDraftsSchema } from "./all-drafts.ts";
 import { DraftEntrySchema, emptyEntry, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
+import { canArriveAfter } from "./draft-step.ts";
 
 const { base, config, firstVariant } = DraftSchema.fields;
 const { flagKey, isMissing, unanswered } = DraftEntrySchema.fields;
@@ -44,21 +45,45 @@ export const KeptDraftsSchema = Schema.Struct({
 
 type StoredDraft = Option.Option<typeof StoredDraftSchema.Type>;
 
-const storedOf = (entry: DraftEntry) => {
-  const sent = [...entry.unanswered, ...Option.toArray(entry.running)];
+const openSaves = ({
+  base: { revision },
+  unanswered: saves,
+}: Pick<Option.Option.Value<StoredDraft>, "base" | "unanswered">) =>
+  Arr.filter(saves, canArriveAfter(revision));
 
-  return entry.draft.pipe(
-    Option.filter(() => isUnsaved(entry) || sent.length > 0),
+const storedOf = (entry: DraftEntry) =>
+  entry.draft.pipe(
     Option.map((draft) => ({
       base: draft.base,
       config: draft.config,
       firstVariant: draft.firstVariant,
       flagKey: entry.flagKey,
       isMissing: entry.isMissing,
-      unanswered: sent,
-    }))
+      unanswered: openSaves({
+        base: draft.base,
+        unanswered: [...entry.unanswered, ...Option.toArray(entry.running)],
+      }),
+    })),
+    Option.filter(
+      ({ unanswered: open }) =>
+        isUnsaved(entry) || Arr.isReadonlyArrayNonEmpty(open)
+    )
   ) satisfies StoredDraft;
-};
+
+type Saves = DraftEntry["unanswered"];
+
+const countIn = (saves: Saves, save: Saves[number]) =>
+  Arr.countBy(saves, (each) => Equal.equals(each, save));
+
+const areSameSaves = (left: Saves, right: Saves) =>
+  left.length === right.length &&
+  Arr.every(left, (save) => countIn(left, save) === countIn(right, save));
+
+const isSame = Option.makeEquivalence<Option.Option.Value<StoredDraft>>(
+  (one, other) =>
+    Equal.equals({ ...one, unanswered: [] }, { ...other, unanswered: [] }) &&
+    areSameSaves(openSaves(one), openSaves(other))
+);
 
 const differences = (
   before: (typeof KeptDraftsSchema.Type)["stored"],
@@ -67,7 +92,7 @@ const differences = (
   Rec.fromIterableWith(
     Arr.filter(
       Rec.keys({ ...before, ...now }),
-      (place) => !Equal.equals(Rec.get(before, place), Rec.get(now, place))
+      (place) => !isSame(Rec.get(before, place), Rec.get(now, place))
     ),
     (place) => [place, Rec.get(now, place)]
   );
@@ -86,7 +111,9 @@ export const keysOf = (owner: string) => {
 
 /**
  * What the browser has to write: a draft, or nothing where it has to remove one. Nobody hears the
- * answer to a running save on the next page, so the browser keeps it as a save without an answer.
+ * answer to a running save on the next page, so the browser keeps it as a save without an answer. A
+ * save is over once the draft stands on its revision or a later one, also while a tab still waits
+ * for the answer.
  */
 export const unwritten = ({
   entries,
@@ -129,6 +156,26 @@ export const markMissing = (
   };
 };
 
+const heardSaves = (
+  running: DraftEntry["running"],
+  known: Option.Option.Value<StoredDraft>
+) => {
+  const own = Option.flatMap(running, (save) =>
+    Arr.findFirstIndex(known.unanswered, (each) => Equal.equals(each, save))
+  );
+
+  return {
+    running: Option.filter(
+      running,
+      (save) => Option.isSome(own) || !canArriveAfter(known.base.revision)(save)
+    ),
+    unanswered: Option.match(own, {
+      onNone: () => known.unanswered,
+      onSome: (index) => Arr.remove(known.unanswered, index),
+    }),
+  };
+};
+
 const replaced = (entry: DraftEntry, stored: StoredDraft) =>
   Option.match(stored, {
     onNone: () =>
@@ -152,20 +199,19 @@ const replaced = (entry: DraftEntry, stored: StoredDraft) =>
         isMissing: known.isMissing,
         newest: Option.none(),
         outcome: Option.none(),
-        unanswered: Arr.filter(
-          known.unanswered,
-          (save) => !Option.contains(entry.running, save)
-        ),
+        ...heardSaves(entry.running, known),
       }) satisfies DraftEntry,
   });
 
 const heardAt = (entry: DraftEntry, stored: StoredDraft) =>
-  Equal.equals(storedOf(entry), stored) ? entry : replaced(entry, stored);
+  isSame(storedOf(entry), stored) ? entry : replaced(entry, stored);
 
 /**
- * The entries of a tab when it hears what the browser keeps `now`. For a new tab, that is from the
- * last page, and the lists that it has loaded already count. An entry with a draft from there has no
- * `newest` until the page tells it again what it has loaded.
+ * The entries of a tab when it hears what the browser keeps `now`. The browser wins: a tab takes
+ * the draft and the saves that can still arrive as they are, so it has nothing to write in return,
+ * and all tabs agree. For a new tab, that is from the last page, and the lists that it has loaded
+ * already count. An entry with a draft from there has no `newest` until the page tells it again
+ * what it has loaded.
  */
 export const hearStored = (
   { entries, isRestored, lists, stored }: typeof KeptDraftsSchema.Type,

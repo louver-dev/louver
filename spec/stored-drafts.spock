@@ -1,6 +1,7 @@
 // The browser keeps the draft of a person, so that it survives a reload and a closed tab. All tabs of
 // the browser share this storage. When one tab changes it, the others hear of that a moment later. A
-// person looks at one tab at a time, and is slower than this moment.
+// person looks at one tab at a time, and is slower than this moment. A save is one step here. What the
+// tabs do while its answer is on the way is in `drafts-in-tabs.spock`.
 //
 // The session belongs to all tabs too. It can end at any time, and somebody else can sign in. A tab
 // that still shows the last person finds out later.

@@ -41,6 +41,12 @@ export const SaveAnswer = UiSchema.TaggedEnum({
   Saved: { result: CurrentConfigSchema },
 });
 
+/** Whether a save can still arrive when the server has `revision`. Each save leads to one revision, so it is over with that one, no matter who saved it. */
+export const canArriveAfter =
+  (revision: number) =>
+  ({ result }: DraftEntry["unanswered"][number]) =>
+    result.revision > revision;
+
 const isNeeded = (draft: Draft, newest: CurrentConfig) => {
   if (draft.base.revision >= newest.revision) {
     return (
@@ -83,10 +89,7 @@ const settledDraft = (
     return Option.some(draft);
   }
 
-  const canStillArrive = Arr.some(
-    unanswered,
-    ({ result }) => result.revision > newest.revision
-  );
+  const canStillArrive = Arr.some(unanswered, canArriveAfter(newest.revision));
 
   return Option.some(lookUnderOthers(draft, unanswered, newest)).pipe(
     Option.filter((known) => canStillArrive || isNeeded(known, newest))
@@ -137,8 +140,8 @@ const saved = (entry: DraftEntry, { before, result }: Save) =>
     ...entry,
     draft: Option.map(entry.draft, (draft) => onTopOfSaved(draft, result)),
     outcome: Option.some(Outcome.Saved({ before, revision: result.revision })),
-    running: Option.none(),
-    unanswered: [],
+    running: Option.filter(entry.running, canArriveAfter(result.revision)),
+    unanswered: Arr.filter(entry.unanswered, canArriveAfter(result.revision)),
   }) satisfies DraftEntry;
 
 const looked = (entry: DraftEntry, current: CurrentConfig) => {
@@ -170,6 +173,14 @@ const withDraft = (entry: DraftEntry, draft: DraftEntry["draft"]) => ({
   draft,
   outcome: Option.none(),
 });
+
+const startDraft = (entry: DraftEntry, newest: CurrentConfig) =>
+  ({
+    ...entry,
+    draft: Option.some(draftOf(newest)),
+    running: Option.none(),
+    unanswered: [],
+  }) satisfies DraftEntry;
 
 const isLocked = DraftStep.isAnyOf(["Discarded", "TookOver"]);
 
@@ -219,17 +230,14 @@ export const stepEntry = (
         Option.map((known) => Outcome.Discarded({ draft: known }))
       ),
     }),
-    Edited: ({ edit, flag }) =>
-      withDraft(
-        entry,
-        Option.some(
-          editDraft(
-            Option.getOrElse(draft, () => draftOf(newest)),
-            edit,
-            flag
-          )
-        )
-      ),
+    Edited: ({ edit, flag }) => {
+      const started = Option.isSome(draft) ? entry : startDraft(entry, newest);
+
+      return withDraft(
+        started,
+        Option.map(started.draft, (known) => editDraft(known, edit, flag))
+      );
+    },
     Looked: () => entry,
     TookOver: () =>
       withDraft(
@@ -274,16 +282,25 @@ export const startSave = (entry: DraftEntry) =>
   );
 
 /**
- * The entry after an answer to the save on top of `expectedRevision`. An answer says nothing new when
- * the page has already loaded the revision that the save led to.
+ * The entry after an answer to `request`. An answer says nothing new when the page has already loaded
+ * the revision that the save led to, or when the draft has started again since then. A newer save can
+ * be on its way by then, also on top of the same revision.
  */
 export const answerSave = (
   entry: DraftEntry,
-  expectedRevision: number,
+  {
+    config,
+    expectedRevision,
+  }: {
+    readonly config: (typeof CurrentConfigSchema.Type)["config"];
+    readonly expectedRevision: number;
+  },
   answer: typeof SaveAnswer.Type
 ) =>
   entry.running.pipe(
-    Option.filter(({ result }) => result.revision === expectedRevision + 1),
+    Option.filter(({ result }) =>
+      Equal.equals(result, { config, revision: expectedRevision + 1 })
+    ),
     Option.match({
       onNone: () => entry,
       onSome: (running) =>

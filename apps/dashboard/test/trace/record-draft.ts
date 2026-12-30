@@ -15,12 +15,14 @@ const partsOf = (config: FlagConfig) => [
   ["switch", config.on],
 ];
 
-const versionOf = ({ config, revision }: Version) => ({
+/** What a trace has of a version. */
+export const versionOf = ({ config, revision }: Version) => ({
   config: partsOf(config),
   revision,
 });
 
-const draftOf = (draft: Draft) => ({
+/** What a trace has of a draft. */
+export const seenDraft = (draft: Draft) => ({
   base: versionOf(draft.base),
   config: partsOf(changesIn(draft).finished),
 });
@@ -41,10 +43,10 @@ const observe = (world: World) => {
       away: world.isAway,
       discarded: outcome.pipe(
         Option.filter(Outcome.guards.Discarded),
-        Option.map((discarded) => draftOf(discarded.draft)),
+        Option.map((discarded) => seenDraft(discarded.draft)),
         Option.getOrNull
       ),
-      draft: draft.pipe(Option.map(draftOf), Option.getOrNull),
+      draft: draft.pipe(Option.map(seenDraft), Option.getOrNull),
       failed: Option.exists(outcome, Outcome.guards.Refused),
       gone: entry.isMissing,
       known: draft.pipe(
