@@ -1,3 +1,4 @@
+import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { settings, startApp } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import { addExample } from "@louver/worker/test-example";
@@ -7,10 +8,19 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Queue from "effect/Queue";
+import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-const firstPort = 8940;
+const firstEphemeralPort = 32_768;
+
+const findFreePort = Random.nextIntBetween(20_000, firstEphemeralPort, {
+  halfOpen: true,
+}).pipe(
+  Effect.tap((port) => NodeSocketServer.make({ host: "127.0.0.1", port })),
+  Effect.scoped,
+  Effect.retry({ times: 10 })
+);
 
 export interface Installation {
   /** Creates the first user, `owner` of the worker, and the project of the shop Kiosk with its flags. `moreFlags` makes it bigger. */
@@ -66,11 +76,10 @@ export const test = base.extend<{
   baseURL: async ({ installation }, use) => {
     await use(installation.address);
   },
-  installation: async ({ playwright }, use, { parallelIndex }) => {
-    const port = firstPort + parallelIndex;
-    const address = `http://localhost:${port}`;
-
+  installation: async ({ playwright }, use) => {
     await Effect.gen(function* () {
+      const port = yield* findFreePort;
+      const address = `http://localhost:${port}`;
       const app = yield* startApp({ ...settings, APP_URL: address }, { port });
 
       yield* Effect.promise(async () => {
