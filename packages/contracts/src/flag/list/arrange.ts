@@ -1,5 +1,7 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
+import * as HashMap from "effect/HashMap";
+import * as HashSet from "effect/HashSet";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -42,10 +44,8 @@ export const nameIn =
   (userId: string | null) =>
     userId === null ? "" : (names.get(userId) ?? unknownPerson[language]);
 
-const unique = (texts: readonly string[]) => [...new Set(texts)];
-
 const placesOf = (texts: readonly string[], order: Order.Order<string>) => {
-  const sorted = Arr.sort(unique(texts), order);
+  const sorted = Arr.sort(Arr.dedupe(texts), order);
 
   const [, places] = Arr.mapAccum(
     sorted,
@@ -62,7 +62,7 @@ const placesOf = (texts: readonly string[], order: Order.Order<string>) => {
     }
   );
 
-  return new Map(places);
+  return HashMap.fromIterable(places);
 };
 
 const sortIn = (known: KnownFlags, language: FlagQuestion["language"]) => {
@@ -82,15 +82,15 @@ const sortIn = (known: KnownFlags, language: FlagQuestion["language"]) => {
     Arr.map(flags, (flag) => ({
       flag,
       maintainer: nameOf(flag.maintainerId),
-      place: names.get(flag.name) ?? 0,
+      place: HashMap.get(names, flag.name).pipe(Option.getOrElse(() => 0)),
     }))
   );
 
-  const maintainers = unique(
+  const maintainers = Arr.dedupe(
     Arr.map(flags, ({ maintainerId }) => maintainerId ?? "")
   );
 
-  const tags = unique(Arr.flatMap(flags, (flag) => flag.tags));
+  const tags = Arr.dedupe(Arr.flatMap(flags, (flag) => flag.tags));
 
   const places = placesOf(
     [...tags, ...Arr.map(named, ({ maintainer }) => maintainer)],
@@ -154,17 +154,20 @@ const reached = ({ serving: { shares, state } }: FoundFlag) =>
 const sortRows = (
   rows: readonly FoundFlag[],
   [direction, column]: FlagQuestion["sort"],
-  places: ReadonlyMap<string, number>
+  places: HashMap.HashMap<string, number>
 ) => {
+  const placeOf = (text: string) =>
+    HashMap.get(places, text).pipe(Option.getOrUndefined);
+
   const values = {
     auto: ({ rank }) => rank,
     changed: ({ serving }) => serving.changedAt.getTime(),
     maintainer: ({ flag, maintainer }) =>
-      flag.maintainerId === null ? undefined : places.get(maintainer),
+      flag.maintainerId === null ? undefined : placeOf(maintainer),
     name: ({ place }) => place,
     share: reached,
     tag: ({ flag: { tags } }) =>
-      tags[0] === undefined ? undefined : places.get(tags[0]),
+      tags[0] === undefined ? undefined : placeOf(tags[0]),
   } satisfies Record<typeof column, (row: FoundFlag) => number | undefined>;
 
   const numberOf: (row: FoundFlag) => number | undefined = values[column];
@@ -211,15 +214,17 @@ export const arrangeFlags = (known: KnownFlags, question: FlagQuestion) => {
     )
   );
 
-  const picked: Readonly<Record<FilterName, ReadonlySet<string>>> = {
-    maintainer: new Set(question.maintainer),
-    state: new Set(question.state),
-    tag: new Set(question.tag),
+  const picked: Readonly<Record<FilterName, HashSet.HashSet<string>>> = {
+    maintainer: HashSet.fromIterable<string>(question.maintainer),
+    state: HashSet.fromIterable<string>(question.state),
+    tag: HashSet.fromIterable<string>(question.tag),
   };
 
   const fits = (row: FoundFlag, filter: FilterName) =>
-    picked[filter].size === 0 ||
-    Arr.some([...valuesOf[filter](row)], (value) => picked[filter].has(value));
+    HashSet.isEmpty(picked[filter]) ||
+    Arr.some([...valuesOf[filter](row)], (value) =>
+      HashSet.has(picked[filter], value)
+    );
 
   const shown = Arr.filter(found, (row) =>
     Arr.every(FilterNameSchema.literals, (filter) => fits(row, filter))
@@ -246,13 +251,16 @@ export const arrangeFlags = (known: KnownFlags, question: FlagQuestion) => {
       Arr.groupBy(Fn.identity)
     );
 
-    return Arr.map(unique([...values[filter], ...picked[filter]]), (value) => ({
-      count: Rec.get(counted, value).pipe(
-        Option.match({ onNone: () => 0, onSome: Arr.length })
-      ),
-      isPicked: picked[filter].has(value),
-      value,
-    }));
+    return Arr.map(
+      Arr.dedupe([...values[filter], ...question[filter]]),
+      (value) => ({
+        count: Rec.get(counted, value).pipe(
+          Option.match({ onNone: () => 0, onSome: Arr.length })
+        ),
+        isPicked: HashSet.has(picked[filter], value),
+        value,
+      })
+    );
   };
 
   const byState = Arr.groupBy(sorted, ({ serving }) => serving.state);
