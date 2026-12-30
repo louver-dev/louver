@@ -276,6 +276,18 @@ layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
   const open = button("New segment");
   const save = button("Create segment");
 
+  const createEarly = Effect.fnUntraced(function* (
+    app: Effect.Success<typeof openApp>,
+    segment: string,
+    options: Parameters<typeof closeEarly>[2]
+  ) {
+    yield* app.click(open);
+
+    yield* app.type(name, segment);
+
+    yield* closeEarly(app, save, options);
+  });
+
   it.effect.each([
     { isLost: true, segment: "Staff", why: "that got lost" },
     { isLost: false, segment: "Beta", why: "whose key was taken" },
@@ -283,11 +295,7 @@ layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(open);
-
-      yield* app.type(name, segment);
-
-      yield* closeEarly(app, save, { isLost });
+      yield* createEarly(app, segment, { isLost });
 
       yield* lateAnswer;
 
@@ -319,11 +327,7 @@ layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(open);
-
-        yield* app.type(name, segment);
-
-        yield* closeEarly(app, save, { isLost });
+        yield* createEarly(app, segment, { isLost });
 
         yield* app.click(open);
 

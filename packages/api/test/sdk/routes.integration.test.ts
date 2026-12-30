@@ -4,7 +4,6 @@ import { SdkApi, SdkKeyAuth } from "@louver/api/sdk";
 import { sdkApiLayer } from "@louver/api/sdk/routes";
 import type { SdkKeyKind } from "@louver/contracts/sdk/key";
 import type { SdkSecret } from "@louver/contracts/sdk/secret";
-import { Flags } from "@louver/server/flags";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { onSqlite } from "@louver/server/test-databases";
 import {
@@ -13,7 +12,7 @@ import {
   editFlag,
   named,
   outcomeOf,
-  serving,
+  serveFirst,
 } from "@louver/server/test-shop";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -80,17 +79,12 @@ const takeFrom = <A, E>(queue: Queue.Dequeue<A, E>) =>
 onSqlite(Layer.merge(Services, App), (it) => {
   it.effect("a server key gets the rules once, and then only the changes", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
       const { client, inProduction } = yield* openShop("server");
       const published = yield* client.rulesets();
       const rulesets = yield* received(published);
       const first = yield* takeFrom(rulesets);
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "beta");
 
       const second = yield* takeFrom(rulesets);
 
@@ -108,8 +102,6 @@ onSqlite(Layer.merge(Services, App), (it) => {
 
   it.effect("a client key only gets the values made for clients", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
-
       const { client, flag, inProduction, projectId, secret } =
         yield* openShop("client");
 
@@ -120,11 +112,7 @@ onSqlite(Layer.merge(Services, App), (it) => {
       const values = yield* received(evaluated);
       const hidden = yield* takeFrom(values);
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "beta");
 
       yield* editFlag({ flagId: flag.id, projectId }, { clientSide: true });
 

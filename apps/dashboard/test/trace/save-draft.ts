@@ -20,7 +20,7 @@ import {
   targetsOf,
 } from "../../src/flag-config/targets/lists.ts";
 import { idOfTarget } from "../../src/flag-config/targets/targets.ts";
-import { editAll, editedFlag } from "./flag-config.ts";
+import { editAll, editedFlag } from "../setup/flag-config.ts";
 
 const { AddedRule, AddedTargets, MovedRule } = ConfigEdit.cases;
 

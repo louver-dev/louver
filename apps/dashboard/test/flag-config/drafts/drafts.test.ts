@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Rec from "effect/Record";
 
 import {
   LostSubject,
+  changesToKeep,
   current,
   exploreDrafts,
   listOf,
@@ -10,7 +12,9 @@ import {
   saveSwitchedOn,
   segmentPlace,
   whatIsLeft,
+  writtenAfter,
 } from "../../setup/draft-stories.ts";
+import { lena } from "../../setup/kiosk.ts";
 
 describe("the drafts of all flags and segments", () => {
   it("keep what the person changed until it is saved or thrown away, and are saved once at a time", () => {
@@ -65,6 +69,17 @@ describe("the drafts of all flags and segments", () => {
         isKept: false,
         isLost: false,
       });
+    }
+  );
+
+  it.each(Rec.toEntries(changesToKeep))(
+    "are in the browser as they are after %s",
+    (_message, change) => {
+      const { missing, written } = writtenAfter(change);
+
+      expect(missing).not.toStrictEqual({});
+
+      expect(written).toStrictEqual([{ drafts: missing, userId: lena.id }]);
     }
   );
 

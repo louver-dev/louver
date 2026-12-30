@@ -19,6 +19,14 @@ const projectKey = label("Enter kiosk to delete it");
 
 const confirm = Locator.inside(role("dialog"), button("Delete project"));
 
+const renameProject = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.type(name, "Corner shop");
+
+  yield* app.click(button("Save name"));
+});
+
 layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
   "a project",
   (it) => {
@@ -26,9 +34,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.type(name, "Corner shop");
-
-        yield* app.click(button("Save name"));
+        yield* renameProject(app);
 
         yield* app.expect(Locator.text("Name saved.")).toExist();
 
@@ -89,9 +95,7 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.type(name, "Corner shop");
-
-        yield* app.click(button("Save name"));
+        yield* renameProject(app);
 
         yield* app
           .expect(

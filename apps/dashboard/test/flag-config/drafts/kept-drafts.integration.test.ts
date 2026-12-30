@@ -70,7 +70,7 @@ const stories = {
   ],
 } satisfies Record<string, readonly SavingStep[]>;
 
-const followsTheModel = (steps: readonly SavingStep[]) =>
+const followsTheModel = ([, steps]: readonly [string, readonly SavingStep[]]) =>
   Effect.promise(() =>
     expect(recordSaving(...steps)).toConformTo(
       "spec/drafts-in-tabs.spock",
@@ -151,9 +151,7 @@ describe("the drafts in two tabs during a save", () => {
     );
   });
 
-  it.effect.each(Rec.toEntries(stories))("%s", ([, steps]) =>
-    followsTheModel(steps)
-  );
+  it.effect.each(Rec.toEntries(stories))("%s", followsTheModel);
 
   it.effect.prop(
     "follow the model, whatever happens",

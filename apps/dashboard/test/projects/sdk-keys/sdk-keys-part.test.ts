@@ -16,7 +16,17 @@ const { label, role } = HtmlLocator;
 const url = "/projects/kiosk/settings?view=sdk-keys";
 const button = (name: string) => role("button", { name });
 const row = role("row", { name: /Checkout/u });
+const name = label("Name", { exact: false });
 const secret = label("SDK key");
+
+const nameNewKey = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  keyName: string
+) {
+  yield* app.click(button("New SDK key"));
+
+  yield* app.type(name, keyName);
+});
 
 layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
   "the SDK keys of an environment",
@@ -29,9 +39,7 @@ layer(browserAt(`${url}&env=staging`, { isSignedIn: true }))(
           .expect(Locator.text(/needs a key to read the flags of Staging\./u))
           .toExist();
 
-        yield* app.click(button("New SDK key"));
-
-        yield* app.type(label("Name", { exact: false }), "Checkout");
+        yield* nameNewKey(app, "Checkout");
 
         yield* app.change(role("radio", { name: /^Client/u }), "client");
 
@@ -71,9 +79,7 @@ layer(browserAt(url, { isSignedIn: true }))("a new SDK key", (it) => {
       const app = yield* openApp;
       const mood = yield* ServerMood;
 
-      yield* app.click(button("New SDK key"));
-
-      yield* app.type(label("Name", { exact: false }), "Checkout");
+      yield* nameNewKey(app, "Checkout");
 
       yield* Ref.set(mood, "late");
 
@@ -97,9 +103,7 @@ layer(browserAt(url, { isSignedIn: true }))(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("New SDK key"));
-
-        yield* app.type(label("Name", { exact: false }), "Checkout");
+        yield* nameNewKey(app, "Checkout");
 
         yield* app.click(button("Create key"));
 
@@ -123,21 +127,16 @@ layer(browserAt(url, { isSignedIn: true }))(
 
 const tillAfterCheckout = Effect.gen(function* () {
   const app = yield* openApp;
-  const name = label("Name", { exact: false });
 
-  yield* app.click(button("New SDK key"));
-
-  yield* app.type(name, "Checkout");
+  yield* nameNewKey(app, "Checkout");
 
   yield* closeEarly(app, button("Create key"));
 
-  yield* app.click(button("New SDK key"));
-
-  yield* app.type(name, "Till");
+  yield* nameNewKey(app, "Till");
 
   yield* lateAnswer;
 
-  return { ...app, name };
+  return app;
 });
 
 layer(browserAt(url, { isSignedIn: true }))(
@@ -153,7 +152,7 @@ layer(browserAt(url, { isSignedIn: true }))(
 
         yield* app.click(button("New SDK key"));
 
-        yield* app.expect(app.name).toHaveValue("Till");
+        yield* app.expect(name).toHaveValue("Till");
       })
     );
   }
@@ -165,11 +164,8 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
     it.effect("is not in the form any more after it closed", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const name = label("Name", { exact: false });
 
-        yield* app.click(button("New SDK key"));
-
-        yield* app.type(name, "Checkout");
+        yield* nameNewKey(app, "Checkout");
 
         yield* app.click(button("Create key"));
 
@@ -196,7 +192,7 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }))(
           .expect(Locator.text(/^“Checkout” was not created\. Only admins/u))
           .toExist();
 
-        yield* app.expect(app.name).toHaveValue("Till");
+        yield* app.expect(name).toHaveValue("Till");
 
         yield* app.expect(role("alert")).toHaveText("");
       })

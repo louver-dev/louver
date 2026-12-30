@@ -38,6 +38,22 @@ const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 const firstStep = "Turn on two-factor authentication";
 const secondStep = "Connect your app";
 
+const openFirstStep = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.click(button("Turn on"));
+
+  yield* app.type(password(firstStep), passphrase);
+});
+
+const openSecondStep = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* openFirstStep(app);
+
+  yield* app.click(inDialog(firstStep, button("Continue")));
+});
+
 layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
   "two-factor authentication that is off",
   (it) => {
@@ -113,11 +129,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Turn on"));
-
-        yield* app.type(password(firstStep), passphrase);
-
-        yield* app.click(inDialog(firstStep, button("Continue")));
+        yield* openSecondStep(app);
 
         yield* app.click(inDialog(secondStep, button("Cancel")));
 
@@ -134,9 +146,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
         const app = yield* openApp;
         const turnOn = button("Turn on");
 
-        yield* app.click(turnOn);
-
-        yield* app.type(password(firstStep), passphrase);
+        yield* openFirstStep(app);
 
         yield* closeEarly(app, inDialog(firstStep, button("Continue")));
 
@@ -154,11 +164,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Turn on"));
-
-        yield* app.type(password(firstStep), passphrase);
-
-        yield* app.click(inDialog(firstStep, button("Continue")));
+        yield* openSecondStep(app);
 
         yield* app.type(codeField, appCode);
 
@@ -179,9 +185,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
         const app = yield* openApp;
         const next = inDialog(firstStep, button("Continue"));
 
-        yield* app.click(button("Turn on"));
-
-        yield* app.type(password(firstStep), passphrase);
+        yield* openFirstStep(app);
 
         yield* closeEarly(app, next, { isLost: true });
 
@@ -195,11 +199,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Turn on"));
-
-        yield* app.type(password(firstStep), passphrase);
-
-        yield* app.click(inDialog(firstStep, button("Continue")));
+        yield* openSecondStep(app);
 
         yield* app.type(codeField, uselessCode);
 
@@ -215,11 +215,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Turn on"));
-
-        yield* app.type(password(firstStep), passphrase);
-
-        yield* app.click(inDialog(firstStep, button("Continue")));
+        yield* openSecondStep(app);
 
         yield* app.type(codeField, lockingCode);
 

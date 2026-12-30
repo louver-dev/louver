@@ -1,7 +1,10 @@
 import { AuditRecordIdSchema, subjectOf } from "@louver/contracts/audit-event";
+import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
+import { AuditLog } from "@louver/server/audit-log";
+import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
@@ -32,4 +35,15 @@ export const storeEntries = Effect.fnUntraced(function* (
   );
 
   yield* insert(tables.auditEvents).values(entries);
+});
+
+/** What happened in a project, newest first, as far as a filter lets it through. */
+export const selectFrom = Effect.fnUntraced(function* (
+  projectId: ProjectId,
+  filter: typeof AuditFilterSchema.Type
+) {
+  const { ofProject } = yield* AuditLog;
+  const entries = yield* ofProject({ ...filter, projectId });
+
+  return Arr.map(entries, ({ event }) => event._tag);
 });

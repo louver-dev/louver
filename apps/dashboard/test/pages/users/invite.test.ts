@@ -26,14 +26,21 @@ const answerIn = (label: string) =>
 
 const nextStep = text("Next step: give Nora Lind a role");
 
-const inviteNora = Effect.gen(function* () {
-  const app = yield* openUsers;
-
+const fillInvitation = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openUsers>,
+  address: string
+) {
   yield* app.click(invite);
 
   yield* app.type(name, "Nora Lind");
 
-  yield* app.type(email, "nora@kiosk.example");
+  yield* app.type(email, address);
+});
+
+const inviteNora = Effect.gen(function* () {
+  const app = yield* openUsers;
+
+  yield* fillInvitation(app, "nora@kiosk.example");
 
   yield* app.click(submit);
 
@@ -106,11 +113,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(invite);
-
-        yield* app.type(name, "Nora Lind");
-
-        yield* app.type(email, "nora@kiosk.example");
+        yield* fillInvitation(app, "nora@kiosk.example");
 
         yield* app.click(HtmlLocator.label("Owner", { exact: false }));
 
@@ -161,11 +164,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         const app = yield* openUsers;
         const mood = yield* ServerMood;
 
-        yield* app.click(invite);
-
-        yield* app.type(name, "Nora Lind");
-
-        yield* app.type(email, "nora@kiosk.example");
+        yield* fillInvitation(app, "nora@kiosk.example");
 
         yield* Ref.set(mood, "gone");
 
@@ -185,11 +184,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(invite);
-
-        yield* app.type(name, "Nora Lind");
-
-        yield* app.type(email, "nora@kiosk.example");
+        yield* fillInvitation(app, "nora@kiosk.example");
 
         yield* closeEarly(app, submit, { isLost: true });
 
@@ -205,11 +200,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(invite);
-
-        yield* app.type(name, "Nora Lind");
-
-        yield* app.type(email, mira.email);
+        yield* fillInvitation(app, mira.email);
 
         yield* closeEarly(app, submit);
 
@@ -233,11 +224,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(invite);
-
-        yield* app.type(name, "Nora Lind");
-
-        yield* app.type(email, mira.email);
+        yield* fillInvitation(app, mira.email);
 
         yield* closeEarly(app, submit);
 

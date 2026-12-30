@@ -4,7 +4,6 @@ import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 
 import { AnyEditSchema, anyConfig } from "../../setup/flag-config.ts";
-import { EditOfOthersSchema, endOfSave } from "../../setup/save-draft.ts";
 import {
   likeTheModel,
   recordAnything,
@@ -12,6 +11,7 @@ import {
 } from "../../trace/record-draft.ts";
 import type { Step } from "../../trace/record-draft.ts";
 import { fewRuns } from "../../trace/record-world.ts";
+import { EditOfOthersSchema, endOfSave } from "../../trace/save-draft.ts";
 
 const stories = {
   "keeps an undo when the revision is faster than the answer": [
@@ -107,11 +107,11 @@ const stories = {
   ],
 } satisfies Record<string, readonly Step[]>;
 
-const followsTheModel = (steps: readonly Step[], options = likeTheModel) =>
+const followsTheModel = ([, steps]: readonly [string, readonly Step[]]) =>
   Effect.promise(() =>
     expect(recordByName(...steps)).toConformTo(
       "spec/flag-drafts.spock",
-      options
+      likeTheModel
     )
   );
 
@@ -143,9 +143,7 @@ describe("a step of a draft", () => {
     );
   });
 
-  it.effect.each(Rec.toEntries(stories))("%s", ([, steps]) =>
-    followsTheModel(steps)
-  );
+  it.effect.each(Rec.toEntries(stories))("%s", followsTheModel);
 
   it.effect.prop(
     "follows the model, whatever happens",

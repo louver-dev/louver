@@ -3,12 +3,11 @@ import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import { NameSchema } from "@louver/contracts/text";
 import { Actor } from "@louver/server/actor";
 import { databaseAudit } from "@louver/server/audit";
-import { AuditLog } from "@louver/server/audit-log";
 import { Flags } from "@louver/server/flags";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { selectFrom } from "../../setup/audit-entries.ts";
 import { onEachDatabase } from "../../setup/databases.ts";
 import {
   Services,
@@ -16,13 +15,12 @@ import {
   createShop,
   editFlag,
   named,
-  serving,
+  serveFirst,
 } from "../../setup/shop.ts";
 
 onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
   it.effect("selects the changes of one flag, also after its deletion", () =>
     Effect.gen(function* () {
-      const log = yield* AuditLog;
       const flags = yield* Flags;
       const { flag, inProduction, inStaging, projectId } = yield* createShop;
       const { id: flagId } = flag;
@@ -35,12 +33,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
 
       yield* Effect.forEach(
         [inProduction, inStaging, { ...inProduction, flagId: other.id }],
-        (ref) =>
-          flags.saveConfig({
-            ...ref,
-            config: serving("beta"),
-            expectedRevision: 0,
-          }),
+        (ref) => serveFirst(ref, "beta"),
         { concurrency: 1 }
       );
 
@@ -52,9 +45,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       yield* flags.delete({ flagId, projectId });
 
       const select = (filter: typeof AuditFilterSchema.Type) =>
-        log
-          .ofProject({ flagIds: [flagId], ...filter, projectId })
-          .pipe(Effect.map(Arr.map(({ event }) => event._tag)));
+        selectFrom(projectId, { flagIds: [flagId], ...filter });
 
       const selected = yield* Effect.all(
         {

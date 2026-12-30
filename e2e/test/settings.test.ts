@@ -6,6 +6,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 
+import { enterNewName } from "./setup/environments.ts";
 import { readTraces } from "./setup/history.ts";
 import { slowDown, shopTest as test } from "./setup/shop.ts";
 
@@ -166,11 +167,7 @@ test.describe("the settings of a project", () => {
     page,
     shop: _shop,
   }) => {
-    await page.getByRole("button", { name: "Actions for Staging" }).click();
-
-    await page.getByRole("menuitem", { name: "Rename" }).click();
-
-    await page.getByRole("textbox", { name: "Name" }).fill("Rehearsal");
+    await enterNewName(page, { from: "Staging", to: "Rehearsal" });
 
     await test.step("delete the project in another window", async () => {
       const other = await context.newPage();

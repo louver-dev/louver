@@ -5,6 +5,7 @@ import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { sql } from "drizzle-orm";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as TestClock from "effect/testing/TestClock";
@@ -12,22 +13,35 @@ import { createTrace } from "vitest-spock";
 
 import { onPostgres, onSqlite } from "../../setup/databases.ts";
 import { loseSignals } from "../../setup/lost-signals.ts";
-import { Services, checkout, createShop, serving } from "../../setup/shop.ts";
+import {
+  Services,
+  checkout,
+  createShop,
+  serveFirst,
+  serving,
+} from "../../setup/shop.ts";
 import { versionsOf } from "../../setup/versions.ts";
 
-const withoutSignals = Effect.provide(
-  Rulesets.layer.pipe(Layer.provide(loseSignals)),
-  { local: true }
+const withoutSignals = Fn.flow(
+  Effect.provide(Rulesets.layer.pipe(Layer.provide(loseSignals)), {
+    local: true,
+  }),
+  Effect.provide(TestClock.layer())
 );
+
+const startReader = Effect.gen(function* () {
+  const { inProduction } = yield* createShop;
+  const versions = yield* versionsOf(inProduction.environmentId);
+
+  return { first: yield* Queue.take(versions), inProduction, versions };
+});
 
 onPostgres(Services, (it) => {
   it.effect("a change without a connection follows the model", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
       const { select } = yield* Database;
-      const { inProduction } = yield* createShop;
-      const versions = yield* versionsOf(inProduction.environmentId);
-      const first = yield* Queue.take(versions);
+      const { first, inProduction, versions } = yield* startReader;
 
       const save = (expectedRevision: number) =>
         flags.saveConfig({
@@ -100,15 +114,10 @@ onSqlite(Services, (it) => {
     "a reader waits as long as it takes for a row that it can read",
     () =>
       Effect.gen(function* () {
-        const flags = yield* Flags;
         const { tables, update } = yield* Database;
         const { inProduction } = yield* createShop;
 
-        yield* flags.saveConfig({
-          ...inProduction,
-          config: serving("beta"),
-          expectedRevision: 0,
-        });
+        yield* serveFirst(inProduction, "beta");
 
         const versions = yield* versionsOf(inProduction.environmentId);
         const first = yield* Queue.take(versions);
@@ -128,31 +137,23 @@ onSqlite(Services, (it) => {
         const afterRepair = yield* Queue.take(versions);
 
         assert.strictEqual(afterRepair, first);
-      }).pipe(withoutSignals, Effect.provide(TestClock.layer()))
+      }).pipe(withoutSignals)
   );
 
   it.effect("a lost signal delays a change by 30 seconds at most", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { inProduction } = yield* createShop;
-
-      const versions = yield* versionsOf(inProduction.environmentId);
-      const first = yield* Queue.take(versions);
+      const { first, inProduction, versions } = yield* startReader;
 
       yield* TestClock.adjust("30 seconds");
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "beta");
 
       yield* TestClock.adjust("30 seconds");
 
       const delayed = yield* Queue.take(versions);
 
       assert.strictEqual(delayed, first + 1);
-    }).pipe(withoutSignals, Effect.provide(TestClock.layer()))
+    }).pipe(withoutSignals)
   );
 
   it.effect(
@@ -160,10 +161,7 @@ onSqlite(Services, (it) => {
     () =>
       Effect.gen(function* () {
         const { tables, update } = yield* Database;
-        const { inProduction } = yield* createShop;
-
-        const versions = yield* versionsOf(inProduction.environmentId);
-        const first = yield* Queue.take(versions);
+        const { first, versions } = yield* startReader;
 
         yield* update(tables.flags).set({ salt: "of the backup" });
 
@@ -176,7 +174,7 @@ onSqlite(Services, (it) => {
         const restored = yield* Queue.take(versions);
 
         assert.strictEqual(restored, first);
-      }).pipe(withoutSignals, Effect.provide(TestClock.layer()))
+      }).pipe(withoutSignals)
   );
 
   it.effect(
@@ -184,10 +182,7 @@ onSqlite(Services, (it) => {
     () =>
       Effect.gen(function* () {
         const { tables, update } = yield* Database;
-        const { inProduction } = yield* createShop;
-
-        const versions = yield* versionsOf(inProduction.environmentId);
-        const first = yield* Queue.take(versions);
+        const { first, versions } = yield* startReader;
 
         yield* update(tables.environments).set({ version: first + 1 });
 
@@ -196,6 +191,6 @@ onSqlite(Services, (it) => {
         const fromOldServer = yield* Queue.take(versions);
 
         assert.strictEqual(fromOldServer, first + 1);
-      }).pipe(withoutSignals, Effect.provide(TestClock.layer()))
+      }).pipe(withoutSignals)
   );
 });

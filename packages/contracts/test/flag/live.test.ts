@@ -13,6 +13,8 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import { send } from "../setup/send.ts";
+
 const { Changed, Snapshot } = LiveFlagsSchema.cases;
 
 const flagOf = (number: number, name = `Flag ${number}`) =>
@@ -49,11 +51,6 @@ const flagsNamed = (names: typeof NamesSchema.Type) =>
     Arr.filter(Record.toEntries(names), ([, name]) => Str.isNonEmpty(name)),
     ([number, name]) => flagOf(Number(number), name)
   );
-
-const SentSchema = LiveFlagsSchema.pipe(
-  Schema.toCodecJson,
-  Schema.fromJsonString
-);
 
 const byId = Order.mapInput(
   Order.String,
@@ -110,8 +107,7 @@ describe("a live event", () => {
     { event: LiveFlagsSchema },
     ({ event }) =>
       Effect.gen(function* () {
-        const text = yield* Schema.encodeEffect(SentSchema)(event);
-        const arrived = yield* Schema.decodeEffect(SentSchema)(text);
+        const arrived = yield* send(LiveFlagsSchema, event);
 
         assert.isTrue(Equal.equals(arrived, event));
       })

@@ -1,7 +1,6 @@
 import { assert } from "@effect/vitest";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
-import { Actor } from "@louver/server/actor";
 import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -15,6 +14,7 @@ import {
   createShop,
   editFlag,
   named,
+  saveTwoPages,
   serving,
 } from "../setup/shop.ts";
 
@@ -117,35 +117,27 @@ onEachDatabase(Services, (it) => {
 
       const startedAt = yield* DateTime.nowAsDate;
 
-      yield* save(inStaging, 0);
+      yield* saveTwoPages({ other: inStaging, place: inProduction }, save);
 
-      yield* save(inProduction, 0);
-
-      yield* Effect.forEach(
-        Arr.range(1, 21),
-        (expected) => save(inProduction, expected),
-        { concurrency: 1 }
-      ).pipe(Effect.provideService(Actor, "ann"));
-
-      const first = yield* flags.history(inProduction);
-      const second = yield* flags.history({ ...inProduction, before: 3 });
+      const newest = yield* flags.history(inProduction);
+      const oldest = yield* flags.history({ ...inProduction, before: 3 });
 
       assert.deepStrictEqual(
-        Arr.map([...first, ...second], ({ revision }) => revision),
+        Arr.map([...newest, ...oldest], ({ revision }) => revision),
         Arr.reverse(Arr.range(1, 22))
       );
 
-      assert.lengthOf(first, 20);
+      assert.lengthOf(newest, 20);
 
       assert.isTrue(
         Arr.every(
-          [...first, ...second],
+          [...newest, ...oldest],
           ({ createdAt }) => createdAt >= startedAt
         )
       );
 
       assert.deepStrictEqual(
-        Arr.map(second, ({ actorId, config }) => ({ actorId, config })),
+        Arr.map(oldest, ({ actorId, config }) => ({ actorId, config })),
         [
           { actorId: "ann", config: serving("on") },
           { actorId: null, config: serving("beta") },

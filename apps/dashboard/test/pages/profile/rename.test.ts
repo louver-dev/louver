@@ -21,6 +21,18 @@ const row = (person: string) =>
 
 const newName = "Lena Hartwig";
 
+const saveLate = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const mood = yield* ServerMood;
+
+  yield* app.type(name, newName);
+
+  yield* Ref.set(mood, "late");
+
+  yield* app.click(save);
+});
+
 layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
   "Rename",
   (it) => {
@@ -63,13 +75,8 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
     it.effect("keeps the old name that a person typed again", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        yield* app.type(name, newName);
-
-        yield* Ref.set(mood, "late");
-
-        yield* app.click(save);
+        yield* saveLate(app);
 
         yield* app.type(name, lena.name);
 
@@ -84,13 +91,8 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
     it.effect("does not call a name saved that came after the save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        yield* app.type(name, newName);
-
-        yield* Ref.set(mood, "late");
-
-        yield* app.click(save);
+        yield* saveLate(app);
 
         yield* app.type(name, "Lena H.");
 

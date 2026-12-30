@@ -57,36 +57,53 @@ const start = async () => {
     return stream;
   };
 
+  const sendToNext = async (title: string) => {
+    const stream = await nextStream();
+
+    await stream.send(serving(title));
+
+    return stream;
+  };
+
   const openWithFlags = async () => {
     const tab = await open();
 
-    const stream = await nextStream();
-
-    await stream.send(serving("red"));
+    const stream = await sendToNext("red");
 
     await tab.expectTitle("red");
 
     return { ...tab, stream };
   };
 
-  return { nextStream, open, openWithFlags, server };
+  const openDisconnected = async () => {
+    const tab = await openWithFlags();
+
+    await openWithFlags();
+
+    await tab.stream.ended();
+
+    return tab;
+  };
+
+  return {
+    nextStream,
+    open,
+    openDisconnected,
+    openWithFlags,
+    sendToNext,
+    server,
+  };
 };
 
 describe(createClient, () => {
   it("disconnects in a hidden tab, and gets the missed changes when a person returns", async () => {
-    const { nextStream, openWithFlags } = await start();
+    const { openDisconnected, sendToNext } = await start();
 
-    const first = await openWithFlags();
-
-    await openWithFlags();
-
-    await first.stream.ended();
+    const first = await openDisconnected();
 
     await first.show();
 
-    const { send } = await nextStream();
-
-    await send(serving("blue"));
+    await sendToNext("blue");
 
     await expect(first.expectTitle("blue")).resolves.toBeUndefined();
   });
@@ -110,13 +127,9 @@ describe(createClient, () => {
   });
 
   it("connects again when a person returns right after the browser reported the disconnected tab as hidden again, as WebKit does on a busy page", async () => {
-    const { nextStream, openWithFlags } = await start();
+    const { openDisconnected, sendToNext } = await start();
 
-    const first = await openWithFlags();
-
-    await openWithFlags();
-
-    await first.stream.ended();
+    const first = await openDisconnected();
 
     await first.reportHiddenAgain();
 
@@ -124,9 +137,7 @@ describe(createClient, () => {
 
     await first.show();
 
-    const { send } = await nextStream();
-
-    await send(serving("blue"));
+    await sendToNext("blue");
 
     await expect(first.expectTitle("blue")).resolves.toBeUndefined();
   });

@@ -1,14 +1,18 @@
 import { assert } from "@effect/vitest";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
-import { Actor } from "@louver/server/actor";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
 import { onEachDatabase } from "../setup/databases.ts";
-import { Services, createTesters, withMembers } from "../setup/shop.ts";
+import {
+  Services,
+  createTesters,
+  saveTwoPages,
+  withMembers,
+} from "../setup/shop.ts";
 
 const empty = {
   config: { excluded: [], included: [], rules: [] },
@@ -61,36 +65,28 @@ onEachDatabase(Services, (it) => {
           expectedRevision,
         });
 
-      yield* save(segmentInStaging, 0);
+      yield* saveTwoPages(
+        { other: segmentInStaging, place: segmentInProduction },
+        save
+      );
 
-      yield* save(segmentInProduction, 0);
+      const newest = yield* segments.history(segmentInProduction);
 
-      yield* Effect.forEach(
-        Arr.range(1, 21),
-        (expected) => save(segmentInProduction, expected),
-        { concurrency: 1 }
-      ).pipe(Effect.provideService(Actor, "ann"));
-
-      const first = yield* segments.history(segmentInProduction);
-
-      const second = yield* segments.history({
+      const oldest = yield* segments.history({
         ...segmentInProduction,
         before: 3,
       });
 
-      assert.lengthOf(first, 20);
+      assert.lengthOf(newest, 20);
 
       assert.deepStrictEqual(
-        Arr.map([...first, ...second], ({ revision }) => revision),
-        Arr.reverse(Arr.range(1, 22))
+        Arr.map([...newest, ...oldest], ({ config }) => config),
+        Arr.reverse(Arr.makeBy(22, (index) => withMembers(`user-${index}`)))
       );
 
       assert.deepStrictEqual(
-        Arr.map(second, ({ actorId, config }) => ({ actorId, config })),
-        [
-          { actorId: "ann", config: withMembers("user-1") },
-          { actorId: null, config: withMembers("user-0") },
-        ]
+        Arr.map(oldest, ({ actorId }) => actorId),
+        ["ann", null]
       );
     })
   );

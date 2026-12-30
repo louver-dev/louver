@@ -12,6 +12,7 @@ import { browserAt, openApp } from "../../setup/browser.ts";
 import { kiosk } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 import { asSomebodyElse } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
@@ -25,6 +26,22 @@ const from = (name: string) =>
 
 const fromStaging = from("Staging");
 
+const problem = Locator.text("This configuration does not load. Try again.");
+
+const failOnce = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "gone");
+
+  yield* app.click(fromStaging);
+
+  yield* app.expect(problem).toExist();
+
+  yield* Ref.set(mood, "well");
+});
+
 const signedIn = browserAt(flagPage, withNewCheckout);
 
 layer(signedIn, { buildPerTest: true })(
@@ -33,19 +50,8 @@ layer(signedIn, { buildPerTest: true })(
     it.effect("works again after the server did not answer", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        const problem = Locator.text(
-          "This configuration does not load. Try again."
-        );
-
-        yield* Ref.set(mood, "gone");
-
-        yield* app.click(fromStaging);
-
-        yield* app.expect(problem).toExist();
-
-        yield* Ref.set(mood, "well");
+        yield* failOnce(app);
 
         yield* app.click(fromStaging);
 
@@ -90,19 +96,8 @@ layer(signedIn, { buildPerTest: true })(
     it.effect("forgets an old problem after Back", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        const problem = Locator.text(
-          "This configuration does not load. Try again."
-        );
-
-        yield* Ref.set(mood, "gone");
-
-        yield* app.click(fromStaging);
-
-        yield* app.expect(problem).toExist();
-
-        yield* Ref.set(mood, "well");
+        yield* failOnce(app);
 
         yield* visitProfile(app);
 
@@ -140,7 +135,6 @@ layer(signedIn, { buildPerTest: true })(
     it.effect("keeps what the person changes while it loads", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const flagSwitch = role("switch", { name: "The flag is on" });
         const mood = yield* ServerMood;
 
         const anyway = role("button", {
@@ -182,7 +176,6 @@ layer(signedIn, { buildPerTest: true })(
     it.effect("replaces a draft that was there before", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const flagSwitch = role("switch", { name: "The flag is on" });
 
         yield* app.click(role("button", { name: "Add rule" }));
 
@@ -228,7 +221,7 @@ layer(signedIn, { buildPerTest: true })(
         const app = yield* openApp;
         const mood = yield* ServerMood;
 
-        yield* app.click(role("switch", { name: "The flag is on" }));
+        yield* app.click(flagSwitch);
 
         yield* Ref.set(mood, "late");
 

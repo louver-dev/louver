@@ -86,6 +86,22 @@ const versionsFrom = Effect.fnUntraced(function* (
   return Arr.scan(updates, nothing, applyUpdate);
 });
 
+const compareConnections = <A, E, R>(
+  rulesets: readonly Ruleset[],
+  receive: (rulesets: readonly Ruleset[]) => Effect.Effect<A, E, R>
+) =>
+  Effect.all(
+    {
+      ofNewConnections: Effect.forEach(
+        rulesets,
+        (ruleset) => receive([ruleset]),
+        { concurrency: 1 }
+      ),
+      ofOneConnection: receive(rulesets),
+    },
+    { concurrency: 1 }
+  );
+
 describe("the events for SDKs", () => {
   it.effect("sends everything once, and then only what is different", () =>
     Effect.gen(function* () {
@@ -138,13 +154,8 @@ describe("the events for SDKs", () => {
         yield* Effect.forEach(
           connections,
           Effect.fnUntraced(function* (rulesets) {
-            const ofOneConnection = yield* receive(rulesets);
-
-            const ofNewConnections = yield* Effect.forEach(
-              rulesets,
-              (ruleset) => receive([ruleset]),
-              { concurrency: 1 }
-            );
+            const { ofNewConnections, ofOneConnection } =
+              yield* compareConnections(rulesets, receive);
 
             assert.deepStrictEqual(ofOneConnection, [
               nothing,
@@ -203,13 +214,8 @@ describe("the events for SDKs", () => {
         yield* Effect.forEach(
           connections,
           Effect.fnUntraced(function* (rulesets) {
-            const ofOneConnection = yield* receive(rulesets);
-
-            const ofNewConnections = yield* Effect.forEach(
-              rulesets,
-              (ruleset) => receive([ruleset]),
-              { concurrency: 1 }
-            );
+            const { ofNewConnections, ofOneConnection } =
+              yield* compareConnections(rulesets, receive);
 
             assert.deepStrictEqual(ofOneConnection, [
               ofConnectionBefore,

@@ -1,3 +1,4 @@
+import { layout } from "@louver/client/test-layout";
 import { startServer } from "@louver/client/test-server";
 import { Flag, FlagsProvider, TestFlagsProvider } from "@louver/react";
 import { Profiler, StrictMode, Suspense, use } from "react";
@@ -10,24 +11,9 @@ import { ShowFlag } from "./setup/show-flag.tsx";
 
 const color = Flag.string("color", { default: "grey" });
 
-const isLayout = (value: unknown): value is { readonly columns: number } =>
-  typeof value === "object" && value !== null && "columns" in value;
-
 const shownColor = (
   <ShowFlag flag={color}>{(value) => <b>{value}</b>}</ShowFlag>
 );
-
-const layout = Flag.make("layout", {
-  default: { columns: 1 },
-  schema: {
-    "~standard": {
-      validate: (value) =>
-        isLayout(value)
-          ? { value: { columns: value.columns } }
-          : { issues: [{ message: "not a layout" }] },
-    },
-  },
-});
 
 const shownColumns = (
   <ShowFlag flag={layout}>{({ columns }) => <i>{columns}</i>}</ShowFlag>

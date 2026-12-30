@@ -19,6 +19,7 @@ import {
   turnOffNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 import { saveBeta } from "../../setup/segment-config.ts";
 import { browserStorage, openStorage } from "../browser-storage.ts";
 
@@ -26,7 +27,6 @@ const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
 const review = button("Review change");
-const onOff = role("switch", { name: "The flag is on" });
 
 const isChange = Predicate.or(
   Predicate.isTagged("SubscriptionStarted"),
@@ -53,10 +53,19 @@ const storedKeys = Effect.gen(function* () {
 const makeDraft = Effect.gen(function* () {
   const app = yield* openApp;
 
-  yield* app.click(onOff);
+  yield* app.click(flagSwitch);
 
   yield* app.expect(review).toExist();
 }).pipe(Effect.scoped);
+
+const breakDraft = Effect.gen(function* () {
+  const storage = yield* openStorage;
+  const [key = ""] = yield* storedKeys;
+
+  storage.setItem(key, '{"config":"of another version"}');
+});
+
+const openFlag = Effect.tap(openApp, (app) => app.expect(flagSwitch).toExist());
 
 const removeRow = (row: ReturnType<typeof button>, remove: string) =>
   Effect.gen(function* () {
@@ -88,9 +97,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* TestClock.adjust("2 days");
 
-      const app = yield* openApp;
-
-      yield* app.expect(onOff).toExist();
+      const app = yield* openFlag;
 
       yield* app.expect(review).toBeAbsent();
 
@@ -104,14 +111,9 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
     Effect.gen(function* () {
       yield* makeDraft;
 
-      const storage = yield* openStorage;
-      const [key = ""] = yield* storedKeys;
+      yield* breakDraft;
 
-      storage.setItem(key, '{"config":"of another version"}');
-
-      const app = yield* openApp;
-
-      yield* app.expect(onOff).toExist();
+      const app = yield* openFlag;
 
       yield* app.expect(review).toBeAbsent();
 
@@ -167,7 +169,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
       const right = yield* openApp;
       const mood = yield* ServerMood;
 
-      yield* left.click(onOff);
+      yield* left.click(flagSwitch);
 
       yield* right.expect(review).toExist();
 
@@ -203,9 +205,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* turnOffNewCheckout;
 
-      const app = yield* openApp;
-
-      yield* app.expect(onOff).toExist();
+      const app = yield* openFlag;
 
       yield* app.expect(review).toBeAbsent();
 
@@ -225,7 +225,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 
       yield* app.click(button("Put mine on top"));
 
-      yield* app.expect(onOff).toHaveAttribute("aria-checked", "false");
+      yield* app.expect(flagSwitch).toHaveAttribute("aria-checked", "false");
 
       yield* app.expect(button("Person is ann")).toBeAbsent();
 
@@ -238,7 +238,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
       const left = yield* openApp;
       const right = yield* openApp;
 
-      yield* left.click(onOff);
+      yield* left.click(flagSwitch);
 
       yield* right.expect(review).toExist();
 
@@ -256,7 +256,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(onOff);
+      yield* app.click(flagSwitch);
 
       yield* TestHost.settle;
 
@@ -276,7 +276,7 @@ layer(
       const app = yield* openApp;
       const router = yield* Router.Router;
 
-      yield* app.click(onOff);
+      yield* app.click(flagSwitch);
 
       yield* router.navigate("/profile");
 

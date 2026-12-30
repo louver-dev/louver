@@ -7,6 +7,7 @@ import { changeElsewhere } from "../../setup/away.ts";
 import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
 import { kiosk, lena, production } from "../../setup/kiosk.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 
@@ -19,7 +20,7 @@ layer(browserAt(flagPage, withNewCheckout))("SettingsPage", (it) => {
         const loads = yield* PageLoads;
         const router = yield* Router.Router;
 
-        yield* app.click(role("switch", { name: "The flag is on" }));
+        yield* app.click(flagSwitch);
 
         yield* router.navigate("/profile");
 

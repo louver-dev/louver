@@ -3,9 +3,8 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import * as Locator from "effect/ui/testing/Locator";
 
-import { alert, browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import {
@@ -13,22 +12,13 @@ import {
   flagPage,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
+import { detailsForm } from "../../setup/pages/details-form.ts";
 
-const { label, role } = HtmlLocator;
+const { role } = HtmlLocator;
 
 const cancel = role("button", { name: "Cancel" });
-const description = label("Description", { exact: false });
-const dialog = role("dialog", { name: "Edit details" });
-const error = alert.pipe(Locator.inside(dialog));
-const name = label("Name");
 
-const news = role("status").pipe(
-  Locator.inside(dialog),
-  Locator.and(Locator.not(Locator.className("sr-only")))
-);
-
-const open = role("button", { name: "Edit details" });
-const save = role("button", { name: "Save details" });
+const { description, dialog, error, name, news, open, save } = detailsForm;
 
 const newName = "One-page checkout";
 const title = role("heading", { name: newName });
@@ -41,12 +31,16 @@ const loseLiveList = Effect.gen(function* () {
   yield* TestClock.adjust("1 minute");
 });
 
-const findLiveList = Effect.gen(function* () {
+const findLiveList = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
   const mood = yield* ServerMood;
 
   yield* Ref.set(mood, "well");
 
   yield* TestClock.adjust("1 minute");
+
+  yield* app.expect(title).toExist();
 });
 
 const saveNewName = Effect.fnUntraced(function* (
@@ -113,9 +107,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue(newName);
 
-        yield* findLiveList;
-
-        yield* app.expect(title).toExist();
+        yield* findLiveList(app);
 
         yield* app.expect(news).toHaveText("");
       })
@@ -140,9 +132,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue(newName);
 
-        yield* findLiveList;
-
-        yield* app.expect(title).toExist();
+        yield* findLiveList(app);
 
         yield* app.expect(dialog).toExist();
 
@@ -162,9 +152,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(cancel);
 
-        yield* findLiveList;
-
-        yield* app.expect(title).toExist();
+        yield* findLiveList(app);
 
         yield* app.click(open);
 
@@ -192,7 +180,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue("New checkout");
 
-        yield* findLiveList;
+        yield* findLiveList(app);
 
         yield* app.expect(name).toHaveValue(newName);
       })

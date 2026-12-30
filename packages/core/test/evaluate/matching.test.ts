@@ -22,6 +22,14 @@ const matches = (
   return evaluation.type === "served" && evaluation.variant === "first";
 };
 
+const matchBothWays = (
+  condition: Omit<Extract<Condition, { type: "attribute" }>, "negate">,
+  entry: ContextEntry
+) => [
+  matches({ ...condition, negate: false }, entry),
+  matches({ ...condition, negate: true }, entry),
+];
+
 describe(evaluate, () => {
   it.each([
     [{ operator: "in", values: ["pro", 1] }, "pro", true],
@@ -72,10 +80,10 @@ describe(evaluate, () => {
 
       const entry = { attribute: value, key: "u1" };
 
-      expect([
-        matches({ ...condition, negate: false }, entry),
-        matches({ ...condition, negate: true }, entry),
-      ]).toStrictEqual([expected, !expected]);
+      expect(matchBothWays(condition, entry)).toStrictEqual([
+        expected,
+        !expected,
+      ]);
     }
   );
 
@@ -90,10 +98,7 @@ describe(evaluate, () => {
       const condition = { attribute, kind, test, type: "attribute" } as const;
       const entry = { age: "30", count: 3, key: "u1" };
 
-      expect([
-        matches({ ...condition, negate: false }, entry),
-        matches({ ...condition, negate: true }, entry),
-      ]).toStrictEqual([false, false]);
+      expect(matchBothWays(condition, entry)).toStrictEqual([false, false]);
     }
   );
 
@@ -111,10 +116,10 @@ describe(evaluate, () => {
 
     const entry = { groups: [], key: "u1", plan: false };
 
-    expect([
-      matches({ ...condition, negate: false }, entry),
-      matches({ ...condition, negate: true }, entry),
-    ]).toStrictEqual([expected, !expected]);
+    expect(matchBothWays(condition, entry)).toStrictEqual([
+      expected,
+      !expected,
+    ]);
   });
 
   it.each([

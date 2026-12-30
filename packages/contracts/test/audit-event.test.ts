@@ -6,12 +6,8 @@ import {
 } from "@louver/contracts/audit-event";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Schema from "effect/Schema";
 
-const SentSchema = AuditRecordSchema.pipe(
-  Schema.toCodecJson,
-  Schema.fromJsonString
-);
+import { send } from "./setup/send.ts";
 
 describe("an entry of the audit log", () => {
   it.effect.prop(
@@ -19,8 +15,7 @@ describe("an entry of the audit log", () => {
     { record: AuditRecordSchema },
     ({ record }) =>
       Effect.gen(function* () {
-        const text = yield* Schema.encodeEffect(SentSchema)(record);
-        const arrived = yield* Schema.decodeEffect(SentSchema)(text);
+        const arrived = yield* send(AuditRecordSchema, record);
 
         assert.isTrue(Equal.equals(arrived, record));
       })

@@ -17,21 +17,12 @@ import {
   turnOffNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
+import { currentDraft, flagSwitch } from "../../setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
 const dialog = role("dialog", { name: "Save in Production?" });
-const flagSwitch = role("switch", { name: "The flag is on" });
-
-const currentDraft = Locator.text("Draft").pipe(
-  Locator.inside(role("navigation", { name: "Environment" })),
-  Locator.and(
-    Locator.not(
-      Locator.text("Draft").pipe(Locator.inside(Locator.className("hidden")))
-    )
-  )
-);
 
 const signedIn = browserAt(flagPage, withNewCheckout);
 

@@ -24,6 +24,7 @@ import {
   isDefect,
   named,
   outcomeOf,
+  serveFirst,
   serving,
   testers,
   withMembers,
@@ -65,11 +66,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
       const segment = { projectId, segmentId };
       const sdkKey = { ...staging, sdkKeyId: key.id };
 
-      const save = flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      const save = serveFirst(inProduction, "beta");
 
       yield* Effect.all(
         [

@@ -21,6 +21,7 @@ import {
   named,
   newId,
   outcomeOf,
+  serveFirst,
   serving,
   withMembers,
 } from "../setup/shop.ts";
@@ -63,17 +64,9 @@ onEachDatabase(Services, (it) => {
           flagId: searchId,
         });
 
-        yield* flags.saveConfig({
-          ...inStaging,
-          config: serving("off"),
-          expectedRevision: 0,
-        });
+        yield* serveFirst(inStaging, "off");
 
-        yield* flags.saveConfig({
-          ...inProduction,
-          config: serving("on"),
-          expectedRevision: 0,
-        });
+        yield* serveFirst(inProduction, "on");
 
         yield* flags.saveConfig({
           ...inProduction,
@@ -179,17 +172,12 @@ onEachDatabase(Services, (it) => {
 onPostgres(Services, (it) => {
   it.effect("the version always belongs to the rules next to it", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
       const segments = yield* Segments;
       const { tables, update } = yield* Database;
       const { inProduction, segmentInProduction } = yield* createTesters;
       const { environmentId } = inProduction;
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("on"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "on");
 
       yield* segments.saveConfig({
         ...segmentInProduction,

@@ -6,6 +6,8 @@ import * as Router from "effect/ui/Router";
 import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
 import { closeEarly, lateAnswer } from "../setup/louver/late-answer.ts";
 import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
+import { chooseAction } from "../setup/pages/environment-menu.ts";
+import { flagSwitch } from "../setup/pages/flag-editor.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -19,13 +21,11 @@ layer(browserAt(`${flagPage}?env=staging`, withNewCheckout))(
         const app = yield* openApp;
         const router = yield* Router.Router;
 
-        yield* app.click(role("switch", { name: "The flag is on" }));
+        yield* app.click(flagSwitch);
 
         yield* router.navigate("/projects/kiosk/settings");
 
-        yield* app.click(button("Actions for Staging"));
-
-        yield* app.click(role("menuitem", { name: "Delete" }));
+        yield* chooseAction(app, "Staging", "Delete");
 
         yield* app.type(label("Enter staging to delete it"), "staging");
 

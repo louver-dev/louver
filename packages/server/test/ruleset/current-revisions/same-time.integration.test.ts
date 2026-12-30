@@ -12,7 +12,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import { onEachDatabase, onPostgres } from "../../setup/databases.ts";
-import { createShop, serving } from "../../setup/shop.ts";
+import { createShop, serveFirst, serving } from "../../setup/shop.ts";
 import { Watching, watchedLists } from "../../setup/watched-lists.ts";
 
 const shownIn = (
@@ -48,12 +48,7 @@ const saveAfterRollback = Effect.fnUntraced(function* <A, E, R>(
   const { environmentId } = inProduction;
   const uncommitted = yield* Ref.make<ReturnType<typeof shownIn>>([]);
 
-  const save = (variant: string) =>
-    flags.saveConfig({
-      ...inProduction,
-      config: serving(variant),
-      expectedRevision: 0,
-    });
+  const save = (variant: string) => serveFirst(inProduction, variant);
 
   const overview = Effect.map(flags.overview(projectId), (list) =>
     shownIn({ flags: list }, environmentId)

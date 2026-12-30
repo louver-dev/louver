@@ -19,6 +19,7 @@ import {
   editFlag,
   named,
   outcomeOf,
+  serveFirst,
   serving,
   testers,
   withMembers,
@@ -70,11 +71,7 @@ onEachDatabase(Services, (it) => {
         );
       });
 
-      const save = flags.saveConfig({
-        ...inProduction,
-        config: serving("on"),
-        expectedRevision: 0,
-      });
+      const save = serveFirst(inProduction, "on");
 
       const { id: segmentId } = yield* segments.create({
         ...testers,

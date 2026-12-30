@@ -12,21 +12,13 @@ import { jonas, lena } from "../setup/kiosk.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
 import { passphrase } from "../setup/louver/session.ts";
 import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
+import { currentDraft, flagSwitch } from "../setup/pages/flag-editor.ts";
+import { signInAs } from "../setup/pages/sign-in.ts";
 
 const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
-const flagSwitch = role("switch", { name: "The flag is on" });
 const missingPage = role("heading", { name: "This page does not exist" });
-
-const currentDraft = Locator.text("Draft").pipe(
-  Locator.inside(role("navigation", { name: "Environment" })),
-  Locator.and(
-    Locator.not(
-      Locator.text("Draft").pipe(Locator.inside(Locator.className("hidden")))
-    )
-  )
-);
 
 type OpenApp = Effect.Success<typeof openApp>;
 
@@ -42,17 +34,6 @@ const saveWithoutSession = Effect.fnUntraced(function* (app: OpenApp) {
   yield* app.click(button("Save in Production"));
 
   yield* app.expect(button("Sign in")).toExist();
-});
-
-const signInAs = Effect.fnUntraced(function* (
-  app: OpenApp,
-  { email }: typeof lena
-) {
-  yield* app.type(HtmlLocator.label("Email"), email);
-
-  yield* app.type(HtmlLocator.label("Password"), passphrase);
-
-  yield* app.click(button("Sign in"));
 });
 
 layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
@@ -108,9 +89,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* signInAs(app, jonas);
 
-        yield* Effect.sync(() => {
-          assert.deepStrictEqual(loads.all(), [flagPage]);
-        });
+        assert.deepStrictEqual(loads.all(), [flagPage]);
 
         yield* app.expect(currentDraft).toBeAbsent();
       })
@@ -143,9 +122,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(button("Save in Production"));
 
-        yield* Effect.sync(() => {
-          assert.deepStrictEqual(loads.all(), [flagPage]);
-        });
+        assert.deepStrictEqual(loads.all(), [flagPage]);
 
         yield* app.expect(currentDraft).toBeAbsent();
       })

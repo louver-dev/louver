@@ -5,7 +5,6 @@ import { NameSchema } from "@louver/contracts/text";
 import { Actor } from "@louver/server/actor";
 import { databaseAudit, events } from "@louver/server/audit";
 import { AuditLog } from "@louver/server/audit-log";
-import { Flags } from "@louver/server/flags";
 import { Projects } from "@louver/server/projects";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
@@ -14,13 +13,13 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 
-import { storeEntries } from "../setup/audit-entries.ts";
+import { selectFrom, storeEntries } from "../setup/audit-entries.ts";
 import { onEachDatabase } from "../setup/databases.ts";
 import {
   Services,
   createProject,
   createShop,
-  serving,
+  serveFirst,
   testers,
   withMembers,
 } from "../setup/shop.ts";
@@ -119,8 +118,6 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
 
   it.effect("selects the changes that match every filter", () =>
     Effect.gen(function* () {
-      const log = yield* AuditLog;
-      const flags = yield* Flags;
       const segments = yield* Segments;
       const { inProduction, inStaging, projectId } = yield* createShop;
       const { environmentId: production } = inProduction;
@@ -131,12 +128,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         projectId,
       });
 
-      const save = (ref: typeof inProduction) =>
-        flags.saveConfig({
-          ...ref,
-          config: serving("beta"),
-          expectedRevision: 0,
-        });
+      const save = (ref: typeof inProduction) => serveFirst(ref, "beta");
 
       yield* save(inProduction).pipe(Effect.provideService(Actor, "ann"));
 
@@ -153,9 +145,7 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
         .pipe(Effect.provideService(Actor, "ann"));
 
       const select = (filter: typeof AuditFilterSchema.Type) =>
-        log
-          .ofProject({ ...filter, projectId })
-          .pipe(Effect.map(Arr.map(({ event }) => event._tag)));
+        selectFrom(projectId, filter);
 
       const selected = yield* Effect.all(
         {
