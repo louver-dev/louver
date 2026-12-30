@@ -10,7 +10,7 @@ import { AppRoute } from "../../src/routes.ts";
 import { PageLoads, browserAt, goToSignIn, openApp } from "../setup/browser.ts";
 import { kiosk, lena } from "../setup/kiosk.ts";
 import { setupCode } from "../setup/louver.ts";
-import { signedQuery } from "../setup/louver/consent.ts";
+import { callback, signedQuery } from "../setup/louver/consent.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
 import { assistant, passphrase } from "../setup/louver/session.ts";
 
@@ -183,6 +183,40 @@ layer(browserAt(`/sign-in?${signedQuery}`), { buildPerTest: true })(
         assert.deepStrictEqual(loads.all(), [assistant]);
 
         yield* app.expect(heading("Access allowed")).toBeAbsent();
+      })
+    );
+  }
+);
+
+const consent = `/consent?${signedQuery}`;
+
+layer(browserAt(AppRoute.SignIn.href({ search: { next: consent } })))(
+  "the sign-in before a consent",
+  (it) => {
+    it.effect("opens the whole signed request without a page load", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const loads = yield* PageLoads;
+
+        yield* app.type(email, lena.email);
+
+        yield* app.type(passwordField, passphrase);
+
+        yield* app.click(signIn);
+
+        yield* app.expect(heading("Allow access?")).toExist();
+
+        yield* app.expect(signIn).toBeAbsent();
+
+        assert.strictEqual(loads.current().url, consent);
+
+        yield* TestClock.adjust("500 millis");
+
+        yield* app.click(button("Allow"));
+
+        assert.deepStrictEqual(loads.all(), [
+          callback.allowed({ projects: "all", readOnly: true }),
+        ]);
       })
     );
   }
