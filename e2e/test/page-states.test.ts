@@ -8,6 +8,7 @@ import { shopTest as test } from "./setup/shop.ts";
 const notFound = HttpStatus.fromLiteral("NotFound");
 const serverError = HttpStatus.fromLiteral("InternalServerError");
 const live = "**/louver/live/";
+const calls = "**/louver/rpc/";
 const scripts = "**/assets/*.js";
 const allFlags = "25 flags";
 
@@ -42,6 +43,34 @@ test.describe("the states of a page", () => {
     await expect(page.getByText(allFlags)).toBeVisible();
 
     await expect(problem).toBeHidden();
+  });
+
+  test("a page starts at its top after a user tried again", async ({
+    page,
+    shop: { problem, retry },
+  }) => {
+    await page.route(calls, async (route) => {
+      await route.abort();
+    });
+
+    await page.getByRole("link", { exact: true, name: "Audit log" }).click();
+
+    await expect(problem).toBeVisible();
+
+    await page.unroute(calls);
+
+    await retry.click();
+
+    await expect(page.getByText("50 changes shown")).toBeAttached();
+
+    await expect(retry).toBeHidden();
+
+    expect(
+      await page.evaluate(() => ({
+        isContentFocused: document.activeElement?.matches("div:has(li)"),
+        scrollY,
+      }))
+    ).toStrictEqual({ isContentFocused: true, scrollY: 0 });
   });
 
   test("the search opens again after it loaded what was missing", async ({

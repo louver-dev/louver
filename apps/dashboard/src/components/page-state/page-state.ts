@@ -90,7 +90,11 @@ const changeStatus = Definition.update("ChangedStatus", (state) => {
     .run(HtmlCommand.waitForAnimations(Frame, () => Message.FinishedOpening()));
 
   return hasPressed
-    ? opening.run(HtmlCommand.focus(Content, () => Component.noop))
+    ? opening.run(
+        HtmlCommand.focus(Content, () => Component.noop, {
+          preventScroll: true,
+        })
+      )
     : opening;
 });
 
