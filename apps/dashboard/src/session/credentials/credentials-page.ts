@@ -21,7 +21,7 @@ import { CredentialsForm } from "./form.ts";
 import { CredentialsMessage } from "./messages.ts";
 import { OtherWays } from "./other-ways.ts";
 import { stepTexts } from "./step-texts.ts";
-import { SubmitCredentials, WaitForLoad } from "./submit-credentials.ts";
+import { SubmitCredentials } from "./submit-credentials.ts";
 import {
   WaitSchema,
   attemptNews,
@@ -47,7 +47,6 @@ const Definition = Html.component({
   model: Schema.Struct({
     form: CredentialsForm.State,
     isShown: Schema.Boolean,
-    nextAddress: Schema.Option(Schema.String),
     quarters: Schema.Int,
     stage: StageSchema,
     wait: WaitSchema,
@@ -61,7 +60,6 @@ const Definition = Html.component({
   restore: ({ form, wait }) => ({
     form: CredentialsForm.toStep(form.values.step)(form),
     isShown: false,
-    nextAddress: Option.none(),
     quarters: 0,
     stage: "rest" as const,
     wait,
@@ -70,6 +68,23 @@ const Definition = Html.component({
 
 const isSent = (stage: typeof StageSchema.Type) =>
   stage === "checking" || stage === "open";
+
+const submit = Definition.update("SubmittedForm", (state) => {
+  const { form, stage, wait } = state.model;
+  const isBusy = isSent(stage) || wait.left > 0;
+  const submitted = CredentialsForm.submit(form);
+
+  return CredentialsForm.validate(submitted).value.pipe(
+    Option.filter(() => !isBusy),
+    Option.match({
+      onNone: () => state.evolve({ form: () => submitted }),
+      onSome: (credentials) =>
+        state
+          .evolve({ form: () => submitted, stage: "checking" })
+          .run(SubmitCredentials.make({ credentials })),
+    })
+  );
+});
 
 const succeed = Definition.update(
   "SucceededSubmitCredentials",
@@ -89,45 +104,16 @@ const succeed = Definition.update(
             )
           ),
       onSome: (address) =>
-        state
-          .evolve({ nextAddress: href, stage: "checking" })
-          .emit(CredentialsEvents.ReturnedToAssistant({ href: address }))
-          .run(WaitForLoad.make()),
+        state.emit(CredentialsEvents.ReturnedToAssistant({ href: address })),
     });
   }
 );
-
-const submit = Definition.update("SubmittedForm", (state) => {
-  const { form, nextAddress, stage, wait } = state.model;
-  const isBusy = isSent(stage) || wait.left > 0;
-
-  if (!isBusy && Option.isSome(nextAddress)) {
-    return succeed(
-      state,
-      CredentialsMessage.SucceededSubmitCredentials({ href: nextAddress })
-    );
-  }
-
-  const submitted = CredentialsForm.submit(form);
-
-  return CredentialsForm.validate(submitted).value.pipe(
-    Option.filter(() => !isBusy),
-    Option.match({
-      onNone: () => state.evolve({ form: () => submitted }),
-      onSome: (credentials) =>
-        state
-          .evolve({ form: () => submitted, stage: "checking" })
-          .run(SubmitCredentials.make({ credentials })),
-    })
-  );
-});
 
 const goTo = Definition.update("WentToStep", (state, { step }) =>
   state
     .evolve({
       form: CredentialsForm.toStep(step),
       isShown: false,
-      nextAddress: Option.none(),
       quarters: 0,
       stage: "rest",
     })
@@ -239,7 +225,6 @@ const CredentialsPageNoDeps = Definition.make({
   init: ({ props }) => ({
     form: CredentialsForm.blank(props.purpose),
     isShown: false,
-    nextAddress: Option.none(),
     quarters: 0,
     stage: "rest",
     wait: noWait,
@@ -259,7 +244,6 @@ const CredentialsPageNoDeps = Definition.make({
     ChangedText: (state, { field, value }) =>
       state.evolve({
         form: CredentialsForm.change(field, value),
-        nextAddress: Option.none(),
         stage: stageAfterEdit,
       }),
     FailedSubmitCredentials: (state, { problem }) =>
@@ -300,8 +284,7 @@ const CredentialsPageNoDeps = Definition.make({
  *
  * `AdmittedUser` says that the user is signed in: show the next page under this one. `FinishedOpening` says that
  * this page is out of sight, and `LostLink` that the token of the link does not work any more.
- * `ReturnedToAssistant` says that the user signed in, and that the browser has to load `href`, for example the
- * consent for an assistant. If this page still shows after ten seconds, the button of the form loads it again.
+ * `ReturnedToAssistant` says that the user signed in for an assistant, which waits at the address `href`.
  */
 export const CredentialsPage = CredentialsPageNoDeps.pipe(
   Component.provide(

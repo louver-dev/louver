@@ -26,14 +26,6 @@ const PersonSchema = Schema.Struct({ email: EmailSchema, name: NewNameSchema });
 const decodeEmail = Schema.decodeEffect(EmailSchema);
 const decodePerson = Schema.decodeEffect(PersonSchema);
 
-/** Frees the form if this page still shows ten seconds after the start of a page load. A person can stop a load, and an address can answer without a page. */
-export const WaitForLoad = Command.make("session/WaitForLoad", {}, () =>
-  Effect.as(
-    Effect.sleep("10 seconds"),
-    CredentialsMessage.FailedSubmitCredentials({ problem: "unavailable" })
-  )
-);
-
 /**
  * Sends the form to the server. The address of the page has the token of a password link, and
  * the request of an assistant that sent the user here.

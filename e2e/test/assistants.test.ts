@@ -173,7 +173,7 @@ test.describe("the assistants of a user", () => {
 
     await page.clock.fastForward("00:11");
 
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("link", { name: "Try again" }).click();
 
     await expect(
       page.getByRole("heading", { name: "Allow access?" })

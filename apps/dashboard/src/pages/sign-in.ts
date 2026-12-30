@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -5,6 +6,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
+import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -19,6 +21,7 @@ import { PageState } from "../components/page-state/page-state.ts";
 import { NoticeSchema } from "../domain/session/notice.ts";
 import { CredentialsPage } from "../session/credentials/credentials-page.ts";
 import { prepareNextPage } from "../session/credentials/prepare-next-page.ts";
+import { UnopenedPage } from "../session/credentials/unopened-page.ts";
 import { IsSetUp } from "../session/queries/is-set-up.ts";
 import { RememberSetUp } from "../session/queries/remember-set-up.ts";
 import { AtRightAddress } from "../session/right-address.ts";
@@ -29,9 +32,17 @@ const Message = UiSchema.TaggedEnum({
   FinishedOpening: {},
   PressedRetry: {},
   ReturnedToAssistant: { href: Schema.String },
+  StayedHere: { href: Schema.String },
 });
 
 const opensAnApp = (href: string) => !/^(?:https?:|\/)/u.test(href);
+
+const WaitForLoad = Command.make(
+  "session/WaitForLoad",
+  { args: { href: Schema.String } },
+  ({ href }) =>
+    Effect.as(Effect.sleep("10 seconds"), Message.StayedHere({ href }))
+);
 
 const RetrySignIn = loadAgain("session/RetrySignIn", IsSetUp);
 
@@ -48,14 +59,24 @@ export const SignInPage = Html.component({
     isAtAssistant: Schema.Boolean,
     /** Whether this page just let the first user in. It keeps the form of the setup until it is out of sight. */
     isSettingUp: Schema.Boolean,
+    unopened: Schema.Option(Schema.String),
   }),
   name: "SignInPage",
   props: Schema.Struct({ notice: Schema.optional(NoticeSchema) }),
   queries: { isSetUp: { args: () => ({}), query: IsSetUp } },
   reads: { i18n: Texts },
+  restore: (model) => ({ ...model, unopened: Option.none() }),
 })
   .make({
-    init: () => ({ isAtAssistant: false, isSettingUp: false }),
+    head: ({ model, reads }) =>
+      Option.isSome(model.unopened)
+        ? [Head.title(reads.i18n.text("unavailable.title"))]
+        : [],
+    init: () => ({
+      isAtAssistant: false,
+      isSettingUp: false,
+      unopened: Option.none(),
+    }),
     subscriptions: ({ queries }) => [
       queries.isSetUp.pipe(AsyncResult.value, Option.isSome) && prepareNextPage,
     ],
@@ -77,16 +98,25 @@ export const SignInPage = Html.component({
 
         return opensAnApp(href)
           ? next.evolve({ isAtAssistant: true }).run(focusNotice)
-          : next;
+          : next.run(WaitForLoad.make({ href }));
       },
+      StayedHere: (state, { href }) =>
+        state.evolve({ unopened: Option.some(href) }),
     },
-    view: (html, { isAtAssistant, isSettingUp }) => {
+    view: (html, { isAtAssistant, isSettingUp, unopened }) => {
       const { isSetUp } = html.queries;
 
       if (isAtAssistant) {
         return RequestNotice(html, {
           i18n: html.reads.i18n,
           outcome: "allowed",
+        });
+      }
+
+      if (Option.isSome(unopened)) {
+        return UnopenedPage(html, {
+          href: unopened.value,
+          i18n: html.reads.i18n,
         });
       }
 
