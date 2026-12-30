@@ -33,7 +33,8 @@ const popupLook = cn(
  * to it either way.
  *
  * The content stays as it was until the dialog is out of sight. So empty a form, or forget a secret,
- * in the same step that closes the dialog.
+ * in the same step that closes the dialog. The components in it run until then too: put one that acts
+ * by itself, for example one that opens a page, beside the dialog.
  */
 export const Dialog = <
   M,

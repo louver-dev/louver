@@ -51,7 +51,7 @@ export const slowDown = async (
     await styles.replace(rule);
 
     document.adoptedStyleSheets = [styles];
-  }, `${selector} { transition-duration: 1min !important }`);
+  }, `${selector} { transition-duration: 60s !important }`);
 };
 
 /** Ends the session right after the next sign-in, while the sign-in page is still on top of the page that opens. */

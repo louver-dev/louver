@@ -137,6 +137,30 @@ test.describe("the settings of a project", () => {
     await expect(name).toHaveValue("");
   });
 
+  test("the question before a project goes away keeps what it says until it is out of sight", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const key = page.getByLabel("Enter kiosk");
+    const what = page.getByText(/^It has .+ in .+\.$/u);
+
+    await page.goto("/projects/kiosk/settings?view=project");
+
+    await page.getByRole("button", { name: "Delete project" }).click();
+
+    await expect(what).toBeVisible();
+
+    await slowDown(page, "[role=dialog]");
+
+    await key.press("Escape");
+
+    await expect(
+      page.getByRole("dialog", { includeHidden: true })
+    ).toHaveAttribute("data-ending-style");
+
+    await expect(what).toBeVisible();
+  });
+
   test("a project that somebody else deletes takes the open dialog with it, and the page leads to the start", async ({
     context,
     page,
