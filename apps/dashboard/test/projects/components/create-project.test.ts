@@ -5,6 +5,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
@@ -48,6 +49,37 @@ layer(browserAt("/", empty), { buildPerTest: true })(
           .toHaveText("Another project already has this key.");
 
         yield* app.type(name, kiosk.name);
+
+        yield* app.click(submit);
+
+        yield* app.expect(heading("Flags")).toExist();
+      })
+    );
+
+    it.effect("does not blame the key when the server is gone", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.type(name, kiosk.name);
+
+        yield* Ref.set(mood, "gone");
+
+        yield* app.click(submit);
+
+        yield* app.expect(alert).toHaveText(/^Louver did not answer\./u);
+
+        yield* app.expect(key).toHaveAttribute("aria-invalid", false);
+
+        yield* app.type(name, "");
+
+        yield* app.click(submit);
+
+        yield* app.expect(Locator.text(/^Louver did not answer/u)).toBeAbsent();
+
+        yield* app.type(name, kiosk.name);
+
+        yield* Ref.set(mood, "well");
 
         yield* app.click(submit);
 

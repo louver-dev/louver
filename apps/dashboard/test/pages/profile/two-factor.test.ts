@@ -34,6 +34,7 @@ const password = (dialog: string) =>
 
 const isOff = Locator.text("It is off.");
 const isOn = Locator.text("It is on.");
+const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 const firstStep = "Turn on two-factor authentication";
 const secondStep = "Connect your app";
 
@@ -173,6 +174,23 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("has no news about a first step that got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const next = inDialog(firstStep, button("Continue"));
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* closeEarly(app, next, { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toBeAbsent();
+      })
+    );
+
     it.effect("ends the dialog if the key does not count any more", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -277,6 +295,21 @@ layer(on, { buildPerTest: true })(
       })
     );
 
+    it.effect(
+      "may still be on if the answer got lost behind a closed dialog",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* askToTurnOff;
+          const turnOff = inDialog(question, button("Turn off"));
+
+          yield* closeEarly(app, turnOff, { isLost: true });
+
+          yield* lateAnswer;
+
+          yield* app.expect(unsaved).toExist();
+        })
+    );
+
     it.effect("says on the next page that it may still be on", () =>
       Effect.gen(function* () {
         const app = yield* askToTurnOff;
@@ -288,9 +321,40 @@ layer(on, { buildPerTest: true })(
 
         yield* lateAnswer;
 
-        yield* app
-          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
-          .toExist();
+        yield* app.expect(unsaved).toExist();
+      })
+    );
+
+    it.effect("leaves the focus alone if the answer comes late", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+        const newPassword = HtmlLocator.label("New password");
+
+        yield* closeEarly(app, inDialog(question, button("Turn off")));
+
+        yield* app.focus(newPassword);
+
+        yield* lateAnswer;
+
+        yield* app.expect(isOff).toExist();
+
+        yield* app.expect(newPassword).toBeFocused();
+      })
+    );
+
+    it.effect("says that it is still on if the password was wrong", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+
+        yield* app.type(password(question), "a wrong password");
+
+        yield* closeEarly(app, inDialog(question, button("Turn off")));
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+
+        yield* app.expect(isOn).toExist();
       })
     );
 

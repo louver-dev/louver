@@ -28,24 +28,25 @@ import { environmentNames, environmentsNamed } from "../first-environments.ts";
 import { EnvironmentsField } from "./environments-field.ts";
 import { RunCreateProject } from "./run-create-project.ts";
 
-const ProblemSchema = Schema.Literals([
-  "forbidden",
-  "keyInvalid",
-  "keyMissing",
-  "keyTaken",
-  "nameMissing",
-  "nameTooLong",
-  "unavailable",
-]);
+const problemOf = fieldProblem(
+  Schema.Literals([
+    "keyInvalid",
+    "keyMissing",
+    "keyTaken",
+    "nameMissing",
+    "nameTooLong",
+  ])
+);
 
-const problemOf = fieldProblem(ProblemSchema);
+const RefusalSchema = Schema.Literals(["forbidden", "unavailable"]);
 
 const Message = UiSchema.TaggedEnum({
   ChangedField: {
     field: Schema.Literals(["key", "name"]),
     value: Schema.String,
   },
-  FailedRunCreateProject: { problem: ProblemSchema },
+  FailedRunCreateProject: { refusal: RefusalSchema },
+  FoundKeyTaken: {},
   PickedEnvironments: { names: Schema.Array(Schema.String) },
   SubmittedForm: {},
   SucceededRunCreateProject: { projectKey: EntityKeySchema },
@@ -53,11 +54,15 @@ const Message = UiSchema.TaggedEnum({
 
 const validation = Validation.make(nameAndKeyRules);
 
-const problemAfter = (error: string) =>
+const messageAfter = (error: string) =>
   Match.value(error).pipe(
-    Match.when("Forbidden", () => "forbidden" as const),
-    Match.when("KeyTaken", () => "keyTaken" as const),
-    Match.orElse(() => "unavailable" as const)
+    Match.when("KeyTaken", () => Message.FoundKeyTaken()),
+    Match.when("Forbidden", () =>
+      Message.FailedRunCreateProject({ refusal: "forbidden" })
+    ),
+    Match.orElse(() =>
+      Message.FailedRunCreateProject({ refusal: "unavailable" })
+    )
   );
 
 const FormElement = Html.ref("CreateProjectForm", "form");
@@ -67,6 +72,7 @@ const start = () => ({
   form: validation.init({ key: "", name: "" }),
   isKeyEdited: false,
   isSaving: false,
+  refusal: Option.none(),
 });
 
 const CreateProjectNoDeps = Html.component({
@@ -76,10 +82,12 @@ const CreateProjectNoDeps = Html.component({
     form: validation.State,
     isKeyEdited: Schema.Boolean,
     isSaving: Schema.Boolean,
+    refusal: Schema.Option(RefusalSchema),
   }),
   name: "CreateProject",
   reads: { i18n: Texts },
-  restore: (model) => (model.isSaving ? start() : model),
+  restore: (model) =>
+    model.isSaving ? start() : { ...model, refusal: Option.none() },
 }).make({
   init: start,
   update: {
@@ -92,10 +100,12 @@ const CreateProjectNoDeps = Html.component({
         typeInto(state.model, { field, change: validation.change, text: value })
       );
     },
-    FailedRunCreateProject: (state, { problem }) =>
+    FailedRunCreateProject: (state, { refusal }) =>
+      state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
+    FoundKeyTaken: (state) =>
       state
         .evolve({
-          form: validation.reject({ key: [problem] }),
+          form: validation.reject({ key: ["keyTaken"] }),
           isSaving: false,
         })
         .run(focusInvalid(FormElement)),
@@ -114,21 +124,20 @@ const CreateProjectNoDeps = Html.component({
         validation.submit
       );
 
+      const next = state.evolve({ form: () => form, refusal: Option.none() });
+
       return validation.validate(form).value.pipe(
         Option.flatMap(decodeNameAndKey),
         Option.match({
-          onNone: () => state.evolve({ form: () => form }),
+          onNone: () => next,
           onSome: (project) =>
-            state.evolve({ form: () => form, isSaving: true }).run(
+            next.evolve({ isSaving: true }).run(
               RunCreateProject.make({
                 ...project,
                 environments: environmentsNamed(state.model.environments),
               }).pipe(
                 Command.match({
-                  onFailure: (error) =>
-                    Message.FailedRunCreateProject({
-                      problem: problemAfter(error._tag),
-                    }),
+                  onFailure: (error) => messageAfter(error._tag),
                   onSuccess: ({ key }) =>
                     Message.SucceededRunCreateProject({ projectKey: key }),
                 }),
@@ -148,7 +157,7 @@ const CreateProjectNoDeps = Html.component({
           ).pipe(Command.asNoop)
         ),
   },
-  view: (html, { environments, form, isSaving }) => {
+  view: (html, { environments, form, isSaving, refusal }) => {
     const { i18n } = html.reads;
     const texts = newProjectTexts(i18n);
     const { fields } = validation.validate(form);
@@ -171,6 +180,14 @@ const CreateProjectNoDeps = Html.component({
           i18n,
           onPick: (names) => Message.PickedEnvironments({ names }),
           picked: environments,
+        }),
+        Option.match(refusal, {
+          onNone: () => false,
+          onSome: (why) =>
+            html.p
+              .attr("role", "alert")
+              .class("text-danger")
+              .children(texts.text(why)),
         }),
         BusyStatus(html, { i18n, isBusy: isSaving }),
         Button(html, {

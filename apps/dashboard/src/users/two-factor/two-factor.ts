@@ -14,6 +14,7 @@ import { ShownOnce } from "../../components/copy/shown-once.ts";
 import { DialogForm } from "../../components/form/dialog-form.ts";
 import { Username } from "../../components/form/username.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
 import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -172,6 +173,11 @@ const goBack = (goal: typeof GoalSchema.Type) =>
     () => Component.noop
   );
 
+const afterClose = ({ form, goal }: typeof ModelSchema.Type) =>
+  goal === "turnOn" && form.values.asked === "password"
+    ? []
+    : [SayUnsaved.make()];
+
 const TwoFactorNoDeps = Definition.make({
   init: start,
   update: {
@@ -189,9 +195,11 @@ const TwoFactorNoDeps = Definition.make({
         })
         .run(goBack(state.model.goal)),
     FailedChangeTwoFactor: (state, { problem }) =>
-      state
-        .evolve({ form: TwoFactorForm.refuse(problem) })
-        .run(focusInvalid(FormElement)),
+      state.model.isOpen
+        ? state
+            .evolve({ form: TwoFactorForm.refuse(problem) })
+            .run(focusInvalid(FormElement))
+        : state.run(...afterClose(state.model)),
     GotBackupCodes: (state, { backupCodes }) =>
       state.evolve({
         address: Option.none(),
@@ -200,7 +208,10 @@ const TwoFactorNoDeps = Definition.make({
         hasCodes: true,
         isOpen: true,
       }),
-    LostAnswer: (state) => state.evolve({ isUnanswered: true }),
+    LostAnswer: (state) =>
+      state.model.isOpen
+        ? state.evolve({ isUnanswered: true })
+        : state.run(...afterClose(state.model)),
     Opened: (_state, { goal }) => ({ ...start(), goal, isOpen: true }),
     StartedSetup: (state, { address, backupCodes }) =>
       state.model.isOpen
@@ -214,9 +225,11 @@ const TwoFactorNoDeps = Definition.make({
         : state.model,
     SubmittedForm: submit,
     SucceededChangeTwoFactor: (state) =>
-      state
-        .evolve({ form: emptied, isOpen: false })
-        .run(goBack(state.model.goal)),
+      state.model.isOpen
+        ? state
+            .evolve({ form: emptied, isOpen: false })
+            .run(goBack(state.model.goal))
+        : state.model,
     ToggledPassword: (state, { isShown }) =>
       state.evolve({ isPasswordShown: isShown }),
   },
