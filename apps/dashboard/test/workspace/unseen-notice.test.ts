@@ -1,19 +1,23 @@
 import { layer } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
+import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
-import * as TestHost from "effect/ui/testing/TestHost";
 
+import { leaveFor } from "../setup/away.ts";
 import {
   browserAt,
   openApp,
   openAssistants,
   openUsers,
 } from "../setup/browser.ts";
+import { lena, mira } from "../setup/kiosk.ts";
+import { releaseToken } from "../setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "../setup/louver/late-answer.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
+import { passphrase } from "../setup/louver/session.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -22,11 +26,6 @@ const inDialog = Locator.inside(role("dialog"));
 const name = label("Name", { exact: false });
 
 const sdkKeys = "/projects/kiosk/settings?view=sdk-keys";
-
-const leaveFor = (address: string) =>
-  Effect.flatMap(Router.Router, (router) => router.navigate(address)).pipe(
-    Effect.andThen(TestHost.settle)
-  );
 
 const leaveBeforeTheKey = Effect.gen(function* () {
   const app = yield* openApp;
@@ -137,3 +136,164 @@ layer(browserAt("/users", { isSignedIn: true }))(
     );
   }
 );
+
+const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
+
+const removeInVain = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openUsers>
+) {
+  yield* app.click(button(`Actions for ${mira.name}`));
+
+  yield* app.click(role("menuitem", { name: "Remove" }));
+
+  yield* closeEarly(app, button("Remove"), { isLost: true });
+});
+
+const openAndRemove = Effect.tap(openUsers, removeInVain);
+
+layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
+  "a change that did not work",
+  (it) => {
+    it.effect("shows on another page if the person left before", () =>
+      Effect.gen(function* () {
+        const app = yield* openAndRemove;
+
+        yield* leaveFor("/profile");
+
+        yield* app.expect(unsaved).toBeAbsent();
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+
+        yield* leaveFor("/users");
+
+        yield* removeInVain(app);
+
+        yield* leaveFor("/profile");
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toHaveCount(1);
+      })
+    );
+
+    it.effect("shows only on its page if the person is still there", () =>
+      Effect.gen(function* () {
+        const app = yield* openAndRemove;
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toBeAbsent();
+      })
+    );
+
+    it.effect("shows for a link after the person closed the question", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(button(`Actions for ${mira.name}`));
+
+        yield* app.click(role("menuitem", { name: "Link for a new password" }));
+
+        yield* closeEarly(app, button("Create link"), { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+
+        yield* app.expect(role("dialog")).toBeAbsent();
+      })
+    );
+  }
+);
+
+layer(
+  browserAt("/assistants", {
+    access: { tokens: [releaseToken] },
+    isSignedIn: true,
+  }),
+  { buildPerTest: true }
+)("the limits of a token that were not saved", (it) => {
+  const access = button("Change what Release script can do: Read and change");
+  const save = button("Save").pipe(inDialog);
+
+  it.effect("show after the person closed the form", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+
+      yield* app.click(access);
+
+      yield* closeEarly(app, save, { isLost: true });
+
+      yield* lateAnswer;
+
+      yield* app.expect(unsaved).toExist();
+
+      yield* app.expect(role("dialog")).toBeAbsent();
+    })
+  );
+
+  it.effect("do not replace the message about a secret", () =>
+    Effect.gen(function* () {
+      const app = yield* openAssistants;
+      const secret = Locator.text(/“Nightly report”.+ deleted it again/u);
+
+      yield* app.click(button("Create token"));
+
+      yield* app.type(name, "Nightly report");
+
+      yield* closeEarly(app, button("Create token").pipe(inDialog));
+
+      yield* app.click(access);
+
+      yield* closeEarly(app, save, { isLost: true });
+
+      yield* leaveFor("/profile");
+
+      yield* lateAnswer;
+
+      yield* app.expect(secret).toExist();
+
+      yield* app.expect(unsaved).toExist();
+
+      const closeSecret = Locator.make("the first button to close", (root) =>
+        Arr.take(Locator.all(root, button("Close the message")), 1)
+      );
+
+      yield* app.click(closeSecret);
+
+      yield* app.expect(secret).toBeAbsent();
+
+      yield* app.expect(unsaved).toExist();
+    })
+  );
+});
+
+const withTwoFactor = browserAt("/profile", {
+  isSignedIn: true,
+  user: Struct.assign(lena, { twoFactorEnabled: true }),
+});
+
+layer(withTwoFactor)("new backup codes that nobody saw", (it) => {
+  it.effect("are gone, and the person learns that", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const renew = button("New backup codes");
+
+      yield* app.click(renew);
+
+      yield* app.type(label("Current password").pipe(inDialog), passphrase);
+
+      yield* closeEarly(app, renew.pipe(inDialog));
+
+      yield* leaveFor("/assistants");
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(Locator.text(/^You left before you saw your new backup codes/u))
+        .toExist();
+    })
+  );
+});

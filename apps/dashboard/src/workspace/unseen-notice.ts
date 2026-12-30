@@ -1,48 +1,57 @@
-import * as Option from "effect/Option";
+import * as Arr from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { TabEvent, hearTab } from "../session/tab-events.ts";
+import { MissedSchema, TabEvent, hearTab } from "../session/tab-events.ts";
 import { Late } from "./late-pages.ts";
 
-const { Unseen } = TabEvent.cases;
-
 const Message = UiSchema.TaggedEnum({
-  HeardUnseen: { unseen: Unseen },
-  RequestedCloseMessage: {},
+  HeardMissed: { missed: MissedSchema },
+  RequestedCloseMessage: { missed: MissedSchema },
 });
 
-const hearUnseen = hearTab(TabEvent.guards.Unseen, (unseen) =>
-  Message.HeardUnseen({ unseen })
+const hearMissed = hearTab(Schema.is(MissedSchema), (missed) =>
+  Message.HeardMissed({ missed })
 );
 
-/** Says at the lower edge of the window that the person left before they saw a secret, until they close it. */
+const keyOf = (missed: typeof MissedSchema.Type) =>
+  TabEvent.guards.Unsaved(missed)
+    ? "unsaved"
+    : `${missed.thing} ${missed.isKept} ${missed.name}`;
+
+/** Says at the lower edge of the window what the person did not see because they left too early, until they close it. The same news shows only once. */
 export const UnseenNotice = Html.component({
   message: Message,
-  model: Schema.Struct({ unseen: Schema.Option(Unseen) }),
+  model: Schema.Struct({ all: Schema.Array(MissedSchema) }),
   name: "UnseenNotice",
 }).make({
-  init: () => ({ unseen: Option.none() }),
-  subscriptions: () => [hearUnseen],
+  init: () => ({ all: [] }),
+  subscriptions: () => [hearMissed],
   update: {
-    HeardUnseen: (_state, { unseen }) => ({ unseen: Option.some(unseen) }),
-    RequestedCloseMessage: () => ({ unseen: Option.none() }),
+    HeardMissed: ({ model }, { missed }) => ({
+      all: Arr.dedupe([...model.all, missed]),
+    }),
+    RequestedCloseMessage: ({ model }, { missed }) => ({
+      all: Arr.filter(model.all, (one) => !Equal.equals(one, missed)),
+    }),
   },
-  view: (html, model) =>
+  view: (html, { all }) =>
     html.div
-      .attrs({ "aria-atomic": "true", "aria-live": "polite" })
+      .attr("aria-live", "polite")
       .class(
-        "pointer-events-none fixed inset-x-4 bottom-5 z-2 flex justify-center"
+        "pointer-events-none fixed inset-x-4 bottom-5 z-2 flex flex-col items-center gap-2"
       )
       .children(
-        Option.match(model.unseen, {
-          onNone: () => false,
-          onSome: (unseen) =>
-            Late.UnseenMessage(html, {
-              onEmit: { RequestedClose: () => Message.RequestedCloseMessage() },
-              props: { unseen },
-            }),
-        })
+        Arr.map(all, (missed) =>
+          Late.UnseenMessage(html, {
+            key: keyOf(missed),
+            onEmit: {
+              RequestedClose: () => Message.RequestedCloseMessage({ missed }),
+            },
+            props: { missed },
+          })
+        )
       ),
 });

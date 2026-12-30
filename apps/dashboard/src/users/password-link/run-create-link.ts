@@ -22,8 +22,7 @@ export class RunCreateLink extends UiRpc.CommandService<RunCreateLink>()(
     Effect.gen(function* () {
       const create = yield* RunCreateLink;
 
-      return (args) =>
-        takeBackUnseen(create(args), () => ({ name: "", thing: "link" }));
+      return (args) => takeBackUnseen(create(args), () => ({ thing: "link" }));
     })
   ).pipe(Layer.provide(changeLayer(this)));
 }

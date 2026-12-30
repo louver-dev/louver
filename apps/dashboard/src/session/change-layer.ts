@@ -9,6 +9,7 @@ import type * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "../api/services/louver-client.ts";
 import { TabEvents } from "./tab-events.ts";
 import type { TabEvent } from "./tab-events.ts";
+import { tellUnsaved } from "./take-back.ts";
 
 /**
  * The layer for a change that only a signed-in user can make:
@@ -18,7 +19,7 @@ import type { TabEvent } from "./tab-events.ts";
  * A change that has started goes on when the person leaves the component that made it. Name what it makes
  * stale in the `invalidates` of the command, which also counts for a change that failed or got no answer:
  * so no page keeps what is not true any more. `event` is what the rest of the tab hears about a change
- * that worked. Use `isRead` for a command that only loads something: it stops when nobody waits for it.
+ * that worked. When it did not work and the person has left, the tab says so. Use `isRead` for a command that only loads something: it stops when nobody waits for it.
  */
 export const changeLayer = <
   Self,
@@ -55,7 +56,7 @@ export const changeLayer = <
             Effect.tap(() =>
               event === undefined ? Effect.void : tell(event(args))
             ),
-            isRead ? Fn.identity : Effect.uninterruptible
+            isRead ? Fn.identity : tellUnsaved
           );
       })
     )

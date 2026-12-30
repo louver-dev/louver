@@ -13,6 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { DialogForm } from "../../components/form/dialog-form.ts";
 import { ListProjects } from "../../projects/queries/list-projects.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { limitsTexts } from "../../texts/areas/limits/limits-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { Subject } from "../subject.ts";
@@ -51,14 +52,17 @@ const ChangeLimitsNoDeps = Html.component({
   update: {
     ChangedLimits: (state, { change }) =>
       state.evolve({ form: (form) => LimitsForm.change(form, change) }),
-    CompletedSaveLimits: (state, { isSaved }) =>
-      state.model.isWaiting
-        ? state.evolve({
-            hasFailed: !isSaved,
-            isOpen: !isSaved,
-            isWaiting: false,
-          })
-        : state.model,
+    CompletedSaveLimits: (state, { isSaved }) => {
+      if (state.model.isWaiting) {
+        return state.evolve({
+          hasFailed: !isSaved,
+          isOpen: !isSaved,
+          isWaiting: false,
+        });
+      }
+
+      return isSaved ? state.model : state.run(SayUnsaved.make());
+    },
     SubmittedForm: (state) => {
       const form = LimitsForm.submit(state.model.form);
       const next = state.evolve({ form: () => form, hasFailed: false });

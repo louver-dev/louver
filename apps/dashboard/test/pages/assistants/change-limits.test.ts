@@ -81,6 +81,8 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
         .expect(inDialog(HtmlLocator.role("alert")))
         .toHaveText(/^Louver did not answer\./u);
 
+      yield* app.expect(Locator.text(/^Louver did not confirm/u)).toBeAbsent();
+
       yield* app.expect(field("Read only")).toBeChecked();
     })
   );

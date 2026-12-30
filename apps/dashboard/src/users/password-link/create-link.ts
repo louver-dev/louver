@@ -8,6 +8,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { DialogButtons } from "../../components/form/dialog-buttons.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { usersTexts } from "../../texts/areas/users/users-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import {
@@ -52,8 +53,11 @@ const CreateLinkNoDeps = Html.component({
           })
         )
       ),
-    FailedRunCreateLink: (state, { problem }) =>
-      state.evolve({ problem: Option.some(problem) }),
+    FailedRunCreateLink: (state, { problem }) => {
+      const next = state.evolve({ problem: Option.some(problem) });
+
+      return state.model.isOpen ? next : next.run(SayUnsaved.make());
+    },
     SucceededRunCreateLink: (state, { link }) =>
       state.evolve({ isOpen: true, link: Option.some(shownLink(link)) }),
     Toggled: (state, { isOpen }) => {

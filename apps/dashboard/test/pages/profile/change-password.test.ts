@@ -4,6 +4,7 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { leaveFor } from "../../setup/away.ts";
 import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
 import { kiosk } from "../../setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
@@ -143,6 +144,31 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
         yield* app.click(submit);
 
         yield* app.expect(changed).toExist();
+      })
+    );
+
+    it.effect("that failed is news on the next page", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.type(current, passphrase);
+
+        yield* app.type(next, newPassphrase);
+
+        yield* Ref.set(mood, "fading");
+
+        yield* app.click(submit);
+
+        yield* Ref.set(mood, "well");
+
+        yield* leaveFor("/assistants");
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
+          .toExist();
       })
     );
   }
