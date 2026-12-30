@@ -1,4 +1,6 @@
+import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { rebaseParts } from "../../components/form/rebase-parts.ts";
@@ -38,30 +40,58 @@ const take = (
 };
 
 /**
- * Brings a form up to date after a save, which was perhaps the one of the person. Every part that the
- * person did not touch gets the new value, and the others stay. `known` are the forms whose values are
- * no news, as for `rebaseParts`.
+ * Brings an open form up to date after a save, which was perhaps the one of the person. Every part
+ * that the person did not touch gets the value of `flag`, and the others stay. `contested` then
+ * names the parts that somebody else changed too. The values that the form began with, and the ones
+ * in `sent`, are no news.
  */
-export const rebaseForm = (
-  form: FlagFormState,
-  {
-    known,
-    now,
-  }: {
-    readonly known: Arr.NonEmptyReadonlyArray<FlagFormState>;
-    readonly now: FlagFormState;
-  }
+export const catchUp = <
+  Model extends {
+    readonly base: typeof FlagOverviewSchema.Type;
+    readonly contested: Option.Option<readonly (typeof FormPartSchema.Type)[]>;
+    readonly form: FlagFormState;
+    readonly sent: Option.Option<{ readonly form: FlagFormState }>;
+  },
+>(
+  model: Model,
+  flag: typeof FlagOverviewSchema.Type
 ) => {
+  const { base, contested, form, sent } = model;
+  const now = FlagForm.open(flag);
+
+  const known = [
+    FlagForm.open(base),
+    ...sent.pipe(
+      Option.map((save) => save.form),
+      Option.toArray
+    ),
+  ] as const;
+
   const { untouched, ...rebased } = rebaseParts(FormPartSchema.literals, {
     known: Arr.map(known, (version) => FlagForm.parts(version)),
     mine: FlagForm.parts(form),
     now: FlagForm.parts(now),
   });
 
+  const { hasNews, isSaved } = rebased;
+
   return {
-    ...rebased,
-    form: Arr.reduce(untouched, form, (current, part) =>
-      take(current, part, now)
-    ),
+    hasNews,
+    isSaved,
+    model: {
+      ...model,
+      base: flag,
+      contested: hasNews
+        ? Option.some(
+            Arr.union(
+              Option.getOrElse(contested, () => []),
+              rebased.contested
+            )
+          )
+        : contested,
+      form: Arr.reduce(untouched, form, (current, part) =>
+        take(current, part, now)
+      ),
+    },
   };
 };

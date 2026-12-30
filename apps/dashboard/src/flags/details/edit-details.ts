@@ -6,7 +6,6 @@ import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { Button } from "@louver/ui/button";
 import { Dialog } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
-import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -17,11 +16,12 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { DialogButtons } from "../../components/form/dialog-buttons.ts";
+import { WhenChanged } from "../../components/page-state/when-changed.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { DetailsFields, showNotes } from "./details-fields.ts";
 import { focusAfter } from "./focus-after.ts";
-import { FormPartSchema, rebaseForm } from "./rebase-form.ts";
+import { FormPartSchema, catchUp } from "./rebase-form.ts";
 import {
   RefusalSchema,
   refusalOf,
@@ -79,42 +79,6 @@ const newest = (
   saved: typeof ProjectFlagSchema.Type
 ) => (saved.revision > known.revision ? { ...known, ...saved } : known);
 
-const catchUp = (
-  model: typeof ModelSchema.Type,
-  flag: typeof FlagOverviewSchema.Type
-) => {
-  const { base, contested, form, sent } = model;
-
-  const { hasNews, isSaved, ...rebased } = rebaseForm(form, {
-    known: [
-      FlagForm.open(base),
-      ...sent.pipe(
-        Option.map((save) => save.form),
-        Option.toArray
-      ),
-    ],
-    now: FlagForm.open(flag),
-  });
-
-  return {
-    hasNews,
-    isSaved,
-    model: {
-      ...model,
-      base: flag,
-      contested: hasNews
-        ? Option.some(
-            Arr.union(
-              Option.getOrElse(contested, () => []),
-              rebased.contested
-            )
-          )
-        : contested,
-      form: rebased.form,
-    },
-  };
-};
-
 const EditDetailsNoDeps = Html.component({
   message: Message,
   model: ModelSchema,
@@ -133,10 +97,6 @@ const EditDetailsNoDeps = Html.component({
       : { ...start(model.base), isOpen: false },
 }).make({
   init: ({ props }) => ({ ...start(props.flag), isOpen: false }),
-  onPropsChange: ({ flag }, previous) =>
-    flag.revision === previous.flag.revision
-      ? undefined
-      : Message.ArrivedRevision(),
   update: {
     ArrivedRevision: (state) => {
       const { base, isOpen, sent } = state.model;
@@ -273,49 +233,55 @@ const EditDetailsNoDeps = Html.component({
   },
   view: (html, { uses: found, ...model }) => {
     const { base, contested, form, isOpen, isPartlySaved, refusal } = model;
-    const { environments, maintainers, people, tags } = html.props;
+    const { environments, flag, maintainers, people, tags } = html.props;
     const { i18n } = html.reads;
 
-    return Dialog(html, {
-      isOpen,
-      children: (close) => [
-        Form(html, {
-          children: [
-            ...DetailsFields(html, {
-              contested,
-              environments,
-              form,
-              i18n,
-              maintainers,
-              people,
-              tags,
-              isPartlySaved,
-              refusal: Option.map(refusal, (text) =>
-                refusalText(i18n, text, environments)
-              ),
-              now: FlagForm.open(base),
-              onEdit: (edit) => Message.EditedForm({ edit }),
-              uses: found,
-            }),
-            DialogButtons(html, {
-              close,
-              i18n,
-              confirm: i18n.text("details.save"),
-              isBusy: html.isRunning(RunUpdateFlag),
-            }),
-          ],
-          element: html.form
-            .ref(FormElement)
-            .attr("novalidate", "")
-            .class("mt-4 grid gap-4"),
-          onSubmit: Message.SubmittedForm(),
-        }),
-      ],
-      onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
-      title: i18n.text("details.open"),
-      trigger: (open) =>
-        Button(html, { element: open }).children(i18n.text("details.open")),
-    });
+    return html.div.class("contents").children(
+      WhenChanged(html, {
+        onEmit: { ChangedValue: () => Message.ArrivedRevision() },
+        props: { value: flag.revision },
+      }),
+      Dialog(html, {
+        isOpen,
+        children: (close) => [
+          Form(html, {
+            children: [
+              ...DetailsFields(html, {
+                contested,
+                environments,
+                form,
+                i18n,
+                maintainers,
+                people,
+                tags,
+                isPartlySaved,
+                refusal: Option.map(refusal, (text) =>
+                  refusalText(i18n, text, environments)
+                ),
+                now: FlagForm.open(base),
+                onEdit: (edit) => Message.EditedForm({ edit }),
+                uses: found,
+              }),
+              DialogButtons(html, {
+                close,
+                i18n,
+                confirm: i18n.text("details.save"),
+                isBusy: html.isRunning(RunUpdateFlag),
+              }),
+            ],
+            element: html.form
+              .ref(FormElement)
+              .attr("novalidate", "")
+              .class("mt-4 grid gap-4"),
+            onSubmit: Message.SubmittedForm(),
+          }),
+        ],
+        onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+        title: i18n.text("details.open"),
+        trigger: (open) =>
+          Button(html, { element: open }).children(i18n.text("details.open")),
+      })
+    );
   },
 });
 
