@@ -29,17 +29,29 @@ view(F) :- view(C), ts:expr(C, _, call, "view", _, _), ts:argument(C, _, F).
 % The Model is the second parameter of `view`, whole or taken apart.
 model(B) :- view(F), ts:binding(B, F, param, _, _, _), !ts:param(F, 0, B).
 model(B) :- ts:binding_init(B, E), of_model(E).
-model(B) :- ts:destructures(B, E), of_model(E).
+model(B) :- ts:destructures(B, E), of_model(E), !object(E, _).
+model(B) :-
+  ts:destructures(B, E), object(E, O), ts:binding(B, _, _, Name, _, _), ts:property(O, Name, V),
+  of_model(V).
+% From an object that the view puts together, only the field that is read counts.
+object(E, E) :- ts:expr(E, _, object, _, _, _).
+object(E, O) :- ts:names(E, B), ts:binding_init(B, From), object(From, O).
 of_model(E) :- ts:names(E, B), model(B).
-of_model(E) :- ts:operand(E, I, Part), of_model(Part), !asks(E, I).
+of_model(E) :- ts:operand(E, I, Part), of_model(Part), !asks(E, I), !of_object(E).
+of_model(E) :-
+  ts:expr(E, _, member, Name, _, _), ts:operand(E, 0, Part), object(Part, O),
+  ts:property(O, Name, V), of_model(V).
+of_object(E) :- ts:expr(E, _, member, _, _, _), ts:operand(E, 0, Part), object(Part, _).
 of_model(E) :- ts:argument(E, _, Part), of_model(Part), !draws(E).
 of_model(E) :- ts:property(E, _, Part), of_model(Part).
 of_model(E) :- ts:spread(E, Part), of_model(Part).
-% `model.isOpen ? [] : search` only asks the Model whether to show something.
-asks(E, 0) :- ts:expr(E, _, conditional, _, _, _).
-asks(E, 0) :- ts:expr(E, _, logical, "&&", _, _).
 % `FlagSearch(html, { … })` is a part of the page, no value.
 draws(E) :- ts:argument(E, 0, H), ts:expr(H, _, name, "html", _, _).
+% `model.isOpen ? [] : [FlagSearch(html, { … })]` only asks the Model whether to show it.
+asks(E, 0) :- ts:expr(E, _, conditional, _, _, _), ts:expr_node(E, N), shows(N).
+asks(E, 0) :- ts:expr(E, _, logical, "&&", _, _), ts:expr_node(E, N), shows(N).
+shows(N) :- draws(E), ts:expr_node(E, N).
+shows(N) :- ts:parent(Inner, N), shows(Inner).
 in_dialog(N) :-
   ts:expr(E, _, call, Name, _, _), matchesRegex(Name, "^(Dialog|Drawer)$"), ts:expr_node(E, N).
 in_dialog(N) :- ts:parent(N, Outer), in_dialog(Outer).
