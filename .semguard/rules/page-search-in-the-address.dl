@@ -1,0 +1,71 @@
+% The search and the filters of a page are in its address. A component with a `route` in its props does not draw them from its Model.
+%
+% A link to the page, a reload and Back then show the same list. Read them from `route.search` and
+% write them with `Router.patchSearch`. This holds for the `value` of a `SearchField`, the `picked` of
+% a `FilterMenu` and the `search` that filters get.
+% Not a view of a page: what a person types into a dialog, a form or an open menu. Tabs and
+% environments are links, so the address always has them.
+% Follows the Model through the variables of `view`. It does not see a query or a function that gets a
+% value of the Model, a value that a condition on the Model chooses, one field or option that comes
+% from a spread, or a component that has no `route`.
+% semguard-ignore: reason
+made(C, D) :-
+  ts:operand(C, 0, M), ts:expr(M, _, member, "make", _, _), ts:operand(M, 0, D),
+  ts:expr(D, _, call, _, _, _).
+% `const Definition = Html.component({ … })` and `Definition.make({ … })`.
+made(C, D) :-
+  ts:operand(C, 0, M), ts:expr(M, _, member, "make", _, _), ts:operand(M, 0, N),
+  ts:names(N, B), ts:binding_init(B, D).
+% The object that stands here, or the one that a name stands for.
+options(C, O) :- made(C, _), ts:argument(C, 0, O).
+options(D, O) :- made(_, D), ts:argument(D, 0, O).
+options(C, O) :- options(C, N), ts:names(N, B), ts:binding_init(B, O).
+props(C, S) :- made(C, D), options(D, Head), ts:property(Head, "props", S).
+props(C, S) :- props(C, N), ts:names(N, B), ts:binding_init(B, S).
+of_page(C) :- props(C, S), ts:argument(S, _, Fields), ts:property(Fields, "route", _).
+view(F) :- of_page(C), options(C, O), ts:property(O, "view", F).
+view(F) :- view(N), ts:names(N, B), ts:binding_init(B, F).
+% `const view = Definition.view((html, model) => …)`.
+view(F) :- view(C), ts:expr(C, _, call, "view", _, _), ts:argument(C, _, F).
+% The Model is the second parameter of `view`, whole or taken apart.
+model(B) :- view(F), ts:binding(B, F, param, _, _, _), !ts:param(F, 0, B).
+model(B) :- ts:binding_init(B, E), of_model(E).
+model(B) :- ts:destructures(B, E), of_model(E), !object(E, _).
+model(B) :-
+  ts:destructures(B, E), object(E, O), ts:binding(B, _, _, Name, _, _), ts:property(O, Name, V),
+  of_model(V).
+% From an object that the view puts together, only the field that is read counts.
+object(E, E) :- ts:expr(E, _, object, _, _, _).
+object(E, O) :- ts:names(E, B), ts:binding_init(B, From), object(From, O).
+of_model(E) :- ts:names(E, B), model(B).
+of_model(E) :- ts:operand(E, I, Part), of_model(Part), !asks(E, I), !of_object(E).
+of_model(E) :-
+  ts:expr(E, _, member, Name, _, _), ts:operand(E, 0, Part), object(Part, O),
+  ts:property(O, Name, V), of_model(V).
+of_object(E) :- ts:expr(E, _, member, _, _, _), ts:operand(E, 0, Part), object(Part, _).
+of_model(E) :- ts:argument(E, _, Part), of_model(Part), !draws(E).
+of_model(E) :- ts:property(E, _, Part), of_model(Part).
+of_model(E) :- ts:spread(E, Part), of_model(Part).
+% `FlagSearch(html, { … })` is a part of the page, no value.
+draws(E) :- ts:argument(E, 0, H), ts:expr(H, _, name, "html", _, _).
+% `model.isOpen ? [] : [searchField]` only asks the Model whether to show it.
+asks(E, 0) :- ts:expr(E, _, conditional, _, _, _).
+asks(E, 0) :- ts:expr(E, _, logical, "&&", _, _).
+% A dialog, and a link, which brings its own address: `AppRoute.Flags.href({ … })`.
+aside(N) :-
+  ts:expr(E, _, call, Name, _, _), matchesRegex(Name, "^(Dialog|Drawer|href|print)$"),
+  ts:expr_node(E, N).
+aside(N) :- ts:parent(N, Outer), aside(Outer).
+% `const field = SearchField(html, { … })`, drawn in the dialog.
+aside(N) :-
+  ts:binding_init(B, E), ts:expr_node(E, N), ts:names(U, B), ts:expr_node(U, At), aside(At).
+% The `search` of an open menu is the text in it.
+apart(O) :- given(Name, O), matchesRegex(Name, "^(FilterMenu|FilterSheet)$").
+given(Name, O) :- ts:expr(C, _, call, Name, _, _), ts:argument(C, _, O).
+given(Name, O) :- given(Name, N), ts:names(N, B), ts:binding_init(B, O).
+drawn(E) :- given("SearchField", O), ts:property(O, "value", E).
+drawn(E) :- given("FilterMenu", O), ts:property(O, "picked", E).
+drawn(E) :- ts:property(O, "search", E), !apart(O).
+found(File, Line) :-
+  drawn(E), of_model(E), ts:expr_node(E, N), !aside(N), ts:expr(E, _, _, _, File, Line).
+found(File, Line)
