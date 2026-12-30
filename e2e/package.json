@@ -8,7 +8,6 @@
     "test": "playwright test"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@louver/worker": "workspace:*",
     "@playwright/test": "catalog:",
     "effect": "catalog:"
