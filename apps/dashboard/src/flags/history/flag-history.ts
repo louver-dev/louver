@@ -13,6 +13,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
+import { MoreRow } from "../../components/form/more-row.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
@@ -22,7 +23,6 @@ import { Texts } from "../../texts/i18n.ts";
 import { ListRevisions } from "../queries/list-revisions.ts";
 import { HistoryRoute, historyHref } from "./linked-revision.ts";
 import { HistoryRegion, MissingRevision } from "./linked-view.ts";
-import { OlderVersions } from "./older-versions.ts";
 import { RevisionEntry } from "./revision-entry.ts";
 
 const Events = UiSchema.TaggedEnum({
@@ -207,15 +207,16 @@ export const historyOf = (options: {
               )
             ),
             !isComplete &&
-              OlderVersions(html, {
+              MoreRow(html, {
                 i18n,
                 buttonRef: MoreButton,
-                hasFailed: Predicate.isTagged(more, "Failed"),
-                isBusy: Predicate.isTagged(more, "Loading"),
+                failed: i18n.text("history.failed"),
+                more: i18n.text("history.more"),
+                state: more._tag,
                 onBlur: Message.BlurredMore(),
                 onFocus: Message.FocusedMore(),
                 onPress: Message.PressedMore(),
-              })
+              }).class("mt-4")
           );
         }),
         Option.getOrUndefined

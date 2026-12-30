@@ -5,7 +5,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { visitProfile } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 
 const { label, role } = HtmlLocator;
@@ -324,7 +324,7 @@ layer(browserAt(`${url}?view=project`, { isRefusing: true, isSignedIn: true }))(
         yield* lateAnswer;
 
         yield* app
-          .expect(role("alert"))
+          .expect(alert)
           .toHaveText("Only admins of the project and owners can change this.");
       })
     );

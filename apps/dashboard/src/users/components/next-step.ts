@@ -1,5 +1,7 @@
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import { IconButton } from "@louver/ui/button";
+import { Panel } from "@louver/ui/panel";
+import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -32,10 +34,8 @@ export const NextStep = <M>(
     Option.getOrElse(() => [])
   );
 
-  return html.section
-    .class(
-      "mt-6 max-w-230 rounded-lg border border-line bg-panel p-4 wrap-anywhere"
-    )
+  return Panel(html)
+    .class("mt-6 max-w-230 p-4 wrap-anywhere")
     .children(
       html.div.class("flex items-start gap-3").children(
         html.p.class("flex-1 font-semibold").children(
@@ -53,24 +53,24 @@ export const NextStep = <M>(
         html.p
           .class("mt-1 text-pretty text-soft")
           .children(texts.text("invite.nextStep", { name })),
-        html.ul.class("mt-2 flex flex-wrap gap-x-4 gap-y-1").children(
-          Arr.map(projects, ({ id, key, name: project }) =>
-            html.li.key(id).children(
-              html.a
-                .attr(
-                  "href",
-                  AppRoute.Settings.href({
+        html.ul
+          .class(
+            "mt-2 flex flex-wrap gap-x-4 gap-y-1 pointer-coarse:gap-6 pointer-coarse:py-3"
+          )
+          .children(
+            Arr.map(projects, ({ id, key, name: project }) =>
+              html.li.key(id).children(
+                TextLink(html, {
+                  href: AppRoute.Settings.href({
                     params: { projectKey: key },
                     search: { view: "members" },
-                  })
-                )
-                .class(
-                  "font-semibold underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:inline-block pointer-coarse:py-2.5"
-                )
-                .children(texts.text("invite.members", { project }))
+                  }),
+                })
+                  .class("font-semibold")
+                  .children(texts.text("invite.members", { project }))
+              )
             )
-          )
-        ),
+          ),
       ]
     );
 };

@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
+import { MoreRow } from "../../components/form/more-row.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
 import { isLogFiltered } from "../../domain/log-search.ts";
 import type { LogSearch } from "../../domain/log-search.ts";
@@ -138,7 +138,6 @@ export const LogEnd = <M>(
 ) => {
   const { endRef, i18n, isFiltered, more, moreRef } = options;
   const texts = auditLogTexts(i18n);
-  const hasFailed = more === "Failed";
 
   if (more === "End") {
     return html.p
@@ -148,24 +147,14 @@ export const LogEnd = <M>(
       .children(texts.text(isFiltered ? "allHits" : "allEntries"));
   }
 
-  return html.div
-    .class("flex flex-wrap items-center gap-3 px-6 py-4 max-tablet:px-4")
-    .children(
-      BusyStatus(html, { i18n, isBusy: more === "Loading" }),
-      Button(html, {
-        busy: more === "Loading",
-        element: html.button
-          .ref(moreRef)
-          .on("focus", options.onFocus)
-          .on("blur", options.onBlur),
-        onPress: options.onMore,
-      }).children(
-        hasFailed ? i18n.text("unavailable.retry") : texts.text("more")
-      ),
-      hasFailed &&
-        html.p
-          .attr("role", "alert")
-          .class("text-danger")
-          .children(texts.text("failed"))
-    );
+  return MoreRow(html, {
+    i18n,
+    buttonRef: moreRef,
+    failed: texts.text("failed"),
+    more: texts.text("more"),
+    onBlur: options.onBlur,
+    onFocus: options.onFocus,
+    onPress: options.onMore,
+    state: more,
+  }).class("px-6 py-4 max-tablet:px-4");
 };

@@ -1,5 +1,6 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { Button } from "@louver/ui/button";
+import { ErrorText } from "@louver/ui/error-text";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -61,9 +62,8 @@ const DeleteProjectNoDeps = Html.component({
         isDanger: true,
         onPress: Message.PressedDelete(),
       }).children(confirm),
-      html.p
-        .attr("role", "alert")
-        .class("text-danger not-empty:mt-3")
+      ErrorText(html)
+        .class("mt-3")
         .children(
           problem.pipe(
             Option.map((why) => whyUnchanged(i18n, why)),

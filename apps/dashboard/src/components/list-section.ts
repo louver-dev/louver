@@ -1,4 +1,5 @@
 import { Button } from "@louver/ui/button";
+import { Panel } from "@louver/ui/panel";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
@@ -27,8 +28,8 @@ const note = <M, C extends View.Children<M> = []>(
   text: string,
   action?: C
 ) =>
-  html.div
-    .class("rounded-lg border border-line bg-panel p-4")
+  Panel(html)
+    .class("p-4")
     .children(
       html.p.class("max-w-[68ch] text-pretty text-soft").children(text),
       action !== undefined && html.div.class("mt-3 flex").children(action)
@@ -42,10 +43,8 @@ const failure = <M>(
     readonly onRetry: M;
   }
 ) =>
-  html.div
-    .class(
-      "flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel p-4"
-    )
+  Panel(html)
+    .class("flex flex-wrap items-center gap-3 p-4")
     .children(
       html.p
         .attr("role", "alert")

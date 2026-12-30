@@ -1,5 +1,6 @@
 import { IconButton } from "@louver/ui/button";
 import { SelectField, TextAreaField, TextField } from "@louver/ui/field";
+import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
@@ -141,29 +142,26 @@ const SegmentLinks = (
     readonly links: NonNullable<EditorView["segmentLinks"]>;
     readonly segment: string;
   }
-) => {
-  const link = html.a.class(
-    "underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
-  );
-
-  return html.p
-    .class("col-span-full flex flex-wrap gap-x-4 gap-y-1 wrap-anywhere")
+) =>
+  html.p
+    .class(
+      "col-span-full flex flex-wrap gap-x-4 gap-y-1 wrap-anywhere pointer-coarse:gap-6 pointer-coarse:py-3"
+    )
     .children(
       Option.match(
         Arr.findFirst(segments, ({ key }) => key === segment),
         {
           onNone: () => false,
           onSome: ({ key, name }) =>
-            link
-              .attr("href", links.page(key))
-              .children(editorTexts(i18n).text("openSegment", { name })),
+            TextLink(html, { href: links.page(key) }).children(
+              editorTexts(i18n).text("openSegment", { name })
+            ),
         }
       ),
-      link
-        .attr("href", links.list)
-        .children(editorTexts(i18n).text("newSegment"))
+      TextLink(html, { href: links.list }).children(
+        editorTexts(i18n).text("newSegment")
+      )
     );
-};
 
 const SegmentFields = (
   html: EditorHtml,

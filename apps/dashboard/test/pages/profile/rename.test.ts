@@ -8,7 +8,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { changeElsewhere } from "../../setup/away.ts";
-import { browserAt, openApp, openUsers } from "../../setup/browser.ts";
+import { alert, browserAt, openApp, openUsers } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
@@ -34,9 +34,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* app
-          .expect(HtmlLocator.role("alert"))
-          .toHaveText("Enter your name.");
+        yield* app.expect(alert).toHaveText("Enter your name.");
 
         yield* app.type(name, newName);
 

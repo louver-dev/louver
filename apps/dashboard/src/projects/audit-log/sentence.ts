@@ -3,6 +3,7 @@ import type {
   AuditEventSchema,
   AuditSubject,
 } from "@louver/contracts/audit-event";
+import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -205,13 +206,7 @@ export const sentenceOf = <M>(
       Option.filter(() => linked === thing),
       Option.match({
         onNone: () => text,
-        onSome: (address) =>
-          html.a
-            .attr("href", address)
-            .class(
-              "underline decoration-mark underline-offset-3 hover:decoration-ink"
-            )
-            .children(text),
+        onSome: (address) => TextLink(html, { href: address }).children(text),
       })
     );
   };

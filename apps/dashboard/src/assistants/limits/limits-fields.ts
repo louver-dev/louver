@@ -1,5 +1,6 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { Check, CheckList } from "@louver/ui/choices";
+import { ErrorText } from "@louver/ui/error-text";
 import { RadioList } from "@louver/ui/radio-list";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -83,11 +84,10 @@ export const LimitsFields = <M>(
                     ),
                 })
               ),
-          isMissing &&
-            html.p
-              .attrs({ id: "limits-problem", role: "alert" })
-              .class("mt-2 text-danger")
-              .children(texts.text("noProject"))
+          ErrorText(html)
+            .id("limits-problem")
+            .class("mt-2")
+            .children(isMissing && texts.text("noProject"))
         )
   );
 };

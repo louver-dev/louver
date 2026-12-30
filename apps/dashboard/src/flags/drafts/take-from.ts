@@ -3,6 +3,7 @@ import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import { Button } from "@louver/ui/button";
+import { ErrorText } from "@louver/ui/error-text";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
@@ -176,13 +177,10 @@ const TakeFromNoDeps = Html.component({
             .key(id)
             .children(name)
         ),
-        html.p
-          .attr("role", "alert")
-          .class("text-danger")
-          .children(
-            Option.exists(answer, Answer.guards.Failed) &&
-              editorTexts(i18n).text("draft.takeFromFailed")
-          ),
+        ErrorText(html).children(
+          Option.exists(answer, Answer.guards.Failed) &&
+            editorTexts(i18n).text("draft.takeFromFailed")
+        ),
         html.div
           .attr("role", "status")
           .class(

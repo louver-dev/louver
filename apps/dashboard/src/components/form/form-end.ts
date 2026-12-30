@@ -1,5 +1,6 @@
 import { Button } from "@louver/ui/button";
 import type { Look } from "@louver/ui/button";
+import { ErrorText } from "@louver/ui/error-text";
 import type * as Html from "effect/ui/html/Html";
 
 import type { Translator } from "../../texts/i18n.ts";
@@ -22,8 +23,7 @@ export const FormEnd = <M>(
     .class("grid gap-4")
     .children(
       BusyStatus(html, { i18n, isBusy }),
-      error !== undefined &&
-        html.p.attr("role", "alert").class("text-danger").children(error),
+      ErrorText(html).children(error),
       html.div
         .class("flex flex-wrap items-center gap-x-3 gap-y-1")
         .children(

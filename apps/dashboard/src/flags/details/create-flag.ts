@@ -3,7 +3,7 @@ import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Dialog } from "@louver/ui/dialog";
-import { Form, focusInvalid } from "@louver/ui/form";
+import { focusInvalid } from "@louver/ui/form";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -13,7 +13,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { AddButton } from "../../components/form/add-button.ts";
-import { DialogButtons } from "../../components/form/dialog-buttons.ts";
+import { DialogForm } from "../../components/form/dialog-form.ts";
 import { canEdit } from "../../projects/can-edit.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
@@ -163,7 +163,9 @@ const CreateFlagNoDeps = Html.component({
     const dialog = Dialog(html, {
       isOpen,
       children: (close) => [
-        Form(html, {
+        DialogForm(html, {
+          close,
+          i18n,
           children: [
             html.div
               .class("grid gap-4", isLocked(model) && "opacity-60")
@@ -174,26 +176,15 @@ const CreateFlagNoDeps = Html.component({
                   onEdit: (edit) => Message.EditedForm({ edit }),
                 })
               ),
-            Option.match(refusal, {
-              onNone: () => false,
-              onSome: (text) =>
-                html.p
-                  .attr("role", "alert")
-                  .class("text-danger")
-                  .children(refusalText(i18n, text, [])),
-            }),
-            DialogButtons(html, {
-              close,
-              i18n,
-              confirm: i18n.text("createFlag.submit"),
-              isBusy: isLocked(model),
-            }),
           ],
-          element: html.form
-            .ref(FormElement)
-            .attr("novalidate", "")
-            .class("mt-4 grid gap-4"),
+          formRef: FormElement,
+          isBusy: isLocked(model),
           onSubmit: Message.SubmittedForm(),
+          problem: refusal.pipe(
+            Option.map((why) => refusalText(i18n, why, [])),
+            Option.getOrUndefined
+          ),
+          submit: i18n.text("createFlag.submit"),
         }),
       ],
       description: i18n.text("createFlag.lead"),

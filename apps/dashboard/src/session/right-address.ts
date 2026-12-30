@@ -1,3 +1,4 @@
+import { TextLink } from "@louver/ui/text-link";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -60,11 +61,8 @@ export const AtRightAddress = Html.component({
               html.div.attr("role", "alert").children(
                 Notice(html, {
                   action: [
-                    html.a
-                      .attr("href", href)
-                      .class(
-                        "font-semibold wrap-anywhere underline underline-offset-2"
-                      )
+                    TextLink(html, { href })
+                      .class("font-semibold wrap-anywhere")
                       .children(new URL(href).origin),
                   ],
                   lead: i18n.text("signIn.otherAddressLead"),

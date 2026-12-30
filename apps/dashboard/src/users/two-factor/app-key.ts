@@ -1,5 +1,6 @@
 import { CopyLine } from "@louver/ui/copy-line";
 import { QrCode } from "@louver/ui/qr-code";
+import { TextLink } from "@louver/ui/text-link";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import type * as Html from "effect/ui/html/Html";
@@ -30,11 +31,8 @@ export const AppKey = <M>(
     onSome: (address) =>
       html.div.class("grid gap-4").children(
         QrCode(html, { label: texts.text("twoFactor.picture"), text: address }),
-        html.a
-          .attr("href", Redacted.value(address))
-          .class(
-            "hidden min-h-11 items-center justify-self-start underline underline-offset-3 pointer-coarse:inline-flex"
-          )
+        TextLink(html, { href: Redacted.value(address) })
+          .class("my-2 hidden justify-self-start pointer-coarse:inline")
           .children(texts.text("twoFactor.openApp")),
         CopyLine(html, {
           props: {

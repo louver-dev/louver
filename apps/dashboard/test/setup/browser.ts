@@ -1,4 +1,5 @@
 import type { ProjectSchema } from "@louver/contracts/project/project";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -8,6 +9,7 @@ import * as Schema from "effect/Schema";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { FindAddress } from "../../src/components/copy/find-address.ts";
@@ -143,3 +145,11 @@ export const openAssistants = openWith("/louver/mcp");
 
 /** Opens the page of the users, for a browser that is at its address. */
 export const openUsers = openWith("/set-password");
+
+/** The errors that a page says. A form draws the place for its error at all times, and here it counts only with a text. */
+export const alert = Locator.make("an alert with a text", (root) =>
+  Arr.filter(
+    HtmlLocator.role("alert").all(root),
+    (node) => Locator.textOf(node) !== ""
+  )
+);
