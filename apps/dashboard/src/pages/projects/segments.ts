@@ -7,23 +7,30 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/known-items.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts } from "../../flag-config/drafts/drafts.ts";
-import { CurrentTime } from "../../flags/queries/current-time.ts";
-import { WatchFlags } from "../../flags/queries/watch-flags.ts";
+import { liveItems } from "#dashboard/api/known-items.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
+import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
+import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
 import {
   ListEnvironments,
   ofProject,
-} from "../../projects/queries/list-environments.ts";
-import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { WatchSegments } from "../../projects/queries/watch-segments.ts";
-import { AppRoute } from "../../routes.ts";
-import { knownUses } from "../../segments/uses/known-uses.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/projects/queries/list-environments.ts";
+import {
+  ListMembers,
+  roleArgs,
+} from "#dashboard/projects/queries/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { knownUses } from "#dashboard/segments/uses/known-uses.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { arrivedList } from "./arrived-list.ts";
 import { SegmentsContent } from "./segments-content.ts";
 

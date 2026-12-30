@@ -1,8 +1,9 @@
 import { Button } from "@louver/ui/button";
 import type * as Html from "effect/ui/html/Html";
 
-import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { signInCodeTexts } from "#dashboard/texts/areas/sign-in-code/sign-in-code-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { Step } from "./fields.ts";
 import { CredentialsMessage } from "./messages.ts";
 

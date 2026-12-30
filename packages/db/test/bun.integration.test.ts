@@ -8,8 +8,9 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
+import { sqliteMigrations } from "#test/setup/sqlite-migrations.ts";
+
 import { scenarios } from "./scenarios.ts";
-import { sqliteMigrations } from "./setup/sqlite-migrations.ts";
 
 const decodeOutcomes = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.String))

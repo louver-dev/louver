@@ -4,7 +4,8 @@ import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 import type * as Renderer from "effect/ui/Renderer";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { BusyStatus } from "./busy-status.ts";
 
 /** The end of a list that has more: the button that loads it, and what became of the last press. */

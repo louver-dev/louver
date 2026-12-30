@@ -8,7 +8,8 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { Facet, FilterBarOptions } from "./filter-bar.ts";
 
 export interface SheetSearch<M, F extends string> extends Pick<

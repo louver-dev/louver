@@ -14,14 +14,14 @@ import {
   browserAt,
   goToAuditLog,
   openApp,
-} from "../../setup/browser.ts";
-import { kiosk, lena } from "../../setup/kiosk.ts";
+} from "#test/setup/browser.ts";
+import { kiosk, lena } from "#test/setup/kiosk.ts";
 import {
   brokenQuery,
   callback,
   signedQuery,
-} from "../../setup/louver/consent.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+} from "#test/setup/louver/consent.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const readAll = callback.allowed({ projects: "all", readOnly: true });
 

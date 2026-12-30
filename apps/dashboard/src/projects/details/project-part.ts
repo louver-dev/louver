@@ -6,11 +6,12 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { copyTexts } from "../../components/copy/copy-texts.ts";
-import { PagePart } from "../../components/page-state/page-part.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { whenRightsGo } from "../changes/change-news.ts";
+import { copyTexts } from "#dashboard/components/copy/copy-texts.ts";
+import { PagePart } from "#dashboard/components/page-state/page-part.ts";
+import { whenRightsGo } from "#dashboard/projects/changes/change-news.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { DeleteProject } from "./delete-project.ts";
 import { RenameProject } from "./rename-project.ts";
 

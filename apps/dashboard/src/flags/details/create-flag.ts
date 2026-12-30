@@ -11,14 +11,18 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { AddButton } from "../../components/form/add-button.ts";
-import { DialogForm } from "../../components/form/dialog-form.ts";
-import { canEdit } from "../../projects/can-edit.ts";
-import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { AppRoute, flagRoute } from "../../routes.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { FlagForm } from "../flag-form.ts";
+import { AddButton } from "#dashboard/components/form/add-button.ts";
+import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import { canEdit } from "#dashboard/projects/can-edit.ts";
+import {
+  ListMembers,
+  roleArgs,
+} from "#dashboard/projects/queries/list-members.ts";
+import { AppRoute, flagRoute } from "#dashboard/routes.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { FlagFields } from "./flag-fields.ts";
 import { focusAfter } from "./focus-after.ts";
 import {

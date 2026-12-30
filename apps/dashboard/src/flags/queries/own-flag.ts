@@ -4,9 +4,9 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import type * as Query from "effect/ui/Query";
 
-import { hasArrived } from "../../api/known-items.ts";
-import { loadStatus } from "../../components/page-state/load.ts";
-import type { GetFlag } from "../../projects/queries/get-flag.ts";
+import { hasArrived } from "#dashboard/api/known-items.ts";
+import { loadStatus } from "#dashboard/components/page-state/load.ts";
+import type { GetFlag } from "#dashboard/projects/queries/get-flag.ts";
 
 /** What the page of a flag has: the result of `GetFlag`, and the flag that it kept. */
 export interface LoadedFlag {

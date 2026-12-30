@@ -11,12 +11,13 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DialogForm } from "../../components/form/dialog-form.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { limitsTexts } from "../../texts/areas/limits/limits-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { Subject } from "../subject.ts";
+import { Subject } from "#dashboard/assistants/subject.ts";
+import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { LimitsFields } from "./limits-fields.ts";
 import { LimitsChange, LimitsForm } from "./limits-form.ts";
 import { limitsSummary } from "./limits-summary.ts";

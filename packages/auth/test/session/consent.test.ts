@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import { queryFor } from "../../src/session/consent.ts";
+import { queryFor } from "#auth/session/consent.ts";
 
 describe(queryFor, () => {
   it.each([

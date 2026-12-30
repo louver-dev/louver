@@ -10,15 +10,15 @@ import * as Schema from "effect/Schema";
 import {
   ConfigChange,
   changesBetween,
-} from "../../src/flag-config/config-changes.ts";
-import { finish } from "../../src/flag-config/editable/config.ts";
+} from "#dashboard/flag-config/config-changes.ts";
+import { finish } from "#dashboard/flag-config/editable/config.ts";
 import {
   AnyTargetEditSchema,
   PersonSchema,
   anyConfig,
   editAll,
   evaluationFor,
-} from "../setup/flag-config.ts";
+} from "#test/setup/flag-config.ts";
 
 const rule = (id: string, variant = "on") => ({
   id,

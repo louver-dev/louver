@@ -10,19 +10,19 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserStorage } from "../../flag-config/browser-storage.ts";
-import { changeElsewhere, leaveFor } from "../../setup/away.ts";
-import { browserAt, comeBack, openApp, openTab } from "../../setup/browser.ts";
-import { jonas, kiosk, lena } from "../../setup/kiosk.ts";
-import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserStorage } from "#test/flag-config/browser-storage.ts";
+import { changeElsewhere, leaveFor } from "#test/setup/away.ts";
+import { browserAt, comeBack, openApp, openTab } from "#test/setup/browser.ts";
+import { jonas, kiosk, lena } from "#test/setup/kiosk.ts";
+import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
   flagPage,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
-import { chooseAction } from "../../setup/pages/environment-menu.ts";
-import { currentDraft, flagSwitch } from "../../setup/pages/flag-editor.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+} from "#test/setup/new-checkout.ts";
+import { chooseAction } from "#test/setup/pages/environment-menu.ts";
+import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 

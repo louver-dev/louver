@@ -10,11 +10,11 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { RightsSchema } from "../../projects/can-edit.ts";
-import { AppRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { NewSegment } from "../details/new-segment.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { RightsSchema } from "#dashboard/projects/can-edit.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { NewSegment } from "#dashboard/segments/details/new-segment.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedList: {},

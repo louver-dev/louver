@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   createProject,
@@ -17,7 +17,7 @@ import {
   named,
   newId,
   outcomeOf,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("creates, renames and deletes a project", () =>

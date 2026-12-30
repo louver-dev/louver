@@ -5,11 +5,11 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import { changesBetween } from "../../src/flag-config/config-changes.ts";
-import { changeWords } from "../../src/flags/change-words.ts";
-import type { Translator } from "../../src/texts/i18n.ts";
-import { anyConfig } from "../setup/flag-config.ts";
-import { english, german } from "../setup/translators.ts";
+import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
+import { changeWords } from "#dashboard/flags/change-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import { anyConfig } from "#test/setup/flag-config.ts";
+import { english, german } from "#test/setup/translators.ts";
 
 const options = (i18n: Translator) => ({
   i18n,

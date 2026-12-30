@@ -6,8 +6,9 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { limitsTexts } from "../../texts/areas/limits/limits-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { LimitsChange, LimitsForm, labelled } from "./limits-form.ts";
 import type { LimitsFormState, Projects } from "./limits-form.ts";
 

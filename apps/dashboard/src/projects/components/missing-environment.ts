@@ -4,10 +4,10 @@ import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
-import { Notice } from "../../components/notice.ts";
-import { StateFrame } from "../../components/page-state/state-frame.ts";
-import { reportMissingPage } from "../../components/placeholder/missing-page.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { StateFrame } from "#dashboard/components/page-state/state-frame.ts";
+import { reportMissingPage } from "#dashboard/components/placeholder/missing-page.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const MissingEnvironmentNoDeps = Html.component({
   message: Schema.Never,

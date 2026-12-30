@@ -3,8 +3,9 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 
-import { readShare } from "../../domain/share.ts";
-import { weightsOf, withWeight } from "../shares.ts";
+import { readShare } from "#dashboard/domain/share.ts";
+import { weightsOf, withWeight } from "#dashboard/flag-config/shares.ts";
+
 import type { EditableServe } from "./serve.ts";
 
 const halves = 2;

@@ -3,7 +3,8 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Order from "effect/Order";
 
-import { groupNeighbours } from "../../domain/neighbours.ts";
+import { groupNeighbours } from "#dashboard/domain/neighbours.ts";
+
 import { idOfTarget } from "./targets.ts";
 import type { TargetSchema } from "./targets.ts";
 

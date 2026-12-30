@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 const email = "nora@kiosk.example";
 const passphrase = "correct horse battery";

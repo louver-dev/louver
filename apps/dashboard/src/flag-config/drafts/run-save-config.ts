@@ -1,9 +1,10 @@
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { GetConfig } from "../../projects/queries/get-config.ts";
-import { staleFlags } from "../../projects/queries/list-flags.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { GetConfig } from "#dashboard/projects/queries/get-config.ts";
+import { staleFlags } from "#dashboard/projects/queries/list-flags.ts";
+
 import { saveLayer } from "./save-layer.ts";
 
 /**

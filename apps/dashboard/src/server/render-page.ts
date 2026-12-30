@@ -7,12 +7,13 @@ import * as Str from "effect/String";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
-import { hasBrokenApp } from "../components/page-state/broken-app.ts";
-import { hasFailedPage } from "../components/page-state/state-frame.ts";
-import { MissingPage } from "../components/placeholder/missing-page.ts";
-import { AppRoute } from "../routes.ts";
-import type { LanguageSchema } from "../texts/i18n.ts";
-import { App } from "../workspace/app.ts";
+import { hasBrokenApp } from "#dashboard/components/page-state/broken-app.ts";
+import { hasFailedPage } from "#dashboard/components/page-state/state-frame.ts";
+import { MissingPage } from "#dashboard/components/placeholder/missing-page.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { LanguageSchema } from "#dashboard/texts/i18n.ts";
+import { App } from "#dashboard/workspace/app.ts";
+
 import { renderBrokenPage } from "./broken-page.ts";
 import { noncePlaceholder } from "./nonce-placeholder.ts";
 import type { preferencesAt } from "./preferences.ts";

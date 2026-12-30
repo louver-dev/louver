@@ -4,17 +4,18 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { ConnectionNotice } from "../../components/connection-notice.ts";
-import { guardedPage } from "../../components/page-state/guarded-page.ts";
-import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
-import { questionOf } from "../../domain/flag-question.ts";
-import { FlagList } from "../../flags/components/flag-list.ts";
-import { NoEnvironment } from "../../flags/components/no-environment.ts";
-import { CheckedDrafts } from "../../flags/drafts/checked-drafts.ts";
-import { InEnvironment } from "../../projects/components/in-environment.ts";
-import { KeptCurrent } from "../../projects/components/kept-current.ts";
-import { AppRoute } from "../../routes.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
+import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
+import type { GuardOptions } from "#dashboard/components/page-state/guarded-page.ts";
+import { questionOf } from "#dashboard/domain/flag-question.ts";
+import { FlagList } from "#dashboard/flags/components/flag-list.ts";
+import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
+import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
+import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
+import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { answerTo } from "./loaded-flags.ts";
 import type { LoadedFlags } from "./loaded-flags.ts";
 

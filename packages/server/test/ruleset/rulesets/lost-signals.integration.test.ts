@@ -11,16 +11,16 @@ import * as Queue from "effect/Queue";
 import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
-import { onPostgres, onSqlite } from "../../setup/databases.ts";
-import { loseSignals } from "../../setup/lost-signals.ts";
+import { onPostgres, onSqlite } from "#test/setup/databases.ts";
+import { loseSignals } from "#test/setup/lost-signals.ts";
 import {
   Services,
   checkout,
   createShop,
   serveFirst,
   serving,
-} from "../../setup/shop.ts";
-import { versionsOf } from "../../setup/versions.ts";
+} from "#test/setup/shop.ts";
+import { versionsOf } from "#test/setup/versions.ts";
 
 const withoutSignals = Fn.flow(
   Effect.provide(Rulesets.layer.pipe(Layer.provide(loseSignals)), {

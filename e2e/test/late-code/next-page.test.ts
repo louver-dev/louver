@@ -2,8 +2,8 @@ import { expect } from "@playwright/test";
 import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
-import { flagsCode, holdCode } from "../setup/late-code.ts";
-import { enterPassword, shopTest as test } from "../setup/shop.ts";
+import { flagsCode, holdCode } from "#test/setup/late-code.ts";
+import { enterPassword, shopTest as test } from "#test/setup/shop.ts";
 
 test.describe("the code of the next page", () => {
   test("the code of the other pages comes once the first page works", async ({

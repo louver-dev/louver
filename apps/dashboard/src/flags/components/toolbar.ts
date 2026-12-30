@@ -6,13 +6,13 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as View from "effect/ui/View";
 
-import { FilterBar } from "../../components/filters/filter-bar.ts";
-import type { FilterBarOptions } from "../../components/filters/filter-bar.ts";
-import { ActiveFilters } from "../../components/filters/filter-sheet.ts";
-import { isFiltered } from "../../domain/filters.ts";
-import type { FilterName } from "../../domain/filters.ts";
-import { regrouped } from "../../domain/list-search.ts";
-import type { ListSearch } from "../../domain/list-search.ts";
+import { FilterBar } from "#dashboard/components/filters/filter-bar.ts";
+import type { FilterBarOptions } from "#dashboard/components/filters/filter-bar.ts";
+import { ActiveFilters } from "#dashboard/components/filters/filter-sheet.ts";
+import { isFiltered } from "#dashboard/domain/filters.ts";
+import type { FilterName } from "#dashboard/domain/filters.ts";
+import { regrouped } from "#dashboard/domain/list-search.ts";
+import type { ListSearch } from "#dashboard/domain/list-search.ts";
 
 const Count = Html.ref("FlagCount", "p");
 

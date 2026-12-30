@@ -1,7 +1,7 @@
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { alert } from "../browser.ts";
+import { alert } from "#test/setup/browser.ts";
 
 const { label, role } = HtmlLocator;
 

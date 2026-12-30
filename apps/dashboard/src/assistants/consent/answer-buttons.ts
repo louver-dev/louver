@@ -8,9 +8,9 @@ import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
-import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
+import { consentTexts } from "#dashboard/texts/areas/consent/consent-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const readyAfter = "500 millis";
 

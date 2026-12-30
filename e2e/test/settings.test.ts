@@ -6,9 +6,9 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 
-import { enterNewName } from "./setup/environments.ts";
-import { readTraces } from "./setup/history.ts";
-import { slowDown, shopTest as test } from "./setup/shop.ts";
+import { enterNewName } from "#test/setup/environments.ts";
+import { readTraces } from "#test/setup/history.ts";
+import { slowDown, shopTest as test } from "#test/setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

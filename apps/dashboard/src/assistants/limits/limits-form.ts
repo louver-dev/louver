@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { distinctNames } from "../distinct-names.ts";
+import { distinctNames } from "#dashboard/assistants/distinct-names.ts";
 
 const LimitsFormSchema = Schema.Struct({
   chosen: Schema.Array(ProjectIdSchema),

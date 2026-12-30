@@ -9,12 +9,16 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { Entrance, StageSchema } from "../../components/entrance/entrance.ts";
-import { FocusNext } from "../../components/page/focus-next.ts";
-import { NoticeSchema } from "../../domain/session/notice.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { Session } from "../services/session.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import {
+  Entrance,
+  StageSchema,
+} from "#dashboard/components/entrance/entrance.ts";
+import { FocusNext } from "#dashboard/components/page/focus-next.ts";
+import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
+import { Session } from "#dashboard/session/services/session.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { CredentialsFields, FirstField } from "./credentials-fields.ts";
 import { PurposeSchema } from "./fields.ts";
 import { CredentialsForm } from "./form.ts";

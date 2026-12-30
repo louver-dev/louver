@@ -15,16 +15,17 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DialogForm } from "../../components/form/dialog-form.ts";
-import { AppRoute } from "../../routes.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
 import {
   ChangeProblemSchema,
   changeProblem,
-} from "../changes/change-problem.ts";
-import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
+} from "#dashboard/projects/changes/change-problem.ts";
+import { whyUnchangedIfAny } from "#dashboard/projects/changes/why-unchanged.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { RunAddMember } from "./run-add-member.ts";
 
 const Events = UiSchema.TaggedEnum({

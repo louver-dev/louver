@@ -5,8 +5,9 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "../auth-tables.ts";
-import { passwords } from "../user/passwords.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { passwords } from "#auth/user/passwords.ts";
+
 import {
   currentCall,
   requestRunner,

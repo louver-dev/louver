@@ -5,7 +5,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import { App, shop } from "../setup/shop.ts";
+import { App, shop } from "#test/setup/shop.ts";
 
 it.effect("a key has the kind of its reader and a name to find it again", () =>
   Effect.gen(function* () {

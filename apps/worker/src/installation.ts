@@ -17,13 +17,14 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
+import { RequireAppOrigin } from "#worker/http/app-origin.ts";
+import { Compression } from "#worker/http/compression.ts";
+import { Health } from "#worker/http/health.ts";
+import { McpRoutes } from "#worker/http/mcp.ts";
+import { RpcRoutes } from "#worker/rpc/routes.ts";
+
 import { Env } from "./env.ts";
 import type { Bindings } from "./env.ts";
-import { RequireAppOrigin } from "./http/app-origin.ts";
-import { Compression } from "./http/compression.ts";
-import { Health } from "./http/health.ts";
-import { McpRoutes } from "./http/mcp.ts";
-import { RpcRoutes } from "./rpc/routes.ts";
 import { SharedTurns } from "./shared-turns.ts";
 
 const AuthLayer = Env.pipe(

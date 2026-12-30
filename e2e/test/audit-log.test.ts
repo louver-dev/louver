@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 test.describe("the audit log", () => {
   test("a user finds who changed a flag, and opens the change", async ({

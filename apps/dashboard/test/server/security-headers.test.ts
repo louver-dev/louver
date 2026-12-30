@@ -12,10 +12,10 @@ import * as Base64 from "effect/encoding/Base64";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { kiosk, lena } from "../setup/kiosk.ts";
-import { louverRoutes, sessionCookie } from "../setup/louver.ts";
-import { withNewCheckout } from "../setup/new-checkout.ts";
-import { startServer } from "../setup/server.ts";
+import { kiosk, lena } from "#test/setup/kiosk.ts";
+import { louverRoutes, sessionCookie } from "#test/setup/louver.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import { startServer } from "#test/setup/server.ts";
 
 const HostileSchema = Schema.Array(
   Schema.Union([

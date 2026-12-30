@@ -8,12 +8,13 @@ import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Rec from "effect/Record";
 
-import type { EnvironmentId } from "../../id.ts";
-import { unknownPerson } from "../../user/unknown-person.ts";
-import { rankOf } from "../rank.ts";
-import { isSearch } from "../search.ts";
-import { FlagStateSchema, servingIn } from "../serving.ts";
-import type { Flag, FlagState, Serving } from "../serving.ts";
+import { rankOf } from "#contracts/flag/rank.ts";
+import { isSearch } from "#contracts/flag/search.ts";
+import { FlagStateSchema, servingIn } from "#contracts/flag/serving.ts";
+import type { Flag, FlagState, Serving } from "#contracts/flag/serving.ts";
+import type { EnvironmentId } from "#contracts/id.ts";
+import { unknownPerson } from "#contracts/user/unknown-person.ts";
+
 import { nameOrder } from "./name-order.ts";
 import { FilterNameSchema, arrangementOf } from "./question.ts";
 import type { FlagQuestion } from "./question.ts";

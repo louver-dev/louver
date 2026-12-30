@@ -4,8 +4,8 @@ import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import {
   LimitsChange,
   LimitsForm,
-} from "../../src/assistants/limits/limits-form.ts";
-import type { Projects } from "../../src/assistants/limits/limits-form.ts";
+} from "#dashboard/assistants/limits/limits-form.ts";
+import type { Projects } from "#dashboard/assistants/limits/limits-form.ts";
 
 /** What the form sends after the user picks "Read only". They see only `projects`. */
 export const afterReadOnly = (limits: AccessLimits, projects: Projects) =>

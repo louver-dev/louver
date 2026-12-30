@@ -6,7 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 
-import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
+import { repositoryRoot, writeProject } from "#test/setup/fixture-project.ts";
 
 const testFile =
   /^(?<workspace>.+?)\/test\/(?<name>.+?)(?:\.(?:browser|integration|isolated))?\.test\.tsx?$/u;

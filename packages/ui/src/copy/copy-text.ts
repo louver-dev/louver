@@ -4,7 +4,8 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as KitButton from "effect/ui/kit/Button";
 
-import { Icon } from "../icon.ts";
+import { Icon } from "#ui/icon.ts";
+
 import {
   Copy,
   CopyTextsSchema,

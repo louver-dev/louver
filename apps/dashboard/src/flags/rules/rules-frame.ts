@@ -2,11 +2,12 @@ import type { WithVariants } from "@louver/contracts/flag/variants";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import { hasOnlyFallthrough } from "../../flag-config/rows.ts";
-import { isKind } from "../../flag-config/targets/targets.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { variantName } from "../variant-words.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import { hasOnlyFallthrough } from "#dashboard/flag-config/rows.ts";
+import { isKind } from "#dashboard/flag-config/targets/targets.ts";
+import { variantName } from "#dashboard/flags/variant-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { stepColumns } from "./step.ts";
 import { StepsFrame } from "./steps-frame.ts";
 

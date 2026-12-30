@@ -24,16 +24,16 @@ import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { Actor } from "../audit/actor.ts";
-import { Audit, events } from "../audit/audit.ts";
-import { issuesOf } from "../input/issues.ts";
-import { ProjectRows, nextRevision } from "../project/rows.ts";
+import { Actor } from "#server/audit/actor.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+import { issuesOf } from "#server/input/issues.ts";
+import { ProjectRows, nextRevision } from "#server/project/rows.ts";
 import {
   emptySegment,
   isCurrentRevision,
   unconfigured,
-} from "../ruleset/current-config.ts";
-import { revisionPage } from "../ruleset/revision-page.ts";
+} from "#server/ruleset/current-config.ts";
+import { revisionPage } from "#server/ruleset/revision-page.ts";
 
 const decodeRuleset = Schema.decodeEffect(RulesetSchema, { errors: "all" });
 const placeOfFlag = ["flags", "flag"];

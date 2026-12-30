@@ -7,9 +7,9 @@ import * as KitMenu from "effect/ui/kit/Menu";
 import * as Mount from "effect/ui/Mount";
 import type * as View from "effect/ui/View";
 
-import { pickFrom } from "../choices/pick-from.ts";
-import { Icon } from "../icon.ts";
-import type { IconName } from "../icon.ts";
+import { pickFrom } from "#ui/choices/pick-from.ts";
+import { Icon } from "#ui/icon.ts";
+import type { IconName } from "#ui/icon.ts";
 
 export interface MenuItem<V extends string> {
   /** The address of an item that leads to a page. */

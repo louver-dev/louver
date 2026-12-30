@@ -5,6 +5,10 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#core/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     "./ruleset/*": "./src/ruleset/*.ts",
     "./definition": "./src/definition.ts",

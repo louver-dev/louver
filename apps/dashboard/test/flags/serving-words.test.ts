@@ -2,9 +2,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { servingIn } from "@louver/contracts/flag/serving";
 import { flagOf, serves } from "@louver/contracts/test-overview";
 
-import { servingWords } from "../../src/flags/serving-words.ts";
-import { production } from "../setup/kiosk.ts";
-import { english, german } from "../setup/translators.ts";
+import { servingWords } from "#dashboard/flags/serving-words.ts";
+import { production } from "#test/setup/kiosk.ts";
+import { english, german } from "#test/setup/translators.ts";
 
 const flag = flagOf(1, {
   environments: [

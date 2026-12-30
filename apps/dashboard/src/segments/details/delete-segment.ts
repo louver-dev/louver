@@ -15,18 +15,22 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DialogButtons } from "../../components/form/dialog-buttons.ts";
+import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import {
   RefusalSchema,
   refusalOf,
   refusalText,
-} from "../../flags/details/refusal.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { FlagLinks } from "../uses/flag-links.ts";
-import { KnownUsesSchema, knownWith } from "../uses/known-uses.ts";
-import { UsesAnswer } from "../uses/uses-answer.ts";
-import { flagsUsing } from "../uses/uses-part.ts";
+} from "#dashboard/flags/details/refusal.ts";
+import { FlagLinks } from "#dashboard/segments/uses/flag-links.ts";
+import {
+  KnownUsesSchema,
+  knownWith,
+} from "#dashboard/segments/uses/known-uses.ts";
+import { UsesAnswer } from "#dashboard/segments/uses/uses-answer.ts";
+import { flagsUsing } from "#dashboard/segments/uses/uses-part.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { RunDeleteSegment } from "./run-delete-segment.ts";
 
 const UsesSchema = SegmentInUse.fields.uses;

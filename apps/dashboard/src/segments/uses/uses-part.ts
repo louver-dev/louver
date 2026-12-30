@@ -2,7 +2,8 @@ import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+
 import { FlagLinks } from "./flag-links.ts";
 import type { FlagLinksOptions } from "./flag-links.ts";
 import type { KnownUsesSchema } from "./known-uses.ts";

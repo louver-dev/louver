@@ -7,7 +7,7 @@ import * as Queue from "effect/Queue";
 import {
   PasswordTurns,
   onePasswordAtATime,
-} from "../../src/user/password-turns.ts";
+} from "#auth/user/password-turns.ts";
 
 type Step = "came" | "left";
 

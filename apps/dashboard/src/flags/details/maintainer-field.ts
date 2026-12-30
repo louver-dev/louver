@@ -4,10 +4,10 @@ import { SelectField } from "@louver/ui/field";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { nameOf } from "../../projects/name-of.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { FlagForm } from "../flag-form.ts";
-import type { FlagFormState } from "../flag-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const noId = "";
 

@@ -10,8 +10,8 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { ThemeSchema, themeCookie } from "../components/theme/theme.ts";
-import { preferenceCookies, preferencesOf } from "../texts/i18n.ts";
+import { ThemeSchema, themeCookie } from "#dashboard/components/theme/theme.ts";
+import { preferenceCookies, preferencesOf } from "#dashboard/texts/i18n.ts";
 
 const maxAge = Duration.fromInputUnsafe("365 days");
 const maxLength = 64;

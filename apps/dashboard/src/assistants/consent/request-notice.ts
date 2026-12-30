@@ -3,10 +3,10 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import { Entrance } from "../../components/entrance/entrance.ts";
-import { Notice } from "../../components/notice.ts";
-import { AppRoute } from "../../routes.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { Entrance } from "#dashboard/components/entrance/entrance.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const NoticeElement = Html.ref("RequestNotice", "div");
 

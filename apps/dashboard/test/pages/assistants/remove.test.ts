@@ -7,11 +7,11 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "../../setup/away.ts";
-import { browserAt, openAssistants } from "../../setup/browser.ts";
-import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { visitProfile } from "#test/setup/away.ts";
+import { browserAt, openAssistants } from "#test/setup/browser.ts";
+import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
   expiresAt: DateTime.makeUnsafe("1969-12-01T00:00:00Z").pipe(

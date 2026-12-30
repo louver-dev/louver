@@ -10,29 +10,30 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { AddButton } from "../../components/form/add-button.ts";
+import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
   ListSection,
   focusAfter,
   focusAfterClose,
-} from "../../components/list-section.ts";
-import { oneOpen } from "../../components/page-state/one-open.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/components/list-section.ts";
+import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
 import {
   ChangeNews,
   changeNews,
   opening,
   whenBack,
   whenRightsGo,
-} from "../changes/change-news.ts";
+} from "#dashboard/projects/changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
   answer,
-} from "../changes/change-problem.ts";
-import { ListEnvironments } from "../queries/list-environments.ts";
+} from "#dashboard/projects/changes/change-problem.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { CreateEnvironment } from "./create-environment.ts";
 import { EnvironmentDialogs } from "./environment-dialogs.ts";
 import { EnvironmentTable } from "./environment-table.ts";

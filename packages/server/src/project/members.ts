@@ -17,7 +17,8 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Audit, events } from "../audit/audit.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+
 import type { ProjectRoles } from "./access.ts";
 import { requireOwner, requireVisible } from "./access.ts";
 import { ProjectRows } from "./rows.ts";

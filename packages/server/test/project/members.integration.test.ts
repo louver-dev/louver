@@ -4,8 +4,8 @@ import { Members } from "@louver/server/members";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "../setup/databases.ts";
-import { Services, createShop, newUser, outcomeOf } from "../setup/shop.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
+import { Services, createShop, newUser, outcomeOf } from "#test/setup/shop.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("adding a member never changes the role that they have", () =>

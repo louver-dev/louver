@@ -6,7 +6,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Str from "effect/String";
 
-import { repositoryRoot } from "./setup/fixture-project.ts";
+import { repositoryRoot } from "#test/setup/fixture-project.ts";
 
 layer(NodeServices.layer)("Spock models", (it) => {
   it.effect("each describe code that a test compares with them", () =>

@@ -6,13 +6,13 @@ import * as Arr from "effect/Array";
 import * as Struct from "effect/Struct";
 import type * as Html from "effect/ui/html/Html";
 
-import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
-import { DraftTag } from "../../flag-config/drafts/draft-marks.ts";
-import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
-import { AppRoute } from "../../routes.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { Segment } from "../list/segment-table.ts";
+import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
+import { DraftTag } from "#dashboard/flag-config/drafts/draft-marks.ts";
+import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { Segment } from "#dashboard/segments/list/segment-table.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const searchOf = {
   history: { view: "history" },

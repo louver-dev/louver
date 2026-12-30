@@ -5,19 +5,23 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SubPage } from "../../components/page/sub-page.ts";
-import { Drafts } from "../../flag-config/drafts/drafts.ts";
-import { FlagSummary } from "../../flags/flag-view/flag-summary.ts";
-import { Visits } from "../../flags/visits.ts";
-import { canDelete } from "../../projects/can-edit.ts";
-import { nameOf } from "../../projects/name-of.ts";
-import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { EditSegment } from "../details/edit-segment.ts";
-import { segmentIn, sizeWords } from "../list/size-words.ts";
-import { knownWith } from "../uses/known-uses.ts";
-import { flagsUsing } from "../uses/uses-part.ts";
+import { SubPage } from "#dashboard/components/page/sub-page.ts";
+import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
+import { FlagSummary } from "#dashboard/flags/flag-view/flag-summary.ts";
+import { Visits } from "#dashboard/flags/visits.ts";
+import { canDelete } from "#dashboard/projects/can-edit.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
+import {
+  ListMembers,
+  roleArgs,
+} from "#dashboard/projects/queries/list-members.ts";
+import { EditSegment } from "#dashboard/segments/details/edit-segment.ts";
+import { segmentIn, sizeWords } from "#dashboard/segments/list/size-words.ts";
+import { knownWith } from "#dashboard/segments/uses/known-uses.ts";
+import { flagsUsing } from "#dashboard/segments/uses/uses-part.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { SegmentInEnvironment } from "./segment-in-environment.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 import { SegmentTabs } from "./segment-tabs.ts";

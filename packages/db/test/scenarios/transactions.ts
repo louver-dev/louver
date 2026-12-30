@@ -8,7 +8,8 @@ import * as Fiber from "effect/Fiber";
 import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 
-import { Database } from "../../src/database.ts";
+import { Database } from "#db/database.ts";
+
 import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 
 const keepsNothing = Effect.fnUntraced(function* <E>(

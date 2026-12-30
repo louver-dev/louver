@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SecretSchema } from "../../domain/session/secret.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+
 import { ProblemSchema } from "./form.ts";
 
 /** Why the user opened the dialog. */

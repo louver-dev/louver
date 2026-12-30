@@ -3,7 +3,7 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Says what somebody else saved while the form was open, and which of it the form would replace. */
 export const OthersNote = <M>(

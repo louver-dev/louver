@@ -9,7 +9,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { newestEventsReader } from "../audit/newest-events.ts";
+import { newestEventsReader } from "#server/audit/newest-events.ts";
+
 import { requireOwner, requireVisible } from "./access.ts";
 
 const decodeEvent = Schema.decodeUnknownEffect(AuditEventSchema);

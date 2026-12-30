@@ -11,18 +11,21 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { lena } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import {
+  browserStorage,
+  openStorage,
+} from "#test/flag-config/browser-storage.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { lena } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
   flagPage,
   turnOffNewCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
-import { flagSwitch } from "../../setup/pages/flag-editor.ts";
-import { saveBeta } from "../../setup/segment-config.ts";
-import { browserStorage, openStorage } from "../browser-storage.ts";
+} from "#test/setup/new-checkout.ts";
+import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { saveBeta } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 

@@ -9,28 +9,36 @@ import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedPage } from "../components/page-state/guarded-page.ts";
-import { loadAgain, loadStatus } from "../components/page-state/load.ts";
-import { PageState } from "../components/page-state/page-state.ts";
-import { AccessNews } from "../domain/project-access.ts";
+import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { AccessNews } from "#dashboard/domain/project-access.ts";
 import {
   SigningOut,
   SigningOutMessage,
-} from "../flag-config/drafts/signing-out.ts";
-import { Access } from "../projects/access.ts";
-import { LeaveProject } from "../projects/changes/leave-project.ts";
-import { ListProjects } from "../projects/queries/list-projects.ts";
-import { WorkspaceRoute } from "../routes.ts";
-import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { TabEvent, hearTab } from "../session/tab-events.ts";
-import { FlagOnHover, Late, loadOtherPages } from "./page/late-pages.ts";
+} from "#dashboard/flag-config/drafts/signing-out.ts";
+import { Access } from "#dashboard/projects/access.ts";
+import { LeaveProject } from "#dashboard/projects/changes/leave-project.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { WorkspaceRoute } from "#dashboard/routes.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
+import {
+  FlagOnHover,
+  Late,
+  loadOtherPages,
+} from "#dashboard/workspace/page/late-pages.ts";
 import {
   accessTo,
   canShow,
   projectKeyOf,
   projectOf,
-} from "./page/project-in-view.ts";
-import { WorkspacePage } from "./page/workspace-page.ts";
+} from "#dashboard/workspace/page/project-in-view.ts";
+import { WorkspacePage } from "#dashboard/workspace/page/workspace-page.ts";
+
 import { Shell } from "./shell.ts";
 
 const Message = UiSchema.TaggedEnum({

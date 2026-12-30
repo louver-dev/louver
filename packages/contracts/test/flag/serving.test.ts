@@ -4,9 +4,9 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { servingIn } from "../../src/flag/serving.ts";
-import { EnvironmentIdSchema } from "../../src/id.ts";
-import { flagOf, kioskIds, serves } from "../setup/overview.ts";
+import { servingIn } from "#contracts/flag/serving.ts";
+import { EnvironmentIdSchema } from "#contracts/id.ts";
+import { flagOf, kioskIds, serves } from "#test/setup/overview.ts";
 
 const { environment: production } = kioskIds;
 

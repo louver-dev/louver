@@ -1,8 +1,13 @@
 import * as Schema from "effect/Schema";
 
-import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "../id.ts";
-import { EntityKeySchema } from "../key.ts";
-import { DescriptionSchema, NameSchema } from "../text.ts";
+import {
+  EnvironmentIdSchema,
+  FlagIdSchema,
+  ProjectIdSchema,
+} from "#contracts/id.ts";
+import { EntityKeySchema } from "#contracts/key.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+
 import { SegmentIdSchema } from "./id.ts";
 
 export const SegmentRefSchema = Schema.Struct({

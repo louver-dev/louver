@@ -7,9 +7,9 @@ import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { AuthTables } from "../auth-tables.ts";
-import { TwoFactor } from "../user/two-factor.ts";
-import { Users } from "../user/users.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { TwoFactor } from "#auth/user/two-factor.ts";
+import { Users } from "#auth/user/users.ts";
 
 const SessionSwap = Schema.Struct({
   context: Schema.Struct({

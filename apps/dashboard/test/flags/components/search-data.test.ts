@@ -4,8 +4,8 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const search = HtmlLocator.role("combobox", { name: "Go to a flag" });
 

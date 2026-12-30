@@ -5,11 +5,11 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../../components/form/field-problem.ts";
-import { missingCharacters } from "../../domain/session/missing-characters.ts";
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
+import { missingCharacters } from "#dashboard/domain/session/missing-characters.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const validation = Validation.make({
   current: { required: "currentMissing", value: SecretSchema },

@@ -14,8 +14,9 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { TabEvent, hearTab } from "../../session/tab-events.ts";
-import { warnBeforeLeaving } from "../../session/warn-before-leaving.ts";
+import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
+import { warnBeforeLeaving } from "#dashboard/session/warn-before-leaving.ts";
+
 import { DraftPlaceSchema, isAbout, keyOf, shelfOf } from "./all-drafts.ts";
 import type { AllDraftsSchema, DraftPlace } from "./all-drafts.ts";
 import { emptyEntry, isUnsaved } from "./draft-entry.ts";

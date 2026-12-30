@@ -7,7 +7,8 @@ import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
-import { jonas, lena } from "../kiosk.ts";
+import { jonas, lena } from "#test/setup/kiosk.ts";
+
 import { empty, signedQuery } from "./consent.ts";
 import { linkToken } from "./people.ts";
 import type { startPeople } from "./people.ts";

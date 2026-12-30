@@ -6,16 +6,16 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { readNumber, writeNumber } from "../../domain/written-number.ts";
-import type { NumberProblem } from "../../domain/written-number.ts";
+import { readNumber, writeNumber } from "#dashboard/domain/written-number.ts";
+import type { NumberProblem } from "#dashboard/domain/written-number.ts";
 import {
   readText,
   readTexts,
   readValues,
   writeTexts,
   writeValues,
-} from "../../domain/written-values.ts";
-import { isKind } from "../targets/targets.ts";
+} from "#dashboard/domain/written-values.ts";
+import { isKind } from "#dashboard/flag-config/targets/targets.ts";
 
 /** A condition with its values as a person writes them, so it can also be unfinished. */
 export const EditableConditionSchema = Schema.Union([

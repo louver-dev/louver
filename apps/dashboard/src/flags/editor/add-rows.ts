@@ -8,13 +8,14 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import { readTexts } from "../../domain/written-values.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { isKind } from "../../flag-config/targets/targets.ts";
-import type { TargetSchema } from "../../flag-config/targets/targets.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { variantName } from "../variant-words.ts";
+import { readTexts } from "#dashboard/domain/written-values.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { isKind } from "#dashboard/flag-config/targets/targets.ts";
+import type { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
+import { variantName } from "#dashboard/flags/variant-words.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { buttonNames, nextButton, nextField } from "./next-focus.ts";

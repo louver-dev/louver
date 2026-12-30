@@ -8,24 +8,25 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
-import { brokenFallback } from "../components/page-state/broken-app.ts";
-import { Drafts, DraftsMessage } from "../flag-config/drafts/drafts.ts";
-import { SigningOut } from "../flag-config/drafts/signing-out.ts";
-import { Visits } from "../flags/visits.ts";
-import { Access } from "../projects/access.ts";
-import { AppRoute, WorkspaceRoute } from "../routes.ts";
-import { AskUser } from "../session/ask-user.ts";
-import { hearRefused } from "../session/hear-refused.ts";
-import { onSignedOut } from "../session/on-signed-out.ts";
-import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { showUser } from "../session/show-user.ts";
+import { brokenFallback } from "#dashboard/components/page-state/broken-app.ts";
+import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
+import { SigningOut } from "#dashboard/flag-config/drafts/signing-out.ts";
+import { Visits } from "#dashboard/flags/visits.ts";
+import { Access } from "#dashboard/projects/access.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
+import { AskUser } from "#dashboard/session/ask-user.ts";
+import { hearRefused } from "#dashboard/session/hear-refused.ts";
+import { onSignedOut } from "#dashboard/session/on-signed-out.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+import { showUser } from "#dashboard/session/show-user.ts";
 import {
   Answer,
   TabNews,
   TabSessionSchema,
   hearNews,
   newTab,
-} from "../session/tab-session.ts";
+} from "#dashboard/session/tab-session.ts";
+
 import { Commands } from "./commands.ts";
 import { Queries } from "./queries.ts";
 import { UnseenNotice } from "./unseen-notice.ts";

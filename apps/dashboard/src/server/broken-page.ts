@@ -9,12 +9,12 @@ import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as Router from "effect/ui/Router";
 
-import { EntranceFrame } from "../components/entrance/entrance.ts";
-import { Notice } from "../components/notice.ts";
-import { ProblemSchema } from "../components/page-state/load.ts";
-import { ThemeSchema, themeHead } from "../components/theme/theme.ts";
-import { AppRoute } from "../routes.ts";
-import { PreferencesSchema, translator } from "../texts/i18n.ts";
+import { EntranceFrame } from "#dashboard/components/entrance/entrance.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { ProblemSchema } from "#dashboard/components/page-state/load.ts";
+import { ThemeSchema, themeHead } from "#dashboard/components/theme/theme.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { PreferencesSchema, translator } from "#dashboard/texts/i18n.ts";
 
 const BrokenPage = Html.component({
   message: Schema.Never,

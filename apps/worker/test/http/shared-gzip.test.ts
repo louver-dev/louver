@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import { sharedGzip } from "../../src/http/shared-gzip.ts";
+import { sharedGzip } from "#worker/http/shared-gzip.ts";
 
 const compress = (chunks: readonly Uint8Array[]) =>
   Stream.fromIterable(chunks).pipe(sharedGzip, Stream.runCollect);

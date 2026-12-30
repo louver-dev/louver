@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 
-import type { LouverDatabase } from "../../src/louver-database.ts";
+import type { LouverDatabase } from "#db/louver-database.ts";
+
 import { createFlag, readVersion } from "./flag.ts";
 
 export const startsTogetherAndAgain = <E, R>(

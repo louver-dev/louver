@@ -4,20 +4,20 @@ import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { lena } from "../../setup/kiosk.ts";
-import { signedQuery } from "../../setup/louver/consent.ts";
-import { lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { assistant, passphrase } from "../../setup/louver/session.ts";
+import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
+import { lena } from "#test/setup/kiosk.ts";
+import { signedQuery } from "#test/setup/louver/consent.ts";
+import { lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { assistant, passphrase } from "#test/setup/louver/session.ts";
 import {
   appCode,
   backupCodes,
   lateCode,
   lockingCode,
   uselessCode,
-} from "../../setup/louver/two-factor.ts";
-import { signInAs } from "../../setup/pages/sign-in.ts";
+} from "#test/setup/louver/two-factor.ts";
+import { signInAs } from "#test/setup/pages/sign-in.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });

@@ -4,12 +4,13 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
-import { ConfigChange } from "../flag-config/config-changes.ts";
-import { wordsOf } from "../flag-config/drafts/owner.ts";
-import type { Owner } from "../flag-config/drafts/owner.ts";
-import { editCondition } from "../flag-config/editable/condition.ts";
-import type { Translator } from "../texts/i18n.ts";
-import { namedValues, shorten } from "../texts/short-list.ts";
+import { ConfigChange } from "#dashboard/flag-config/config-changes.ts";
+import { wordsOf } from "#dashboard/flag-config/drafts/owner.ts";
+import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
+import { editCondition } from "#dashboard/flag-config/editable/condition.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import { namedValues, shorten } from "#dashboard/texts/short-list.ts";
+
 import { conditionsText } from "./condition-words.ts";
 import { serveWords, variantName } from "./variant-words.ts";
 

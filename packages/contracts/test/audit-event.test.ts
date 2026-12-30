@@ -7,7 +7,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 
-import { send } from "./setup/send.ts";
+import { send } from "#test/setup/send.ts";
 
 describe("an entry of the audit log", () => {
   it.effect.prop(

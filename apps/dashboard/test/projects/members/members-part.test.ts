@@ -9,10 +9,10 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import { expect } from "vite-plus/test";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas, kiosk, members, mira, tom } from "../../setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { jonas, kiosk, members, mira, tom } from "#test/setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const { label, role } = HtmlLocator;
 

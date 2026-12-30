@@ -3,8 +3,9 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
-import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
-import { SaveAnswer } from "../../src/flag-config/drafts/draft-step.ts";
+import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
+import { SaveAnswer } from "#dashboard/flag-config/drafts/draft-step.ts";
+
 import { configShown, hasRuleOn } from "./draft-world.ts";
 import { seenDraft, versionOf } from "./record-draft.ts";
 import { recordWorld } from "./record-world.ts";

@@ -15,7 +15,7 @@ import * as Str from "effect/String";
 import type { WideEvent } from "evlog";
 import { initLoggerLayer, loggerLayer, routerLayer } from "evlog/effect";
 
-import { serve, serveStreams } from "../../src/rpc/serve.ts";
+import { serve, serveStreams } from "#worker/rpc/serve.ts";
 
 const secret = "the password is 1234";
 

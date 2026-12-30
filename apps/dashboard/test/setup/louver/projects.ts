@@ -10,7 +10,8 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 
-import { bakery, kiosk } from "../kiosk.ts";
+import { bakery, kiosk } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 
 /** The projects that the user sees. */

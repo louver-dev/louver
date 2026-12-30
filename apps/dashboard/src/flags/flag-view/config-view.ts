@@ -7,14 +7,15 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { checkFields } from "../../flag-config/check-fields.ts";
-import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
-import { nameOf } from "../../projects/name-of.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { QuestionSchema } from "../queries/evaluate-flag.ts";
-import { usedSegmentConfigs } from "../queries/used-segments.ts";
+import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { checkFields } from "#dashboard/flag-config/check-fields.ts";
+import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
+import { QuestionSchema } from "#dashboard/flags/queries/evaluate-flag.ts";
+import { usedSegmentConfigs } from "#dashboard/flags/queries/used-segments.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { ConfigParts, ConfigPropsSchema } from "./config-parts.ts";
 import { FlagFacts } from "./flag-facts.ts";
 import { partOf } from "./flag-part.ts";

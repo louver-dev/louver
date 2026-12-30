@@ -5,11 +5,11 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as Ssr from "effect/ui/html/testing/Ssr";
 
-import { App } from "../../src/workspace/app.ts";
-import { appProps, browserAt, openApp } from "../setup/browser.ts";
-import { signedQuery } from "../setup/louver/consent.ts";
-import { ServerMood } from "../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
+import { App } from "#dashboard/workspace/app.ts";
+import { appProps, browserAt, openApp } from "#test/setup/browser.ts";
+import { signedQuery } from "#test/setup/louver/consent.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 
 it.effect(
   "the title of a tab says that the page loads, and then its name",

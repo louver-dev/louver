@@ -4,14 +4,14 @@ import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
-import { Notice } from "../components/notice.ts";
+import { Notice } from "#dashboard/components/notice.ts";
 import {
   SizeSchema,
   StateFrame,
-} from "../components/page-state/state-frame.ts";
-import { reportMissingPage } from "../components/placeholder/missing-page.ts";
-import { AppRoute } from "../routes.ts";
-import { Texts } from "../texts/i18n.ts";
+} from "#dashboard/components/page-state/state-frame.ts";
+import { reportMissingPage } from "#dashboard/components/placeholder/missing-page.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const NotFoundPageNoDeps = Html.component({
   message: Schema.Never,

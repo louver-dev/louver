@@ -1,17 +1,18 @@
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { isSameConfig } from "../../src/flag-config/config-changes.ts";
-import { changesIn, isOutdated } from "../../src/flag-config/draft.ts";
-import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+import { isSameConfig } from "#dashboard/flag-config/config-changes.ts";
+import { changesIn, isOutdated } from "#dashboard/flag-config/draft.ts";
+import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
   SaveAnswer,
   answerSave,
   startSave,
   stepEntry,
-} from "../../src/flag-config/drafts/draft-step.ts";
-import { editedFlag } from "../setup/flag-config.ts";
+} from "#dashboard/flag-config/drafts/draft-step.ts";
+import { editedFlag } from "#test/setup/flag-config.ts";
+
 import { configShown, editTo, begin as flagWorld } from "./draft-world.ts";
 import type { Version } from "./draft-world.ts";
 import { goOn, hearIn, keep } from "./saving-browser.ts";

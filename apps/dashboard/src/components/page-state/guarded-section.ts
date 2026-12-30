@@ -6,7 +6,8 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import type * as View from "effect/ui/View";
 
-import { Texts } from "../../texts/i18n.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import type { LoadStatusSchema } from "./load.ts";
 import { PageState } from "./page-state.ts";
 

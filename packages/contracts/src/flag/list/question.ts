@@ -2,10 +2,11 @@ import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { EnvironmentIdSchema, ProjectIdSchema } from "../../id.ts";
-import { isStorable } from "../../text.ts";
-import { isSearch } from "../search.ts";
-import { FlagStateSchema } from "../serving.ts";
+import { isSearch } from "#contracts/flag/search.ts";
+import { FlagStateSchema } from "#contracts/flag/serving.ts";
+import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
+import { isStorable } from "#contracts/text.ts";
+
 import { FilterValuesSchema } from "./filter-values.ts";
 
 /** The filters of the flag list, in their order on the page. */

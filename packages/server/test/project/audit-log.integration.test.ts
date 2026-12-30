@@ -13,8 +13,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 
-import { selectFrom, storeEntries } from "../setup/audit-entries.ts";
-import { onEachDatabase } from "../setup/databases.ts";
+import { selectFrom, storeEntries } from "#test/setup/audit-entries.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   createProject,
@@ -22,7 +22,7 @@ import {
   serveFirst,
   testers,
   withMembers,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 type Page = Parameters<(typeof AuditLog.Service)["ofInstallation"]>[0];
 

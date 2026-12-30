@@ -8,6 +8,11 @@
     "**/*.css",
     "src/workspace/client.ts"
   ],
+  "imports": {
+    "#dashboard/*": "./src/*",
+    "#test/*": "./test/*",
+    "#types/*": "./types/*"
+  },
   "exports": {
     "./routes": {
       "types": "./types/routes.d.ts",

@@ -5,10 +5,10 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Query from "effect/ui/Query";
 
-import { ListAllMembers } from "../../projects/queries/list-all-members.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { ListAllMembers } from "#dashboard/projects/queries/list-all-members.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const mostShown = 3;
 

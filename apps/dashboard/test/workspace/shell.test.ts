@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { AppRoute } from "../../src/routes.ts";
-import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
-import { kiosk, lena } from "../setup/kiosk.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
+import { kiosk, lena } from "#test/setup/kiosk.ts";
 
 const link = (name: string) => HtmlLocator.role("link", { name });
 const heading = (name: string) => HtmlLocator.role("heading", { name });

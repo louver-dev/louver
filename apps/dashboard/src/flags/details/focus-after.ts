@@ -2,8 +2,9 @@ import * as Arr from "effect/Array";
 import * as Command from "effect/ui/Command";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import { FlagForm } from "../flag-form.ts";
-import type { FlagFormState } from "../flag-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
+
 import { TagsInput } from "./tags-field.ts";
 import { AddVariantButton, VariantNameInput } from "./variant-fields.ts";
 

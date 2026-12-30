@@ -8,6 +8,10 @@
   ],
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#effect/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./id": "./src/id.ts",

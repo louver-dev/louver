@@ -6,7 +6,7 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
-import { percent } from "../domain/share.ts";
+import { percent } from "#dashboard/domain/share.ts";
 
 /** The weight of every variant in a distribution. */
 export type Split = Extract<Serve, { readonly type: "rollout" }>["split"];

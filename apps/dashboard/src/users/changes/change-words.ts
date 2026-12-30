@@ -1,8 +1,9 @@
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { Change } from "./change.ts";
 import type { ChangeProblemSchema } from "./change.ts";
 

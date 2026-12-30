@@ -10,8 +10,9 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SayUnsaved } from "../../session/take-back.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { RunCreateSegment } from "./run-create-segment.ts";
 import { SegmentDialog, SegmentForm } from "./segment-form.ts";
 

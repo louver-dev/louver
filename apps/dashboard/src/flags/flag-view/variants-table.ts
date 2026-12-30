@@ -5,8 +5,8 @@ import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
-import { valueText, variantName } from "../variant-words.ts";
+import { valueText, variantName } from "#dashboard/flags/variant-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const cell = "border-b border-line px-4 py-3 text-start align-top font-normal";
 

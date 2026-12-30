@@ -7,19 +7,19 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveFor } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { lena } from "../../setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { passphrase } from "../../setup/louver/session.ts";
+import { leaveFor } from "#test/setup/away.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { lena } from "#test/setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { passphrase } from "#test/setup/louver/session.ts";
 import {
   appCode,
   appKey,
   backupCodes,
   lockingCode,
   uselessCode,
-} from "../../setup/louver/two-factor.ts";
+} from "#test/setup/louver/two-factor.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 

@@ -5,6 +5,10 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#auth/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     "./access-tokens": "./src/user/access-tokens.ts",
     "./audit": "./src/user/audit.ts",

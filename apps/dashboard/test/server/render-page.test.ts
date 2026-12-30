@@ -13,10 +13,10 @@ import * as Logger from "effect/Logger";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { lena } from "../setup/kiosk.ts";
-import { louverRoutes, sessionCookie } from "../setup/louver.ts";
-import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
-import { startServer } from "../setup/server.ts";
+import { lena } from "#test/setup/kiosk.ts";
+import { louverRoutes, sessionCookie } from "#test/setup/louver.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { startServer } from "#test/setup/server.ts";
 
 const encodeUser = Schema.encodeEffect(Schema.fromJsonString(UserSchema));
 

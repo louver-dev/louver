@@ -5,7 +5,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { percent, readShare } from "../../src/domain/share.ts";
+import { percent, readShare } from "#dashboard/domain/share.ts";
 
 describe(readShare, () => {
   it.each([

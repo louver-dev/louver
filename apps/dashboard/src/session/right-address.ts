@@ -8,9 +8,9 @@ import * as Html from "effect/ui/html/Html";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Entrance } from "../components/entrance/entrance.ts";
-import { Notice } from "../components/notice.ts";
-import { Texts } from "../texts/i18n.ts";
+import { Entrance } from "#dashboard/components/entrance/entrance.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 /**
  * Finds this page at the address where people can sign in, for a browser that opened Louver at

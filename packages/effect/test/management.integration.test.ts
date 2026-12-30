@@ -3,8 +3,8 @@ import { Management, actAs } from "@louver/effect/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { AppWithAudit, createKey } from "./setup/server.ts";
-import { App, createColor, shop } from "./setup/shop.ts";
+import { AppWithAudit, createKey } from "#test/setup/server.ts";
+import { App, createColor, shop } from "#test/setup/shop.ts";
 
 it.live(
   "an audited app that also serves flags records each change, in whatever order its layers are",

@@ -25,8 +25,8 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
-import { onEachDatabase, onSqlite } from "../setup/databases.ts";
-import { loseSignals } from "../setup/lost-signals.ts";
+import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { loseSignals } from "#test/setup/lost-signals.ts";
 import {
   Services,
   checkout,
@@ -35,7 +35,7 @@ import {
   editFlag,
   named,
   testers,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 type Overview = typeof FlagOverviewSchema.Type;
 

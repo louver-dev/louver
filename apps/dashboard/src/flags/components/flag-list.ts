@@ -11,20 +11,24 @@ import {
   changedMenus,
   closedMenus,
   menuHandlers,
-} from "../../components/filters/filter-menus.ts";
-import { Page } from "../../components/page.ts";
-import { toggled, withoutFilters } from "../../domain/filters.ts";
-import type { FilterName } from "../../domain/filters.ts";
-import { shownPlace } from "../../domain/flag-question.ts";
-import { ListSearchSchema, sortedBy } from "../../domain/list-search.ts";
-import type { ListSearch } from "../../domain/list-search.ts";
-import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
-import { RetriedSearch } from "../../projects/components/kept-current.ts";
-import { EnvironmentLinks } from "../../projects/environment-links.ts";
-import { ShownFlagsSchema } from "../../projects/queries/list-flags.ts";
-import { AppRoute, flagRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { RefreshOptions, optionsQuery } from "../queries/search-options.ts";
+} from "#dashboard/components/filters/filter-menus.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { toggled, withoutFilters } from "#dashboard/domain/filters.ts";
+import type { FilterName } from "#dashboard/domain/filters.ts";
+import { shownPlace } from "#dashboard/domain/flag-question.ts";
+import { ListSearchSchema, sortedBy } from "#dashboard/domain/list-search.ts";
+import type { ListSearch } from "#dashboard/domain/list-search.ts";
+import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
+import {
+  RefreshOptions,
+  optionsQuery,
+} from "#dashboard/flags/queries/search-options.ts";
+import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
+import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
+import { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import { AppRoute, flagRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { facetsOf } from "./facets.ts";
 import { FlagFilterSheet } from "./filter-sheet.ts";
 import { AnswerSchema, FlagSearch } from "./flag-search.ts";

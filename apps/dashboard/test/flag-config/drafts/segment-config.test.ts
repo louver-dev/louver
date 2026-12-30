@@ -3,7 +3,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { AnyTargetEditSchema, PersonSchema } from "../../setup/flag-config.ts";
+import { AnyTargetEditSchema, PersonSchema } from "#test/setup/flag-config.ts";
 import {
   AnySegmentSchema,
   answersFor,
@@ -12,7 +12,7 @@ import {
   namesIn,
   placesBefore,
   withPlans,
-} from "../../setup/segment-config.ts";
+} from "#test/setup/segment-config.ts";
 
 const PlansSchema = Schema.Literals(["free", "pro", "team"]).pipe(
   Schema.Array,

@@ -20,8 +20,8 @@ import {
   flagsOf,
   kioskIds,
   serves,
-} from "../../setup/overview.ts";
-import { plainList } from "../../setup/plain-list.ts";
+} from "#test/setup/overview.ts";
+import { plainList } from "#test/setup/plain-list.ts";
 
 const { environment, jonas, lena, project } = kioskIds;
 

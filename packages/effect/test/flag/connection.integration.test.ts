@@ -19,14 +19,14 @@ import {
   rulesetOfSize,
   rulesetServing,
   unknownKey,
-} from "../setup/remote-app.ts";
-import { Server, createKey } from "../setup/server.ts";
+} from "#test/setup/remote-app.ts";
+import { Server, createKey } from "#test/setup/server.ts";
 import {
   awaitValue,
   color,
   createColor,
   turnOnExceptForAda,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const makeCable = Effect.gen(function* () {
   const fetch = yield* FetchHttpClient.Fetch;

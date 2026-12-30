@@ -4,7 +4,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DraftSchema, changesIn } from "../draft.ts";
+import { DraftSchema, changesIn } from "#dashboard/flag-config/draft.ts";
 
 /** Why the server did not save a draft. After `conflict`, the page loads what somebody else saved. */
 export const RefusalSchema = Schema.Literals([

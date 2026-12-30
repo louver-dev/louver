@@ -6,8 +6,8 @@ import { segmentsIn } from "@louver/contracts/ruleset/flag";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import * as Arr from "effect/Array";
 
-import { revisionIn } from "../../domain/revision-in.ts";
-import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
+import { revisionIn } from "#dashboard/domain/revision-in.ts";
+import { GetSegmentConfigs } from "#dashboard/projects/queries/get-segment-configs.ts";
 
 /** The segments that the saved rules ask for, each with its revision in the environment. */
 export const usedSegments = ({

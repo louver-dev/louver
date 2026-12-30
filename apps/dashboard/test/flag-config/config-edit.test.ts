@@ -6,14 +6,14 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { changesBetween } from "../../src/flag-config/config-changes.ts";
-import { ConfigEdit, editConfig } from "../../src/flag-config/config-edit.ts";
+import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
+import { ConfigEdit, editConfig } from "#dashboard/flag-config/config-edit.ts";
 import {
   editable,
   finish,
   unfinishedIn,
-} from "../../src/flag-config/editable/config.ts";
-import { rebase } from "../../src/flag-config/rebase.ts";
+} from "#dashboard/flag-config/editable/config.ts";
+import { rebase } from "#dashboard/flag-config/rebase.ts";
 import {
   AddedTargetsSchema,
   AnyEditSchema,
@@ -23,7 +23,7 @@ import {
   anyConfig,
   editAll,
   evaluationFor,
-} from "../setup/flag-config.ts";
+} from "#test/setup/flag-config.ts";
 
 const isValid = Schema.is(FlagConfigSchema);
 

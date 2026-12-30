@@ -1,7 +1,7 @@
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-import { loadStatus } from "../components/page-state/load.ts";
+import { loadStatus } from "#dashboard/components/page-state/load.ts";
 
 export type LoadedResult<A> = AsyncResult.AsyncResult<
   A,

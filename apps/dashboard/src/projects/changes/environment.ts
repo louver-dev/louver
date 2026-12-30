@@ -2,9 +2,10 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { TabEvent } from "../../session/tab-events.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { TabEvent } from "#dashboard/session/tab-events.ts";
+
 import { staleSettings } from "./change-problem.ts";
 
 /** Deletes an environment with all rules that flags have there, and its SDK keys. */

@@ -4,8 +4,8 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { withNewCheckout } from "../../setup/new-checkout.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 

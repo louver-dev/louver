@@ -25,11 +25,11 @@ import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import * as Struct from "effect/Struct";
 
-import { Audit, events } from "../audit/audit.ts";
-import { requireVisible } from "../project/access.ts";
-import { ProjectRows } from "../project/rows.ts";
-import { Secrets } from "../secret/secrets.ts";
-import { retryRead, watchChanges } from "../watch/watch-changes.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+import { requireVisible } from "#server/project/access.ts";
+import { ProjectRows } from "#server/project/rows.ts";
+import { Secrets } from "#server/secret/secrets.ts";
+import { retryRead, watchChanges } from "#server/watch/watch-changes.ts";
 
 type EnvironmentMissing = EnvironmentNotFound | ProjectNotFound;
 

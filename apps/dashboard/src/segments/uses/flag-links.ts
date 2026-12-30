@@ -5,10 +5,10 @@ import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Flags } from "../../domain/live-flags.ts";
-import { StateIcon } from "../../flags/components/state-icon.ts";
-import { AppRoute, flagRoute } from "../../routes.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { Flags } from "#dashboard/domain/live-flags.ts";
+import { StateIcon } from "#dashboard/flags/components/state-icon.ts";
+import { AppRoute, flagRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 export interface FlagLinksOptions {
   readonly environment: typeof EnvironmentSchema.Type;

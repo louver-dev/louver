@@ -5,8 +5,8 @@ import {
   likeTheTab,
   recordAnySession,
   recordSession,
-} from "../trace/record-session.ts";
-import { fewRuns, manyPicks } from "../trace/record-world.ts";
+} from "#test/trace/record-session.ts";
+import { fewRuns, manyPicks } from "#test/trace/record-world.ts";
 
 describe("the session of a tab", () => {
   it.effect("follows the model through every step", () => {

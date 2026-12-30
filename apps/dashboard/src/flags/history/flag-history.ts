@@ -13,14 +13,18 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { MoreRow } from "../../components/form/more-row.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
-import { startConfig } from "../../flag-config/start-config.ts";
-import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { ListRevisions } from "../queries/list-revisions.ts";
+import { MoreRow } from "#dashboard/components/form/more-row.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
+import { startConfig } from "#dashboard/flag-config/start-config.ts";
+import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
+import { nameOf, segmentNameOf } from "#dashboard/projects/name-of.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { HistoryRoute, historyHref } from "./linked-revision.ts";
 import { HistoryRegion, MissingRevision } from "./linked-view.ts";
 import { RevisionEntry } from "./revision-entry.ts";

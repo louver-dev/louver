@@ -1,5 +1,6 @@
-import type { Flag } from "../ruleset/flag.ts";
-import type { Ruleset } from "../ruleset/ruleset.ts";
+import type { Flag } from "#core/ruleset/flag.ts";
+import type { Ruleset } from "#core/ruleset/ruleset.ts";
+
 import { own } from "./own.ts";
 
 const answers = new WeakMap<Ruleset, WeakMap<Ruleset, readonly string[]>>();

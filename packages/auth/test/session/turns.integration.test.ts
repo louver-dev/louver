@@ -5,9 +5,9 @@ import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 
-import { Services } from "../setup/connected-user.ts";
-import { join, openBrowser, password } from "../setup/installation.ts";
-import { isSignedIn, joinWithAuthenticator } from "../setup/two-factor.ts";
+import { Services } from "#test/setup/connected-user.ts";
+import { join, openBrowser, password } from "#test/setup/installation.ts";
+import { isSignedIn, joinWithAuthenticator } from "#test/setup/two-factor.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const tooMany = HttpStatus.fromLiteral("TooManyRequests");

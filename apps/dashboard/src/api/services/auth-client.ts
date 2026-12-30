@@ -16,13 +16,13 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
-import { Rejected } from "../../domain/session/rejected.ts";
-import { ServerBroken } from "../../domain/session/server-broken.ts";
-import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
-import { Unreachable } from "../../domain/session/unreachable.ts";
-import { answerLimit } from "../answer-limit.ts";
-import { Refusal, SessionNews } from "../session-news.ts";
-import { ShownUser, headersFor } from "../shown-user.ts";
+import { answerLimit } from "#dashboard/api/answer-limit.ts";
+import { Refusal, SessionNews } from "#dashboard/api/session-news.ts";
+import { ShownUser, headersFor } from "#dashboard/api/shown-user.ts";
+import { Rejected } from "#dashboard/domain/session/rejected.ts";
+import { ServerBroken } from "#dashboard/domain/session/server-broken.ts";
+import { TooManyAttempts } from "#dashboard/domain/session/too-many-attempts.ts";
+import { Unreachable } from "#dashboard/domain/session/unreachable.ts";
 
 /** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. A wrong code from an authenticator app is `Rejected`. */
 export const AuthFailure = Schema.Union([

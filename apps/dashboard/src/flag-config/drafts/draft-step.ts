@@ -5,11 +5,24 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { isSameConfig } from "../config-changes.ts";
-import { ConfigEdit, EditedFlagSchema } from "../config-edit.ts";
-import { countSent, editDraft, putOnTop, undoDraft } from "../draft-edit.ts";
-import { changesIn, draftOf, isOutdated } from "../draft.ts";
-import type { Draft } from "../draft.ts";
+import { isSameConfig } from "#dashboard/flag-config/config-changes.ts";
+import {
+  ConfigEdit,
+  EditedFlagSchema,
+} from "#dashboard/flag-config/config-edit.ts";
+import {
+  countSent,
+  editDraft,
+  putOnTop,
+  undoDraft,
+} from "#dashboard/flag-config/draft-edit.ts";
+import {
+  changesIn,
+  draftOf,
+  isOutdated,
+} from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+
 import { Outcome, RefusalSchema, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";
 
@@ -210,13 +223,11 @@ export const stepEntry = (
         Option.filter(Outcome.guards.Discarded),
         Option.match({
           onNone: () => entry,
-          onSome: (discarded) =>
+          onSome: ({ draft: known }) =>
             withDraft(
               entry,
               Option.some(
-                isOutdated(discarded.draft, newest)
-                  ? putOnTop(discarded.draft, newest)
-                  : discarded.draft
+                isOutdated(known, newest) ? putOnTop(known, newest) : known
               )
             ),
         })

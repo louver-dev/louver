@@ -20,7 +20,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
-import { Audit, events } from "../audit/audit.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+
 import { environmentAdder } from "./new-environment.ts";
 import { ProjectRows } from "./rows.ts";
 

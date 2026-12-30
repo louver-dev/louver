@@ -14,8 +14,8 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import { sdkResponses } from "../../src/sdk/events.ts";
-import { anyConnections } from "../setup/connections.ts";
+import { sdkResponses } from "#api/sdk/events.ts";
+import { anyConnections } from "#test/setup/connections.ts";
 
 const checkout = {
   clientSide: true,

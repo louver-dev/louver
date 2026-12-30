@@ -7,9 +7,10 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { AppRoute } from "../routes.ts";
-import type { WorkspaceRoute } from "../routes.ts";
-import type { Translator } from "../texts/i18n.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { WorkspaceRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { ProjectMenu } from "./project-menu.ts";
 import type { ProjectMenuOptions } from "./project-menu.ts";
 

@@ -2,8 +2,8 @@ import { Dialog } from "@louver/ui/dialog";
 import { ErrorText } from "@louver/ui/error-text";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../texts/i18n.ts";
-import { DialogButtons } from "./form/dialog-buttons.ts";
+import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /**
  * Asks before the user loses something. `confirm` is the text of the button that goes on.

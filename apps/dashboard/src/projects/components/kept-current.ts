@@ -9,9 +9,9 @@ import * as Query from "effect/ui/Query";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { growingWaits } from "../../api/share-connections.ts";
-import { untilVisible } from "../../api/while-visible.ts";
-import type { WatchVersion } from "../queries/watch-version.ts";
+import { growingWaits } from "#dashboard/api/share-connections.ts";
+import { untilVisible } from "#dashboard/api/while-visible.ts";
+import type { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
 
 const Events = UiSchema.TaggedEnum({ Outdated: {} });
 

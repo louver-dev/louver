@@ -7,8 +7,9 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 
-import type { Tables } from "../../src/database.ts";
-import { Database } from "../../src/database.ts";
+import type { Tables } from "#db/database.ts";
+import { Database } from "#db/database.ts";
+
 import { config, createFlag } from "./flag.ts";
 
 const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));

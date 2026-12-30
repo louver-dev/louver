@@ -8,17 +8,18 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { loadStatus } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { CheckedDrafts } from "../../flags/drafts/checked-drafts.ts";
-import { canManage } from "../../projects/can-manage.ts";
-import { ReloadSettings } from "../../projects/changes/change-problem.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
-import { ListMembers } from "../../projects/queries/list-members.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import { AppRoute } from "../../routes.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { loadStatus } from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
+import { canManage } from "#dashboard/projects/can-manage.ts";
+import { ReloadSettings } from "#dashboard/projects/changes/change-problem.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { SettingsContent } from "./settings-content.ts";
 
 const Message = UiSchema.TaggedEnum({ PressedRetry: {} });

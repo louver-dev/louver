@@ -1,7 +1,7 @@
 import { applyUpdate, updateBetween } from "@louver/core/ruleset/update";
 import { describe, expect, it } from "vite-plus/test";
 
-import { flagWith } from "../setup/rulesets.ts";
+import { flagWith } from "#test/setup/rulesets.ts";
 
 const flag = flagWith({});
 const segment = { excluded: [], included: [], rules: [] };

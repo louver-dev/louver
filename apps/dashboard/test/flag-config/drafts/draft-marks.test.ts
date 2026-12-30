@@ -4,12 +4,12 @@ import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { addKeys, browserAt, openApp, saveDraft } from "../../setup/browser.ts";
-import { lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagSwitch } from "../../setup/pages/flag-editor.ts";
-import { browserStorage } from "../browser-storage.ts";
+import { browserStorage } from "#test/flag-config/browser-storage.ts";
+import { addKeys, browserAt, openApp, saveDraft } from "#test/setup/browser.ts";
+import { lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 

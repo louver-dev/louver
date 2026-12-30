@@ -19,8 +19,8 @@ import {
   connect,
   rulesetOfSize,
   unknownKey,
-} from "../../setup/remote-app.ts";
-import { awaitValue, color } from "../../setup/shop.ts";
+} from "#test/setup/remote-app.ts";
+import { awaitValue, color } from "#test/setup/shop.ts";
 
 const connectOnTestClock = Effect.fnUntraced(function* (
   answer: HttpServerResponse.HttpServerResponse

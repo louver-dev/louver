@@ -5,15 +5,15 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
-import { canUndo, undoDraft } from "../../flag-config/draft-edit.ts";
-import { changesIn } from "../../flag-config/draft.ts";
-import type { Draft } from "../../flag-config/draft.ts";
-import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { changeWords } from "../change-words.ts";
-import { everybodyText } from "../condition-words.ts";
+import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
+import { canUndo, undoDraft } from "#dashboard/flag-config/draft-edit.ts";
+import { changesIn } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+import { everybodyRow, ruleRow } from "#dashboard/flag-config/rows.ts";
+import type { changeWords } from "#dashboard/flags/change-words.ts";
+import { everybodyText } from "#dashboard/flags/condition-words.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Whether the button to undo is still there after the next undo. */
 export const canUndoTwice = (draft: Draft) => canUndo(undoDraft(draft));

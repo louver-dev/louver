@@ -1,7 +1,7 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { PageHeading } from "./page/page-heading.ts";
+import { PageHeading } from "#dashboard/components/page/page-heading.ts";
 
 const looks = {
   full: {

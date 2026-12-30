@@ -4,10 +4,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "../../setup/away.ts";
-import { alert, browserAt, openApp } from "../../setup/browser.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { chooseAction } from "../../setup/pages/environment-menu.ts";
+import { visitProfile } from "#test/setup/away.ts";
+import { alert, browserAt, openApp } from "#test/setup/browser.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 
 const { label, role } = HtmlLocator;
 

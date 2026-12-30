@@ -11,16 +11,16 @@ import {
   browserAt,
   openApp,
   openAppIn,
-} from "../../setup/browser.ts";
-import { lena } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+} from "#test/setup/browser.ts";
+import { lena } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
   deleteNewCheckout,
   flagPage,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
-import { english, german } from "../../setup/translators.ts";
+} from "#test/setup/new-checkout.ts";
+import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
 

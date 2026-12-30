@@ -2,7 +2,7 @@ import type * as Html from "effect/ui/html/Html";
 import * as SortableList from "effect/ui/kit/SortableList";
 import type * as View from "effect/ui/View";
 
-import { Icon } from "../icon.ts";
+import { Icon } from "#ui/icon.ts";
 
 const events = {
   Cancelled: "cancelled",

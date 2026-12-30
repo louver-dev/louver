@@ -5,6 +5,10 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#server/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     "./access": "./src/project/access.ts",
     "./actor": "./src/audit/actor.ts",

@@ -5,15 +5,16 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../../components/form/field-problem.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
 import {
   isBlank,
   isEmail,
   nameRules,
-} from "../../components/form/written-text.ts";
-import { isAppCode } from "../../domain/session/app-code.ts";
-import { missingCharacters } from "../../domain/session/missing-characters.ts";
-import type { Translator } from "../../texts/i18n.ts";
+} from "#dashboard/components/form/written-text.ts";
+import { isAppCode } from "#dashboard/domain/session/app-code.ts";
+import { missingCharacters } from "#dashboard/domain/session/missing-characters.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { CredentialsSchema, StepSchema, fieldsOf } from "./fields.ts";
 import type { FieldSchema, Step } from "./fields.ts";
 import { ProblemSchema, problemText } from "./problems.ts";

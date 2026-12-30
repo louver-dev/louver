@@ -19,9 +19,10 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { findByKeyIn } from "../find-by-key.ts";
-import { Refused, refuse } from "../refused.ts";
-import { Version, requireVersion, versionOfFlag } from "../versions.ts";
+import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { Refused, refuse } from "#mcp/refused.ts";
+import { Version, requireVersion, versionOfFlag } from "#mcp/versions.ts";
+
 import { FlagDetails, flag, project } from "./fields.ts";
 import { creates, replaces } from "./hints.ts";
 

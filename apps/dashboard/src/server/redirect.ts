@@ -2,8 +2,8 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import { LouverClient } from "../api/services/louver-client.ts";
-import { AppRoute, afterSignIn, isPublic } from "../routes.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { AppRoute, afterSignIn, isPublic } from "#dashboard/routes.ts";
 
 const paramsOf = (url: string) =>
   new URL(`http://localhost${url}`).searchParams;

@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 
-import { isStorable } from "../../text.ts";
+import { isStorable } from "#contracts/text.ts";
 
 const mostValues = 100;
 const longestValue = 255;

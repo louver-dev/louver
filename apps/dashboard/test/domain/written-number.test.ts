@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { readNumber, writeNumber } from "../../src/domain/written-number.ts";
+import { readNumber, writeNumber } from "#dashboard/domain/written-number.ts";
 
 describe("numbers that a person writes", () => {
   it.effect.prop(

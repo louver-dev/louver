@@ -6,7 +6,8 @@ import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { AuditRecord } from "./directory.ts";
 
 const icons = {

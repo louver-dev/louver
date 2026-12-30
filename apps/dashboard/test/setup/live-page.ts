@@ -11,11 +11,12 @@ import * as Query from "effect/ui/Query";
 import * as TestQuery from "effect/ui/testing/TestQuery";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import type { LiveEvent, LiveServer } from "../../src/api/live-server.ts";
-import { loadAndFollow } from "../../src/api/load-and-follow.ts";
-import { LiveClient } from "../../src/api/services/live-client.ts";
-import { WatchFlags } from "../../src/flags/queries/watch-flags.ts";
-import { WatchSegments } from "../../src/projects/queries/watch-segments.ts";
+import type { LiveEvent, LiveServer } from "#dashboard/api/live-server.ts";
+import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
+import { LiveClient } from "#dashboard/api/services/live-client.ts";
+import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
+import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+
 import { kiosk } from "./kiosk.ts";
 
 export const project = { projectId: kiosk.id };

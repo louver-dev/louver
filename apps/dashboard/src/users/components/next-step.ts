@@ -7,10 +7,10 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 
-import { AppRoute } from "../../routes.ts";
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { InvitedSchema } from "../changes/change.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import type { InvitedSchema } from "#dashboard/users/changes/change.ts";
 
 /** What comes after an invitation: a role in a project, with a link to the members of each one. Owners need no role. It stays until the person closes it. */
 export const NextStep = <M>(

@@ -9,15 +9,16 @@ import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
-import { Flags } from "./flag/flags.ts";
-import type { WaitOptions } from "./flag/reader.ts";
-import { flagsFrom } from "./flag/reader.ts";
-import { Management } from "./management.ts";
-import type { EnvironmentKeys } from "./project/environment-by-key.ts";
+import { Flags } from "#effect/flag/flags.ts";
+import type { WaitOptions } from "#effect/flag/reader.ts";
+import { flagsFrom } from "#effect/flag/reader.ts";
+import type { EnvironmentKeys } from "#effect/project/environment-by-key.ts";
 import {
   environmentByKeyIn,
   withDefaults,
-} from "./project/environment-by-key.ts";
+} from "#effect/project/environment-by-key.ts";
+
+import { Management } from "./management.ts";
 
 /** The settings of Louver in your app. All of them are optional. */
 export interface AppOptions extends Partial<EnvironmentKeys>, WaitOptions {

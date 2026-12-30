@@ -6,19 +6,20 @@ import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 
-import { ConnectionNotice } from "../../components/connection-notice.ts";
-import { guardedPage } from "../../components/page-state/guarded-page.ts";
-import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
-import { NoEnvironment } from "../../flags/components/no-environment.ts";
-import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
-import { rightsIn } from "../../projects/can-edit.ts";
-import type { Members, RightsSchema } from "../../projects/can-edit.ts";
-import { InEnvironment } from "../../projects/components/in-environment.ts";
-import { AppRoute } from "../../routes.ts";
-import { SegmentList } from "../../segments/list/segment-list.ts";
-import type { KnownUsesSchema } from "../../segments/uses/known-uses.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
+import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
+import type { GuardOptions } from "#dashboard/components/page-state/guarded-page.ts";
+import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
+import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
+import { rightsIn } from "#dashboard/projects/can-edit.ts";
+import type { Members, RightsSchema } from "#dashboard/projects/can-edit.ts";
+import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { SegmentList } from "#dashboard/segments/list/segment-list.ts";
+import type { KnownUsesSchema } from "#dashboard/segments/uses/known-uses.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { LateSegmentAt } from "./segment.ts";
 
 const SegmentsRoute = AppRoute.subset(["Segments", "Segment"]);

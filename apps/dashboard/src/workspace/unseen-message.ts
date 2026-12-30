@@ -3,9 +3,9 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { MissedSchema, TabEvent } from "../session/tab-events.ts";
-import { unseenTexts } from "../texts/areas/unseen/unseen-texts.ts";
-import { Texts } from "../texts/i18n.ts";
+import { MissedSchema, TabEvent } from "#dashboard/session/tab-events.ts";
+import { unseenTexts } from "#dashboard/texts/areas/unseen/unseen-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Events = UiSchema.TaggedEnum({ RequestedClose: {} });
 const Message = UiSchema.TaggedEnum({ PressedClose: {} });

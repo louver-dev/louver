@@ -14,12 +14,16 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { accessLayer, accessQueries } from "../../assistants/queries/access.ts";
-import { FormEnd } from "../../components/form/form-end.ts";
-import { Username } from "../../components/form/username.ts";
-import { Question } from "../../components/question.ts";
-import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import {
+  accessLayer,
+  accessQueries,
+} from "#dashboard/assistants/queries/access.ts";
+import { FormEnd } from "#dashboard/components/form/form-end.ts";
+import { Username } from "#dashboard/components/form/username.ts";
+import { Question } from "#dashboard/components/question.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { PasswordFieldSchema, PasswordForm } from "./password-form.ts";
 import type { PasswordsSchema } from "./run-change-password.ts";
 import { OutcomeSchema, RunChangePassword } from "./run-change-password.ts";

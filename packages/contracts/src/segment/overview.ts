@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { EnvironmentIdSchema } from "../id.ts";
+import { EnvironmentIdSchema } from "#contracts/id.ts";
+
 import { SegmentRevisionSchema } from "./config.ts";
 import { ProjectSegmentSchema, SegmentInUse } from "./segment.ts";
 

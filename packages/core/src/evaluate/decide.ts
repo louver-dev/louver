@@ -1,7 +1,8 @@
-import type { EvaluationContext } from "../ruleset/context.ts";
-import type { Flag } from "../ruleset/flag.ts";
-import type { Ruleset } from "../ruleset/ruleset.ts";
-import type { Serve } from "../ruleset/serve.ts";
+import type { EvaluationContext } from "#core/ruleset/context.ts";
+import type { Flag } from "#core/ruleset/flag.ts";
+import type { Ruleset } from "#core/ruleset/ruleset.ts";
+import type { Serve } from "#core/ruleset/serve.ts";
+
 import { bucketOf } from "./bucket.ts";
 import type { Reason } from "./evaluation.ts";
 import { listsContext, matchesCondition } from "./matching.ts";

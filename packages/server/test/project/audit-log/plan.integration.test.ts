@@ -17,10 +17,10 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { storeEntries } from "../../setup/audit-entries.ts";
-import { newId } from "../../setup/shop.ts";
-import { withPlans } from "../../setup/sqlite-plans.ts";
-import { statementsOf } from "../../setup/trace.ts";
+import { storeEntries } from "#test/setup/audit-entries.ts";
+import { newId } from "#test/setup/shop.ts";
+import { withPlans } from "#test/setup/sqlite-plans.ts";
+import { statementsOf } from "#test/setup/trace.ts";
 
 const decodePlan = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Record(Schema.String, Schema.Unknown))

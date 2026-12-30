@@ -18,7 +18,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { queryFor } from "./consent.ts";

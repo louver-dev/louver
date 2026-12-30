@@ -10,8 +10,9 @@ import {
   TabNews,
   hearNews,
   newTab,
-} from "../../src/session/tab-session.ts";
-import type { TabSessionSchema } from "../../src/session/tab-session.ts";
+} from "#dashboard/session/tab-session.ts";
+import type { TabSessionSchema } from "#dashboard/session/tab-session.ts";
+
 import { recordWorld } from "./record-world.ts";
 
 const ann = UserIdSchema.make("ann");

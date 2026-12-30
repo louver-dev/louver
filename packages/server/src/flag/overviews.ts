@@ -5,8 +5,9 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { requireVisible } from "../project/access.ts";
-import { rememberItems } from "../watch/remember-items.ts";
+import { requireVisible } from "#server/project/access.ts";
+import { rememberItems } from "#server/watch/remember-items.ts";
+
 import { flagOverviewReader } from "./overview.ts";
 
 const make = Effect.gen(function* () {

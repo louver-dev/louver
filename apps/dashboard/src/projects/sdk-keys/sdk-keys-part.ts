@@ -9,28 +9,32 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { AddButton } from "../../components/form/add-button.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
   ListSection,
   focusAfter,
   focusAfterClose,
-} from "../../components/list-section.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/components/list-section.ts";
 import {
   ChangeNews,
   changeNews,
   opening,
   whenBack,
   whenRightsGo,
-} from "../changes/change-news.ts";
+} from "#dashboard/projects/changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
-} from "../changes/change-problem.ts";
-import { Change, ChangeQuestion } from "../changes/change-question.ts";
-import { ListSdkKeys } from "../queries/list-sdk-keys.ts";
+} from "#dashboard/projects/changes/change-problem.ts";
+import {
+  Change,
+  ChangeQuestion,
+} from "#dashboard/projects/changes/change-question.ts";
+import { ListSdkKeys } from "#dashboard/projects/queries/list-sdk-keys.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { CreateSdkKey } from "./create-sdk-key.ts";
 import { SdkKeyTable } from "./sdk-key-table.ts";
 

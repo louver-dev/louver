@@ -8,15 +8,16 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DialogButtons } from "../../components/form/dialog-buttons.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 import {
   ChangeProblemSchema,
   PersonSchema,
   changeProblem,
-} from "../changes/change.ts";
+} from "#dashboard/users/changes/change.ts";
+
 import { LinkShown, ShownLinkSchema, forget, shownLink } from "./link-shown.ts";
 import { RunCreateLink } from "./run-create-link.ts";
 

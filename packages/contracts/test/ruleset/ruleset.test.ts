@@ -10,7 +10,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { validRuleset } from "../setup/arbitraries.ts";
+import { validRuleset } from "#test/setup/arbitraries.ts";
 import {
   checkout,
   decodeRuleset,
@@ -18,7 +18,7 @@ import {
   on,
   rollout,
   rulesetWith,
-} from "../setup/ruleset.ts";
+} from "#test/setup/ruleset.ts";
 
 const conditionWith = (test: Test) =>
   ({

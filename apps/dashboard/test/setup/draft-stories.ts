@@ -9,14 +9,14 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Story from "effect/ui/testing/Story";
 
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { changesIn } from "../../src/flag-config/draft.ts";
-import type { DraftPlace } from "../../src/flag-config/drafts/all-drafts.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { changesIn } from "#dashboard/flag-config/draft.ts";
+import type { DraftPlace } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import {
   DraftStep,
   SaveAnswer,
-} from "../../src/flag-config/drafts/draft-step.ts";
-import { KeepDrafts } from "../../src/flag-config/drafts/draft-storage.ts";
+} from "#dashboard/flag-config/drafts/draft-step.ts";
+import { KeepDrafts } from "#dashboard/flag-config/drafts/draft-storage.ts";
 import {
   Drafts,
   DraftsMessage,
@@ -24,13 +24,14 @@ import {
   hasDraft,
   hasDrafts,
   hasLostDraft,
-} from "../../src/flag-config/drafts/drafts.ts";
-import { unwritten } from "../../src/flag-config/drafts/kept-drafts.ts";
-import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
-import { arrivedList } from "../../src/pages/projects/arrived-list.ts";
+} from "#dashboard/flag-config/drafts/drafts.ts";
+import { unwritten } from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import { RunSaveConfig } from "#dashboard/flag-config/drafts/run-save-config.ts";
+import { arrivedList } from "#dashboard/pages/projects/arrived-list.ts";
+import { untouched } from "#test/setup/louver/flag-configs.ts";
+import { beta } from "#test/setup/louver/segments.ts";
+
 import { kiosk, lena, production } from "./kiosk.ts";
-import { untouched } from "./louver/flag-configs.ts";
-import { beta } from "./louver/segments.ts";
 
 const flag = flagOf(1);
 

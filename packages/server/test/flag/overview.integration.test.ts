@@ -7,8 +7,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
-import { readChangingShop } from "../setup/changing-shop.ts";
-import { onEachDatabase, onPostgres } from "../setup/databases.ts";
+import { readChangingShop } from "#test/setup/changing-shop.ts";
+import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -19,7 +19,7 @@ import {
   serving,
   servingSegment,
   testers,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("shows every flag in every environment of its project", () =>

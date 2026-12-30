@@ -13,9 +13,9 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { Owner, baseUrl, openBrowser } from "../../setup/installation.ts";
-import { Log } from "../../setup/log.ts";
-import { InstallationWithOwner } from "../../setup/node.ts";
+import { Owner, baseUrl, openBrowser } from "#test/setup/installation.ts";
+import { Log } from "#test/setup/log.ts";
+import { InstallationWithOwner } from "#test/setup/node.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

@@ -1,4 +1,4 @@
-import "../styles.css";
+import "#dashboard/styles.css";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -12,12 +12,13 @@ import * as HtmlHydrate from "effect/ui/html/HtmlHydrate";
 import {
   BrokenApp,
   brokenFallback,
-} from "../components/page-state/broken-app.ts";
-import { RenewApp } from "../components/page-state/guarded-page.ts";
-import { loadLateCode } from "../components/page-state/late-component.ts";
-import { renewApp } from "../components/page-state/renew-app.ts";
-import { AppRoute } from "../routes.ts";
-import { RightAddress } from "../session/right-address.ts";
+} from "#dashboard/components/page-state/broken-app.ts";
+import { RenewApp } from "#dashboard/components/page-state/guarded-page.ts";
+import { loadLateCode } from "#dashboard/components/page-state/late-component.ts";
+import { renewApp } from "#dashboard/components/page-state/renew-app.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { RightAddress } from "#dashboard/session/right-address.ts";
+
 import { App, loadFirstPage } from "./app.ts";
 
 const StateSchema = Schema.fromJsonString(

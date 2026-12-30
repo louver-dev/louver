@@ -18,12 +18,13 @@ import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Stream from "effect/Stream";
 
-import { requireVisible } from "../project/access.ts";
-import { segmentOverviewReader } from "../segment/overview.ts";
-import { projectVersionReader } from "../watch/project-version.ts";
-import { rememberItems } from "../watch/remember-items.ts";
-import { watchChanges } from "../watch/watch-changes.ts";
-import { watchItems } from "../watch/watch-items.ts";
+import { requireVisible } from "#server/project/access.ts";
+import { segmentOverviewReader } from "#server/segment/overview.ts";
+import { projectVersionReader } from "#server/watch/project-version.ts";
+import { rememberItems } from "#server/watch/remember-items.ts";
+import { watchChanges } from "#server/watch/watch-changes.ts";
+import { watchItems } from "#server/watch/watch-items.ts";
+
 import { FlagOverviews } from "./overviews.ts";
 
 const { Changed, ProjectChanged, SegmentsChanged, SegmentsSnapshot, Snapshot } =

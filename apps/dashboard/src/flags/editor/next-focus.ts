@@ -6,7 +6,8 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Mount from "effect/ui/Mount";
 
-import { readValues } from "../../domain/written-values.ts";
+import { readValues } from "#dashboard/domain/written-values.ts";
+
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 

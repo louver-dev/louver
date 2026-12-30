@@ -14,17 +14,21 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
-import { migrateSqlite } from "../src/migrate.ts";
-import { migrations } from "../src/migrations/sqlite.gen.ts";
-import { scenarios } from "./scenarios.ts";
+import { migrateSqlite } from "#db/migrate.ts";
+import { migrations } from "#db/migrations/sqlite.gen.ts";
 import {
   checksNoFileWithoutWal,
   hearsOtherConnections,
-} from "./scenarios/other-connections.ts";
-import { startsTogetherAndAgain } from "./scenarios/starts.ts";
-import { keepsRowsOfFirstRelease, sqliteRows } from "./scenarios/upgrade.ts";
-import { newFile } from "./setup/sqlite-file.ts";
-import { first, sqliteMigrations } from "./setup/sqlite-migrations.ts";
+} from "#test/scenarios/other-connections.ts";
+import { startsTogetherAndAgain } from "#test/scenarios/starts.ts";
+import {
+  keepsRowsOfFirstRelease,
+  sqliteRows,
+} from "#test/scenarios/upgrade.ts";
+import { newFile } from "#test/setup/sqlite-file.ts";
+import { first, sqliteMigrations } from "#test/setup/sqlite-migrations.ts";
+
+import { scenarios } from "./scenarios.ts";
 
 const HostClient = newFile.pipe(
   Effect.map((filename) =>

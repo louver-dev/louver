@@ -8,11 +8,11 @@ import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 
-import { AppRoute } from "../../src/routes.ts";
-import { mira } from "../setup/kiosk.ts";
-import { louverRoutes, sessionCookie } from "../setup/louver.ts";
-import { signedQuery } from "../setup/louver/consent.ts";
-import { startServer } from "../setup/server.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { mira } from "#test/setup/kiosk.ts";
+import { louverRoutes, sessionCookie } from "#test/setup/louver.ts";
+import { signedQuery } from "#test/setup/louver/consent.ts";
+import { startServer } from "#test/setup/server.ts";
 
 const signedIn = { cookie: sessionCookie };
 

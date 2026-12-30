@@ -6,18 +6,22 @@ import * as Struct from "effect/Struct";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { loadAgain } from "../../components/page-state/load.ts";
-import { revisionIn } from "../../domain/revision-in.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { revisionIn } from "#dashboard/domain/revision-in.ts";
 import {
   DraftSection,
   lookedAt,
   versionToLoad,
-} from "../../flag-config/drafts/draft-marks.ts";
-import { Drafts, entryAt } from "../../flag-config/drafts/drafts.ts";
-import { loadedSegment } from "../../flag-config/drafts/segment-versions.ts";
-import { rightsIn } from "../../projects/can-edit.ts";
-import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
-import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
+} from "#dashboard/flag-config/drafts/draft-marks.ts";
+import { Drafts, entryAt } from "#dashboard/flag-config/drafts/drafts.ts";
+import { loadedSegment } from "#dashboard/flag-config/drafts/segment-versions.ts";
+import { rightsIn } from "#dashboard/projects/can-edit.ts";
+import { GetSegmentConfig } from "#dashboard/projects/queries/get-segment-config.ts";
+import {
+  ListMembers,
+  roleArgs,
+} from "#dashboard/projects/queries/list-members.ts";
+
 import { SegmentParts } from "./segment-parts.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 

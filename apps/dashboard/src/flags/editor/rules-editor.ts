@@ -5,19 +5,20 @@ import * as Str from "effect/String";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import {
   brokenFields,
   conditionField,
-} from "../../flag-config/editable/broken-fields.ts";
-import { rowsOf, ruleRow, targetNames } from "../../flag-config/rows.ts";
+} from "#dashboard/flag-config/editable/broken-fields.ts";
+import { rowsOf, ruleRow, targetNames } from "#dashboard/flag-config/rows.ts";
 import {
   keyBeside,
   searchKeys,
   withMoreKeys,
-} from "../../flag-config/targets/listed-keys.ts";
-import { withoutTarget } from "../../flag-config/targets/targets.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/flag-config/targets/listed-keys.ts";
+import { withoutTarget } from "#dashboard/flag-config/targets/targets.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { submitTargetForm, targetField } from "./add-rows.ts";
 import { CreateRule } from "./create-rule.ts";
 import {

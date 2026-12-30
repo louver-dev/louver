@@ -1,11 +1,12 @@
 import type { Translation } from "@louver/i18n/i18n";
 
-import { checkTextsDe } from "./check/de.ts";
-import { configTextsDe } from "./config/de.ts";
-import { detailsTextsDe } from "./details/de.ts";
+import { checkTextsDe } from "#dashboard/texts/check/de.ts";
+import { configTextsDe } from "#dashboard/texts/config/de.ts";
+import { detailsTextsDe } from "#dashboard/texts/details/de.ts";
+import { flagPageTextsDe } from "#dashboard/texts/flag-page/de.ts";
+import { flagTextsDe } from "#dashboard/texts/flags/de.ts";
+
 import type { en } from "./en.ts";
-import { flagPageTextsDe } from "./flag-page/de.ts";
-import { flagTextsDe } from "./flags/de.ts";
 
 export const de: Translation<typeof en> = {
   ...checkTextsDe,

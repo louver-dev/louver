@@ -7,12 +7,12 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Entrance } from "../components/entrance/entrance.ts";
-import { Notice } from "../components/notice.ts";
-import { AppRoute } from "../routes.ts";
-import { CredentialsPage } from "../session/credentials/credentials-page.ts";
-import { AtRightAddress } from "../session/right-address.ts";
-import { Texts } from "../texts/i18n.ts";
+import { Entrance } from "#dashboard/components/entrance/entrance.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { CredentialsPage } from "#dashboard/session/credentials/credentials-page.ts";
+import { AtRightAddress } from "#dashboard/session/right-address.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({ LostLink: {}, SavedPassword: {} });
 

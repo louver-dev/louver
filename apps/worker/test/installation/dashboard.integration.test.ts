@@ -13,7 +13,7 @@ import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Str from "effect/String";
 
-import { openBrowser, setUpOwner, startApp } from "../setup/app.ts";
+import { openBrowser, setUpOwner, startApp } from "#test/setup/app.ts";
 
 const decompress = promisify(brotliDecompress);
 

@@ -10,15 +10,22 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { ShownOnce } from "../../components/copy/shown-once.ts";
-import { DialogForm, whenOpened } from "../../components/form/dialog-form.ts";
-import { NameForm } from "../../components/form/name-form.ts";
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { ChangeProblemSchema, answer } from "../changes/change-problem.ts";
-import { NameField } from "../changes/name-field.ts";
-import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
+import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
+import {
+  DialogForm,
+  whenOpened,
+} from "#dashboard/components/form/dialog-form.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import {
+  ChangeProblemSchema,
+  answer,
+} from "#dashboard/projects/changes/change-problem.ts";
+import { NameField } from "#dashboard/projects/changes/name-field.ts";
+import { whyUnchangedIfAny } from "#dashboard/projects/changes/why-unchanged.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { KeyUse } from "./key-use.ts";
 import { RunCreateSdkKey } from "./run-create-sdk-key.ts";
 

@@ -5,13 +5,13 @@ import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { CheckFieldSchema } from "../../flag-config/check-fields.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { DraftSchema } from "../../flag-config/draft.ts";
-import { OwnerSchema } from "../../flag-config/drafts/owner.ts";
-import { EditableConditionSchema } from "../../flag-config/editable/condition.ts";
-import { KeySearchSchema } from "../../flag-config/targets/listed-keys.ts";
-import { TargetSchema } from "../../flag-config/targets/targets.ts";
+import { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { DraftSchema } from "#dashboard/flag-config/draft.ts";
+import { OwnerSchema } from "#dashboard/flag-config/drafts/owner.ts";
+import { EditableConditionSchema } from "#dashboard/flag-config/editable/condition.ts";
+import { KeySearchSchema } from "#dashboard/flag-config/targets/listed-keys.ts";
+import { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
 
 /** What a person can do in the editor. A `field` is the name of an input, unique in the editor. A submitted target has no `edit` while something is missing or wrong. The `next` of `PressedMoreKeys` is the name of the first button that appears. */
 export const EditorMessage = UiSchema.TaggedEnum({

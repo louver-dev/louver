@@ -4,7 +4,8 @@ import { LiveRpcs } from "@louver/rpc/live";
 import { LiveHandlers, ManagementHandlers } from "@louver/server/rpc";
 import * as Layer from "effect/Layer";
 
-import { RequireAppOrigin } from "../http/app-origin.ts";
+import { RequireAppOrigin } from "#worker/http/app-origin.ts";
+
 import { serve, serveStreams } from "./serve.ts";
 
 /** Serves `AppRpcs` at `/louver/rpc`, and `LiveRpcs` at `/louver/live`. */

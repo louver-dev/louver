@@ -1,4 +1,5 @@
-import { areaTexts } from "../../i18n.ts";
+import { areaTexts } from "#dashboard/texts/i18n.ts";
+
 import { usersTextsDe } from "./de.ts";
 import { usersTextsEn } from "./en.ts";
 

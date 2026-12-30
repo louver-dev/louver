@@ -6,10 +6,10 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
-import { FlagForm } from "../flag-form.ts";
-import type { FlagFormState } from "../flag-form.ts";
-import { OwnVariants } from "../own-variants.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
+import { OwnVariants } from "#dashboard/flags/own-variants.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The button for one more variant. */
 export const AddVariantButton = Html.ref("AddVariant", "button");

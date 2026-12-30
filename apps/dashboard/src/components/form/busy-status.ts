@@ -1,6 +1,6 @@
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Tells a screen reader that a button works, where the page has no other text about it. Draw it next to the `busy` button at all times, because a screen reader reads only what changes in it. */
 export const BusyStatus = <M>(

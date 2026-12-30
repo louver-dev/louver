@@ -5,13 +5,13 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import { passedOver } from "../../src/flag-config/passed-over.ts";
+import { passedOver } from "#dashboard/flag-config/passed-over.ts";
 import {
   PersonSchema,
   anyConfig,
   contextFor,
   evaluateConfig,
-} from "../setup/flag-config.ts";
+} from "#test/setup/flag-config.ts";
 
 const membersOf = (key: string) => ({
   excluded: [],

@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   contextOf,
   kindsWithoutKey,
-} from "../../src/flag-config/check-context.ts";
+} from "#dashboard/flag-config/check-context.ts";
 
 const typed = (kind: string, attribute: string, text: string) => ({
   attribute,

@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { browserAt, openAssistants } from "../../setup/browser.ts";
+import { browserAt, openAssistants } from "#test/setup/browser.ts";
 
 layer(browserAt("/assistants", { isSignedIn: true }))(
   "ConnectAssistant",

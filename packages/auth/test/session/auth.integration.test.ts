@@ -10,7 +10,7 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "../../src/auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
 import {
   Owner,
   Rpcs,
@@ -19,8 +19,8 @@ import {
   join,
   openBrowser,
   password,
-} from "../setup/installation.ts";
-import { InstallationWithOwner } from "../setup/node.ts";
+} from "#test/setup/installation.ts";
+import { InstallationWithOwner } from "#test/setup/node.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const badRequest = HttpStatus.fromLiteral("BadRequest");

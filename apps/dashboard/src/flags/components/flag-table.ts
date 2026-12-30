@@ -6,9 +6,10 @@ import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import type { SortColumn } from "../../domain/list-search.ts";
-import { MoreFlags } from "../../projects/components/more-flags.ts";
-import type { ShownFlagsSchema } from "../../projects/queries/list-flags.ts";
+import type { SortColumn } from "#dashboard/domain/list-search.ts";
+import { MoreFlags } from "#dashboard/projects/components/more-flags.ts";
+import type { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+
 import { FlagRow } from "./flag-row.ts";
 import type { FlagRowsOptions } from "./flag-row.ts";
 import { StateIcon } from "./state-icon.ts";

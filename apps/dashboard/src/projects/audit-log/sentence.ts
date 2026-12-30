@@ -11,11 +11,12 @@ import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import type { LogSearch } from "../../domain/log-search.ts";
-import { AppRoute } from "../../routes.ts";
-import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
-import type { auditLogTextsEn } from "../../texts/areas/audit-log/en.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { LogSearch } from "#dashboard/domain/log-search.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
+import type { auditLogTextsEn } from "#dashboard/texts/areas/audit-log/en.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { AuditRecord, Directory, Found, Things } from "./directory.ts";
 
 type AuditEvent = typeof AuditEventSchema.Type;

@@ -2,26 +2,27 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 
-import { beginWith } from "./begin.ts";
-import { layerInProcess } from "./change-signal.ts";
-import type { Queries } from "./database.ts";
-import { Database } from "./database.ts";
-import { migrateSqlite } from "./migrate.ts";
-import { migrations } from "./migrations/sqlite.gen.ts";
-import { onCommitOfOthers } from "./other-connections.ts";
-import { auditEvents } from "./schema/sqlite/audit.ts";
-import { flagConfigs, flagRevisions, flags } from "./schema/sqlite/flags.ts";
+import { migrations } from "#db/migrations/sqlite.gen.ts";
+import { auditEvents } from "#db/schema/sqlite/audit.ts";
+import { flagConfigs, flagRevisions, flags } from "#db/schema/sqlite/flags.ts";
 import {
   environments,
   members,
   projects,
   sdkKeys,
-} from "./schema/sqlite/projects.ts";
+} from "#db/schema/sqlite/projects.ts";
 import {
   segmentConfigs,
   segmentRevisions,
   segments,
-} from "./schema/sqlite/segments.ts";
+} from "#db/schema/sqlite/segments.ts";
+
+import { beginWith } from "./begin.ts";
+import { layerInProcess } from "./change-signal.ts";
+import type { Queries } from "./database.ts";
+import { Database } from "./database.ts";
+import { migrateSqlite } from "./migrate.ts";
+import { onCommitOfOthers } from "./other-connections.ts";
 import { databaseOf } from "./service.ts";
 
 const tables = {

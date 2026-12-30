@@ -6,8 +6,8 @@ import {
   likeTheAccess,
   recordAccess,
   recordAnyAccess,
-} from "../trace/record-access.ts";
-import { fewRuns } from "../trace/record-world.ts";
+} from "#test/trace/record-access.ts";
+import { fewRuns } from "#test/trace/record-world.ts";
 
 describe("a page whose project the server refuses", () => {
   it.effect(

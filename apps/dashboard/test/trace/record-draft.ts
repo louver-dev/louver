@@ -2,9 +2,10 @@ import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { changesIn } from "../../src/flag-config/draft.ts";
-import type { Draft } from "../../src/flag-config/draft.ts";
-import { Outcome } from "../../src/flag-config/drafts/draft-entry.ts";
+import { changesIn } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+import { Outcome } from "#dashboard/flag-config/drafts/draft-entry.ts";
+
 import { actions, begin, hasRuleOn } from "./draft-world.ts";
 import type { Version, World } from "./draft-world.ts";
 import { recordWorld } from "./record-world.ts";

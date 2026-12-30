@@ -6,18 +6,18 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveFor } from "../setup/away.ts";
+import { leaveFor } from "#test/setup/away.ts";
 import {
   browserAt,
   openApp,
   openAssistants,
   openUsers,
-} from "../setup/browser.ts";
-import { lena, mira } from "../setup/kiosk.ts";
-import { releaseToken } from "../setup/louver/access.ts";
-import { closeEarly, lateAnswer } from "../setup/louver/late-answer.ts";
-import { ServerMood } from "../setup/louver/server-mood.ts";
-import { passphrase } from "../setup/louver/session.ts";
+} from "#test/setup/browser.ts";
+import { lena, mira } from "#test/setup/kiosk.ts";
+import { releaseToken } from "#test/setup/louver/access.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { passphrase } from "#test/setup/louver/session.ts";
 
 const { label, role } = HtmlLocator;
 

@@ -21,7 +21,8 @@ import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { kiosk } from "../kiosk.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 
 const day = (text: string) => DateTime.toDateUtc(DateTime.makeUnsafe(text));

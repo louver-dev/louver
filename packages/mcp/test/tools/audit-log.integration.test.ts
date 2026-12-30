@@ -14,8 +14,8 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { App, Mcp, production, serve } from "../setup/app.ts";
-import { connect } from "../setup/client.ts";
+import { App, Mcp, production, serve } from "#test/setup/app.ts";
+import { connect } from "#test/setup/client.ts";
 
 const project = { project: "shop" };
 const flag = { ...project, flag: "new-checkout" };

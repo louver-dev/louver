@@ -12,11 +12,12 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { DialogButtons } from "../../components/form/dialog-buttons.ts";
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { FlagForm } from "../flag-form.ts";
+import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { DetailsFields, showNotes } from "./details-fields.ts";
 import { focusAfter } from "./focus-after.ts";
 import {

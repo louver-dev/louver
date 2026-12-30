@@ -10,12 +10,12 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import type * as Query from "effect/ui/Query";
 
-import { withoutFilters } from "../../domain/filters.ts";
-import { environmentAt } from "../../projects/environment-at.ts";
-import type { FindFlags } from "../../projects/queries/find-flags.ts";
-import type { ListEnvironments } from "../../projects/queries/list-environments.ts";
-import { AppRoute, flagRoute } from "../../routes.ts";
-import type { WorkspaceRoute } from "../../routes.ts";
+import { withoutFilters } from "#dashboard/domain/filters.ts";
+import { environmentAt } from "#dashboard/projects/environment-at.ts";
+import type { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { AppRoute, flagRoute } from "#dashboard/routes.ts";
+import type { WorkspaceRoute } from "#dashboard/routes.ts";
 
 const isKey = Schema.is(EntityKeySchema);
 

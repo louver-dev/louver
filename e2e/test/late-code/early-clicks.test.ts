@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
-import { flagsCode, openWithoutCode } from "../setup/late-code.ts";
-import { shopTest as test } from "../setup/shop.ts";
+import { flagsCode, openWithoutCode } from "#test/setup/late-code.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 test.describe("a click before the code of the page works", () => {
   test("a click before the code is there is not lost", async ({

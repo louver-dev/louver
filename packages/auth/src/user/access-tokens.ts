@@ -25,7 +25,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import { tokenLifetime } from "./max-token-lifetime.ts";
 import { Users } from "./users.ts";
 

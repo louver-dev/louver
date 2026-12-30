@@ -4,23 +4,23 @@ import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
-import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
+import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
   SaveAnswer,
   answerSave,
   startSave,
   stepEntry,
-} from "../../src/flag-config/drafts/draft-step.ts";
-import { editable, finish } from "../../src/flag-config/editable/config.ts";
+} from "#dashboard/flag-config/drafts/draft-step.ts";
+import { editable, finish } from "#dashboard/flag-config/editable/config.ts";
 import {
   alignedInKinds,
   targetsOf,
-} from "../../src/flag-config/targets/lists.ts";
-import { idOfTarget } from "../../src/flag-config/targets/targets.ts";
-import { editAll, editedFlag } from "../setup/flag-config.ts";
+} from "#dashboard/flag-config/targets/lists.ts";
+import { idOfTarget } from "#dashboard/flag-config/targets/targets.ts";
+import { editAll, editedFlag } from "#test/setup/flag-config.ts";
 
 const { AddedRule, AddedTargets, MovedRule } = ConfigEdit.cases;
 

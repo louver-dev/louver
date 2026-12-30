@@ -15,7 +15,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Record from "effect/Record";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -28,7 +28,7 @@ import {
   serveFirst,
   testers,
   withMembers,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const { name } = named("new");
 

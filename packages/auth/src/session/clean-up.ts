@@ -4,8 +4,8 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { AuthTables } from "../auth-tables.ts";
-import { withoutTokens } from "../user/without-tokens.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { withoutTokens } from "#auth/user/without-tokens.ts";
 
 /** Deletes expired tokens, connections that got no tokens within an hour, and the assistants that nobody connected within a day. Louver only logs a failure, so sign-ins continue. */
 export const cleanUp = Effect.gen(function* () {

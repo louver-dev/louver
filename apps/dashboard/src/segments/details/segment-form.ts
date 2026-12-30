@@ -12,13 +12,16 @@ import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 import * as Validation from "effect/ui/Validation";
 
-import { DialogForm } from "../../components/form/dialog-form.ts";
-import { fieldProblem } from "../../components/form/field-problem.ts";
-import { detailsRules, typeInto } from "../../components/form/name-and-key.ts";
-import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
-import { OthersNote } from "../../components/form/others-note.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
+import {
+  detailsRules,
+  typeInto,
+} from "#dashboard/components/form/name-and-key.ts";
+import { NameAndKeyFields } from "#dashboard/components/form/naming-fields.ts";
+import { OthersNote } from "#dashboard/components/form/others-note.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const FieldSchema = Schema.Literals(["description", "key", "name"]);
 

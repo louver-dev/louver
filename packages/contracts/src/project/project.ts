@@ -1,12 +1,13 @@
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
-import { ProjectIdSchema } from "../id.ts";
-import { findRepeats } from "../internal/repeats.ts";
-import { InvalidConfig } from "../invalid-input.ts";
-import { EntityKeySchema } from "../key.ts";
-import { NewNameSchema } from "../new-text.ts";
-import { NameSchema } from "../text.ts";
+import { ProjectIdSchema } from "#contracts/id.ts";
+import { findRepeats } from "#contracts/internal/repeats.ts";
+import { InvalidConfig } from "#contracts/invalid-input.ts";
+import { EntityKeySchema } from "#contracts/key.ts";
+import { NewNameSchema } from "#contracts/new-text.ts";
+import { NameSchema } from "#contracts/text.ts";
+
 import { comparableName } from "./environment.ts";
 
 export const ProjectSchema = Schema.Struct({

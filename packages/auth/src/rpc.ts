@@ -10,12 +10,12 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Auth } from "./session/auth.ts";
-import { AccessTokens } from "./user/access-tokens.ts";
-import { Assistants } from "./user/assistants.ts";
-import { Setup } from "./user/setup.ts";
-import { TwoFactor } from "./user/two-factor.ts";
-import { Users } from "./user/users.ts";
+import { Auth } from "#auth/session/auth.ts";
+import { AccessTokens } from "#auth/user/access-tokens.ts";
+import { Assistants } from "#auth/user/assistants.ts";
+import { Setup } from "#auth/user/setup.ts";
+import { TwoFactor } from "#auth/user/two-factor.ts";
+import { Users } from "#auth/user/users.ts";
 
 /** Runs each call as the signed-in user. An owner can do everything. All other users need a role in the project. */
 export const AuthenticatedLayer = Layer.effect(

@@ -3,9 +3,9 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import { staleAccess } from "../../assistants/change-access.ts";
-import { Session } from "../../session/services/session.ts";
-import { tellUnsaved } from "../../session/take-back.ts";
+import { staleAccess } from "#dashboard/assistants/change-access.ts";
+import { Session } from "#dashboard/session/services/session.ts";
+import { tellUnsaved } from "#dashboard/session/take-back.ts";
 
 export const PasswordsSchema = Schema.Struct({
   current: Schema.Redacted(Schema.String),

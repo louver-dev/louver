@@ -2,11 +2,11 @@ import * as Schema from "effect/Schema";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
-import { AnswerRequest } from "../assistants/consent/answer-request.ts";
-import { RequestNotice } from "../assistants/consent/request-notice.ts";
-import { AppRoute } from "../routes.ts";
-import { consentTexts } from "../texts/areas/consent/consent-texts.ts";
-import { Texts } from "../texts/i18n.ts";
+import { AnswerRequest } from "#dashboard/assistants/consent/answer-request.ts";
+import { RequestNotice } from "#dashboard/assistants/consent/request-notice.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { consentTexts } from "#dashboard/texts/areas/consent/consent-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 /** Better Auth sends people here when an assistant asks for access. The address is the request of the assistant, with a signature of the server. */
 export const ConsentPage = Html.component({

@@ -7,8 +7,8 @@ import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** What the menu of a user offers. */
 export type UserAction =

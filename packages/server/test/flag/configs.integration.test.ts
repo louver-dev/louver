@@ -7,7 +7,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -16,7 +16,7 @@ import {
   named,
   saveTwoPages,
   serving,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const [on, beta, off] = checkout.variants;
 

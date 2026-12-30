@@ -13,7 +13,7 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
-import { jonas, kiosk } from "../kiosk.ts";
+import { jonas, kiosk } from "#test/setup/kiosk.ts";
 
 export type Mood =
   | "barred"

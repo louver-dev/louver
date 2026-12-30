@@ -16,9 +16,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import type * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, openApp } from "../setup/browser.ts";
-import { kiosk } from "../setup/kiosk.ts";
-import { answered, lost, textOf } from "../setup/louver/server-mood.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { answered, lost, textOf } from "#test/setup/louver/server-mood.ts";
+
 import { handServer } from "./hand-server.ts";
 import { likeModel, recorderOf } from "./record-world.ts";
 

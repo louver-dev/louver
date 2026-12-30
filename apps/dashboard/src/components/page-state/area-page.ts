@@ -6,9 +6,10 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import type * as View from "effect/ui/View";
 
-import { Texts } from "../../texts/i18n.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { Page } from "../page.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { guardedSection } from "./guarded-section.ts";
 
 const Message = UiSchema.TaggedEnum({ PressedRetry: {} });

@@ -5,15 +5,15 @@ import * as Stream from "effect/Stream";
 import * as Component from "effect/ui/Component";
 import * as Subscription from "effect/ui/Subscription";
 
-import { Refusal, SessionNews } from "../api/session-news.ts";
-import { loadAgain } from "../components/page-state/load.ts";
+import { Refusal, SessionNews } from "#dashboard/api/session-news.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import {
   AccessNews,
   ProjectAccessSchema,
   hearAccess,
-} from "../domain/project-access.ts";
-import { GetCurrentUser } from "../session/queries/get-current-user.ts";
-import { ListProjects } from "./queries/list-projects.ts";
+} from "#dashboard/domain/project-access.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 const CheckAccess = loadAgain(
   "projects/CheckAccess",

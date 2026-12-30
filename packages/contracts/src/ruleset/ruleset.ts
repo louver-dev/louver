@@ -5,8 +5,9 @@ import * as Fn from "effect/Function";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
-import { recordByKey } from "../key.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
+import { recordByKey } from "#contracts/key.ts";
+
 import { FlagSchema } from "./flag.ts";
 import { SegmentSchema } from "./segment.ts";
 

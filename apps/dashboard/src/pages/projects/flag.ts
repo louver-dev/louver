@@ -7,21 +7,22 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { nextAttempt } from "../../components/page-state/guarded-page.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { CurrentTime } from "../../flags/queries/current-time.ts";
-import { keptFlag } from "../../flags/queries/own-flag.ts";
-import { FindOptions } from "../../projects/queries/find-options.ts";
-import { GetFlag } from "../../projects/queries/get-flag.ts";
+import { nextAttempt } from "#dashboard/components/page-state/guarded-page.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
+import { keptFlag } from "#dashboard/flags/queries/own-flag.ts";
+import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import { GetFlag } from "#dashboard/projects/queries/get-flag.ts";
 import {
   ListEnvironments,
   ofProject,
-} from "../../projects/queries/list-environments.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import { AppRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/projects/queries/list-environments.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { FlagContent, pageStatus } from "./flag-content.ts";
 
 const Message = UiSchema.TaggedEnum({

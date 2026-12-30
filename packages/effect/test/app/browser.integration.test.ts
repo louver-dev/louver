@@ -6,13 +6,13 @@ import * as HttpServer from "effect/http/HttpServer";
 import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 
-import { Server, createKey } from "../setup/server.ts";
+import { Server, createKey } from "#test/setup/server.ts";
 import {
   awaitValue,
   color,
   createColor,
   turnOnExceptForAda,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 it.live("a browser follows the flags of its user", () =>
   Effect.gen(function* () {

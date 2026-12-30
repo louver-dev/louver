@@ -6,10 +6,11 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
-import { FocusLinked } from "../../components/page/focus-next.ts";
-import { changesBetween } from "../../flag-config/config-changes.ts";
-import { changeWords } from "../change-words.ts";
-import type { ChangeWordsOptions } from "../change-words.ts";
+import { FocusLinked } from "#dashboard/components/page/focus-next.ts";
+import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
+import { changeWords } from "#dashboard/flags/change-words.ts";
+import type { ChangeWordsOptions } from "#dashboard/flags/change-words.ts";
+
 import { ChangeList } from "./change-list.ts";
 
 export interface RevisionEntryOptions<M> extends ChangeWordsOptions {

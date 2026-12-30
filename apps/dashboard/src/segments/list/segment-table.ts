@@ -9,10 +9,11 @@ import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { Page } from "../../components/page.ts";
-import { Empty } from "../../components/placeholder/empty.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { Empty } from "#dashboard/components/placeholder/empty.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { segmentIn, sizeWords } from "./size-words.ts";
 
 /** A segment as the list has it. */

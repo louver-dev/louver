@@ -6,8 +6,8 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { readTraces } from "../setup/history.ts";
-import { enterPassword, shopTest as test } from "../setup/shop.ts";
+import { readTraces } from "#test/setup/history.ts";
+import { enterPassword, shopTest as test } from "#test/setup/shop.ts";
 
 const passphrase = Redacted.value(password);
 

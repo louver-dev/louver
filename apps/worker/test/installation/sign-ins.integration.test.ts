@@ -8,7 +8,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 
-import { owner, password, setUpOwner, startApp } from "../setup/app.ts";
+import { owner, password, setUpOwner, startApp } from "#test/setup/app.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const signIns = 10;

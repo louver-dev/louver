@@ -6,11 +6,11 @@ import { CardLinks } from "@louver/ui/card-links";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
-import { DraftTag } from "../../flag-config/drafts/draft-marks.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { StateIcon } from "../components/state-icon.ts";
-import { servingWords } from "../serving-words.ts";
+import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
+import { DraftTag } from "#dashboard/flag-config/drafts/draft-marks.ts";
+import { StateIcon } from "#dashboard/flags/components/state-icon.ts";
+import { servingWords } from "#dashboard/flags/serving-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The environments with what the flag serves in each. A press shows the flag in that environment. */
 export const EnvironmentTabs = <M>(

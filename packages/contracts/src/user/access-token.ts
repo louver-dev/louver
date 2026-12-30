@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 
-import { UuidSchema } from "../internal/uuid.ts";
-import { NameSchema } from "../text.ts";
+import { UuidSchema } from "#contracts/internal/uuid.ts";
+import { NameSchema } from "#contracts/text.ts";
+
 import { AccessLimitsSchema } from "./access-limits.ts";
 import { ExpirySchema } from "./token-expiry.ts";
 

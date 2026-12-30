@@ -4,8 +4,8 @@ import * as Arr from "effect/Array";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 
-import { hasArrived } from "../../api/known-items.ts";
-import type { QueryResult } from "../../components/page-state/load.ts";
+import { hasArrived } from "#dashboard/api/known-items.ts";
+import type { QueryResult } from "#dashboard/components/page-state/load.ts";
 
 /**
  * How much the page knows about the flags that use a segment.

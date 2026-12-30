@@ -25,7 +25,12 @@ import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
 
-import { members as firstMembers, production, staging } from "../kiosk.ts";
+import {
+  members as firstMembers,
+  production,
+  staging,
+} from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 
 /** The end of the secret of every new SDK key. Its start says which kind it has. */

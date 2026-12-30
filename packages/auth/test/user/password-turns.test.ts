@@ -9,7 +9,7 @@ import * as Ref from "effect/Ref";
 import {
   PasswordTurns,
   onePasswordAtATime,
-} from "../../src/user/password-turns.ts";
+} from "#auth/user/password-turns.ts";
 
 const several = Arr.range(1, 5);
 

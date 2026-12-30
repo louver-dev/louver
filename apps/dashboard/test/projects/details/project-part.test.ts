@@ -8,13 +8,13 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import { expect } from "vite-plus/test";
 
-import { changeElsewhere, visitProfile } from "../../setup/away.ts";
-import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
-import { jonas, kiosk } from "../../setup/kiosk.ts";
-import { lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { createNightCheckout } from "../../setup/new-checkout.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+import { changeElsewhere, visitProfile } from "#test/setup/away.ts";
+import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
+import { jonas, kiosk } from "#test/setup/kiosk.ts";
+import { lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { createNightCheckout } from "#test/setup/new-checkout.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 

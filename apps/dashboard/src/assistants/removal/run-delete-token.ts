@@ -2,8 +2,8 @@ import { UserRpcs } from "@louver/rpc/users";
 import * as Effect from "effect/Effect";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { changeLayer } from "../../session/change-layer.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
 
 /** Deletes an access token. */
 export class RunDeleteToken extends UiRpc.CommandService<RunDeleteToken>()(

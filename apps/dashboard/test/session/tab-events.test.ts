@@ -3,11 +3,11 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { PageLoads, browserAt, openApp } from "../setup/browser.ts";
-import { closeEarly, lateAnswer } from "../setup/louver/late-answer.ts";
-import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
-import { chooseAction } from "../setup/pages/environment-menu.ts";
-import { flagSwitch } from "../setup/pages/flag-editor.ts";
+import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { chooseAction } from "#test/setup/pages/environment-menu.ts";
+import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { label, role } = HtmlLocator;
 

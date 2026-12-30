@@ -4,7 +4,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { environmentAt } from "../environment-at.ts";
+import { environmentAt } from "#dashboard/projects/environment-at.ts";
+
 import { MissingEnvironment } from "./missing-environment.ts";
 
 /**

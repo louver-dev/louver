@@ -28,7 +28,6 @@ const offInPresets: Readonly<Record<string, readonly string[]>> = {
     "vitest/no-importing-vitest-globals",
   ],
   "Forbids a part of the language": [
-    "import/no-relative-parent-imports",
     "no-ternary",
     "oxc/no-async-await",
     "oxc/no-optional-chaining",

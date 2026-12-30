@@ -1,16 +1,16 @@
-import { migrations } from "./migrations/postgres.gen.ts";
+import { migrations } from "#auth/migrations/postgres.gen.ts";
 import {
   oauthClientAssertions,
   oauthClientResources,
   oauthClients,
   oauthResources,
-} from "./schema/postgres/oauth-clients.ts";
+} from "#auth/schema/postgres/oauth-clients.ts";
 import {
   assistants,
   oauthAccessTokens,
   oauthConsents,
   oauthRefreshTokens,
-} from "./schema/postgres/oauth-tokens.ts";
+} from "#auth/schema/postgres/oauth-tokens.ts";
 import {
   accessTokens,
   accounts,
@@ -18,8 +18,8 @@ import {
   sessions,
   users,
   verifications,
-} from "./schema/postgres/tables.ts";
-import { twoFactors } from "./schema/postgres/two-factors.ts";
+} from "#auth/schema/postgres/tables.ts";
+import { twoFactors } from "#auth/schema/postgres/two-factors.ts";
 
 export const postgres = {
   migrations,

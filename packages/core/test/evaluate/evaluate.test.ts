@@ -5,7 +5,7 @@ import type { ContextEntry } from "@louver/core/ruleset/context";
 import type { Serve } from "@louver/core/ruleset/serve";
 import { describe, expect, it } from "vite-plus/test";
 
-import { flagWith, rulesetWith, serve } from "../setup/rulesets.ts";
+import { flagWith, rulesetWith, serve } from "#test/setup/rulesets.ts";
 
 const user = { key: "u1" };
 

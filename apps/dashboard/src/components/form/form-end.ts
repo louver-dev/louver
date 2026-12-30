@@ -3,7 +3,8 @@ import type { Look } from "@louver/ui/button";
 import { ErrorText } from "@louver/ui/error-text";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { BusyStatus } from "./busy-status.ts";
 
 /** The end of a form that stays on the page: what went wrong, the button that sends the form, and the news that it worked. */

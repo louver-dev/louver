@@ -9,8 +9,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { findByKeyIn } from "../find-by-key.ts";
-import { Refused } from "../refused.ts";
+import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { Refused } from "#mcp/refused.ts";
+
 import { project } from "./fields.ts";
 import { reads } from "./hints.ts";
 

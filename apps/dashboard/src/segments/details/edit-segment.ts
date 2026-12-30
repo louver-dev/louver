@@ -9,9 +9,10 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { rebaseParts } from "../../components/form/rebase-parts.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { rebaseParts } from "#dashboard/components/form/rebase-parts.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { RunUpdateSegment } from "./run-update-segment.ts";
 import { SegmentDialog, SegmentForm } from "./segment-form.ts";
 

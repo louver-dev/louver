@@ -2,8 +2,8 @@ import { assert, it } from "@effect/vitest";
 import * as LouverMcp from "@louver/mcp";
 import * as Effect from "effect/Effect";
 
-import { App, authenticate, serve } from "../setup/app.ts";
-import { connect } from "../setup/client.ts";
+import { App, authenticate, serve } from "#test/setup/app.ts";
+import { connect } from "#test/setup/client.ts";
 
 const shop = { project: "shop" };
 

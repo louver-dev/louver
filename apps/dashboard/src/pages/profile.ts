@@ -7,15 +7,19 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { languageNames } from "../components/language-choice.ts";
-import { PagePart } from "../components/page-state/page-part.ts";
-import { Page } from "../components/page.ts";
-import { Theme, ThemeMessage, ThemeSchema } from "../components/theme/theme.ts";
-import { profileTexts } from "../texts/areas/profile/profile-texts.ts";
-import { LanguageSchema, Texts, TextsMessage } from "../texts/i18n.ts";
-import { TwoFactor } from "../users/two-factor/two-factor.ts";
-import { ChangePassword } from "./profile/change-password.ts";
-import { Rename } from "./profile/rename.ts";
+import { languageNames } from "#dashboard/components/language-choice.ts";
+import { PagePart } from "#dashboard/components/page-state/page-part.ts";
+import { Page } from "#dashboard/components/page.ts";
+import {
+  Theme,
+  ThemeMessage,
+  ThemeSchema,
+} from "#dashboard/components/theme/theme.ts";
+import { ChangePassword } from "#dashboard/pages/profile/change-password.ts";
+import { Rename } from "#dashboard/pages/profile/rename.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import { LanguageSchema, Texts, TextsMessage } from "#dashboard/texts/i18n.ts";
+import { TwoFactor } from "#dashboard/users/two-factor/two-factor.ts";
 
 const Message = UiSchema.TaggedEnum({
   PickedLanguage: { language: LanguageSchema },

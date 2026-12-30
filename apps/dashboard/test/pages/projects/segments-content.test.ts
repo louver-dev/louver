@@ -8,14 +8,14 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { returnMuchLater } from "../../setup/away.ts";
-import { browserAt, openApp, savedPage } from "../../setup/browser.ts";
-import { bakery, kiosk, production } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { returnMuchLater } from "#test/setup/away.ts";
+import { browserAt, openApp, savedPage } from "#test/setup/browser.ts";
+import { bakery, kiosk, production } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
+} from "#test/setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 

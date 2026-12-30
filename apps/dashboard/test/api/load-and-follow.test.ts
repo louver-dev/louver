@@ -11,14 +11,14 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestQuery from "effect/ui/testing/TestQuery";
 
-import type { Parts } from "../../src/api/live-server.ts";
-import { loadAndFollow } from "../../src/api/load-and-follow.ts";
-import { followOn, lost, pass, project } from "../setup/live-page.ts";
+import type { Parts } from "#dashboard/api/live-server.ts";
+import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
+import { followOn, lost, pass, project } from "#test/setup/live-page.ts";
 import {
   recordingServer,
   snapshots,
   unchanged,
-} from "../setup/louver/live-server.ts";
+} from "#test/setup/louver/live-server.ts";
 
 const flags = { ...project, part: "flags" } as const;
 const segments = { ...project, part: "segments" } as const;

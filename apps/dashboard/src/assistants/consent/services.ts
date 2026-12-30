@@ -1,11 +1,12 @@
 import * as Layer from "effect/Layer";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { ReloadPage } from "../../components/reload-page.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
-import { GetApplicant } from "../queries/get-applicant.ts";
-import { Consent } from "../services/consent.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { GetApplicant } from "#dashboard/assistants/queries/get-applicant.ts";
+import { Consent } from "#dashboard/assistants/services/consent.ts";
+import { ReloadPage } from "#dashboard/components/reload-page.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+
 import { SendAnswer } from "./send-answer.ts";
 
 /** What the page of the consent needs. It stands outside the workspace, so it loads its data itself. */

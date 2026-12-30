@@ -19,13 +19,13 @@ import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { AuthTables } from "../../src/auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
 import {
   Services,
   authenticateWith,
   outcomeWith,
-} from "../setup/connected-user.ts";
-import { Owner, invite, join } from "../setup/installation.ts";
+} from "#test/setup/connected-user.ts";
+import { Owner, invite, join } from "#test/setup/installation.ts";
 
 const newToken = {
   expiresAt: Option.none(),

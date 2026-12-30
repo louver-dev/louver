@@ -5,9 +5,9 @@ import * as RpcClient from "effect/rpc/RpcClient";
 import type * as RpcClientError from "effect/rpc/RpcClientError";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 
-import { LimitCalls } from "../answer-limit.ts";
-import { FollowSession } from "../follow-session.ts";
-import { ReadServerErrors, serverAt } from "../server-errors.ts";
+import { LimitCalls } from "#dashboard/api/answer-limit.ts";
+import { FollowSession } from "#dashboard/api/follow-session.ts";
+import { ReadServerErrors, serverAt } from "#dashboard/api/server-errors.ts";
 
 /** Calls the server at `/louver/rpc`, from the browser and from a page that renders on the server. */
 export class LouverClient extends Context.Service<

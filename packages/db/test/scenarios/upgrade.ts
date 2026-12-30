@@ -9,9 +9,10 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { Database } from "../../src/database.ts";
-import type { LouverDatabase } from "../../src/louver-database.ts";
-import type { Migrations } from "../../src/migrate.ts";
+import { Database } from "#db/database.ts";
+import type { LouverDatabase } from "#db/louver-database.ts";
+import type { Migrations } from "#db/migrate.ts";
+
 import { rowsOfFirstRelease } from "./first-release.ts";
 
 const createdAt = DateTime.makeUnsafe("2026-12-24T12:00:00Z");

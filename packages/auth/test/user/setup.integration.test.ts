@@ -8,9 +8,9 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
-import { newUser, openBrowser, password } from "../setup/installation.ts";
-import { Log, setupCodes } from "../setup/log.ts";
-import { Installation, InstallationWithOwner } from "../setup/node.ts";
+import { newUser, openBrowser, password } from "#test/setup/installation.ts";
+import { Log, setupCodes } from "#test/setup/log.ts";
+import { Installation, InstallationWithOwner } from "#test/setup/node.ts";
 
 const secretOf = (letter: string) => Redacted.make(Str.repeat(letter, 32));
 

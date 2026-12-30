@@ -5,6 +5,10 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#contracts/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     "./flag/*": "./src/flag/*.ts",
     "./project/*": "./src/project/*.ts",

@@ -4,10 +4,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Command from "effect/ui/Command";
 
-import { changeLayer } from "../../session/change-layer.ts";
-import { takeBackUnseen } from "../../session/take-back.ts";
-import { ListAccessTokens } from "../queries/list-access-tokens.ts";
-import { RunDeleteToken } from "../removal/run-delete-token.ts";
+import { ListAccessTokens } from "#dashboard/assistants/queries/list-access-tokens.ts";
+import { RunDeleteToken } from "#dashboard/assistants/removal/run-delete-token.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { takeBackUnseen } from "#dashboard/session/take-back.ts";
+
 import { NewTokenMessage } from "./messages.ts";
 import { RunCreateToken } from "./run-create-token.ts";
 import { TokenDetailsSchema, TokenForm } from "./token-form.ts";

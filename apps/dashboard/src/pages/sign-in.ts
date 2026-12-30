@@ -11,17 +11,20 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../api/services/louver-client.ts";
-import { loadAgain, loadStatus } from "../components/page-state/load.ts";
-import { PageState } from "../components/page-state/page-state.ts";
-import { NoticeSchema } from "../domain/session/notice.ts";
-import { CredentialsPage } from "../session/credentials/credentials-page.ts";
-import { prepareNextPage } from "../session/credentials/prepare-next-page.ts";
-import { UnopenedPage } from "../session/credentials/unopened-page.ts";
-import { IsSetUp } from "../session/queries/is-set-up.ts";
-import { RememberSetUp } from "../session/queries/remember-set-up.ts";
-import { AtRightAddress } from "../session/right-address.ts";
-import { Texts } from "../texts/i18n.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
+import { CredentialsPage } from "#dashboard/session/credentials/credentials-page.ts";
+import { prepareNextPage } from "#dashboard/session/credentials/prepare-next-page.ts";
+import { UnopenedPage } from "#dashboard/session/credentials/unopened-page.ts";
+import { IsSetUp } from "#dashboard/session/queries/is-set-up.ts";
+import { RememberSetUp } from "#dashboard/session/queries/remember-set-up.ts";
+import { AtRightAddress } from "#dashboard/session/right-address.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   AdmittedUser: {},

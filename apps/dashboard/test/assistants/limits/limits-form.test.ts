@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Option from "effect/Option";
 
-import { bakery, kiosk } from "../../setup/kiosk.ts";
-import { afterReadOnly, without } from "../limits-logic.ts";
+import { afterReadOnly, without } from "#test/assistants/limits-logic.ts";
+import { bakery, kiosk } from "#test/setup/kiosk.ts";
 
 const both = { projects: [kiosk.id, bakery.id], readOnly: false } as const;
 

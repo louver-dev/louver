@@ -5,6 +5,10 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#db/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     "./bun": "./src/bun.ts",
     "./change-signal": "./src/change-signal.ts",

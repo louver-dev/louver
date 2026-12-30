@@ -8,8 +8,8 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { staging } from "../../setup/kiosk.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { staging } from "#test/setup/kiosk.ts";
 
 const flags = [
   flagOf(1, {

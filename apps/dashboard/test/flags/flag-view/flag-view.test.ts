@@ -5,15 +5,15 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { mira } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { mira } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
   flagPage,
   goToNightCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
+} from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 

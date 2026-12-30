@@ -8,7 +8,7 @@ import {
   readValues,
   writeTexts,
   writeValues,
-} from "../../src/domain/written-values.ts";
+} from "#dashboard/domain/written-values.ts";
 
 const PlainScalarSchema = ScalarSchema.check(
   Schema.makeFilter((value) => !Object.is(value, -0))

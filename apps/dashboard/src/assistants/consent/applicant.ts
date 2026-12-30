@@ -7,16 +7,16 @@ import * as Result from "effect/Result";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import { PageHeading } from "../../components/page/page-heading.ts";
-import { consentTexts } from "../../texts/areas/consent/consent-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { LimitsFields } from "../limits/limits-fields.ts";
+import { LimitsFields } from "#dashboard/assistants/limits/limits-fields.ts";
 import type {
   LimitsChange,
   LimitsFormState,
   Projects,
-} from "../limits/limits-form.ts";
-import type { ApplicantSchema } from "../services/consent.ts";
+} from "#dashboard/assistants/limits/limits-form.ts";
+import type { ApplicantSchema } from "#dashboard/assistants/services/consent.ts";
+import { PageHeading } from "#dashboard/components/page/page-heading.ts";
+import { consentTexts } from "#dashboard/texts/areas/consent/consent-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The parts of the page address that say what an assistant wants. */
 export interface AccessRequest {

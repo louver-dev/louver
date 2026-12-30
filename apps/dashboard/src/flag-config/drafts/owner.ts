@@ -4,8 +4,9 @@ import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Schema from "effect/Schema";
 
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { DraftPlaceSchema } from "./all-drafts.ts";
 import type { RefusalSchema } from "./draft-entry.ts";
 

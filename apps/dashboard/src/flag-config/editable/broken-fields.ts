@@ -2,7 +2,8 @@ import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 
-import { everybodyRow, ruleRow } from "../rows.ts";
+import { everybodyRow, ruleRow } from "#dashboard/flag-config/rows.ts";
+
 import { gapOf } from "./condition.ts";
 import type { ConditionGap } from "./condition.ts";
 import type { EditableConfig } from "./config.ts";

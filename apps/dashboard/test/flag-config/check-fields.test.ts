@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { checkFields } from "../../src/flag-config/check-fields.ts";
-import { startConfig } from "../../src/flag-config/start-config.ts";
+import { checkFields } from "#dashboard/flag-config/check-fields.ts";
+import { startConfig } from "#dashboard/flag-config/start-config.ts";
 
 const plain = startConfig({ off: "off", on: "on" });
 

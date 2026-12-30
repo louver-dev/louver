@@ -6,17 +6,18 @@ import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { emptySegment } from "../ruleset/current-config.ts";
+import { emptySegment } from "#server/ruleset/current-config.ts";
 import {
   currentRevisionsReader,
   savedSegments,
-} from "../ruleset/current-revisions.ts";
+} from "#server/ruleset/current-revisions.ts";
 import {
   inEachEnvironment,
   showSaved,
   visibleItems,
-} from "../ruleset/in-each-environment.ts";
-import { environmentsReader } from "../ruleset/served-environments.ts";
+} from "#server/ruleset/in-each-environment.ts";
+import { environmentsReader } from "#server/ruleset/served-environments.ts";
+
 import { segmentUsesReader, usesBySegment } from "./uses.ts";
 
 const keysIn = (lists: readonly KeyList[]) =>

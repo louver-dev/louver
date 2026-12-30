@@ -1,8 +1,8 @@
 import type { ServedUpdate } from "@louver/core/evaluation";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
-import { recordByKey } from "../key.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
+import { recordByKey } from "#contracts/key.ts";
 
 export const ServedUpdateSchema = modelSchema<ServedUpdate>()(
   Schema.Struct({

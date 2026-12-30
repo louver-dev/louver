@@ -7,8 +7,9 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Renderer from "effect/ui/Renderer";
 
-import { Button } from "../button.ts";
-import { Icon } from "../icon.ts";
+import { Button } from "#ui/button.ts";
+import { Icon } from "#ui/icon.ts";
+
 import {
   Copy,
   CopyTextsSchema,

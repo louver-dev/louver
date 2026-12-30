@@ -13,14 +13,14 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { NameForm } from "../../src/components/form/name-form.ts";
-import { PageState } from "../../src/components/page-state/page-state.ts";
-import { Theme } from "../../src/components/theme/theme.ts";
-import { SignInPage } from "../../src/pages/sign-in.ts";
-import { preferencesAddress } from "../../src/routes.ts";
-import { NextPage } from "../../src/session/credentials/next-page.ts";
-import { RightAddress } from "../../src/session/right-address.ts";
-import { Texts } from "../../src/texts/i18n.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { Theme } from "#dashboard/components/theme/theme.ts";
+import { SignInPage } from "#dashboard/pages/sign-in.ts";
+import { preferencesAddress } from "#dashboard/routes.ts";
+import { NextPage } from "#dashboard/session/credentials/next-page.ts";
+import { RightAddress } from "#dashboard/session/right-address.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const statuses = ["connection", "loading", "ready"] as const;
 

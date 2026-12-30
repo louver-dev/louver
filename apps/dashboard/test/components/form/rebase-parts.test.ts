@@ -5,11 +5,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { withNewCheckout } from "../../setup/new-checkout.ts";
-import { detailsForm } from "../../setup/pages/details-form.ts";
-import { renameBeta } from "../../setup/segment-config.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import { detailsForm } from "#test/setup/pages/details-form.ts";
+import { renameBeta } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 

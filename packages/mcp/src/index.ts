@@ -7,25 +7,25 @@ import type * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import type * as Redacted from "effect/Redacted";
 
+import { auditLogTools } from "#mcp/tools/audit-log.ts";
+import { configTools } from "#mcp/tools/configs.ts";
+import { flagTools } from "#mcp/tools/flags.ts";
+import { listFlagsTools } from "#mcp/tools/list-flags.ts";
+import type { MembersOf } from "#mcp/tools/members.ts";
+import { memberTools } from "#mcp/tools/members.ts";
+import { projectTools } from "#mcp/tools/projects.ts";
+import { segmentTools } from "#mcp/tools/segments.ts";
 import manifest from "#package.json" with { type: "json" };
 
 import type { Authenticate } from "./current-caller.ts";
 import { asCaller, requireCaller } from "./current-caller.ts";
 import { ownerOfToken } from "./token.ts";
-import { auditLogTools } from "./tools/audit-log.ts";
-import { configTools } from "./tools/configs.ts";
-import { flagTools } from "./tools/flags.ts";
-import { listFlagsTools } from "./tools/list-flags.ts";
-import type { MembersOf } from "./tools/members.ts";
-import { memberTools } from "./tools/members.ts";
-import { projectTools } from "./tools/projects.ts";
-import { segmentTools } from "./tools/segments.ts";
 
 export type { Caller } from "./current-caller.ts";
 
 export type { InvalidToken } from "./token.ts";
 
-export type { Member } from "./tools/members.ts";
+export type { Member } from "#mcp/tools/members.ts";
 
 const defaultPath = "/louver/mcp";
 

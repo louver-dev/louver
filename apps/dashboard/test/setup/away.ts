@@ -5,13 +5,14 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import type { LouverClient } from "../../src/api/services/louver-client.ts";
-import { AppRoute } from "../../src/routes.ts";
+import type { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
+
 import { comeBack } from "./browser.ts";
 import type { openApp } from "./browser.ts";
 import { bakery } from "./kiosk.ts";
-import { ServerMood } from "./louver/server-mood.ts";
-import type { Mood } from "./louver/server-mood.ts";
 import { asSomebodyElse } from "./segment-config.ts";
 
 const tenMinutes = TestClock.adjust("10 minutes");

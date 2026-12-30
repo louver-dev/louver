@@ -13,9 +13,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
-import type { dashboardRoutes as Contract } from "../../types/routes.d.ts";
-import { LouverClient } from "../api/services/louver-client.ts";
-import { AppRoute, preferencesAddress } from "../routes.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { AppRoute, preferencesAddress } from "#dashboard/routes.ts";
+import type { dashboardRoutes as Contract } from "#types/routes.d.ts";
+
 import { assetResponse } from "./asset-response.ts";
 import { takeBasePath } from "./base-path.ts";
 import { clientFiles } from "./client-files.ts";

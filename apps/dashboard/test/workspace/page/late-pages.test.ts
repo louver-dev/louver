@@ -6,15 +6,15 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { leaveFor } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { leaveFor } from "#test/setup/away.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
   flagPage,
   goToNightCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
+} from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 

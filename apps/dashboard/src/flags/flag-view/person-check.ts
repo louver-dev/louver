@@ -22,23 +22,27 @@ import {
   contextOf,
   kindsWithoutKey,
   textIn,
-} from "../../flag-config/check-context.ts";
+} from "#dashboard/flag-config/check-context.ts";
 import {
   CheckFieldSchema,
   checkFields,
   keyAttribute,
-} from "../../flag-config/check-fields.ts";
-import { withoutNobody } from "../../flag-config/editable/config.ts";
-import { segmentNameOf } from "../../projects/name-of.ts";
-import type { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
-import { Texts } from "../../texts/i18n.ts";
-import type { Translator } from "../../texts/i18n.ts";
+} from "#dashboard/flag-config/check-fields.ts";
+import { withoutNobody } from "#dashboard/flag-config/editable/config.ts";
 import {
   EvaluateFlag,
   QuestionSchema,
   questionTo,
-} from "../queries/evaluate-flag.ts";
-import { usedSegmentConfigs, usedSegments } from "../queries/used-segments.ts";
+} from "#dashboard/flags/queries/evaluate-flag.ts";
+import {
+  usedSegmentConfigs,
+  usedSegments,
+} from "#dashboard/flags/queries/used-segments.ts";
+import { segmentNameOf } from "#dashboard/projects/name-of.ts";
+import type { GetSegmentConfigs } from "#dashboard/projects/queries/get-segment-configs.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { CheckAnswer, decidingRow } from "./check-answer.ts";
 
 type CheckField = typeof CheckFieldSchema.Type;

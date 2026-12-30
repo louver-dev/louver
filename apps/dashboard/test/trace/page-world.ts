@@ -9,8 +9,9 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { firstRows } from "../../src/domain/flag-question.ts";
-import { openApp } from "../setup/browser.ts";
+import { firstRows } from "#dashboard/domain/flag-question.ts";
+import { openApp } from "#test/setup/browser.ts";
+
 import type { OpenRequest, handServer } from "./hand-server.ts";
 
 /** The first flags named Alpha, the flag named Beta, and all flags named Alpha. */

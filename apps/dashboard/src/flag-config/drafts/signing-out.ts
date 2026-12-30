@@ -4,9 +4,10 @@ import * as Component from "effect/ui/Component";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { AppRoute } from "../../routes.ts";
-import { SignOut } from "../../session/sign-out.ts";
-import { Answer } from "../../session/tab-session.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { SignOut } from "#dashboard/session/sign-out.ts";
+import { Answer } from "#dashboard/session/tab-session.ts";
+
 import { Drafts, DraftsMessage, hasDrafts } from "./drafts.ts";
 
 const PlaceSchema = Schema.Literals(["menu", "page"]);

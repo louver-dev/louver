@@ -3,10 +3,11 @@ import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import type { EditableCondition } from "../../flag-config/editable/condition.ts";
-import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import { ruleRow } from "../../flag-config/rows.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import { ruleRow } from "#dashboard/flag-config/rows.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+
 import { ConditionFields } from "./condition-fields.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";

@@ -3,16 +3,16 @@ import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { nobody } from "../../src/flag/maintainer.ts";
-import { FlagOverviewSchema } from "../../src/flag/overview.ts";
+import { nobody } from "#contracts/flag/maintainer.ts";
+import { FlagOverviewSchema } from "#contracts/flag/overview.ts";
 import {
   EnvironmentIdSchema,
   FlagIdSchema,
   ProjectIdSchema,
-} from "../../src/id.ts";
-import { EntityKeySchema } from "../../src/key.ts";
-import { DescriptionSchema, NameSchema } from "../../src/text.ts";
-import { UserIdSchema } from "../../src/user/user.ts";
+} from "#contracts/id.ts";
+import { EntityKeySchema } from "#contracts/key.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+import { UserIdSchema } from "#contracts/user/user.ts";
 
 /** The time when everything in Kiosk was created. */
 export const createdAt = DateTime.toDateUtc(

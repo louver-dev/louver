@@ -9,9 +9,9 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { searchShortcuts } from "../../components/page/search-shortcuts.ts";
-import { AppRoute, flagRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
+import { AppRoute, flagRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedAnswer: {},

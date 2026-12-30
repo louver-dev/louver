@@ -7,18 +7,18 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { loseAccess } from "../../setup/away.ts";
+import { loseAccess } from "#test/setup/away.ts";
 import {
   browserAt,
   goToAuditLog,
   openApp,
   savedPage,
-} from "../../setup/browser.ts";
-import { kiosk } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import type { Mood } from "../../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+} from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 

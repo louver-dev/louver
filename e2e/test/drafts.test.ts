@@ -3,8 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
-import { holdCode } from "./setup/late-code.ts";
-import { shopTest as test } from "./setup/shop.ts";
+import { holdCode } from "#test/setup/late-code.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 const flag = "/projects/kiosk/flags/new-checkout?env=production";
 

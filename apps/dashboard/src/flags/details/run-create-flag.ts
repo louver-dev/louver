@@ -1,9 +1,9 @@
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { staleFlags } from "../../projects/queries/list-flags.ts";
-import { changeLayer } from "../../session/change-layer.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { staleFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
 
 /** Creates a flag in a project. */
 export class RunCreateFlag extends UiRpc.CommandService<RunCreateFlag>()(

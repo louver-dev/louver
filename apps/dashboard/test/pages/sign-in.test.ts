@@ -6,14 +6,19 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { AppRoute } from "../../src/routes.ts";
-import { PageLoads, browserAt, goToSignIn, openApp } from "../setup/browser.ts";
-import { kiosk, lena } from "../setup/kiosk.ts";
-import { setupCode } from "../setup/louver.ts";
-import { callback, signedQuery } from "../setup/louver/consent.ts";
-import { ServerMood } from "../setup/louver/server-mood.ts";
-import { assistant, passphrase } from "../setup/louver/session.ts";
-import { signInAs } from "../setup/pages/sign-in.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import {
+  PageLoads,
+  browserAt,
+  goToSignIn,
+  openApp,
+} from "#test/setup/browser.ts";
+import { kiosk, lena } from "#test/setup/kiosk.ts";
+import { setupCode } from "#test/setup/louver.ts";
+import { callback, signedQuery } from "#test/setup/louver/consent.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { assistant, passphrase } from "#test/setup/louver/session.ts";
+import { signInAs } from "#test/setup/pages/sign-in.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });

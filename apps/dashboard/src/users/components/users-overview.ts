@@ -8,24 +8,28 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Mount from "effect/ui/Mount";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { ListSection } from "../../components/list-section.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
-import { oneOpen } from "../../components/page-state/one-open.ts";
-import { Question } from "../../components/question.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { ChangeUser } from "../changes/change-user.ts";
-import { changeNews, changeWords } from "../changes/change-words.ts";
+import { ListSection } from "#dashboard/components/list-section.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
+import { Question } from "#dashboard/components/question.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+import { ChangeUser } from "#dashboard/users/changes/change-user.ts";
+import {
+  changeNews,
+  changeWords,
+} from "#dashboard/users/changes/change-words.ts";
 import {
   Change,
   ChangeProblemSchema,
   InvitedSchema,
   PersonSchema,
-} from "../changes/change.ts";
-import { InviteUser } from "../invite/invite-user.ts";
-import { CreateLink } from "../password-link/create-link.ts";
-import { findPasswordPage } from "../password-link/find-password-page.ts";
+} from "#dashboard/users/changes/change.ts";
+import { InviteUser } from "#dashboard/users/invite/invite-user.ts";
+import { CreateLink } from "#dashboard/users/password-link/create-link.ts";
+import { findPasswordPage } from "#dashboard/users/password-link/find-password-page.ts";
+
 import { NextStep } from "./next-step.ts";
 import { rightsOf, rightsQueries } from "./rights.ts";
 import { UserTable } from "./user-table.ts";

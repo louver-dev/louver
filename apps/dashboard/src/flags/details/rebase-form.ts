@@ -3,9 +3,9 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { rebaseParts } from "../../components/form/rebase-parts.ts";
-import { FlagForm } from "../flag-form.ts";
-import type { FlagFormState } from "../flag-form.ts";
+import { rebaseParts } from "#dashboard/components/form/rebase-parts.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
 
 /** A part of the details of a flag that two people can change at the same time. */
 export const FormPartSchema = Schema.Literals([

@@ -19,7 +19,7 @@ import * as Equal from "effect/Equal";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { ContextSchema, validRuleset } from "../../setup/arbitraries.ts";
+import { ContextSchema, validRuleset } from "#test/setup/arbitraries.ts";
 
 const HalfSchema = Schema.Int.check(
   Schema.isBetween({ maximum: 50_000, minimum: 0 })

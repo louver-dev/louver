@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { EntityKeySchema } from "../../key.ts";
+import { EntityKeySchema } from "#contracts/key.ts";
+
 import { ListedFlagSchema } from "./answer.ts";
 import { FlagQuestionSchema } from "./question.ts";
 

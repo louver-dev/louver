@@ -5,11 +5,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { visitProfile } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { secretEnd } from "../../setup/louver/settings.ts";
+import { visitProfile } from "#test/setup/away.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { secretEnd } from "#test/setup/louver/settings.ts";
 
 const { label, role } = HtmlLocator;
 

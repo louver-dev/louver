@@ -6,9 +6,9 @@ import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { weightsOf } from "../../flag-config/shares.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { variantName } from "../variant-words.ts";
+import { weightsOf } from "#dashboard/flag-config/shares.ts";
+import { variantName } from "#dashboard/flags/variant-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** What a rule serves: each variant with its share, or only the one that everybody gets. */
 export const Outcomes = <M>(

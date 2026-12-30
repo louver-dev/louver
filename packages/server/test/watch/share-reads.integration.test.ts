@@ -7,7 +7,7 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import { createTrace } from "vitest-spock";
 
-import { shareReads } from "../../src/watch/share-reads.ts";
+import { shareReads } from "#server/watch/share-reads.ts";
 
 const heldReads = Effect.gen(function* () {
   const saved = yield* Ref.make(0);

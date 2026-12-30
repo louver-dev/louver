@@ -2,8 +2,8 @@ import * as SqliteClient from "@effect/sql-sqlite-do/SqliteClient";
 import { layer as database } from "@louver/db/durable-object";
 import * as Layer from "effect/Layer";
 
-import type { AppOptions } from "../app.ts";
-import { appLayer, clientLayer } from "../app.ts";
+import type { AppOptions } from "#effect/app.ts";
+import { appLayer, clientLayer } from "#effect/app.ts";
 
 /**
  * Runs Louver in a Durable Object and stores the flags in its SQLite database.
@@ -30,7 +30,7 @@ export const layer = ({
 export const layerFromClient = clientLayer(database);
 
 /** @stability unstable */
-export { routes } from "../routes.ts";
+export { routes } from "#effect/routes.ts";
 
 export type { ChangeSignal } from "@louver/db/change-signal";
 

@@ -2,7 +2,8 @@ import { Panel } from "@louver/ui/panel";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { stepColumns } from "./step.ts";
 
 /** The panel around a list of `Step`: what the list is about, the names of its columns, the rows, and what stands below them. */

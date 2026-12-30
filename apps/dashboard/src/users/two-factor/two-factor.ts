@@ -10,14 +10,15 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import { ShownOnce } from "../../components/copy/shown-once.ts";
-import { DialogForm } from "../../components/form/dialog-form.ts";
-import { Username } from "../../components/form/username.ts";
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
-import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
+import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
+import { Username } from "#dashboard/components/form/username.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import { signInCodeTexts } from "#dashboard/texts/areas/sign-in-code/sign-in-code-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { AppKey } from "./app-key.ts";
 import { ChangeTwoFactor, TwoFactorRequest } from "./change-two-factor.ts";
 import { TwoFactorForm } from "./form.ts";

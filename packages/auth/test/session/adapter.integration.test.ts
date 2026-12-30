@@ -5,15 +5,15 @@ import type { DBAdapter, DBTransactionAdapter } from "better-auth/adapters";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import * as Effect from "effect/Effect";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { betterAuthDatabase } from "../../src/session/adapter.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { betterAuthDatabase } from "#auth/session/adapter.ts";
 import {
   LimitsCaseSchema,
   UsersCaseSchema,
   changeLimits,
   findUsers,
   options,
-} from "../setup/adapter-steps.ts";
+} from "#test/setup/adapter-steps.ts";
 
 const agreeOn = Effect.fnUntraced(function* <A>(
   run: (adapter: DBAdapter) => Effect.Effect<A>

@@ -5,7 +5,7 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpStatus from "effect/http/HttpStatus";
 
-import { assetResponse } from "../../src/server/asset-response.ts";
+import { assetResponse } from "#dashboard/server/asset-response.ts";
 
 const code = "start()";
 const withBrotli = "the same with Brotli";

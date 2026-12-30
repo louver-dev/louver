@@ -3,9 +3,10 @@ import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
-import { findRepeats } from "../internal/repeats.ts";
-import { KeySchema } from "../key.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
+import { findRepeats } from "#contracts/internal/repeats.ts";
+import { KeySchema } from "#contracts/key.ts";
+
 import { ConditionSchema } from "./condition.ts";
 import { ScalarSchema } from "./context.ts";
 import { KeyListSchema } from "./segment.ts";

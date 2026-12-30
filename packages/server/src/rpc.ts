@@ -3,16 +3,16 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { Flags } from "./flag/flags.ts";
-import { FlagLists } from "./flag/lists.ts";
-import { LiveFlags } from "./flag/live.ts";
-import { FlagLookup } from "./flag/lookup.ts";
-import { AuditLog } from "./project/audit-log.ts";
-import { Environments } from "./project/environments.ts";
-import { Members } from "./project/members.ts";
-import { Projects } from "./project/projects.ts";
-import { SdkKeys } from "./sdk/keys.ts";
-import { Segments } from "./segment/segments.ts";
+import { Flags } from "#server/flag/flags.ts";
+import { FlagLists } from "#server/flag/lists.ts";
+import { LiveFlags } from "#server/flag/live.ts";
+import { FlagLookup } from "#server/flag/lookup.ts";
+import { AuditLog } from "#server/project/audit-log.ts";
+import { Environments } from "#server/project/environments.ts";
+import { Members } from "#server/project/members.ts";
+import { Projects } from "#server/project/projects.ts";
+import { SdkKeys } from "#server/sdk/keys.ts";
+import { Segments } from "#server/segment/segments.ts";
 
 export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {

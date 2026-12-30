@@ -5,11 +5,12 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { loadAgain } from "../../components/page-state/load.ts";
-import { WatchFlags } from "../../flags/queries/watch-flags.ts";
-import { WatchSegments } from "../../projects/queries/watch-segments.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
+import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { KnownUsesSchema } from "./known-uses.ts";
 
 const Answer = Html.ref("UsesAnswer", "p");

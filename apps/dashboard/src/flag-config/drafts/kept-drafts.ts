@@ -7,8 +7,9 @@ import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AppRoute } from "../../routes.ts";
-import { DraftSchema } from "../draft.ts";
+import { DraftSchema } from "#dashboard/flag-config/draft.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+
 import { AllDraftsSchema } from "./all-drafts.ts";
 import { DraftEntrySchema, emptyEntry, isUnsaved } from "./draft-entry.ts";
 import type { DraftEntry } from "./draft-entry.ts";

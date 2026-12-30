@@ -2,7 +2,8 @@ import type { ProjectId } from "@louver/contracts/id";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
-import { requireVisible } from "../project/access.ts";
+import { requireVisible } from "#server/project/access.ts";
+
 import type { CurrentRevisions, SavedConfig } from "./current-revisions.ts";
 
 /** Shows a saved configuration in the overview of a flag or a segment. */

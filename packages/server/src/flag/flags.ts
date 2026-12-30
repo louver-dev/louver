@@ -31,9 +31,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
-import { Audit, events } from "../audit/audit.ts";
-import { requireVisible } from "../project/access.ts";
-import { ProjectRows, nextRevision } from "../project/rows.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+import { requireVisible } from "#server/project/access.ts";
+import { ProjectRows, nextRevision } from "#server/project/rows.ts";
+
 import { FlagConfigs } from "./configs.ts";
 import { decodeDetails, servesTheSame } from "./details.ts";
 import type { EvaluateFlag } from "./evaluator.ts";

@@ -1,8 +1,9 @@
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import * as Arr from "effect/Array";
 
-import { limitsTexts } from "../../texts/areas/limits/limits-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { labelled } from "./limits-form.ts";
 import type { Projects } from "./limits-form.ts";
 

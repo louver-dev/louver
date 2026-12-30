@@ -7,10 +7,10 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { FilterBarOptions } from "../../components/filters/filter-bar.ts";
-import { FilterSheet } from "../../components/filters/filter-sheet.ts";
-import type { FilterName } from "../../domain/filters.ts";
-import type { ListSearch } from "../../domain/list-search.ts";
+import type { FilterBarOptions } from "#dashboard/components/filters/filter-bar.ts";
+import { FilterSheet } from "#dashboard/components/filters/filter-sheet.ts";
+import type { FilterName } from "#dashboard/domain/filters.ts";
+import type { ListSearch } from "#dashboard/domain/list-search.ts";
 
 const orders = [
   { group: "state", sort: ["-", "changed"], value: "group" },

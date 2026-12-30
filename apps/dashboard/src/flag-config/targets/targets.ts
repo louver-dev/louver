@@ -4,7 +4,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { groupNeighbours } from "../../domain/neighbours.ts";
+import { groupNeighbours } from "#dashboard/domain/neighbours.ts";
 
 /** Somebody, or something, that always gets the same variant. */
 export const TargetSchema = Schema.Struct({

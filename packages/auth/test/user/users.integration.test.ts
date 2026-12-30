@@ -16,8 +16,8 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { Owner, invite, join, newUser } from "../setup/installation.ts";
-import { InstallationWithOwner } from "../setup/node.ts";
+import { Owner, invite, join, newUser } from "#test/setup/installation.ts";
+import { InstallationWithOwner } from "#test/setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
 

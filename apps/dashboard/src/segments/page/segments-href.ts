@@ -1,8 +1,8 @@
 import type { EntityKey } from "@louver/contracts/key";
 import * as Option from "effect/Option";
 
-import type { VisitsSchema } from "../../flags/visits.ts";
-import { AppRoute } from "../../routes.ts";
+import type { VisitsSchema } from "#dashboard/flags/visits.ts";
+import { AppRoute } from "#dashboard/routes.ts";
 
 /** The address that leads from a segment back to the list with its search, in the environment `env`. */
 export const segmentsHref = (

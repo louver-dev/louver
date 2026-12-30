@@ -6,8 +6,9 @@ import type { BetterAuthPlugin } from "better-auth";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
-import type { AuthTables } from "../auth-tables.ts";
-import { assistantScope } from "../user/assistants.ts";
+import type { AuthTables } from "#auth/auth-tables.ts";
+import { assistantScope } from "#auth/user/assistants.ts";
+
 import { cleanUp } from "./clean-up.ts";
 import { requestRunner } from "./request-context.ts";
 

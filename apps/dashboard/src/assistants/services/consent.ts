@@ -5,8 +5,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { AuthClient } from "../../api/services/auth-client.ts";
-import type { AuthFailure } from "../../api/services/auth-client.ts";
+import { AuthClient } from "#dashboard/api/services/auth-client.ts";
+import type { AuthFailure } from "#dashboard/api/services/auth-client.ts";
 
 const ClientSchema = Schema.Struct({
   client_id: Schema.URLFromString,

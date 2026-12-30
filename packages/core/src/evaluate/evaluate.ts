@@ -1,6 +1,7 @@
-import type { EvaluationContext } from "../ruleset/context.ts";
-import type { Json } from "../ruleset/flag.ts";
-import type { Ruleset } from "../ruleset/ruleset.ts";
+import type { EvaluationContext } from "#core/ruleset/context.ts";
+import type { Json } from "#core/ruleset/flag.ts";
+import type { Ruleset } from "#core/ruleset/ruleset.ts";
+
 import { changedFlags } from "./changed-flags.ts";
 import { decide } from "./decide.ts";
 import type { Evaluation, ServedFlags, ServedUpdate } from "./evaluation.ts";

@@ -19,8 +19,9 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { Audit, events } from "../audit/audit.ts";
-import { issuesOf } from "../input/issues.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+import { issuesOf } from "#server/input/issues.ts";
+
 import { currentRoles, requireOwner } from "./access.ts";
 import { environmentAdder } from "./new-environment.ts";
 import { ProjectRows } from "./rows.ts";

@@ -4,7 +4,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 
-import { browserAt } from "../setup/browser.ts";
+import { browserAt } from "#test/setup/browser.ts";
+
 import { handServer } from "./hand-server.ts";
 import { pageSteps } from "./page-steps.ts";
 import { openPage, questions } from "./page-world.ts";

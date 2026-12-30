@@ -9,10 +9,10 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import { createShop, serveFirst } from "../setup/shop.ts";
-import { withPlans } from "../setup/sqlite-plans.ts";
-import { statementsOf } from "../setup/trace.ts";
-import { Watching, watchedLists } from "../setup/watched-lists.ts";
+import { createShop, serveFirst } from "#test/setup/shop.ts";
+import { withPlans } from "#test/setup/sqlite-plans.ts";
+import { statementsOf } from "#test/setup/trace.ts";
+import { Watching, watchedLists } from "#test/setup/watched-lists.ts";
 
 const oneRevisionOf = (kind: string) =>
   `SEARCH louver_${kind}_revisions USING INDEX sqlite_autoindex_louver_${kind}_revisions_1 (${kind}_id=? AND environment_id=? AND revision=?)`;

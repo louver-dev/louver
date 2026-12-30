@@ -28,7 +28,7 @@ import {
   createColor,
   shop,
   turnOnExceptForAda,
-} from "./setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const inMemory = SqliteClient.layer({ filename: ":memory:" });
 

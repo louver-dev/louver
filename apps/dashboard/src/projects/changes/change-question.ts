@@ -11,10 +11,11 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { KeyQuestion } from "../../components/form/key-question.ts";
-import { Question } from "../../components/question.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { KeyQuestion } from "#dashboard/components/form/key-question.ts";
+import { Question } from "#dashboard/components/question.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { ChangeProblemSchema, answer } from "./change-problem.ts";
 import { RunDeleteEnvironment } from "./environment.ts";
 import { RunGiveUpRole } from "./give-up-role.ts";

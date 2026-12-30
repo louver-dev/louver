@@ -21,7 +21,7 @@ import {
   on,
   rollout,
   rulesetWith,
-} from "../setup/ruleset.ts";
+} from "#test/setup/ruleset.ts";
 
 const gone = { type: "variant", variant: "gone" } satisfies Serve;
 

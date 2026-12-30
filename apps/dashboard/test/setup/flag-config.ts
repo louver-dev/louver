@@ -13,10 +13,10 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { ConfigEdit, editConfig } from "../../src/flag-config/config-edit.ts";
-import type { EditedFlagSchema } from "../../src/flag-config/config-edit.ts";
-import { editable } from "../../src/flag-config/editable/config.ts";
-import type { EditableConfig } from "../../src/flag-config/editable/config.ts";
+import { ConfigEdit, editConfig } from "#dashboard/flag-config/config-edit.ts";
+import type { EditedFlagSchema } from "#dashboard/flag-config/config-edit.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
 
 const variantIds = ["off", "on", "blue"] as const;
 

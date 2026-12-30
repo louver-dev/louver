@@ -9,8 +9,8 @@ import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as Mount from "effect/ui/Mount";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Events = UiSchema.TaggedEnum({
   FocusedFlag: { place: Schema.Natural },

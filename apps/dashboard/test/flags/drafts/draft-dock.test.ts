@@ -6,9 +6,9 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp, saveDraft } from "../../setup/browser.ts";
-import { lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp, saveDraft } from "#test/setup/browser.ts";
+import { lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
   flagPage,
@@ -16,8 +16,8 @@ import {
   saveNewCheckout,
   turnOffNewCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
-import { currentDraft, flagSwitch } from "../../setup/pages/flag-editor.ts";
+} from "#test/setup/new-checkout.ts";
+import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 

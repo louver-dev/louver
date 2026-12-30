@@ -9,7 +9,7 @@ import {
   flagOf,
   flagsOf,
   kioskIds,
-} from "../../setup/overview.ts";
+} from "#test/setup/overview.ts";
 
 const first = flagOf(1);
 const second = flagOf(2);

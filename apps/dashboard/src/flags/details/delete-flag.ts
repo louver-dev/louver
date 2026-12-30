@@ -12,12 +12,13 @@ import * as Html from "effect/ui/html/Html";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { KeyQuestion } from "../../components/form/key-question.ts";
-import { staleFlags } from "../../projects/queries/list-flags.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { KeyQuestion } from "#dashboard/components/form/key-question.ts";
+import { staleFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
 
 const about = { flagId: FlagIdSchema };

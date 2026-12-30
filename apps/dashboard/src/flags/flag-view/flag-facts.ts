@@ -2,7 +2,7 @@ import type { Flag } from "@louver/contracts/flag/serving";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The details of a flag that are the same in every environment. */
 export const FlagFacts = <M>(

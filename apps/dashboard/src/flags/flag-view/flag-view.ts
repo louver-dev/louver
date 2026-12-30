@@ -7,17 +7,18 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SubPage } from "../../components/page/sub-page.ts";
-import { revisionIn } from "../../domain/revision-in.ts";
-import { Drafts } from "../../flag-config/drafts/drafts.ts";
-import { canDelete, canEdit, peopleIn } from "../../projects/can-edit.ts";
-import { nameOf } from "../../projects/name-of.ts";
-import { ListMembers } from "../../projects/queries/list-members.ts";
-import { AppRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { EditDetails } from "../details/edit-details.ts";
-import { searchInEnvironment } from "../history/linked-revision.ts";
-import { Visits, listHref } from "../visits.ts";
+import { SubPage } from "#dashboard/components/page/sub-page.ts";
+import { revisionIn } from "#dashboard/domain/revision-in.ts";
+import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
+import { EditDetails } from "#dashboard/flags/details/edit-details.ts";
+import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
+import { Visits, listHref } from "#dashboard/flags/visits.ts";
+import { canDelete, canEdit, peopleIn } from "#dashboard/projects/can-edit.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
+import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { EnvironmentTabs } from "./environment-tabs.ts";
 import {
   FlagInEnvironment,

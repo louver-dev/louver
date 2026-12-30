@@ -7,17 +7,21 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
-import { Entrance } from "../../components/entrance/entrance.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { ReloadPage } from "../../components/reload-page.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
-import { onSignedOut } from "../../session/on-signed-out.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
-import { showUser } from "../../session/show-user.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { LimitsForm } from "../limits/limits-form.ts";
-import { GetApplicant } from "../queries/get-applicant.ts";
+import { LimitsForm } from "#dashboard/assistants/limits/limits-form.ts";
+import { GetApplicant } from "#dashboard/assistants/queries/get-applicant.ts";
+import { Entrance } from "#dashboard/components/entrance/entrance.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { ReloadPage } from "#dashboard/components/reload-page.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { onSignedOut } from "#dashboard/session/on-signed-out.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+import { showUser } from "#dashboard/session/show-user.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { AnswerButtons } from "./answer-buttons.ts";
 import { Applicant } from "./applicant.ts";
 import { AnswerMessage } from "./messages.ts";

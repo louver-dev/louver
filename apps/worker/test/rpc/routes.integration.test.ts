@@ -23,7 +23,7 @@ import {
   setUpOwner,
   signIn,
   startApp,
-} from "../setup/app.ts";
+} from "#test/setup/app.ts";
 
 type Browser = Effect.Success<ReturnType<typeof openBrowser>>;
 

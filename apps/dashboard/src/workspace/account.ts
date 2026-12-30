@@ -4,9 +4,9 @@ import { Icon } from "@louver/ui/icon";
 import { Menu } from "@louver/ui/menu";
 import * as Html from "effect/ui/html/Html";
 
-import { ThemeSwitch } from "../components/theme/theme-switch.ts";
-import { AppRoute } from "../routes.ts";
-import type { Translator } from "../texts/i18n.ts";
+import { ThemeSwitch } from "#dashboard/components/theme/theme-switch.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The button that opens the menu of the account. */
 export const AccountButton = Html.ref("AccountButton", "button");

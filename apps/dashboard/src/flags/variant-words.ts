@@ -7,7 +7,7 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import type { Translator } from "../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const encodeJson = Schema.encodeOption(
   Schema.fromJsonString(Schema.Json, { space: "  " })

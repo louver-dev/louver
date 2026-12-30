@@ -3,8 +3,8 @@ import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** What the list knows about a segment in an environment, or nothing if nobody has configured it there. */
 export const segmentIn = (

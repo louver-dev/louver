@@ -2,9 +2,9 @@ import { CheckList } from "@louver/ui/choices";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { newProjectTexts } from "../../texts/areas/new-project/new-project-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { environmentNames } from "../first-environments.ts";
+import { environmentNames } from "#dashboard/projects/first-environments.ts";
+import { newProjectTexts } from "#dashboard/texts/areas/new-project/new-project-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const without = (names: readonly string[], name: string) =>
   Arr.filter(names, (other) => other !== name);

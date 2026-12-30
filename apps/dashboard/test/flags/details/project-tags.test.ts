@@ -7,12 +7,12 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { leaveFor } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
-import { detailsForm } from "../../setup/pages/details-form.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+import { leaveFor } from "#test/setup/away.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { detailsForm } from "#test/setup/pages/details-form.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 

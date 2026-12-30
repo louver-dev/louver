@@ -8,15 +8,15 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { Tokens, allow, authorize } from "../setup/assistant.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { Tokens, allow, authorize } from "#test/setup/assistant.ts";
 import {
   Services,
   authenticateWith,
   connectUser,
   refreshWith,
-} from "../setup/connected-user.ts";
-import { join } from "../setup/installation.ts";
+} from "#test/setup/connected-user.ts";
+import { join } from "#test/setup/installation.ts";
 
 const hoursAgo = (hours: number) =>
   Effect.map(DateTime.now, (now) =>

@@ -7,11 +7,14 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { ChangeProblemSchema } from "../changes/change-problem.ts";
-import { Change, ChangeQuestion } from "../changes/change-question.ts";
-import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
+import { ChangeProblemSchema } from "#dashboard/projects/changes/change-problem.ts";
+import {
+  Change,
+  ChangeQuestion,
+} from "#dashboard/projects/changes/change-question.ts";
+import { whyUnchangedIfAny } from "#dashboard/projects/changes/why-unchanged.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   PressedDelete: {},

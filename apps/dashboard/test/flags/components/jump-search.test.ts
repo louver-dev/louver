@@ -10,17 +10,17 @@ import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { loseAccess } from "../../setup/away.ts";
+import { loseAccess } from "#test/setup/away.ts";
 import {
   browserAt,
   comeBack,
   goToAuditLog,
   openApp,
   savedPage,
-} from "../../setup/browser.ts";
-import { bakery, kiosk, staging } from "../../setup/kiosk.ts";
-import { lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+} from "#test/setup/browser.ts";
+import { bakery, kiosk, staging } from "#test/setup/kiosk.ts";
+import { lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const flags = Arr.append(
   Arr.makeBy(8, (index) => flagOf(index + 1)),

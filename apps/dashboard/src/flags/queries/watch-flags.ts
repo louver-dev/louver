@@ -2,7 +2,7 @@ import { applyLiveEvent } from "@louver/contracts/flag/live";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import * as Query from "effect/ui/Query";
 
-import { followPart, liveQuery } from "../../api/live-query.ts";
+import { followPart, liveQuery } from "#dashboard/api/live-query.ts";
 
 /**
  * All flags of a project with their state in each environment. It stays current by itself. Read them

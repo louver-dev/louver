@@ -1,9 +1,9 @@
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 
-import type { Owner } from "../../flag-config/drafts/owner.ts";
-import { membership } from "../../flag-config/targets/membership.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
+import { membership } from "#dashboard/flag-config/targets/membership.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** A segment as the owner of a draft. Its two variants say whether somebody is in it. */
 export const segmentOwner = (

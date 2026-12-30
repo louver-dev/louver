@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 
-import { formatFor } from "../src/format.ts";
+import { formatFor } from "#i18n/format.ts";
 
 const dateOf = Fn.flow(DateTime.makeUnsafe<string>, DateTime.toDateUtc);
 const now = dateOf("2026-12-25T23:30:00Z");

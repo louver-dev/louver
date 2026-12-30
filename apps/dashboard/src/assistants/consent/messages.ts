@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LimitsChange } from "../limits/limits-form.ts";
+import { LimitsChange } from "#dashboard/assistants/limits/limits-form.ts";
 
 export const AnswerMessage = UiSchema.TaggedEnum({
   AnsweredRequest: { isAllowed: Schema.Boolean },

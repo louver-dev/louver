@@ -16,24 +16,27 @@ import {
   changedMenus,
   closedMenus,
   menuHandlers,
-} from "../../components/filters/filter-menus.ts";
-import { FilterSheet } from "../../components/filters/filter-sheet.ts";
-import { Page } from "../../components/page.ts";
-import { LogSearchSchema, withoutLogFilters } from "../../domain/log-search.ts";
-import type { LogFilter, LogSearch } from "../../domain/log-search.ts";
-import { CurrentTime } from "../../flags/queries/current-time.ts";
-import { EntryList } from "../../projects/audit-log/entry-list.ts";
+} from "#dashboard/components/filters/filter-menus.ts";
+import { FilterSheet } from "#dashboard/components/filters/filter-sheet.ts";
+import { Page } from "#dashboard/components/page.ts";
+import {
+  LogSearchSchema,
+  withoutLogFilters,
+} from "#dashboard/domain/log-search.ts";
+import type { LogFilter, LogSearch } from "#dashboard/domain/log-search.ts";
+import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
+import { EntryList } from "#dashboard/projects/audit-log/entry-list.ts";
 import {
   isFull,
   logFilters,
   logSearchOf,
-} from "../../projects/audit-log/log-filters.ts";
-import { LogToolbar } from "../../projects/audit-log/log-toolbar.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { AppRoute } from "../../routes.ts";
-import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/projects/audit-log/log-filters.ts";
+import { LogToolbar } from "#dashboard/projects/audit-log/log-toolbar.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrangedLog: { isReset: Schema.Boolean, search: LogSearchSchema },

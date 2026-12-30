@@ -12,7 +12,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
-import { digestMaker } from "../watch/digest.ts";
+import { digestMaker } from "#server/watch/digest.ts";
+
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
 /** Answers questions about the flags of a project, without a list. Everything fails with `ProjectNotFound` if the caller has no role in the project. */

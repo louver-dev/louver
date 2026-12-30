@@ -3,9 +3,9 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { TextLink } from "../links/text-link.ts";
-import { Panel } from "../panel.ts";
-import { Tag } from "../tag.ts";
+import { TextLink } from "#ui/links/text-link.ts";
+import { Panel } from "#ui/panel.ts";
+import { Tag } from "#ui/tag.ts";
 
 /** What stands in a cell: a text, or something else, such as a `Switch`, a `SelectField` or a list of links. */
 export type TableCell<M, R = never> =

@@ -8,29 +8,30 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Router from "effect/ui/Router";
 
-import { LouverClient } from "../../src/api/services/louver-client.ts";
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { editDraft, putOnTop } from "../../src/flag-config/draft-edit.ts";
-import { draftOf } from "../../src/flag-config/draft.ts";
-import type { Draft } from "../../src/flag-config/draft.ts";
-import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { editDraft, putOnTop } from "#dashboard/flag-config/draft-edit.ts";
+import { draftOf } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
   configOfSegment,
   segmentOfConfig,
-} from "../../src/flag-config/drafts/segment-config.ts";
+} from "#dashboard/flag-config/drafts/segment-config.ts";
 import {
   loadedSegment,
   segmentVersions,
-} from "../../src/flag-config/drafts/segment-versions.ts";
-import { finish } from "../../src/flag-config/editable/config.ts";
-import { targetsOf } from "../../src/flag-config/targets/lists.ts";
-import { membership } from "../../src/flag-config/targets/membership.ts";
-import { AppRoute } from "../../src/routes.ts";
-import { segmentOwner } from "../../src/segments/members/segment-owner.ts";
+} from "#dashboard/flag-config/drafts/segment-versions.ts";
+import { finish } from "#dashboard/flag-config/editable/config.ts";
+import { targetsOf } from "#dashboard/flag-config/targets/lists.ts";
+import { membership } from "#dashboard/flag-config/targets/membership.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { segmentOwner } from "#dashboard/segments/members/segment-owner.ts";
+import { beta } from "#test/setup/louver/segments.ts";
+
 import type { AnyTargetEditSchema, PersonSchema } from "./flag-config.ts";
 import { contextFor, evaluateConfig } from "./flag-config.ts";
 import { kiosk, production } from "./kiosk.ts";
-import { beta } from "./louver/segments.ts";
 import { english } from "./translators.ts";
 
 const ListsSchema = Schema.Array(

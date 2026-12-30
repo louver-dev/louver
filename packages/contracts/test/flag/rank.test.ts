@@ -7,9 +7,9 @@ import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { rankOf, reasonsOf } from "../../src/flag/rank.ts";
-import { DescriptionSchema, NameSchema } from "../../src/text.ts";
-import { flagOf } from "../setup/overview.ts";
+import { rankOf, reasonsOf } from "#contracts/flag/rank.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+import { flagOf } from "#test/setup/overview.ts";
 
 const flagNamed = (
   name: string,

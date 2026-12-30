@@ -6,9 +6,12 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { NameForm } from "../../components/form/name-form.ts";
-import { LimitsForm } from "../limits/limits-form.ts";
-import type { LimitsChange, Projects } from "../limits/limits-form.ts";
+import { LimitsForm } from "#dashboard/assistants/limits/limits-form.ts";
+import type {
+  LimitsChange,
+  Projects,
+} from "#dashboard/assistants/limits/limits-form.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
 
 const periods = ["month", "quarter", "year"] as const;
 const daysOf = { month: 30, quarter: 90, year: 365 };

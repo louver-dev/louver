@@ -4,15 +4,15 @@ import * as Schema from "effect/Schema";
 import type * as Html from "effect/ui/html/Html";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../../components/form/field-problem.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
 import {
   decodeNameAndKey,
   nameAndKeyRules,
   typeInto,
-} from "../../components/form/name-and-key.ts";
-import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+} from "#dashboard/components/form/name-and-key.ts";
+import { NameAndKeyFields } from "#dashboard/components/form/naming-fields.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const validation = Validation.make(nameAndKeyRules);
 

@@ -2,8 +2,8 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as Str from "effect/String";
 
-import { enterNewName } from "./setup/environments.ts";
-import { enterPassword, openLive, shopTest as test } from "./setup/shop.ts";
+import { enterNewName } from "#test/setup/environments.ts";
+import { enterPassword, openLive, shopTest as test } from "#test/setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
 

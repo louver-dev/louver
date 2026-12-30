@@ -4,11 +4,11 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Query from "effect/ui/Query";
 
-import { accessOf } from "../../domain/project-access.ts";
-import type { ProjectAccessSchema } from "../../domain/project-access.ts";
-import type { ListProjects } from "../../projects/queries/list-projects.ts";
-import { AppRoute } from "../../routes.ts";
-import type { WorkspaceRoute } from "../../routes.ts";
+import { accessOf } from "#dashboard/domain/project-access.ts";
+import type { ProjectAccessSchema } from "#dashboard/domain/project-access.ts";
+import type { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { WorkspaceRoute } from "#dashboard/routes.ts";
 
 const hasOwnSearch = AppRoute.isAnyOf(["Flags", "Home"]);
 

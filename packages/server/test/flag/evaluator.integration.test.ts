@@ -21,7 +21,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { onEachDatabase, onPostgres, onSqlite } from "../setup/databases.ts";
+import { onEachDatabase, onPostgres, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -31,8 +31,8 @@ import {
   servingSegment,
   testers,
   withMembers,
-} from "../setup/shop.ts";
-import { firstOf } from "../setup/watched-lists.ts";
+} from "#test/setup/shop.ts";
+import { firstOf } from "#test/setup/watched-lists.ts";
 
 const [on, beta, off] = checkout.variants;
 

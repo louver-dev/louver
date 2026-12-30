@@ -7,8 +7,8 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Record from "effect/Record";
 
-import { switchesIn } from "../../src/flag/switch.ts";
-import { App, awaitValue, color, createColor, shop } from "../setup/shop.ts";
+import { switchesIn } from "#effect/flag/switch.ts";
+import { App, awaitValue, color, createColor, shop } from "#test/setup/shop.ts";
 
 const checkout = Flag.boolean("checkout", { default: true });
 

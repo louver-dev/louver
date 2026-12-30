@@ -5,7 +5,7 @@ import type { Ruleset } from "@louver/core/ruleset/ruleset";
 import type { Segment } from "@louver/core/ruleset/segment";
 import { describe, expect, it } from "vite-plus/test";
 
-import { rulesetWith, serve } from "../setup/rulesets.ts";
+import { rulesetWith, serve } from "#test/setup/rulesets.ts";
 
 const matches = (
   condition: Condition,

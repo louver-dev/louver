@@ -2,7 +2,7 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { Icon } from "../icon.ts";
+import { Icon } from "#ui/icon.ts";
 
 /** An option that a person can pick, alone or beside others. */
 export interface Choice<S> {

@@ -3,7 +3,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as Schema from "effect/Schema";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 /**
  * Who belongs to a segment in an environment. Pass the `revision` that `WatchSegments`

@@ -19,7 +19,8 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import { callBetterAuth, requestRunner } from "./request-context.ts";
 import { filterBy, findNamed, rowFor } from "./table-lookup.ts";
 

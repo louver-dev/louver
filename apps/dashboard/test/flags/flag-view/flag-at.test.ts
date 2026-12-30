@@ -5,10 +5,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { loseAccess } from "../../setup/away.ts";
-import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
-import { kiosk } from "../../setup/kiosk.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { loseAccess } from "#test/setup/away.ts";
+import { browserAt, goToAuditLog, openApp } from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 

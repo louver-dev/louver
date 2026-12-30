@@ -4,9 +4,10 @@ import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { reasonsOf } from "../rank.ts";
-import { isMatch, isSearch, wordsOf } from "../search.ts";
-import { isOnAndOff } from "../variants.ts";
+import { reasonsOf } from "#contracts/flag/rank.ts";
+import { isMatch, isSearch, wordsOf } from "#contracts/flag/search.ts";
+import { isOnAndOff } from "#contracts/flag/variants.ts";
+
 import type {
   FilterOptionsSchema,
   FlagPageSchema,

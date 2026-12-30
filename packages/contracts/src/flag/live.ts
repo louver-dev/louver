@@ -5,9 +5,10 @@ import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { FlagIdSchema } from "../id.ts";
-import { SegmentIdSchema } from "../segment/id.ts";
-import { SegmentOverviewSchema } from "../segment/overview.ts";
+import { FlagIdSchema } from "#contracts/id.ts";
+import { SegmentIdSchema } from "#contracts/segment/id.ts";
+import { SegmentOverviewSchema } from "#contracts/segment/overview.ts";
+
 import type { ForgottenSchema } from "./live-parts.ts";
 import { FlagOverviewSchema } from "./overview.ts";
 

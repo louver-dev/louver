@@ -3,10 +3,11 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { distinctNames } from "../distinct-names.ts";
-import { Subject } from "../subject.ts";
+import { distinctNames } from "#dashboard/assistants/distinct-names.ts";
+import { Subject } from "#dashboard/assistants/subject.ts";
+import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { AccessTable } from "./access-table.ts";
 
 /** The access tokens of the user, each with what it can do and a button that asks to delete it. */

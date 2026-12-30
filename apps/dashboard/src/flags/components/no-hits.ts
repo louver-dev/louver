@@ -4,11 +4,11 @@ import { TextButton } from "@louver/ui/text-link";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { Page } from "../../components/page.ts";
-import { Empty } from "../../components/placeholder/empty.ts";
-import { withoutFilters } from "../../domain/filters.ts";
-import type { ListSearch } from "../../domain/list-search.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { Empty } from "#dashboard/components/placeholder/empty.ts";
+import { withoutFilters } from "#dashboard/domain/filters.ts";
+import type { ListSearch } from "#dashboard/domain/list-search.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 export interface NoHitsOptions<M> {
   /** How many flags fit the search, but not the filters. */

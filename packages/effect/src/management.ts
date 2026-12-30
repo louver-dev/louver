@@ -12,18 +12,18 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import type { TurnOnOptions } from "./flag/switch.ts";
-import { switchesIn } from "./flag/switch.ts";
-import type { EnvironmentKeys } from "./project/environment-by-key.ts";
+import type { TurnOnOptions } from "#effect/flag/switch.ts";
+import { switchesIn } from "#effect/flag/switch.ts";
+import type { EnvironmentKeys } from "#effect/project/environment-by-key.ts";
 import {
   environmentByKeyIn,
   withDefaults,
-} from "./project/environment-by-key.ts";
-import { sdkKeysIn } from "./sdk/create-key.ts";
+} from "#effect/project/environment-by-key.ts";
+import { sdkKeysIn } from "#effect/sdk/create-key.ts";
 
-export type { RulesWouldBeLost } from "./flag/foreign-rules.ts";
+export type { RulesWouldBeLost } from "#effect/flag/foreign-rules.ts";
 
-export type { NotBoolean, TurnOnOptions } from "./flag/switch.ts";
+export type { NotBoolean, TurnOnOptions } from "#effect/flag/switch.ts";
 
 /** The role of a user in each project, by the id of the project. `"everything"` is for an owner. */
 export type Roles = "everything" | ProjectRoles;

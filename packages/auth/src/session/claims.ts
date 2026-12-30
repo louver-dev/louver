@@ -5,7 +5,7 @@ import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
 
 const idOf = Effect.fnUntraced(function* (name: string) {
   const { hash } = yield* Secrets;

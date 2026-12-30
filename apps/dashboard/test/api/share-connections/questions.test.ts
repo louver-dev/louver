@@ -11,7 +11,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as TestQuery from "effect/ui/testing/TestQuery";
 
-import { bakery, kiosk } from "../../setup/kiosk.ts";
+import { bakery, kiosk } from "#test/setup/kiosk.ts";
 import {
   followOn,
   lost,
@@ -21,12 +21,12 @@ import {
   pass,
   project,
   setVisible,
-} from "../../setup/live-page.ts";
+} from "#test/setup/live-page.ts";
 import {
   recordingServer,
   snapshots,
   unchanged,
-} from "../../setup/louver/live-server.ts";
+} from "#test/setup/louver/live-server.ts";
 
 describe("what a page asks the server", () => {
   it.effect("does not load a part again after a sign of life", () => {

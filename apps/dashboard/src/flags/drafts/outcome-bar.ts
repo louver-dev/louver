@@ -3,11 +3,11 @@ import { Button, IconButton } from "@louver/ui/button";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { Outcome } from "../../flag-config/drafts/draft-entry.ts";
-import { refusalText } from "../../flag-config/drafts/owner.ts";
-import type { Owner } from "../../flag-config/drafts/owner.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { Outcome } from "#dashboard/flag-config/drafts/draft-entry.ts";
+import { refusalText } from "#dashboard/flag-config/drafts/owner.ts";
+import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Says what happened to a draft, with a way back. It stays until the person closes it or changes something. */
 export const OutcomeBar = <M>(

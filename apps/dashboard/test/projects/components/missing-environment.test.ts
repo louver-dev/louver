@@ -2,8 +2,8 @@ import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 

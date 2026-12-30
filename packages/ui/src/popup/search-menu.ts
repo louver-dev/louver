@@ -6,9 +6,9 @@ import * as KitCombobox from "effect/ui/kit/Combobox";
 import type * as Input from "effect/ui/kit/Input";
 import type * as View from "effect/ui/View";
 
-import { Form } from "../fields/form.ts";
-import { SearchFrame } from "../fields/search-field.ts";
-import type { SearchOptions } from "../fields/search-field.ts";
+import { Form } from "#ui/fields/form.ts";
+import { SearchFrame } from "#ui/fields/search-field.ts";
+import type { SearchOptions } from "#ui/fields/search-field.ts";
 
 const nextResult = "\0next";
 

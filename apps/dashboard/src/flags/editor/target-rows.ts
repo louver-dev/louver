@@ -6,13 +6,14 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
-import { wordsOf } from "../../flag-config/drafts/owner.ts";
-import { targetNames } from "../../flag-config/rows.ts";
-import { listedKeys } from "../../flag-config/targets/listed-keys.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import { Outcomes } from "../rules/outcomes.ts";
-import { Step, decides } from "../rules/step.ts";
-import { TargetLine } from "../rules/target-line.ts";
+import { wordsOf } from "#dashboard/flag-config/drafts/owner.ts";
+import { targetNames } from "#dashboard/flag-config/rows.ts";
+import { listedKeys } from "#dashboard/flag-config/targets/listed-keys.ts";
+import { Outcomes } from "#dashboard/flags/rules/outcomes.ts";
+import { Step, decides } from "#dashboard/flags/rules/step.ts";
+import { TargetLine } from "#dashboard/flags/rules/target-line.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import {

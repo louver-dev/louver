@@ -14,10 +14,14 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { authorize, websiteOutage } from "../setup/assistant.ts";
-import { Services, connectUser, outcomeWith } from "../setup/connected-user.ts";
-import { Owner, join, openBrowser } from "../setup/installation.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { authorize, websiteOutage } from "#test/setup/assistant.ts";
+import {
+  Services,
+  connectUser,
+  outcomeWith,
+} from "#test/setup/connected-user.ts";
+import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const badRequest = HttpStatus.fromLiteral("BadRequest");

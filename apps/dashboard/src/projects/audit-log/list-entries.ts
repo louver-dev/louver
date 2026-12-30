@@ -12,7 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 const ofInstallation = UiRpc.schemas({
   group: ManagementRpcs,
