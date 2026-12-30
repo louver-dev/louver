@@ -16,6 +16,7 @@ import * as Schema from "effect/Schema";
 import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
 import { dataFixtures } from "./setup/semguard/data.ts";
 import { effectFixtures } from "./setup/semguard/effect.ts";
+import { uiFixtures } from "./setup/semguard/ui.ts";
 
 interface RuleFixture {
   readonly files: Readonly<Record<string, string>>;
@@ -25,6 +26,7 @@ interface RuleFixture {
 const fixtures = {
   ...dataFixtures,
   ...effectFixtures,
+  ...uiFixtures,
 } satisfies Record<string, RuleFixture>;
 
 const ReportSchema = Schema.Struct({
