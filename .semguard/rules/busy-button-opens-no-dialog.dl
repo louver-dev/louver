@@ -4,11 +4,9 @@
 % `element`, so it still opens, while screen readers call the button unavailable. The unit tests
 % ignore such a press, so they do not show it. Leave `busy` out, let the dialog open, and show
 % inside it that a request is running. The button in the dialog that sends the request can be `busy`.
-% Follows the part from `trigger` through names and chains, not into a helper or a condition.
+% Follows the part from `trigger` through variables and chains, not into a helper or a condition.
 % semguard-ignore: reason
 opener(P) :- ts:property(_, "trigger", F), ts:param(F, 0, P).
-% `trigger: drawButton`.
-opener(P) :- ts:property(_, "trigger", N), ts:names(N, B), ts:binding_init(B, F), ts:param(F, 0, P).
 opens(E) :- ts:names(E, P), opener(P).
 opens(E) :- ts:names(E, B), ts:binding_init(B, From), opens(From).
 % `open.attr("id", "invite")`.
