@@ -8,9 +8,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
 import * as Record from "effect/Record";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Str from "effect/String";
@@ -25,18 +23,10 @@ import {
 } from "./scenarios/other-connections.ts";
 import { startsTogetherAndAgain } from "./scenarios/starts.ts";
 import { keepsRowsOfFirstRelease, sqliteRows } from "./scenarios/upgrade.ts";
+import { newFile } from "./setup/sqlite-file.ts";
 import { first, sqliteMigrations } from "./setup/sqlite-migrations.ts";
 
-const temporaryFile = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const directory = yield* fs.makeTempDirectoryScoped();
-
-  return path.join(directory, "louver.sqlite");
-});
-
-const HostClient = temporaryFile.pipe(
+const HostClient = newFile.pipe(
   Effect.map((filename) =>
     SqliteClient.layer({
       transformQueryNames: Str.camelToSnake,
@@ -104,7 +94,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("starts together and again on its data", () =>
     Effect.gen(function* () {
-      const filename = yield* temporaryFile;
+      const filename = yield* newFile;
 
       yield* startsTogetherAndAgain(layerFromFile(filename));
     })
@@ -112,7 +102,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("hears commits of other connections, but not its own", () =>
     Effect.gen(function* () {
-      const filename = yield* temporaryFile;
+      const filename = yield* newFile;
 
       yield* hearsOtherConnections(layerFromFile(filename));
     })
@@ -120,7 +110,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("does not check a file without WAL mode", () =>
     Effect.gen(function* () {
-      const filename = yield* temporaryFile;
+      const filename = yield* newFile;
 
       yield* checksNoFileWithoutWal(
         layer.pipe(
@@ -132,7 +122,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("starts on a database of the first release", () =>
     Effect.gen(function* () {
-      const filename = yield* temporaryFile;
+      const filename = yield* newFile;
 
       yield* keepsRowsOfFirstRelease({
         migrate: migrateSqlite,
@@ -147,7 +137,7 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("starts with many migrations wait for each other", () =>
     Effect.gen(function* () {
-      const filename = yield* temporaryFile;
+      const filename = yield* newFile;
 
       const many = Record.fromEntries(
         Array.from({ length: 200 }, (_, index) => [

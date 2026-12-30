@@ -29,6 +29,17 @@ const memberIs = (userId: string, as: "admin" | "viewer") =>
     userId: UserIdSchema.make(userId),
   });
 
+const addPerson = Locator.inside(role("dialog"), button("Add member"));
+
+const pickPerson = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  { id }: typeof tom
+) {
+  yield* app.click(button("Add member"));
+
+  yield* app.change(label("Person"), id);
+});
+
 const forAdmin = browserAt(url, {
   isSignedIn: true,
   members: [memberIs(jonas.id, "admin"), memberIs(mira.id, "viewer")],
@@ -75,13 +86,13 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(button("Add member"));
 
-        yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+        yield* app.click(addPerson);
 
         yield* app.expect(Locator.text("Choose a person.")).toExist();
 
         yield* app.change(label("Person"), tom.id);
 
-        yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+        yield* app.click(addPerson);
 
         yield* app.expect(label("Role of Tom Keller")).toHaveValue("viewer");
 
@@ -116,11 +127,9 @@ layer(
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(button("Add member"));
+      yield* pickPerson(app, tom);
 
-      yield* app.change(label("Person"), tom.id);
-
-      yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+      yield* app.click(addPerson);
 
       yield* app
         .expect(
@@ -146,18 +155,11 @@ const tomComesLate = (news: RegExp) =>
   Effect.gen(function* () {
     const app = yield* openApp;
 
-    yield* app.click(button("Add member"));
+    yield* pickPerson(app, tom);
 
-    yield* app.change(label("Person"), tom.id);
+    yield* closeEarly(app, addPerson);
 
-    yield* closeEarly(
-      app,
-      Locator.inside(role("dialog"), button("Add member"))
-    );
-
-    yield* app.click(button("Add member"));
-
-    yield* app.change(label("Person"), mira.id);
+    yield* pickPerson(app, mira);
 
     yield* lateAnswer;
 
@@ -201,11 +203,9 @@ layer(browserAt(url, { ...withTwoToAdd, isRefusing: true }))(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Add member"));
+        yield* pickPerson(app, tom);
 
-        yield* app.change(label("Person"), tom.id);
-
-        yield* app.click(Locator.inside(role("dialog"), button("Add member")));
+        yield* app.click(addPerson);
 
         yield* app.expect(role("alert")).toHaveText(/^Only admins/u);
 

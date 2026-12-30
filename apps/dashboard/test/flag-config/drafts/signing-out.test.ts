@@ -10,6 +10,7 @@ import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 
@@ -26,13 +27,11 @@ const doubt = role("alertdialog", {
   name: "Louver does not know if you are signed out",
 });
 
-const onOff = role("switch", { name: "The flag is on" });
-
 const openProfileWithDraft = Effect.gen(function* () {
   const app = yield* openApp;
   const router = yield* Router.Router;
 
-  yield* app.click(onOff);
+  yield* app.click(flagSwitch);
 
   yield* router.navigate("/profile");
 
@@ -64,7 +63,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         const app = yield* openApp;
         const mood = yield* ServerMood;
 
-        yield* app.click(onOff);
+        yield* app.click(flagSwitch);
 
         yield* app.click(role("button", { name: "Review change" }));
 
@@ -163,7 +162,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(role("menuitem", { name: "Sign out" }));
 
-        yield* app.expect(onOff).toBeAbsent();
+        yield* app.expect(flagSwitch).toBeAbsent();
 
         yield* Ref.set(mood, "well");
 
@@ -173,7 +172,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(role("button", { name: "Cancel" }));
 
-        yield* app.click(onOff);
+        yield* app.click(flagSwitch);
 
         yield* app.click(account);
 

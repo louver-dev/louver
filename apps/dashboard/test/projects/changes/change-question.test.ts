@@ -7,13 +7,13 @@ import * as Locator from "effect/ui/testing/Locator";
 import { visitProfile } from "../../setup/away.ts";
 import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
+import { chooseAction } from "../../setup/pages/environment-menu.ts";
 
 const { label, role } = HtmlLocator;
 
 const url = "/projects/kiosk/settings";
 const button = (name: string) => role("button", { name });
 const dialog = (name: string) => role("dialog", { name });
-const item = (name: string) => role("menuitem", { name });
 const row = (name: string) => role("row", { name: new RegExp(name, "u") });
 const inDialog = Locator.inside(role("dialog"));
 
@@ -21,13 +21,21 @@ const deleteEarly = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
   { key, name }: { readonly key: string; readonly name: string }
 ) {
-  yield* app.click(button(`Actions for ${name}`));
-
-  yield* app.click(item("Delete"));
+  yield* chooseAction(app, name, "Delete");
 
   yield* app.type(label(`Enter ${key} to delete it`), key);
 
   yield* closeEarly(app, button("Delete environment"));
+});
+
+const renameEarly = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* chooseAction(app, "Staging", "Rename");
+
+  yield* app.type(label("Name"), "Rehearsal");
+
+  yield* closeEarly(app, button("Save name"));
 });
 
 const staging = { key: "staging", name: "Staging" };
@@ -41,9 +49,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* deleteEarly(app, staging);
 
-        yield* app.click(button("Actions for Production"));
-
-        yield* app.click(item("Delete"));
+        yield* chooseAction(app, "Production", "Delete");
 
         yield* app
           .expect(button("Delete environment"))
@@ -90,9 +96,7 @@ layer(browserAt(url, { isSignedIn: true }))(
         const app = yield* openApp;
         const key = label("Enter staging to delete it");
 
-        yield* app.click(button("Actions for Staging"));
-
-        yield* app.click(item("Delete"));
+        yield* chooseAction(app, "Staging", "Delete");
 
         yield* app.type(key, "staging");
 
@@ -102,9 +106,7 @@ layer(browserAt(url, { isSignedIn: true }))(
 
         yield* app.expect(key).toBeAbsent();
 
-        yield* app.click(button("Actions for Staging"));
-
-        yield* app.click(item("Delete"));
+        yield* chooseAction(app, "Staging", "Delete");
 
         yield* app.expect(key).toHaveValue("");
       })
@@ -119,17 +121,9 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }), {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(button("Actions for Staging"));
+      yield* renameEarly(app);
 
-      yield* app.click(item("Rename"));
-
-      yield* app.type(label("Name"), "Rehearsal");
-
-      yield* closeEarly(app, button("Save name"));
-
-      yield* app.click(button("Actions for Production"));
-
-      yield* app.click(item("Rename"));
+      yield* chooseAction(app, "Production", "Rename");
 
       yield* lateAnswer;
 
@@ -167,17 +161,9 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Actions for Staging"));
+        yield* renameEarly(app);
 
-        yield* app.click(item("Rename"));
-
-        yield* app.type(label("Name"), "Rehearsal");
-
-        yield* closeEarly(app, button("Save name"));
-
-        yield* app.click(button("Actions for Production"));
-
-        yield* app.click(item("Rename"));
+        yield* chooseAction(app, "Production", "Rename");
 
         yield* lateAnswer;
 
@@ -193,17 +179,9 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Actions for Staging"));
+        yield* renameEarly(app);
 
-        yield* app.click(item("Rename"));
-
-        yield* app.type(label("Name"), "Rehearsal");
-
-        yield* closeEarly(app, button("Save name"));
-
-        yield* app.click(button("Actions for Staging"));
-
-        yield* app.click(item("Delete"));
+        yield* chooseAction(app, "Staging", "Delete");
 
         yield* lateAnswer;
 

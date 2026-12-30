@@ -4,13 +4,13 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
-import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openAssistants } from "../../setup/browser.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const expiredToken = Struct.assign(releaseToken, {
@@ -22,6 +22,17 @@ const expiredToken = Struct.assign(releaseToken, {
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const question = (name: string) => HtmlLocator.role("alertdialog", { name });
+
+const disconnectEarly = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openAssistants>,
+  options?: Parameters<typeof closeEarly>[2]
+) {
+  const asked = question("Disconnect Claude Code 1?");
+
+  yield* app.click(button("Disconnect: Claude Code 1"));
+
+  yield* closeEarly(app, Locator.inside(asked, button("Disconnect")), options);
+});
 
 const connected = browserAt("/assistants", {
   access: { assistants: claudeTwice, tokens: [expiredToken] },
@@ -103,21 +114,13 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
   it.effect("keeps the focus after a late answer to a closed question", () =>
     Effect.gen(function* () {
       const app = yield* openAssistants;
-      const asked = question("Disconnect Claude Code 1?");
       const next = button("Delete: Release script");
-      const mood = yield* ServerMood;
 
-      yield* Ref.set(mood, "late");
-
-      yield* app.click(button("Disconnect: Claude Code 1"));
-
-      yield* app.click(Locator.inside(asked, button("Disconnect")));
-
-      yield* app.click(Locator.inside(asked, button("Cancel")));
+      yield* disconnectEarly(app);
 
       yield* app.focus(next);
 
-      yield* TestClock.adjust("11 seconds");
+      yield* lateAnswer;
 
       yield* app
         .expect(Locator.text("Claude Code 1 is disconnected."))
@@ -128,24 +131,16 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
   );
 
   it.effect.each([
-    { mood: "late", news: "Claude Code 1 is disconnected." },
-    { mood: "fading", news: "Claude Code 1 may be disconnected anyway." },
-  ] as const)(
-    "says what became of the assistant during the next question ($mood)",
-    ({ mood, news }) =>
+    { isLost: false, news: "Claude Code 1 is disconnected." },
+    { isLost: true, news: "Claude Code 1 may be disconnected anyway." },
+  ])(
+    "says what became of the assistant during the next question: $news",
+    ({ isLost, news }) =>
       Effect.gen(function* () {
         const app = yield* openAssistants;
-        const server = yield* ServerMood;
-        const asked = question("Disconnect Claude Code 1?");
         const next = question("Delete “Release script”?");
 
-        yield* Ref.set(server, mood);
-
-        yield* app.click(button("Disconnect: Claude Code 1"));
-
-        yield* app.click(Locator.inside(asked, button("Disconnect")));
-
-        yield* app.click(Locator.inside(asked, button("Cancel")));
+        yield* disconnectEarly(app, { isLost });
 
         yield* app.click(button("Delete: Release script"));
 
@@ -153,7 +148,7 @@ layer(connected, { buildPerTest: true })("the page of the assistants", (it) => {
           .expect(Locator.inside(next, button("Delete")))
           .toHaveAttribute("aria-disabled", false);
 
-        yield* TestClock.adjust("11 seconds");
+        yield* lateAnswer;
 
         yield* app.expect(Locator.text(news, { exact: false })).toExist();
 

@@ -8,13 +8,13 @@ import { addKeys, browserAt, openApp, saveDraft } from "../../setup/browser.ts";
 import { lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 import { browserStorage } from "../browser-storage.ts";
 
 const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
 const review = button("Review change");
-const flagSwitch = role("switch", { name: "The flag is on" });
 const ann = button("Person is ann");
 
 type Tab = Effect.Success<typeof openApp>;

@@ -4,6 +4,7 @@ import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Story from "effect/ui/testing/Story";
 
@@ -13,6 +14,7 @@ import {
   DraftStep,
   SaveAnswer,
 } from "../../src/flag-config/drafts/draft-step.ts";
+import { KeepDrafts } from "../../src/flag-config/drafts/draft-storage.ts";
 import {
   Drafts,
   DraftsMessage,
@@ -21,9 +23,10 @@ import {
   hasDrafts,
   hasLostDraft,
 } from "../../src/flag-config/drafts/drafts.ts";
+import { unwritten } from "../../src/flag-config/drafts/kept-drafts.ts";
 import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
 import { arrivedList } from "../../src/pages/projects/arrived-list.ts";
-import { kiosk, production, staging } from "./kiosk.ts";
+import { kiosk, lena, production, staging } from "./kiosk.ts";
 import { untouched } from "./louver/flag-configs.ts";
 import { beta } from "./louver/segments.ts";
 import { flagOf } from "./overview.ts";
@@ -206,3 +209,48 @@ export const otherEnvironments = DraftsMessage.ArrivedEnvironments({
 
 /** Says that the person deleted the flag, the segment or the project with this `id`. */
 export const { LostSubject } = DraftsMessage;
+
+type DraftsStory = Story.Steps<typeof Drafts>;
+
+const keepInBrowser = (story: DraftsStory) =>
+  story.resolve(KeepDrafts, unwritten(story.model));
+
+const signIn = (story: DraftsStory) =>
+  story.send(DraftsMessage.SignedIn({ userId: lena.id }));
+
+const restoreNothing = (story: DraftsStory) =>
+  story.send(DraftsMessage.RestoredDrafts({ drafts: {} }));
+
+const startDraft = (story: DraftsStory) =>
+  story.pipe(signIn, restoreNothing).send(switchOn).pipe(keepInBrowser);
+
+/** Every message that changes what the browser has to keep, after the messages that lead to it. */
+export const changesToKeep = {
+  ArrivedEnvironments: (story) => startDraft(story).send(otherEnvironments),
+  ArrivedList: (story) => startDraft(story).send(listOf("flags", "subject")),
+  CompletedSaveDraft: (story) =>
+    startDraft(story)
+      .send(save)
+      .pipe(keepInBrowser)
+      .resolve(RunSaveConfig, { revision: 2 }),
+  LostSubject: (story) => startDraft(story).send(LostSubject({ id: flag.id })),
+  PressedSave: (story) => startDraft(story).send(save),
+  RestoredDrafts: (story) => signIn(story).send(switchOn).pipe(restoreNothing),
+  SteppedDraft: (story) => startDraft(story).send(step(DraftStep.Discarded())),
+} satisfies Record<string, (story: DraftsStory) => DraftsStory>;
+
+/** What a tab writes to the browser after a `change`, and what the browser does not have yet. */
+export const writtenAfter = (
+  change: (typeof changesToKeep)[keyof typeof changesToKeep]
+) => {
+  const { model, pending } = change(Story.start(Drafts, {})).current;
+
+  return {
+    missing: unwritten(model),
+    written: Arr.filterMap(pending, ({ command }) =>
+      command.name === "KeepDrafts"
+        ? Result.succeed(command.args)
+        : Result.failVoid
+    ),
+  };
+};

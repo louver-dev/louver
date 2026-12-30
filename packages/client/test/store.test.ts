@@ -1,24 +1,10 @@
-import { Flag, createClient } from "@louver/client";
+import { createClient } from "@louver/client";
 import { createStore } from "@louver/client/store";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { color, passSeconds, serving } from "./setup/any-client.ts";
 import { start } from "./setup/client.ts";
-
-const isLayout = (value: unknown): value is { readonly columns: number } =>
-  typeof value === "object" && value !== null && "columns" in value;
-
-const layout = Flag.make("layout", {
-  default: { columns: 1 },
-  schema: {
-    "~standard": {
-      validate: (value) =>
-        isLayout(value)
-          ? { value: { columns: value.columns } }
-          : { issues: [{ message: "not a layout" }] },
-    },
-  },
-});
+import { layout } from "./setup/layout.ts";
 
 describe(createClient, () => {
   it("has the same reference in each read of an object", async () => {

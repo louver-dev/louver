@@ -150,13 +150,7 @@ describe(rebase, () => {
   });
 });
 
-const withoutExceptions = {
-  fallthrough: { type: "variant", variant: "off" },
-  offVariant: "off",
-  on: true,
-  rules: [],
-  targets: [],
-} satisfies FlagConfig;
+const withoutExceptions = withRules();
 
 const ownTargets = (
   config: Pick<FlagConfig, "targets">,
@@ -228,6 +222,17 @@ const withPlaces = (places: typeof TargetPlacesSchema.Type) => {
   } satisfies FlagConfig;
 };
 
+const rebaseEdits = (
+  before: FlagConfig,
+  mineEdits: Parameters<typeof editAll>[1],
+  theirEdits: typeof mineEdits
+) => {
+  const mine = editAll(before, mineEdits);
+  const theirs = finish(editAll(before, theirEdits), before);
+
+  return { mine, merged: rebase({ mine, theirs, base: before }) };
+};
+
 describe("the exceptions of a rebase", () => {
   it.effect.prop(
     "leaves everybody to the others whose exceptions I did not touch",
@@ -267,16 +272,17 @@ describe("the exceptions of a rebase", () => {
     ({ added, earlier, others, removed }) =>
       Effect.sync(() => {
         const before = withPlaces(earlier);
-        const mine = editAll(before, [...removed, ...added]);
-
         const known = targetsById(targetsOf(before));
 
         const regiven = Arr.filter(others, ({ keys: named, kind }) =>
           Arr.every(named, (key) => known.has(idOfTarget({ key, kind })))
         );
 
-        const theirs = finish(editAll(before, regiven), before);
-        const merged = rebase({ mine, theirs, base: before });
+        const { merged, mine } = rebaseEdits(
+          before,
+          [...removed, ...added],
+          regiven
+        );
 
         expect(deciders(merged)).toStrictEqual(deciders(mine));
       }),
@@ -317,10 +323,11 @@ describe("the exceptions of a rebase", () => {
     },
     ({ added, earlier, others, removed }) =>
       Effect.sync(() => {
-        const before = withPlaces(earlier);
-        const mine = editAll(before, [...removed, ...added]);
-        const theirs = finish(editAll(before, others), before);
-        const merged = rebase({ mine, theirs, base: before });
+        const { merged, mine } = rebaseEdits(
+          withPlaces(earlier),
+          [...removed, ...added],
+          others
+        );
 
         const touched = new Set(
           Arr.flatMap(others, (edit) =>

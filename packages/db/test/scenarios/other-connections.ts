@@ -35,6 +35,16 @@ const hearsNothingForAMinute = Effect.fnUntraced(function* (
   assert.equal(signalCount, 0);
 });
 
+const onFileOf =
+  <Services, E1, R1>(start: Layer.Layer<Services, E1, R1>) =>
+  <A, E2, R2>(scenario: Effect.Effect<A, E2, R2>) =>
+    scenario.pipe(
+      Effect.scoped,
+      Effect.provide(start, { local: true }),
+      Effect.provide(TestClock.layer()),
+      Effect.orDie
+    );
+
 /** Opens the file with two connections. A listener on one of them hears what the other one saves. */
 export const hearsOtherConnections = <E, R>(
   start: Layer.Layer<ChangeSignal | LouverDatabase, E, R>
@@ -54,12 +64,7 @@ export const hearsOtherConnections = <E, R>(
     yield* createFlag;
 
     yield* hearsNothingForAMinute(signals);
-  }).pipe(
-    Effect.scoped,
-    Effect.provide(start, { local: true }),
-    Effect.provide(TestClock.layer()),
-    Effect.orDie
-  );
+  }).pipe(onFileOf(start));
 
 /** Opens a file that is not in WAL mode with two connections. A check there could block the app, so a listener on one of them hears nothing from the other one. */
 export const checksNoFileWithoutWal = <E, R>(
@@ -71,9 +76,4 @@ export const checksNoFileWithoutWal = <E, R>(
     yield* Effect.provide(createFlag, start, { local: true });
 
     yield* hearsNothingForAMinute(signals);
-  }).pipe(
-    Effect.scoped,
-    Effect.provide(start, { local: true }),
-    Effect.provide(TestClock.layer()),
-    Effect.orDie
-  );
+  }).pipe(onFileOf(start));

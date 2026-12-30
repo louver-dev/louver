@@ -25,7 +25,7 @@ import {
   newId,
   newUser,
   outcomeOf,
-  serving,
+  serveFirst,
   testers,
   withMembers,
 } from "../setup/shop.ts";
@@ -111,12 +111,7 @@ const makeOperations = Effect.gen(function* () {
   const segment = { projectId, segmentId };
   const testersInProduction = { ...production, segmentId };
 
-  const save = (where: typeof inProduction) =>
-    flags.saveConfig({
-      ...where,
-      config: serving("beta"),
-      expectedRevision: 0,
-    });
+  const save = (where: typeof inProduction) => serveFirst(where, "beta");
 
   const saveMembers = (environmentId: typeof inProduction.environmentId) =>
     segments.saveConfig({

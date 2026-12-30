@@ -17,6 +17,7 @@ import {
   lockingCode,
   uselessCode,
 } from "../../setup/louver/two-factor.ts";
+import { signInAs } from "../../setup/pages/sign-in.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -33,11 +34,7 @@ const address = "/sign-in?next=%2Fprojects%2Fkiosk%2Fsegments";
 const openCodeStep = Effect.gen(function* () {
   const app = yield* openApp;
 
-  yield* app.type(email, lena.email);
-
-  yield* app.type(passwordField, passphrase);
-
-  yield* app.click(signIn);
+  yield* signInAs(app, lena);
 
   yield* app.expect(heading("Enter your code")).toExist();
 

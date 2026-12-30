@@ -5,6 +5,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { jonas, kiosk, lena } from "../../setup/kiosk.ts";
+import { chooseAction } from "../../setup/pages/environment-menu.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -30,9 +31,7 @@ layer(demotedAt(""), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("Actions for Staging"));
-
-        yield* app.click(role("menuitem", { name: "Rename" }));
+        yield* chooseAction(app, "Staging", "Rename");
 
         yield* app.type(label("Name"), "Rehearsal");
 

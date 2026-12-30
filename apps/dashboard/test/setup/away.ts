@@ -24,8 +24,7 @@ export const leaveFor = (address: string) =>
     Effect.andThen(TestHost.settle)
   );
 
-/** Opens the profile like a link, and presses Back in the browser. */
-export const visitProfile = Effect.fnUntraced(function* (
+const goToProfile = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
 ) {
   const router = yield* Router.Router;
@@ -33,6 +32,15 @@ export const visitProfile = Effect.fnUntraced(function* (
   yield* router.push(AppRoute.Profile());
 
   yield* app.expect(HtmlLocator.role("heading", { name: "Profile" })).toExist();
+});
+
+/** Opens the profile like a link, and presses Back in the browser. */
+export const visitProfile = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const router = yield* Router.Router;
+
+  yield* goToProfile(app);
 
   yield* router.back;
 });
@@ -93,9 +101,7 @@ export const returnMuchLater = Effect.fnUntraced(function* (
 
   yield* tenMinutes;
 
-  yield* router.push(AppRoute.Profile());
-
-  yield* app.expect(HtmlLocator.role("heading", { name: "Profile" })).toExist();
+  yield* goToProfile(app);
 
   yield* tenMinutes;
 

@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
-import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpStatus from "effect/http/HttpStatus";
 
@@ -17,15 +17,8 @@ const assets = {
 };
 
 const load = Effect.fnUntraced(function* (name: string, accepted: string) {
-  const app = HttpRouter.add(
-    "GET",
-    "/",
+  const handler = HttpEffect.toWebHandler(
     assetResponse(assets, name).pipe(Effect.provide(HttpServer.layerServices))
-  );
-
-  const { handler } = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(app, { disableLogger: true })),
-    ({ dispose }) => Effect.promise(dispose)
   );
 
   const response = yield* Effect.promise(() =>

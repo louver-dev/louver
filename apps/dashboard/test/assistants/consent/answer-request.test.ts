@@ -29,6 +29,8 @@ const visit = (query: string, isSignedIn = true) =>
     Layer.provideMerge(TestGlobalEvents.layer)
   );
 
+const openReady = Effect.tap(openApp, () => TestClock.adjust("500 millis"));
+
 layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
   it.effect("says who asks, in the words of the assistant", () =>
     Effect.gen(function* () {
@@ -48,10 +50,8 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
 
   it.effect("goes back to the assistant with the access", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* openReady;
       const loads = yield* PageLoads;
-
-      yield* TestClock.adjust("500 millis");
 
       yield* app.click(allow);
 
@@ -63,11 +63,9 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
 
   it.effect("lets the assistant use only the projects that it needs", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* openReady;
       const loads = yield* PageLoads;
       const all = HtmlLocator.label("All projects", { exact: false });
-
-      yield* TestClock.adjust("500 millis");
 
       yield* app
         .expect(HtmlLocator.label("Read only", { exact: false }))
@@ -93,10 +91,8 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
 
   it.effect("goes back to the assistant without access", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* openReady;
       const loads = yield* PageLoads;
-
-      yield* TestClock.adjust("500 millis");
 
       yield* app.click(refuse);
 
@@ -137,9 +133,7 @@ layer(visit(brokenQuery), { buildPerTest: true })(
   (it) => {
     it.effect("can be sent again", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* TestClock.adjust("500 millis");
+        const app = yield* openReady;
 
         yield* app.click(allow);
 
@@ -183,25 +177,20 @@ layer(visit(signedQuery), { buildPerTest: true })(
   }
 );
 
-layer(visit(`${signedQuery}b`), { buildPerTest: true })(
-  "a request with a wrong signature",
-  (it) => {
-    it.effect("gets no access", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const loads = yield* PageLoads;
+layer(visit(`${signedQuery}b`))("a request with a wrong signature", (it) => {
+  it.effect("gets no access", () =>
+    Effect.gen(function* () {
+      const app = yield* openReady;
+      const loads = yield* PageLoads;
 
-        yield* TestClock.adjust("500 millis");
+      yield* app.click(allow);
 
-        yield* app.click(allow);
+      assert.deepStrictEqual(loads.all(), []);
 
-        yield* app.expect(lost).toExist();
-
-        assert.deepStrictEqual(loads.all(), []);
-      })
-    );
-  }
-);
+      yield* app.expect(lost).toExist();
+    })
+  );
+});
 
 layer(visit("client_id=https%3A%2F%2Fassistant.example%2Fclient.json"), {
   buildPerTest: true,
@@ -238,11 +227,9 @@ layer(visit(signedQuery), { buildPerTest: true })(
   (it) => {
     it.effect("gets no access, and the page loads again", () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
+        const app = yield* openReady;
         const loads = yield* PageLoads;
         const mood = yield* ServerMood;
-
-        yield* TestClock.adjust("500 millis");
 
         yield* Ref.set(mood, "taken");
 

@@ -13,6 +13,7 @@ import {
   Services,
   createTesters,
   named,
+  serveFirst,
   serving,
   servingSegment,
   testers,
@@ -132,18 +133,13 @@ onEachDatabase(Services, (it) => {
 onPostgres(Services, (it) => {
   it.effect("the members and the uses are always from the same state", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
       const segments = yield* Segments;
       const { tables, update } = yield* Database;
 
       const { inProduction, projectId, segmentInProduction } =
         yield* createTesters;
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("on"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "on");
 
       yield* segments.saveConfig({
         ...segmentInProduction,

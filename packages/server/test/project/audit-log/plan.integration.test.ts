@@ -9,20 +9,17 @@ import {
 } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import { layerFromFile } from "@louver/db/node";
 import { layerFromUrl } from "@louver/db/postgres";
 import { PostgresDatabase } from "@louver/db/test-postgres";
-import { executeInFile } from "@louver/db/test-sqlite";
 import { AuditLog } from "@louver/server/audit-log";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
 import { storeEntries } from "../../setup/audit-entries.ts";
 import { newId } from "../../setup/shop.ts";
+import { withPlans } from "../../setup/sqlite-plans.ts";
 import { statementsOf } from "../../setup/trace.ts";
 
 const decodePlan = Schema.decodeUnknownEffect(
@@ -122,26 +119,12 @@ const pagesOfBigLog = Effect.gen(function* () {
 
 it.live("SQLite finds each page with the index of its filter", () =>
   Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = yield* fs.makeTempDirectoryScoped();
-    const file = path.join(directory, "louver.db");
-    const pages = yield* Effect.provide(pagesOfBigLog, layerFromFile(file));
-
-    const plans = yield* Effect.forEach(
-      pages,
-      ({ statement }) =>
-        executeInFile(file, `EXPLAIN QUERY PLAN ${statement}`).pipe(
-          Effect.flatMap(decodePlan),
-          Effect.map(
-            Arr.map((row) => Str.replace(String(row["detail"]), / \(.*/u, ""))
-          )
-        ),
-      { concurrency: 1 }
-    );
+    const pages = yield* withPlans(pagesOfBigLog);
 
     assert.deepStrictEqual(
-      plans,
+      Arr.map(pages, ({ plan }) =>
+        Arr.map(plan, (step) => Str.replace(step, / \(.*/u, ""))
+      ),
       Arr.map(pages, ({ index }) => [
         `SEARCH louver_audit_log USING INDEX ${index}`,
       ])

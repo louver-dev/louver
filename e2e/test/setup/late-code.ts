@@ -39,6 +39,20 @@ export const markStart = async (page: Pick<Page, "addInitScript">) => {
   await page.addInitScript(noteStart);
 };
 
+/** Opens the flags of the kiosk while the `files` with code hang, until the caller calls the result. The document gets the class `started` as soon as the code of the page works. */
+export const openWithoutCode = async (
+  page: Pick<Page, "addInitScript" | "goto" | "route">,
+  files?: string
+) => {
+  await markStart(page);
+
+  const loadCode = await holdCode(page, files);
+
+  await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+
+  return loadCode;
+};
+
 const removeFile = async (route: Route) => {
   await route.continue({
     url: new URL("/assets/removed.js", route.request().url()).href,

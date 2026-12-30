@@ -14,7 +14,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import { onSqlite } from "../setup/databases.ts";
-import { Services, createShop, serving } from "../setup/shop.ts";
+import { Services, createShop, serveFirst, serving } from "../setup/shop.ts";
 import { spyOnDatabase } from "../setup/spied-database.ts";
 import { versionsOf } from "../setup/versions.ts";
 
@@ -67,7 +67,6 @@ onSqlite(Services, (it) => {
 
   it.effect("a change of another environment costs no query", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
       const { inProduction, inStaging } = yield* createShop;
       const { provideTo, snapshots } = yield* spyOnDatabase;
 
@@ -79,11 +78,7 @@ onSqlite(Services, (it) => {
 
         yield* Queue.take(staging);
 
-        yield* flags.saveConfig({
-          ...inStaging,
-          config: serving("beta"),
-          expectedRevision: 0,
-        });
+        yield* serveFirst(inStaging, "beta");
 
         yield* Queue.take(staging);
       }).pipe(provideTo(Rulesets.layer));

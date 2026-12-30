@@ -11,6 +11,7 @@ import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
 import { jonas, kiosk } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { chooseAction } from "../../setup/pages/environment-menu.ts";
 import { asSomebodyElse } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
@@ -24,16 +25,16 @@ const adminsOnly = role("switch", {
   name: "Only admins change flags and segments in Production",
 });
 
-const openMenuItem = (name: string) =>
-  Effect.gen(function* () {
-    const app = yield* openApp;
+const openStaging = (action: "Delete" | "Rename") =>
+  Effect.tap(openApp, (app) => chooseAction(app, "Staging", action));
 
-    yield* app.click(button("Actions for Staging"));
+const deleteStaging = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.type(label("Enter staging to delete it"), "staging");
 
-    yield* app.click(role("menuitem", { name }));
-
-    return app;
-  });
+  yield* app.click(button("Delete environment"));
+});
 
 const deletesLikeSomebodyElse = (name: string) =>
   asSomebodyElse((client) => {
@@ -156,7 +157,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
     it.effect("keep their name if another one has the new name", () =>
       Effect.gen(function* () {
-        const app = yield* openMenuItem("Rename");
+        const app = yield* openStaging("Rename");
 
         const taken =
           "Another environment of this project already has this name.";
@@ -204,15 +205,11 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
     it.effect("need their own key, after another one is deleted", () =>
       Effect.gen(function* () {
-        const app = yield* openMenuItem("Delete");
+        const app = yield* openStaging("Delete");
 
-        yield* app.type(label("Enter staging to delete it"), "staging");
+        yield* deleteStaging(app);
 
-        yield* app.click(button("Delete environment"));
-
-        yield* app.click(button("Actions for Production"));
-
-        yield* app.click(role("menuitem", { name: "Delete" }));
+        yield* chooseAction(app, "Production", "Delete");
 
         yield* app
           .expect(label("Enter production to delete it"))
@@ -222,14 +219,12 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
     it.effect("may be gone, although the answer got lost", () =>
       Effect.gen(function* () {
-        const app = yield* openMenuItem("Delete");
+        const app = yield* openStaging("Delete");
         const mood = yield* ServerMood;
-
-        yield* app.type(label("Enter staging to delete it"), "staging");
 
         yield* Ref.set(mood, "mute");
 
-        yield* app.click(button("Delete environment"));
+        yield* deleteStaging(app);
 
         yield* app
           .expect(role("alert").pipe(inDialog))
@@ -243,7 +238,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
     it.effect("get another name", () =>
       Effect.gen(function* () {
-        const app = yield* openMenuItem("Rename");
+        const app = yield* openStaging("Rename");
 
         yield* app.type(label("Name"), " ");
 
@@ -277,9 +272,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(button("Create environment"));
 
-        yield* app.click(button("Actions for Preview"));
-
-        yield* app.click(role("menuitem", { name: "Rename" }));
+        yield* chooseAction(app, "Preview", "Rename");
 
         yield* app.type(label("Name"), "Rehearsal");
 
@@ -342,7 +335,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
 
     it.effect("go away after the person entered the key", () =>
       Effect.gen(function* () {
-        const app = yield* openMenuItem("Delete");
+        const app = yield* openStaging("Delete");
 
         yield* app
           .expect(Locator.text(/who belongs to each segment/u))
@@ -356,9 +349,7 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
           .expect(Locator.text("This is not the key of the environment."))
           .toExist();
 
-        yield* app.type(label("Enter staging to delete it"), "staging");
-
-        yield* app.click(button("Delete environment"));
+        yield* deleteStaging(app);
 
         yield* app.expect(row("Staging")).toBeAbsent();
 
@@ -377,11 +368,9 @@ layer(browserAt(url, { isRefusing: true, isSignedIn: true }), {
 })("the environments for somebody who lost the role a moment ago", (it) => {
   it.effect("stay, and the dialog says why", () =>
     Effect.gen(function* () {
-      const app = yield* openMenuItem("Delete");
+      const app = yield* openStaging("Delete");
 
-      yield* app.type(label("Enter staging to delete it"), "staging");
-
-      yield* app.click(button("Delete environment"));
+      yield* deleteStaging(app);
 
       yield* app
         .expect(role("alert").pipe(inDialog))

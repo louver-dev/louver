@@ -25,6 +25,12 @@ const usersWithCheckout = Effect.filter(
   { concurrency: 1 }
 );
 
+const browsersGetCheckout = Flags.forClient.pipe(
+  Effect.delay("20 millis"),
+  Effect.repeat({ until: ({ flags }) => flags[checkout.key] === true }),
+  Effect.timeout("10 seconds")
+);
+
 const refOf = Effect.fnUntraced(function* (key: string) {
   const { environmentByKey, flags } = yield* Management;
   const ref = yield* environmentByKey(shop);
@@ -132,11 +138,7 @@ it.live("a flag that is new in Louver keeps its default value", () =>
   Effect.gen(function* () {
     yield* Management.allowBrowsers(checkout);
 
-    yield* Flags.forClient.pipe(
-      Effect.delay("20 millis"),
-      Effect.repeat({ until: ({ flags }) => flags[checkout.key] === true }),
-      Effect.timeout("10 seconds")
-    );
+    yield* browsersGetCheckout;
 
     const afterAllowing = yield* Flags.get(checkout);
 
@@ -174,11 +176,7 @@ it.live("browsers get a flag only after an app allows it", () =>
 
     yield* Management.allowBrowsers(checkout);
 
-    yield* Flags.forClient.pipe(
-      Effect.delay("20 millis"),
-      Effect.repeat({ until: ({ flags }) => flags[checkout.key] === true }),
-      Effect.timeout("10 seconds")
-    );
+    yield* browsersGetCheckout;
 
     assert.deepStrictEqual(before, {});
   }).pipe(Effect.provide(App))

@@ -29,16 +29,21 @@ const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 
 const newPassword = Redacted.make("another good password");
 
-const trustBrowser = Effect.fnUntraced(function* (
-  browser: Browser,
-  email: string,
-  code: string
-) {
-  yield* browser.signIn(email);
+const trustLaptop = Effect.gen(function* () {
+  const user = yield* joinWithAuthenticator;
+  const { email } = user.user;
+  const laptop = yield* openBrowser();
 
-  yield* browser.post("/two-factor/verify-totp", { code, trustDevice: true });
+  yield* laptop.signIn(email);
 
-  yield* browser.post("/sign-out", {});
+  yield* laptop.post("/two-factor/verify-totp", {
+    code: yield* user.authenticator.code,
+    trustDevice: true,
+  });
+
+  yield* laptop.post("/sign-out", {});
+
+  return { email, laptop, user };
 });
 
 onEachDatabase(Services, (it) => {
@@ -174,13 +179,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a trusted browser needs no code until something changes", () =>
     Effect.gen(function* () {
-      const user = yield* joinWithAuthenticator;
-      const { email } = user.user;
-      const laptop = yield* openBrowser();
-
-      const code = yield* user.authenticator.code;
-
-      yield* trustBrowser(laptop, email, code);
+      const { email, laptop, user } = yield* trustLaptop;
 
       yield* laptop.signIn(email);
 
@@ -201,13 +200,7 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a new authenticator app ends the trust in all browsers", () =>
     Effect.gen(function* () {
-      const user = yield* joinWithAuthenticator;
-      const { email } = user.user;
-      const laptop = yield* openBrowser();
-
-      const code = yield* user.authenticator.code;
-
-      yield* trustBrowser(laptop, email, code);
+      const { email, laptop, user } = yield* trustLaptop;
 
       yield* user.post("/two-factor/disable", {
         password: Redacted.value(password),

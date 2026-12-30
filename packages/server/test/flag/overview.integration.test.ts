@@ -1,5 +1,4 @@
 import { assert } from "@effect/vitest";
-import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
@@ -8,14 +7,15 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
+import { readChangingShop } from "../setup/changing-shop.ts";
 import { onEachDatabase, onPostgres } from "../setup/databases.ts";
-import { readWhileWriting } from "../setup/read-while-writing.ts";
 import {
   Services,
   checkout,
   createProject,
   createShop,
   named,
+  serveFirst,
   serving,
   servingSegment,
   testers,
@@ -48,11 +48,7 @@ onEachDatabase(Services, (it) => {
         ],
       };
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "beta");
 
       const startedAt = yield* DateTime.nowAsDate;
 
@@ -128,34 +124,17 @@ onEachDatabase(Services, (it) => {
 
 onPostgres(Services, (it) => {
   it.effect("a flag and its environments are always from the same state", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { tables, update } = yield* Database;
-      const { inProduction, projectId } = yield* createShop;
-
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("on"),
-        expectedRevision: 0,
-      });
-
-      const read = Effect.gen(function* () {
-        const [flag] = yield* flags.overview(projectId);
-
-        assert.strictEqual(
-          flag?.tags[0],
-          flag?.environments[0]?.lastChange?.actorId
-        );
-      });
-
-      yield* readWhileWriting(
-        read,
-        Effect.fnUntraced(function* (count) {
-          yield* update(tables.flags).set({ tags: [String(count)] });
-
-          yield* update(tables.flagRevisions).set({ actorId: String(count) });
-        })
-      );
-    })
+    readChangingShop((flags, projectId) =>
+      flags.overview(projectId).pipe(
+        Effect.tap(([flag]) =>
+          Effect.sync(() => {
+            assert.strictEqual(
+              flag?.tags[0],
+              flag?.environments[0]?.lastChange?.actorId
+            );
+          })
+        )
+      )
+    )
   );
 });

@@ -11,6 +11,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./store": "./src/store.ts",
+    "./test-layout": "./test/setup/layout.ts",
     "./test-server": "./test/setup/browser-server.ts"
   },
   "publishConfig": {

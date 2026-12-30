@@ -30,6 +30,14 @@ const question = HtmlLocator.role("alertdialog", {
 const inQuestion = (name: string) => Locator.inside(question, button(name));
 const submit = button("Change password");
 
+const enterPasswords = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  yield* app.type(current, passphrase);
+
+  yield* app.type(next, newPassphrase);
+});
+
 const otherBrowser = Ref.makeUnsafe(true);
 
 const connected = browserAt("/profile", {
@@ -104,9 +112,7 @@ layer(browserAt("/profile", { isSignedIn: true, otherBrowser: alsoElsewhere }))(
         const app = yield* openApp;
         const mood = yield* ServerMood;
 
-        yield* app.type(current, passphrase);
-
-        yield* app.type(next, newPassphrase);
+        yield* enterPasswords(app);
 
         yield* Ref.set(mood, "late");
 
@@ -156,9 +162,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
         const app = yield* openApp;
         const mood = yield* ServerMood;
 
-        yield* app.type(current, passphrase);
-
-        yield* app.type(next, newPassphrase);
+        yield* enterPasswords(app);
 
         yield* Ref.set(mood, "fading");
 

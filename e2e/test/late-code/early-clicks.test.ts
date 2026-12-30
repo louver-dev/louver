@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { flagsCode, holdCode, markStart } from "../setup/late-code.ts";
+import { flagsCode, openWithoutCode } from "../setup/late-code.ts";
 import { shopTest as test } from "../setup/shop.ts";
 
 test.describe("a click before the code of the page works", () => {
@@ -8,9 +8,7 @@ test.describe("a click before the code of the page works", () => {
     page,
     shop: _shop,
   }) => {
-    const loadCode = await holdCode(page);
-
-    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+    const loadCode = await openWithoutCode(page);
 
     await page.getByRole("button", { name: "Dark view" }).click();
 
@@ -26,9 +24,7 @@ test.describe("a click before the code of the page works", () => {
     page,
     shop: _shop,
   }) => {
-    const loadCode = await holdCode(page);
-
-    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+    const loadCode = await openWithoutCode(page);
 
     await page.getByRole("button", { name: "First Owner" }).click();
 
@@ -43,11 +39,7 @@ test.describe("a click before the code of the page works", () => {
     page,
     shop: _shop,
   }) => {
-    await markStart(page);
-
-    const loadCode = await holdCode(page, flagsCode);
-
-    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+    const loadCode = await openWithoutCode(page, flagsCode);
 
     await page.getByRole("button", { name: "Dark view" }).click();
 
@@ -70,11 +62,7 @@ test.describe("a click before the code of the page works", () => {
     page,
     shop: _shop,
   }) => {
-    await markStart(page);
-
-    const loadCode = await holdCode(page);
-
-    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+    const loadCode = await openWithoutCode(page);
 
     await page.getByRole("button", { name: "First Owner" }).hover();
 
@@ -95,11 +83,7 @@ test.describe("a click before the code of the page works", () => {
     page,
     shop: _shop,
   }) => {
-    await markStart(page);
-
-    const loadCode = await holdCode(page);
-
-    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+    const loadCode = await openWithoutCode(page);
 
     await page.getByRole("button", { name: "Dark view" }).waitFor();
 
@@ -120,11 +104,7 @@ test.describe("a click before the code of the page works", () => {
     page,
     shop: _shop,
   }) => {
-    await markStart(page);
-
-    const loadCode = await holdCode(page);
-
-    await page.goto("/projects/kiosk/flags", { waitUntil: "commit" });
+    const loadCode = await openWithoutCode(page);
 
     await page.getByRole("button", { name: "Dark view" }).click();
 

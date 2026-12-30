@@ -8,21 +8,14 @@ import * as Locator from "effect/ui/testing/Locator";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
+import { detailsForm } from "../../setup/pages/details-form.ts";
 import { renameBeta } from "../../setup/segment-config.ts";
 
-const { label, role } = HtmlLocator;
+const { role } = HtmlLocator;
 
-const button = (text: string) => role("button", { name: text });
 const heading = (text: string) => role("heading", { name: text });
-const dialog = role("dialog", { name: "Edit details" });
-const description = label("Description", { exact: false });
-const error = role("alert").pipe(Locator.inside(dialog));
-const name = label("Name");
 
-const news = role("status").pipe(
-  Locator.inside(dialog),
-  Locator.and(Locator.not(Locator.className("sr-only")))
-);
+const { description, dialog, error, name, news, open, save } = detailsForm;
 
 layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
   buildPerTest: true,
@@ -31,7 +24,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(button("Edit details"));
+      yield* app.click(open);
 
       yield* app.type(description, "They try it first.");
 
@@ -45,7 +38,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
           "Somebody else changed the details. Whatever you did not touch is up to date here."
         );
 
-      yield* app.click(button("Save details"));
+      yield* app.click(save);
 
       yield* app.expect(dialog).toBeAbsent();
 
@@ -59,7 +52,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.click(button("Edit details"));
+      yield* app.click(open);
 
       yield* app.type(name, "Early birds");
 
@@ -69,7 +62,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
         .expect(news)
         .toHaveText(/your version applies:Name, now Night owls/u);
 
-      yield* app.click(button("Save details"));
+      yield* app.click(save);
 
       yield* app.expect(heading("Early birds")).toExist();
     })
@@ -84,13 +77,13 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
 
       yield* TestClock.adjust("1 minute");
 
-      yield* app.click(button("Edit details"));
+      yield* app.click(open);
 
       yield* app.type(description, "They try it first.");
 
       yield* renameBeta("Night owls");
 
-      yield* app.click(button("Save details"));
+      yield* app.click(save);
 
       yield* app.expect(error).toHaveText(/^Somebody else has just saved/u);
 
@@ -109,13 +102,13 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
       const app = yield* openApp;
       const mood = yield* ServerMood;
 
-      yield* app.click(button("Edit details"));
+      yield* app.click(open);
 
       yield* app.type(name, "Early birds ");
 
       yield* Ref.set(mood, "mute");
 
-      yield* app.click(button("Save details"));
+      yield* app.click(save);
 
       yield* app.expect(dialog).toBeAbsent();
 

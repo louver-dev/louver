@@ -13,6 +13,7 @@ import { setupCode } from "../setup/louver.ts";
 import { callback, signedQuery } from "../setup/louver/consent.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
 import { assistant, passphrase } from "../setup/louver/session.ts";
+import { signInAs } from "../setup/pages/sign-in.ts";
 
 const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -32,11 +33,7 @@ layer(visit, { buildPerTest: true })("the sign-in", (it) => {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.type(email, lena.email);
-
-      yield* app.type(passwordField, passphrase);
-
-      yield* app.click(signIn);
+      yield* signInAs(app, lena);
 
       yield* app.expect(heading("Segments")).toExist();
 
@@ -50,13 +47,9 @@ layer(visit, { buildPerTest: true })("the sign-in", (it) => {
       const mood = yield* ServerMood;
       const router = yield* Router.Router;
 
-      yield* app.type(email, lena.email);
-
-      yield* app.type(passwordField, passphrase);
-
       yield* Ref.set(mood, "late");
 
-      yield* app.click(signIn);
+      yield* signInAs(app, lena);
 
       yield* router.push(AppRoute.SetPassword());
 
@@ -143,13 +136,9 @@ layer(visit, { buildPerTest: true })("the sign-in", (it) => {
       const app = yield* openApp;
       const mood = yield* ServerMood;
 
-      yield* app.type(email, lena.email);
-
-      yield* app.type(passwordField, passphrase);
-
       yield* Ref.set(mood, "silent");
 
-      yield* app.click(signIn);
+      yield* signInAs(app, lena);
 
       yield* TestClock.adjust("31 seconds");
 
@@ -174,11 +163,7 @@ layer(browserAt(`/sign-in?${signedQuery}`), { buildPerTest: true })(
         const app = yield* openApp;
         const loads = yield* PageLoads;
 
-        yield* app.type(email, lena.email);
-
-        yield* app.type(passwordField, passphrase);
-
-        yield* app.click(signIn);
+        yield* signInAs(app, lena);
 
         assert.deepStrictEqual(loads.all(), [assistant]);
 
@@ -198,11 +183,7 @@ layer(browserAt(AppRoute.SignIn.href({ search: { next: consent } })))(
         const app = yield* openApp;
         const loads = yield* PageLoads;
 
-        yield* app.type(email, lena.email);
-
-        yield* app.type(passwordField, passphrase);
-
-        yield* app.click(signIn);
+        yield* signInAs(app, lena);
 
         yield* app.expect(heading("Allow access?")).toExist();
 
@@ -230,11 +211,7 @@ layer(browserAt(`/sign-in?${signedQuery}`, { assistant: consent }))(
         const app = yield* openApp;
         const again = HtmlLocator.role("link", { name: "Try again" });
 
-        yield* app.type(email, lena.email);
-
-        yield* app.type(passwordField, passphrase);
-
-        yield* app.click(signIn);
+        yield* signInAs(app, lena);
 
         yield* app.expect(again).toBeAbsent();
 
@@ -247,6 +224,21 @@ layer(browserAt(`/sign-in?${signedQuery}`, { assistant: consent }))(
     );
   }
 );
+
+const createAccount = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  codeFromLog: string
+) {
+  yield* app.type(code, codeFromLog);
+
+  yield* app.type(HtmlLocator.label("Name"), lena.name);
+
+  yield* app.type(email, lena.email);
+
+  yield* app.type(newPassword, passphrase);
+
+  yield* app.click(button("Create account"));
+});
 
 const installation = browserAt("/sign-in", { isSetUp: false });
 
@@ -274,15 +266,7 @@ layer(installation, { buildPerTest: true })("a new installation", (it) => {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.type(code, "another code");
-
-      yield* app.type(HtmlLocator.label("Name"), lena.name);
-
-      yield* app.type(email, lena.email);
-
-      yield* app.type(newPassword, passphrase);
-
-      yield* app.click(button("Create account"));
+      yield* createAccount(app, "another code");
 
       yield* app
         .expect(alert)
@@ -302,15 +286,7 @@ layer(installation, { buildPerTest: true })("a new installation", (it) => {
     Effect.gen(function* () {
       const app = yield* openApp;
 
-      yield* app.type(code, setupCode);
-
-      yield* app.type(HtmlLocator.label("Name"), lena.name);
-
-      yield* app.type(email, lena.email);
-
-      yield* app.type(newPassword, passphrase);
-
-      yield* app.click(button("Create account"));
+      yield* createAccount(app, setupCode);
 
       yield* app.expect(heading("Flags")).toExist();
 

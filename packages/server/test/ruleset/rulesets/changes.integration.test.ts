@@ -22,6 +22,7 @@ import {
   createTesters,
   named,
   outcomeOf,
+  serveFirst,
   serving,
   withMembers,
 } from "../../setup/shop.ts";
@@ -88,7 +89,6 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a reader that starts in a transaction outlives it", () =>
     Effect.gen(function* () {
-      const flags = yield* Flags;
       const { transaction } = yield* Database;
       const { inProduction } = yield* createShop;
 
@@ -98,11 +98,7 @@ onEachDatabase(Services, (it) => {
 
       const first = yield* Queue.take(versions);
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "beta");
 
       const next = yield* Effect.timeout(Queue.take(versions), "10 seconds");
 
@@ -223,11 +219,7 @@ onEachDatabase(Services, (it) => {
 
       const before = yield* Queue.take(seen);
 
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("beta"),
-        expectedRevision: 0,
-      });
+      yield* serveFirst(inProduction, "beta");
 
       yield* Effect.timeout(Queue.take(seen), "10 seconds");
 

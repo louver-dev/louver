@@ -11,14 +11,15 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
+import { readChangingShop } from "../setup/changing-shop.ts";
 import { onEachDatabase, onPostgres } from "../setup/databases.ts";
-import { readWhileWriting } from "../setup/read-while-writing.ts";
 import {
   Services,
   checkout,
   createProject,
   createShop,
   named,
+  serveFirst,
   serving,
 } from "../setup/shop.ts";
 
@@ -100,12 +101,7 @@ onEachDatabase(Services, (it) => {
 
       yield* Effect.forEach(
         [inStaging, inProduction],
-        (ref) =>
-          flags.saveConfig({
-            ...ref,
-            config: serving("on"),
-            expectedRevision: 0,
-          }),
+        (ref) => serveFirst(ref, "on"),
         { concurrency: 1 }
       );
 
@@ -244,37 +240,14 @@ onEachDatabase(Services, (it) => {
 
 onPostgres(Services, (it) => {
   it.effect("a flag and its environments are always from the same state", () =>
-    Effect.gen(function* () {
-      const flags = yield* Flags;
-      const { tables, update } = yield* Database;
-      const { inProduction, projectId } = yield* createShop;
-
-      yield* flags.saveConfig({
-        ...inProduction,
-        config: serving("on"),
-        expectedRevision: 0,
-      });
-
-      const read = Effect.gen(function* () {
-        const page = yield* flags.page({ projectId });
-        const [flag] = page.flags;
-
-        assert.deepStrictEqual(
-          [flag?.tags, flag?.onIn],
-          [page.tags, page.tags]
-        );
-      });
-
-      yield* readWhileWriting(
-        read,
-        Effect.fnUntraced(function* (count) {
-          yield* update(tables.flags).set({ tags: [String(count)] });
-
-          yield* update(tables.environments)
-            .set({ key: EntityKeySchema.make(String(count)) })
-            .where(eq(tables.environments.id, inProduction.environmentId));
-        })
-      );
-    })
+    readChangingShop((flags, projectId) =>
+      flags.page({ projectId }).pipe(
+        Effect.tap(({ flags: [flag], tags }) =>
+          Effect.sync(() => {
+            assert.deepStrictEqual([flag?.tags, flag?.onIn], [tags, tags]);
+          })
+        )
+      )
+    )
   );
 });

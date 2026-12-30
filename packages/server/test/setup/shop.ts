@@ -8,6 +8,7 @@ import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Segment } from "@louver/core/ruleset/segment";
+import { Actor } from "@louver/server/actor";
 import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
@@ -16,6 +17,7 @@ import { Projects } from "@louver/server/projects";
 import { Rulesets } from "@louver/server/rulesets";
 import { SdkKeys } from "@louver/server/sdk-keys";
 import { Segments } from "@louver/server/segments";
+import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -106,6 +108,36 @@ export const serving = (variant: string) =>
     rules: [],
     targets: [],
   }) satisfies FlagConfig;
+
+/** Saves the first configuration of a flag in an environment, which serves the variant to everybody. */
+export const serveFirst = Effect.fnUntraced(function* (
+  ref: Effect.Success<typeof createShop>["inProduction"],
+  variant: string
+) {
+  const flags = yield* Flags;
+
+  return yield* flags.saveConfig({
+    ...ref,
+    config: serving(variant),
+    expectedRevision: 0,
+  });
+});
+
+/** Saves one revision in the `other` environment. Then it saves 22 in `place`: the oldest without an actor, the others as "ann". */
+export const saveTwoPages = Effect.fnUntraced(function* <Place, A, E, R>(
+  { other, place }: { readonly other: Place; readonly place: Place },
+  save: (place: Place, expectedRevision: number) => Effect.Effect<A, E, R>
+) {
+  yield* save(other, 0);
+
+  yield* save(place, 0);
+
+  yield* Effect.forEach(
+    Arr.range(1, 21),
+    (expectedRevision) => save(place, expectedRevision),
+    { concurrency: 1 }
+  ).pipe(Effect.provideService(Actor, "ann"));
+});
 
 /** Serves the variant "beta" to everybody in the segment. */
 export const servingSegment = (segment: string) =>

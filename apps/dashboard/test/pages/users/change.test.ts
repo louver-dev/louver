@@ -28,6 +28,16 @@ const answer = (question: string, name: string) =>
     button(name)
   );
 
+const choose = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openUsers>,
+  person: { readonly name: string },
+  action: string
+) {
+  yield* app.click(actions(person));
+
+  yield* app.click(item(action));
+});
+
 const jonasAsOwner = Struct.assign(jonas, { owner: true });
 
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
@@ -51,9 +61,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(actions(jonas));
-
-        yield* app.click(item("Make owner"));
+        yield* choose(app, jonas, "Make owner");
 
         yield* app.click(answer("Make Jonas Öztürk an owner?", "Make owner"));
 
@@ -69,17 +77,13 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(actions(tom));
-
-        yield* app.click(item("Remove"));
+        yield* choose(app, tom, "Remove");
 
         yield* app.click(answer("Remove Tom Keller?", "Cancel"));
 
         yield* app.expect(actions(tom)).toExist();
 
-        yield* app.click(actions(tom));
-
-        yield* app.click(item("Remove"));
+        yield* choose(app, tom, "Remove");
 
         yield* app.click(answer("Remove Tom Keller?", "Remove"));
 
@@ -95,9 +99,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(actions(tom));
-
-        yield* app.click(item("Remove"));
+        yield* choose(app, tom, "Remove");
 
         yield* leaveWhileSaving(app, ["Remove"]);
 
@@ -111,9 +113,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(actions(tom));
-
-        yield* app.click(item("Remove"));
+        yield* choose(app, tom, "Remove");
 
         yield* closeEarly(app, answer("Remove Tom Keller?", "Remove"), {
           isLost: true,
@@ -134,9 +134,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         const app = yield* openUsers;
         const link = HtmlLocator.label("Link");
 
-        yield* app.click(actions(mira));
-
-        yield* app.click(item("Link for a new password"));
+        yield* choose(app, mira, "Link for a new password");
 
         yield* app
           .expect(
@@ -154,9 +152,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(link).toBeAbsent();
 
-        yield* app.click(actions(mira));
-
-        yield* app.click(item("Link for a new password"));
+        yield* choose(app, mira, "Link for a new password");
 
         yield* app.expect(button("Create link")).toExist();
       })
@@ -166,9 +162,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openUsers;
 
-        yield* app.click(actions(mira));
-
-        yield* app.click(item("Link for a new password"));
+        yield* choose(app, mira, "Link for a new password");
 
         yield* app.click(button("Cancel"));
 
@@ -241,9 +235,7 @@ layer(twoOwners, { buildPerTest: true })("an owner among others", (it) => {
     Effect.gen(function* () {
       const app = yield* openUsers;
 
-      yield* app.click(actions(lena));
-
-      yield* app.click(item("Take owner rights away"));
+      yield* choose(app, lena, "Take owner rights away");
 
       yield* app.click(
         answer("Give up your owner rights?", "Take owner rights away")
@@ -261,9 +253,7 @@ layer(twoOwners, { buildPerTest: true })("an owner among others", (it) => {
     Effect.gen(function* () {
       const app = yield* openUsers;
 
-      yield* app.click(actions(lena));
-
-      yield* app.click(item("Remove"));
+      yield* choose(app, lena, "Remove");
 
       yield* app.click(answer("Remove your own account?", "Remove"));
 
@@ -332,9 +322,7 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
     Effect.gen(function* () {
       const app = yield* openUsers;
 
-      yield* app.click(actions(lena));
-
-      yield* app.click(item("Remove"));
+      yield* choose(app, lena, "Remove");
 
       yield* app.click(answer("Remove your own account?", "Remove"));
 
@@ -352,9 +340,7 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
     Effect.gen(function* () {
       const app = yield* openUsers;
 
-      yield* app.click(actions(nora));
-
-      yield* app.click(item("Link for a new password"));
+      yield* choose(app, nora, "Link for a new password");
 
       yield* app.click(button("Create link"));
 

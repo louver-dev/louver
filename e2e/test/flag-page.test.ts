@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as Str from "effect/String";
 
+import { enterNewName } from "./setup/environments.ts";
 import { enterPassword, openLive, shopTest as test } from "./setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
@@ -209,11 +210,7 @@ test.describe("the page of a flag", () => {
 
     await page.goto("/projects/kiosk/settings");
 
-    await page.getByRole("button", { name: "Actions for Staging" }).click();
-
-    await page.getByRole("menuitem", { name: "Rename" }).click();
-
-    await page.getByRole("textbox", { name: "Name" }).fill(name);
+    await enterNewName(page, { from: "Staging", to: name });
 
     await page.keyboard.press("Enter");
 

@@ -5,6 +5,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import { visitProfile } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 
@@ -18,7 +19,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(role("switch", { name: "The flag is on" }));
+        yield* app.click(flagSwitch);
 
         yield* app.click(review);
 

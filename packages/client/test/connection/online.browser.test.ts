@@ -12,6 +12,12 @@ import { startServer } from "../setup/browser-server.ts";
 const longestPause = 30_000;
 const shortestPause = 500;
 
+const removedListener = [
+  "online",
+  expect.any(Function),
+  { signal: { aborted: true } },
+];
+
 const goOnline = () => {
   globalThis.dispatchEvent(new Event("online"));
 };
@@ -102,7 +108,7 @@ const startOffline = async (clients = 1) => {
 
       await expect.poll(() => client.get(color)).toBe("red");
     },
-    goOnlineWithKeptListeners: () => {
+    goOnlineWithKeptListeners: async () => {
       const runtime = new EventTarget();
 
       for (const [type, listener] of listeners()) {
@@ -110,6 +116,21 @@ const startOffline = async (clients = 1) => {
       }
 
       runtime.dispatchEvent(new Event("online"));
+
+      const timers = vi.getTimerCount();
+
+      await vi.advanceTimersByTimeAsync(longestPause);
+
+      return { requests: request.mock.calls.length, timers };
+    },
+    refuseKey: async () => {
+      await server.answerWith(401);
+
+      const refused = failure();
+
+      await vi.advanceTimersByTimeAsync(longestPause);
+
+      await refused;
     },
     retryAt: () => retryAt,
     reachLongPause: async () => {
@@ -333,7 +354,6 @@ describe(createClient, () => {
       goOnlineWithKeptListeners,
       listeners,
       reachLongPause,
-      request,
     } = await startOffline();
 
     await failure();
@@ -342,17 +362,12 @@ describe(createClient, () => {
 
     client.close();
 
-    expect(listeners()).toMatchObject([
-      ["online", expect.any(Function), { signal: { aborted: true } }],
-    ]);
+    expect(listeners()).toMatchObject([removedListener]);
 
-    goOnlineWithKeptListeners();
-
-    expect(vi.getTimerCount()).toBe(0);
-
-    await vi.advanceTimersByTimeAsync(longestPause);
-
-    expect(request).toHaveBeenCalledTimes(7);
+    await expect(goOnlineWithKeptListeners()).resolves.toStrictEqual({
+      requests: 7,
+      timers: 0,
+    });
   });
 
   it("does nothing after Louver refused the key, even in a runtime that keeps the listener", async () => {
@@ -361,32 +376,20 @@ describe(createClient, () => {
       goOnlineWithKeptListeners,
       listeners,
       reachLongPause,
-      request,
-      server,
+      refuseKey,
     } = await startOffline();
 
     await failure();
 
     await reachLongPause();
 
-    await server.answerWith(401);
+    await refuseKey();
 
-    const refused = failure();
+    expect(listeners()).toMatchObject([removedListener]);
 
-    await vi.advanceTimersByTimeAsync(longestPause);
-
-    await refused;
-
-    expect(listeners()).toMatchObject([
-      ["online", expect.any(Function), { signal: { aborted: true } }],
-    ]);
-
-    goOnlineWithKeptListeners();
-
-    expect(vi.getTimerCount()).toBe(0);
-
-    await vi.advanceTimersByTimeAsync(longestPause);
-
-    expect(request).toHaveBeenCalledTimes(8);
+    await expect(goOnlineWithKeptListeners()).resolves.toStrictEqual({
+      requests: 8,
+      timers: 0,
+    });
   });
 });

@@ -12,6 +12,7 @@ import {
   replaceNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
+import { flagSwitch } from "../../setup/pages/flag-editor.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -98,7 +99,6 @@ layer(browserAt(flagPage, forAdmins))(
   }
 );
 
-const flagSwitch = role("switch", { name: "The flag is on" });
 const confirm = role("button", { name: "Delete flag" });
 
 const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);

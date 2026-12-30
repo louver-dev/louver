@@ -71,6 +71,14 @@ class Shop extends Context.Service<Shop, Effect.Success<typeof openShop>>()(
   );
 }
 
+const createToken = Effect.flatMap(Shop, ({ rpc }) =>
+  rpc("accessTokens.create", {
+    expiresAt: Option.none(),
+    limits: noLimits,
+    name: NameSchema.make("The assistant"),
+  })
+);
+
 it.layer(Shop.layer)((test) => {
   test.effect("an assistant finds the sign-in and acts as the user", () =>
     Effect.gen(function* () {
@@ -158,14 +166,10 @@ it.layer(Shop.layer)((test) => {
 
   test.effect("an assistant sees the projects of the user of its token", () =>
     Effect.gen(function* () {
-      const { href, logs, rpc } = yield* Shop;
+      const { href, logs } = yield* Shop;
       const client = yield* HttpClient.HttpClient;
 
-      const { secret } = yield* rpc("accessTokens.create", {
-        expiresAt: Option.none(),
-        limits: noLimits,
-        name: NameSchema.make("The assistant"),
-      });
+      const { secret } = yield* createToken;
 
       const { text } = yield* client.execute(listProjects(href, secret));
 
@@ -189,14 +193,10 @@ it.layer(Shop.layer)((test) => {
 
   test.effect("an assistant makes nobody a maintainer who does not exist", () =>
     Effect.gen(function* () {
-      const { href, rpc } = yield* Shop;
+      const { href } = yield* Shop;
       const client = yield* HttpClient.HttpClient;
 
-      const { secret } = yield* rpc("accessTokens.create", {
-        expiresAt: Option.none(),
-        limits: noLimits,
-        name: NameSchema.make("The assistant"),
-      });
+      const { secret } = yield* createToken;
 
       const { text } = yield* client.execute(
         callTool(href, secret, {
@@ -241,11 +241,7 @@ it.layer(Shop.layer)((test) => {
         userId: user.id,
       });
 
-      const { secret } = yield* rpc("accessTokens.create", {
-        expiresAt: Option.none(),
-        limits: noLimits,
-        name: NameSchema.make("The assistant"),
-      });
+      const { secret } = yield* createToken;
 
       const { text } = yield* client.execute(
         callTool(href, secret, {
