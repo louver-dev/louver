@@ -74,6 +74,21 @@ test.describe("the drafts of a user", () => {
     expect(await placeOf(production(page))).toStrictEqual(before);
   });
 
+  test("a link to a version leads there while the browser has a draft", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await makeDraft(page);
+
+    await page.goto(`${flag}&view=history&revision=1`);
+
+    await expect(
+      page.getByRole("heading", { name: "Version 1" })
+    ).toBeFocused();
+
+    await expect(review(page)).toBeVisible();
+  });
+
   test("a flag without a draft shows before its code, while another has one", async ({
     page,
     shop: _shop,

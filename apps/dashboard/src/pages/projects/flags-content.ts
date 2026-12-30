@@ -12,6 +12,7 @@ import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
+import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
 import { InEnvironment } from "../../projects/components/in-environment.ts";
 import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -23,7 +24,7 @@ export const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
 const hrefIn = (route: typeof FlagsRoute.Type, env: EntityKey) =>
   FlagsRoute.match(route, {
     Flag: ({ params, search }) =>
-      AppRoute.Flag.href({ params, search: { ...search, env } }),
+      AppRoute.Flag.href({ params, search: searchInEnvironment(search, env) }),
     Flags: ({ params, search }) =>
       AppRoute.Flags.href({ params, search: { ...search, env } }),
   });

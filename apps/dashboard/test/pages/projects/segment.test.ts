@@ -22,6 +22,7 @@ import {
   renameBeta,
   replaceBeta,
   saveBeta,
+  withPlans,
 } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
@@ -130,6 +131,26 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
         yield* app.expect(button("Person is ben")).toExist();
 
         yield* app.expect(button("Review change")).toExist();
+      })
+    );
+
+    it.effect("go back without what is the same in the version in use", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* saveBeta(withPlans("free"));
+
+        yield* saveBeta(withPlans("pro"), 2);
+
+        yield* saveBeta(withPlans("free", "team"), 3);
+
+        yield* goToBeta("history");
+
+        yield* app.click(button("Put version 2 into the draft"));
+
+        yield* app
+          .expect(draft)
+          .toHaveText(/Rule 2 removed: .*plan is team.*: In it(?! and)/u);
       })
     );
   }
@@ -356,3 +377,25 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout))(
     );
   }
 );
+
+layer(browserAt(`${page}?env=production&view=history&revision=1`, inUse), {
+  buildPerTest: true,
+})("a link to one version of a segment", (it) => {
+  it.effect("stays there when somebody saves another version", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(heading("Version 1")).toExist();
+
+      yield* saveBeta({ excluded: [], included: [], rules: [] });
+
+      yield* app
+        .expect(role("link", { name: "History 2" }))
+        .toHaveAttribute("href", `${page}?env=production&view=history`);
+
+      yield* app.expect(heading("Version 1")).toExist();
+
+      yield* app.expect(heading("Version 2")).toBeAbsent();
+    })
+  );
+});

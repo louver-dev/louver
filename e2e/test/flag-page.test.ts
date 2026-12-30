@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as Str from "effect/String";
 
-import { openLive, shopTest as test } from "./setup/shop.ts";
+import { enterPassword, openLive, shopTest as test } from "./setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
 
@@ -128,6 +128,40 @@ test.describe("the page of a flag", () => {
     await expect(await press("Variants")).toBeFocused();
 
     await expect(await press("Rules")).toBeFocused();
+  });
+
+  test("a copied link to a version leads there after the sign-in, a reload and Back", async ({
+    page,
+    shop: _shop,
+    visitor,
+  }) => {
+    const first = visitor.getByRole("heading", { name: "Version 1" });
+
+    await page.goto(flag);
+
+    await isOn(page).click();
+
+    await save(page);
+
+    await visitor.goto(`${flag}&view=history&revision=1`);
+
+    await enterPassword(visitor);
+
+    await expect(first).toBeFocused();
+
+    await visitor.reload();
+
+    await expect(first).toBeFocused();
+
+    await visitor.getByRole("link", { name: "Show the whole history" }).click();
+
+    await expect(
+      visitor.getByRole("region", { name: "History" })
+    ).toBeFocused();
+
+    await visitor.goBack();
+
+    await expect(first).toBeFocused();
   });
 
   test("two browsers change the same flag, and no change is lost", async ({

@@ -5,6 +5,7 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
+import { FocusLinked } from "../../components/page/focus-next.ts";
 import { changesBetween } from "../../flag-config/config-changes.ts";
 import { changeWords } from "../change-words.ts";
 import type { ChangeWordsOptions } from "../change-words.ts";
@@ -13,7 +14,11 @@ import { ChangeList } from "./change-list.ts";
 export interface RevisionEntryOptions<M> extends ChangeWordsOptions {
   /** The configuration before this one. */
   readonly before: FlagConfig;
+  /** Leads to this entry. */
+  readonly href: string;
   readonly isCurrent: boolean;
+  /** Whether the address of the page leads to this entry. */
+  readonly isLinked: boolean;
   /** Puts this configuration into the draft. Without it there is no button. */
   readonly onRestore: M | undefined;
   readonly personOf: (userId: string | null) => string;
@@ -21,30 +26,51 @@ export interface RevisionEntryOptions<M> extends ChangeWordsOptions {
   readonly titleRef: Renderer.Ref<HTMLHeadingElement> | undefined;
 }
 
+const headingOf = <M>(
+  html: Html.H<M>,
+  { isLinked, titleRef }: Pick<RevisionEntryOptions<M>, "isLinked" | "titleRef">
+) => {
+  const heading = titleRef === undefined ? html.h3 : html.h3.ref(titleRef);
+
+  return isLinked ? heading.onMount(FocusLinked()) : heading;
+};
+
 /** One saved configuration: when, by whom, and what it changed. */
 export const RevisionEntry = <M>(
   html: Html.H<M>,
   options: RevisionEntryOptions<M>
 ) => {
-  const { before, i18n, isCurrent, onRestore, personOf, revision } = options;
+  const { before, href, i18n, isCurrent, isLinked } = options;
+  const { onRestore, personOf, revision } = options;
 
   const { actorId, config, createdAt, revision: number } = revision;
   const changes = changesBetween(before, config);
 
-  const title =
-    options.titleRef === undefined ? html.h3 : html.h3.ref(options.titleRef);
+  const title = headingOf(html, options);
 
   return html.li
     .key(`${number}`)
     .class(
-      "grid grid-cols-[10.5rem_minmax(0,1fr)] gap-x-5 gap-y-2 border-b border-line py-3.5 max-tablet:grid-cols-1"
+      "grid grid-cols-[10.5rem_minmax(0,1fr)] gap-x-5 gap-y-2 border-b border-line py-3.5 max-tablet:grid-cols-1",
+      isLinked && "-mx-3 rounded-md bg-sunk px-3"
     )
     .children(
       html.div.class("text-sm text-soft").children(
         title
           .attr("tabindex", "-1")
-          .class("text-base font-semibold text-ink outline-none")
-          .children(i18n.text("history.revision", { revision: `${number}` })),
+          .class(
+            "scroll-mt-20 scroll-mb-40 text-base font-semibold text-ink outline-none"
+          )
+          .children(
+            html.a
+              .attrs({ "aria-current": isLinked ? "true" : undefined, href })
+              .class(
+                "underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:inline-block pointer-coarse:py-2.5"
+              )
+              .children(
+                i18n.text("history.revision", { revision: `${number}` })
+              )
+          ),
         html.time
           .attr("datetime", createdAt.toISOString())
           .class("block")

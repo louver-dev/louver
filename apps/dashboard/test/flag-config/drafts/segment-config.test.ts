@@ -10,8 +10,14 @@ import {
   editedOnTop,
   load,
   namesIn,
+  placesBefore,
   withPlans,
 } from "../../setup/segment-config.ts";
+
+const PlansSchema = Schema.Literals(["free", "pro", "team"]).pipe(
+  Schema.Array,
+  Schema.check(Schema.isMaxLength(2))
+);
 
 describe("a segment in the editor", () => {
   it.effect.prop(
@@ -69,5 +75,34 @@ describe("a loaded segment", () => {
     const before = load(withPlans("free", "team", "pro"), 1);
 
     expect(namesIn(load(withPlans(...plans), 2, before))).toStrictEqual(names);
+  });
+});
+
+describe("the history of a segment", () => {
+  it.effect.prop(
+    "knows the same rules again wherever it begins",
+    {
+      newer: Schema.Literals([1, 2]),
+      versions: Schema.Tuple([
+        PlansSchema,
+        PlansSchema,
+        PlansSchema,
+        PlansSchema,
+      ]),
+    },
+    ({ newer, versions }) =>
+      Effect.sync(() => {
+        const whole = placesBefore(versions);
+
+        expect(placesBefore(versions, newer)).toStrictEqual(
+          Arr.dropRight(whole, newer)
+        );
+      })
+  );
+
+  it("follows a rule that got other conditions, also if a newer one has the old ones", () => {
+    const versions = [["free"], ["pro"], ["pro", "team"], ["free", "team"]];
+
+    expect(placesBefore(versions, 2)).toStrictEqual([[0]]);
   });
 });

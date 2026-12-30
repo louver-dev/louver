@@ -2,7 +2,6 @@ import type { FlagRevisionSchema } from "@louver/contracts/flag/config";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { FlagConfigSchema } from "@louver/contracts/ruleset/flag";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
-import { Button } from "@louver/ui/button";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -14,7 +13,6 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
@@ -22,6 +20,9 @@ import { startConfig } from "../../flag-config/start-config.ts";
 import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { ListRevisions } from "../queries/list-revisions.ts";
+import { HistoryRoute, historyHref } from "./linked-revision.ts";
+import { HistoryRegion, MissingRevision } from "./linked-view.ts";
+import { OlderVersions } from "./older-versions.ts";
 import { RevisionEntry } from "./revision-entry.ts";
 
 const Events = UiSchema.TaggedEnum({
@@ -56,16 +57,22 @@ export const withEarlier = (
   }));
 
 /**
- * Makes the component that shows who changed what in an environment, the newest change first.
- * `current` is the version in use. `RequestedRestore` asks to put an older configuration into the draft.
+ * Makes the component that shows who changed what in an environment, the newest change first. It
+ * begins at the revision of the `route`, if there is one. `current` is the version in use.
+ * `RequestedRestore` asks to put an older configuration into the draft.
  */
 export const historyOf = (options: {
   /** Puts what each version changed next to it. The newest version comes first. */
   readonly compare: (
     versions: readonly (typeof FlagRevisionSchema.Type)[],
-    props: Pick<typeof VersionPropsSchema.Type, "current" | "flag">
+    props: Pick<typeof VersionPropsSchema.Type, "flag">
   ) => ReturnType<typeof withEarlier>;
   readonly name: string;
+  /** Gives the older configuration that a draft on top of `current` starts from. */
+  readonly restore: (
+    config: FlagConfig,
+    current: (typeof VersionPropsSchema.Type)["current"]
+  ) => FlagConfig;
 }) =>
   Html.component({
     events: Events,
@@ -80,13 +87,17 @@ export const historyOf = (options: {
       ...VersionPropsSchema.fields,
       canEdit: Schema.Boolean,
       environment: EnvironmentSchema,
+      route: HistoryRoute,
     }),
     queries: {
       revisions: {
-        args: ({ props: { current, place } }) =>
-          current.revision === 0
+        args: ({ props: { current, place, route } }) => {
+          const { revision = current.revision } = route.search;
+
+          return revision === 0 || revision > current.revision
             ? undefined
-            : { place, revision: current.revision },
+            : { place, revision };
+        },
         onChange: () => Message.LoadedMore(),
         query: ListRevisions,
       },
@@ -122,13 +133,17 @@ export const historyOf = (options: {
           .loadMore("revisions")
           .run(HtmlCommand.focus(MoreButton, () => Component.noop)),
       PressedRestore: (state, { config }) =>
-        state.emit(Events.RequestedRestore({ config })),
+        state.emit(
+          Events.RequestedRestore({
+            config: options.restore(config, state.props.current),
+          })
+        ),
       PressedRetry: (state) => state.run(RetryHistory.make()),
     },
     view: (html, { firstOlder }) => {
-      const { canEdit, current, environment, flag, people, segments } =
-        html.props;
-
+      const { canEdit, current, environment, flag, people } = html.props;
+      const { route, segments } = html.props;
+      const { revision: linked } = route.search;
       const { revisions } = html.queries;
       const { i18n } = html.reads;
 
@@ -144,57 +159,64 @@ export const historyOf = (options: {
           );
       }
 
+      const hrefOf = (revision?: number) =>
+        historyHref(route, { env: environment.key, revision });
+
+      if (linked !== undefined && linked > current.revision) {
+        return MissingRevision(html, {
+          i18n,
+          environmentName: environment.name,
+          href: hrefOf(),
+          newest: current.revision,
+          revision: linked,
+        });
+      }
+
       const page = AsyncResult.value(revisions).pipe(
         Option.map(({ items, more }) => {
-          const versions = options.compare(items, { current, flag });
+          const versions = options.compare(items, { flag });
           const isComplete = Predicate.isTagged(more, "End");
           const shown = isComplete ? versions : Arr.dropRight(versions, 1);
 
-          return html.section
-            .attr("aria-label", i18n.text("flag.view.history"))
-            .children(
-              html.ol.children(
-                Arr.map(shown, ({ before, version }, index) =>
-                  RevisionEntry(html, {
-                    flag,
-                    i18n,
-                    before,
-                    isCurrent: index === 0,
-                    onRestore:
-                      canEdit && index > 0
-                        ? Message.PressedRestore({ config: version.config })
-                        : undefined,
-                    personOf: nameOf(people, i18n),
-                    revision: version,
-                    titleRef:
-                      version.revision === firstOlder ? FirstOlder : undefined,
-                    segmentName: segmentNameOf(segments),
-                  })
-                )
-              ),
-              !isComplete &&
-                html.div
-                  .class("mt-4 flex flex-wrap items-center gap-3")
-                  .children(
-                    BusyStatus(html, {
-                      i18n,
-                      isBusy: Predicate.isTagged(more, "Loading"),
-                    }),
-                    Button(html, {
-                      busy: Predicate.isTagged(more, "Loading"),
-                      element: html.button
-                        .ref(MoreButton)
-                        .on("focus", Message.FocusedMore())
-                        .on("blur", Message.BlurredMore()),
-                      onPress: Message.PressedMore(),
-                    }).children(i18n.text("history.more")),
-                    Predicate.isTagged(more, "Failed") &&
-                      html.p
-                        .attr("role", "alert")
-                        .class("text-danger")
-                        .children(i18n.text("history.failed"))
-                  )
-            );
+          const { region, whole } = HistoryRegion(html, {
+            i18n,
+            wholeHref: linked === undefined ? undefined : hrefOf(),
+          });
+
+          return region.children(
+            whole,
+            html.ol.children(
+              Arr.map(shown, ({ before, version }) =>
+                RevisionEntry(html, {
+                  flag,
+                  i18n,
+                  before,
+                  href: hrefOf(version.revision),
+                  isCurrent: version.revision === current.revision,
+                  isLinked: version.revision === linked,
+                  onRestore:
+                    canEdit && version.revision !== current.revision
+                      ? Message.PressedRestore({ config: version.config })
+                      : undefined,
+                  personOf: nameOf(people, i18n),
+                  revision: version,
+                  titleRef:
+                    version.revision === firstOlder ? FirstOlder : undefined,
+                  segmentName: segmentNameOf(segments),
+                })
+              )
+            ),
+            !isComplete &&
+              OlderVersions(html, {
+                i18n,
+                buttonRef: MoreButton,
+                hasFailed: Predicate.isTagged(more, "Failed"),
+                isBusy: Predicate.isTagged(more, "Loading"),
+                onBlur: Message.BlurredMore(),
+                onFocus: Message.FocusedMore(),
+                onPress: Message.PressedMore(),
+              })
+          );
         }),
         Option.getOrUndefined
       );
@@ -212,4 +234,5 @@ export const FlagHistory = historyOf({
   compare: (versions, { flag }) =>
     withEarlier(versions, startConfig(flag.defaultVariants)),
   name: "FlagHistory",
+  restore: (config) => config,
 });

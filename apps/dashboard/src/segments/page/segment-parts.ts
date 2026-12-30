@@ -138,7 +138,15 @@ export const SegmentParts = Html.component({
                       edit: ConfigEdit.Replaced({ config }),
                     }),
                 },
-                props: { ...shared, canEdit, environment, people, place },
+                key: `${route.search.revision}`,
+                props: {
+                  ...shared,
+                  canEdit,
+                  environment,
+                  people,
+                  place,
+                  route,
+                },
               }),
               { attempt, onRetry: Message.PressedRetry() }
             ),

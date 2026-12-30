@@ -89,6 +89,36 @@ const nameChanged = (names: Names, known: Rules) => {
 const newName = (wanted: string, taken: readonly string[]): string =>
   Arr.contains(taken, wanted) ? newName(`${wanted}.`, taken) : wanted;
 
+const ruleNames = ({ config }: typeof CurrentConfigSchema.Type) =>
+  Arr.map(config.rules, ({ id }) => id);
+
+const unnamed = (rules: Rules) =>
+  Arr.map(rules, () => Option.none<string>()) satisfies Names;
+
+const withNames = <V extends typeof CurrentConfigSchema.Type>(
+  version: V,
+  names: Names,
+  taken: readonly string[]
+) => {
+  const { config, revision } = version;
+
+  return {
+    ...version,
+    config: {
+      ...config,
+      rules: Arr.zipWith(
+        config.rules,
+        Arr.map(names, (name, place) =>
+          Option.getOrElse(name, () =>
+            newName(`${revision}.${Num.increment(place)}`, taken)
+          )
+        ),
+        (rule, id) => ({ ...rule, id })
+      ),
+    },
+  };
+};
+
 const nameRules = <V extends typeof CurrentConfigSchema.Type>(
   version: V,
   { seen, sent }: KnownVersions
@@ -117,10 +147,8 @@ const nameRules = <V extends typeof CurrentConfigSchema.Type>(
 
   const versions = [...nearest, ...sent];
 
-  const same = Arr.reduce(
-    versions,
-    Arr.map(rules, () => Option.none<string>()) satisfies Names,
-    (names: Names, known) => nameSame(names, rules, known.config.rules)
+  const same = Arr.reduce(versions, unnamed(rules), (names: Names, known) =>
+    nameSame(names, rules, known.config.rules)
   );
 
   const names = Option.match(Arr.head(nearest), {
@@ -128,25 +156,11 @@ const nameRules = <V extends typeof CurrentConfigSchema.Type>(
     onSome: (last) => nameChanged(same, last.config.rules),
   });
 
-  const taken = Arr.flatMap(versions, (known) =>
-    Arr.map(known.config.rules, ({ id }) => id)
+  return withNames(
+    version,
+    names,
+    Arr.flatMap(versions, (known) => ruleNames(known))
   );
-
-  return {
-    ...version,
-    config: {
-      ...config,
-      rules: Arr.zipWith(
-        rules,
-        Arr.map(names, (name, place) =>
-          Option.getOrElse(name, () =>
-            newName(`${revision}.${Num.increment(place)}`, taken)
-          )
-        ),
-        (rule, id) => ({ ...rule, id })
-      ),
-    },
-  };
 };
 
 /**
@@ -175,15 +189,41 @@ export const loadedSegment = (
     }
   );
 
-/** The versions of a segment, the newest first, with the names that the rules of `current` have. So two versions show what changed between them. */
-export const segmentVersions = <V extends typeof CurrentConfigSchema.Type>(
-  versions: readonly V[],
+/**
+ * The configuration of an older version of a segment, for a draft on top of `current`. Its rules get the
+ * names of the same rules in `current`, so that the draft changes only what is different.
+ */
+export const restoredSegment = (
+  config: FlagConfig,
   current: typeof CurrentConfigSchema.Type
+) =>
+  nameRules(
+    { config, revision: current.revision },
+    { seen: [current], sent: [] }
+  ).config;
+
+const nameAfter = <V extends typeof CurrentConfigSchema.Type>(
+  version: V,
+  next: typeof CurrentConfigSchema.Type
+) => {
+  const { rules } = version.config;
+  const known = next.config.rules;
+  const names = nameChanged(nameSame(unnamed(rules), rules, known), known);
+
+  return withNames(version, names, ruleNames(next));
+};
+
+/**
+ * The versions of a segment, the newest first. Two that follow each other have the same name for the
+ * same rule, so they show what changed between them, wherever the list begins.
+ */
+export const segmentVersions = <V extends typeof CurrentConfigSchema.Type>(
+  versions: readonly V[]
 ) =>
   Arr.reduce(versions, Arr.empty<V>(), (named, version) => [
     ...named,
-    nameRules(version, {
-      seen: [...Option.toArray(Arr.last(named)), current],
-      sent: [],
+    Option.match(Arr.last(named), {
+      onNone: () => version,
+      onSome: (next) => nameAfter(version, next),
     }),
   ]);

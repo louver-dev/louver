@@ -18,7 +18,10 @@ import {
   configOfSegment,
   segmentOfConfig,
 } from "../../src/flag-config/drafts/segment-config.ts";
-import { loadedSegment } from "../../src/flag-config/drafts/segment-versions.ts";
+import {
+  loadedSegment,
+  segmentVersions,
+} from "../../src/flag-config/drafts/segment-versions.ts";
 import { finish } from "../../src/flag-config/editable/config.ts";
 import { targetsOf } from "../../src/flag-config/targets/lists.ts";
 import { membership } from "../../src/flag-config/targets/membership.ts";
@@ -132,6 +135,32 @@ export const load = (
     { config: segment, revision },
     { ...emptyEntry, newest: Option.fromUndefinedOr(newest) }
   );
+
+/**
+ * How a history that leaves out the `newer` versions of a segment knows the rules again: for each version, the
+ * oldest first, the places that its rules had in the version before. Each of the `versions` is the plans of its rules.
+ */
+export const placesBefore = (
+  versions: readonly (readonly string[])[],
+  newer = 0
+) => {
+  const all = Arr.map(Arr.reverse(versions), (plans, index) => ({
+    config: configOfSegment(withPlans(...plans)),
+    revision: versions.length - index,
+  }));
+
+  const names = Arr.map(segmentVersions(Arr.drop(all, newer)), (version) =>
+    namesIn(version)
+  );
+
+  return Arr.reverse(
+    Arr.zipWith(names, Arr.drop(names, 1), (after, before) =>
+      Arr.map(after, (name) =>
+        Option.getOrNull(Arr.findFirstIndex(before, (known) => known === name))
+      )
+    )
+  );
+};
 
 const owner = segmentOwner(english, beta);
 

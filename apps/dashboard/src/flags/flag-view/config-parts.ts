@@ -121,6 +121,7 @@ export const ConfigParts = Html.component({
         guardedSection(
           html,
           FlagHistory(html, {
+            key: `${route.search.revision}`,
             onEmit: {
               RequestedRestore: ({ config }) =>
                 Message.EditedConfig({ edit: ConfigEdit.Replaced({ config }) }),
@@ -132,6 +133,7 @@ export const ConfigParts = Html.component({
               flag,
               people,
               place,
+              route,
               segments,
             },
           }),

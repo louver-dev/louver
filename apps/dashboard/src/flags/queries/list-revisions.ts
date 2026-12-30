@@ -1,6 +1,7 @@
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Query from "effect/ui/Query";
@@ -21,8 +22,8 @@ const { error: segmentError } = UiRpc.schemas({
 });
 
 /**
- * The saved configurations of a flag or a segment in an environment, the newest first. Pass the
- * newest `revision` that the page knows, so that a new one loads by itself. A segment has the shape
+ * The saved configurations of a flag or a segment in an environment, the newest first. They begin
+ * at `revision`. Pass the newest one that the page knows, so that a new one loads by itself. A segment has the shape
  * of a flag, and its rules have only their places as names.
  */
 export class ListRevisions extends Query.InfiniteService<ListRevisions>()(
@@ -43,24 +44,29 @@ export class ListRevisions extends Query.InfiniteService<ListRevisions>()(
   }
 ) {
   static readonly layer = this.toLayer(
-    Effect.map(LouverClient, (client) => ({ place }, before) => {
-      const from = Option.match(before, {
-        onNone: () => ({}),
-        onSome: (revision) => ({ before: revision }),
-      });
+    Effect.map(
+      LouverClient,
+      (client) =>
+        ({ place, revision: newest }, cursor) => {
+          const from = {
+            before: Option.getOrElse(cursor, () => Num.increment(newest)),
+          };
 
-      return "flagId" in place
-        ? UiRpc.wrap(client["flags.history"]({ ...place, ...from }))
-        : UiRpc.wrap(client["segments.history"]({ ...place, ...from })).pipe(
-            Effect.map(
-              Arr.map(({ actorId, config, createdAt, revision }) => ({
-                actorId,
-                createdAt,
-                revision,
-                config: configOfSegment(config),
-              }))
-            )
-          );
-    })
+          return "flagId" in place
+            ? UiRpc.wrap(client["flags.history"]({ ...place, ...from }))
+            : UiRpc.wrap(
+                client["segments.history"]({ ...place, ...from })
+              ).pipe(
+                Effect.map(
+                  Arr.map(({ actorId, config, createdAt, revision }) => ({
+                    actorId,
+                    createdAt,
+                    revision,
+                    config: configOfSegment(config),
+                  }))
+                )
+              );
+        }
+    )
   );
 }
