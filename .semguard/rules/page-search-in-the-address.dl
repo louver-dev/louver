@@ -51,16 +51,21 @@ draws(E) :- ts:argument(E, 0, H), ts:expr(H, _, name, "html", _, _).
 % `model.isOpen ? [] : [searchField]` only asks the Model whether to show it.
 asks(E, 0) :- ts:expr(E, _, conditional, _, _, _).
 asks(E, 0) :- ts:expr(E, _, logical, "&&", _, _).
-in_dialog(N) :-
-  ts:expr(E, _, call, Name, _, _), matchesRegex(Name, "^(Dialog|Drawer)$"), ts:expr_node(E, N).
-in_dialog(N) :- ts:parent(N, Outer), in_dialog(Outer).
-% The `search` of an open menu is the text in it, and a link brings its own address.
-apart(O) :- given(Name, O), matchesRegex(Name, "^(FilterMenu|FilterSheet|href)$").
+% A dialog, and a link, which brings its own address: `AppRoute.Flags.href({ … })`.
+aside(N) :-
+  ts:expr(E, _, call, Name, _, _), matchesRegex(Name, "^(Dialog|Drawer|href|print)$"),
+  ts:expr_node(E, N).
+aside(N) :- ts:parent(N, Outer), aside(Outer).
+% `const field = SearchField(html, { … })`, drawn in the dialog.
+aside(N) :-
+  ts:binding_init(B, E), ts:expr_node(E, N), ts:names(U, B), ts:expr_node(U, At), aside(At).
+% The `search` of an open menu is the text in it.
+apart(O) :- given(Name, O), matchesRegex(Name, "^(FilterMenu|FilterSheet)$").
 given(Name, O) :- ts:expr(C, _, call, Name, _, _), ts:argument(C, _, O).
 given(Name, O) :- given(Name, N), ts:names(N, B), ts:binding_init(B, O).
 drawn(E) :- given("SearchField", O), ts:property(O, "value", E).
 drawn(E) :- given("FilterMenu", O), ts:property(O, "picked", E).
 drawn(E) :- ts:property(O, "search", E), !apart(O).
 found(File, Line) :-
-  drawn(E), of_model(E), ts:expr_node(E, N), !in_dialog(N), ts:expr(E, _, _, _, File, Line).
+  drawn(E), of_model(E), ts:expr_node(E, N), !aside(N), ts:expr(E, _, _, _, File, Line).
 found(File, Line)
