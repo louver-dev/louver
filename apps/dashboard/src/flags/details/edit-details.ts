@@ -9,7 +9,6 @@ import { Form, focusInvalid } from "@louver/ui/form";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -21,6 +20,12 @@ import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { DetailsFields, showNotes } from "./details-fields.ts";
 import { focusAfter } from "./focus-after.ts";
+import {
+  RefreshTags,
+  RetriedTags,
+  loadedTags,
+  tagQueries,
+} from "./project-tags.ts";
 import { FormPartSchema, catchUp } from "./rebase-form.ts";
 import {
   RefusalSchema,
@@ -41,6 +46,7 @@ const Message = UiSchema.TaggedEnum({
   SubmittedForm: {},
   SucceededRunUpdateFlag: { flag: ProjectFlagSchema },
   Toggled: { isOpen: Schema.Boolean },
+  WaitedLong: {},
 });
 
 const failed = (refusal: typeof RefusalSchema.Type) =>
@@ -88,8 +94,8 @@ const EditDetailsNoDeps = Html.component({
     flag: FlagOverviewSchema,
     maintainers: Schema.Array(OtherUserSchema),
     people: Schema.Array(OtherUserSchema),
-    tags: Schema.Array(Schema.String),
   }),
+  queries: tagQueries,
   reads: { i18n: Texts },
   restore: (model) =>
     model.isOpen
@@ -150,12 +156,12 @@ const EditDetailsNoDeps = Html.component({
 
       return Option.match(FlagForm.details(form), {
         onNone: () => next,
-        onSome: (details) =>
+        onSome: ({ key: _, ...details }) =>
           next
             .evolve({ isSaving: true, sent: Option.some({ base, form }) })
             .run(
               RunUpdateFlag.make({
-                ...Struct.omit(details, ["key"]),
+                ...details,
                 expectedRevision: base.revision,
                 flagId: base.id,
                 projectId: base.projectId,
@@ -223,17 +229,18 @@ const EditDetailsNoDeps = Html.component({
       const { hasNews, isSaved, model } = catchUp(state.model, flag);
 
       if (isSaved || Option.isNone(sent)) {
-        return state.set({ ...start(flag), isOpen });
+        return state.set({ ...start(flag), isOpen }).run(RefreshTags.make());
       }
 
-      const next = state.set({ ...model, isOpen });
+      const next = state.set({ ...model, isOpen }).run(RefreshTags.make());
 
       return hasNews ? next.run(showNotes) : next;
     },
+    WaitedLong: (state) => state.run(RefreshTags.make()),
   },
   view: (html, { uses: found, ...model }) => {
     const { base, contested, form, isOpen, isPartlySaved, refusal } = model;
-    const { environments, flag, maintainers, people, tags } = html.props;
+    const { environments, flag, maintainers, people } = html.props;
     const { i18n } = html.reads;
 
     return html.div.class("contents").children(
@@ -241,6 +248,7 @@ const EditDetailsNoDeps = Html.component({
         onEmit: { ChangedValue: () => Message.ArrivedRevision() },
         props: { value: flag.revision },
       }),
+      RetriedTags(html, { onRetry: Message.WaitedLong(), tags: html.queries }),
       Dialog(html, {
         isOpen,
         children: (close) => [
@@ -253,12 +261,12 @@ const EditDetailsNoDeps = Html.component({
                 i18n,
                 maintainers,
                 people,
-                tags,
                 isPartlySaved,
                 refusal: Option.map(refusal, (text) =>
                   refusalText(i18n, text, environments)
                 ),
                 now: FlagForm.open(base),
+                tags: loadedTags(html.queries),
                 onEdit: (edit) => Message.EditedForm({ edit }),
                 uses: found,
               }),
@@ -290,8 +298,7 @@ const EditDetailsNoDeps = Html.component({
  * the variants and so on. When somebody else saves meanwhile, the form keeps what the person
  * changed, takes over the rest, and says so. A person who closes the form gives up what they
  * typed. Only while the server still saves is what they sent there again.
- * `tags` are the ones of the project, as suggestions, and `maintainers` are the people who can look
- * after the flag.
+ * `maintainers` are the people who can look after the flag.
  */
 export const EditDetails = EditDetailsNoDeps.pipe(
   Component.provide(RunUpdateFlag.live)

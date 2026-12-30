@@ -1,3 +1,4 @@
+import { FoundFlagSchema, NoFlagSchema } from "@louver/contracts/flag/by-key";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
 import {
@@ -19,6 +20,7 @@ import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
+import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { production } from "../kiosk.ts";
@@ -77,6 +79,27 @@ export const listHandlers = (
   );
 
   return {
+    "flags.byKey": ({ key, known, projectId }) =>
+      Effect.map(everything, (all) => {
+        const version = versionOf(all.flags);
+
+        return Option.match(
+          Arr.findFirst(
+            all.flags,
+            (flag) => flag.key === key && flag.projectId === projectId
+          ),
+          {
+            onNone: () => NoFlagSchema.make({ version }),
+            onSome: (flag) => {
+              const digest = String(Hash.hash(flag));
+
+              return digest === known
+                ? SamePageSchema.make({ version })
+                : FoundFlagSchema.make({ digest, flag, version });
+            },
+          }
+        );
+      }),
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -206,6 +229,7 @@ export const listHandlers = (
     }),
   } satisfies Pick<
     HandlersOf<"flags">,
+    | "flags.byKey"
     | "flags.create"
     | "flags.delete"
     | "flags.existing"

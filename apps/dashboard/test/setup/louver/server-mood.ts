@@ -31,11 +31,12 @@ export type Mood =
   | "late"
   | "mute"
   | "silent"
+  | "speechless"
   | "strange"
   | "taken"
   | "well";
 
-/** How the server feels: `barred` when it refuses the project only on the live connection, `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses every call for the project and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads its flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
+/** How the server feels: `barred` when it refuses the project only on the live connection, `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses every call for the project and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads its flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `speechless` like `mute`, and `flagless` after that, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -138,7 +139,7 @@ const asksForKiosk = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(textOf, Str.includes(`"projectId":"${kiosk.id}"`));
 
 const loadsFlags = (request: HttpClientRequest.HttpClientRequest) =>
-  /"flags\.page"/u.test(textOf(request)) ||
+  /"flags\.(?:byKey|existing|page)"/u.test(textOf(request)) ||
   /"flags\.snapshot".*"part":"flags"/u.test(textOf(request));
 
 const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
@@ -156,6 +157,16 @@ const statusOnly = (
   );
 
 const aWhile = "10 seconds";
+
+const loseAnswer =
+  (next: Mood) =>
+  ({ mood, request, response }: Call) =>
+    isLive(request)
+      ? response
+      : Ref.set(mood, next).pipe(
+          Effect.andThen(response),
+          Effect.andThen(lost(request))
+        );
 
 const answers = {
   barred: ({ request, response }) =>
@@ -196,14 +207,9 @@ const answers = {
     isLive(request) ? response : statusOnly(request, "PayloadTooLarge"),
   gone: ({ request }) => lost(request),
   late: ({ response }) => Effect.delay(response, aWhile),
-  mute: ({ mood, request, response }) =>
-    isLive(request)
-      ? response
-      : Ref.set(mood, "well").pipe(
-          Effect.andThen(response),
-          Effect.andThen(lost(request))
-        ),
+  mute: loseAnswer("well"),
   silent: () => Effect.never,
+  speechless: loseAnswer("flagless"),
   strange: ({ request, response }) =>
     makesNoSense(request)
       ? Effect.succeed(answered(request, nonsense))

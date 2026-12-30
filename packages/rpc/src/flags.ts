@@ -1,3 +1,4 @@
+import { FoundFlagSchema, NoFlagSchema } from "@louver/contracts/flag/by-key";
 import {
   CurrentConfigSchema,
   FlagConfigRefSchema,
@@ -85,6 +86,15 @@ export const flags = RpcGroup.make(
     error: ProjectNotFound,
     payload: HitsQuestionSchema,
     success: FlagHitsSchema,
+  }),
+  Rpc.make("byKey", {
+    error: ProjectNotFound,
+    payload: {
+      ...projectRef,
+      key: ProjectFlagSchema.fields.key,
+      known: Schema.optionalKey(FoundFlagSchema.fields.digest),
+    },
+    success: Schema.Union([FoundFlagSchema, NoFlagSchema, SamePageSchema]),
   }),
   Rpc.make("existing", {
     error: ProjectNotFound,

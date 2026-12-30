@@ -16,6 +16,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { FindFlags } from "./find-flags.ts";
 import { FindOptions } from "./find-options.ts";
+import { GetFlag } from "./get-flag.ts";
 
 const { error } = UiRpc.schemas({ group: ManagementRpcs, tag: "flags.page" });
 
@@ -66,5 +67,5 @@ export class ListFlags extends Query.Service<ListFlags>()("flags/ListFlags", {
   );
 }
 
-/** Everything that shows parts of the flag list, for the `invalidates` of a command that changes flags or the names of people. */
-export const staleFlagLists = () => [FindFlags, FindOptions, ListFlags];
+/** Everything that shows flags, for the `invalidates` of a command that changes flags or the names of people. */
+export const staleFlags = () => [FindFlags, FindOptions, GetFlag, ListFlags];

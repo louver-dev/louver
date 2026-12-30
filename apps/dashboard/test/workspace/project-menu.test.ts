@@ -1,4 +1,6 @@
 import { layer } from "@effect/vitest";
+import { MemberSchema } from "@louver/contracts/project/member";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
@@ -15,6 +17,9 @@ const inBakery = { params: { projectKey: bakery.key } };
 
 const both = {
   isSignedIn: true,
+  members: Arr.map([kiosk, bakery], ({ id }) =>
+    MemberSchema.make({ projectId: id, role: "editor", userId: jonas.id })
+  ),
   projects: [kiosk, bakery],
   user: jonas,
 };

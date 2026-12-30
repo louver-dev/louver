@@ -7,17 +7,22 @@ import { Empty } from "../../components/placeholder/empty.ts";
 import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
-/** The page for a project without an environment. It leads to the settings. `lead` says what needs one, and `title` is the one of the page. */
+/** The page for a project without an environment. It leads to the settings. `lead` says what needs one, and `title` is the one of the page. Without them, it is a page with flags. */
 export const NoEnvironment = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
-    readonly lead: string;
+    readonly lead?: string;
     readonly project: typeof ProjectSchema.Type;
-    readonly title: string;
+    readonly title?: string;
   }
 ) => {
-  const { i18n, lead, project, title } = options;
+  const { i18n, project } = options;
+
+  const {
+    lead = i18n.text("flags.noEnvironment.lead"),
+    title = i18n.text("flags.title"),
+  } = options;
 
   return Page(html, {
     children: [

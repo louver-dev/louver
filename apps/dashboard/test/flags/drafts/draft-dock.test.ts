@@ -133,13 +133,13 @@ layer(signedIn, { buildPerTest: true })("a draft", (it) => {
 
       yield* saveDraft(app);
 
+      yield* Ref.set(mood, "well");
+
       yield* app.click(button("Keep editing"));
 
       yield* app.click(button("Undo"));
 
       yield* TestClock.adjust("11 seconds");
-
-      yield* Ref.set(mood, "well");
 
       yield* turnOffNewCheckout;
 

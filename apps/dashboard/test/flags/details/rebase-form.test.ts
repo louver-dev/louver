@@ -23,15 +23,15 @@ const { description, dialog, error, name, news, open, save } = detailsForm;
 const newName = "One-page checkout";
 const title = role("heading", { name: newName });
 
-const loseLiveList = Effect.gen(function* () {
+const loseFlag = Effect.gen(function* () {
   const mood = yield* ServerMood;
 
-  yield* Ref.set(mood, "deaf");
+  yield* Ref.set(mood, "flagless");
 
   yield* TestClock.adjust("1 minute");
 });
 
-const findLiveList = Effect.fnUntraced(function* (
+const findFlag = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
 ) {
   const mood = yield* ServerMood;
@@ -91,13 +91,13 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
-    it.effect("stay up to date while the live list is behind", () =>
+    it.effect("stay up to date while the flag does not load", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* loseLiveList;
+        yield* loseFlag;
 
-        yield* saveNewName(app, "deaf");
+        yield* saveNewName(app, "flagless");
 
         yield* app.expect(dialog).toBeAbsent();
 
@@ -107,22 +107,22 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue(newName);
 
-        yield* findLiveList(app);
+        yield* findFlag(app);
 
         yield* app.expect(news).toHaveText("");
       })
     );
 
-    it.effect("stay open when the live list catches up after a save", () =>
+    it.effect("stay open when the flag loads some time after a save", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const mood = yield* ServerMood;
 
-        yield* loseLiveList;
+        yield* loseFlag;
 
         yield* saveNewName(app, "late");
 
-        yield* Ref.set(mood, "deaf");
+        yield* Ref.set(mood, "flagless");
 
         yield* app.click(cancel);
 
@@ -132,7 +132,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue(newName);
 
-        yield* findLiveList(app);
+        yield* findFlag(app);
 
         yield* app.expect(dialog).toExist();
 
@@ -144,15 +144,15 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* loseLiveList;
+        yield* loseFlag;
 
-        yield* saveNewName(app, "mute");
+        yield* saveNewName(app, "speechless");
 
         yield* app.expect(error).toExist();
 
         yield* app.click(cancel);
 
-        yield* findLiveList(app);
+        yield* findFlag(app);
 
         yield* app.click(open);
 
@@ -166,9 +166,9 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* loseLiveList;
+        yield* loseFlag;
 
-        yield* saveNewName(app, "mute");
+        yield* saveNewName(app, "speechless");
 
         yield* app.expect(error).toExist();
 
@@ -180,7 +180,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.expect(name).toHaveValue("New checkout");
 
-        yield* findLiveList(app);
+        yield* findFlag(app);
 
         yield* app.expect(name).toHaveValue(newName);
       })

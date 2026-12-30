@@ -70,8 +70,8 @@ const Message = UiSchema.TaggedEnum({ ChangedStatus: {}, PressedRetry: {} });
 
 /**
  * Takes the place of a flag that does not exist, or that somebody deletes while its page is open.
- * The server answers with the status 404. A list that the tab loads or loads again can be old, and
- * the flag may be new: only a list that is `ready` says that the flag does not exist.
+ * The server answers with the status 404. An answer from before can be old, and the flag may be new:
+ * only an answer that is `ready` says that the flag does not exist.
  */
 export const MissingFlag = Html.component({
   events: Events,
@@ -80,7 +80,7 @@ export const MissingFlag = Html.component({
   name: "MissingFlag",
   props: Schema.Struct({
     ...NoFlagPropsSchema.fields,
-    /** What the page knows about the list of flags. */
+    /** What the page knows about the flag. */
     status: LoadStatusSchema,
   }),
   restore: false,

@@ -1,19 +1,33 @@
+import { FoundFlagSchema } from "@louver/contracts/flag/by-key";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Schema from "effect/Schema";
+import type * as Query from "effect/ui/Query";
 
-import { liveItems } from "../../api/known-items.ts";
-import type { Known } from "../../api/known-items.ts";
-import type { Flags } from "../../domain/live-flags.ts";
+import { hasArrived } from "../../api/known-items.ts";
+import { loadStatus } from "../../components/page-state/load.ts";
+import type { GetFlag } from "../../projects/queries/get-flag.ts";
 
-export type LiveFlags = AsyncResult.AsyncResult<
-  Known<Flags[number]>,
-  { readonly _tag: string }
->;
+/** What the page of a flag has: the result of `GetFlag`, and the flag that it kept. */
+export interface LoadedFlag {
+  readonly flag: Query.Result<typeof GetFlag>;
+  /** What the page had when the person left it. */
+  readonly own: Option.Option<typeof FoundFlagSchema.Type>;
+}
 
-/** The flags of the live list, or only the `own` one of the page while the list is not there. */
-export const listOrOwn = (list: LiveFlags, own: Option.Option<Flags[number]>) =>
-  list.pipe(
-    liveItems,
+const isFlag = Schema.is(FoundFlagSchema);
+
+/** What a page shows for its flag: what the server says, or the flag from before until it does. */
+export const knownFlag = ({ flag, own }: LoadedFlag) =>
+  flag.pipe(
     AsyncResult.value,
-    Option.getOrElse(() => Option.toArray(own))
+    Option.orElse(() => own)
   );
+
+/** Whether the page of a flag has something to show. */
+export const flagStatus = (loaded: LoadedFlag) =>
+  Option.isSome(knownFlag(loaded)) ? "ready" : loadStatus(loaded.flag);
+
+/** The flag that a page keeps when an answer arrives. */
+export const keptFlag = ({ flag, own }: LoadedFlag) =>
+  hasArrived(flag) ? flag.pipe(AsyncResult.value, Option.filter(isFlag)) : own;

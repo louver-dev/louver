@@ -1,3 +1,4 @@
+import { isMatch } from "@louver/contracts/flag/search";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Icon } from "@louver/ui/icon";
@@ -17,23 +18,23 @@ const mostSuggestions = 6;
 /** The input for the tags. It gets the focus back after a person took a suggestion. */
 export const TagsInput = Html.ref("TagsInput", "input");
 
-const suggestTags = (text: string, tags: readonly string[]) => {
-  const words = readTexts(text);
-
-  const begun = Arr.last(words).pipe(
-    Option.filter((word) => !Arr.contains(tags, word)),
+/** The last tag that a person typed, unless they have put a comma after it. */
+export const begunTag = (text: string) =>
+  Arr.last(readTexts(text)).pipe(
     Option.filter(() => !/,\s*$/u.test(text)),
     Option.getOrElse(() => "")
   );
 
+const suggestTags = (text: string, tags: readonly string[]) => {
+  const words = readTexts(text);
+  const last = begunTag(text);
+  const begun = Arr.contains(tags, last) ? "" : last;
   const finished = Str.isEmpty(begun) ? words : Arr.dropRight(words, 1);
 
   return Fn.pipe(
     Arr.filter(
       tags,
-      (tag) =>
-        !Arr.contains(finished, tag) &&
-        Str.includes(Str.toLowerCase(begun))(Str.toLowerCase(tag))
+      (tag) => !Arr.contains(finished, tag) && isMatch(tag, begun)
     ),
     Arr.take(mostSuggestions),
     Arr.map((tag) => ({ tag, text: writeTexts([...finished, tag]) }))
@@ -47,7 +48,7 @@ export const TagsField = <M>(
     readonly form: FlagFormState;
     readonly i18n: Translator;
     readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
-    /** The tags of the project. */
+    /** The tags of the project that have what the person has begun to type. */
     readonly tags: readonly string[];
   }
 ) => {

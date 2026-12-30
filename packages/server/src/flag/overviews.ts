@@ -1,9 +1,11 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { ProjectId } from "@louver/contracts/id";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { requireVisible } from "../project/access.ts";
 import { rememberItems } from "../watch/remember-items.ts";
 import { flagOverviewReader } from "./overview.ts";
 
@@ -23,3 +25,16 @@ export class FlagOverviews extends Context.Service<
     Layer.provide(Digest.layerWebCrypto)
   );
 }
+
+/** Reads the flags of a project for a caller, and the version of the project that they are from or a later state. It fails with `ProjectNotFound` if the caller has no role in the project. */
+export const visibleOverviewReader = Effect.map(FlagOverviews, ({ latest }) =>
+  Effect.fnUntraced(function* (projectId: ProjectId) {
+    yield* requireVisible(projectId);
+
+    const { overview, version } = yield* latest(projectId).pipe(
+      Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+    );
+
+    return { items: overview.items, version };
+  })
+);

@@ -6,7 +6,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "../../api/services/louver-client.ts";
 
 /**
- * The configuration of a flag in an environment. Pass the `revision` that `WatchFlags` knows, so
+ * The configuration of a flag in an environment. Pass the `revision` that the flag has now, so
  * that a change of somebody else loads by itself.
  */
 export class GetConfig extends UiRpc.QueryService<GetConfig>()(

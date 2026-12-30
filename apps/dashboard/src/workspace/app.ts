@@ -26,8 +26,8 @@ import {
 import { NextPage } from "../session/credentials/next-page.ts";
 import { tabEvents } from "../session/tab-events.ts";
 import { PreferencesSchema, Texts } from "../texts/i18n.ts";
-import { loadPage } from "./late-pages.ts";
 import { OpenAddress } from "./open-address.ts";
+import { loadPage } from "./page/late-pages.ts";
 
 const ConsentPage = lateComponent(
   "ConsentPage",

@@ -12,6 +12,7 @@
     "./audit-log": "./src/project/audit-log.ts",
     "./environments": "./src/project/environments.ts",
     "./flag-lists": "./src/flag/lists.ts",
+    "./flag-lookup": "./src/flag/lookup.ts",
     "./flags": "./src/flag/flags.ts",
     "./live-flags": "./src/flag/live.ts",
     "./maintainer": "./src/flag/maintainer.ts",

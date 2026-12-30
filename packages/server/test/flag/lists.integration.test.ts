@@ -310,7 +310,7 @@ onSqlite(WithLists, (it) => {
 
       const deletedId = yield* Effect.map(newId, (id) => FlagIdSchema.make(id));
 
-      const found = yield* hits({ ...question, opened: [], query: "check" });
+      const offered = yield* hits({ ...question, opened: [], query: "check" });
 
       const tags = yield* options({
         ...question,
@@ -324,7 +324,7 @@ onSqlite(WithLists, (it) => {
       });
 
       assert.deepStrictEqual(
-        [found.total, tags.options, exists],
+        [offered.total, tags.options, exists],
         [1, [{ count: 1, label: "checkout", value: "checkout" }], [flag.id]]
       );
     })

@@ -12,6 +12,7 @@ import { ListNames } from "../projects/audit-log/list-names.ts";
 import { FindFlags } from "../projects/queries/find-flags.ts";
 import { FindOptions } from "../projects/queries/find-options.ts";
 import { GetConfig } from "../projects/queries/get-config.ts";
+import { GetFlag } from "../projects/queries/get-flag.ts";
 import { GetSegmentConfig } from "../projects/queries/get-segment-config.ts";
 import { GetSegmentConfigs } from "../projects/queries/get-segment-configs.ts";
 import { ListAllMembers } from "../projects/queries/list-all-members.ts";
@@ -33,6 +34,7 @@ export const Queries = Layer.mergeAll(
   FindOptions.layer,
   GetConfig.layer,
   GetCurrentUser.layer,
+  GetFlag.layer,
   GetSegmentConfig.layer,
   GetSegmentConfigs.layer,
   ListAllMembers.layer,

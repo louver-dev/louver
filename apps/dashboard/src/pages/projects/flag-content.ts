@@ -1,49 +1,124 @@
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type * as Component from "effect/ui/Component";
+import type { UserSchema } from "@louver/contracts/user/user";
+import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
+import type * as Query from "effect/ui/Query";
 
+import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
+import { loadStatus } from "../../components/page-state/load.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
+import { CheckedDrafts } from "../../flags/drafts/checked-drafts.ts";
 import { FlagAt } from "../../flags/flag-view/flag-at.ts";
 import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
+import type { CurrentTime } from "../../flags/queries/current-time.ts";
+import { flagStatus, knownFlag } from "../../flags/queries/own-flag.ts";
+import type { LoadedFlag } from "../../flags/queries/own-flag.ts";
 import { InEnvironment } from "../../projects/components/in-environment.ts";
+import { KeptCurrent } from "../../projects/components/kept-current.ts";
+import type { ListEnvironments } from "../../projects/queries/list-environments.ts";
+import type { ListPeople } from "../../projects/queries/list-people.ts";
+import type { WatchVersion } from "../../projects/queries/watch-version.ts";
 import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
-/** What stands in `FlagPage` when its data is there. */
+interface LoadedPage extends LoadedFlag {
+  readonly environments: Query.Result<typeof ListEnvironments>;
+  readonly now: Query.Result<typeof CurrentTime>;
+}
+
+/** Whether the page of a flag has everything that it needs to show. */
+export const pageStatus = (loaded: LoadedPage) => {
+  const around = loadStatus(loaded.environments, loaded.now);
+
+  return around === "ready" ? flagStatus(loaded) : around;
+};
+
+/** What stands in `FlagPage` when the flag and the environments are there. */
 export const FlagContent = <M>(
   html: Html.H<M>,
-  options: Omit<Component.Props<typeof FlagAt>, "environment"> & {
+  options: {
     readonly guard: GuardOptions<M>;
     readonly i18n: Translator;
+    readonly loaded: LoadedPage & {
+      readonly people: Query.Result<typeof ListPeople>;
+      readonly version: Query.Result<typeof WatchVersion>;
+    };
+    /** The person deleted the flag. */
+    readonly onDeleted: M;
+    /** The project has changed since the last answer. */
+    readonly onOutdated: M;
     readonly project: typeof ProjectSchema.Type;
+    readonly route: ReturnType<typeof AppRoute.Flag>;
+    readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { environments, guard, i18n, now, people, project, route, user } =
+  const { guard, i18n, loaded, onDeleted, onOutdated, project, route, user } =
     options;
 
   const { params, search } = route;
+  const { flag, people, version } = loaded;
 
-  return InEnvironment(html, {
-    environments,
-    env: search.env,
-    hrefOf: (env) =>
-      AppRoute.Flag.href({ params, search: searchInEnvironment(search, env) }),
-    none: () =>
-      NoEnvironment(html, {
-        i18n,
-        project,
-        lead: i18n.text("flags.noEnvironment.lead"),
-        title: i18n.text("flags.title"),
+  return Option.all({
+    answer: knownFlag(loaded),
+    environments: AsyncResult.value(loaded.environments),
+    now: AsyncResult.value(loaded.now),
+  }).pipe(
+    Option.map(({ answer, environments, now }) => [
+      InEnvironment(html, {
+        environments,
+        env: search.env,
+        hrefOf: (env) =>
+          AppRoute.Flag.href({
+            params,
+            search: searchInEnvironment(search, env),
+          }),
+        none: () => NoEnvironment(html, { i18n, project }),
+        page: (environment) =>
+          guardedPage(
+            html,
+            FlagAt(html, {
+              onEmit: {
+                DeletedFlag: () => onDeleted,
+                PressedLoad: () => onOutdated,
+              },
+              props: {
+                flag: Predicate.isTagged(answer, "Flag")
+                  ? answer.flag
+                  : undefined,
+                people: AsyncResult.value(people).pipe(
+                  Option.getOrElse(() => [])
+                ),
+                status: flag.waiting ? "loading" : loadStatus(flag),
+                environment,
+                environments,
+                now,
+                route,
+                user,
+              },
+            }),
+            guard
+          ),
       }),
-    page: (environment) =>
-      guardedPage(
-        html,
-        FlagAt(html, {
-          props: { environment, environments, now, people, route, user },
-        }),
-        guard
-      ),
-  });
+      ConnectionNotice(html, {
+        i18n,
+        isLost:
+          AsyncResult.isFailure(flag) ||
+          (!AsyncResult.isInitial(version) && version.waiting),
+      }),
+      KeptCurrent(html, { onOutdated, newest: version, shown: flag }),
+      CheckedDrafts(html, {
+        props: {
+          environments,
+          projectId: project.id,
+          version: AsyncResult.value(version).pipe(Option.getOrUndefined)
+            ?.version,
+        },
+      }),
+    ]),
+    Option.getOrUndefined
+  );
 };

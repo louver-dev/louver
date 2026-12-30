@@ -14,7 +14,7 @@ import {
   whatIsLeft,
   writtenAfter,
 } from "../../setup/draft-stories.ts";
-import { lena } from "../../setup/kiosk.ts";
+import { bakery, lena } from "../../setup/kiosk.ts";
 
 describe("the drafts of all flags and segments", () => {
   it("keep what the person changed until it is saved or thrown away, and are saved once at a time", () => {
@@ -71,6 +71,13 @@ describe("the drafts of all flags and segments", () => {
       });
     }
   );
+
+  it("stay when the person deletes another project", () => {
+    expect(whatIsLeft("flags", LostSubject({ id: bakery.id }))).toStrictEqual({
+      isKept: true,
+      isLost: false,
+    });
+  });
 
   it.each(Rec.toEntries(changesToKeep))(
     "are in the browser as they are after %s",

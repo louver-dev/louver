@@ -1,6 +1,7 @@
 import { UserRpcs } from "@louver/rpc/users";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { freshForAMinute } from "../../api/fresh-for-a-minute.ts";
 import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** Everyone who can sign in to this installation. */
@@ -9,7 +10,7 @@ export class ListPeople extends UiRpc.QueryService<ListPeople>()(
   {
     client: LouverClient,
     group: UserRpcs,
-    staleTime: "1 minute",
+    staleTime: freshForAMinute,
     tag: "users.list",
   }
 ) {}

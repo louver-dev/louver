@@ -5,7 +5,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { MissedSchema, TabEvent, hearTab } from "../session/tab-events.ts";
-import { Late } from "./late-pages.ts";
+import { Late } from "./page/late-pages.ts";
 
 const Message = UiSchema.TaggedEnum({
   HeardMissed: { missed: MissedSchema },
