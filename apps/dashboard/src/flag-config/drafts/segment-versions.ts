@@ -189,40 +189,41 @@ export const loadedSegment = (
     }
   );
 
+/**
+ * The configuration of an older version of a segment, for a draft on top of `current`. Its rules get the
+ * names of the same rules in `current`, so that the draft changes only what is different.
+ */
+export const restoredSegment = (
+  config: FlagConfig,
+  current: typeof CurrentConfigSchema.Type
+) =>
+  nameRules(
+    { config, revision: current.revision },
+    { seen: [current], sent: [] }
+  ).config;
+
 const nameAfter = <V extends typeof CurrentConfigSchema.Type>(
   version: V,
-  next: typeof CurrentConfigSchema.Type,
-  current: typeof CurrentConfigSchema.Type
+  next: typeof CurrentConfigSchema.Type
 ) => {
   const { rules } = version.config;
   const known = next.config.rules;
   const names = nameChanged(nameSame(unnamed(rules), rules, known), known);
-  const taken = ruleNames(next);
 
-  const others = Arr.filter(
-    current.config.rules,
-    ({ id }) => !Arr.contains(taken, id)
-  );
-
-  return withNames(version, nameSame(names, rules, others), [
-    ...taken,
-    ...ruleNames(current),
-  ]);
+  return withNames(version, names, ruleNames(next));
 };
 
 /**
- * The versions of a segment, the newest first, with the names that the rules of `current` have. So
- * two versions show what changed between them. That is the same wherever the list begins, because a
- * rule gets its name from the version after it first.
+ * The versions of a segment, the newest first. Two that follow each other have the same name for the
+ * same rule, so they show what changed between them, wherever the list begins.
  */
 export const segmentVersions = <V extends typeof CurrentConfigSchema.Type>(
-  versions: readonly V[],
-  current: typeof CurrentConfigSchema.Type
+  versions: readonly V[]
 ) =>
   Arr.reduce(versions, Arr.empty<V>(), (named, version) => [
     ...named,
     Option.match(Arr.last(named), {
-      onNone: () => nameRules(version, { seen: [current], sent: [] }),
-      onSome: (next) => nameAfter(version, next, current),
+      onNone: () => version,
+      onSome: (next) => nameAfter(version, next),
     }),
   ]);

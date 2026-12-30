@@ -65,9 +65,14 @@ export const historyOf = (options: {
   /** Puts what each version changed next to it. The newest version comes first. */
   readonly compare: (
     versions: readonly (typeof FlagRevisionSchema.Type)[],
-    props: Pick<typeof VersionPropsSchema.Type, "current" | "flag">
+    props: Pick<typeof VersionPropsSchema.Type, "flag">
   ) => ReturnType<typeof withEarlier>;
   readonly name: string;
+  /** Gives the older configuration that a draft on top of `current` starts from. */
+  readonly restore: (
+    config: FlagConfig,
+    current: (typeof VersionPropsSchema.Type)["current"]
+  ) => FlagConfig;
 }) =>
   Html.component({
     events: Events,
@@ -128,7 +133,11 @@ export const historyOf = (options: {
           .loadMore("revisions")
           .run(HtmlCommand.focus(MoreButton, () => Component.noop)),
       PressedRestore: (state, { config }) =>
-        state.emit(Events.RequestedRestore({ config })),
+        state.emit(
+          Events.RequestedRestore({
+            config: options.restore(config, state.props.current),
+          })
+        ),
       PressedRetry: (state) => state.run(RetryHistory.make()),
     },
     view: (html, { firstOlder }) => {
@@ -165,7 +174,7 @@ export const historyOf = (options: {
 
       const page = AsyncResult.value(revisions).pipe(
         Option.map(({ items, more }) => {
-          const versions = options.compare(items, { current, flag });
+          const versions = options.compare(items, { flag });
           const isComplete = Predicate.isTagged(more, "End");
           const shown = isComplete ? versions : Arr.dropRight(versions, 1);
 
@@ -225,4 +234,5 @@ export const FlagHistory = historyOf({
   compare: (versions, { flag }) =>
     withEarlier(versions, startConfig(flag.defaultVariants)),
   name: "FlagHistory",
+  restore: (config) => config,
 });

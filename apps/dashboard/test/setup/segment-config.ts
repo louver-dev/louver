@@ -149,15 +149,8 @@ export const placesBefore = (
     revision: versions.length - index,
   }));
 
-  const [current] = all;
-
-  if (current === undefined) {
-    return [];
-  }
-
-  const names = Arr.map(
-    segmentVersions(Arr.drop(all, newer), current),
-    (version) => namesIn(version)
+  const names = Arr.map(segmentVersions(Arr.drop(all, newer)), (version) =>
+    namesIn(version)
   );
 
   return Arr.reverse(
