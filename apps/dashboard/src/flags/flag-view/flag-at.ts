@@ -12,7 +12,6 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { allowedList, isRefused } from "../../api/known-items.ts";
 import { guardedSection } from "../../components/page-state/guarded-section.ts";
 import {
   ProblemSchema,
@@ -24,7 +23,7 @@ import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { AppRoute } from "../../routes.ts";
 import { DeleteFlag } from "../details/delete-flag.ts";
 import { CurrentTime } from "../queries/current-time.ts";
-import { listOrOwn, ownFlag } from "../queries/own-flag.ts";
+import { listOrOwn } from "../queries/own-flag.ts";
 import { WatchFlags } from "../queries/watch-flags.ts";
 import { FlagView, FlagViewPropsSchema } from "./flag-view.ts";
 import { MissingFlag } from "./missing-flag.ts";
@@ -91,17 +90,11 @@ export const FlagAt = Html.component({
 }).make({
   init: () => ({ ...start, own: Option.none() }),
   update: {
-    ArrivedList: (state) => {
-      const { flags } = state.queries;
-
-      const next = state.evolve({
-        own: (own) => ownFlag(flags, own, state.props.route.params.flagKey),
-      });
-
-      return isRefused(flags)
-        ? next.evolve({ isAsking: false, toDelete: Option.none() })
-        : next;
-    },
+    ArrivedList: (state) =>
+      state.evolve({
+        own: (own) =>
+          flagOfRoute(listOrOwn(state.queries.flags, own), state.props.route),
+      }),
     DeletedFlag: (state, { flagId }) => {
       const { isAsking, own, toDelete } = state.model;
       const { route } = state.props;
@@ -142,7 +135,7 @@ export const FlagAt = Html.component({
   },
   view: (html, { attempt, isAsking, own, toDelete }) => {
     const { props } = html;
-    const list = allowedList(html.queries.flags);
+    const { flags: list } = html.queries;
     const flags = listOrOwn(list, own);
 
     return html.div.children(

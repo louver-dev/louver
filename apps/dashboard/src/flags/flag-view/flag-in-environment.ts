@@ -10,29 +10,22 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { liveItems } from "../../api/known-items.ts";
-import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/revision-in.ts";
 import {
   DraftSection,
+  lookedAt,
   versionToLoad,
 } from "../../flag-config/drafts/draft-marks.ts";
-import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
-import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { GetConfig } from "../../projects/queries/get-config.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { WatchSegments } from "../../projects/queries/watch-segments.ts";
 import { AppRoute } from "../../routes.ts";
 import { ConfigView } from "./config-view.ts";
 
-const Message = UiSchema.TaggedEnum({
-  ArrivedConfig: {},
-  LostAccess: {},
-  PressedRetry: {},
-  RequestedRevision: {},
-});
+const Message = UiSchema.TaggedEnum({ ArrivedConfig: {}, PressedRetry: {} });
 
 const RetryConfig = loadAgain("flags/RetryConfig", GetConfig, WatchSegments);
 
@@ -55,9 +48,10 @@ const placeOf = ({
   projectId: flag.projectId,
 });
 
-const Definition = Html.component({
+/** Loads what a flag serves in an environment, and tells the drafts about every new revision. */
+export const FlagInEnvironment = Html.component({
   message: Message,
-  model: Schema.Struct({ attempt: Schema.Natural, hasStarted: Schema.Boolean }),
+  model: Schema.Struct({ attempt: Schema.Natural }),
   name: "FlagInEnvironment",
   props: InEnvironmentPropsSchema,
   queries: {
@@ -68,9 +62,6 @@ const Definition = Html.component({
           placeOf(props),
           revisionIn(props.flag, props.environment.id)
         ),
-      onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ??
-        Message.ArrivedConfig(),
       query: GetConfig,
     },
     members: {
@@ -83,42 +74,22 @@ const Definition = Html.component({
     },
   },
   reads: { drafts: Drafts },
-});
-
-const tellDrafts = Definition.update((state) => {
-  const next = state.evolve({ hasStarted: true });
-
-  return AsyncResult.value(state.queries.config).pipe(
-    Option.match({
-      onNone: () => next,
-      onSome: (current) =>
-        next.send(
-          Drafts,
-          DraftsMessage.SteppedDraft({
-            current,
-            flagKey: state.props.flag.key,
-            place: placeOf(state.props),
-            step: DraftStep.Looked(),
-          })
-        ),
-    })
-  );
-});
-
-/**
- * Loads what a flag serves in an environment, and tells the drafts about every new revision. It
- * starts with that in the browser, so that the first HTML has the exceptions of the flag only once.
- */
-export const FlagInEnvironment = Definition.make({
-  init: () => ({ attempt: 0, hasStarted: false }),
-  subscriptions: () => [inBrowser(Message.RequestedRevision())],
+}).make({
+  init: () => ({ attempt: 0 }),
   update: {
-    ArrivedConfig: (state, message) =>
-      state.model.hasStarted ? tellDrafts(state, message) : state.model,
-    LostAccess: (state) => state.run(CheckAccess.make()),
+    ArrivedConfig: (state) =>
+      AsyncResult.value(state.queries.config).pipe(
+        Option.match({
+          onNone: () => state.model,
+          onSome: (current) =>
+            state.send(
+              Drafts,
+              lookedAt(placeOf(state.props), state.props.flag.key, current)
+            ),
+        })
+      ),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
-    RequestedRevision: tellDrafts,
   },
   view: (html, { attempt }) => {
     const { environment, environments, flag, people, route, user } = html.props;
@@ -132,7 +103,7 @@ export const FlagInEnvironment = Definition.make({
         place,
         drafts: html.reads.drafts,
         loaded: config,
-        onAsked: Message.RequestedRevision(),
+        onNews: Message.ArrivedConfig(),
         onRetry: Message.PressedRetry(),
       },
       (current) =>

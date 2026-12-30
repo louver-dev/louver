@@ -9,7 +9,6 @@ import * as Query from "effect/ui/Query";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { isRefused } from "../../api/known-items.ts";
 import { growingWaits } from "../../api/share-connections.ts";
 import { untilVisible } from "../../api/while-visible.ts";
 import type { WatchVersion } from "../queries/watch-version.ts";
@@ -80,8 +79,7 @@ const Watcher = Html.component({
  *
  * It compares the two versions again whenever one of them is different. So the page also gets there
  * after a request that failed, a lost connection or an answer that came late. After a failure it asks
- * again from time to time, and soon after the connection is back. It stops when the server refuses
- * the project.
+ * again from time to time, and soon after the connection is back.
  */
 export const KeptCurrent = <M, A extends { readonly version: string }>(
   html: Html.H<M>,
@@ -92,19 +90,46 @@ export const KeptCurrent = <M, A extends { readonly version: string }>(
   }
 ) => {
   const { newest, onOutdated, shown } = options;
-  const canAsk = !isRefused(newest) && !isRefused(shown);
 
   return Watcher(html, {
     onEmit: { Outdated: () => onOutdated },
     props: {
-      isFailed: canAsk && AsyncResult.isFailure(shown),
+      isFailed: AsyncResult.isFailure(shown),
       isLost: newest.waiting,
-      isWaiting: !canAsk || shown.waiting,
-      newest: AsyncResult.value(newest).pipe(Option.getOrUndefined),
+      isWaiting: shown.waiting,
+      newest: AsyncResult.value(newest).pipe(Option.getOrUndefined)?.version,
       shown: AsyncResult.value(shown).pipe(
         Option.map(({ version }) => version),
         Option.getOrUndefined
       ),
+    },
+  });
+};
+
+/**
+ * Asks again from time to time after one of these searches failed, and draws nothing. Load them again
+ * on `onRetry`, with `Query.invalidate`.
+ */
+export const RetriedSearch = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly onRetry: M;
+    readonly results: readonly AsyncResult.AsyncResult<
+      unknown,
+      { readonly _tag: string }
+    >[];
+  }
+) => {
+  const failed = Arr.filter(options.results, (result) =>
+    AsyncResult.isFailure(result)
+  );
+
+  return Watcher(html, {
+    onEmit: { Outdated: () => options.onRetry },
+    props: {
+      isFailed: Arr.isReadonlyArrayNonEmpty(failed),
+      isLost: false,
+      isWaiting: Arr.some(failed, ({ waiting }) => waiting),
     },
   });
 };

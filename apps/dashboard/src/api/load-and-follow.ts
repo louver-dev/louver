@@ -1,6 +1,5 @@
 import type { ProjectId } from "@louver/contracts/id";
 import * as Effect from "effect/Effect";
-import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as Query from "effect/ui/Query";
@@ -18,7 +17,8 @@ type Events<E> = Stream.Stream<LiveEvent, E | UiRpc.UiRpcError>;
 
 /**
  * Follows projects like `shareConnections`. `followVersion` gives the version of a project, at the
- * start and after each change, and needs only the connection.
+ * start and after each change, and needs only the connection. Its first element comes before the
+ * connection is there and has no version, so that a page can say that it does not get one.
  *
  * `followList` loads a list without a `version` first. The connection opens when somebody pulls more
  * than this first element, so a server render only loads.
@@ -76,8 +76,9 @@ export const loadAndFollow = Effect.fnUntraced(function* <E>({
   const followVersion = (projectId: ProjectId) =>
     follow({ projectId, part: "project" }).pipe(
       Stream.catchIf(isForgotten, Stream.die),
-      Stream.map(({ version }) => version),
-      Stream.filter(Predicate.isNotUndefined)
+      Stream.filter(({ version }) => version !== undefined),
+      Stream.map(({ version }) => ({ version })),
+      Stream.prepend([{}])
     );
 
   return { followList, followVersion };

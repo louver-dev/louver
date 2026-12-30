@@ -190,6 +190,9 @@ export const startFlags = Effect.fnUntraced(function* (
 
   return {
     handlers,
-    live: liveRoute(flags, segments.changes, start.flagsDelay ?? 0),
+    live: liveRoute(flags, segments.changes, {
+      flagsDelay: start.flagsDelay,
+      version: start.answers?.version,
+    }),
   };
 });

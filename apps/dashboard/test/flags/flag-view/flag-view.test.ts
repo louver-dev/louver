@@ -146,7 +146,7 @@ layer(at("/projects/kiosk/flags/flag-9"), { buildPerTest: true })(
   }
 );
 
-layer(at("/projects/kiosk/flags"), { buildPerTest: true })(
+layer(at(flagPage), { buildPerTest: true })(
   "a flag that is newer than the list in the tab",
   (it) => {
     it.effect("is not called missing while the tab connects again", () =>
@@ -154,7 +154,7 @@ layer(at("/projects/kiosk/flags"), { buildPerTest: true })(
         const app = yield* openApp;
         const server = yield* ServerMood;
 
-        yield* app.expect(role("link", { name: "New checkout" })).toExist();
+        yield* app.expect(role("heading", { name: "New checkout" })).toExist();
 
         yield* Ref.set(server, "deaf");
 
@@ -162,7 +162,7 @@ layer(at("/projects/kiosk/flags"), { buildPerTest: true })(
 
         yield* createNightCheckout;
 
-        yield* app.expect(role("link", { name: "New checkout" })).toExist();
+        yield* app.expect(role("heading", { name: "New checkout" })).toExist();
 
         yield* goToNightCheckout;
 

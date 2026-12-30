@@ -8,7 +8,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { loseAccess, returnMuchLater } from "../../setup/away.ts";
+import { returnMuchLater } from "../../setup/away.ts";
 import { browserAt, openApp, savedPage } from "../../setup/browser.ts";
 import { bakery, kiosk, production } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -240,43 +240,6 @@ layer(browserAt(uses, inUse), { buildPerTest: true })(
         yield* app
           .expect(result)
           .toHaveText("The rules of these flags ask for the segment.");
-      })
-    );
-
-    it.effect("does not show them any more once the project is refused", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.expect(newCheckout).toExist();
-
-        yield* loseAccess;
-
-        yield* app.expect(newCheckout).toBeAbsent();
-
-        yield* saysThatTheyDidNotLoad(app, role("main"));
-      })
-    );
-
-    it.effect("waits for the person once the project is refused", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const server = yield* ServerMood;
-
-        yield* app.expect(newCheckout).toExist();
-
-        yield* returnMuchLater(app, "closed");
-
-        yield* Ref.set(server, "well");
-
-        yield* TestClock.adjust("3 minutes");
-
-        yield* app.expect(newCheckout).toBeAbsent();
-
-        yield* saysThatTheyDidNotLoad(app, role("main"));
-
-        yield* app.click(retry);
-
-        yield* app.expect(newCheckout).toExist();
       })
     );
   }

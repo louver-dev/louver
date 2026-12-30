@@ -15,7 +15,6 @@ import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { LogSearchSchema, isLogFiltered } from "../../domain/log-search.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { CheckAccess, whenRefused } from "../check-access.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 import { ListPeople } from "../queries/list-people.ts";
 import { ListProjects } from "../queries/list-projects.ts";
@@ -39,7 +38,6 @@ const Message = UiSchema.TaggedEnum({
   BlurredMore: {},
   ChangedLog: {},
   FocusedMore: {},
-  LostAccess: {},
   PressedMore: {},
   PressedNewer: {},
   PressedReset: {},
@@ -117,9 +115,7 @@ const Definition = Html.component({
           ? undefined
           : args;
       },
-      onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ??
-        Message.ArrivedEntries(),
+      onChange: () => Message.ArrivedEntries(),
       query: ListEntries,
     },
     environments: {
@@ -256,7 +252,6 @@ export const EntryList = Definition.make({
     BlurredMore: (state) => state.evolve({ isOnMore: false }),
     ChangedLog: () => ({ ...start, isChanging: true }),
     FocusedMore: (state) => state.evolve({ isOnMore: true }),
-    LostAccess: (state) => state.run(CheckAccess.make()),
     PressedMore: (state) =>
       state
         .evolve({

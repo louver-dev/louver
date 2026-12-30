@@ -4,7 +4,7 @@ import * as Arr from "effect/Array";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 
-import { hasArrived, isRefused } from "../../api/known-items.ts";
+import { hasArrived } from "../../api/known-items.ts";
 import type { QueryResult } from "../../components/page-state/load.ts";
 
 /**
@@ -15,13 +15,11 @@ import type { QueryResult } from "../../components/page-state/load.ts";
  * - `last`: it had all, and connects again. They can stay in sight, but nobody should decide by them.
  * - `failed`: they did not load, and the page tries again by itself.
  * - `retrying`: they load again after that.
- * - `refused`: the server refused the project. Only the person can try again.
  */
 export const KnownUsesSchema = Schema.Literals([
   "all",
   "failed",
   "last",
-  "refused",
   "retrying",
   "some",
 ]);
@@ -43,11 +41,7 @@ export const knownUses = (
     return hadAll ? "last" : "some";
   }
 
-  if (Arr.some(failed, ({ waiting }) => waiting)) {
-    return "retrying";
-  }
-
-  return Arr.some(failed, (list) => isRefused(list)) ? "refused" : "failed";
+  return Arr.some(failed, ({ waiting }) => waiting) ? "retrying" : "failed";
 };
 
 /** Changes `known` to `some` while a flag of these `uses` is not in the list yet. A new use can arrive before its flag. */

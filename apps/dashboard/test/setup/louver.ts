@@ -100,6 +100,7 @@ export const louverRoutes = (start: Start = {}) =>
 
     return Layer.mergeAll(
       RpcServer.layerHttp({
+        disableFatalDefects: true,
         group: dashboardCalls,
         path: "/louver/rpc",
         protocol: "http",

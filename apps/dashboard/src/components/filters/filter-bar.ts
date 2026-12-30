@@ -16,6 +16,15 @@ const longText = 20;
 export interface Facet<F extends string, S = never> {
   readonly filter: F;
   readonly items: readonly Choice<S>[];
+  /** For a filter with more options than its `items`. The page then searches in all of them. */
+  readonly more?:
+    | {
+        /** What to say when no option fits the search. */
+        readonly none: string;
+        /** How many options are missing, or why they are. */
+        readonly note: string | undefined;
+      }
+    | undefined;
   readonly name: string;
   /** The labels of the options that the person picked. */
   readonly picked: readonly string[];
@@ -24,16 +33,32 @@ export interface Facet<F extends string, S = never> {
 export interface FilterBarOptions<M, F extends string, S = never> {
   readonly facets: readonly Facet<F, S>[];
   readonly i18n: Translator;
+  /** What the person looks for in a filter. */
+  readonly looks: Readonly<Record<string, string>>;
   readonly onClear: (filter: F) => M;
+  /** The menu of this filter is gone from the screen. */
+  readonly onClosed: (filter: F) => M;
   readonly onPick: (filter: F, value: string) => M;
   readonly onReset: M;
-  readonly onSearch: (query: string) => M;
+  readonly onSearch: (filter: F, query: string) => M;
   readonly onToggle: (filter: F, isOpen: boolean) => M;
-  readonly open: Option.Option<{
-    readonly filter: string;
-    readonly query: string;
-  }>;
+  /** The filter whose menu is open. */
+  readonly open: Option.Option<string>;
 }
+
+const pickedText = (picked: readonly string[], i18n: Translator) => {
+  const text = Arr.join(picked, ", ");
+  const isLong = picked.length > 1 && text.length > longText;
+
+  return Arr.isReadonlyArrayNonEmpty(picked)
+    ? {
+        count: i18n.number(picked.length),
+        text: isLong
+          ? i18n.text("flags.filter.several", { count: picked.length })
+          : text,
+      }
+    : undefined;
+};
 
 /** The filters of a list as menus side by side. Which one is `open` is up to the caller. A phone shows a `FilterSheet` instead. */
 export const FilterBar = <
@@ -44,44 +69,32 @@ export const FilterBar = <
   html: Html.H<M>,
   options: FilterBarOptions<M, F, S>
 ) => {
-  const { facets, i18n, onClear, onPick, onReset, onSearch, onToggle, open } =
-    options;
+  const { facets, i18n, looks, onClear, onClosed, onPick, onReset } = options;
+  const { onSearch, onToggle, open } = options;
 
-  const FacetMenu = ({ filter, items, name, picked }: Facet<F, S>) => {
-    const text = Arr.join(picked, ", ");
-    const opened = Option.filter(open, (menu) => menu.filter === filter);
-
-    const query = Option.match(opened, {
-      onNone: () => "",
-      onSome: (menu) => menu.query,
-    });
+  const FacetMenu = ({ filter, items, more, name, picked }: Facet<F, S>) => {
+    const query = looks[filter] ?? "";
 
     return FilterMenu(html, {
       clear: {
         label: i18n.text("flags.filter.clear", { name }),
         onPress: onClear(filter),
       },
-      isOpen: Option.isSome(opened),
+      isOpen: Option.contains(open, filter),
       items: Arr.filter(items, ({ label }) => isMatch(label, query)),
       key: filter,
       label: name,
+      note: more?.note,
+      onClosed: onClosed(filter),
       onPick: (value) => onPick(filter, value),
       onToggle: (isOpen) => onToggle(filter, isOpen),
-      picked: Arr.isReadonlyArrayNonEmpty(picked)
-        ? {
-            count: i18n.number(picked.length),
-            text:
-              picked.length > 1 && text.length > longText
-                ? i18n.text("flags.filter.several", { count: picked.length })
-                : text,
-          }
-        : undefined,
+      picked: pickedText(picked, i18n),
       search:
-        items.length > manyOptions
+        items.length > manyOptions || more !== undefined || query !== ""
           ? {
               label: i18n.text("flags.filter.search", { name }),
-              none: i18n.text("flags.filter.none"),
-              onUpdate: onSearch,
+              none: more?.none ?? i18n.text("flags.filter.none"),
+              onUpdate: (typed) => onSearch(filter, typed),
               value: query,
             }
           : undefined,

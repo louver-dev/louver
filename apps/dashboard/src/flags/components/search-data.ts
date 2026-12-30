@@ -1,4 +1,3 @@
-import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -6,16 +5,15 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import type * as Query from "effect/ui/Query";
 
-import { allowedList, isRefused } from "../../api/known-items.ts";
 import {
   ProblemSchema,
   loadAgain,
   loadStatus,
 } from "../../components/page-state/load.ts";
+import { FindFlags } from "../../projects/queries/find-flags.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { WatchVersion } from "../../projects/queries/watch-version.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import { FindFlags } from "../queries/find-flags.ts";
 import { isFor } from "./search-target.ts";
 
 const RetrySearch = loadAgain(
@@ -34,22 +32,19 @@ const isProblem = Schema.is(ProblemSchema);
 export interface JumpData {
   readonly environments: Query.Result<typeof ListEnvironments>;
   readonly hits: Query.Result<typeof FindFlags>;
-  readonly version: Query.Result<typeof WatchVersion>;
 }
 
 const hasNoEnvironment = ({ environments }: JumpData) =>
   AsyncResult.value(environments).pipe(Option.exists(Arr.isReadonlyArrayEmpty));
 
 const jumpStatus = (loaded: JumpData) => {
-  const { environments, hits, version } = loaded;
+  const { environments, hits } = loaded;
 
   if (hasNoEnvironment(loaded)) {
     return "ready";
   }
 
-  return isRefused(version)
-    ? loadStatus(environments, allowedList(version))
-    : loadStatus(environments, allowedList(hits));
+  return loadStatus(environments, hits);
 };
 
 /** Whether the search can show something: what it found, or a problem that no request is about to solve. */
@@ -63,16 +58,6 @@ export const isSettled = (loaded: JumpData) => {
   );
 };
 
-/** What the server found last, also for an earlier text, unless it refuses the project now. */
-export const foundIn = (loaded: JumpData, wanted: ProjectId) =>
-  isRefused(loaded.version)
-    ? Option.none()
-    : loaded.hits.pipe(
-        allowedList,
-        AsyncResult.value,
-        Option.filter(({ projectId }) => projectId === wanted)
-      );
-
 /** Why the search has no result for the text `query`. */
 export const reasonFor = (
   i18n: Translator,
@@ -83,11 +68,10 @@ export const reasonFor = (
     return i18n.text("jump.noEnvironment");
   }
 
-  const { environments, hits, version } = loaded;
+  const { environments, hits } = loaded;
 
   const status = jumpStatus({
     environments,
-    version,
     hits: AsyncResult.isFailure(hits) ? AsyncResult.failure(hits.cause) : hits,
   });
 

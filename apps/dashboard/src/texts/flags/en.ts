@@ -3,6 +3,8 @@ import { unknownPerson } from "@louver/contracts/user/unknown-person";
 /** The texts of the flag list, the search for a flag and the form for a new one. */
 export const flagTextsEn = {
   connection: {
+    cannotSearch:
+      "Louver cannot search or filter right now. This is still the list from before. Louver tries again by itself.",
     lost: "Connection lost. Louver is connecting again. Until then, the page may be out of date.",
   },
   createFlag: {
@@ -76,6 +78,10 @@ export const flagTextsEn = {
     filter: {
       active: "{{count}} active",
       clear: "Remove the filter {{name}}",
+      more_one: "{{count}} more. Search to find it.",
+      more_other: "{{count}} more. Search to find them.",
+      moreLetters_one: "{{count}} more. Type more letters to find it.",
+      moreLetters_other: "{{count}} more. Type more letters to find them.",
       nobody: "Nobody",
       none: "Nothing found",
       open: "Filter",
@@ -95,6 +101,8 @@ export const flagTextsEn = {
       title: "This environment does not exist",
     },
     more: "Show more flags",
+    mostShown:
+      "This list ends after {{rows}} flags. Search or filter to find the others.",
     noEnvironment: {
       lead: "A flag has a state in each environment, such as staging or production.",
       open: "Go to settings",

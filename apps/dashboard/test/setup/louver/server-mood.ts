@@ -16,6 +16,7 @@ import * as Str from "effect/String";
 import { jonas, kiosk } from "../kiosk.ts";
 
 export type Mood =
+  | "barred"
   | "behind"
   | "broken"
   | "busy"
@@ -34,7 +35,7 @@ export type Mood =
   | "taken"
   | "well";
 
-/** How the server feels: `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses the project on the live connection and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads all flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
+/** How the server feels: `barred` when it refuses the project only on the live connection, `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses every call for the project and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads its flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mute` when it does what the next call says and the answer gets lost, `silent` when it never answers, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -52,14 +53,16 @@ export const serverMood = Layer.mergeAll(
   Layer.effect(ServerCalls, Ref.make<readonly string[]>([]))
 );
 
-const lost = (request: HttpClientRequest.HttpClientRequest) =>
+/** Loses a request on its way. */
+export const lost = (request: HttpClientRequest.HttpClientRequest) =>
   Effect.fail(
     new HttpClientError.HttpClientError({
       reason: new HttpClientError.TransportError({ request }),
     })
   );
 
-const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
+/** What a request sends. */
+export const textOf = ({ body }: HttpClientRequest.HttpClientRequest) =>
   Predicate.isTagged(body, "Uint8Array")
     ? new TextDecoder().decode(body.body)
     : "";
@@ -79,7 +82,8 @@ const callOf = (request: HttpClientRequest.HttpClientRequest) =>
 const isSave = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(callOf, Str.endsWith(".saveConfig"));
 
-const answered = (
+/** The answer to a call, whose `exit` is JSON. */
+export const answered = (
   request: HttpClientRequest.HttpClientRequest,
   exit: string
 ) => {
@@ -130,9 +134,12 @@ interface Call {
 const isLive = ({ url }: HttpClientRequest.HttpClientRequest) =>
   Str.includes("/live")(url);
 
-const loadsAllFlags = (request: HttpClientRequest.HttpClientRequest) =>
-  /"flags\.snapshot"/u.test(textOf(request)) &&
-  /"part":"flags"/u.test(textOf(request));
+const asksForKiosk = (request: HttpClientRequest.HttpClientRequest) =>
+  request.pipe(textOf, Str.includes(`"projectId":"${kiosk.id}"`));
+
+const loadsFlags = (request: HttpClientRequest.HttpClientRequest) =>
+  /"flags\.page"/u.test(textOf(request)) ||
+  /"flags\.snapshot".*"part":"flags"/u.test(textOf(request));
 
 const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
   Str.includes("/louver/auth/")(url);
@@ -151,6 +158,8 @@ const statusOnly = (
 const aWhile = "10 seconds";
 
 const answers = {
+  barred: ({ request, response }) =>
+    isLive(request) ? Effect.succeed(answered(request, noProject)) : response,
   behind: ({ request, response }) =>
     isSave(request)
       ? Effect.tap(response, () => Effect.sleep(aWhile))
@@ -165,7 +174,7 @@ const answers = {
   busy: ({ request, response }) =>
     isAuth(request) ? statusOnly(request, "TooManyRequests") : response,
   closed: ({ request }) =>
-    isLive(request)
+    asksForKiosk(request)
       ? Effect.succeed(answered(request, noProject))
       : lost(request),
   deaf: ({ request, response }) =>
@@ -173,9 +182,7 @@ const answers = {
   down: ({ request }) => statusOnly(request, "BadGateway"),
   fading: ({ request }) => request.pipe(lost, Effect.delay(aWhile)),
   flagless: ({ request, response }) =>
-    loadsAllFlags(request)
-      ? Effect.succeed(answered(request, failure))
-      : response,
+    loadsFlags(request) ? Effect.succeed(answered(request, failure)) : response,
   forgetful: ({ mood, request, response }) => {
     if (Str.includes("/auth/sign-in")(request.url)) {
       return Effect.andThen(Ref.set(mood, "well"), response);

@@ -29,7 +29,6 @@ import {
   answer,
 } from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
-import { LeaveProject } from "../changes/leave-project.ts";
 import { RunSetRole } from "../changes/role.ts";
 import { ListMembers } from "../queries/list-members.ts";
 import { ListPeople } from "../queries/list-people.ts";
@@ -46,9 +45,7 @@ const News = UiSchema.TaggedEnum({
   Unchanged: { name: Schema.String, problem: ChangeProblemSchema },
 });
 
-const Events = UiSchema.TaggedEnum({ LeftProject: {} });
-
-const { RemoveMember, SetRole } = Change.cases;
+const { GiveUpRole, RemoveMember, SetRole } = Change.cases;
 
 const Message = UiSchema.TaggedEnum({
   AddedMember: { isAsking: Schema.Boolean, name: Schema.String },
@@ -71,10 +68,9 @@ const Message = UiSchema.TaggedEnum({
 const Title = Html.ref("MembersTitle", "h2");
 
 const Definition = Html.component({
-  events: Events,
   message: Message,
   model: Schema.Struct({
-    asked: Schema.Option(Schema.Union([RemoveMember, SetRole])),
+    asked: Schema.Option(Schema.Union([GiveUpRole, RemoveMember, SetRole])),
     dialog: Schema.Literals(["add", "none", "question"]),
     news: Schema.Option(News),
   }),
@@ -115,13 +111,6 @@ const MembersPartNoDeps = Definition.make({
       }),
     LostRights: (state) => state.run(...focusAfter(Title, state.model.dialog)),
     MadeChange: (state, { change, isAsking }) => {
-      if (
-        Change.guards.RemoveMember(change) &&
-        change.ref.userId === state.props.user.id
-      ) {
-        return state.emit(Events.LeftProject()).run(LeaveProject.make());
-      }
-
       const dialog = isAsking ? "none" : state.model.dialog;
 
       return state
@@ -156,16 +145,23 @@ const MembersPartNoDeps = Definition.make({
       );
     },
     PressedAdd: (state) => state.evolve(opening("add")),
-    PressedRemove: (state, { person }) =>
-      state.set({
+    PressedRemove: (state, { person }) => {
+      const { project, user } = state.props;
+
+      const about = {
+        name: personName(state.reads.i18n, person),
+        ref: { projectId: project.id, userId: person.id },
+      };
+
+      return state.set({
         ...opening("question"),
         asked: Option.some(
-          Change.RemoveMember({
-            name: personName(state.reads.i18n, person),
-            ref: { projectId: state.props.project.id, userId: person.id },
-          })
+          person.id === user.id
+            ? Change.GiveUpRole(about)
+            : Change.RemoveMember(about)
         ),
-      }),
+      });
+    },
     PressedRetry: (state) => state.run(ReloadSettings.make()),
     RefusedChange: (state, { name, problem }) =>
       state.evolve({ news: Option.some(News.Unchanged({ name, problem })) }),
@@ -272,9 +268,8 @@ const MembersPartNoDeps = Definition.make({
               RequestedClose: () => Message.RequestedCloseDialog(),
             },
             props: {
-              ...memberQuestion(i18n, change, user.id),
+              ...memberQuestion(i18n, change),
               change,
-              isBusy: html.isRunning(LeaveProject),
               isOpen: dialog === "question",
             },
           }),
@@ -285,9 +280,8 @@ const MembersPartNoDeps = Definition.make({
 
 /**
  * Everybody who can open a project, with everything that people who may change the members can do.
- * `LeftProject` says that the person removed themselves. The part then opens the start page.
+ * After a person removed themselves, the start page opens.
  */
 export const MembersPart = MembersPartNoDeps.pipe(
-  Component.provide(changeLayer(RunSetRole)),
-  Component.provide(LeaveProject.layer)
+  Component.provide(changeLayer(RunSetRole))
 );

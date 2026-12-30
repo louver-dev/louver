@@ -5,7 +5,12 @@ import type { Translator } from "../texts/i18n.ts";
 /** Says at the lower edge of the window that the data on the page may be old, while Louver connects again. */
 export const ConnectionNotice = <M>(
   html: Html.H<M>,
-  options: { readonly i18n: Translator; readonly isLost: boolean }
+  options: {
+    readonly i18n: Translator;
+    readonly isLost: boolean;
+    /** What the page cannot do meanwhile. Without it, the notice says that the data may be old. */
+    readonly text?: string | undefined;
+  }
 ) =>
   html.div
     .attr("role", "status")
@@ -18,5 +23,5 @@ export const ConnectionNotice = <M>(
           .class(
             "rounded-lg bg-primary px-3.5 transition-opacity delay-1000 duration-200 starting:opacity-0 py-2 text-pretty text-on-primary shadow-lg"
           )
-          .children(options.i18n.text("connection.lost"))
+          .children(options.text ?? options.i18n.text("connection.lost"))
     );

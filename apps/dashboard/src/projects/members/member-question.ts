@@ -1,14 +1,15 @@
-import type { UserId } from "@louver/contracts/user/user";
-
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { Change } from "../changes/change-question.ts";
 
-/** The words of the question before somebody loses a role, or gives up their own. `ownId` is the signed-in user. */
+/** The words of the question before somebody loses a role, or gives up their own. */
 export const memberQuestion = (
   i18n: Translator,
-  change: ReturnType<typeof Change.RemoveMember | typeof Change.SetRole>,
-  ownId: UserId
+  change: ReturnType<
+    | typeof Change.GiveUpRole
+    | typeof Change.RemoveMember
+    | typeof Change.SetRole
+  >
 ) => {
   const texts = settingsTexts(i18n);
 
@@ -22,7 +23,7 @@ export const memberQuestion = (
     };
   }
 
-  return change.ref.userId === ownId
+  return Change.guards.GiveUpRole(change)
     ? {
         confirm: texts.text("members.withdraw"),
         text: texts.text("members.withdrawText"),

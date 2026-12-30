@@ -7,11 +7,21 @@ import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 
-for (const { path, search, title } of [
-  { path: "/projects/kiosk/flags", search: "query=new", title: "Flags" },
-  { path: flagPage, search: "view=history", title: "New checkout" },
+for (const { asked, path, search, title } of [
+  {
+    asked: "query=new",
+    path: "/projects/kiosk/flags",
+    search: "query=new",
+    title: "Flags",
+  },
+  {
+    asked: "view=history&revision=1",
+    path: flagPage,
+    search: "view=history",
+    title: "New checkout",
+  },
 ]) {
-  const unknown = browserAt(`${path}?env=old&${search}`, withNewCheckout);
+  const unknown = browserAt(`${path}?env=old&${asked}`, withNewCheckout);
 
   layer(unknown, { buildPerTest: true })(
     `${path} in an environment that does not exist`,

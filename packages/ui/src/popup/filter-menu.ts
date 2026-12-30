@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import * as Fn from "effect/Function";
 import type * as Html from "effect/ui/html/Html";
 import * as KitPopover from "effect/ui/kit/Popover";
 import type * as View from "effect/ui/View";
@@ -26,6 +25,10 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
     /** Two filters in one view need different keys. */
     readonly key: string;
     readonly label: string;
+    /** Stands below the options, for example how many more there are. */
+    readonly note?: string | undefined;
+    /** Runs when the options are gone from the screen. Until then, keep `search` and the `items` as they are. */
+    readonly onClosed: M;
     readonly onPick: (value: string) => M;
     readonly onToggle: (isOpen: boolean) => M;
     readonly picked?:
@@ -47,7 +50,7 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
     onEmit: {
       RequestedClose: () => options.onToggle(false),
       RequestedOpen: () => options.onToggle(true),
-      Settled: Fn.constUndefined,
+      Settled: ({ open }) => (open ? undefined : options.onClosed),
     },
     props: {
       align: "start",
@@ -56,7 +59,7 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
       sideOffset: 6,
     },
     view: (popover) => {
-      const { clear, items, label, picked, search } = options;
+      const { clear, items, label, note, picked, search } = options;
 
       return html.div.class("relative flex-none").children(
         popover
@@ -105,7 +108,10 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
                   ),
                 items.length === 0
                   ? html.p.class("px-2 py-1.5 text-soft").children(search?.none)
-                  : CheckList(html, { items, onPick: options.onPick })
+                  : CheckList(html, { items, onPick: options.onPick }),
+                html.p
+                  .class("px-2 pt-1.5 pb-1 text-sm text-soft empty:hidden")
+                  .children(note)
               )
           )
         ),

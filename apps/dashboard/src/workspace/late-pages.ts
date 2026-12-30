@@ -6,7 +6,6 @@ import * as Stream from "effect/Stream";
 import * as Subscription from "effect/ui/Subscription";
 
 import { lateComponent } from "../components/page-state/late-component.ts";
-import { LateFlagAt } from "../pages/projects/flag.ts";
 import { LateSegmentAt } from "../pages/projects/segment.ts";
 import { WorkspaceRoute } from "../routes.ts";
 import type { AppRoute } from "../routes.ts";
@@ -20,6 +19,10 @@ export const Late = {
   AuditLogPage: lateComponent(
     "AuditLogPage",
     () => import("../pages/projects/audit-log.ts")
+  ),
+  FlagPage: lateComponent(
+    "FlagPage",
+    () => import("../pages/projects/flag.ts")
   ),
   FlagsPage: lateComponent(
     "FlagsPage",
@@ -61,7 +64,7 @@ const partsOf: Readonly<
   Flags: [Late.FlagsPage],
   InstallationLog: [Late.AuditLogPage, Late.JumpSearch],
   Home: [Late.FlagsPage, Late.NewProjectPage],
-  Flag: [Late.FlagsPage, LateFlagAt, Late.JumpSearch],
+  Flag: [Late.FlagPage, Late.JumpSearch],
   Assistants: [Late.AssistantsPage, Late.JumpSearch],
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],

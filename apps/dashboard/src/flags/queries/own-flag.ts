@@ -1,8 +1,7 @@
-import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-import { isRefused, liveItems } from "../../api/known-items.ts";
+import { liveItems } from "../../api/known-items.ts";
 import type { Known } from "../../api/known-items.ts";
 import type { Flags } from "../../domain/live-flags.ts";
 
@@ -18,13 +17,3 @@ export const listOrOwn = (list: LiveFlags, own: Option.Option<Flags[number]>) =>
     AsyncResult.value,
     Option.getOrElse(() => Option.toArray(own))
   );
-
-/** What the page of a flag keeps as its `own` flag when the live list changes. After a refusal that is nothing. */
-export const ownFlag = (
-  list: LiveFlags,
-  own: Option.Option<Flags[number]>,
-  flagKey: string
-) =>
-  isRefused(list)
-    ? Option.none()
-    : Arr.findFirst(listOrOwn(list, own), ({ key }) => key === flagKey);

@@ -6,33 +6,22 @@ import * as Struct from "effect/Struct";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { isRefused } from "../../api/known-items.ts";
-import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { revisionIn } from "../../domain/revision-in.ts";
 import {
   DraftSection,
+  lookedAt,
   versionToLoad,
 } from "../../flag-config/drafts/draft-marks.ts";
-import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
-import {
-  Drafts,
-  DraftsMessage,
-  entryAt,
-} from "../../flag-config/drafts/drafts.ts";
+import { Drafts, entryAt } from "../../flag-config/drafts/drafts.ts";
 import { loadedSegment } from "../../flag-config/drafts/segment-versions.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
-import { CheckAccess } from "../../projects/check-access.ts";
 import { GetSegmentConfig } from "../../projects/queries/get-segment-config.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { SegmentParts } from "./segment-parts.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 
-const Message = UiSchema.TaggedEnum({
-  ArrivedConfig: {},
-  PressedRetry: {},
-  RequestedRevision: {},
-});
+const Message = UiSchema.TaggedEnum({ ArrivedConfig: {}, PressedRetry: {} });
 
 const RetryConfig = loadAgain("segments/RetryConfig", GetSegmentConfig);
 
@@ -57,9 +46,10 @@ const placeOf = ({
   segmentId: segment.id,
 });
 
-const Definition = Html.component({
+/** Loads who belongs to a segment in an environment, and tells the drafts about every new revision. */
+export const SegmentInEnvironment = Html.component({
   message: Message,
-  model: Schema.Struct({ attempt: Schema.Natural, hasStarted: Schema.Boolean }),
+  model: Schema.Struct({ attempt: Schema.Natural }),
   name: "SegmentInEnvironment",
   props: PropsSchema,
   queries: {
@@ -70,7 +60,6 @@ const Definition = Html.component({
           placeOf(props),
           revisionIn(props.segment, props.environment.id)
         ),
-      onChange: () => Message.ArrivedConfig(),
       query: GetSegmentConfig,
     },
     members: {
@@ -79,48 +68,26 @@ const Definition = Html.component({
     },
   },
   reads: { drafts: Drafts },
-});
-
-const tellDrafts = Definition.update((state) => {
-  const { props, queries, reads } = state;
-  const next = state.evolve({ hasStarted: true });
-  const place = placeOf(props);
-
-  return AsyncResult.value(queries.config).pipe(
-    Option.match({
-      onNone: () => next,
-      onSome: (loaded) =>
-        next.send(
-          Drafts,
-          DraftsMessage.SteppedDraft({
-            place,
-            current: loadedSegment(loaded, entryAt(reads.drafts, place)),
-            flagKey: props.segment.key,
-            step: DraftStep.Looked(),
-          })
-        ),
-    })
-  );
-});
-
-/**
- * Loads who belongs to a segment in an environment, and tells the drafts about every new revision.
- * It starts with that in the browser, so that the first HTML has the keys of the segment only once.
- */
-export const SegmentInEnvironment = Definition.make({
-  init: () => ({ attempt: 0, hasStarted: false }),
-  subscriptions: () => [inBrowser(Message.RequestedRevision())],
+}).make({
+  init: () => ({ attempt: 0 }),
   update: {
-    ArrivedConfig: (state, message) => {
-      const next = state.model.hasStarted ? tellDrafts(state, message) : state;
+    ArrivedConfig: (state) => {
+      const { props, queries, reads } = state;
+      const place = placeOf(props);
 
-      return isRefused(state.queries.config)
-        ? next.run(CheckAccess.make())
-        : next;
+      return AsyncResult.value(queries.config).pipe(
+        Option.map((loaded) =>
+          loadedSegment(loaded, entryAt(reads.drafts, place))
+        ),
+        Option.match({
+          onNone: () => state.model,
+          onSome: (current) =>
+            state.send(Drafts, lookedAt(place, props.segment.key, current)),
+        })
+      );
     },
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
-    RequestedRevision: tellDrafts,
   },
   view: (html, { attempt }) => {
     const { environment, flags, knownUses, people } = html.props;
@@ -136,7 +103,7 @@ export const SegmentInEnvironment = Definition.make({
         drafts,
         place,
         loaded: config,
-        onAsked: Message.RequestedRevision(),
+        onNews: Message.ArrivedConfig(),
         onRetry: Message.PressedRetry(),
       },
       (loaded) =>

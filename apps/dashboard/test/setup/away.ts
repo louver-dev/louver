@@ -65,7 +65,7 @@ export const leaveWhileSaving = Effect.fnUntraced(function* (
   yield* TestClock.adjust("1 minute");
 });
 
-/** Takes the access to the project away from an open page. The page connects again a minute later, and its other calls get lost. */
+/** Takes the access to the project away from an open page. A minute later the page connects again and loads what is old, and the calls that ask for no project get lost. */
 export const loseAccess = Effect.gen(function* () {
   const server = yield* ServerMood;
 

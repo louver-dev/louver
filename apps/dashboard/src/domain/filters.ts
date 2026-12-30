@@ -1,3 +1,4 @@
+import { filterValuesOf } from "@louver/contracts/flag/list/filter-values";
 import { FilterNameSchema } from "@louver/contracts/flag/list/question";
 import { FlagStateSchema } from "@louver/contracts/flag/serving";
 import * as Arr from "effect/Array";
@@ -14,7 +15,7 @@ export const withoutFilters = {
 } satisfies Pick<ListSearch, FilterName>;
 
 /** Whether a filter leaves flags out. */
-export const isFiltered = (search: ListSearch) =>
+export const isFiltered = (search: Pick<ListSearch, FilterName>) =>
   Arr.some(FilterNameSchema.literals, (filter) =>
     Arr.isArrayNonEmpty([...search[filter]])
   );
@@ -24,7 +25,7 @@ const toggle = (values: readonly string[], value: string) =>
     ? Arr.filter(values, (other) => other !== value)
     : [...values, value];
 
-/** Picks a value of a filter, or takes it back. */
+/** Picks a value of a filter, or takes it back. A filter with as many values as the server takes gets no other one. */
 export const toggled = (
   search: ListSearch,
   filter: FilterName,
@@ -39,7 +40,7 @@ export const toggled = (
             (state) => (state === value) !== Arr.contains(search.state, state)
           ),
         }
-      : { ...search, [filter]: toggle(search[filter], value) };
+      : { ...search, [filter]: filterValuesOf(toggle(search[filter], value)) };
 
   return next;
 };

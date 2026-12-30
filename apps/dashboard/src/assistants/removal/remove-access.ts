@@ -4,7 +4,6 @@ import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import { changeLayer } from "../../session/change-layer.ts";
 import { changeAccess, staleAccess } from "../change-access.ts";
 import { Subject } from "../subject.ts";
 import { RunDeleteToken } from "./run-delete-token.ts";
@@ -34,7 +33,5 @@ export class RemoveAccess extends Command.Service<RemoveAccess>()(
           changeAccess
         );
     })
-  ).pipe(
-    Layer.provide([changeLayer(RunDeleteToken), changeLayer(RunDisconnect)])
-  );
+  ).pipe(Layer.provide([RunDeleteToken.live, RunDisconnect.live]));
 }

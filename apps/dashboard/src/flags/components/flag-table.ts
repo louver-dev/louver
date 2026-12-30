@@ -1,16 +1,14 @@
-import { Button } from "@louver/ui/button";
+import { mostRows } from "@louver/contracts/flag/list/answer";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as HtmlMount from "effect/ui/html/HtmlMount";
-import * as Mount from "effect/ui/Mount";
 
-import type { listFlags } from "../../domain/flag-list.ts";
 import type { SortColumn } from "../../domain/list-search.ts";
+import { MoreFlags } from "../../projects/components/more-flags.ts";
+import type { ShownFlagsSchema } from "../../projects/queries/list-flags.ts";
 import { FlagRow } from "./flag-row.ts";
 import type { FlagRowsOptions } from "./flag-row.ts";
 import { StateIcon } from "./state-icon.ts";
@@ -39,69 +37,34 @@ const stuck = "[@media(min-height:35.0625rem)]:sticky";
 const groupCell =
   "z-1 border-b border-line bg-sunk max-tablet:top-15 tablet:top-[calc(3.75rem+var(--bar)+var(--cols))]";
 
-const sizes = { first: 40, growth: 0.5, more: 60 } as const;
-
-/** How many flags the table draws for a search, and how many of them the last look for more added. */
-export const DrawnFlagsSchema = Schema.Struct({
-  added: Schema.Natural,
-  count: Schema.Natural,
-  query: Schema.String,
-});
-
-/** What the table draws before a person looks for more. */
-export const firstFlags: typeof DrawnFlagsSchema.Type = {
-  added: 0,
-  count: sizes.first,
-  query: "",
-};
-
-const drawnFor = (drawn: typeof DrawnFlagsSchema.Type, query: string) =>
-  drawn.query === query ? drawn : firstFlags;
-
-/**
- * The next part of the flags. Another search starts with its first flags again.
- *
- * Each part draws all earlier rows again. So a part grows with what is drawn, and the way to the
- * end of a long list takes few parts.
- */
-export const moreFlags = (
-  drawn: typeof DrawnFlagsSchema.Type,
-  query: string
-) => {
-  const { count } = drawnFor(drawn, query);
-  const added = Math.max(sizes.more, Math.floor(count * sizes.growth));
-
-  return { count: count + added, added, query };
-};
-
 const NextFlag = Html.ref("NextFlag", "a");
 
-/** Moves the focus to the first flag that the last look for more has added. */
+/** Moves the focus to the flag that stands at `firstNew`. */
 export const focusNextFlag = HtmlCommand.Focus.make({ ref: NextFlag }).pipe(
   Command.asNoop
 );
 
 const drawnGroups = (
-  groups: ReturnType<typeof listFlags>["groups"],
-  { added, count: drawn }: typeof DrawnFlagsSchema.Type
+  { groups, rows }: typeof ShownFlagsSchema.Type,
+  firstNew?: number
 ) => {
   const [, placed] = Arr.mapAccum(
     groups,
-    { left: drawn, rowIndex: 2 },
-    ({ left, rowIndex }, { rows, state }) => {
+    { from: 0, rowIndex: 2 },
+    ({ from, rowIndex }, { count, state }) => {
       const firstRow = rowIndex + (Option.isSome(state) ? 1 : 0);
 
       return [
-        { left: left - rows.length, rowIndex: firstRow + rows.length },
+        { from: from + count, rowIndex: firstRow + count },
         {
+          count,
           rowIndex,
           state,
-          count: rows.length,
-          rows: Arr.map(Arr.take(rows, left), (listed, index) => ({
+          rows: Arr.map(rows.slice(from, from + count), (listed, index) => ({
             listed,
             linkRef: Option.liftPredicate(
               NextFlag,
-              () => left - index === added
+              () => from + index === firstNew
             ),
             rowIndex: firstRow + index,
           })),
@@ -110,14 +73,14 @@ const drawnGroups = (
     }
   );
 
-  return Arr.filter(placed, ({ rows }) => Arr.isArrayNonEmpty(rows));
+  return Arr.filter(placed, ({ rows: drawn }) => Arr.isArrayNonEmpty(drawn));
 };
 
 const Head = <M>(
   html: Html.H<M>,
-  { i18n, list, onSort }: FlagTableOptions<M>
+  { i18n, onSort, page }: FlagTableOptions<M>
 ) => {
-  const [direction, sorted] = list.sort;
+  const [direction, sorted] = page.sort;
 
   return html.thead
     .attr("role", "rowgroup")
@@ -160,51 +123,25 @@ const Head = <M>(
     );
 };
 
-export interface FlagTableOptions<M> extends FlagRowsOptions {
-  /** Starts with `firstFlags`, and `moreFlags` gives the next value. */
-  readonly drawn: typeof DrawnFlagsSchema.Type;
+export interface FlagTableOptions<M> extends Omit<FlagRowsOptions, "query"> {
   readonly environmentName: string;
-  readonly list: ReturnType<typeof listFlags>;
-  /** The button for more flags. */
+  /** Which of all flags in the table gets a ref for `focusNextFlag`. */
+  readonly firstNew: number | undefined;
+  /** The focus has to go to the flag at this place. */
+  readonly onFocus: (place: number) => M;
+  /** The table needs more flags. It can come several times. */
   readonly onMore: M;
-  /** Whether the end of the drawn flags is near what a person sees. */
-  readonly onNearEnd: (isNear: boolean) => M;
   readonly onSort: (column: SortColumn) => M;
+  readonly page: typeof ShownFlagsSchema.Type;
 }
 
-const Rest = <M>(
-  html: Html.H<M>,
-  options: Pick<FlagTableOptions<M>, "i18n" | "onMore" | "onNearEnd"> & {
-    readonly count: number;
-    readonly left: number;
-  }
-) => {
-  const { count, i18n, left, onMore, onNearEnd } = options;
-
-  return html.div.class("[overflow-anchor:none]").children(
-    Button(html, { onPress: onMore })
-      .class("not-focus-visible:sr-only m-2")
-      .children(i18n.text("flags.more")),
-    html.svg
-      .key(String(count))
-      .attrs({ "aria-hidden": "true", height: `${left}em` })
-      .class("block w-full empty-rows")
-      .onMount(
-        HtmlMount.OnScreen({ rootMargin: "800px 0px" }).pipe(
-          Mount.map(onNearEnd)
-        )
-      )
-  );
-};
-
 const Table = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
-  const { drawn, environmentName: environment, i18n, list } = options;
+  const { environmentName: environment, firstNew, i18n, page } = options;
+  const { best, groups, isGrouped, question } = page;
 
   return html.table
     .attrs({
-      "aria-rowcount": String(
-        1 + list.count + (list.isGrouped ? list.groups.length : 0)
-      ),
+      "aria-rowcount": String(1 + page.count + (isGrouped ? groups.length : 0)),
       role: "table",
     })
     .class(
@@ -212,67 +149,66 @@ const Table = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
     )
     .children(
       html.caption.class("sr-only").children(
-        i18n.text(list.isGrouped ? "flags.captionGrouped" : "flags.caption", {
+        i18n.text(isGrouped ? "flags.captionGrouped" : "flags.caption", {
           environment,
         })
       ),
       Head(html, options),
-      Arr.map(
-        drawnGroups(list.groups, drawn),
-        ({ count, rowIndex, rows, state }) =>
-          html.tbody
-            .key(Option.getOrElse(state, () => "all"))
-            .attr("role", "rowgroup")
-            .class("max-tablet:block")
-            .children(
-              Option.match(state, {
-                onNone: () => false,
-                onSome: (name) =>
-                  html.tr
-                    .key("group")
-                    .attrs({ "aria-rowindex": String(rowIndex), role: "row" })
-                    .class("max-tablet:block")
-                    .children(
-                      html.th
-                        .attrs({
-                          colspan: "3",
-                          role: "rowheader",
-                          scope: "rowgroup",
-                        })
-                        .class(
-                          groupCell,
-                          "px-6 text-start font-bold max-tablet:block max-tablet:px-4",
-                          stuck
-                        )
-                        .children(
-                          html.span
-                            .class("flex min-h-8.5 items-center gap-2")
-                            .children(
-                              StateIcon(html, name),
-                              i18n.text(`flags.state.${name}`),
-                              " ",
-                              html.span
-                                .class("font-normal tabular-nums text-soft")
-                                .children(i18n.number(count))
-                            )
-                        ),
-                      Arr.map(["tag", "maintainer"] as const, (column) =>
-                        html.td
-                          .key(column)
-                          .attr("aria-hidden", "true")
-                          .class(groupCell, stuck, optional[column])
+      Arr.map(drawnGroups(page, firstNew), ({ count, rowIndex, rows, state }) =>
+        html.tbody
+          .key(Option.getOrElse(state, () => "all"))
+          .attr("role", "rowgroup")
+          .class("max-tablet:block")
+          .children(
+            Option.match(state, {
+              onNone: () => false,
+              onSome: (name) =>
+                html.tr
+                  .key("group")
+                  .attrs({ "aria-rowindex": String(rowIndex), role: "row" })
+                  .class("max-tablet:block")
+                  .children(
+                    html.th
+                      .attrs({
+                        colspan: "3",
+                        role: "rowheader",
+                        scope: "rowgroup",
+                      })
+                      .class(
+                        groupCell,
+                        "px-6 text-start font-bold max-tablet:block max-tablet:px-4",
+                        stuck
                       )
-                    ),
-              }),
-              Arr.map(rows, (row) =>
-                FlagRow(html, {
-                  ...options,
-                  ...row,
-                  isBest: Option.contains(list.best, row.listed.flag.key),
-                  isGrouped: list.isGrouped,
-                })
-              )
+                      .children(
+                        html.span
+                          .class("flex min-h-8.5 items-center gap-2")
+                          .children(
+                            StateIcon(html, name),
+                            i18n.text(`flags.state.${name}`),
+                            " ",
+                            html.span
+                              .class("font-normal tabular-nums text-soft")
+                              .children(i18n.number(count))
+                          )
+                      ),
+                    Arr.map(["tag", "maintainer"] as const, (column) =>
+                      html.td
+                        .key(column)
+                        .attr("aria-hidden", "true")
+                        .class(groupCell, stuck, optional[column])
+                    )
+                  ),
+            }),
+            Arr.map(rows, (row) =>
+              FlagRow(html, {
+                ...options,
+                ...row,
+                isBest: Option.contains(best, row.listed.key),
+                isGrouped,
+                query: question.query,
+              })
             )
+          )
       )
     );
 };
@@ -281,18 +217,32 @@ const Table = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
  * The flags of a project in one environment, in groups or as one list. In a narrow place it leaves
  * columns out, and on a phone each flag takes two lines.
  *
- * It draws only the first flags, because a page with all of a big project is slow. The rest gets as
- * much room as it will need, so that the scroll bar and a saved place stay right, and the table asks
- * for more flags before a person sees that room.
+ * The `page` has only the first flags. The rest gets as much room as it will need, so that the scroll
+ * bar and a saved place stay right, and the table asks for more flags before a person sees that room.
  */
 export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
-  const { list, query } = options;
-  const drawn = drawnFor(options.drawn, query);
-  const { count } = drawn;
+  const { i18n, page } = options;
+  const { asked, question } = page;
+  const count = page.rows.length;
 
   return [
-    Table(html, { ...options, drawn }),
-    list.count > count &&
-      Rest(html, { ...options, count, left: list.count - count }),
+    Table(html, options),
+    MoreFlags(html, {
+      onEmit: {
+        FocusedFlag: ({ place }) => options.onFocus(place),
+        WantedMore: () => options.onMore,
+      },
+      props: {
+        asked,
+        count,
+        question,
+        left: asked === mostRows ? 0 : Math.min(page.count, mostRows) - count,
+      },
+    }),
+    asked === mostRows &&
+      page.count > count &&
+      html.p
+        .class("px-6 py-3.5 max-tablet:px-4")
+        .children(i18n.text("flags.mostShown", { rows: i18n.number(count) })),
   ];
 };

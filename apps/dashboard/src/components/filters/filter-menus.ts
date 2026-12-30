@@ -1,53 +1,74 @@
 import * as Option from "effect/Option";
+import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 
-/** Which menu of a `FilterBar` is open, what the person looks for in it, and whether the `FilterSheet` is open. */
+/** Which menu of a `FilterBar` is open, whether the `FilterSheet` is, and in `looks` what the person looks for in a filter. A menu or a sheet that closes keeps it until it is gone from the screen. */
 export const FilterMenusSchema = Schema.Struct({
   isSheetOpen: Schema.Boolean,
-  open: Schema.Option(
-    Schema.Struct({ filter: Schema.String, query: Schema.String })
-  ),
+  looks: Schema.Record(Schema.String, Schema.String),
+  open: Schema.Option(Schema.String),
 });
 
-/** What a person does with the menus and the sheet. */
+/** What happens to the menus and the sheet. */
 export const MenuChangeSchema = Schema.TaggedUnion({
-  Searched: { query: Schema.String },
+  ClosedMenu: { filter: Schema.String },
+  ClosedSheet: {},
+  Searched: { filter: Schema.String, query: Schema.String },
   ToggledMenu: { filter: Schema.String, isOpen: Schema.Boolean },
   ToggledSheet: { isOpen: Schema.Boolean },
 });
 
-export type MenuChange = typeof MenuChangeSchema.Type;
-
 export const closedMenus: typeof FilterMenusSchema.Type = {
   isSheetOpen: false,
+  looks: {},
   open: Option.none(),
 };
 
 /** The menus after a change. */
 export const changedMenus = (
   menus: typeof FilterMenusSchema.Type,
-  change: MenuChange
-) =>
-  MenuChangeSchema.match(change, {
-    Searched: ({ query }) => ({
+  change: typeof MenuChangeSchema.Type
+) => {
+  const { isSheetOpen, looks, open } = menus;
+
+  return MenuChangeSchema.match(change, {
+    ClosedMenu: ({ filter }) => ({
       ...menus,
-      open: Option.map(menus.open, (open) => ({ ...open, query })),
+      looks: Option.contains(open, filter) ? looks : Rec.remove(looks, filter),
     }),
-    ToggledMenu: ({ filter, isOpen }) => ({
+    ClosedSheet: () => ({ ...menus, looks: isSheetOpen ? looks : {} }),
+    Searched: ({ filter, query }) => ({
       ...menus,
-      open: isOpen
-        ? Option.some({ filter, query: "" })
-        : Option.filter(menus.open, (other) => other.filter !== filter),
+      looks: Rec.set(looks, filter, query),
     }),
-    ToggledSheet: ({ isOpen }) => ({ ...menus, isSheetOpen: isOpen }),
+    ToggledMenu: ({ filter, isOpen }) =>
+      isOpen
+        ? {
+            ...menus,
+            looks: Rec.set(looks, filter, ""),
+            open: Option.some(filter),
+          }
+        : { ...menus, open: Option.filter(open, (other) => other !== filter) },
+    ToggledSheet: ({ isOpen }) => ({
+      ...menus,
+      isSheetOpen: isOpen,
+      looks: isOpen ? {} : looks,
+    }),
   });
+};
 
 /** The handlers of a `FilterBar` and a `FilterSheet`, which turn each change into a message. */
-export const menuHandlers = <M>(onChange: (change: MenuChange) => M) => {
-  const { Searched, ToggledMenu, ToggledSheet } = MenuChangeSchema.cases;
+export const menuHandlers = <M>(
+  onChange: (change: typeof MenuChangeSchema.Type) => M
+) => {
+  const { ClosedMenu, ClosedSheet, Searched, ToggledMenu, ToggledSheet } =
+    MenuChangeSchema.cases;
 
   return {
-    onSearch: (query: string) => onChange(Searched.make({ query })),
+    onClosed: (filter: string) => onChange(ClosedMenu.make({ filter })),
+    onClosedSheet: onChange(ClosedSheet.make({})),
+    onSearch: (filter: string, query: string) =>
+      onChange(Searched.make({ filter, query })),
     onToggle: (filter: string, isOpen: boolean) =>
       onChange(ToggledMenu.make({ filter, isOpen })),
     onToggleSheet: (isOpen: boolean) => onChange(ToggledSheet.make({ isOpen })),

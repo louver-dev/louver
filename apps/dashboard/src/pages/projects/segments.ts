@@ -7,13 +7,12 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { allowedList, liveItems } from "../../api/known-items.ts";
+import { liveItems } from "../../api/known-items.ts";
 import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
 import { WatchFlags } from "../../flags/queries/watch-flags.ts";
-import { CheckAccess } from "../../projects/check-access.ts";
 import {
   ListEnvironments,
   ofProject,
@@ -110,15 +109,13 @@ export const SegmentsPage = Html.component({
         hasLists: (hasLists) => hasLists || uses === "all",
       });
 
-      const next = uses === "refused" ? known.run(CheckAccess.make()) : known;
-
       return arrivedList(
         { projectId: state.props.project.id, shelf: "segments" },
         { environments, items: liveItems(segments) }
       ).pipe(
         Option.match({
-          onNone: () => next,
-          onSome: (message) => next.send(Drafts, message),
+          onNone: () => known,
+          onSome: (message) => known.send(Drafts, message),
         })
       );
     },
@@ -162,7 +159,6 @@ export const SegmentsPage = Html.component({
           route,
           user,
           flags: flags.pipe(
-            allowedList,
             liveItems,
             AsyncResult.value,
             Option.getOrElse(() => [])

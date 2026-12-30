@@ -1,0 +1,415 @@
+// A page shows part of a list that the server searched, for example the first flags that fit a text.
+// Each answer says which version of the project it is from. A live connection sends only the version
+// of the project after each change. The page compares the two, and asks again while they differ. A
+// person can search for something else or load more at any time, which is another question. Until its
+// answer is there, the page shows the last answer that arrived. Requests and the connection can get
+// lost, and versions can arrive late. What happens when the server refuses the project is in
+// `refused-projects.spock`, because the page is not there then.
+//
+// A version has no order for the page: it only knows whether two versions are the same.
+type Question;
+
+const COMPARES_AFTER_EVERY_ANSWER: Bool;
+const ASKS_FOR_ALL_KEPT_ANSWERS: Bool;
+const TRIES_AGAIN: Bool;
+const LAST: Nat;
+
+type Request =
+    | Idle
+    | Sent
+    // The server has read the project in this version.
+    | Read(Nat)
+
+// What the browser holds for one question.
+struct Kept {
+    answer: Option<Nat>,
+    // The page has asked again since the answer.
+    is_old: Bool,
+    has_failed: Bool,
+}
+
+struct Answer {
+    question: Question,
+    version: Nat,
+}
+
+// The live connection for the versions of the project.
+struct Line {
+    connected: Bool,
+    // The last version that arrived.
+    newest: Option<Nat>,
+}
+
+struct State {
+    version: Nat,
+    question: Question,
+    requests: Map<Question, Request>,
+    // Requests for an answer that was there already. They go on when the person leaves the question.
+    renewals: Set<Question>,
+    // What the browser keeps for each question.
+    kept: Map<Question, Kept>,
+    // The last answer that arrived. It stays on the page until there is one for the question.
+    held: Option<Answer>,
+    shown: Option<Answer>,
+    // The person looks at another tab. The browser then has no live connection.
+    away: Bool,
+    line: Line,
+    // The version for which the page has asked last.
+    asked: Option<Nat>,
+}
+
+// A connection that opens again starts without a version.
+const NEW_LINE: Line = Line { connected: false, newest: None };
+const NOTHING: Kept = Kept { answer: None, is_old: false, has_failed: false };
+
+// The browser forgets a failure of a question that nobody looks at. Only one that came after an answer
+// stays, because it stands in place of that answer.
+fn after_leaving(kept: Kept) -> Kept {
+    Kept {
+        ..kept,
+        has_failed: kept.has_failed && kept.answer != None,
+    }
+}
+
+impl State {
+    action init() -> State {
+        any question: Question {
+            State {
+                version: 1,
+                question: question,
+                requests: {each -> if each == question { Sent } else { Idle } for each: Question},
+                renewals: {},
+                kept: {each -> NOTHING for each: Question},
+                held: None,
+                shown: None,
+                away: false,
+                line: NEW_LINE,
+                asked: None,
+            },
+        }
+    }
+
+    fn is_watched(self, question: Question) -> Bool {
+        question == self.question
+        || match self.held {
+            Some(answer) => answer.question == question,
+            None => false,
+        }
+    }
+
+    // Asks for everything that the page shows, and marks all other answers as old.
+    fn ask_again(self) -> State {
+        Self {
+            ..self,
+            requests:
+                {
+                    each -> if self.is_watched(each) || self.requests[each] != Idle {
+                        Sent
+                    } else {
+                        Idle
+                    } for each: Question
+                },
+            renewals:
+                {
+                    each for each: Question if each in self.renewals
+                    || (self.is_watched(each) && self.requests[each] == Idle)
+                },
+            kept:
+                {
+                    each -> Kept {
+                        ..self.kept[each],
+                        is_old:
+                            self.kept[each].is_old
+                            || ASKS_FOR_ALL_KEPT_ANSWERS
+                            || self.is_watched(each),
+                    } for each: Question
+                },
+        }
+    }
+
+    // What the page does by itself, at once.
+    fn react(self) -> State {
+        if self.requests[self.question] == Idle
+        && self.kept[self.question].answer != None
+        && self.line.newest != None
+        && self.line.newest != self.kept[self.question].answer
+        && self.line.newest != self.asked {
+            Self {
+                ..self.ask_again(),
+                asked: self.line.newest,
+            }
+        } else {
+            self
+        }
+    }
+
+    // Requests that nobody waits for any more end, and the page draws what it has.
+    fn draw(self) -> State {
+        Self {
+            ..self,
+            requests:
+                {
+                    each -> if self.is_watched(each) || each in self.renewals {
+                        self.requests[each]
+                    } else {
+                        Idle
+                    } for each: Question
+                },
+            kept:
+                {
+                    each -> if self.is_watched(each) {
+                        self.kept[each]
+                    } else {
+                        after_leaving(self.kept[each])
+                    } for each: Question
+                },
+            shown:
+                match self.kept[self.question].answer {
+                    Some(version) => Some(Answer { question: self.question, version: version }),
+                    None => self.held,
+                },
+        }
+    }
+
+    action save(self) -> State {
+        Self {
+            ..self,
+            version: self.version + 1,
+        }
+    }
+
+    // Another question. If `expired`, what the browser keeps for it is too old by itself.
+    action pick(self, question: Question, expired: Bool) -> State {
+        require question != self.question;
+        let kept = self.kept[question];
+        let is_loaded = kept.answer != None && !kept.is_old && !expired;
+        Self {
+            ..self,
+            question: question,
+            held:
+                match kept.answer {
+                    Some(version) => Some(Answer { question: question, version: version }),
+                    None => self.held,
+                },
+            requests:
+                if is_loaded || self.is_watched(question) || self.requests[question] != Idle {
+                    self.requests
+                } else {
+                    self.requests.update(question, Sent)
+                },
+        }.react().draw()
+    }
+
+    action read(self, question: Question) -> State {
+        require self.requests[question] == Sent;
+        Self {
+            ..self,
+            requests: self.requests.update(question, Read(self.version)),
+        }
+    }
+
+    action answer(self, question: Question) -> State {
+        require let Read(version) = self.requests[question];
+        let next = Self {
+            ..self,
+            requests: self.requests.update(question, Idle),
+            kept:
+                self.kept.update(
+                    question,
+                    Kept { answer: Some(version), is_old: false, has_failed: false },
+                ),
+            renewals: self.renewals - {question},
+            held:
+                if self.is_watched(question) {
+                    Some(Answer { question: question, version: version })
+                } else {
+                    self.held
+                },
+        };
+        if COMPARES_AFTER_EVERY_ANSWER { next.react().draw() } else { next.draw() }
+    }
+
+    action fail(self, question: Question) -> State {
+        require self.requests[question] != Idle;
+        Self {
+            ..self,
+            requests: self.requests.update(question, Idle),
+            kept:
+                self.kept.update(
+                    question,
+                    Kept {
+                        ..self.kept[question],
+                        is_old: true,
+                        has_failed: true,
+                    },
+                ),
+            renewals: self.renewals - {question},
+        }.react().draw()
+    }
+
+    // The page waits a little after a failure.
+    action try_again(self) -> State {
+        require TRIES_AGAIN
+        && self.kept[self.question].has_failed
+        && self.requests[self.question] == Idle;
+        require !self.away;
+        self.ask_again()
+    }
+
+    action connect(self) -> State {
+        require !self.line.connected && !self.away;
+        Self {
+            ..self,
+            line:
+                Line {
+                    ..self.line,
+                    connected: true,
+                },
+        }
+    }
+
+    action disconnect(self) -> State {
+        require self.line.connected;
+        Self {
+            ..self,
+            line:
+                Line {
+                    ..self.line,
+                    connected: false,
+                },
+        }
+    }
+
+    // A version can be behind, for example because another server sends it.
+    action hear(self, version: Nat) -> State {
+        require self.line.connected;
+        require self.line.newest != Some(version);
+        Self {
+            ..self,
+            line:
+                Line {
+                    ..self.line,
+                    newest: Some(version),
+                },
+        }.react().draw()
+    }
+
+    action leave(self) -> State {
+        require !self.away;
+        Self {
+            ..self,
+            away: true,
+            line:
+                Line {
+                    ..self.line,
+                    connected: false,
+                },
+        }
+    }
+
+    // The browser asks again for what failed, and for answers that are too old by themselves.
+    action come_back(self, expired: Set<Question>) -> State {
+        require self.away;
+        let wanted = {
+            each for each: Question if self.is_watched(each)
+            && self.requests[each] == Idle
+            && (self.kept[each].is_old || each in expired)
+        };
+        Self {
+            ..self,
+            away: false,
+            requests:
+                {
+                    each -> if each in wanted {
+                        Sent
+                    } else {
+                        self.requests[each]
+                    } for each: Question
+                },
+            renewals: self.renewals | wanted,
+        }.draw()
+    }
+
+    // The person presses the button on the page that has nothing to show, also while it still asks. It
+    // connects again too.
+    action retry(self) -> State {
+        require !self.away && self.shown == None;
+        Self {
+            ..self.ask_again(),
+            line: NEW_LINE,
+        }.draw()
+    }
+
+    action next(self) -> State {
+        any {
+            self.save(),
+            any question: Question {
+                any expired: Bool { self.pick(question, expired), },
+                self.read(question),
+                self.answer(question),
+                self.fail(question),
+            },
+            self.try_again(),
+            self.connect(),
+            self.disconnect(),
+            any version in 1..=self.version { self.hear(version), },
+            self.leave(),
+            any expired: Set<Question> { self.come_back(expired), },
+            self.retry(),
+        }
+    }
+}
+
+// Once everything is quiet, the page is at the newest version.
+fn shows_the_newest_answer(page: State) -> Bool {
+    (
+        page.line.connected
+        && page.line.newest == Some(page.version)
+        && page.requests[page.question] == Idle
+        && (!page.kept[page.question].has_failed || !TRIES_AGAIN)
+    )
+    ==> page.shown == Some(Answer { question: page.question, version: page.version })
+}
+
+fn keeps_what_it_showed(page: State) -> Bool {
+    page.held != None ==> page.shown != None
+}
+
+fn is_small(page: State) -> Bool {
+    page.version <= LAST
+}
+
+model kept_pages {
+    type Question = {first, second, third};
+    const COMPARES_AFTER_EVERY_ANSWER = true;
+    const ASKS_FOR_ALL_KEPT_ANSWERS = true;
+    const TRIES_AGAIN = true;
+    const LAST = 2;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [
+        shows_the_newest_answer,
+        keeps_what_it_showed,
+    ];
+    constraints = [is_small];
+    symmetry = [Question];
+}
+
+model compares_only_when_a_version_arrives {
+    ..kept_pages;
+    const COMPARES_AFTER_EVERY_ANSWER = false;
+    expect = invariant(shows_the_newest_answer);
+}
+
+model asks_only_for_what_it_shows {
+    ..kept_pages;
+    const ASKS_FOR_ALL_KEPT_ANSWERS = false;
+    expect = invariant(shows_the_newest_answer);
+}
+
+model gives_up_after_a_failure {
+    ..kept_pages;
+    const TRIES_AGAIN = false;
+    expect = invariant(shows_the_newest_answer);
+}

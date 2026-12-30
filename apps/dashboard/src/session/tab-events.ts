@@ -11,14 +11,19 @@ import * as UiSchema from "effect/ui/UiSchema";
 /**
  * What a change did, also when the person had left its page by then.
  *
- * - `Deleted`: an environment or a project is gone, with everything in it.
+ * - `Deleted`: an environment is gone, with everything in it.
+ * - `HiddenProject`: the person wanted to delete or to leave a project, and the server does not show it to
+ *   them any more. It can still exist.
+ * - `LeftProject`: the person deleted a project, or gave up their role in it.
  * - `Unseen`: the person left before they saw a secret, which nobody can read again. `isKept` says
  *   that the thing with the secret still exists. A `link` and `backupCodes` have no name.
  * - `Unsaved`: a change failed or got no answer, and nothing on the page can say so any more, because
  *   the person left the page or closed the dialog.
  */
 export const TabEvent = UiSchema.TaggedEnum({
-  Deleted: { id: Schema.Union([EnvironmentIdSchema, ProjectIdSchema]) },
+  Deleted: { id: EnvironmentIdSchema },
+  HiddenProject: { id: ProjectIdSchema },
+  LeftProject: { id: ProjectIdSchema },
   Unseen: {
     isKept: Schema.Boolean,
     name: Schema.String,

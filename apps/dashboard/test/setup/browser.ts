@@ -119,6 +119,12 @@ export const addKeys = Effect.fnUntraced(function* (
   yield* app.submit(label("Keys"));
 });
 
+/** Opens the dashboard for a person who reads this language. */
+export const openAppIn = (language: "de" | "en") =>
+  Effect.flatMap(appProps, ({ route, visitor }) =>
+    HtmlPlay.make(App, { route, visitor: { ...visitor, language } })
+  );
+
 /** Opens the page for a sign-in without a page load, like a link. */
 export const goToSignIn = Effect.flatMap(Router.Router, (router) =>
   router.push(AppRoute.SignIn())

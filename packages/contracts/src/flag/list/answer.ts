@@ -96,7 +96,8 @@ export const SamePageSchema = Schema.TaggedStruct("Same", {
   version: Schema.String,
 });
 
-const mostRows = 6400;
+/** The largest part of a list that a page can ask for. */
+export const mostRows = 6400;
 
 /** How many rows of a list a page can ask for at once. */
 export const RowCountSchema = Schema.Int.check(

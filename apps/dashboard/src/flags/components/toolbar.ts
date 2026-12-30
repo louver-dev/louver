@@ -29,6 +29,9 @@ export const Toolbar = <
 >(
   html: Html.H<M>,
   options: FilterBarOptions<M, FilterName, S> & {
+    /** The search and the filters that the numbers are for. */
+    readonly answered: Parameters<typeof isFiltered>[0] &
+      Pick<ListSearch, "query">;
     /** The button for a new flag. */
     readonly create: C;
     readonly isGrouped: boolean;
@@ -38,9 +41,10 @@ export const Toolbar = <
     readonly total: number;
   }
 ) => {
-  const { i18n, isGrouped, onArrange, search, shown, total } = options;
+  const { answered, i18n, isGrouped, onArrange, search, shown, total } =
+    options;
 
-  const isPart = isFiltered(search) || isSearch(search.query);
+  const isPart = isFiltered(answered) || isSearch(answered.query);
 
   return [
     html.div

@@ -1,4 +1,5 @@
 import { ManagementRpcs } from "@louver/rpc/management";
+import * as Effect from "effect/Effect";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
@@ -14,5 +15,7 @@ export class RunDeleteSegment extends UiRpc.CommandService<RunDeleteSegment>()(
     tag: "segments.delete",
   }
 ) {
-  static readonly live = changeLayer(this);
+  static readonly live = changeLayer(this, {
+    asDone: Effect.catchTag("SegmentNotFound", () => Effect.void),
+  });
 }

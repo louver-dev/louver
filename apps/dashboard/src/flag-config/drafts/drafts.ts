@@ -148,8 +148,9 @@ export const hasLostDraft = (
       Str.startsWith(shelfOf(projectId, shelf))(place)
   );
 
-const hearDeleted = hearTab(TabEvent.guards.Deleted, ({ id }) =>
-  DraftsMessage.LostSubject({ id })
+const hearDeleted = hearTab(
+  TabEvent.isAnyOf(["Deleted", "LeftProject"]),
+  ({ id }) => DraftsMessage.LostSubject({ id })
 );
 
 const Definition = Component.define({

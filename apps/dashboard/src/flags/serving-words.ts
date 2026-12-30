@@ -1,4 +1,4 @@
-import type { Serving } from "@louver/contracts/flag/serving";
+import type { ListedFlagSchema } from "@louver/contracts/flag/list/answer";
 import { isOnAndOff } from "@louver/contracts/flag/variants";
 import type { WithVariants } from "@louver/contracts/flag/variants";
 import * as Arr from "effect/Array";
@@ -14,7 +14,13 @@ import { variantName } from "./variant-words.ts";
 export const servingWords = (
   i18n: Translator,
   flag: WithVariants,
-  { dividedBy, hasTargets, rules, shares, state }: Serving
+  {
+    dividedBy,
+    hasTargets,
+    rules,
+    shares,
+    state,
+  }: (typeof ListedFlagSchema.Type)["serving"]
 ) => {
   const active = Arr.filter(shares, ({ tone }) => tone !== "stone");
 

@@ -67,7 +67,7 @@ const arrange = (
       )
   ).pipe(Command.asNoop);
 
-const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
+const { onClosed, onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
   Message.ChangedMenus({ change })
 );
 
@@ -101,7 +101,7 @@ export const AuditLogPage = Html.component({
     },
     ChangedMenus: (state, { change }) => changedMenus(state.model, change),
   },
-  view: (html, { isSheetOpen, open }) => {
+  view: (html, { isSheetOpen, looks, open }) => {
     const { project, route, user } = html.props;
     const { environments, now, people } = html.queries;
     const { i18n } = html.reads;
@@ -179,6 +179,8 @@ export const AuditLogPage = Html.component({
                   isReset: true,
                   search: { ...search, [filter]: withoutLogFilters[filter] },
                 }),
+              looks,
+              onClosed,
               onSearch,
               onToggle,
               open,

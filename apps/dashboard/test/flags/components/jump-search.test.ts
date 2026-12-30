@@ -13,6 +13,7 @@ import * as Locator from "effect/ui/testing/Locator";
 import { loseAccess } from "../../setup/away.ts";
 import {
   browserAt,
+  comeBack,
   goToAuditLog,
   openApp,
   savedPage,
@@ -212,6 +213,25 @@ layer(segments, { buildPerTest: true })("the search beside a page", (it) => {
       yield* findCheckout(app);
 
       yield* loseAccess;
+
+      yield* app.expect(role("option")).toBeAbsent();
+    })
+  );
+
+  it.effect("offers no flag from before the server refused the project", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const mood = yield* ServerMood;
+
+      yield* app.click(search);
+
+      yield* findCheckout(app);
+
+      yield* loseAccess;
+
+      yield* Ref.set(mood, "gone");
+
+      yield* comeBack;
 
       yield* app.expect(role("option")).toBeAbsent();
     })

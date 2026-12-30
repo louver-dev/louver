@@ -225,8 +225,16 @@ layer(browserAt(inStaging, { flags, isSignedIn: true }), {
   it.effect("shows what the flags do there", () =>
     Effect.gen(function* () {
       const app = yield* openApp;
+      const router = yield* Router.Router;
+      const inProduction = role("cell", { name: /^39% On/u });
 
       yield* app.expect(role("cell", { name: "On for everyone" })).toExist();
+
+      yield* app.expect(inProduction).toBeAbsent();
+
+      yield* router.navigate("/projects/kiosk/flags?env=production");
+
+      yield* app.expect(inProduction).toExist();
     })
   );
 });

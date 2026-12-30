@@ -14,7 +14,6 @@ import { PageState } from "../../components/page-state/page-state.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { canManage } from "../../projects/can-manage.ts";
 import { ReloadSettings } from "../../projects/changes/change-problem.ts";
-import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
@@ -24,12 +23,8 @@ import { SettingsContent } from "./settings-content.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedEnvironments: {},
-  LeftProject: {},
-  LostAccess: {},
   PressedRetry: {},
 });
-
-const refused = whenRefused(() => Message.LostAccess());
 
 /** The settings of a project: its environments, SDK keys, members, and the project itself. The address says which part shows. */
 export const SettingsPage = Html.component({
@@ -44,12 +39,11 @@ export const SettingsPage = Html.component({
   queries: {
     environments: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: (result) => refused(result) ?? Message.ArrivedEnvironments(),
+      onChange: () => Message.ArrivedEnvironments(),
       query: ListEnvironments,
     },
     members: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: refused,
       query: ListMembers,
     },
   },
@@ -72,12 +66,6 @@ export const SettingsPage = Html.component({
             ),
         })
       ),
-    LeftProject: (state) =>
-      state.send(
-        Drafts,
-        DraftsMessage.LostSubject({ id: state.props.project.id })
-      ),
-    LostAccess: (state) => state.run(CheckAccess.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(ReloadSettings.make()),
   },
@@ -98,7 +86,6 @@ export const SettingsPage = Html.component({
           canManage: canManage(user, members),
           environments: known.environments,
           i18n: html.reads.i18n,
-          onLeft: Message.LeftProject(),
           onRetry: Message.PressedRetry(),
         })
       ),

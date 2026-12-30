@@ -7,9 +7,14 @@ import {
   NameTaken,
 } from "@louver/contracts/project/environment";
 import type { MemberSchema } from "@louver/contracts/project/member";
-import { AlreadyMember } from "@louver/contracts/project/member";
-import { SdkKeySchema } from "@louver/contracts/sdk/key";
+import {
+  AlreadyMember,
+  MemberNotFound,
+} from "@louver/contracts/project/member";
+import { ProjectNotFound } from "@louver/contracts/project/project";
+import { SdkKeyNotFound, SdkKeySchema } from "@louver/contracts/sdk/key";
 import type { UserSchema } from "@louver/contracts/user/user";
+import { CurrentUser } from "@louver/rpc/current-user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -55,6 +60,12 @@ export const startSettings = Effect.fnUntraced(function* (
 
   const members = yield* Ref.make(start.members ?? firstMembers);
   const keys = yield* Ref.make<readonly (typeof SdkKeySchema.Type)[]>([]);
+
+  const isInside = ({ id, owner }: typeof UserSchema.Type) =>
+    members.pipe(
+      Ref.get,
+      Effect.map((all) => owner || Arr.some(all, ({ userId }) => userId === id))
+    );
 
   const refuse = Ref.update(
     members,
@@ -172,10 +183,22 @@ export const startSettings = Effect.fnUntraced(function* (
         )
       ),
     "members.listAll": () => Ref.get(members),
-    "members.remove": Effect.fnUntraced(function* ({ userId }) {
+    "members.remove": Effect.fnUntraced(function* ({ projectId, userId }) {
       yield* allowed;
 
-      yield* Ref.update(members, Arr.filter(isOther(userId)));
+      const isVisible = yield* Effect.flatMap(CurrentUser, isInside);
+
+      if (!isVisible) {
+        return yield* new ProjectNotFound({ projectId });
+      }
+
+      const all = yield* Ref.get(members);
+
+      if (Arr.every(all, isOther(userId))) {
+        return yield* new MemberNotFound({ userId });
+      }
+
+      return yield* Ref.set(members, Arr.filter(all, isOther(userId)));
     }),
     "members.set": Effect.fnUntraced(function* (member) {
       yield* allowed;
@@ -207,13 +230,19 @@ export const startSettings = Effect.fnUntraced(function* (
 
       return { key, secret: Redacted.make(`louver_${kind}_${secretEnd}`) };
     }),
-    "sdkKeys.delete": Effect.fnUntraced(function* ({ sdkKeyId }) {
+    "sdkKeys.delete": Effect.fnUntraced(function* (ref) {
       yield* allowed;
 
-      yield* Ref.update(
-        keys,
-        Arr.filter(({ id }) => id !== sdkKeyId)
-      );
+      yield* find(ref.environmentId);
+
+      const all = yield* Ref.get(keys);
+      const others = Arr.filter(all, ({ id }) => id !== ref.sdkKeyId);
+
+      if (others.length === all.length) {
+        return yield* new SdkKeyNotFound({ sdkKeyId: ref.sdkKeyId });
+      }
+
+      return yield* Ref.set(keys, others);
     }),
     "sdkKeys.list": ({ environmentId }) =>
       Effect.map(
@@ -221,12 +250,6 @@ export const startSettings = Effect.fnUntraced(function* (
         Arr.filter((key) => key.environmentId === environmentId)
       ),
   } satisfies HandlersOf<"environments" | "members" | "sdkKeys">;
-
-  const isInside = ({ id, owner }: typeof UserSchema.Type) =>
-    members.pipe(
-      Ref.get,
-      Effect.map((all) => owner || Arr.some(all, ({ userId }) => userId === id))
-    );
 
   const startWith = (
     picked: readonly Pick<typeof EnvironmentSchema.Type, "key" | "name">[]

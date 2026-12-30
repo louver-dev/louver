@@ -9,175 +9,183 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { allowedList, isRefused, liveItems } from "../../api/known-items.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { shownPage } from "../../api/shown-page.ts";
+import { nextAttempt } from "../../components/page-state/guarded-page.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts } from "../../flag-config/drafts/drafts.ts";
+import { firstRows, moreRows, questionOf } from "../../domain/flag-question.ts";
 import { CreateFlag } from "../../flags/details/create-flag.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
-import { WatchFlags } from "../../flags/queries/watch-flags.ts";
-import { CheckAccess, whenRefused } from "../../projects/check-access.ts";
 import {
   ListEnvironments,
   ofProject,
 } from "../../projects/queries/list-environments.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
+import { ListFlags } from "../../projects/queries/list-flags.ts";
+import { WatchVersion } from "../../projects/queries/watch-version.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { arrivedList } from "./arrived-list.ts";
-import { FlagsContent, FlagsRoute } from "./flags-content.ts";
+import { FlagsContent } from "./flags-content.ts";
+import {
+  RefreshFlags,
+  RetryFlags,
+  environmentIn,
+  flagsStatus,
+} from "./loaded-flags.ts";
 
 const Message = UiSchema.TaggedEnum({
-  ArrivedList: {},
+  ArrivedAnswer: {},
   CrashedPage: { key: Schema.String },
-  LostAccess: {},
+  FoundOutdated: {},
   PressedRetry: {},
+  WantedMore: {},
 });
 
 const Events = UiSchema.TaggedEnum({ LoadedFlags: {} });
 
-const RetryFlags = loadAgain("flags/RetryFlags", ListEnvironments, WatchFlags);
-
-/**
- * The list of all flags of a project, or the page of the one in the address. `LoadedFlags` says that
- * it has the data, or an error to show. Back to the list finds the same place, also when the flags
- * have to load again. If they do not load, a retry still finds the open filter, its text and the
- * number of flags, but starts at the top. Back to a flag does not wait for the list.
- */
-export const FlagsPage = Html.component({
+const Definition = Html.component({
   children: ({ props: { project, route, user } }) => ({
-    create:
-      AppRoute.guards.Flags(route) &&
-      Component.child(CreateFlag, {
-        props: { projectId: project.id, route, user },
-      }),
+    create: Component.child(CreateFlag, {
+      props: { projectId: project.id, route, user },
+    }),
   }),
   events: Events,
   message: Message,
   model: Schema.Struct({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
-    /** The page that the person came back to with Back or Forward. */
-    returnedTo: Schema.optional(Schema.Literals(["Flag", "Flags"])),
+    hasReturned: Schema.Boolean,
+    held: Schema.optional(ListFlags.args),
+    rows: Schema.Struct({ count: Schema.Natural, query: Schema.String }),
   }),
   name: "FlagsPage",
   props: Schema.Struct({
     project: ProjectSchema,
-    route: FlagsRoute,
+    route: AppRoute.subset(["Flags"]),
     user: UserSchema,
   }),
   queries: {
-    environments: {
-      args: ofProject,
-      onChange: () => Message.ArrivedList(),
-      query: ListEnvironments,
-    },
-    flags: {
-      args: ofProject,
-      onChange: (result) =>
-        whenRefused(() => Message.LostAccess())(result) ??
-        Message.ArrivedList(),
-      query: WatchFlags,
+    current: {
+      args: ({ model: { rows }, props: { project, route }, queries, reads }) =>
+        environmentIn(queries, route).pipe(
+          Option.map(({ id }) =>
+            questionOf(route.search, {
+              environmentId: id,
+              language: reads.i18n.language,
+              projectId: project.id,
+            })
+          ),
+          Option.map((question) => ({
+            ...question,
+            rows: rows.query === question.query ? rows.count : firstRows,
+          })),
+          Option.getOrUndefined
+        ),
+      dropPrevious: true,
+      onChange: () => Message.ArrivedAnswer(),
+      query: ListFlags,
       restore: false,
     },
-    now: { args: () => ({}), query: CurrentTime },
-    people: { args: () => ({}), query: ListPeople },
+    environments: {
+      args: ofProject,
+      onChange: () => Message.ArrivedAnswer(),
+      query: ListEnvironments,
+    },
+    held: {
+      args: ({ model }) => model.held,
+      dropPrevious: true,
+      query: ListFlags,
+      restore: false,
+    },
+    now: {
+      args: () => ({}),
+      onChange: () => Message.ArrivedAnswer(),
+      query: CurrentTime,
+    },
+    version: {
+      args: ofProject,
+      onChange: () => Message.ArrivedAnswer(),
+      query: WatchVersion,
+      restore: false,
+    },
   },
   reads: { i18n: Texts },
-  restore: (model, { route }) => ({ ...model, returnedTo: route._tag }),
-}).make({
-  head: ({ props: { route }, reads: { i18n } }) => [
-    Head.title(
-      i18n.text(AppRoute.guards.Flag(route) ? "flag.title" : "flags.title")
-    ),
-  ],
-  init: () => ({ attempt: 0, crashedKey: "" }),
-  subscriptions: ({ model: { returnedTo }, queries: { flags } }) => [
-    returnedTo === "Flags" && AsyncResult.isInitial(flags) && Router.unsettled,
+  restore: ({ held: _, ...model }) => ({ ...model, hasReturned: true }),
+});
+
+const hearAnswer = Definition.update((state) => {
+  const next = state.queries.current.pipe(
+    AsyncResult.value,
+    Option.match({
+      onNone: () => state,
+      onSome: ({ asked, question }) =>
+        state.evolve({ held: { ...question, rows: asked } }),
+    })
+  );
+
+  return flagsStatus(state.queries, state.props.route) === "loading"
+    ? next
+    : next.emit(Events.LoadedFlags());
+});
+
+/**
+ * The list of the flags of a project. `LoadedFlags` says that it has the first flags, or an error to
+ * show. Back to the list finds the same place, also when the flags have to load again. If they do not
+ * load, a retry still finds the open filter, its text and the number of flags, but starts at the top.
+ * When a search does not get through, the flags from before stay.
+ */
+export const FlagsPage = Definition.make({
+  head: ({ reads: { i18n } }) => [Head.title(i18n.text("flags.title"))],
+  init: () => ({
+    attempt: 0,
+    crashedKey: "",
+    hasReturned: false,
+    rows: { count: firstRows, query: "" },
+  }),
+  subscriptions: ({ model, props, queries }) => [
+    model.hasReturned &&
+      !AsyncResult.isFailure(queries.current) &&
+      flagsStatus(queries, props.route) === "loading" &&
+      Router.unsettled,
   ],
   update: {
-    ArrivedList: (state) => {
-      const { environments, flags } = state.queries;
-
-      const next = arrivedList(
-        { projectId: state.props.project.id, shelf: "flags" },
-        { environments, items: liveItems(flags) }
-      ).pipe(
-        Option.match({
-          onNone: () => state,
-          onSome: (message) => state.send(Drafts, message),
-        })
-      );
-
-      const needed = state.model.returnedTo === "Flag" ? environments : flags;
-
-      return loadStatus(environments, needed) === "loading"
-        ? next
-        : next.emit(Events.LoadedFlags());
-    },
+    ArrivedAnswer: hearAnswer,
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
-    LostAccess: (state) => state.run(CheckAccess.make()),
+    FoundOutdated: (state) => state.run(RefreshFlags.make()),
     PressedRetry: (state) =>
       state
-        .evolve({
-          attempt: (attempt) =>
-            attempt + Number(state.model.crashedKey === `${attempt}`),
-        })
+        .evolve({ attempt: nextAttempt(state.model) })
         .run(RetryFlags.make()),
+    WantedMore: (state) =>
+      Option.match(shownPage(state.queries), {
+        onNone: () => state.model,
+        onSome: ({ question: { query }, rows }) =>
+          state.evolve({ rows: { count: moreRows(rows.length), query } }),
+      }),
   },
-  view: (html, { attempt, crashedKey, returnedTo }) => {
-    const { project, route, user } = html.props;
-    const { environments, now, people } = html.queries;
-    const list = allowedList(html.queries.flags);
+  view: (html, { attempt, crashedKey }) => {
+    const { project, route } = html.props;
+    const loaded = html.queries;
 
-    const flags =
-      returnedTo === "Flag" ? AsyncResult.success([]) : liveItems(list);
+    const key = `${attempt}`;
+    const hasCrashed = key === crashedKey;
 
-    const items = AsyncResult.value(flags);
+    const create = html.children.create();
 
-    const { i18n } = html.reads;
-
-    const pageKey = `${attempt}`;
-    const hasCrashed = pageKey === crashedKey;
-
-    const guard = {
-      hasCrashed,
-      key: pageKey,
-      onCrash: Message.CrashedPage({ key: pageKey }),
-    };
-
-    const page = Option.all({
-      environments: AsyncResult.value(environments),
-      flags:
-        returnedTo === undefined
-          ? items
-          : items.pipe(Option.getOrUndefined, Option.some),
-      now: AsyncResult.value(now),
-    }).pipe(
-      Option.map((known) =>
-        FlagsContent(html, {
-          ...known,
-          guard,
-          i18n,
-          project,
-          route,
-          user,
-          create: [html.children.create()],
-          isLost:
-            Option.isSome(items) &&
-            !isRefused(list) &&
-            (list.waiting || loadStatus(list) !== "ready"),
-          people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
-        })
-      ),
-      Option.getOrUndefined
-    );
+    const page = FlagsContent(html, {
+      create: [create],
+      guard: { hasCrashed, key, onCrash: Message.CrashedPage({ key }) },
+      i18n: html.reads.i18n,
+      onMore: Message.WantedMore(),
+      onOutdated: Message.FoundOutdated(),
+      loaded,
+      project,
+      route,
+    });
 
     return PageState(html, {
       onEmit: { Retried: () => Message.PressedRetry() },
       props: {
         size: "page",
-        status: hasCrashed ? "unknown" : loadStatus(environments, flags, now),
+        status: hasCrashed ? "unknown" : flagsStatus(loaded, route),
       },
       slots: { page },
     });

@@ -23,6 +23,15 @@ export interface GuardOptions<M> {
   readonly onCrash: M;
 }
 
+/** The `attempt` after a person pressed the button for another one. A page that crashed gets a new one, and with it a new `key`. */
+export const nextAttempt = ({
+  attempt,
+  crashedKey,
+}: {
+  readonly attempt: number;
+  readonly crashedKey: string;
+}) => attempt + Number(crashedKey === `${attempt}`);
+
 /**
  * Keeps an error of a page inside the page. While the code of the page loads, the page state shows
  * in its place. `onCrash` says that the page stopped with an error, or that its code did not load.
