@@ -5,7 +5,6 @@ import type {
   LivePartSchema,
   LivePartsSchema,
 } from "@louver/contracts/flag/live-parts";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
@@ -20,8 +19,9 @@ import * as Stream from "effect/Stream";
 
 import { requireVisible } from "../project/access.ts";
 import { segmentOverviewReader } from "../segment/overview.ts";
+import { rememberItems } from "../watch/remember-items.ts";
 import { watchItems } from "../watch/watch-items.ts";
-import { flagOverviewReader } from "./overview.ts";
+import { FlagOverviews } from "./overviews.ts";
 
 const { Changed, SegmentsChanged, SegmentsSnapshot, Snapshot } =
   LiveFlagsSchema.cases;
@@ -82,31 +82,31 @@ export class LiveFlags extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const watchFlags = yield* watchItems({
-        item: FlagOverviewSchema,
-        read: yield* flagOverviewReader,
-      });
+      const flags = yield* FlagOverviews;
 
-      const watchSegments = yield* watchItems({
+      const segments = yield* rememberItems({
         item: SegmentOverviewSchema,
         read: yield* segmentOverviewReader,
       });
 
+      const watchFlags = yield* watchItems(flags);
+      const watchSegments = yield* watchItems(segments);
+
       const events: EventsOf = {
         flags: Fn.flow(
           watchFlags,
-          Stream.map(({ deleted, isSnapshot, items: flags, version }) =>
+          Stream.map(({ deleted, isSnapshot, items, version }) =>
             isSnapshot
-              ? Snapshot.make({ flags, version })
-              : Changed.make({ deleted, flags, version })
+              ? Snapshot.make({ flags: items, version })
+              : Changed.make({ flags: items, deleted, version })
           )
         ),
         segments: Fn.flow(
           watchSegments,
-          Stream.map(({ deleted, isSnapshot, items: segments, version }) =>
+          Stream.map(({ deleted, isSnapshot, items, version }) =>
             isSnapshot
-              ? SegmentsSnapshot.make({ segments, version })
-              : SegmentsChanged.make({ deleted, segments, version })
+              ? SegmentsSnapshot.make({ segments: items, version })
+              : SegmentsChanged.make({ segments: items, deleted, version })
           )
         ),
       };
@@ -140,5 +140,5 @@ export class LiveFlags extends Context.Service<
           ),
       });
     })
-  ).pipe(Layer.provide(Digest.layerWebCrypto));
+  ).pipe(Layer.provide([Digest.layerWebCrypto, FlagOverviews.layer]));
 }

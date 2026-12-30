@@ -1,3 +1,4 @@
+import { unknownPerson } from "@louver/contracts/user/unknown-person";
 import type { Translation } from "@louver/i18n/i18n";
 
 import type { flagTextsEn } from "./en.ts";
@@ -157,6 +158,6 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     opened: "Zuletzt geöffnet",
   },
   people: {
-    unknown: "Unbekannte Person",
+    unknown: unknownPerson.de,
   },
 };

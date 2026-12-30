@@ -1,3 +1,5 @@
+import { unknownPerson } from "@louver/contracts/user/unknown-person";
+
 /** The texts of the flag list, the search for a flag and the form for a new one. */
 export const flagTextsEn = {
   connection: {
@@ -154,6 +156,6 @@ export const flagTextsEn = {
     opened: "Last opened",
   },
   people: {
-    unknown: "Unknown person",
+    unknown: unknownPerson.en,
   },
 } as const;

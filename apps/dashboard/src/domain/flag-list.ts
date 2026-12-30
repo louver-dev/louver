@@ -1,3 +1,8 @@
+import { nameOrder } from "@louver/contracts/flag/list/name-order";
+import {
+  FilterNameSchema,
+  arrangementOf,
+} from "@louver/contracts/flag/list/question";
 import { rankOf } from "@louver/contracts/flag/rank";
 import type { Searchable } from "@louver/contracts/flag/rank";
 import { isSearch } from "@louver/contracts/flag/search";
@@ -10,9 +15,7 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
-import { FilterNameSchema } from "./filters.ts";
 import type { FilterName } from "./filters.ts";
-import { arrangementOf } from "./list-search.ts";
 import type { ListSearch } from "./list-search.ts";
 import type { Flags } from "./live-flags.ts";
 
@@ -51,18 +54,6 @@ const reached = ({ serving: { shares, state } }: ListedFlag) =>
           Arr.map(shares, ({ share, tone }) => (tone === "stone" ? 0 : share))
         )
       );
-
-/** Sorts names as people of a language expect it. */
-export const nameOrder = (language: string) => {
-  const collator = new Intl.Collator(language, {
-    numeric: true,
-    sensitivity: "base",
-  });
-
-  return Order.make<string>((one, other) =>
-    Num.sign(collator.compare(one, other))
-  );
-};
 
 const missingLast = <A>(order: Order.Order<A>) =>
   Order.make<Option.Option<A>>((one, other) =>
