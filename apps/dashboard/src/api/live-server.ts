@@ -4,6 +4,7 @@ import type {
 } from "@louver/contracts/flag/live";
 import type {
   ForgottenSchema,
+  LiveListSchema,
   LivePartSchema,
   LivePartsSchema,
 } from "@louver/contracts/flag/live-parts";
@@ -19,15 +20,18 @@ export type Forgotten = typeof ForgottenSchema.Type;
 export type Parts = typeof LivePartsSchema.Type;
 
 /** A part of a project that a page can follow. */
-export interface Question {
-  readonly part: typeof LivePartSchema.Type;
+export interface Question<Part = typeof LivePartSchema.Type> {
+  readonly part: Part;
   readonly projectId: ProjectId;
 }
+
+/** A list of a project that a page can keep current. */
+export type ListQuestion = Question<typeof LiveListSchema.Type>;
 
 /** The calls of the server that keep a page current, as `LiveRpcs` describes them. */
 export interface LiveServer<E> {
   readonly load: (
-    question: Question
+    question: ListQuestion
   ) => Effect.Effect<typeof LiveSnapshotSchema.Type, E | UiRpc.UiRpcError>;
   readonly watch: (project: {
     readonly parts: Parts;

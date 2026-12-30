@@ -33,12 +33,9 @@ export const setVisible = (isVisible: boolean) =>
 export const pageOf = (server: LiveServer<ProjectNotFound | Unauthorized>) =>
   Layer.mergeAll(WatchFlags.layer, WatchSegments.layer).pipe(
     Layer.provide(
-      Layer.effect(
-        LiveClient,
-        Effect.gen(function* () {
-          return { follow: yield* loadAndFollow(server) };
-        })
-      ).pipe(Layer.provide(Layer.succeed(Query.Visibility, visibility)))
+      Layer.effect(LiveClient, loadAndFollow(server)).pipe(
+        Layer.provide(Layer.succeed(Query.Visibility, visibility))
+      )
     ),
     Layer.merge(TestQuery.layer())
   );
@@ -65,24 +62,25 @@ export const openSegments = watch(WatchSegments.changes(project));
 export const followOn = Effect.fnUntraced(function* (
   server: LiveServer<ProjectNotFound | Unauthorized>
 ) {
-  const follow = yield* loadAndFollow(server).pipe(
+  const { followList, followVersion } = yield* loadAndFollow(server).pipe(
     Effect.provideService(Query.Visibility, visibility)
   );
 
   return {
+    followVersion,
     start: Effect.fnUntraced(function* (
-      followed: Parameters<typeof follow>[0]
+      followed: Parameters<typeof followList>[0]
     ) {
       const received = yield* Ref.make(Arr.empty<LiveEvent>());
 
-      const fiber = yield* follow(followed).pipe(
+      const fiber = yield* followList(followed).pipe(
         Stream.runForEach((event) => Ref.update(received, Arr.append(event))),
         Effect.forkScoped
       );
 
       return { fiber, received };
     }),
-    takeOne: (followed: Parameters<typeof follow>[0]) =>
-      follow(followed).pipe(Stream.take(1), Stream.runDrain),
+    takeOne: (followed: Parameters<typeof followList>[0]) =>
+      followList(followed).pipe(Stream.take(1), Stream.runDrain),
   };
 });

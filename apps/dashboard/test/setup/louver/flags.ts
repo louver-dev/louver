@@ -2,7 +2,10 @@ import { RevisionConflict } from "@louver/contracts/flag/config";
 import { VariantInUse } from "@louver/contracts/flag/flag";
 import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import type { LivePartSchema } from "@louver/contracts/flag/live-parts";
+import type {
+  LiveListSchema,
+  LivePartSchema,
+} from "@louver/contracts/flag/live-parts";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
@@ -12,9 +15,11 @@ import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { UserId } from "@louver/contracts/user/user";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Stream from "effect/Stream";
@@ -158,15 +163,17 @@ export const listHandlers = (
     "flags.create" | "flags.delete" | "flags.list" | "flags.update"
   >;
 
+const versionOf = Fn.memoize((_: Flags) => SecureRandom.uuidV7Unsafe());
+
 /** Sends all flags, and all segments to a page that asks for them, at the start and after every change. */
 export const liveRoute = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
   segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>,
   { flagsDelay = 0 }: ListStart
 ) => {
-  const events: Readonly<
+  const snapshots: Readonly<
     Record<
-      typeof LivePartSchema.Type,
+      typeof LiveListSchema.Type,
       Stream.Stream<typeof LiveSnapshotSchema.Type>
     >
   > = {
@@ -185,6 +192,21 @@ export const liveRoute = (
     ),
   };
 
+  const events: Readonly<
+    Record<
+      typeof LivePartSchema.Type,
+      Stream.Stream<typeof LiveFlagsSchema.Type>
+    >
+  > = {
+    ...snapshots,
+    project: flags.pipe(
+      SubscriptionRef.changes,
+      Stream.map((all) =>
+        LiveFlagsSchema.cases.ProjectChanged.make({ version: versionOf(all) })
+      )
+    ),
+  };
+
   return RpcServer.layerHttp({
     group: LiveRpcs,
     path: "/louver/live",
@@ -193,7 +215,7 @@ export const liveRoute = (
     Layer.provide([
       LiveRpcs.toLayer({
         "flags.snapshot": ({ part }) =>
-          events[part].pipe(
+          snapshots[part].pipe(
             Stream.runHead,
             Effect.flatMap(Effect.fromOption),
             Effect.orDie

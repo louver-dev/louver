@@ -14,12 +14,10 @@ import { ReadServerErrors, serverAt } from "../server-errors.ts";
 const make = Effect.gen(function* () {
   const client = yield* RpcClient.make(LiveRpcs);
 
-  return {
-    follow: yield* loadAndFollow({
-      load: (question) => UiRpc.wrap(client["flags.snapshot"](question)),
-      watch: (project) => UiRpc.wrapStream(client["flags.watch"](project)),
-    }),
-  };
+  return yield* loadAndFollow({
+    load: (question) => UiRpc.wrap(client["flags.snapshot"](question)),
+    watch: (project) => UiRpc.wrapStream(client["flags.watch"](project)),
+  });
 });
 
 /** Follows changes at `/louver/live`, over one connection for each project. */

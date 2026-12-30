@@ -1,11 +1,13 @@
+import type { ProjectId } from "@louver/contracts/id";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as Query from "effect/ui/Query";
 import type * as UiRpc from "effect/ui/UiRpc";
 
-import type { LiveEvent, LiveServer, Question } from "./live-server.ts";
+import type { ListQuestion, LiveEvent, LiveServer } from "./live-server.ts";
 import {
   isForgotten,
   shareConnections,
@@ -48,11 +50,14 @@ const whileVisible: <A, E>(
   );
 
 /**
- * Follows parts of projects like `shareConnections`, but loads a part without a `version` first. The
- * connection opens when somebody pulls more than this first element, so a server render only loads.
+ * Follows projects like `shareConnections`. `followVersion` gives the version of a project, at the
+ * start and after each change, and needs only the connection.
  *
- * A part also loads again if the server has forgotten its version, while the page is visible. The page
- * says that it may be out of date until the part is there. If the server does not know the new version
+ * `followList` loads a list without a `version` first. The connection opens when somebody pulls more
+ * than this first element, so a server render only loads.
+ *
+ * A list also loads again if the server has forgotten its version, while the page is visible. The page
+ * says that it may be out of date until the list is there. If the server does not know the new version
  * either, for example because another server answered, the connection sends all items.
  */
 export const loadAndFollow = Effect.fnUntraced(function* <E>({
@@ -63,10 +68,10 @@ export const loadAndFollow = Effect.fnUntraced(function* <E>({
 
   const follow = yield* shareConnections(watch);
 
-  return Effect.fnUntraced(function* ({
+  const followList = Effect.fnUntraced(function* ({
     version: known,
     ...question
-  }: Question & { readonly version?: string | undefined }) {
+  }: ListQuestion & { readonly version?: string | undefined }) {
     const next = yield* Ref.make<Events<E>>(Stream.empty);
 
     const goOnFrom = (version: string | undefined, whenForgotten: Events<E>) =>
@@ -100,4 +105,13 @@ export const loadAndFollow = Effect.fnUntraced(function* <E>({
 
     return next.pipe(Ref.get, Stream.unwrap, Stream.forever);
   }, Stream.unwrap);
+
+  const followVersion = (projectId: ProjectId) =>
+    follow({ projectId, part: "project" }).pipe(
+      Stream.catchIf(isForgotten, Stream.die),
+      Stream.map(({ version }) => version),
+      Stream.filter(Predicate.isNotUndefined)
+    );
+
+  return { followList, followVersion };
 });

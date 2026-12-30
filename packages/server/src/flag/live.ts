@@ -2,6 +2,7 @@ import { LiveFlagsSchema, hasAllItems } from "@louver/contracts/flag/live";
 import type { LiveSnapshotSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type {
+  LiveListSchema,
   LivePartSchema,
   LivePartsSchema,
 } from "@louver/contracts/flag/live-parts";
@@ -19,11 +20,13 @@ import * as Stream from "effect/Stream";
 
 import { requireVisible } from "../project/access.ts";
 import { segmentOverviewReader } from "../segment/overview.ts";
+import { projectVersionReader } from "../watch/project-version.ts";
 import { rememberItems } from "../watch/remember-items.ts";
+import { watchChanges } from "../watch/watch-changes.ts";
 import { watchItems } from "../watch/watch-items.ts";
 import { FlagOverviews } from "./overviews.ts";
 
-const { Changed, SegmentsChanged, SegmentsSnapshot, Snapshot } =
+const { Changed, ProjectChanged, SegmentsChanged, SegmentsSnapshot, Snapshot } =
   LiveFlagsSchema.cases;
 
 type LiveEvent = typeof LiveFlagsSchema.Type;
@@ -62,14 +65,14 @@ export class LiveFlags extends Context.Service<
   {
     /** Reads all flags or all segments of the project. `watch` can go on from the version. Checks the session and the role of the caller. */
     readonly snapshot: (project: {
-      readonly part: Part;
+      readonly part: typeof LiveListSchema.Type;
       readonly projectId: ProjectId;
     }) => Effect.Effect<
       typeof LiveSnapshotSchema.Type,
       ProjectNotFound | Unauthorized
     >;
 
-    /** Emits what is different in the given parts of the project since the versions that the caller knows, and then what changes. Without `parts`, it emits the flags. For a part without a version, it emits a snapshot first. For a version that it does not remember, it emits `Forgotten` and nothing more of this part. Emits a `Changed` at least every 15 seconds, even if it is empty. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
+    /** Emits what is different in the given parts of the project since the versions that the caller knows, and then what changes. Without `parts`, it emits the flags. For a list without a version, it emits a snapshot first. Of the part `project`, it emits only the version, at the start and after each change. For a version that it does not remember, it emits `Forgotten` and nothing more of this part. Emits a `Changed` at least every 15 seconds, even if it is empty. Checks the session and the role of the caller before each element. Ends after 5 minutes. */
     readonly watch: (project: {
       readonly parts?: typeof LivePartsSchema.Type;
       readonly projectId: ProjectId;
@@ -92,6 +95,11 @@ export class LiveFlags extends Context.Service<
       const watchFlags = yield* watchItems(flags);
       const watchSegments = yield* watchItems(segments);
 
+      const watchVersion = yield* watchChanges({
+        isSame: (left: string, right) => left === right,
+        read: yield* projectVersionReader,
+      });
+
       const events: EventsOf = {
         flags: Fn.flow(
           watchFlags,
@@ -101,6 +109,10 @@ export class LiveFlags extends Context.Service<
               : Changed.make({ flags: items, deleted, version })
           )
         ),
+        project: (projectId) =>
+          Stream.map(watchVersion(projectId), (version) =>
+            ProjectChanged.make({ version })
+          ),
         segments: Fn.flow(
           watchSegments,
           Stream.map(({ deleted, isSnapshot, items, version }) =>

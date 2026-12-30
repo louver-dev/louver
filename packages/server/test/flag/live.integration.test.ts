@@ -289,39 +289,41 @@ onSqlite(WithLive, (it) => {
       }).pipe(Effect.provide(TestClock.layer()))
   );
 
-  it.effect("somebody who loses the role hears nothing more", () =>
-    Effect.gen(function* () {
-      const { watch } = yield* LiveFlags;
-      const members = yield* Members;
-      const { flag, projectId } = yield* createShop;
-      const userId = UserIdSchema.make("ann");
-      const elements = yield* Queue.unbounded<Element>();
+  it.effect.each([{ part: "flags" }, { part: "project" }] as const)(
+    "somebody who loses the role hears nothing more of $part",
+    (part) =>
+      Effect.gen(function* () {
+        const { watch } = yield* LiveFlags;
+        const members = yield* Members;
+        const { flag, projectId } = yield* createShop;
+        const userId = UserIdSchema.make("ann");
+        const elements = yield* Queue.unbounded<Element>();
 
-      yield* members.set({ role: "viewer", projectId, userId });
+        yield* members.set({ role: "viewer", projectId, userId });
 
-      const watching = yield* watch({ projectId }).pipe(
-        Stream.runForEach((element) => Queue.offer(elements, element)),
-        Effect.provideService(Access, { roles: members.rolesOf(userId) }),
-        Effect.flip,
-        Effect.forkScoped
-      );
+        const watching = yield* watch({ parts: [part], projectId }).pipe(
+          Stream.runForEach((element) => Queue.offer(elements, element)),
+          Effect.provideService(Access, { roles: members.rolesOf(userId) }),
+          Effect.flip,
+          Effect.forkScoped
+        );
 
-      yield* Queue.take(elements);
+        yield* Queue.take(elements);
 
-      yield* members.remove({ projectId, userId });
+        yield* members.remove({ projectId, userId });
 
-      yield* editFlag({ flagId: flag.id, projectId }, { tags: ["secret"] });
+        yield* editFlag({ flagId: flag.id, projectId }, { tags: ["secret"] });
 
-      yield* TestClock.adjust("15 seconds");
+        yield* TestClock.adjust("15 seconds");
 
-      const { _tag } = yield* Fiber.join(watching);
+        const { _tag } = yield* Fiber.join(watching);
 
-      assert.strictEqual(_tag, "ProjectNotFound");
+        assert.strictEqual(_tag, "ProjectNotFound");
 
-      const unreadElements = yield* Queue.size(elements);
+        const unreadElements = yield* Queue.size(elements);
 
-      assert.strictEqual(unreadElements, 0);
-    }).pipe(Effect.provide(TestClock.layer()))
+        assert.strictEqual(unreadElements, 0);
+      }).pipe(Effect.provide(TestClock.layer()))
   );
 
   it.effect("sends the changes of segments on the same connection", () =>

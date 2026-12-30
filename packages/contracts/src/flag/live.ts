@@ -14,13 +14,14 @@ import { FlagOverviewSchema } from "./overview.ts";
 const flags = Schema.Array(FlagOverviewSchema);
 const segments = Schema.Array(SegmentOverviewSchema);
 
-/** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `version` names what you know after the event. Every 15 seconds comes a `Changed` without flags and without a version: if you get nothing for longer, connect again. */
+/** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `ProjectChanged` comes at the start and whenever something in the project changed, and has only the new version of the project. `version` names what you know after the event. Every 15 seconds comes a `Changed` without flags and without a version: if you get nothing for longer, connect again. */
 export const LiveFlagsSchema = Schema.TaggedUnion({
   Changed: {
     flags,
     deleted: Schema.Array(FlagIdSchema),
     version: Schema.optionalKey(Schema.String),
   },
+  ProjectChanged: { version: Schema.String },
   SegmentsChanged: {
     segments,
     deleted: Schema.Array(SegmentIdSchema),

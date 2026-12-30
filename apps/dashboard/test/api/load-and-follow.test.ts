@@ -6,6 +6,7 @@ import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestQuery from "effect/ui/testing/TestQuery";
@@ -47,6 +48,32 @@ describe(loadAndFollow, () => {
       const segmentEvents = yield* Ref.get(known.received);
 
       assert.deepStrictEqual(segmentEvents.at(-1), unchanged.segments);
+    }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect("follows a list and the version over one connection", () =>
+    Effect.gen(function* () {
+      const { loads, requests, server } = recordingServer();
+      const { followVersion, start } = yield* followOn(server);
+
+      yield* start({ ...flags, version: "first flags" });
+
+      const versions = yield* followVersion(project.projectId).pipe(
+        Stream.toQueue({ capacity: "unbounded" })
+      );
+
+      yield* pass(0);
+
+      const version = yield* Queue.take(versions);
+
+      assert.strictEqual(version, "first");
+
+      const seen = [yield* Ref.get(loads), yield* Ref.get(requests)];
+
+      assert.deepStrictEqual(seen, [
+        [],
+        [[{ part: "flags", version: "first flags" }, { part: "project" }]],
+      ]);
     }).pipe(Effect.provide(TestQuery.layer()))
   );
 

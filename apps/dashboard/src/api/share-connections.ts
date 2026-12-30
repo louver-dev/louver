@@ -2,6 +2,7 @@ import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equivalence from "effect/Equivalence";
 import * as Fiber from "effect/Fiber";
 import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
@@ -48,26 +49,37 @@ const followedParts = <E>(followers: Followers<E>) =>
   );
 
 const tellEach = <E, B>(
-  followers: Followers<E>,
+  followers: Effect.Effect<Followers<E>>,
   tell: (follower: Followers<E>[number]) => Effect.Effect<B>
-) => Effect.forEach(followers, tell, { concurrency: 1, discard: true });
+) =>
+  Effect.flatMap(
+    followers,
+    Effect.forEach(tell, { concurrency: 1, discard: true })
+  );
 
-const partOf = (event: LiveEvent) =>
-  "segments" in event ? "segments" : "flags";
+const partOf = {
+  Changed: "flags",
+  ProjectChanged: "project",
+  SegmentsChanged: "segments",
+  SegmentsSnapshot: "segments",
+  Snapshot: "flags",
+} satisfies Record<LiveEvent["_tag"], Question["part"]>;
 
 const isSignOfLife = ({ version }: LiveEvent) => version === undefined;
 
 export const isForgotten = Schema.is(ForgottenSchema);
 
-const forget = <E>(followers: Followers<E>, forgotten: Forgotten) =>
-  tellEach(
-    Arr.filter(followers, ({ part }) => part === forgotten.part),
-    ({ news }) => Queue.fail(news, forgotten)
+const forget = <E>(
+  followers: Effect.Effect<Followers<E>>,
+  forgotten: Forgotten
+) =>
+  tellEach(followers, ({ news, part }) =>
+    part === forgotten.part ? Queue.fail(news, forgotten) : Effect.void
   );
 
-const deliver = <E>(followers: Followers<E>, event: LiveEvent) =>
+const deliver = <E>(followers: Effect.Effect<Followers<E>>, event: LiveEvent) =>
   tellEach(followers, ({ news, part, version }) =>
-    part === partOf(event) && !isSignOfLife(event)
+    part === partOf[event._tag] && !isSignOfLife(event)
       ? Queue.offer(news, event).pipe(
           Effect.andThen(Ref.set(version, event.version)),
           Effect.uninterruptible
@@ -75,12 +87,21 @@ const deliver = <E>(followers: Followers<E>, event: LiveEvent) =>
       : Effect.void
   );
 
-const tellLost = <E>(followers: Followers<E>, reason: UiRpc.UiRpcError) =>
-  tellEach(followers, ({ news }) => Queue.offer(news, reason));
+const tellLost = <E>(
+  followers: Effect.Effect<Followers<E>>,
+  reason: UiRpc.UiRpcError
+) => tellEach(followers, ({ news }) => Queue.offer(news, reason));
+
+const isListWithout =
+  <E>(current: Followers<E>) =>
+  ({ part }: Followers<E>[number]) =>
+    part !== "project" &&
+    !Arr.some(current, (follower) => follower.part === part);
 
 const canGoOn = <E>(current: Followers<E>, connected: Followers<E>) =>
   Arr.isReadonlyArrayNonEmpty(current) &&
-  Arr.every(current, (follower) => connected.includes(follower));
+  Arr.every(current, (follower) => connected.includes(follower)) &&
+  !Arr.some(connected, isListWithout(current));
 
 const isLost = Schema.is(UiRpc.UiRpcError);
 
@@ -117,9 +138,10 @@ const keepConnected = <E>(
   connect: (
     parts: Parts
   ) => Stream.Stream<Forgotten | LiveEvent, E | UiRpc.UiRpcError>,
-  followers: Followers<E>
+  followers: Effect.Effect<Followers<E>>
 ) =>
-  followedParts(followers).pipe(
+  followers.pipe(
+    Effect.flatMap(followedParts),
     Effect.map(connect),
     Stream.unwrap,
     Stream.tap((event) =>
@@ -140,12 +162,14 @@ const keepConnected = <E>(
 /**
  * Follows parts of projects, for a `Query.StreamService`. All parts of a project that somebody
  * follows at the same time come over one connection. `version` is what the page already has of the
- * part, so that the server sends only the rest. The connection stays when somebody stops to follow,
- * until nobody follows the project any more. Each project has a connection of its own.
+ * part, so that the server sends only the rest. Each project has a connection of its own, which ends
+ * when nobody follows the project any more. Every new connection asks only for the parts that
+ * somebody follows then. When nobody follows a list any more, there is a new connection at once,
+ * because the server would go on to send the list.
  *
  * It is connected while the page is visible, and connects again after a normal end and after an
  * error. A stream fails if the server refuses a new connection, and with `Forgotten` if the server
- * does not know its version. The connection then goes on for the others. An error of the server on an
+ * does not know its version. The others then go on over a new connection. An error of the server on an
  * open connection is only its end, because the same person can sign in again.
  */
 export const shareConnections = Effect.fnUntraced(function* <E>(
@@ -167,15 +191,22 @@ export const shareConnections = Effect.fnUntraced(function* <E>(
     (unsubscribe) => Effect.sync(unsubscribe)
   );
 
-  const open = (group: ProjectFollowers<E>) =>
-    keepConnected(
-      (parts) =>
-        connect({ parts, projectId: Arr.headNonEmpty(group).projectId }),
-      group
+  const open = (group: ProjectFollowers<E>) => {
+    const { projectId } = Arr.headNonEmpty(group);
+
+    return keepConnected(
+      (parts) => connect({ parts, projectId }),
+      Effect.map(
+        Ref.get(followers),
+        Arr.intersectionWith<Followers<E>[number]>(Equivalence.strictEqual())(
+          group
+        )
+      )
     ).pipe(
       Effect.forkScoped,
       Effect.map((fiber) => ({ fiber, group }))
     );
+  };
 
   yield* Stream.fromQueue(changes).pipe(
     Stream.mapEffect(() =>
@@ -220,7 +251,7 @@ export const shareConnections = Effect.fnUntraced(function* <E>(
   return Effect.fnUntraced(function* ({
     version,
     ...followed
-  }: Question & { readonly version: string | undefined }) {
+  }: Question & { readonly version?: string | undefined }) {
     const news = yield* Queue.unbounded<
       News,
       E | Forgotten | UiRpc.UiRpcError
