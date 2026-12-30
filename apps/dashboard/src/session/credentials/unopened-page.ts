@@ -1,10 +1,10 @@
 import { LinkButton } from "@louver/ui/button";
 import type * as Html from "effect/ui/html/Html";
 
-import { Entrance } from "../../components/entrance/entrance.ts";
-import { Notice } from "../../components/notice.ts";
-import { FocusNext } from "../../components/page/focus-next.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { Entrance } from "#dashboard/components/entrance/entrance.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { FocusNext } from "#dashboard/components/page/focus-next.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Takes the place of the form if the page after a sign-in does not open, and has a link to `href` that loads it again. */
 export const UnopenedPage = <M>(

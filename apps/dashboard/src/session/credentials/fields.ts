@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { SecretSchema } from "../../domain/session/secret.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
 
 /** The fields of the form for each step, from top to bottom. */
 export const fieldsOf = {

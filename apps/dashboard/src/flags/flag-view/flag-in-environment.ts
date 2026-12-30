@@ -9,20 +9,24 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/known-items.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
-import { revisionIn } from "../../domain/revision-in.ts";
+import { liveItems } from "#dashboard/api/known-items.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { revisionIn } from "#dashboard/domain/revision-in.ts";
 import {
   DraftSection,
   lookedAt,
   versionToLoad,
-} from "../../flag-config/drafts/draft-marks.ts";
-import { Drafts } from "../../flag-config/drafts/drafts.ts";
-import { rightsIn } from "../../projects/can-edit.ts";
-import { GetConfig } from "../../projects/queries/get-config.ts";
-import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { WatchSegments } from "../../projects/queries/watch-segments.ts";
-import { AppRoute } from "../../routes.ts";
+} from "#dashboard/flag-config/drafts/draft-marks.ts";
+import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
+import { rightsIn } from "#dashboard/projects/can-edit.ts";
+import { GetConfig } from "#dashboard/projects/queries/get-config.ts";
+import {
+  ListMembers,
+  roleArgs,
+} from "#dashboard/projects/queries/list-members.ts";
+import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+
 import { ConfigView } from "./config-view.ts";
 
 const Message = UiSchema.TaggedEnum({ ArrivedConfig: {}, PressedRetry: {} });

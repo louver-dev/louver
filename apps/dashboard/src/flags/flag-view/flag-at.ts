@@ -9,11 +9,12 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { OneThing } from "../../components/page-state/guarded-section.ts";
-import { LoadStatusSchema } from "../../components/page-state/load.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
-import { AppRoute } from "../../routes.ts";
-import { DeleteFlag } from "../details/delete-flag.ts";
+import { OneThing } from "#dashboard/components/page-state/guarded-section.ts";
+import { LoadStatusSchema } from "#dashboard/components/page-state/load.ts";
+import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
+import { DeleteFlag } from "#dashboard/flags/details/delete-flag.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+
 import { FlagView, FlagViewPropsSchema } from "./flag-view.ts";
 import { MissingFlag } from "./missing-flag.ts";
 

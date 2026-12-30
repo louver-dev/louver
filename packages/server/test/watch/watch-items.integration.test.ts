@@ -12,11 +12,11 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { rememberItems } from "../../src/watch/remember-items.ts";
-import { watchItems } from "../../src/watch/watch-items.ts";
-import { onSqlite } from "../setup/databases.ts";
-import { Services, createShop, editFlag, serving } from "../setup/shop.ts";
-import { spyOnDatabase } from "../setup/spied-database.ts";
+import { rememberItems } from "#server/watch/remember-items.ts";
+import { watchItems } from "#server/watch/watch-items.ts";
+import { onSqlite } from "#test/setup/databases.ts";
+import { Services, createShop, editFlag, serving } from "#test/setup/shop.ts";
+import { spyOnDatabase } from "#test/setup/spied-database.ts";
 
 const FlagRevision = Schema.Struct({
   id: FlagIdSchema,

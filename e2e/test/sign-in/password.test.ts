@@ -6,7 +6,7 @@ import {
   endSessionWhileOpening,
   enterPassword,
   shopTest as test,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const segments = "/projects/kiosk/segments";
 

@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
-import { AppRoute } from "../../routes.ts";
-import { TabEvent } from "../../session/tab-events.ts";
-import { ListProjects } from "../queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { TabEvent } from "#dashboard/session/tab-events.ts";
 
 /**
  * Opens the start page after the person deleted the project of the page, or gave up their role in

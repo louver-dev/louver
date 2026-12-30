@@ -16,9 +16,9 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import { GenericContainer, RandomPortGenerator, Wait } from "testcontainers";
 
-import { Image, startContainer } from "./setup/image.ts";
-import { outputOf } from "./setup/repository.ts";
-import { setupCodesOf } from "./setup/setup-codes.ts";
+import { Image, startContainer } from "#test/setup/image.ts";
+import { outputOf } from "#test/setup/repository.ts";
+import { setupCodesOf } from "#test/setup/setup-codes.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const port = 8080;

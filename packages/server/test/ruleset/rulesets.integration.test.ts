@@ -10,8 +10,8 @@ import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { onEachDatabase, onPostgres } from "../setup/databases.ts";
-import { readWhileWriting } from "../setup/read-while-writing.ts";
+import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
+import { readWhileWriting } from "#test/setup/read-while-writing.ts";
 import {
   Services,
   checkout,
@@ -24,8 +24,8 @@ import {
   serveFirst,
   serving,
   withMembers,
-} from "../setup/shop.ts";
-import { firstOf } from "../setup/watched-lists.ts";
+} from "#test/setup/shop.ts";
+import { firstOf } from "#test/setup/watched-lists.ts";
 
 const { clientSide, variants } = checkout;
 

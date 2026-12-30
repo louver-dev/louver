@@ -9,7 +9,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import { PasswordLinks } from "./password-links.ts";
 import { UserWrites } from "./writes.ts";
 

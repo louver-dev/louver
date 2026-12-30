@@ -5,10 +5,10 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Route from "effect/ui/Route";
 
-import { ListSearchSchema } from "./domain/list-search.ts";
-import { LogSearchSchema } from "./domain/log-search.ts";
-import { RevisionSchema } from "./domain/search-fields.ts";
-import { NoticeSchema } from "./domain/session/notice.ts";
+import { ListSearchSchema } from "#dashboard/domain/list-search.ts";
+import { LogSearchSchema } from "#dashboard/domain/log-search.ts";
+import { RevisionSchema } from "#dashboard/domain/search-fields.ts";
+import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
 
 const inProject = { params: { projectKey: EntityKeySchema } };
 

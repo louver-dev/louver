@@ -4,7 +4,8 @@ import type { EntityKey } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
 

@@ -13,16 +13,16 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { authorizeParameters, connect } from "../setup/assistant.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { authorizeParameters, connect } from "#test/setup/assistant.ts";
 import {
   Services,
   authenticateWith,
   connectUser,
   outcomeWith,
   refreshWith,
-} from "../setup/connected-user.ts";
-import { Owner, openBrowser } from "../setup/installation.ts";
+} from "#test/setup/connected-user.ts";
+import { Owner, openBrowser } from "#test/setup/installation.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const badRequest = HttpStatus.fromLiteral("BadRequest");

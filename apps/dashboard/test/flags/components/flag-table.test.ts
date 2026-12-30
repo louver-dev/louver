@@ -11,16 +11,16 @@ import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveFor } from "../../setup/away.ts";
+import { leaveFor } from "#test/setup/away.ts";
 import {
   browserAt,
   goToAuditLog,
   openApp,
   savedPage,
-} from "../../setup/browser.ts";
-import { kiosk } from "../../setup/kiosk.ts";
-import { EndOfList } from "../../setup/list-stories.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+} from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { EndOfList } from "#test/setup/list-stories.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const { role } = HtmlLocator;
 

@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 type Tab = Pick<Page, "getByRole" | "getByText">;
 

@@ -6,7 +6,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { watchChanges } from "../watch/watch-changes.ts";
+import { watchChanges } from "#server/watch/watch-changes.ts";
+
 import type { ServedRules } from "./read-ruleset.ts";
 import { rulesetReader } from "./read-ruleset.ts";
 

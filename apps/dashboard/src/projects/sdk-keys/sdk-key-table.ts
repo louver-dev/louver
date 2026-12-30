@@ -4,8 +4,8 @@ import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The SDK keys of an environment. With `onDelete`, each has a button that asks to delete it. */
 export const SdkKeyTable = <M>(

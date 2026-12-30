@@ -3,10 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 
-import { browserAt } from "../../setup/browser.ts";
-import { earlyLoads } from "../../setup/component-stories.ts";
-import { signedQuery } from "../../setup/louver/consent.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt } from "#test/setup/browser.ts";
+import { earlyLoads } from "#test/setup/component-stories.ts";
+import { signedQuery } from "#test/setup/louver/consent.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 it.effect("the next page loads before a person signs in", () =>
   Effect.gen(function* () {

@@ -7,8 +7,9 @@ import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
-import { ChangeSignal } from "../../src/change-signal.ts";
-import { Database } from "../../src/database.ts";
+import { ChangeSignal } from "#db/change-signal.ts";
+import { Database } from "#db/database.ts";
+
 import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 
 export const changeScenarios = {

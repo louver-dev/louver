@@ -2,10 +2,14 @@ import type { EnvironmentId } from "@louver/contracts/id";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type * as Html from "effect/ui/html/Html";
 
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { ChangeProblemSchema } from "../changes/change-problem.ts";
-import { Change, ChangeQuestion } from "../changes/change-question.ts";
+import type { ChangeProblemSchema } from "#dashboard/projects/changes/change-problem.ts";
+import {
+  Change,
+  ChangeQuestion,
+} from "#dashboard/projects/changes/change-question.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { RenameEnvironment } from "./rename-environment.ts";
 
 /**

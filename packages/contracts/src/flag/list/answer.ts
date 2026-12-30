@@ -1,9 +1,10 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { EntityKeySchema } from "../../key.ts";
-import { ProjectFlagSchema } from "../flag.ts";
-import { FlagStateSchema } from "../serving.ts";
+import { ProjectFlagSchema } from "#contracts/flag/flag.ts";
+import { FlagStateSchema } from "#contracts/flag/serving.ts";
+import { EntityKeySchema } from "#contracts/key.ts";
+
 import { SortSchema } from "./question.ts";
 
 /** A flag as a list shows it, in one environment. */

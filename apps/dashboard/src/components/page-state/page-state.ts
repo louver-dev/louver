@@ -12,8 +12,9 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Texts } from "../../texts/i18n.ts";
-import { Notice } from "../notice.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { LoadStatusSchema, ProblemSchema } from "./load.ts";
 import { PhaseSchema, firstPhase, isWaiting, nextPhase } from "./phase.ts";
 import { SizeSchema, StateFrame } from "./state-frame.ts";

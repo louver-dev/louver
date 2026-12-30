@@ -1,5 +1,6 @@
-import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { signInCodeTexts } from "#dashboard/texts/areas/sign-in-code/sign-in-code-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { Step } from "./fields.ts";
 
 /** The title of the page, what stands below it, and the button that sends the form. */

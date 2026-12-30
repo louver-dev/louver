@@ -1,12 +1,12 @@
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 
-import type { FilterMenusSchema } from "../../components/filters/filter-menus.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
-import { optionsQuestion } from "../../domain/flag-question.ts";
-import type { ListSearch } from "../../domain/list-search.ts";
-import { FindOptions } from "../../projects/queries/find-options.ts";
-import type { ShownFlagsSchema } from "../../projects/queries/list-flags.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { FilterMenusSchema } from "#dashboard/components/filters/filter-menus.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { optionsQuestion } from "#dashboard/domain/flag-question.ts";
+import type { ListSearch } from "#dashboard/domain/list-search.ts";
+import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import type { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** A filter of the list whose options can be too many for one answer. */
 export type LongFilter = "maintainer" | "tag";

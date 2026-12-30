@@ -8,24 +8,25 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { changesIn, isOutdated } from "../../flag-config/draft.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { changesIn, isOutdated } from "#dashboard/flag-config/draft.ts";
 import {
   DraftEntrySchema,
   Outcome,
-} from "../../flag-config/drafts/draft-entry.ts";
-import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+} from "#dashboard/flag-config/drafts/draft-entry.ts";
+import { DraftStep } from "#dashboard/flag-config/drafts/draft-step.ts";
+import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import {
   VersionPropsSchema,
   refusalText,
   wordsOf,
-} from "../../flag-config/drafts/owner.ts";
-import { segmentNameOf } from "../../projects/name-of.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { changeWords } from "../change-words.ts";
+} from "#dashboard/flag-config/drafts/owner.ts";
+import { changeWords } from "#dashboard/flags/change-words.ts";
+import { segmentNameOf } from "#dashboard/projects/name-of.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { DraftBar, canUndoTwice } from "./draft-bar.ts";
 import { OutcomeBar } from "./outcome-bar.ts";
 import { OutdatedDraft } from "./outdated-draft.ts";

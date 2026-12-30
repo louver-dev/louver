@@ -11,8 +11,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { readChangingShop } from "../setup/changing-shop.ts";
-import { onEachDatabase, onPostgres } from "../setup/databases.ts";
+import { readChangingShop } from "#test/setup/changing-shop.ts";
+import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -21,7 +21,7 @@ import {
   named,
   serveFirst,
   serving,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const createFlag = Effect.fnUntraced(function* (
   flag: Pick<typeof checkout, "key" | "name"> &

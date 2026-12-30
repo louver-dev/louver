@@ -1,8 +1,8 @@
-import { checkTextsEn } from "./check/en.ts";
-import { configTextsEn } from "./config/en.ts";
-import { detailsTextsEn } from "./details/en.ts";
-import { flagPageTextsEn } from "./flag-page/en.ts";
-import { flagTextsEn } from "./flags/en.ts";
+import { checkTextsEn } from "#dashboard/texts/check/en.ts";
+import { configTextsEn } from "#dashboard/texts/config/en.ts";
+import { detailsTextsEn } from "#dashboard/texts/details/en.ts";
+import { flagPageTextsEn } from "#dashboard/texts/flag-page/en.ts";
+import { flagTextsEn } from "#dashboard/texts/flags/en.ts";
 
 export const en = {
   ...checkTextsEn,

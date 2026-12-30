@@ -3,8 +3,8 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as Redacted from "effect/Redacted";
 
-import { test } from "../setup/app.ts";
-import { endSessionWhileOpening, enterPassword } from "../setup/shop.ts";
+import { test } from "#test/setup/app.ts";
+import { endSessionWhileOpening, enterPassword } from "#test/setup/shop.ts";
 
 const setUp = async (page: Page, setupCode: string) => {
   await page.getByLabel("Code from the server log").fill(setupCode);

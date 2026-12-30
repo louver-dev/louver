@@ -7,7 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
 
 const mostIdsInQuery = 100;
 

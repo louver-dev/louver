@@ -7,15 +7,16 @@ import * as Struct from "effect/Struct";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
-import { Page } from "../../components/page.ts";
-import { ProjectPart } from "../../projects/details/project-part.ts";
-import { EnvironmentsPart } from "../../projects/environments/environments-part.ts";
-import { MembersPart } from "../../projects/members/members-part.ts";
-import { SdkKeysAt } from "../../projects/sdk-keys/sdk-keys-at.ts";
-import { AppRoute } from "../../routes.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { ProjectPart } from "#dashboard/projects/details/project-part.ts";
+import { EnvironmentsPart } from "#dashboard/projects/environments/environments-part.ts";
+import { MembersPart } from "#dashboard/projects/members/members-part.ts";
+import { SdkKeysAt } from "#dashboard/projects/sdk-keys/sdk-keys-at.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { ProjectContents } from "./project-contents.ts";
 
 const searchOf = {

@@ -9,12 +9,13 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { AuthTables } from "../auth-tables.ts";
-import { AccessTokens } from "../user/access-tokens.ts";
-import { Connections } from "../user/connections.ts";
-import { PasswordLinks } from "../user/password-links.ts";
-import { TwoFactor } from "../user/two-factor.ts";
-import { Users } from "../user/users.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { AccessTokens } from "#auth/user/access-tokens.ts";
+import { Connections } from "#auth/user/connections.ts";
+import { PasswordLinks } from "#auth/user/password-links.ts";
+import { TwoFactor } from "#auth/user/two-factor.ts";
+import { Users } from "#auth/user/users.ts";
+
 import { cleanUp } from "./clean-up.ts";
 import { Agreed, codeIn, consentPath } from "./consent.ts";
 import { sessionSwapCheck } from "./session-swap.ts";

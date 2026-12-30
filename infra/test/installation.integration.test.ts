@@ -15,7 +15,7 @@ import * as Queue from "effect/Queue";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 
-import { Platform, repository } from "./setup/repository.ts";
+import { Platform, repository } from "#test/setup/repository.ts";
 
 const address = /ready at (?<url>http:\S+)/u;
 

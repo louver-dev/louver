@@ -5,9 +5,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { AppRoute } from "../../src/routes.ts";
-import { browserAt, openApp } from "../setup/browser.ts";
-import { bakery, jonas, kiosk } from "../setup/kiosk.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { bakery, jonas, kiosk } from "#test/setup/kiosk.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const item = (name: string) => HtmlLocator.role("menuitem", { name });

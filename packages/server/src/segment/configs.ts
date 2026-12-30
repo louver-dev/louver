@@ -21,15 +21,15 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { Actor } from "../audit/actor.ts";
-import { Audit, events } from "../audit/audit.ts";
-import { issuesOf } from "../input/issues.ts";
-import { ProjectRows, nextRevision } from "../project/rows.ts";
+import { Actor } from "#server/audit/actor.ts";
+import { Audit, events } from "#server/audit/audit.ts";
+import { issuesOf } from "#server/input/issues.ts";
+import { ProjectRows, nextRevision } from "#server/project/rows.ts";
 import {
   emptySegment,
   isCurrentSegmentRevision,
-} from "../ruleset/current-config.ts";
-import { revisionPage } from "../ruleset/revision-page.ts";
+} from "#server/ruleset/current-config.ts";
+import { revisionPage } from "#server/ruleset/revision-page.ts";
 
 const decodeSegment = Schema.decodeEffect(SegmentSchema, { errors: "all" });
 

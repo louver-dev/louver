@@ -4,7 +4,7 @@ import type * as Schema from "effect/Schema";
 import type * as Command from "effect/ui/Command";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 /**
  * The layer for a command that saves a draft. Every save ends with a result or an error, also when

@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas, kiosk, lena } from "../../setup/kiosk.ts";
-import { chooseAction } from "../../setup/pages/environment-menu.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { jonas, kiosk, lena } from "#test/setup/kiosk.ts";
+import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 
 const { label, role } = HtmlLocator;
 

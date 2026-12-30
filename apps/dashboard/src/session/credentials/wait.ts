@@ -2,8 +2,9 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Subscription from "effect/ui/Subscription";
 
-import type { StageSchema } from "../../components/entrance/entrance.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { StageSchema } from "#dashboard/components/entrance/entrance.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { CredentialsMessage } from "./messages.ts";
 
 /** The seconds until the server allows the next attempt. */

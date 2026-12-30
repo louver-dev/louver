@@ -7,8 +7,8 @@ import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Str from "effect/String";
 
-import { App, Mcp, serve } from "../setup/app.ts";
-import { connect } from "../setup/client.ts";
+import { App, Mcp, serve } from "#test/setup/app.ts";
+import { connect } from "#test/setup/client.ts";
 
 const dateAt = Fn.flow(DateTime.makeUnsafe, DateTime.toDateUtc);
 

@@ -1,8 +1,9 @@
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { ChangeProblemSchema } from "./change-problem.ts";
 
 /** Says in a form or a question why the change did not work. */

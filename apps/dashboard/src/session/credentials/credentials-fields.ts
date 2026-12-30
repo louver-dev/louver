@@ -5,8 +5,9 @@ import * as Arr from "effect/Array";
 import * as Redacted from "effect/Redacted";
 import * as Html from "effect/ui/html/Html";
 
-import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { signInCodeTexts } from "#dashboard/texts/areas/sign-in-code/sign-in-code-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { fieldsOf } from "./fields.ts";
 import type { FieldSchema } from "./fields.ts";
 import { CredentialsForm } from "./form.ts";

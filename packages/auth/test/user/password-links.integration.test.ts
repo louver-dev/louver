@@ -9,10 +9,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { Owner, invite, openBrowser } from "../setup/installation.ts";
-import { SlowInstallation } from "../setup/node.ts";
-import { outcomeOfStatus } from "../setup/outcome.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { Owner, invite, openBrowser } from "#test/setup/installation.ts";
+import { SlowInstallation } from "#test/setup/node.ts";
+import { outcomeOfStatus } from "#test/setup/outcome.ts";
 
 const passwordOf = (link: number) =>
   Redacted.make(`the password of link ${link}`);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-import { production } from "../../setup/kiosk.ts";
-import { missingFlag } from "../audit-log-logic.ts";
+import { missingFlag } from "#test/projects/audit-log-logic.ts";
+import { production } from "#test/setup/kiosk.ts";
 
 const names = { environments: [production], flags: [], segments: [] };
 

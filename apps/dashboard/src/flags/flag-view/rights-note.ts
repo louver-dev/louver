@@ -1,8 +1,8 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { RightsSchema } from "../../projects/can-edit.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { RightsSchema } from "#dashboard/projects/can-edit.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Says why a person can only read a flag or a segment. It is empty for everybody else. */
 export const RightsNote = <M>(

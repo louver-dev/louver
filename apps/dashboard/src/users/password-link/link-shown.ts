@@ -5,10 +5,10 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import type * as Html from "effect/ui/html/Html";
 
-import { ShownOnce } from "../../components/copy/shown-once.ts";
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { usersTexts } from "../../texts/areas/users/users-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** A link that the dialog shows. `forget` takes the token out of it. */
 export const ShownLinkSchema = Schema.Struct({

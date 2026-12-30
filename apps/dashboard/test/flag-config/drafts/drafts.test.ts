@@ -13,8 +13,8 @@ import {
   segmentPlace,
   whatIsLeft,
   writtenAfter,
-} from "../../setup/draft-stories.ts";
-import { bakery, lena } from "../../setup/kiosk.ts";
+} from "#test/setup/draft-stories.ts";
+import { bakery, lena } from "#test/setup/kiosk.ts";
 
 describe("the drafts of all flags and segments", () => {
   it("keep what the person changed until it is saved or thrown away, and are saved once at a time", () => {

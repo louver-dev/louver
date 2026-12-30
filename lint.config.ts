@@ -236,7 +236,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       "error",
       {
         ignore: [
-          "../src/schema/**",
+          "#db/schema/**",
           "@alchemy.run/*",
           "@effect/**",
           "@louver/**",

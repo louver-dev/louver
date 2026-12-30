@@ -2,10 +2,10 @@ import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import { visitProfile } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagSwitch } from "../../setup/pages/flag-editor.ts";
+import { visitProfile } from "#test/setup/away.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 

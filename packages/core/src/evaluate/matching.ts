@@ -4,11 +4,12 @@ import type {
   NumberOperator,
   Test,
   TextOperator,
-} from "../ruleset/condition.ts";
-import type { EvaluationContext, Scalar } from "../ruleset/context.ts";
-import type { Ruleset } from "../ruleset/ruleset.ts";
-import type { KeyList, Segment } from "../ruleset/segment.ts";
-import { isNumber, isText } from "../scalar.ts";
+} from "#core/ruleset/condition.ts";
+import type { EvaluationContext, Scalar } from "#core/ruleset/context.ts";
+import type { Ruleset } from "#core/ruleset/ruleset.ts";
+import type { KeyList, Segment } from "#core/ruleset/segment.ts";
+import { isNumber, isText } from "#core/scalar.ts";
+
 import { includes } from "./includes.ts";
 import { own } from "./own.ts";
 

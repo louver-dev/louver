@@ -1,20 +1,21 @@
 import * as Schema from "effect/Schema";
 
+import { UuidSchema } from "#contracts/internal/uuid.ts";
+import { ProjectRoleSchema } from "#contracts/project/access.ts";
+import { SdkKeySchema } from "#contracts/sdk/key.ts";
+import { SegmentIdSchema } from "#contracts/segment/id.ts";
+import { AccessLimitsSchema } from "#contracts/user/access-limits.ts";
+import { AccessTokenIdSchema } from "#contracts/user/access-token.ts";
+import { AssistantIdSchema } from "#contracts/user/assistant.ts";
+import { UserIdSchema } from "#contracts/user/user.ts";
+
 import {
   EnvironmentIdSchema,
   FlagIdSchema,
   ProjectIdSchema,
   SdkKeyIdSchema,
 } from "./id.ts";
-import { UuidSchema } from "./internal/uuid.ts";
 import { EntityKeySchema } from "./key.ts";
-import { ProjectRoleSchema } from "./project/access.ts";
-import { SdkKeySchema } from "./sdk/key.ts";
-import { SegmentIdSchema } from "./segment/id.ts";
-import { AccessLimitsSchema } from "./user/access-limits.ts";
-import { AccessTokenIdSchema } from "./user/access-token.ts";
-import { AssistantIdSchema } from "./user/assistant.ts";
-import { UserIdSchema } from "./user/user.ts";
 
 const project = { projectId: ProjectIdSchema };
 const environment = { ...project, environmentId: EnvironmentIdSchema };

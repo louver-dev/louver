@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { emptyList, whatIsLeft } from "../../setup/draft-stories.ts";
+import { emptyList, whatIsLeft } from "#test/setup/draft-stories.ts";
 
 describe("a draft of a flag that is not in the list", () => {
   it("is out of sight when the list has arrived", () => {

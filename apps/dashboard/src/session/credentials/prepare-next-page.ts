@@ -5,8 +5,9 @@ import * as Str from "effect/String";
 import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 
-import { RightAddress } from "../right-address.ts";
-import { isFromAssistant } from "../services/session.ts";
+import { RightAddress } from "#dashboard/session/right-address.ts";
+import { isFromAssistant } from "#dashboard/session/services/session.ts";
+
 import { NextPage } from "./next-page.ts";
 
 /**

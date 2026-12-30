@@ -6,9 +6,9 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { readShare } from "../../domain/share.ts";
-import type { Split } from "../shares.ts";
-import { isKind } from "../targets/targets.ts";
+import { readShare } from "#dashboard/domain/share.ts";
+import type { Split } from "#dashboard/flag-config/shares.ts";
+import { isKind } from "#dashboard/flag-config/targets/targets.ts";
 
 const SplitSchema = Schema.Array(
   Schema.Struct({ variant: Schema.String, weight: Schema.Natural })

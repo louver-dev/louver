@@ -1,11 +1,11 @@
 import { maxFilterValues } from "@louver/contracts/audit-filter";
 import type * as Html from "effect/ui/html/Html";
 
-import { FilterBar } from "../../components/filters/filter-bar.ts";
-import type { FilterBarOptions } from "../../components/filters/filter-bar.ts";
-import { ActiveFilters } from "../../components/filters/filter-sheet.ts";
-import type { LogFilter } from "../../domain/log-search.ts";
-import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
+import { FilterBar } from "#dashboard/components/filters/filter-bar.ts";
+import type { FilterBarOptions } from "#dashboard/components/filters/filter-bar.ts";
+import { ActiveFilters } from "#dashboard/components/filters/filter-sheet.ts";
+import type { LogFilter } from "#dashboard/domain/log-search.ts";
+import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 
 /** The filters above the log. Says when a filter is full, because it does not take another value then. */
 export const LogToolbar = <M>(

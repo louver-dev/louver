@@ -9,10 +9,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { kiosk } from "../../setup/kiosk.ts";
-import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 const search = role("combobox", { name: "Go to a flag" });

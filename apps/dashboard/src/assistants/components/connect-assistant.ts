@@ -5,10 +5,10 @@ import * as Html from "effect/ui/html/Html";
 import * as Mount from "effect/ui/Mount";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { copyTexts } from "../../components/copy/copy-texts.ts";
-import { FindAddress } from "../../components/copy/find-address.ts";
-import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { copyTexts } from "#dashboard/components/copy/copy-texts.ts";
+import { FindAddress } from "#dashboard/components/copy/find-address.ts";
+import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   CompletedFindAddress: { address: Schema.String },

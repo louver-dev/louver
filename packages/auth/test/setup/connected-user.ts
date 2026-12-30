@@ -7,7 +7,8 @@ import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "../../src/auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import type { Consent, Tokens } from "./assistant.ts";
 import { connect, requestTokens } from "./assistant.ts";
 import { join, openBrowser } from "./installation.ts";

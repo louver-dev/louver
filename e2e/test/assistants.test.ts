@@ -2,9 +2,9 @@ import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
 
-import type { Assistant } from "./setup/app.ts";
-import { readHistory, readTraces } from "./setup/history.ts";
-import { enterPassword, shopTest as test } from "./setup/shop.ts";
+import type { Assistant } from "#test/setup/app.ts";
+import { readHistory, readTraces } from "#test/setup/history.ts";
+import { enterPassword, shopTest as test } from "#test/setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

@@ -3,12 +3,16 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
-import { readTexts, readValues, writeValue } from "../domain/written-values.ts";
-import type { EditableCondition } from "../flag-config/editable/condition.ts";
-import { hasOnlyFallthrough } from "../flag-config/rows.ts";
-import type { ListedRows } from "../flag-config/rows.ts";
-import type { Translator } from "../texts/i18n.ts";
-import { shorten } from "../texts/short-list.ts";
+import {
+  readTexts,
+  readValues,
+  writeValue,
+} from "#dashboard/domain/written-values.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import { hasOnlyFallthrough } from "#dashboard/flag-config/rows.ts";
+import type { ListedRows } from "#dashboard/flag-config/rows.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import { shorten } from "#dashboard/texts/short-list.ts";
 
 const missing = "…";
 const orMissing = (text: string) => (Str.isEmpty(text) ? missing : text);

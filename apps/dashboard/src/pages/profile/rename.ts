@@ -12,15 +12,15 @@ import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { FormEnd } from "../../components/form/form-end.ts";
-import { NameForm } from "../../components/form/name-form.ts";
-import { staleFlags } from "../../projects/queries/list-flags.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
-import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { FormEnd } from "#dashboard/components/form/form-end.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
+import { staleFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
   client: LouverClient,

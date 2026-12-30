@@ -7,9 +7,9 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AuthClient } from "../../api/services/auth-client.ts";
-import type { AuthFailure } from "../../api/services/auth-client.ts";
-import { plainCode } from "../../domain/session/app-code.ts";
+import { AuthClient } from "#dashboard/api/services/auth-client.ts";
+import type { AuthFailure } from "#dashboard/api/services/auth-client.ts";
+import { plainCode } from "#dashboard/domain/session/app-code.ts";
 
 const BackupCodes = Schema.Struct({ backupCodes: Schema.Array(Schema.String) });
 

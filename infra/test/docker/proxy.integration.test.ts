@@ -21,8 +21,8 @@ import {
   longestSilence,
   nginx,
   nginxOfGuides,
-} from "../setup/public-server.ts";
-import { addFlag, flagName, watchFlag } from "../setup/watched-flag.ts";
+} from "#test/setup/public-server.ts";
+import { addFlag, flagName, watchFlag } from "#test/setup/watched-flag.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

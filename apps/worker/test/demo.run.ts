@@ -5,8 +5,8 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
-import { owner, password, settings, startApp } from "./setup/app.ts";
-import { addExample } from "./setup/example.ts";
+import { owner, password, settings, startApp } from "#test/setup/app.ts";
+import { addExample } from "#test/setup/example.ts";
 
 NodeRuntime.runMain(
   Effect.gen(function* () {

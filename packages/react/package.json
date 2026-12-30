@@ -8,6 +8,9 @@
   ],
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#test/*": "./test/*"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

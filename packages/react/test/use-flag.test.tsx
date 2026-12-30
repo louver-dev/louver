@@ -2,7 +2,7 @@ import { Flag, FlagsProvider, TestFlagsProvider, useFlag } from "@louver/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import { ShowFlag } from "./setup/show-flag.tsx";
+import { ShowFlag } from "#test/setup/show-flag.tsx";
 
 const checkout = Flag.boolean("checkout", { default: false });
 const color = Flag.string("color", { default: "grey" });

@@ -8,13 +8,14 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 
-import { Empty } from "../../components/placeholder/empty.ts";
-import { AppRoute } from "../../routes.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { MissingEnvironment } from "../components/missing-environment.ts";
-import { environmentAt } from "../environment-at.ts";
-import { EnvironmentLinks } from "../environment-links.ts";
+import { Empty } from "#dashboard/components/placeholder/empty.ts";
+import { MissingEnvironment } from "#dashboard/projects/components/missing-environment.ts";
+import { environmentAt } from "#dashboard/projects/environment-at.ts";
+import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { SdkKeysPart } from "./sdk-keys-part.ts";
 
 /**

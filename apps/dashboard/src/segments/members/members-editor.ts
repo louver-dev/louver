@@ -1,21 +1,28 @@
 import * as Arr from "effect/Array";
 import * as Html from "effect/ui/html/Html";
 
-import { everybodyRow, ruleRow } from "../../flag-config/rows.ts";
-import { AddRows } from "../../flags/editor/add-rows.ts";
-import type { TargetFormOptions } from "../../flags/editor/add-rows.ts";
-import { EditorFrame } from "../../flags/editor/editor-panel.ts";
-import { viewOf } from "../../flags/editor/editor-view.ts";
-import type { EditorHtml, EditorView } from "../../flags/editor/editor-view.ts";
-import { RuleToggle } from "../../flags/editor/row-toggle.ts";
-import { ConditionsPart, RemoveRule } from "../../flags/editor/rule-fields.ts";
-import { EditorLogic } from "../../flags/editor/rules-editor.ts";
-import { TargetRows } from "../../flags/editor/target-rows.ts";
-import { Outcomes } from "../../flags/rules/outcomes.ts";
-import { EverybodyStep } from "../../flags/rules/rules-panel.ts";
-import { Step } from "../../flags/rules/step.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { everybodyRow, ruleRow } from "#dashboard/flag-config/rows.ts";
+import { AddRows } from "#dashboard/flags/editor/add-rows.ts";
+import type { TargetFormOptions } from "#dashboard/flags/editor/add-rows.ts";
+import { EditorFrame } from "#dashboard/flags/editor/editor-panel.ts";
+import { viewOf } from "#dashboard/flags/editor/editor-view.ts";
+import type {
+  EditorHtml,
+  EditorView,
+} from "#dashboard/flags/editor/editor-view.ts";
+import { RuleToggle } from "#dashboard/flags/editor/row-toggle.ts";
+import {
+  ConditionsPart,
+  RemoveRule,
+} from "#dashboard/flags/editor/rule-fields.ts";
+import { EditorLogic } from "#dashboard/flags/editor/rules-editor.ts";
+import { TargetRows } from "#dashboard/flags/editor/target-rows.ts";
+import { Outcomes } from "#dashboard/flags/rules/outcomes.ts";
+import { EverybodyStep } from "#dashboard/flags/rules/rules-panel.ts";
+import { Step } from "#dashboard/flags/rules/step.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { MembersFrame } from "./members-frame.ts";
 
 const memberForm = (i18n: Translator) => {

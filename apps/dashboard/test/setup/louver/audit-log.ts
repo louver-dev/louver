@@ -17,7 +17,8 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { lena } from "../kiosk.ts";
+import { lena } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 
 export type Entry = typeof AuditRecordSchema.Type;

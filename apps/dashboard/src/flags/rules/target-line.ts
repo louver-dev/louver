@@ -1,8 +1,8 @@
 import type { KeyList } from "@louver/core/ruleset/segment";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
-import { namedValues, shorten } from "../../texts/short-list.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import { namedValues, shorten } from "#dashboard/texts/short-list.ts";
 
 /** Who has a variant of their own, as a sentence: "Person is mira or jonas". It names the first keys of a long list. */
 export const TargetLine = <M>(

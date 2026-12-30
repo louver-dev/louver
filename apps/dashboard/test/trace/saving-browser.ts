@@ -2,14 +2,15 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
-import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
-import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
-import { SaveAnswer } from "../../src/flag-config/drafts/draft-step.ts";
+import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
+import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
+import { SaveAnswer } from "#dashboard/flag-config/drafts/draft-step.ts";
 import {
   hearStored,
   unwritten,
-} from "../../src/flag-config/drafts/kept-drafts.ts";
-import type { KeptDraftsSchema } from "../../src/flag-config/drafts/kept-drafts.ts";
+} from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import type { KeptDraftsSchema } from "#dashboard/flag-config/drafts/kept-drafts.ts";
+
 import type { Version } from "./draft-world.ts";
 
 /**

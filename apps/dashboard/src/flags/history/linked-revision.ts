@@ -1,7 +1,7 @@
 import type { EntityKey } from "@louver/contracts/key";
 import * as Struct from "effect/Struct";
 
-import { AppRoute } from "../../routes.ts";
+import { AppRoute } from "#dashboard/routes.ts";
 
 /** The pages that have a history. */
 export const HistoryRoute = AppRoute.subset(["Flag", "Segment"]);

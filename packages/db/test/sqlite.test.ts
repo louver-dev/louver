@@ -1,17 +1,17 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import * as postgresAudit from "../src/schema/postgres/audit.ts";
-import * as postgresFlags from "../src/schema/postgres/flags.ts";
-import * as postgresProjects from "../src/schema/postgres/projects.ts";
-import * as postgresSegments from "../src/schema/postgres/segments.ts";
-import * as sqliteAudit from "../src/schema/sqlite/audit.ts";
-import * as sqliteFlags from "../src/schema/sqlite/flags.ts";
-import * as sqliteProjects from "../src/schema/sqlite/projects.ts";
-import * as sqliteSegments from "../src/schema/sqlite/segments.ts";
+import * as postgresAudit from "#db/schema/postgres/audit.ts";
+import * as postgresFlags from "#db/schema/postgres/flags.ts";
+import * as postgresProjects from "#db/schema/postgres/projects.ts";
+import * as postgresSegments from "#db/schema/postgres/segments.ts";
+import * as sqliteAudit from "#db/schema/sqlite/audit.ts";
+import * as sqliteFlags from "#db/schema/sqlite/flags.ts";
+import * as sqliteProjects from "#db/schema/sqlite/projects.ts";
+import * as sqliteSegments from "#db/schema/sqlite/segments.ts";
 import {
   describePostgresTables,
   describeSqliteTables,
-} from "./setup/tables.ts";
+} from "#test/setup/tables.ts";
 
 const postgres = {
   ...postgresAudit,

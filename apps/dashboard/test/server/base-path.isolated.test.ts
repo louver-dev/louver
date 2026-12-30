@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { AppRoute } from "../../src/routes.ts";
-import { takeBasePath } from "../../src/server/base-path.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { takeBasePath } from "#dashboard/server/base-path.ts";
 
 describe("the base path", () => {
   it.effect("is one for all links of a process", () =>

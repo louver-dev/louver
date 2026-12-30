@@ -4,16 +4,16 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { changeElsewhere, leaveFor } from "../../setup/away.ts";
-import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { kiosk, lena, production } from "../../setup/kiosk.ts";
+import { changeElsewhere, leaveFor } from "#test/setup/away.ts";
+import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
+import { kiosk, lena, production } from "#test/setup/kiosk.ts";
 import {
   deleteNewCheckout,
   flagPage,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
-import { flagSwitch } from "../../setup/pages/flag-editor.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+} from "#test/setup/new-checkout.ts";
+import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 

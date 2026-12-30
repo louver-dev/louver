@@ -9,7 +9,7 @@ import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -20,7 +20,7 @@ import {
   newId,
   outcomeOf,
   serving,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const [on, , off] = checkout.variants;
 

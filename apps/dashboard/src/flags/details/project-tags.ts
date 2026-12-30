@@ -7,13 +7,14 @@ import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 
-import { loadAgain } from "../../components/page-state/load.ts";
-import { tagsQuestion } from "../../domain/flag-question.ts";
-import { RetriedSearch } from "../../projects/components/kept-current.ts";
-import { FindOptions } from "../../projects/queries/find-options.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { FlagFormState } from "../flag-form.ts";
-import { missingIn } from "../queries/search-options.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { tagsQuestion } from "#dashboard/domain/flag-question.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
+import { missingIn } from "#dashboard/flags/queries/search-options.ts";
+import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
+import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { begunTag } from "./tags-field.ts";
 
 /** The results of `tagQueries`. */

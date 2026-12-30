@@ -13,7 +13,8 @@ import * as Struct from "effect/Struct";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+
 import { FindFlags } from "./find-flags.ts";
 import { FindOptions } from "./find-options.ts";
 import { GetFlag } from "./get-flag.ts";

@@ -2,11 +2,11 @@ import * as Schema from "effect/Schema";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
-import { Page } from "../components/page.ts";
-import { CreateProject } from "../projects/components/create-project.ts";
-import { newProjectTexts } from "../texts/areas/new-project/new-project-texts.ts";
-import { Texts } from "../texts/i18n.ts";
-import type { Translator } from "../texts/i18n.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { CreateProject } from "#dashboard/projects/components/create-project.ts";
+import { newProjectTexts } from "#dashboard/texts/areas/new-project/new-project-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const titleOf = (
   i18n: Translator,

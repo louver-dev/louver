@@ -3,9 +3,10 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 
+import { sqliteMigrations } from "#test/setup/sqlite-migrations.ts";
+import { Workerd } from "#test/setup/workerd.ts";
+
 import { scenarios } from "./scenarios.ts";
-import { sqliteMigrations } from "./setup/sqlite-migrations.ts";
-import { Workerd } from "./setup/workerd.ts";
 
 const tests = [
   ...Record.keys(scenarios),

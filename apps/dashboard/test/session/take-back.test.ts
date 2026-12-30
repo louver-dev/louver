@@ -6,9 +6,9 @@ import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
-import { Unreachable } from "../../src/domain/session/unreachable.ts";
-import { TabEvent, TabEvents } from "../../src/session/tab-events.ts";
-import { takeBackUnseen, tellUnsaved } from "../../src/session/take-back.ts";
+import { Unreachable } from "#dashboard/domain/session/unreachable.ts";
+import { TabEvent, TabEvents } from "#dashboard/session/tab-events.ts";
+import { takeBackUnseen, tellUnsaved } from "#dashboard/session/take-back.ts";
 
 type Change = Effect.Effect<string, Unreachable | Unauthorized>;
 

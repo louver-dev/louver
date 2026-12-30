@@ -2,9 +2,9 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { EditableCondition } from "../../flag-config/editable/condition.ts";
-import { conditionWords } from "../condition-words.ts";
-import type { ConditionWordsOptions } from "../condition-words.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import { conditionWords } from "#dashboard/flags/condition-words.ts";
+import type { ConditionWordsOptions } from "#dashboard/flags/condition-words.ts";
 
 /** The conditions of a rule as one sentence, with the values in bold. */
 export const ConditionLine = <M>(

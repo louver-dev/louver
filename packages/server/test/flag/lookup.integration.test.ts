@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
-import { onEachDatabase, onSqlite } from "../setup/databases.ts";
+import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -16,7 +16,7 @@ import {
   named,
   outcomeOf,
   serving,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const foundFlag = Effect.fnUntraced(function* (
   question: Parameters<FlagLookup["Service"]["byKey"]>[0]

@@ -4,9 +4,13 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { Translator } from "../../texts/i18n.ts";
-import { FlagForm } from "../flag-form.ts";
-import type { FlagFormField, FlagFormState } from "../flag-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type {
+  FlagFormField,
+  FlagFormState,
+} from "#dashboard/flags/flag-form.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { VariantFields } from "./variant-fields.ts";
 
 const { Edit } = FlagForm;

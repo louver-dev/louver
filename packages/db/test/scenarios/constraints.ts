@@ -9,8 +9,9 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Str from "effect/String";
 
-import { Database } from "../../src/database.ts";
-import type { UniqueViolation } from "../../src/unique-violation.ts";
+import { Database } from "#db/database.ts";
+import type { UniqueViolation } from "#db/unique-violation.ts";
+
 import {
   bumpVersion,
   config,

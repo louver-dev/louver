@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import { Compression } from "../../src/http/compression.ts";
+import { Compression } from "#worker/http/compression.ts";
 
 const flags = Str.repeat("a flag of the shop, ", 100);
 const calls = "application/x-ndjson";

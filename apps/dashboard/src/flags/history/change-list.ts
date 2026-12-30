@@ -2,8 +2,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
-import type { changeWords } from "../change-words.ts";
+import type { changeWords } from "#dashboard/flags/change-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Changes to a configuration, one below the other. What no longer counts is struck through. */
 export const ChangeList = <M>(

@@ -5,17 +5,22 @@ import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 
-import { Services } from "../setup/connected-user.ts";
-import { Owner, invite, openBrowser, password } from "../setup/installation.ts";
-import { outcomeOfStatus } from "../setup/outcome.ts";
-import { overlap } from "../setup/overlap.ts";
+import { Services } from "#test/setup/connected-user.ts";
+import {
+  Owner,
+  invite,
+  openBrowser,
+  password,
+} from "#test/setup/installation.ts";
+import { outcomeOfStatus } from "#test/setup/outcome.ts";
+import { overlap } from "#test/setup/overlap.ts";
 import {
   codeEvents,
   isSignedIn,
   joinWithAuthenticator,
   turnOff,
   turnOn,
-} from "../setup/two-factor.ts";
+} from "#test/setup/two-factor.ts";
 
 const changed = Redacted.make("a good password of the member");
 const reset = Redacted.make("a good password from a link");

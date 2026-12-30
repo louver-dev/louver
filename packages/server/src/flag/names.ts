@@ -5,7 +5,7 @@ import * as Fn from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 
-import { UserNames } from "../audit/audit.ts";
+import { UserNames } from "#server/audit/audit.ts";
 
 const peopleIn = Fn.memoize((flags: KnownFlags["flags"]) =>
   Fn.pipe(

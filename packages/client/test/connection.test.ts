@@ -1,8 +1,8 @@
 import { createClient } from "@louver/client";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { color, passSeconds, serving } from "./setup/any-client.ts";
-import { start } from "./setup/client.ts";
+import { color, passSeconds, serving } from "#test/setup/any-client.ts";
+import { start } from "#test/setup/client.ts";
 
 describe(createClient, () => {
   it("reads an event that the network cuts inside a letter", async () => {

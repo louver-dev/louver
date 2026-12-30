@@ -7,7 +7,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schema from "effect/Schema";
 
-import { repositoryRoot } from "./setup/fixture-project.ts";
+import { repositoryRoot } from "#test/setup/fixture-project.ts";
 
 const ReportSchema = Schema.Struct({
   near_clone_groups: Schema.Array(

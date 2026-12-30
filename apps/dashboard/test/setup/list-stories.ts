@@ -13,10 +13,11 @@ import {
   MenuChangeSchema,
   changedMenus,
   closedMenus,
-} from "../../src/components/filters/filter-menus.ts";
-import { FlagTable } from "../../src/flags/components/flag-table.ts";
-import { preferencesAddress } from "../../src/routes.ts";
-import { Texts } from "../../src/texts/i18n.ts";
+} from "#dashboard/components/filters/filter-menus.ts";
+import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
+import { preferencesAddress } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { kiosk, production } from "./kiosk.ts";
 
 const question: FlagQuestion = {

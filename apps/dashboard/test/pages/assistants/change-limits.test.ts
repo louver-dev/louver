@@ -8,10 +8,10 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { alert, browserAt, openAssistants } from "../../setup/browser.ts";
-import { bakery, kiosk } from "../../setup/kiosk.ts";
-import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { alert, browserAt, openAssistants } from "#test/setup/browser.ts";
+import { bakery, kiosk } from "#test/setup/kiosk.ts";
+import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const dialog = HtmlLocator.role("dialog");

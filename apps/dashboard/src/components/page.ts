@@ -1,7 +1,7 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { PageHeading } from "./page/page-heading.ts";
+import { PageHeading } from "#dashboard/components/page/page-heading.ts";
 
 /**
  * A page beside the navigation: a bar with the title that stays in view, and the content below it.

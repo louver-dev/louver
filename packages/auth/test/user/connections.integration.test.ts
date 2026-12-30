@@ -12,7 +12,7 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { AuthTables } from "../../src/auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
 import {
   Redirect,
   agree,
@@ -21,14 +21,14 @@ import {
   description,
   receiveTokens,
   requestTokens,
-} from "../setup/assistant.ts";
+} from "#test/setup/assistant.ts";
 import {
   Services,
   connectUser,
   outcomeWith,
   refreshWith,
-} from "../setup/connected-user.ts";
-import { join, openBrowser, password } from "../setup/installation.ts";
+} from "#test/setup/connected-user.ts";
+import { join, openBrowser, password } from "#test/setup/installation.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 

@@ -5,7 +5,7 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as Subscription from "effect/ui/Subscription";
 
-import { ShownUser } from "../api/shown-user.ts";
+import { ShownUser } from "#dashboard/api/shown-user.ts";
 
 /** While a page shows the data of this user, the server refuses its requests if somebody else is signed in. */
 export const showUser = (userId: UserId) =>

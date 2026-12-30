@@ -12,54 +12,57 @@ import type * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 
-import { lateComponent } from "../../components/page-state/late-component.ts";
-import { LateSegmentAt } from "../../pages/projects/segment.ts";
-import { AppRoute, WorkspaceRoute } from "../../routes.ts";
-import type { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { lateComponent } from "#dashboard/components/page-state/late-component.ts";
+import { LateSegmentAt } from "#dashboard/pages/projects/segment.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
+import type { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /** The parts of the workspace that load on their own. */
 export const Late = {
   AssistantsPage: lateComponent(
     "AssistantsPage",
-    () => import("../../pages/assistants.ts")
+    () => import("#dashboard/pages/assistants.ts")
   ),
   AuditLogPage: lateComponent(
     "AuditLogPage",
-    () => import("../../pages/projects/audit-log.ts")
+    () => import("#dashboard/pages/projects/audit-log.ts")
   ),
   FlagPage: lateComponent(
     "FlagPage",
-    () => import("../../pages/projects/flag.ts")
+    () => import("#dashboard/pages/projects/flag.ts")
   ),
   FlagsPage: lateComponent(
     "FlagsPage",
-    () => import("../../pages/projects/flags.ts")
+    () => import("#dashboard/pages/projects/flags.ts")
   ),
   JumpSearch: lateComponent(
     "JumpSearch",
-    () => import("../../flags/components/jump-search.ts")
+    () => import("#dashboard/flags/components/jump-search.ts")
   ),
   NewProjectPage: lateComponent(
     "NewProjectPage",
-    () => import("../../pages/new-project.ts")
+    () => import("#dashboard/pages/new-project.ts")
   ),
   ProfilePage: lateComponent(
     "ProfilePage",
-    () => import("../../pages/profile.ts")
+    () => import("#dashboard/pages/profile.ts")
   ),
   SegmentsPage: lateComponent(
     "SegmentsPage",
-    () => import("../../pages/projects/segments.ts")
+    () => import("#dashboard/pages/projects/segments.ts")
   ),
   SettingsPage: lateComponent(
     "SettingsPage",
-    () => import("../../pages/projects/settings.ts")
+    () => import("#dashboard/pages/projects/settings.ts")
   ),
   UnseenMessage: lateComponent(
     "UnseenMessage",
-    () => import("../unseen-message.ts")
+    () => import("#dashboard/workspace/unseen-message.ts")
   ),
-  UsersPage: lateComponent("UsersPage", () => import("../../pages/users.ts")),
+  UsersPage: lateComponent(
+    "UsersPage",
+    () => import("#dashboard/pages/users.ts")
+  ),
 };
 
 const partsOf: Readonly<

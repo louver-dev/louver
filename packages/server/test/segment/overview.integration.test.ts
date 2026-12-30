@@ -7,8 +7,8 @@ import { Segments } from "@louver/server/segments";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { onEachDatabase, onPostgres } from "../setup/databases.ts";
-import { readWhileWriting } from "../setup/read-while-writing.ts";
+import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
+import { readWhileWriting } from "#test/setup/read-while-writing.ts";
 import {
   Services,
   createTesters,
@@ -18,7 +18,7 @@ import {
   servingSegment,
   testers,
   withMembers,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const config = {
   excluded: [

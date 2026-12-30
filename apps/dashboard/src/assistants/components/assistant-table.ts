@@ -2,10 +2,11 @@ import type { AssistantSchema } from "@louver/contracts/user/assistant";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { numberedNames } from "../distinct-names.ts";
-import { Subject } from "../subject.ts";
+import { numberedNames } from "#dashboard/assistants/distinct-names.ts";
+import { Subject } from "#dashboard/assistants/subject.ts";
+import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { AccessTable } from "./access-table.ts";
 
 /** The connected assistants, each with what it can do and a button that asks to disconnect it. */

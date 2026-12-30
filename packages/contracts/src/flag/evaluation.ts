@@ -1,7 +1,7 @@
 import type { Evaluation, Reason } from "@louver/core/evaluation";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
 
 const ReasonSchema = modelSchema<Reason>()(
   Schema.Union([

@@ -14,7 +14,7 @@ import * as Order from "effect/Order";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { isCurrentRevision } from "../ruleset/current-config.ts";
+import { isCurrentRevision } from "#server/ruleset/current-config.ts";
 
 const pageSize = 50;
 

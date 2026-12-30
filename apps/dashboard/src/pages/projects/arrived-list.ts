@@ -2,8 +2,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-import { hasArrived } from "../../api/known-items.ts";
-import { DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { hasArrived } from "#dashboard/api/known-items.ts";
+import { DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 
 type ListMessage = ReturnType<typeof DraftsMessage.ArrivedList>;
 

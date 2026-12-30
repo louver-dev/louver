@@ -3,7 +3,8 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Texts } from "../../texts/i18n.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { Theme, ThemeMessage } from "./theme.ts";
 
 const Message = UiSchema.TaggedEnum({ PressedTheme: {} });

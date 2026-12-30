@@ -17,7 +17,8 @@ import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
-import { jonas, lena, mira, tom } from "../kiosk.ts";
+import { jonas, lena, mira, tom } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 
 /** The token of every link for a password. */

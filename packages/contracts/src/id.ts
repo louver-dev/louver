@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { UuidSchema } from "./internal/uuid.ts";
+import { UuidSchema } from "#contracts/internal/uuid.ts";
 
 export const ProjectIdSchema = UuidSchema.pipe(Schema.brand("ProjectId"));
 

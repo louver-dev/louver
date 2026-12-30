@@ -13,11 +13,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { configVersionsIn } from "../config-versions.ts";
-import { findByKeyIn } from "../find-by-key.ts";
-import { Refused, refuse } from "../refused.ts";
-import { Version, versionOfFlag } from "../versions.ts";
-import { withEnvironmentsIn } from "../with-environments.ts";
+import { configVersionsIn } from "#mcp/config-versions.ts";
+import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { Refused, refuse } from "#mcp/refused.ts";
+import { Version, versionOfFlag } from "#mcp/versions.ts";
+import { withEnvironmentsIn } from "#mcp/with-environments.ts";
+
 import { Config } from "./config.ts";
 import { FlagDetails, before, environment, flag, project } from "./fields.ts";
 import { reads, replaces } from "./hints.ts";

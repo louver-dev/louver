@@ -2,9 +2,9 @@ import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { EnvironmentIdSchema, ProjectIdSchema } from "../id.ts";
-import { EntityKeySchema } from "../key.ts";
-import { NameSchema } from "../text.ts";
+import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
+import { EntityKeySchema } from "#contracts/key.ts";
+import { NameSchema } from "#contracts/text.ts";
 
 export const EnvironmentRefSchema = Schema.Struct({
   environmentId: EnvironmentIdSchema,

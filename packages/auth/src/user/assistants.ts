@@ -17,7 +17,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import { Connections } from "./connections.ts";
 
 /** An access token with this scope lets an assistant act as its user. */

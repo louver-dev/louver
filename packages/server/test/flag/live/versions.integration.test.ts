@@ -12,9 +12,9 @@ import * as Equal from "effect/Equal";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 
-import { onSqlite } from "../../setup/databases.ts";
-import { createShop, editFlag, testers } from "../../setup/shop.ts";
-import { Watching, firstOf } from "../../setup/watched-lists.ts";
+import { onSqlite } from "#test/setup/databases.ts";
+import { createShop, editFlag, testers } from "#test/setup/shop.ts";
+import { Watching, firstOf } from "#test/setup/watched-lists.ts";
 
 const { Changed, ProjectChanged } = LiveFlagsSchema.cases;
 

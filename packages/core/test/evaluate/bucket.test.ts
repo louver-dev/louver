@@ -3,7 +3,7 @@ import type { Flag } from "@louver/core/ruleset/flag";
 import type { Serve } from "@louver/core/ruleset/serve";
 import { describe, expect, it } from "vite-plus/test";
 
-import { rulesetWith } from "../setup/rulesets.ts";
+import { rulesetWith } from "#test/setup/rulesets.ts";
 
 describe("rollout buckets", () => {
   it.each([

@@ -4,18 +4,18 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-import { daysOf } from "../../src/projects/audit-log/days.ts";
-import { directoryOf } from "../../src/projects/audit-log/directory.ts";
+import { daysOf } from "#dashboard/projects/audit-log/days.ts";
+import { directoryOf } from "#dashboard/projects/audit-log/directory.ts";
 import {
   isFull,
   logFilters,
   logSearchOf,
-} from "../../src/projects/audit-log/log-filters.ts";
-import { AppRoute } from "../../src/routes.ts";
-import { translator } from "../../src/texts/i18n.ts";
-import { kiosk, lena, production } from "../setup/kiosk.ts";
-import { entryOf } from "../setup/louver/audit-log.ts";
-import { english } from "../setup/translators.ts";
+} from "#dashboard/projects/audit-log/log-filters.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { translator } from "#dashboard/texts/i18n.ts";
+import { kiosk, lena, production } from "#test/setup/kiosk.ts";
+import { entryOf } from "#test/setup/louver/audit-log.ts";
+import { english } from "#test/setup/translators.ts";
 
 const at = (text: string) => DateTime.toDateUtc(DateTime.makeUnsafe(text));
 

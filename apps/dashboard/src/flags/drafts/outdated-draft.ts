@@ -10,15 +10,15 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
-import { changesBetween } from "../../flag-config/config-changes.ts";
-import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
-import { nameOf, segmentNameOf } from "../../projects/name-of.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { changeWords } from "../change-words.ts";
-import { ChangeList } from "../history/change-list.ts";
-import { ListRevisions } from "../queries/list-revisions.ts";
+import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
+import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
+import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
+import { changeWords } from "#dashboard/flags/change-words.ts";
+import { ChangeList } from "#dashboard/flags/history/change-list.ts";
+import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
+import { nameOf, segmentNameOf } from "#dashboard/projects/name-of.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Events = UiSchema.TaggedEnum({ DiscardedDraft: {}, TookOverDraft: {} });
 

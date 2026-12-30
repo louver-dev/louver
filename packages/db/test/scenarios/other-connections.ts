@@ -6,8 +6,9 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { ChangeSignal } from "../../src/change-signal.ts";
-import type { LouverDatabase } from "../../src/louver-database.ts";
+import { ChangeSignal } from "#db/change-signal.ts";
+import type { LouverDatabase } from "#db/louver-database.ts";
+
 import { createFlag } from "./flag.ts";
 
 const listen = Effect.gen(function* () {

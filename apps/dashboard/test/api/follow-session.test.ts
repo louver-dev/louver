@@ -8,16 +8,16 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { LiveClient } from "../../src/api/services/live-client.ts";
-import { LouverClient } from "../../src/api/services/louver-client.ts";
+import { LiveClient } from "#dashboard/api/services/live-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import {
   Refusal,
   SessionNews,
   sessionNews,
-} from "../../src/api/session-news.ts";
-import { browserAt } from "../setup/browser.ts";
-import { kiosk } from "../setup/kiosk.ts";
-import { ServerMood } from "../setup/louver/server-mood.ts";
+} from "#dashboard/api/session-news.ts";
+import { browserAt } from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const client = Layer.mergeAll(LiveClient.layer, LouverClient.layer).pipe(
   Layer.provideMerge(sessionNews),

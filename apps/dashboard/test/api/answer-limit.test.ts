@@ -11,12 +11,12 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LimitSilence } from "../../src/api/answer-limit.ts";
-import { LiveClient } from "../../src/api/services/live-client.ts";
-import { LouverClient } from "../../src/api/services/louver-client.ts";
-import { kiosk, production } from "../setup/kiosk.ts";
-import { project } from "../setup/live-page.ts";
-import { beta } from "../setup/louver/segments.ts";
+import { LimitSilence } from "#dashboard/api/answer-limit.ts";
+import { LiveClient } from "#dashboard/api/services/live-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { kiosk, production } from "#test/setup/kiosk.ts";
+import { project } from "#test/setup/live-page.ts";
+import { beta } from "#test/setup/louver/segments.ts";
 
 const slowly = (pieces: number) =>
   Stream.make("piece").pipe(

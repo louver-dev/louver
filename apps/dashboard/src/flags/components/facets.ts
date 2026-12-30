@@ -7,18 +7,19 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 
-import type { Facet } from "../../components/filters/filter-bar.ts";
-import type { FilterName } from "../../domain/filters.ts";
-import type { ListSearch } from "../../domain/list-search.ts";
-import type { FindOptions } from "../../projects/queries/find-options.ts";
-import type { ShownFlagsSchema } from "../../projects/queries/list-flags.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { Facet } from "#dashboard/components/filters/filter-bar.ts";
+import type { FilterName } from "#dashboard/domain/filters.ts";
+import type { ListSearch } from "#dashboard/domain/list-search.ts";
 import {
   hasMoreOptions,
   missingIn,
   pageOptions,
-} from "../queries/search-options.ts";
-import type { LongFilter } from "../queries/search-options.ts";
+} from "#dashboard/flags/queries/search-options.ts";
+import type { LongFilter } from "#dashboard/flags/queries/search-options.ts";
+import type { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import type { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { StateIcon } from "./state-icon.ts";
 
 /** The filters of the list with the texts and the signs of their options, for a menu or a form. */

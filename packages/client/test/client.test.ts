@@ -8,8 +8,8 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { color, serving } from "./setup/any-client.ts";
-import { start } from "./setup/client.ts";
+import { color, serving } from "#test/setup/any-client.ts";
+import { start } from "#test/setup/client.ts";
 
 const isBannerText = (value: unknown): value is string | null =>
   typeof value === "string" || value === null;

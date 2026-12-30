@@ -3,15 +3,15 @@ import * as Effect from "effect/Effect";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { AnyEditSchema, anyConfig } from "../../setup/flag-config.ts";
+import { AnyEditSchema, anyConfig } from "#test/setup/flag-config.ts";
 import {
   likeTheModel,
   recordAnything,
   recordByName,
-} from "../../trace/record-draft.ts";
-import type { Step } from "../../trace/record-draft.ts";
-import { fewRuns } from "../../trace/record-world.ts";
-import { EditOfOthersSchema, endOfSave } from "../../trace/save-draft.ts";
+} from "#test/trace/record-draft.ts";
+import type { Step } from "#test/trace/record-draft.ts";
+import { fewRuns } from "#test/trace/record-world.ts";
+import { EditOfOthersSchema, endOfSave } from "#test/trace/save-draft.ts";
 
 const stories = {
   "keeps an undo when the revision is faster than the answer": [

@@ -6,8 +6,9 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { AppRoute } from "../../src/routes.ts";
-import { kiosk } from "../setup/kiosk.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+
 import type { handServer } from "./hand-server.ts";
 import { questions, retry, showMore } from "./page-world.ts";
 import type { Page, QuestionName, View } from "./page-world.ts";

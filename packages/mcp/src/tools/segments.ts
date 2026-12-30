@@ -18,11 +18,12 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { configVersionsIn } from "../config-versions.ts";
-import { findByKeyIn } from "../find-by-key.ts";
-import { Refused, refuse } from "../refused.ts";
-import { Version } from "../versions.ts";
-import { withEnvironmentsIn } from "../with-environments.ts";
+import { configVersionsIn } from "#mcp/config-versions.ts";
+import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { Refused, refuse } from "#mcp/refused.ts";
+import { Version } from "#mcp/versions.ts";
+import { withEnvironmentsIn } from "#mcp/with-environments.ts";
+
 import { SegmentConfig } from "./config.ts";
 import { before, environment, project, segment } from "./fields.ts";
 import { creates, reads, replaces } from "./hints.ts";

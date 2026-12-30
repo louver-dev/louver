@@ -11,15 +11,16 @@ import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 
-import { ShownOnce } from "../../components/copy/shown-once.ts";
-import { DialogButtons } from "../../components/form/dialog-buttons.ts";
-import { NameForm } from "../../components/form/name-form.ts";
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
-import { SayUnsaved } from "../../session/take-back.ts";
-import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { LimitsFields } from "../limits/limits-fields.ts";
+import { LimitsFields } from "#dashboard/assistants/limits/limits-fields.ts";
+import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
+import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { SayUnsaved } from "#dashboard/session/take-back.ts";
+import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { NewTokenMessage } from "./messages.ts";
 import { SendNewToken } from "./send-new-token.ts";
 import { TokenForm } from "./token-form.ts";

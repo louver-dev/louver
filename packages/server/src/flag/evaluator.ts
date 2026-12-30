@@ -11,7 +11,8 @@ import { Database } from "@louver/db/database";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 
-import { segmentReader } from "../ruleset/read-segments.ts";
+import { segmentReader } from "#server/ruleset/read-segments.ts";
+
 import { FlagConfigs } from "./configs.ts";
 
 /** Returns the variant that an environment serves to a context, and why. Do not call it in a transaction of your app, because a change at the same time can then mix old and new rules. */

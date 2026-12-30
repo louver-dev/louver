@@ -6,8 +6,8 @@ import {
   passSeconds,
   serving,
   startClient,
-} from "../setup/any-client.ts";
-import { startServer } from "../setup/browser-server.ts";
+} from "#test/setup/any-client.ts";
+import { startServer } from "#test/setup/browser-server.ts";
 
 const longestPause = 30_000;
 const shortestPause = 500;

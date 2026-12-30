@@ -9,8 +9,8 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** What a person can do with an environment. Only people who may change the settings get it. */
 export interface EnvironmentControls<M> {

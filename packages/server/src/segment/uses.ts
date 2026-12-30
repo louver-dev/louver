@@ -9,12 +9,12 @@ import * as Order from "effect/Order";
 import type {
   CurrentRevisions,
   SavedConfig,
-} from "../ruleset/current-revisions.ts";
+} from "#server/ruleset/current-revisions.ts";
 import {
   currentRevisionsReader,
   savedFlags,
-} from "../ruleset/current-revisions.ts";
-import { environmentsReader } from "../ruleset/served-environments.ts";
+} from "#server/ruleset/current-revisions.ts";
+import { environmentsReader } from "#server/ruleset/served-environments.ts";
 
 const useOf = ({
   config,

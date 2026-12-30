@@ -14,7 +14,8 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { jonas, lena, production } from "../kiosk.ts";
+import { jonas, lena, production } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 import { listHandlers } from "./flags.ts";
 import type { ListStart } from "./flags.ts";

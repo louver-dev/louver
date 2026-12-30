@@ -10,13 +10,13 @@ import * as Str from "effect/String";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { hasArrived } from "../../api/known-items.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
-import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
-import { unwritten } from "../../flag-config/drafts/kept-drafts.ts";
-import { RetriedSearch } from "../../projects/components/kept-current.ts";
-import { ExistingFlags } from "../queries/existing-flags.ts";
+import { hasArrived } from "#dashboard/api/known-items.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
+import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
+import { unwritten } from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import { ExistingFlags } from "#dashboard/flags/queries/existing-flags.ts";
+import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 
 const Message = UiSchema.TaggedEnum({ ArrivedAnswer: {}, WaitedLong: {} });
 

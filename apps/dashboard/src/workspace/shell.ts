@@ -13,18 +13,19 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { oneOpen } from "../components/page-state/one-open.ts";
-import { WhenChanged } from "../components/page-state/when-changed.ts";
-import { Question } from "../components/question.ts";
-import type { SigningOutSchema } from "../flag-config/drafts/signing-out.ts";
+import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { Question } from "#dashboard/components/question.ts";
+import type { SigningOutSchema } from "#dashboard/flag-config/drafts/signing-out.ts";
 import {
   SigningOut,
   SigningOutMessage,
-} from "../flag-config/drafts/signing-out.ts";
-import { AppRoute, WorkspaceRoute } from "../routes.ts";
-import { Session } from "../session/services/session.ts";
-import { Texts } from "../texts/i18n.ts";
-import type { Translator } from "../texts/i18n.ts";
+} from "#dashboard/flag-config/drafts/signing-out.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
+import { Session } from "#dashboard/session/services/session.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { Account, AccountButton } from "./account.ts";
 import { Navigation } from "./navigation.ts";
 

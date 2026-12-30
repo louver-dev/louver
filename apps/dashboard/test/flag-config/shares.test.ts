@@ -5,8 +5,8 @@ import * as Num from "effect/Number";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import { withWeight } from "../../src/flag-config/shares.ts";
-import type { Split } from "../../src/flag-config/shares.ts";
+import { withWeight } from "#dashboard/flag-config/shares.ts";
+import type { Split } from "#dashboard/flag-config/shares.ts";
 
 const whole = 100_000;
 

@@ -4,8 +4,12 @@ import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 
-import { changeAccess, staleAccess } from "../change-access.ts";
-import { Subject } from "../subject.ts";
+import {
+  changeAccess,
+  staleAccess,
+} from "#dashboard/assistants/change-access.ts";
+import { Subject } from "#dashboard/assistants/subject.ts";
+
 import { RunDeleteToken } from "./run-delete-token.ts";
 import { RunDisconnect } from "./run-disconnect.ts";
 

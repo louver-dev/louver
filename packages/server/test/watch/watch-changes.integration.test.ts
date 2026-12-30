@@ -13,10 +13,10 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { onSqlite } from "../setup/databases.ts";
-import { Services, createShop, serveFirst, serving } from "../setup/shop.ts";
-import { spyOnDatabase } from "../setup/spied-database.ts";
-import { versionsOf } from "../setup/versions.ts";
+import { onSqlite } from "#test/setup/databases.ts";
+import { Services, createShop, serveFirst, serving } from "#test/setup/shop.ts";
+import { spyOnDatabase } from "#test/setup/spied-database.ts";
+import { versionsOf } from "#test/setup/versions.ts";
 
 onSqlite(Services, (it) => {
   it.effect("a stuck reader holds up nobody and costs no extra query", () =>

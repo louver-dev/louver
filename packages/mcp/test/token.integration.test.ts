@@ -9,8 +9,8 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { serve } from "./setup/app.ts";
-import { post } from "./setup/client.ts";
+import { serve } from "#test/setup/app.ts";
+import { post } from "#test/setup/client.ts";
 
 const token = Str.repeat("t", 32);
 

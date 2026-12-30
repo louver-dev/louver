@@ -1,10 +1,15 @@
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
-import { EnvironmentIdSchema, FlagIdSchema, ProjectIdSchema } from "../id.ts";
-import { EntityKeySchema, KeySchema } from "../key.ts";
-import { VariantsSchema } from "../ruleset/flag.ts";
-import { DescriptionSchema, NameSchema } from "../text.ts";
+import {
+  EnvironmentIdSchema,
+  FlagIdSchema,
+  ProjectIdSchema,
+} from "#contracts/id.ts";
+import { EntityKeySchema, KeySchema } from "#contracts/key.ts";
+import { VariantsSchema } from "#contracts/ruleset/flag.ts";
+import { DescriptionSchema, NameSchema } from "#contracts/text.ts";
+
 import { MaintainerIdSchema } from "./maintainer.ts";
 import { TagsSchema } from "./tags.ts";
 

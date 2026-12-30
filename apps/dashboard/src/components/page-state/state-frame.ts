@@ -5,7 +5,7 @@ import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
-import { Entrance } from "../entrance/entrance.ts";
+import { Entrance } from "#dashboard/components/entrance/entrance.ts";
 
 /** How much room a state has: the `full` window, or the `page` beside the navigation. */
 export const SizeSchema = Schema.Literals(["full", "page"]);

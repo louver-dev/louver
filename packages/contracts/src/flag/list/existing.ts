@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { FlagConfigRefSchema } from "../config.ts";
+import { FlagConfigRefSchema } from "#contracts/flag/config.ts";
 
 /** The most places that one question can have. */
 export const mostPlaces = 1000;

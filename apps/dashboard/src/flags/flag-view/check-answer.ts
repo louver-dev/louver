@@ -13,17 +13,17 @@ import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import type * as Html from "effect/ui/html/Html";
 
-import { editable } from "../../flag-config/editable/config.ts";
-import { passedOver } from "../../flag-config/passed-over.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import { passedOver } from "#dashboard/flag-config/passed-over.ts";
 import {
   everybodyRow,
   hasOnlyFallthrough,
   ruleRow,
   targetNames,
-} from "../../flag-config/rows.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { conditionsText } from "../condition-words.ts";
-import { valueText, variantName } from "../variant-words.ts";
+} from "#dashboard/flag-config/rows.ts";
+import { conditionsText } from "#dashboard/flags/condition-words.ts";
+import { valueText, variantName } from "#dashboard/flags/variant-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const namedValues = 4;
 

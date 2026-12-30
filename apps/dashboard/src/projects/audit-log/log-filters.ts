@@ -7,14 +7,14 @@ import * as Order from "effect/Order";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Query from "effect/ui/Query";
 
-import type { Facet } from "../../components/filters/filter-bar.ts";
-import { LogFilterSchema } from "../../domain/log-search.ts";
-import type { LogFilter, LogSearch } from "../../domain/log-search.ts";
-import { AppRoute } from "../../routes.ts";
-import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { ListEnvironments } from "../queries/list-environments.ts";
-import type { ListPeople } from "../queries/list-people.ts";
+import type { Facet } from "#dashboard/components/filters/filter-bar.ts";
+import { LogFilterSchema } from "#dashboard/domain/log-search.ts";
+import type { LogFilter, LogSearch } from "#dashboard/domain/log-search.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import type { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const outsideProjects = ["user", "accessToken", "assistant"] as const;
 

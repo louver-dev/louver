@@ -1,9 +1,9 @@
 import { LinkButton } from "@louver/ui/button";
 import type * as Html from "effect/ui/html/Html";
 
-import { FocusIfLost } from "../../components/page/focus-next.ts";
-import { Empty } from "../../components/placeholder/empty.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { FocusIfLost } from "#dashboard/components/page/focus-next.ts";
+import { Empty } from "#dashboard/components/placeholder/empty.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Takes the place of the history when the address leads to a version that does not exist. `newest` is the number of the version in use, and `href` leads to the whole history. */
 export const MissingRevision = <M>(

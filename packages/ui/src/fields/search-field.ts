@@ -1,8 +1,9 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as Input from "effect/ui/kit/Input";
 
-import { IconButton } from "../button.ts";
-import { Icon } from "../icon.ts";
+import { IconButton } from "#ui/button.ts";
+import { Icon } from "#ui/icon.ts";
+
 import { KeyHint } from "./key-hint.ts";
 
 export interface SearchOptions<M> {

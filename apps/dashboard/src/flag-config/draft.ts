@@ -3,13 +3,14 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { changesBetween } from "./config-changes.ts";
 import {
   EditableConfigSchema,
   editable,
   finish,
   unfinishedIn,
-} from "./editable/config.ts";
+} from "#dashboard/flag-config/editable/config.ts";
+
+import { changesBetween } from "./config-changes.ts";
 
 export const DraftSchema = Schema.Struct({
   base: CurrentConfigSchema,

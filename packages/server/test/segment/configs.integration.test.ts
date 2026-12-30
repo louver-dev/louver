@@ -6,13 +6,13 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   createTesters,
   saveTwoPages,
   withMembers,
-} from "../setup/shop.ts";
+} from "#test/setup/shop.ts";
 
 const empty = {
   config: { excluded: [], included: [], rules: [] },

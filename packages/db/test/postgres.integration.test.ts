@@ -14,13 +14,17 @@ import * as Record from "effect/Record";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 
-import { migratePostgres } from "../src/migrate.ts";
-import { migrations } from "../src/migrations/postgres.gen.ts";
+import { migratePostgres } from "#db/migrate.ts";
+import { migrations } from "#db/migrations/postgres.gen.ts";
+import { bumpVersion, createFlag, readVersion } from "#test/scenarios/flag.ts";
+import { startsTogetherAndAgain } from "#test/scenarios/starts.ts";
+import {
+  keepsRowsOfFirstRelease,
+  postgresRows,
+} from "#test/scenarios/upgrade.ts";
+import { PostgresDatabase } from "#test/setup/postgres-database.ts";
+
 import { scenarios } from "./scenarios.ts";
-import { bumpVersion, createFlag, readVersion } from "./scenarios/flag.ts";
-import { startsTogetherAndAgain } from "./scenarios/starts.ts";
-import { keepsRowsOfFirstRelease, postgresRows } from "./scenarios/upgrade.ts";
-import { PostgresDatabase } from "./setup/postgres-database.ts";
 
 const HostClient = Layer.unwrap(
   Effect.gen(function* () {

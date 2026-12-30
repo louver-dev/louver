@@ -2,10 +2,10 @@ import { TextField } from "@louver/ui/field";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { NameForm } from "../../components/form/name-form.ts";
-import type { NameFormState } from "../../components/form/name-form.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
+import type { NameFormState } from "#dashboard/components/form/name-form.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The field of a `NameForm` for the name of the project or of something in it. */
 export const NameField = <M>(

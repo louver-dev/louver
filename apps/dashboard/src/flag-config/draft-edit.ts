@@ -4,12 +4,13 @@ import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 
+import { editable, finish } from "#dashboard/flag-config/editable/config.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+
 import { editConfig, fieldOf } from "./config-edit.ts";
 import type { ConfigEdit, EditedFlagSchema } from "./config-edit.ts";
 import { changesIn, draftOf } from "./draft.ts";
 import type { Draft } from "./draft.ts";
-import { editable, finish } from "./editable/config.ts";
-import type { EditableConfig } from "./editable/config.ts";
 import { rebase } from "./rebase.ts";
 
 type FirstVariant = Draft["firstVariant"];

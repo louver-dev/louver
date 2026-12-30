@@ -13,10 +13,10 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { repositoryRoot, writeProject } from "./setup/fixture-project.ts";
-import { dataFixtures } from "./setup/semguard/data.ts";
-import { effectFixtures } from "./setup/semguard/effect.ts";
-import { uiFixtures } from "./setup/semguard/ui.ts";
+import { repositoryRoot, writeProject } from "#test/setup/fixture-project.ts";
+import { dataFixtures } from "#test/setup/semguard/data.ts";
+import { effectFixtures } from "#test/setup/semguard/effect.ts";
+import { uiFixtures } from "#test/setup/semguard/ui.ts";
 
 interface RuleFixture {
   readonly files: Readonly<Record<string, string>>;

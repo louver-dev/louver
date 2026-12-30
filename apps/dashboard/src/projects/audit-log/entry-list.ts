@@ -11,13 +11,20 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { LogSearchSchema, isLogFiltered } from "../../domain/log-search.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { ListEnvironments } from "../queries/list-environments.ts";
-import { ListPeople } from "../queries/list-people.ts";
-import { ListProjects } from "../queries/list-projects.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import {
+  LogSearchSchema,
+  isLogFiltered,
+} from "#dashboard/domain/log-search.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { ListEntries } from "./list-entries.ts";
 import { ListNames } from "./list-names.ts";
 import { itemsOf, moreOf, newestOf } from "./loaded-entries.ts";

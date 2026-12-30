@@ -6,26 +6,31 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
+import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { DraftStep } from "#dashboard/flag-config/drafts/draft-step.ts";
 import {
   Drafts,
   DraftsMessage,
   entryAt,
-} from "../../flag-config/drafts/drafts.ts";
-import { VersionPropsSchema } from "../../flag-config/drafts/owner.ts";
-import { DraftDock } from "../../flags/drafts/draft-dock.ts";
-import { OpenRows } from "../../flags/editor/editor-message.ts";
-import { RightsNote } from "../../flags/flag-view/rights-note.ts";
-import { AppRoute } from "../../routes.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { MembersPart } from "../members/members-part.ts";
-import { segmentOwner } from "../members/segment-owner.ts";
-import { knownWith } from "../uses/known-uses.ts";
-import { AffectedFlags, UsesPart, flagsUsing } from "../uses/uses-part.ts";
+} from "#dashboard/flag-config/drafts/drafts.ts";
+import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
+import { DraftDock } from "#dashboard/flags/drafts/draft-dock.ts";
+import { OpenRows } from "#dashboard/flags/editor/editor-message.ts";
+import { RightsNote } from "#dashboard/flags/flag-view/rights-note.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { MembersPart } from "#dashboard/segments/members/members-part.ts";
+import { segmentOwner } from "#dashboard/segments/members/segment-owner.ts";
+import { knownWith } from "#dashboard/segments/uses/known-uses.ts";
+import {
+  AffectedFlags,
+  UsesPart,
+  flagsUsing,
+} from "#dashboard/segments/uses/uses-part.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { SegmentHistory } from "./segment-history.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 

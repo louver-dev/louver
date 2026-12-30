@@ -18,7 +18,8 @@ import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import type { AuthTables } from "../auth-tables.ts";
+import type { AuthTables } from "#auth/auth-tables.ts";
+
 import { betterAuthDatabase } from "./adapter.ts";
 import { isCodeSignIn, requireNewCode } from "./code-sign-in.ts";
 import { consentPath, lacksLimits } from "./consent.ts";

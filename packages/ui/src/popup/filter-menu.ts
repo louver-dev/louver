@@ -3,11 +3,11 @@ import type * as Html from "effect/ui/html/Html";
 import * as KitPopover from "effect/ui/kit/Popover";
 import type * as View from "effect/ui/View";
 
-import { IconButton, buttonLook } from "../button.ts";
-import { CheckList } from "../choices/choices.ts";
-import type { Choice } from "../choices/choices.ts";
-import { SearchField } from "../fields/search-field.ts";
-import { Icon } from "../icon.ts";
+import { IconButton, buttonLook } from "#ui/button.ts";
+import { CheckList } from "#ui/choices/choices.ts";
+import type { Choice } from "#ui/choices/choices.ts";
+import { SearchField } from "#ui/fields/search-field.ts";
+import { Icon } from "#ui/icon.ts";
 
 /**
  * A button that opens the options of a filter. The caller stores `isOpen`.

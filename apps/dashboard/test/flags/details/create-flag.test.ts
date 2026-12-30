@@ -6,13 +6,13 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
-import { alert, browserAt, openApp } from "../../setup/browser.ts";
-import { bakery, jonas, kiosk, mira } from "../../setup/kiosk.ts";
-import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { leaveWhileSaving, returnMuchLater } from "#test/setup/away.ts";
+import { alert, browserAt, openApp } from "#test/setup/browser.ts";
+import { bakery, jonas, kiosk, mira } from "#test/setup/kiosk.ts";
+import { refusedKey, takenKey } from "#test/setup/louver/flags.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 

@@ -2,8 +2,8 @@ import type { UserSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import type { openApp } from "../browser.ts";
-import { passphrase } from "../louver/session.ts";
+import type { openApp } from "#test/setup/browser.ts";
+import { passphrase } from "#test/setup/louver/session.ts";
 
 const { label, role } = HtmlLocator;
 

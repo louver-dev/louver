@@ -4,11 +4,11 @@ import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openUsers } from "../../setup/browser.ts";
-import { mira } from "../../setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { linkToken } from "../../setup/louver/people.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openUsers } from "#test/setup/browser.ts";
+import { mira } from "#test/setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { linkToken } from "#test/setup/louver/people.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const email = HtmlLocator.label("Email", { exact: false });

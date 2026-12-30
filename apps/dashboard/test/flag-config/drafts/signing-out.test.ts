@@ -6,11 +6,11 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
-import { lena } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagSwitch } from "../../setup/pages/flag-editor.ts";
+import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
+import { lena } from "#test/setup/kiosk.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 

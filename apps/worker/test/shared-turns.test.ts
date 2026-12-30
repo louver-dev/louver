@@ -3,7 +3,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 
-import { SharedTurns } from "../src/shared-turns.ts";
+import { SharedTurns } from "#worker/shared-turns.ts";
 
 it.live("a thousand waiting requests need one timer", () =>
   Effect.gen(function* () {

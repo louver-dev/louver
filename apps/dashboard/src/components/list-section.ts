@@ -10,7 +10,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Renderer from "effect/ui/Renderer";
 import type * as View from "effect/ui/View";
 
-import type { Translator } from "../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const loadedList = <A, E>(result: AsyncResult.AsyncResult<readonly A[], E>) =>
   (AsyncResult.isFailure(result)

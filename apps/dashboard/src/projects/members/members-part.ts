@@ -8,30 +8,34 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { AddButton } from "../../components/form/add-button.ts";
+import { AddButton } from "#dashboard/components/form/add-button.ts";
 import {
   ListSection,
   focusAfter,
   focusAfterClose,
-} from "../../components/list-section.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/components/list-section.ts";
 import {
   opening,
   problemNews,
   whenBack,
   whenRightsGo,
-} from "../changes/change-news.ts";
+} from "#dashboard/projects/changes/change-news.ts";
 import {
   ChangeProblemSchema,
   ReloadSettings,
   answer,
-} from "../changes/change-problem.ts";
-import { Change, ChangeQuestion } from "../changes/change-question.ts";
-import { RunSetRole } from "../changes/role.ts";
-import { ListMembers } from "../queries/list-members.ts";
-import { ListPeople } from "../queries/list-people.ts";
+} from "#dashboard/projects/changes/change-problem.ts";
+import {
+  Change,
+  ChangeQuestion,
+} from "#dashboard/projects/changes/change-question.ts";
+import { RunSetRole } from "#dashboard/projects/changes/role.ts";
+import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { AddMember } from "./add-member.ts";
 import { memberQuestion } from "./member-question.ts";
 import { MemberTable, personName } from "./member-table.ts";

@@ -8,10 +8,11 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import type * as View from "effect/ui/View";
 
-import { LoadedSection } from "../../components/page-state/guarded-section.ts";
-import { inBrowser } from "../../components/page-state/in-browser.ts";
-import { loadStatus } from "../../components/page-state/load.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { LoadedSection } from "#dashboard/components/page-state/guarded-section.ts";
+import { inBrowser } from "#dashboard/components/page-state/in-browser.ts";
+import { loadStatus } from "#dashboard/components/page-state/load.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { keyOf } from "./all-drafts.ts";
 import type { AllDraftsSchema, DraftPlace } from "./all-drafts.ts";
 import { DraftStep } from "./draft-step.ts";

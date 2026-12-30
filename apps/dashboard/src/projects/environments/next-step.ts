@@ -3,9 +3,9 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import { LinkButton } from "@louver/ui/button";
 import * as Html from "effect/ui/html/Html";
 
-import { AppRoute } from "../../routes.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Says that a new environment is ready. Focus it after the dialog closed, so that the links are next. */
 export const NextStepText = Html.ref("EnvironmentReady", "p");

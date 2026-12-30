@@ -2,8 +2,9 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Fn from "effect/Function";
 
-import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type { AuditRecord } from "./directory.ts";
 
 /** Puts entries of the same day together, in the time zone of the visitor, and names each day. */

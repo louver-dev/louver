@@ -3,9 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { changeLayer } from "../../session/change-layer.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+
 import { tellUnseenLink } from "./tell-unseen-link.ts";
 
 /** Creates a link with which a user sets a new password. Their earlier links stop working. */

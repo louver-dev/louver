@@ -13,19 +13,23 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as Validation from "effect/ui/Validation";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
-import { fieldProblem } from "../../components/form/field-problem.ts";
+import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
 import {
   decodeNameAndKey,
   nameAndKeyRules,
   typeInto,
-} from "../../components/form/name-and-key.ts";
-import { NameAndKeyFields } from "../../components/form/naming-fields.ts";
-import { AppRoute } from "../../routes.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { newProjectTexts } from "../../texts/areas/new-project/new-project-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { environmentNames, environmentsNamed } from "../first-environments.ts";
+} from "#dashboard/components/form/name-and-key.ts";
+import { NameAndKeyFields } from "#dashboard/components/form/naming-fields.ts";
+import {
+  environmentNames,
+  environmentsNamed,
+} from "#dashboard/projects/first-environments.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { newProjectTexts } from "#dashboard/texts/areas/new-project/new-project-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { EnvironmentsField } from "./environments-field.ts";
 import { RunCreateProject } from "./run-create-project.ts";
 

@@ -6,10 +6,10 @@ import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LimitSilence } from "../answer-limit.ts";
-import { FollowSession } from "../follow-session.ts";
-import { loadAndFollow } from "../load-and-follow.ts";
-import { ReadServerErrors, serverAt } from "../server-errors.ts";
+import { LimitSilence } from "#dashboard/api/answer-limit.ts";
+import { FollowSession } from "#dashboard/api/follow-session.ts";
+import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
+import { ReadServerErrors, serverAt } from "#dashboard/api/server-errors.ts";
 
 const make = Effect.gen(function* () {
   const client = yield* RpcClient.make(LiveRpcs);

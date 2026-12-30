@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LiveClient } from "../../api/services/live-client.ts";
+import { LiveClient } from "#dashboard/api/services/live-client.ts";
 
 const { args, error } = UiRpc.schemas({
   group: LiveRpcs,

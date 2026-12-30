@@ -5,9 +5,9 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 
-import { Page } from "../components/page.ts";
-import { AppRoute } from "../routes.ts";
-import { Texts } from "../texts/i18n.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 /** Leads to the flags of the project. A person without a project learns whom to ask. */
 export const HomePage = Html.component({

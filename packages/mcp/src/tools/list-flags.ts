@@ -15,8 +15,9 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { findByKeyIn } from "../find-by-key.ts";
-import { Refused, refuse } from "../refused.ts";
+import { findByKeyIn } from "#mcp/find-by-key.ts";
+import { Refused, refuse } from "#mcp/refused.ts";
+
 import { project } from "./fields.ts";
 import { reads } from "./hints.ts";
 

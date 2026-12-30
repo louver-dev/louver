@@ -9,11 +9,11 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving, visitProfile } from "../../setup/away.ts";
-import { browserAt, openUsers } from "../../setup/browser.ts";
-import { bakery, jonas, kiosk, lena, mira, tom } from "../../setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { linkToken } from "../../setup/louver/people.ts";
+import { leaveWhileSaving, visitProfile } from "#test/setup/away.ts";
+import { browserAt, openUsers } from "#test/setup/browser.ts";
+import { bakery, jonas, kiosk, lena, mira, tom } from "#test/setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { linkToken } from "#test/setup/louver/people.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const heading = (name: string) => HtmlLocator.role("heading", { name });

@@ -6,7 +6,8 @@ import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
-import { Consent } from "../services/consent.ts";
+import { Consent } from "#dashboard/assistants/services/consent.ts";
+
 import { AnswerMessage } from "./messages.ts";
 
 /** Sends the answer of the user, with the request in the address of the page. Without `limits` the user refuses. */

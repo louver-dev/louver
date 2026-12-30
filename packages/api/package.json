@@ -5,6 +5,10 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#api/*": "./src/*",
+    "#test/*": "./test/*"
+  },
   "exports": {
     "./past-every-proxy": "./src/http/past-every-proxy.ts",
     "./sdk": "./src/sdk/contract.ts",

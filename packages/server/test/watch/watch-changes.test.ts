@@ -5,7 +5,7 @@ import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 
-import { retryRead } from "../../src/watch/watch-changes.ts";
+import { retryRead } from "#server/watch/watch-changes.ts";
 
 it.effect("a read without an answer runs again", () =>
   Effect.gen(function* () {

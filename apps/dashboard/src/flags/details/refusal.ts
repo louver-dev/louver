@@ -7,9 +7,9 @@ import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import type { Translator } from "../../texts/i18n.ts";
-import { FlagForm } from "../flag-form.ts";
-import type { FlagFormState } from "../flag-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const AdminsOnlySchema = Schema.Literals([
   "deleteFlag.adminsOnly",

@@ -8,8 +8,8 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Record from "effect/Record";
 import * as Str from "effect/String";
 
-import { App, production } from "./setup/app.ts";
-import { connect, post } from "./setup/client.ts";
+import { App, production } from "#test/setup/app.ts";
+import { connect, post } from "#test/setup/client.ts";
 
 const messages = {
   initialize: {

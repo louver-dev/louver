@@ -6,12 +6,12 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../../components/form/field-problem.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
 import {
   isBlank,
   isEmail,
   nameRules,
-} from "../../components/form/written-text.ts";
+} from "#dashboard/components/form/written-text.ts";
 
 const validation = Validation.make({
   email: {

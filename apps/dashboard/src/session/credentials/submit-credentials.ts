@@ -11,10 +11,11 @@ import * as Command from "effect/ui/Command";
 import * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { plainCode } from "../../domain/session/app-code.ts";
-import { IsSetUp } from "../queries/is-set-up.ts";
-import { Session } from "../services/session.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { plainCode } from "#dashboard/domain/session/app-code.ts";
+import { IsSetUp } from "#dashboard/session/queries/is-set-up.ts";
+import { Session } from "#dashboard/session/services/session.ts";
+
 import { CredentialsSchema } from "./fields.ts";
 import { CredentialsMessage } from "./messages.ts";
 import { NextPage } from "./next-page.ts";

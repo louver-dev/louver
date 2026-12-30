@@ -3,14 +3,15 @@ import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { CheckFieldSchema } from "../../flag-config/check-fields.ts";
-import type { Owner } from "../../flag-config/drafts/owner.ts";
-import { editable } from "../../flag-config/editable/config.ts";
-import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import { ruleMarks } from "../../flag-config/rule-marks.ts";
-import { segmentNameOf } from "../../projects/name-of.ts";
-import { AppRoute } from "../../routes.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
+import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import { ruleMarks } from "#dashboard/flag-config/rule-marks.ts";
+import { segmentNameOf } from "#dashboard/projects/name-of.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import type {
   EditorMessage,
   EditorModelSchema,

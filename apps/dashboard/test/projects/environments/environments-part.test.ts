@@ -7,12 +7,12 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
-import { jonas, kiosk } from "../../setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { chooseAction } from "../../setup/pages/environment-menu.ts";
-import { asSomebodyElse } from "../../setup/segment-config.ts";
+import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
+import { jonas, kiosk } from "#test/setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { chooseAction } from "#test/setup/pages/environment-menu.ts";
+import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 

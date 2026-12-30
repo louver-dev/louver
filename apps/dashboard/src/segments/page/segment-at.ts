@@ -10,11 +10,12 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { OneThing } from "../../components/page-state/guarded-section.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
-import { AppRoute } from "../../routes.ts";
-import { DeleteSegment } from "../details/delete-segment.ts";
+import { OneThing } from "#dashboard/components/page-state/guarded-section.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { DeleteSegment } from "#dashboard/segments/details/delete-segment.ts";
+
 import { MissingSegment } from "./missing-segment.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";
 import { SegmentView } from "./segment-view.ts";

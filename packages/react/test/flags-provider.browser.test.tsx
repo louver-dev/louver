@@ -7,7 +7,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import { ShowFlag } from "./setup/show-flag.tsx";
+import { ShowFlag } from "#test/setup/show-flag.tsx";
 
 const color = Flag.string("color", { default: "grey" });
 

@@ -5,12 +5,12 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../../components/form/field-problem.ts";
-import { isAppCode } from "../../domain/session/app-code.ts";
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
-import { signInCodeTexts } from "../../texts/areas/sign-in-code/sign-in-code-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
+import { isAppCode } from "#dashboard/domain/session/app-code.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import { signInCodeTexts } from "#dashboard/texts/areas/sign-in-code/sign-in-code-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const AskedSchema = Schema.Literals(["code", "password"]);
 

@@ -6,16 +6,16 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving } from "../../setup/away.ts";
+import { leaveWhileSaving } from "#test/setup/away.ts";
 import {
   addKeys,
   browserAt,
   comeBack,
   openApp,
   saveDraft,
-} from "../../setup/browser.ts";
-import { jonas, production } from "../../setup/kiosk.ts";
-import { withNewCheckout } from "../../setup/new-checkout.ts";
+} from "#test/setup/browser.ts";
+import { jonas, production } from "#test/setup/kiosk.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
 import {
   goToBeta,
   goToSegments,
@@ -23,7 +23,7 @@ import {
   replaceBeta,
   saveBeta,
   withPlans,
-} from "../../setup/segment-config.ts";
+} from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 

@@ -3,14 +3,14 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 
-import { loadAgain } from "../../components/page-state/load.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
-import { ListAllMembers } from "../queries/list-all-members.ts";
-import { ListEnvironments } from "../queries/list-environments.ts";
-import { ListMembers } from "../queries/list-members.ts";
-import { ListPeople } from "../queries/list-people.ts";
-import { ListProjects } from "../queries/list-projects.ts";
-import { ListSdkKeys } from "../queries/list-sdk-keys.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { ListAllMembers } from "#dashboard/projects/queries/list-all-members.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListSdkKeys } from "#dashboard/projects/queries/list-sdk-keys.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /**
  * Why the settings of a project did not change: the person may not do it, another environment has

@@ -7,16 +7,16 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { CheckFieldSchema } from "../../flag-config/check-fields.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { draftOf } from "../../flag-config/draft.ts";
-import type { Draft } from "../../flag-config/draft.ts";
-import { editable } from "../../flag-config/editable/config.ts";
-import { segmentNameOf } from "../../projects/name-of.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { TakeFrom } from "../drafts/take-from.ts";
-import { RulesEditor } from "../editor/rules-editor.ts";
-import { RulesPanel } from "../rules/rules-panel.ts";
+import type { CheckFieldSchema } from "#dashboard/flag-config/check-fields.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { draftOf } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import { TakeFrom } from "#dashboard/flags/drafts/take-from.ts";
+import { RulesEditor } from "#dashboard/flags/editor/rules-editor.ts";
+import { RulesPanel } from "#dashboard/flags/rules/rules-panel.ts";
+import { segmentNameOf } from "#dashboard/projects/name-of.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The rules to change for a person who may do that, and to read for everybody else. */
 export const RulesPart = <M>(

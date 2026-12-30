@@ -13,7 +13,8 @@ import type * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
-import { AuthTables } from "../auth-tables.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+
 import { assistantScope } from "./assistants.ts";
 import { tokenLifetime } from "./max-token-lifetime.ts";
 import { Users } from "./users.ts";

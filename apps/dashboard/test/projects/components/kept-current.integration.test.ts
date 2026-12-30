@@ -6,8 +6,8 @@ import {
   likeThePage,
   recordAnyPage,
   recordPage,
-} from "../../trace/record-page.ts";
-import { fewRuns } from "../../trace/record-world.ts";
+} from "#test/trace/record-page.ts";
+import { fewRuns } from "#test/trace/record-world.ts";
 
 describe("a page that shows a part of a list", () => {
   it.effect(

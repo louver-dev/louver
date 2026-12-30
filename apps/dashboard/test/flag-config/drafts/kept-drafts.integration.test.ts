@@ -8,14 +8,14 @@ import {
   recordAnySaving,
   recordSaving,
   writesAfterOldTab,
-} from "../../trace/record-saving.ts";
-import type { SavingStep } from "../../trace/record-saving.ts";
+} from "#test/trace/record-saving.ts";
+import type { SavingStep } from "#test/trace/record-saving.ts";
 import {
   likeTheBrowser,
   recordAnyTabs,
   recordTabs,
-} from "../../trace/record-tabs.ts";
-import { fewRuns, manyPicks } from "../../trace/record-world.ts";
+} from "#test/trace/record-tabs.ts";
+import { fewRuns, manyPicks } from "#test/trace/record-world.ts";
 
 const waysToWrite = {
   "one tab saves and leaves, and the other one changes the flag": [

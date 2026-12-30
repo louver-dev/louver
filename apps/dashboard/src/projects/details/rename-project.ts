@@ -11,19 +11,19 @@ import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { FormEnd } from "../../components/form/form-end.ts";
-import { NameForm } from "../../components/form/name-form.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { FormEnd } from "#dashboard/components/form/form-end.ts";
+import { NameForm } from "#dashboard/components/form/name-form.ts";
 import {
   ChangeProblemSchema,
   changeProblem,
   staleSettings,
-} from "../changes/change-problem.ts";
-import { NameField } from "../changes/name-field.ts";
-import { whyUnchanged } from "../changes/why-unchanged.ts";
+} from "#dashboard/projects/changes/change-problem.ts";
+import { NameField } from "#dashboard/projects/changes/name-field.ts";
+import { whyUnchanged } from "#dashboard/projects/changes/why-unchanged.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 class RunRenameProject extends UiRpc.CommandService<RunRenameProject>()(
   "projects/RunRenameProject",

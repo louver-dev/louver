@@ -6,7 +6,7 @@ import {
   flagsCode,
   updatedTest as test,
   updateAgain,
-} from "../setup/late-code.ts";
+} from "#test/setup/late-code.ts";
 
 const isPageLoad = (request: Request) => request.resourceType() === "document";
 

@@ -8,7 +8,8 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { pastEveryProxy } from "../http/past-every-proxy.ts";
+import { pastEveryProxy } from "#api/http/past-every-proxy.ts";
+
 import { SdkApi, SdkKeyAuth } from "./contract.ts";
 import { CurrentSdkKey } from "./current-key.ts";
 import { sdkResponses } from "./events.ts";

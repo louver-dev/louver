@@ -11,8 +11,8 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 import { createLogger, createServer } from "vite-plus";
 
-import { owner, password, settings, setupCodeIn } from "./setup/app.ts";
-import { addExample } from "./setup/example.ts";
+import { owner, password, settings, setupCodeIn } from "#test/setup/app.ts";
+import { addExample } from "#test/setup/example.ts";
 
 const port = 8931;
 const origin = `http://localhost:${port}`;

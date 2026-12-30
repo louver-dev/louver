@@ -6,7 +6,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import { Audit, events } from "../audit/audit.ts";
+import { Audit, events } from "#server/audit/audit.ts";
 
 /** Adds an environment to a project. Run it in a transaction, after you checked the role of the caller. */
 export const environmentAdder = Effect.gen(function* () {

@@ -8,10 +8,11 @@ import * as Record from "effect/Record";
 import type * as Component from "effect/ui/Component";
 import type * as Query from "effect/ui/Query";
 
-import type { LogSearch } from "../../domain/log-search.ts";
-import type { ListEnvironments } from "../queries/list-environments.ts";
-import type { ListPeople } from "../queries/list-people.ts";
-import type { ListProjects } from "../queries/list-projects.ts";
+import type { LogSearch } from "#dashboard/domain/log-search.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import type { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import type { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+
 import { directoryOf } from "./directory.ts";
 import type { ListNames } from "./list-names.ts";
 import { itemsOf } from "./loaded-entries.ts";

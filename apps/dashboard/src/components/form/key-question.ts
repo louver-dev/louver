@@ -5,7 +5,8 @@ import * as Str from "effect/String";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Texts } from "../../texts/i18n.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { DialogForm } from "./dialog-form.ts";
 
 const Events = UiSchema.TaggedEnum({ Confirmed: {}, RequestedClose: {} });

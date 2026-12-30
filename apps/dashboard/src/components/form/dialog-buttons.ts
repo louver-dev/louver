@@ -3,7 +3,8 @@ import type { Look } from "@louver/ui/button";
 import { DialogActions } from "@louver/ui/dialog";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { BusyStatus } from "./busy-status.ts";
 
 /** The end of a `Dialog`: the button that closes it, and the button that goes on. Without `onPress`, that button sends the form around it. */

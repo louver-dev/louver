@@ -4,8 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
-import { App, awaitServed, production } from "../setup/app.ts";
-import { connect } from "../setup/client.ts";
+import { App, awaitServed, production } from "#test/setup/app.ts";
+import { connect } from "#test/setup/client.ts";
 
 const newCheckout = {
   default: false,

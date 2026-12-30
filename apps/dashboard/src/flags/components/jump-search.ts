@@ -11,14 +11,15 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { searchShortcuts } from "../../components/page/search-shortcuts.ts";
-import { KeptCurrent } from "../../projects/components/kept-current.ts";
-import { FindFlags } from "../../projects/queries/find-flags.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import { AppRoute, WorkspaceRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { Visits } from "../visits.ts";
+import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
+import { Visits } from "#dashboard/flags/visits.ts";
+import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
+import { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { jumpResults } from "./jump-result.ts";
 import {
   RefreshHits,

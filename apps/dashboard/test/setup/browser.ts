@@ -12,14 +12,15 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { FindAddress } from "../../src/components/copy/find-address.ts";
-import { loadLateCode } from "../../src/components/page-state/late-component.ts";
-import { AppRoute } from "../../src/routes.ts";
-import { ownClient } from "../../src/server/own-client.ts";
-import { App } from "../../src/workspace/app.ts";
+import { FindAddress } from "#dashboard/components/copy/find-address.ts";
+import { loadLateCode } from "#dashboard/components/page-state/late-component.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { ownClient } from "#dashboard/server/own-client.ts";
+import { App } from "#dashboard/workspace/app.ts";
+import { moodyClient, serverMood } from "#test/setup/louver/server-mood.ts";
+
 import { louverRoutes } from "./louver.ts";
 import type { Start } from "./louver.ts";
-import { moodyClient, serverMood } from "./louver/server-mood.ts";
 
 /** Makes the code of all pages ready. The files load with the test file, before the time of a test starts. */
 export const loadCode = Effect.as(

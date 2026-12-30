@@ -14,7 +14,7 @@ import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
-import { onEachDatabase } from "../../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -25,8 +25,8 @@ import {
   serveFirst,
   serving,
   withMembers,
-} from "../../setup/shop.ts";
-import { versionsOf } from "../../setup/versions.ts";
+} from "#test/setup/shop.ts";
+import { versionsOf } from "#test/setup/versions.ts";
 
 onEachDatabase(Services, (it) => {
   it.effect("follows an environment until it is deleted", () =>

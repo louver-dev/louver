@@ -6,10 +6,10 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import { AuthClient } from "../../api/services/auth-client.ts";
-import type { AuthFailure } from "../../api/services/auth-client.ts";
-import { CodeNeeded } from "../../domain/session/code-needed.ts";
-import { Rejected } from "../../domain/session/rejected.ts";
+import { AuthClient } from "#dashboard/api/services/auth-client.ts";
+import type { AuthFailure } from "#dashboard/api/services/auth-client.ts";
+import { CodeNeeded } from "#dashboard/domain/session/code-needed.ts";
+import { Rejected } from "#dashboard/domain/session/rejected.ts";
 
 const SignedIn = Schema.Struct({
   twoFactorRedirect: Schema.optional(Schema.Boolean),

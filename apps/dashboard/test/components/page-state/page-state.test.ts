@@ -7,10 +7,10 @@ import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { browserAt, goToSignIn, openApp } from "../../setup/browser.ts";
-import { SwitchedSection, switchTo } from "../../setup/component-stories.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import type { Mood } from "../../setup/louver/server-mood.ts";
+import { browserAt, goToSignIn, openApp } from "#test/setup/browser.ts";
+import { SwitchedSection, switchTo } from "#test/setup/component-stories.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const problem = heading("This page cannot load");

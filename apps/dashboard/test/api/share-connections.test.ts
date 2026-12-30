@@ -10,9 +10,9 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import type * as UiRpc from "effect/ui/UiRpc";
 
-import { liveItems } from "../../src/api/known-items.ts";
-import { shareConnections } from "../../src/api/share-connections.ts";
-import { WatchFlags } from "../../src/flags/queries/watch-flags.ts";
+import { liveItems } from "#dashboard/api/known-items.ts";
+import { shareConnections } from "#dashboard/api/share-connections.ts";
+import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
 import {
   lost,
   open,
@@ -20,7 +20,7 @@ import {
   pass,
   project,
   setVisible,
-} from "../setup/live-page.ts";
+} from "#test/setup/live-page.ts";
 
 const listOf = (number: number) =>
   LiveFlagsSchema.cases.Snapshot.make({

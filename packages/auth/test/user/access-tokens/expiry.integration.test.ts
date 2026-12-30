@@ -13,8 +13,8 @@ import {
   Services,
   authenticateWith,
   outcomeWith,
-} from "../../setup/connected-user.ts";
-import { invite } from "../../setup/installation.ts";
+} from "#test/setup/connected-user.ts";
+import { invite } from "#test/setup/installation.ts";
 
 const name = NameSchema.make("laptop");
 

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
-import { callOf, calls, shopTest as test } from "./setup/shop.ts";
+import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 
 const atOnce = 1;
 const untilLastTab = 10_000;

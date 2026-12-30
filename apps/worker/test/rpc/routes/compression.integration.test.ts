@@ -4,7 +4,7 @@ import { checkout, named } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
-import { setUpOwner, startApp } from "../../setup/app.ts";
+import { setUpOwner, startApp } from "#test/setup/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("compresses the flags of a project, but not a live stream", () =>

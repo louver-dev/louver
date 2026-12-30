@@ -4,6 +4,10 @@
   "private": true,
   "license": "ISC",
   "type": "module",
+  "imports": {
+    "#test/*": "./test/*",
+    "#worker/*": "./src/*"
+  },
   "exports": {
     "./test-app": "./test/setup/app.ts",
     "./test-assistant": "./test/setup/assistant.ts",

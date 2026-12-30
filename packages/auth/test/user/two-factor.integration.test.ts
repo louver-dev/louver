@@ -10,18 +10,23 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { authorize } from "../setup/assistant.ts";
-import { startAuthenticator } from "../setup/authenticator.ts";
-import { Services } from "../setup/connected-user.ts";
-import { Owner, join, openBrowser, password } from "../setup/installation.ts";
-import type { Browser } from "../setup/two-factor.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { authorize } from "#test/setup/assistant.ts";
+import { startAuthenticator } from "#test/setup/authenticator.ts";
+import { Services } from "#test/setup/connected-user.ts";
+import {
+  Owner,
+  join,
+  openBrowser,
+  password,
+} from "#test/setup/installation.ts";
+import type { Browser } from "#test/setup/two-factor.ts";
 import {
   codeEvents,
   isSignedIn,
   joinWithAuthenticator,
   turnOn,
-} from "../setup/two-factor.ts";
+} from "#test/setup/two-factor.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const badRequest = HttpStatus.fromLiteral("BadRequest");

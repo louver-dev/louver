@@ -13,7 +13,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { send } from "../setup/send.ts";
+import { send } from "#test/setup/send.ts";
 
 const { Changed, Snapshot } = LiveFlagsSchema.cases;
 

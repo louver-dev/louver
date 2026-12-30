@@ -1,5 +1,6 @@
-import type { Scalar } from "./ruleset/context.ts";
-import type { Json } from "./ruleset/flag.ts";
+import type { Scalar } from "#core/ruleset/context.ts";
+import type { Json } from "#core/ruleset/flag.ts";
+
 import { isBoolean, isNumber, isText } from "./scalar.ts";
 
 /** The definition of a flag in your code: its key, its default value, and how to parse a value. */

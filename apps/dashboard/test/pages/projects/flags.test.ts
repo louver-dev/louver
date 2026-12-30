@@ -16,14 +16,14 @@ import {
   comeBack,
   goToAuditLog,
   openApp,
-} from "../../setup/browser.ts";
-import { kiosk } from "../../setup/kiosk.ts";
-import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
-import type { Mood } from "../../setup/louver/server-mood.ts";
+} from "#test/setup/browser.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
 import {
   describeNewCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
+} from "#test/setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 

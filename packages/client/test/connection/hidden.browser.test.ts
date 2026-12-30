@@ -2,8 +2,8 @@ import { createClient } from "@louver/client";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 
-import { serving } from "../setup/any-client.ts";
-import { startServer } from "../setup/browser-server.ts";
+import { serving } from "#test/setup/any-client.ts";
+import { startServer } from "#test/setup/browser-server.ts";
 
 const page = new URL("../setup/tab.xhtml", import.meta.url);
 

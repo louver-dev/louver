@@ -5,7 +5,8 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 
-import { issuesOf } from "../input/issues.ts";
+import { issuesOf } from "#server/input/issues.ts";
+
 import { requireMaintainer } from "./maintainer.ts";
 
 const decode = Schema.decodeEffect(FlagDetailsSchema, { errors: "all" });

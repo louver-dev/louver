@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { AppRoute } from "../../routes.ts";
+import { AppRoute } from "#dashboard/routes.ts";
 
 /** The parts of the page of a flag that a person can switch between. */
 export const FlagPartSchema = Schema.Literals(["rules", "variants", "history"]);

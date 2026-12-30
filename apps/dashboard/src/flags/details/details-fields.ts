@@ -8,10 +8,11 @@ import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
-import { OthersNote } from "../../components/form/others-note.ts";
-import { nameOf } from "../../projects/name-of.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { FlagForm, FlagFormState } from "../flag-form.ts";
+import { OthersNote } from "#dashboard/components/form/others-note.ts";
+import type { FlagForm, FlagFormState } from "#dashboard/flags/flag-form.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { UsesNote } from "./details-notes.ts";
 import { FlagFields } from "./flag-fields.ts";
 import { MaintainerField } from "./maintainer-field.ts";

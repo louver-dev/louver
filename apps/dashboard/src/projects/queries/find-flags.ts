@@ -9,7 +9,7 @@ import * as Struct from "effect/Struct";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 const { error } = UiRpc.schemas({ group: ManagementRpcs, tag: "flags.hits" });
 

@@ -5,7 +5,7 @@ import type { UserId } from "@louver/contracts/user/user";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
-import type { ProjectRoles } from "../project/access.ts";
+import type { ProjectRoles } from "#server/project/access.ts";
 
 /** The role of any user in each project. By default, every id can do everything, because apps can have their own users. */
 export const RolesOf = Context.Reference<

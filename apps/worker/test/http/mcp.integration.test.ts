@@ -30,8 +30,8 @@ import {
   setUpOwner,
   settings,
   startApp,
-} from "../setup/app.ts";
-import { callTool } from "../setup/assistant.ts";
+} from "#test/setup/app.ts";
+import { callTool } from "#test/setup/assistant.ts";
 
 const listProjects = (href: string, token: Redacted.Redacted) =>
   callTool(href, token, { arguments: {}, name: "list_projects" });

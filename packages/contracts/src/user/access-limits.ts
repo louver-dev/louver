@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { ProjectIdSchema } from "../id.ts";
+import { ProjectIdSchema } from "#contracts/id.ts";
 
 /** What an assistant or an access token can do at most. It never gets more rights than its user. */
 export const AccessLimitsSchema = Schema.Struct({

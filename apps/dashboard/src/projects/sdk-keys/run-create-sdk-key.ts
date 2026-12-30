@@ -3,11 +3,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { takeBackUnseen } from "../../session/take-back.ts";
-import { staleSettings } from "../changes/change-problem.ts";
-import { RunDeleteSdkKey } from "../changes/sdk-key.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { staleSettings } from "#dashboard/projects/changes/change-problem.ts";
+import { RunDeleteSdkKey } from "#dashboard/projects/changes/sdk-key.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { takeBackUnseen } from "#dashboard/session/take-back.ts";
 
 /** Makes an SDK key. The answer has the whole key, which nobody can read again. If the person leaves before that, it deletes the key again. */
 export class RunCreateSdkKey extends UiRpc.CommandService<RunCreateSdkKey>()(

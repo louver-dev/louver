@@ -1,8 +1,9 @@
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { EnvironmentIdSchema } from "../id.ts";
-import { FlagConfigSchema } from "../ruleset/flag.ts";
+import { EnvironmentIdSchema } from "#contracts/id.ts";
+import { FlagConfigSchema } from "#contracts/ruleset/flag.ts";
+
 import { FlagRevisionSchema } from "./config.ts";
 import { ProjectFlagSchema } from "./flag.ts";
 

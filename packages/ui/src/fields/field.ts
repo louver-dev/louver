@@ -6,10 +6,10 @@ import * as KitField from "effect/ui/kit/Field";
 import * as Input from "effect/ui/kit/Input";
 import type * as View from "effect/ui/View";
 
-import { IconButton } from "../button.ts";
-import { BusyRing } from "../choices/busy-ring.ts";
-import { pickFrom } from "../choices/pick-from.ts";
-import { Icon } from "../icon.ts";
+import { IconButton } from "#ui/button.ts";
+import { BusyRing } from "#ui/choices/busy-ring.ts";
+import { pickFrom } from "#ui/choices/pick-from.ts";
+import { Icon } from "#ui/icon.ts";
 
 /** What every field has around its control. */
 export interface FieldFrame {

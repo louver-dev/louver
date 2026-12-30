@@ -5,6 +5,9 @@
   "license": "ISC",
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#i18n/*": "./src/*"
+  },
   "exports": {
     "./i18n": "./src/i18n.ts",
     "./save-cookie": "./src/save-cookie.ts",

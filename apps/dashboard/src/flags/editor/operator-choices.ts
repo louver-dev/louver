@@ -3,8 +3,8 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
 
-import type { EditableCondition } from "../../flag-config/editable/condition.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** A condition about an attribute, while a person writes it. */
 export type AttributeCondition = Extract<

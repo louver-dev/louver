@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
 
-import { installation } from "../../installation.ts";
+import { installation } from "#infra/installation.ts";
 
 export default Alchemy.Stack(
   "louver-test",

@@ -7,17 +7,17 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 
-import { unconfigured } from "../ruleset/current-config.ts";
+import { unconfigured } from "#server/ruleset/current-config.ts";
 import {
   currentRevisionsReader,
   savedFlags,
-} from "../ruleset/current-revisions.ts";
+} from "#server/ruleset/current-revisions.ts";
 import {
   inEachEnvironment,
   showSaved,
   visibleItems,
-} from "../ruleset/in-each-environment.ts";
-import { environmentsReader } from "../ruleset/served-environments.ts";
+} from "#server/ruleset/in-each-environment.ts";
+import { environmentsReader } from "#server/ruleset/served-environments.ts";
 
 export type FlagOverview = typeof FlagOverviewSchema.Type;
 

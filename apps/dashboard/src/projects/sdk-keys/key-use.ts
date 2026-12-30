@@ -1,8 +1,8 @@
 import type { SdkKeyKind } from "@louver/contracts/sdk/key";
 import type * as Html from "effect/ui/html/Html";
 
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const codeFor = {
   client: 'createClient({ context, sdkKey: "louver_client_…", url })',

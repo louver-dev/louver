@@ -5,26 +5,26 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { changesIn, isOutdated } from "../../src/flag-config/draft.ts";
-import type { Draft } from "../../src/flag-config/draft.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { changesIn, isOutdated } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
 import {
   Outcome,
   emptyEntry,
-} from "../../src/flag-config/drafts/draft-entry.ts";
-import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+} from "#dashboard/flag-config/drafts/draft-entry.ts";
+import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
   SaveAnswer,
   answerSave,
   startSave,
   stepEntry,
-} from "../../src/flag-config/drafts/draft-step.ts";
+} from "#dashboard/flag-config/drafts/draft-step.ts";
 import {
   hearStored,
   unwritten,
-} from "../../src/flag-config/drafts/kept-drafts.ts";
-import { editedFlag } from "../setup/flag-config.ts";
+} from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import { editedFlag } from "#test/setup/flag-config.ts";
 
 export type Version = typeof CurrentConfigSchema.Type;
 

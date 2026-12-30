@@ -4,8 +4,8 @@ import type {
 } from "@louver/core/ruleset/context";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
-import { recordByKey } from "../key.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
+import { recordByKey } from "#contracts/key.ts";
 
 export const ScalarSchema = Schema.Union([
   Schema.Boolean,

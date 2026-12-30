@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { BrowserStorage } from "../../src/session/browser-storage.ts";
+import { BrowserStorage } from "#dashboard/session/browser-storage.ts";
 
 const storageOf = (events: EventTarget, isFull: boolean) => {
   const items = new Map<string, string>();

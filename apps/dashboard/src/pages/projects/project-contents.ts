@@ -5,16 +5,16 @@ import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { loadAgain } from "../../components/page-state/load.ts";
-import { CountFlags } from "../../flags/queries/count-flags.ts";
-import { KeptCurrent } from "../../projects/components/kept-current.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { CountFlags } from "#dashboard/flags/queries/count-flags.ts";
+import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
 import {
   ListEnvironments,
   ofProject,
-} from "../../projects/queries/list-environments.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/projects/queries/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({ FoundOutdated: {} });
 

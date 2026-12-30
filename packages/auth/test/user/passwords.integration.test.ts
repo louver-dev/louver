@@ -8,12 +8,17 @@ import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import { AuthTables } from "../../src/auth-tables.ts";
-import { passwords } from "../../src/user/passwords.ts";
-import { Services } from "../setup/connected-user.ts";
-import { Owner, join, openBrowser, password } from "../setup/installation.ts";
-import { joinWithAuthenticator } from "../setup/two-factor.ts";
-import { WatchedTurns } from "../setup/watched-turns.ts";
+import { AuthTables } from "#auth/auth-tables.ts";
+import { passwords } from "#auth/user/passwords.ts";
+import { Services } from "#test/setup/connected-user.ts";
+import {
+  Owner,
+  join,
+  openBrowser,
+  password,
+} from "#test/setup/installation.ts";
+import { joinWithAuthenticator } from "#test/setup/two-factor.ts";
+import { WatchedTurns } from "#test/setup/watched-turns.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");

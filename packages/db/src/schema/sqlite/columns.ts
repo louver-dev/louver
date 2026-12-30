@@ -5,7 +5,7 @@ import * as Fn from "effect/Function";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { checkJson } from "../json.ts";
+import { checkJson } from "#db/schema/json.ts";
 
 export const json = <Value>(schema: Schema.ConstraintCodec<Value, Value>) =>
   customType<{ data: Value; driverData: unknown }>({

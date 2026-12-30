@@ -1,8 +1,8 @@
 import { expect } from "@playwright/test";
 import * as Str from "effect/String";
 
-import { markStart } from "../setup/late-code.ts";
-import { shopTest as test } from "../setup/shop.ts";
+import { markStart } from "#test/setup/late-code.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 const untilServerIsFree = 20_000;
 

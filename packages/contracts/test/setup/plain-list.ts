@@ -6,13 +6,13 @@ import * as Order from "effect/Order";
 import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
-import type { KnownFlags } from "../../src/flag/list/arrange.ts";
-import { arrangementOf } from "../../src/flag/list/question.ts";
-import type { FlagQuestion } from "../../src/flag/list/question.ts";
-import { rankOf } from "../../src/flag/rank.ts";
-import { isSearch } from "../../src/flag/search.ts";
-import { FlagStateSchema, servingIn } from "../../src/flag/serving.ts";
-import { unknownPerson } from "../../src/user/unknown-person.ts";
+import type { KnownFlags } from "#contracts/flag/list/arrange.ts";
+import { arrangementOf } from "#contracts/flag/list/question.ts";
+import type { FlagQuestion } from "#contracts/flag/list/question.ts";
+import { rankOf } from "#contracts/flag/rank.ts";
+import { isSearch } from "#contracts/flag/search.ts";
+import { FlagStateSchema, servingIn } from "#contracts/flag/serving.ts";
+import { unknownPerson } from "#contracts/user/unknown-person.ts";
 
 type Filters = Readonly<
   Record<"maintainer" | "state" | "tag", readonly string[]>

@@ -12,21 +12,25 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { DraftStep } from "../../flag-config/drafts/draft-step.ts";
+import { guardedSection } from "#dashboard/components/page-state/guarded-section.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { DraftStep } from "#dashboard/flag-config/drafts/draft-step.ts";
 import {
   Drafts,
   DraftsMessage,
   entryAt,
-} from "../../flag-config/drafts/drafts.ts";
-import { RightsSchema } from "../../projects/can-edit.ts";
-import { AppRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { DraftDock } from "../drafts/draft-dock.ts";
-import { EditorPropsSchema, OpenRows } from "../editor/editor-message.ts";
-import { FlagHistory } from "../history/flag-history.ts";
+} from "#dashboard/flag-config/drafts/drafts.ts";
+import { DraftDock } from "#dashboard/flags/drafts/draft-dock.ts";
+import {
+  EditorPropsSchema,
+  OpenRows,
+} from "#dashboard/flags/editor/editor-message.ts";
+import { FlagHistory } from "#dashboard/flags/history/flag-history.ts";
+import { RightsSchema } from "#dashboard/projects/can-edit.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { partOf, rulesRoute } from "./flag-part.ts";
 import { RightsNote } from "./rights-note.ts";
 import { RulesPart } from "./rules-part.ts";

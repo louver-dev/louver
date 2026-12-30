@@ -11,37 +11,42 @@ import * as HtmlHead from "effect/ui/html/HtmlHead";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { sessionNews } from "../api/session-news.ts";
-import { shownUser } from "../api/shown-user.ts";
-import { brokenFallback } from "../components/page-state/broken-app.ts";
-import { lateComponent } from "../components/page-state/late-component.ts";
-import { Theme, ThemeSchema, themeHead } from "../components/theme/theme.ts";
-import { NotFoundPage } from "../pages/not-found.ts";
+import { sessionNews } from "#dashboard/api/session-news.ts";
+import { shownUser } from "#dashboard/api/shown-user.ts";
+import { brokenFallback } from "#dashboard/components/page-state/broken-app.ts";
+import { lateComponent } from "#dashboard/components/page-state/late-component.ts";
+import {
+  Theme,
+  ThemeSchema,
+  themeHead,
+} from "#dashboard/components/theme/theme.ts";
+import { NotFoundPage } from "#dashboard/pages/not-found.ts";
 import {
   AppRoute,
   WorkspaceRoute,
   afterSignIn,
   preferencesAddress,
-} from "../routes.ts";
-import { NextPage } from "../session/credentials/next-page.ts";
-import { tabEvents } from "../session/tab-events.ts";
-import { PreferencesSchema, Texts } from "../texts/i18n.ts";
+} from "#dashboard/routes.ts";
+import { NextPage } from "#dashboard/session/credentials/next-page.ts";
+import { tabEvents } from "#dashboard/session/tab-events.ts";
+import { PreferencesSchema, Texts } from "#dashboard/texts/i18n.ts";
+import { loadPage } from "#dashboard/workspace/page/late-pages.ts";
+
 import { OpenAddress } from "./open-address.ts";
-import { loadPage } from "./page/late-pages.ts";
 
 const ConsentPage = lateComponent(
   "ConsentPage",
-  () => import("../pages/consent.ts")
+  () => import("#dashboard/pages/consent.ts")
 );
 
 const SetPasswordPage = lateComponent(
   "SetPasswordPage",
-  () => import("../pages/set-password.ts")
+  () => import("#dashboard/pages/set-password.ts")
 );
 
 const SignInPage = lateComponent(
   "SignInPage",
-  () => import("../pages/sign-in.ts")
+  () => import("#dashboard/pages/sign-in.ts")
 );
 
 const Workspace = lateComponent("Workspace", () => import("./workspace.ts"));

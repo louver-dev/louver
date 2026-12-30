@@ -12,17 +12,21 @@ import * as Html from "effect/ui/html/Html";
 import * as UiRpc from "effect/ui/UiRpc";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
-import { DialogForm, whenOpened } from "../../components/form/dialog-form.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import {
+  DialogForm,
+  whenOpened,
+} from "#dashboard/components/form/dialog-form.ts";
 import {
   ChangeProblemSchema,
   answer,
   staleSettings,
-} from "../changes/change-problem.ts";
-import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
+} from "#dashboard/projects/changes/change-problem.ts";
+import { whyUnchangedIfAny } from "#dashboard/projects/changes/why-unchanged.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { EnvironmentFields, NameAndKeyForm } from "./key-form.ts";
 
 class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(

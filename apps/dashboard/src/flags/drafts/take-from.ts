@@ -14,14 +14,15 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { BusyStatus } from "../../components/form/busy-status.ts";
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { isSameConfig } from "../../flag-config/config-changes.ts";
-import { DraftSchema, changesIn } from "../../flag-config/draft.ts";
-import type { Draft } from "../../flag-config/draft.ts";
-import { EditableConfigSchema } from "../../flag-config/editable/config.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { isSameConfig } from "#dashboard/flag-config/config-changes.ts";
+import { DraftSchema, changesIn } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+import { EditableConfigSchema } from "#dashboard/flag-config/editable/config.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { RunLoadConfig } from "./run-load-config.ts";
 
 const Group = Html.ref("TakeFrom", "div");

@@ -22,7 +22,8 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { jonas, kiosk, lena, production } from "../kiosk.ts";
+import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 
 const pageSize = 20;

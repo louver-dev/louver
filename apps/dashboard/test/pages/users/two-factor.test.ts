@@ -4,8 +4,8 @@ import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openUsers } from "../../setup/browser.ts";
-import { jonas, lena, mira } from "../../setup/kiosk.ts";
+import { browserAt, openUsers } from "#test/setup/browser.ts";
+import { jonas, lena, mira } from "#test/setup/kiosk.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const isOn = HtmlLocator.role("cell", { name: "On" });

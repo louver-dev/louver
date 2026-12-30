@@ -19,7 +19,7 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
-import { onEachDatabase, onSqlite } from "../setup/databases.ts";
+import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -31,8 +31,8 @@ import {
   outcomeOf,
   serving,
   testers,
-} from "../setup/shop.ts";
-import { spyOnDatabase } from "../setup/spied-database.ts";
+} from "#test/setup/shop.ts";
+import { spyOnDatabase } from "#test/setup/spied-database.ts";
 
 const everythingIn = ({
   environmentId,

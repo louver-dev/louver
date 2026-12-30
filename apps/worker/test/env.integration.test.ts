@@ -5,7 +5,7 @@ import { noLimits } from "@louver/contracts/user/access-limits";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import { setUpOwner, settings, startApp } from "./setup/app.ts";
+import { setUpOwner, settings, startApp } from "#test/setup/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("MAX_TOKEN_DAYS refuses a token that never expires", () =>

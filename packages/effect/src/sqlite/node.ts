@@ -1,6 +1,6 @@
 import { layer as database, layerFromFile } from "@louver/db/node";
 
-import { clientLayer, fileLayer } from "../app.ts";
+import { clientLayer, fileLayer } from "#effect/app.ts";
 
 /**
  * Runs Louver in your app and stores the flags in a SQLite file. If the file does not exist, Louver creates it.
@@ -20,7 +20,7 @@ export const layer = fileLayer(layerFromFile);
 export const layerFromClient = clientLayer(database);
 
 /** @stability unstable */
-export { routes } from "../routes.ts";
+export { routes } from "#effect/routes.ts";
 
 export type { ChangeSignal } from "@louver/db/change-signal";
 

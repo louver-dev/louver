@@ -5,13 +5,19 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { EditableConditionSchema } from "./editable/condition.ts";
-import type { EditableCondition } from "./editable/condition.ts";
-import { editable } from "./editable/config.ts";
-import type { EditableConfig } from "./editable/config.ts";
-import { divideInHalves, typeShare } from "./editable/serve-edit.ts";
-import type { EditableServe } from "./editable/serve.ts";
-import { withTargets, withoutTarget } from "./targets/targets.ts";
+import { EditableConditionSchema } from "#dashboard/flag-config/editable/condition.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import {
+  divideInHalves,
+  typeShare,
+} from "#dashboard/flag-config/editable/serve-edit.ts";
+import type { EditableServe } from "#dashboard/flag-config/editable/serve.ts";
+import {
+  withTargets,
+  withoutTarget,
+} from "#dashboard/flag-config/targets/targets.ts";
 
 type EditableRule = EditableConfig["rules"][number];
 

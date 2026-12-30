@@ -5,9 +5,9 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import type * as Html from "effect/ui/html/Html";
 
-import { copyTexts } from "../../components/copy/copy-texts.ts";
-import { profileTexts } from "../../texts/areas/profile/profile-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { copyTexts } from "#dashboard/components/copy/copy-texts.ts";
+import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 const keyIn = (address: string) =>
   new URL(address).searchParams.get("secret") ?? "";

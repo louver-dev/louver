@@ -11,20 +11,21 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Str from "effect/String";
 
+import { startAccess } from "#test/setup/louver/access.ts";
+import { logHandlers, logOf } from "#test/setup/louver/audit-log.ts";
+import type { Entry } from "#test/setup/louver/audit-log.ts";
+import { dashboardCalls } from "#test/setup/louver/calls.ts";
+import { consentRoutes } from "#test/setup/louver/consent.ts";
+import { startFlags } from "#test/setup/louver/flag-configs.ts";
+import type { FlagsStart } from "#test/setup/louver/flag-configs.ts";
+import { startPeople } from "#test/setup/louver/people.ts";
+import type { PeopleStart } from "#test/setup/louver/people.ts";
+import { startProjects } from "#test/setup/louver/projects.ts";
+import { sessionRoutes } from "#test/setup/louver/session.ts";
+import { startSettings } from "#test/setup/louver/settings.ts";
+import type { SettingsStart } from "#test/setup/louver/settings.ts";
+
 import { kiosk, lena } from "./kiosk.ts";
-import { startAccess } from "./louver/access.ts";
-import { logHandlers, logOf } from "./louver/audit-log.ts";
-import type { Entry } from "./louver/audit-log.ts";
-import { dashboardCalls } from "./louver/calls.ts";
-import { consentRoutes } from "./louver/consent.ts";
-import { startFlags } from "./louver/flag-configs.ts";
-import type { FlagsStart } from "./louver/flag-configs.ts";
-import { startPeople } from "./louver/people.ts";
-import type { PeopleStart } from "./louver/people.ts";
-import { startProjects } from "./louver/projects.ts";
-import { sessionRoutes } from "./louver/session.ts";
-import { startSettings } from "./louver/settings.ts";
-import type { SettingsStart } from "./louver/settings.ts";
 
 export const sessionCookie = "session=lena";
 

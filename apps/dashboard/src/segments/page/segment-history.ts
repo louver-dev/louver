@@ -1,9 +1,12 @@
-import { configOfSegment } from "../../flag-config/drafts/segment-config.ts";
+import { configOfSegment } from "#dashboard/flag-config/drafts/segment-config.ts";
 import {
   restoredSegment,
   segmentVersions,
-} from "../../flag-config/drafts/segment-versions.ts";
-import { historyOf, withEarlier } from "../../flags/history/flag-history.ts";
+} from "#dashboard/flag-config/drafts/segment-versions.ts";
+import {
+  historyOf,
+  withEarlier,
+} from "#dashboard/flags/history/flag-history.ts";
 
 const nobody = configOfSegment({ excluded: [], included: [], rules: [] });
 

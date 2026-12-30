@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { lena } from "../../setup/kiosk.ts";
-import { filtersFor } from "../audit-log-logic.ts";
+import { filtersFor } from "#test/projects/audit-log-logic.ts";
+import { lena } from "#test/setup/kiosk.ts";
 
 const limit = 30;
 

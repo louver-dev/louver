@@ -5,10 +5,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { jonas, kiosk, mira, production, staging } from "../../setup/kiosk.ts";
-import type { Start } from "../../setup/louver.ts";
-import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { jonas, kiosk, mira, production, staging } from "#test/setup/kiosk.ts";
+import type { Start } from "#test/setup/louver.ts";
+import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
 
 const { role } = HtmlLocator;
 

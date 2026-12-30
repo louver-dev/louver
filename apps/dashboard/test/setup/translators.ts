@@ -1,7 +1,7 @@
 import * as I18n from "@louver/i18n/i18n";
 
-import { de } from "../../src/texts/de.ts";
-import { en } from "../../src/texts/en.ts";
+import { de } from "#dashboard/texts/de.ts";
+import { en } from "#dashboard/texts/en.ts";
 
 const { translator } = I18n.make({
   cookies: { language: "language", timeZone: "time-zone" },

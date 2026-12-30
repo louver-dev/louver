@@ -4,21 +4,22 @@ import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Str from "effect/String";
 
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { changesIn } from "../../src/flag-config/draft.ts";
-import { emptyEntry } from "../../src/flag-config/drafts/draft-entry.ts";
-import type { DraftEntry } from "../../src/flag-config/drafts/draft-entry.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { changesIn } from "#dashboard/flag-config/draft.ts";
+import { emptyEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
+import type { DraftEntry } from "#dashboard/flag-config/drafts/draft-entry.ts";
 import {
   DraftStep,
   stepEntry,
-} from "../../src/flag-config/drafts/draft-step.ts";
+} from "#dashboard/flag-config/drafts/draft-step.ts";
 import {
   hearStored,
   keysOf,
   unwritten,
-} from "../../src/flag-config/drafts/kept-drafts.ts";
-import type { KeptDraftsSchema } from "../../src/flag-config/drafts/kept-drafts.ts";
-import { editedFlag } from "../setup/flag-config.ts";
+} from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import type { KeptDraftsSchema } from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import { editedFlag } from "#test/setup/flag-config.ts";
+
 import { begin as flagWorld, hasRuleOn } from "./draft-world.ts";
 
 /** What a tab shows. `isBehind` says that the browser has news that the tab has not heard yet. */

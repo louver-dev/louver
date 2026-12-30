@@ -15,12 +15,12 @@ import {
   project,
   setVisible,
   shownFlags,
-} from "../../setup/live-page.ts";
+} from "#test/setup/live-page.ts";
 import {
   recordingServer,
   snapshots,
   unchanged,
-} from "../../setup/louver/live-server.ts";
+} from "#test/setup/louver/live-server.ts";
 
 describe("a page whose version the server forgot", () => {
   it.effect("loads again only while it is visible", () =>

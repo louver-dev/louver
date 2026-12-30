@@ -3,16 +3,19 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Query from "effect/ui/Query";
 
-import { shownPage, shownStatus } from "../../api/shown-page.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
-import type { questionOf } from "../../domain/flag-question.ts";
-import type { CurrentTime } from "../../flags/queries/current-time.ts";
-import { environmentAt } from "../../projects/environment-at.ts";
-import { FindOptions } from "../../projects/queries/find-options.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
-import { ListFlags } from "../../projects/queries/list-flags.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import type { AppRoute } from "../../routes.ts";
+import { shownPage, shownStatus } from "#dashboard/api/shown-page.ts";
+import {
+  loadAgain,
+  loadStatus,
+} from "#dashboard/components/page-state/load.ts";
+import type { questionOf } from "#dashboard/domain/flag-question.ts";
+import type { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
+import { environmentAt } from "#dashboard/projects/environment-at.ts";
+import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import type { AppRoute } from "#dashboard/routes.ts";
 
 /** What the page with the flag list has loaded. `current` answers the question of the address, and `held` is the last answer that arrived. */
 export interface LoadedFlags {

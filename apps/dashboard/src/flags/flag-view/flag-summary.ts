@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Who changed a flag last in an environment. It is missing until somebody configures the flag there. */
 export const lastChangeIn = (

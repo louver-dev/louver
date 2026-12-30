@@ -6,16 +6,21 @@ import * as Arr from "effect/Array";
 import type * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import { wordsOf } from "../../flag-config/drafts/owner.ts";
-import type { Owner } from "../../flag-config/drafts/owner.ts";
-import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import { everybodyRow, ruleRow, targetNames } from "../../flag-config/rows.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { isShortened, namedValues } from "../../texts/short-list.ts";
-import { StateIcon } from "../components/state-icon.ts";
-import { everybodyText } from "../condition-words.ts";
-import { variantName } from "../variant-words.ts";
+import { wordsOf } from "#dashboard/flag-config/drafts/owner.ts";
+import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import {
+  everybodyRow,
+  ruleRow,
+  targetNames,
+} from "#dashboard/flag-config/rows.ts";
+import { StateIcon } from "#dashboard/flags/components/state-icon.ts";
+import { everybodyText } from "#dashboard/flags/condition-words.ts";
+import { variantName } from "#dashboard/flags/variant-words.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import { isShortened, namedValues } from "#dashboard/texts/short-list.ts";
+
 import { ConditionLine } from "./condition-line.ts";
 import { Outcomes } from "./outcomes.ts";
 import { RulesFrame } from "./rules-frame.ts";

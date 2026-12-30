@@ -6,14 +6,15 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
-import { ListAllMembers } from "../../projects/queries/list-all-members.ts";
-import { staleFlags } from "../../projects/queries/list-flags.ts";
-import { ListMembers } from "../../projects/queries/list-members.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { ListProjects } from "../../projects/queries/list-projects.ts";
-import { AppRoute } from "../../routes.ts";
-import { changeLayer } from "../../session/change-layer.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
+import { ListAllMembers } from "#dashboard/projects/queries/list-all-members.ts";
+import { staleFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { changeLayer } from "#dashboard/session/change-layer.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+
 import { Change, ChangeProblemSchema, changeProblem } from "./change.ts";
 import { RunRemoveTwoFactor } from "./run-remove-two-factor.ts";
 import { RunRemoveUser } from "./run-remove-user.ts";

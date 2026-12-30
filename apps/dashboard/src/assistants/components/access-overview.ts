@@ -8,16 +8,20 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { ListSection } from "../../components/list-section.ts";
-import { loadAgain } from "../../components/page-state/load.ts";
-import { Question } from "../../components/question.ts";
-import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { staleAccess } from "../change-access.ts";
-import { CreateToken } from "../new-token/create-token.ts";
-import { accessLayer, accessQueries } from "../queries/access.ts";
-import { RemoveAccess } from "../removal/remove-access.ts";
-import { Subject } from "../subject.ts";
+import { staleAccess } from "#dashboard/assistants/change-access.ts";
+import { CreateToken } from "#dashboard/assistants/new-token/create-token.ts";
+import {
+  accessLayer,
+  accessQueries,
+} from "#dashboard/assistants/queries/access.ts";
+import { RemoveAccess } from "#dashboard/assistants/removal/remove-access.ts";
+import { Subject } from "#dashboard/assistants/subject.ts";
+import { ListSection } from "#dashboard/components/list-section.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
+import { Question } from "#dashboard/components/question.ts";
+import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { AssistantTable } from "./assistant-table.ts";
 import { ConnectAssistant } from "./connect-assistant.ts";
 import { TokenTable } from "./token-table.ts";

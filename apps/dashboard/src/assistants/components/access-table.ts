@@ -5,10 +5,10 @@ import type { TableCell } from "@louver/ui/table";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { limitsTexts } from "../../texts/areas/limits/limits-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { ChangeLimits } from "../limits/change-limits.ts";
-import type { Subject } from "../subject.ts";
+import { ChangeLimits } from "#dashboard/assistants/limits/change-limits.ts";
+import type { Subject } from "#dashboard/assistants/subject.ts";
+import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** What can act for the user, each with what it can do and a button that asks to `remove` it. The access is the second column, before the `cells`. */
 export const AccessTable = <M>(

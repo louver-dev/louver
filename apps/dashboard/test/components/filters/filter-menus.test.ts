@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
-import { looksAfter, menuChanges } from "../../setup/list-stories.ts";
+import { looksAfter, menuChanges } from "#test/setup/list-stories.ts";
 
 const { ClosedMenu, ClosedSheet, Searched, ToggledMenu, ToggledSheet } =
   menuChanges;

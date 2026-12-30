@@ -3,7 +3,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { highlight } from "../../src/domain/highlight.ts";
+import { highlight } from "#dashboard/domain/highlight.ts";
 
 const WordSchema = Schema.String.check(Schema.isPattern(/^[a-zäöü]{3,8}$/u));
 

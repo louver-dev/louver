@@ -11,9 +11,9 @@ import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { onEachDatabase, onPostgres } from "../../setup/databases.ts";
-import { createShop, serveFirst, serving } from "../../setup/shop.ts";
-import { Watching, watchedLists } from "../../setup/watched-lists.ts";
+import { onEachDatabase, onPostgres } from "#test/setup/databases.ts";
+import { createShop, serveFirst, serving } from "#test/setup/shop.ts";
+import { Watching, watchedLists } from "#test/setup/watched-lists.ts";
 
 const shownIn = (
   lists: Pick<Effect.Success<ReturnType<typeof watchedLists>>, "flags">,

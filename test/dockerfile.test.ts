@@ -7,7 +7,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { repositoryRoot } from "./setup/fixture-project.ts";
+import { repositoryRoot } from "#test/setup/fixture-project.ts";
 
 const Miniflare = Schema.fromJsonString(
   Schema.Struct({ dependencies: Schema.Struct({ workerd: Schema.String }) })

@@ -5,9 +5,10 @@ import * as Effect from "effect/Effect";
 import * as Record from "effect/Record";
 import * as SqlClient from "effect/sql/SqlClient";
 
-import { migrateSqlite } from "../../src/migrate.ts";
-import { scenarios } from "../scenarios.ts";
-import { startsTogetherAndAgain } from "../scenarios/starts.ts";
+import { migrateSqlite } from "#db/migrate.ts";
+import { scenarios } from "#test/scenarios.ts";
+import { startsTogetherAndAgain } from "#test/scenarios/starts.ts";
+
 import type { DurableObject } from "./in-durable-object.ts";
 import { durableObject } from "./in-durable-object.ts";
 import {

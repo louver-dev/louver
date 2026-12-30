@@ -1,25 +1,25 @@
 import * as Layer from "effect/Layer";
 
-import { LiveClient } from "../api/services/live-client.ts";
-import { LouverClient } from "../api/services/louver-client.ts";
-import { FlagQueries } from "../flags/queries/flag-queries.ts";
-import { ListEntries } from "../projects/audit-log/list-entries.ts";
-import { ListNames } from "../projects/audit-log/list-names.ts";
-import { FindFlags } from "../projects/queries/find-flags.ts";
-import { FindOptions } from "../projects/queries/find-options.ts";
-import { GetConfig } from "../projects/queries/get-config.ts";
-import { GetFlag } from "../projects/queries/get-flag.ts";
-import { GetSegmentConfig } from "../projects/queries/get-segment-config.ts";
-import { GetSegmentConfigs } from "../projects/queries/get-segment-configs.ts";
-import { ListAllMembers } from "../projects/queries/list-all-members.ts";
-import { ListEnvironments } from "../projects/queries/list-environments.ts";
-import { ListFlags } from "../projects/queries/list-flags.ts";
-import { ListMembers } from "../projects/queries/list-members.ts";
-import { ListPeople } from "../projects/queries/list-people.ts";
-import { ListProjects } from "../projects/queries/list-projects.ts";
-import { WatchSegments } from "../projects/queries/watch-segments.ts";
-import { WatchVersion } from "../projects/queries/watch-version.ts";
-import { GetCurrentUser } from "../session/queries/get-current-user.ts";
+import { LiveClient } from "#dashboard/api/services/live-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { FlagQueries } from "#dashboard/flags/queries/flag-queries.ts";
+import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
+import { ListNames } from "#dashboard/projects/audit-log/list-names.ts";
+import { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
+import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import { GetConfig } from "#dashboard/projects/queries/get-config.ts";
+import { GetFlag } from "#dashboard/projects/queries/get-flag.ts";
+import { GetSegmentConfig } from "#dashboard/projects/queries/get-segment-config.ts";
+import { GetSegmentConfigs } from "#dashboard/projects/queries/get-segment-configs.ts";
+import { ListAllMembers } from "#dashboard/projects/queries/list-all-members.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /** Every query that a page for signed-in people can use. All pages share their results. */
 export const Queries = Layer.mergeAll(

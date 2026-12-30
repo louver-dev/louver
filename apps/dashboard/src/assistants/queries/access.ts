@@ -1,6 +1,7 @@
 import * as Layer from "effect/Layer";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+
 import { ListAccessTokens } from "./list-access-tokens.ts";
 import { ListAssistants } from "./list-assistants.ts";
 

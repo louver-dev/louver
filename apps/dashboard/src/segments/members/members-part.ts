@@ -1,11 +1,12 @@
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { editable } from "../../flag-config/editable/config.ts";
-import type { EditorPropsSchema } from "../../flags/editor/editor-message.ts";
-import { RuleSteps } from "../../flags/rules/rules-panel.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import type { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import type { EditorPropsSchema } from "#dashboard/flags/editor/editor-message.ts";
+import { RuleSteps } from "#dashboard/flags/rules/rules-panel.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { MembersEditor } from "./members-editor.ts";
 import { MembersFrame } from "./members-frame.ts";
 

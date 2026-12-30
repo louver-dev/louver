@@ -3,7 +3,7 @@ import type { UserSchema } from "@louver/contracts/user/user";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 /** The members of a project with their roles. Owners have no role, because they can do everything. */
 export class ListMembers extends UiRpc.QueryService<ListMembers>()(

@@ -18,9 +18,9 @@ import * as Stream from "effect/Stream";
 import * as Struct from "effect/Struct";
 import { createTrace } from "vitest-spock";
 
-import { backUp } from "../setup/backup.ts";
-import { onEachDatabase, onSqlite } from "../setup/databases.ts";
-import { WriteSchema, writerOf } from "../setup/random-writes.ts";
+import { backUp } from "#test/setup/backup.ts";
+import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { WriteSchema, writerOf } from "#test/setup/random-writes.ts";
 import {
   checkout,
   createShop,
@@ -30,8 +30,8 @@ import {
   servingSegment,
   testers,
   withMembers,
-} from "../setup/shop.ts";
-import { Watching, firstOf, watchedLists } from "../setup/watched-lists.ts";
+} from "#test/setup/shop.ts";
+import { Watching, firstOf, watchedLists } from "#test/setup/watched-lists.ts";
 
 const entry = `${import.meta.dirname}/../setup/durable-object.ts`;
 

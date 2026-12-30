@@ -7,11 +7,11 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { FlagForm } from "../../src/flags/flag-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
 import type {
   FlagFormField,
   FlagFormState,
-} from "../../src/flags/flag-form.ts";
+} from "#dashboard/flags/flag-form.ts";
 
 const { Edit } = FlagForm;
 

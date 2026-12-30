@@ -6,15 +6,15 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Notice } from "../../components/notice.ts";
-import { LoadStatusSchema } from "../../components/page-state/load.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { StateFrame } from "../../components/page-state/state-frame.ts";
-import { reportMissingPage } from "../../components/placeholder/missing-page.ts";
-import { Drafts, hasLostDraft } from "../../flag-config/drafts/drafts.ts";
-import { AppRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
-import { Visits, listHref } from "../visits.ts";
+import { Notice } from "#dashboard/components/notice.ts";
+import { LoadStatusSchema } from "#dashboard/components/page-state/load.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import { StateFrame } from "#dashboard/components/page-state/state-frame.ts";
+import { reportMissingPage } from "#dashboard/components/placeholder/missing-page.ts";
+import { Drafts, hasLostDraft } from "#dashboard/flag-config/drafts/drafts.ts";
+import { Visits, listHref } from "#dashboard/flags/visits.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
 
 const NoFlagPropsSchema = Schema.Struct({
   projectId: EnvironmentSchema.fields.projectId,

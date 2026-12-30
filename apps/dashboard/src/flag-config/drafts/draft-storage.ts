@@ -15,7 +15,8 @@ import * as Subscription from "effect/ui/Subscription";
 import {
   BrowserStorage,
   StorageBlocked,
-} from "../../session/browser-storage.ts";
+} from "#dashboard/session/browser-storage.ts";
+
 import { KeptDraftsSchema, keysOf } from "./kept-drafts.ts";
 
 const { value: StoredDraftSchema } = KeptDraftsSchema.fields.stored;

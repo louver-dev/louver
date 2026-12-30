@@ -9,20 +9,25 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { shownPage } from "../../api/shown-page.ts";
-import { nextAttempt } from "../../components/page-state/guarded-page.ts";
-import { PageState } from "../../components/page-state/page-state.ts";
-import { firstRows, moreRows, questionOf } from "../../domain/flag-question.ts";
-import { CreateFlag } from "../../flags/details/create-flag.ts";
-import { CurrentTime } from "../../flags/queries/current-time.ts";
+import { shownPage } from "#dashboard/api/shown-page.ts";
+import { nextAttempt } from "#dashboard/components/page-state/guarded-page.ts";
+import { PageState } from "#dashboard/components/page-state/page-state.ts";
+import {
+  firstRows,
+  moreRows,
+  questionOf,
+} from "#dashboard/domain/flag-question.ts";
+import { CreateFlag } from "#dashboard/flags/details/create-flag.ts";
+import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
 import {
   ListEnvironments,
   ofProject,
-} from "../../projects/queries/list-environments.ts";
-import { ListFlags } from "../../projects/queries/list-flags.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import { AppRoute } from "../../routes.ts";
-import { Texts } from "../../texts/i18n.ts";
+} from "#dashboard/projects/queries/list-environments.ts";
+import { ListFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { FlagsContent } from "./flags-content.ts";
 import {
   RefreshFlags,

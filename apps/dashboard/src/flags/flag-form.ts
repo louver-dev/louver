@@ -14,13 +14,14 @@ import * as Struct from "effect/Struct";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as Validation from "effect/ui/Validation";
 
-import { fieldProblem } from "../components/form/field-problem.ts";
+import { fieldProblem } from "#dashboard/components/form/field-problem.ts";
 import {
   decodeNameAndKey,
   detailsRules,
   typeInto,
-} from "../components/form/name-and-key.ts";
-import { readTexts, writeTexts } from "../domain/written-values.ts";
+} from "#dashboard/components/form/name-and-key.ts";
+import { readTexts, writeTexts } from "#dashboard/domain/written-values.ts";
+
 import { OwnVariants } from "./own-variants.ts";
 import type { ServedVariants } from "./own-variants.ts";
 

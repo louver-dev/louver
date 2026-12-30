@@ -3,7 +3,7 @@ import type { ConsoleMessage, Route } from "@playwright/test";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Str from "effect/String";
 
-import { callOf, calls, shopTest as test } from "./setup/shop.ts";
+import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 
 const notFound = HttpStatus.fromLiteral("NotFound");
 const serverError = HttpStatus.fromLiteral("InternalServerError");

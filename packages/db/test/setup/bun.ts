@@ -9,9 +9,10 @@ import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
-import { scenarios } from "../scenarios.ts";
-import { hearsOtherConnections } from "../scenarios/other-connections.ts";
-import { startsTogetherAndAgain } from "../scenarios/starts.ts";
+import { scenarios } from "#test/scenarios.ts";
+import { hearsOtherConnections } from "#test/scenarios/other-connections.ts";
+import { startsTogetherAndAgain } from "#test/scenarios/starts.ts";
+
 import { sqliteMigrations } from "./sqlite-migrations.ts";
 
 const filename = process.argv.at(-1) ?? "";

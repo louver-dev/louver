@@ -7,16 +7,16 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import type { Start } from "../../setup/louver.ts";
-import { savedByJonas, untouched } from "../../setup/louver/flag-configs.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import type { Start } from "#test/setup/louver.ts";
+import { savedByJonas, untouched } from "#test/setup/louver/flag-configs.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
   flagPage,
   goToHistory,
   saveNewCheckout,
   withNewCheckout,
-} from "../../setup/new-checkout.ts";
+} from "#test/setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 

@@ -4,15 +4,16 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as View from "effect/ui/View";
 
-import { WhenChanged } from "../../components/page-state/when-changed.ts";
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import type { EditableConfig } from "../../flag-config/editable/config.ts";
-import { everybodyRow } from "../../flag-config/rows.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import { everybodyText } from "../condition-words.ts";
-import { RulesFrame } from "../rules/rules-frame.ts";
-import { Step, decides } from "../rules/step.ts";
-import { variantName } from "../variant-words.ts";
+import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import { everybodyRow } from "#dashboard/flag-config/rows.ts";
+import { everybodyText } from "#dashboard/flags/condition-words.ts";
+import { RulesFrame } from "#dashboard/flags/rules/rules-frame.ts";
+import { Step, decides } from "#dashboard/flags/rules/step.ts";
+import { variantName } from "#dashboard/flags/variant-words.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+
 import { AddRows, exceptionForm } from "./add-rows.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";

@@ -8,7 +8,7 @@ import {
   WorkspaceRoute,
   afterSignIn,
   isPublic,
-} from "../src/routes.ts";
+} from "#dashboard/routes.ts";
 
 describe(afterSignIn, () => {
   it.effect.prop(

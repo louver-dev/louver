@@ -12,9 +12,9 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 
-import { connect } from "../setup/assistant.ts";
-import { Services as UserServices } from "../setup/connected-user.ts";
-import { Owner, join, openBrowser } from "../setup/installation.ts";
+import { connect } from "#test/setup/assistant.ts";
+import { Services as UserServices } from "#test/setup/connected-user.ts";
+import { Owner, join, openBrowser } from "#test/setup/installation.ts";
 
 const Services = Projects.layer.pipe(Layer.provideMerge(UserServices));
 

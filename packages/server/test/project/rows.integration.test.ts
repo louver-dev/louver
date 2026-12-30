@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   checkout,
@@ -23,8 +23,8 @@ import {
   serving,
   testers,
   withMembers,
-} from "../setup/shop.ts";
-import { holdTransactionsOpen, recordSteps, step } from "../setup/trace.ts";
+} from "#test/setup/shop.ts";
+import { holdTransactionsOpen, recordSteps, step } from "#test/setup/trace.ts";
 
 const [on, beta, off] = checkout.variants;
 

@@ -5,8 +5,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AppRoute, WorkspaceRoute } from "../../src/routes.ts";
-import { withoutKeys } from "../../src/server/redirect.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
+import { withoutKeys } from "#dashboard/server/redirect.ts";
 
 const origin = "https://flags.example.com";
 

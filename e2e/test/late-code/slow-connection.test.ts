@@ -1,8 +1,8 @@
 import { expect } from "@playwright/test";
 import type { Request } from "@playwright/test";
 
-import { test } from "../setup/app.ts";
-import { holdCode } from "../setup/late-code.ts";
+import { test } from "#test/setup/app.ts";
+import { holdCode } from "#test/setup/late-code.ts";
 
 const isStyles = (request: Request) => request.resourceType() === "stylesheet";
 

@@ -4,7 +4,8 @@ import type { WithVariants } from "@louver/contracts/flag/variants";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import type { Translator } from "../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { variantName } from "./variant-words.ts";
 
 /**

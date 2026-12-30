@@ -5,7 +5,7 @@ import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { onEachDatabase } from "../setup/databases.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,
   createShop,
@@ -14,8 +14,8 @@ import {
   serving,
   servingSegment,
   testers,
-} from "../setup/shop.ts";
-import { holdTransactionsOpen, recordSteps, step } from "../setup/trace.ts";
+} from "#test/setup/shop.ts";
+import { holdTransactionsOpen, recordSteps, step } from "#test/setup/trace.ts";
 
 const newSegmentId = Effect.map(newId, (id) => SegmentIdSchema.make(id));
 

@@ -14,14 +14,15 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { Page } from "../../components/page.ts";
-import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
-import { RightsSchema } from "../../projects/can-edit.ts";
-import { EnvironmentLinks } from "../../projects/environment-links.ts";
-import { nameOf } from "../../projects/name-of.ts";
-import { AppRoute } from "../../routes.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import { Texts } from "../../texts/i18n.ts";
+import { Page } from "#dashboard/components/page.ts";
+import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
+import { RightsSchema } from "#dashboard/projects/can-edit.ts";
+import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import { Texts } from "#dashboard/texts/i18n.ts";
+
 import { CreateSegment } from "./create-segment.ts";
 import { NoSegmentFound, NoSegments, SegmentTable } from "./segment-table.ts";
 

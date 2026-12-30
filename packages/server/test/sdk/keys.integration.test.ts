@@ -13,8 +13,8 @@ import * as Record from "effect/Record";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { onEachDatabase } from "../setup/databases.ts";
-import { Services, createShop, named, outcomeOf } from "../setup/shop.ts";
+import { onEachDatabase } from "#test/setup/databases.ts";
+import { Services, createShop, named, outcomeOf } from "#test/setup/shop.ts";
 
 const { name } = named("backend");
 

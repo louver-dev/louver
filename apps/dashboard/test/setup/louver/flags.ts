@@ -24,7 +24,8 @@ import * as Hash from "effect/Hash";
 import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { production } from "../kiosk.ts";
+import { production } from "#test/setup/kiosk.ts";
+
 import type { HandlersOf } from "./calls.ts";
 import { versionOf } from "./live-server.ts";
 import type { Flags, ProjectVersions } from "./live-server.ts";

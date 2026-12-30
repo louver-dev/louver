@@ -8,26 +8,31 @@ import type * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 
-import { beginWith } from "./begin.ts";
-import { ChangeSignal, signalsInProcess } from "./change-signal.ts";
-import type { AddedTables, Queries, Tables } from "./database.ts";
-import { Database } from "./database.ts";
-import { inReadCommitted, migratePostgres } from "./migrate.ts";
-import { migrations } from "./migrations/postgres.gen.ts";
-import type { SameRows } from "./same-rows.ts";
-import { auditEvents } from "./schema/postgres/audit.ts";
-import { flagConfigs, flagRevisions, flags } from "./schema/postgres/flags.ts";
+import { migrations } from "#db/migrations/postgres.gen.ts";
+import { auditEvents } from "#db/schema/postgres/audit.ts";
+import {
+  flagConfigs,
+  flagRevisions,
+  flags,
+} from "#db/schema/postgres/flags.ts";
 import {
   environments,
   members,
   projects,
   sdkKeys,
-} from "./schema/postgres/projects.ts";
+} from "#db/schema/postgres/projects.ts";
 import {
   segmentConfigs,
   segmentRevisions,
   segments,
-} from "./schema/postgres/segments.ts";
+} from "#db/schema/postgres/segments.ts";
+
+import { beginWith } from "./begin.ts";
+import { ChangeSignal, signalsInProcess } from "./change-signal.ts";
+import type { AddedTables, Queries, Tables } from "./database.ts";
+import { Database } from "./database.ts";
+import { inReadCommitted, migratePostgres } from "./migrate.ts";
+import type { SameRows } from "./same-rows.ts";
 import { databaseOf } from "./service.ts";
 
 const postgresTables = {

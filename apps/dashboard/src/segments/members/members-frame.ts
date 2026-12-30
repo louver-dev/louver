@@ -1,9 +1,9 @@
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { StepsFrame } from "../../flags/rules/steps-frame.ts";
-import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { StepsFrame } from "#dashboard/flags/rules/steps-frame.ts";
+import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The panel that says who belongs to a segment, and in which order Louver looks at the `rows`. */
 export const MembersFrame = <M, R extends View.Children<M>>(

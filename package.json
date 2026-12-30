@@ -4,6 +4,9 @@
   "private": true,
   "license": "ISC",
   "type": "module",
+  "imports": {
+    "#test/*": "./test/*"
+  },
   "scripts": {
     "prepare": "vp config --no-agent && effect-tsgo patch --no-typescript --tsrs --oxlint"
   },

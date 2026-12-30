@@ -19,8 +19,8 @@ import {
   newUser,
   openBrowser,
   password,
-} from "../../setup/installation.ts";
-import { SlowInstallation, SlowSetup } from "../../setup/node.ts";
+} from "#test/setup/installation.ts";
+import { SlowInstallation, SlowSetup } from "#test/setup/node.ts";
 
 const shop = { key: EntityKeySchema.make("shop") };
 

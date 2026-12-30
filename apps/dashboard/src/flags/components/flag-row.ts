@@ -8,8 +8,9 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
-import type { Translator } from "../../texts/i18n.ts";
-import { servingWords } from "../serving-words.ts";
+import { servingWords } from "#dashboard/flags/serving-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { Hits, reasonHits } from "./hits.ts";
 import { StateIcon } from "./state-icon.ts";
 

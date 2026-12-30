@@ -2,13 +2,13 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
-import { editDraft } from "../../src/flag-config/draft-edit.ts";
-import { draftOf } from "../../src/flag-config/draft.ts";
-import type { Draft } from "../../src/flag-config/draft.ts";
-import { ruleMarks } from "../../src/flag-config/rule-marks.ts";
-import { editedFlag } from "../setup/flag-config.ts";
-import { untouched } from "../setup/louver/flag-configs.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { editDraft } from "#dashboard/flag-config/draft-edit.ts";
+import { draftOf } from "#dashboard/flag-config/draft.ts";
+import type { Draft } from "#dashboard/flag-config/draft.ts";
+import { ruleMarks } from "#dashboard/flag-config/rule-marks.ts";
+import { editedFlag } from "#test/setup/flag-config.ts";
+import { untouched } from "#test/setup/louver/flag-configs.ts";
 
 const ruleFor = (id: string) => ({
   id,

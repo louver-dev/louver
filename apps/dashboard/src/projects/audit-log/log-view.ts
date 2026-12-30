@@ -4,12 +4,13 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
-import { MoreRow } from "../../components/form/more-row.ts";
-import { Empty } from "../../components/placeholder/empty.ts";
-import { isLogFiltered } from "../../domain/log-search.ts";
-import type { LogSearch } from "../../domain/log-search.ts";
-import { auditLogTexts } from "../../texts/areas/audit-log/audit-log-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { MoreRow } from "#dashboard/components/form/more-row.ts";
+import { Empty } from "#dashboard/components/placeholder/empty.ts";
+import { isLogFiltered } from "#dashboard/domain/log-search.ts";
+import type { LogSearch } from "#dashboard/domain/log-search.ts";
+import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { daysOf } from "./days.ts";
 import type { AuditRecord, Directory } from "./directory.ts";
 import { EntryRow } from "./entry-row.ts";

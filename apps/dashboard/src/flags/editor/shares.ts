@@ -6,14 +6,15 @@ import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { ConfigEdit } from "../../flag-config/config-edit.ts";
-import { serveFields } from "../../flag-config/editable/broken-fields.ts";
-import { gapOfServe } from "../../flag-config/editable/serve.ts";
-import type { EditableServe } from "../../flag-config/editable/serve.ts";
-import { weightsOf } from "../../flag-config/shares.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import { Outcomes } from "../rules/outcomes.ts";
-import { variantName } from "../variant-words.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
+import { serveFields } from "#dashboard/flag-config/editable/broken-fields.ts";
+import { gapOfServe } from "#dashboard/flag-config/editable/serve.ts";
+import type { EditableServe } from "#dashboard/flag-config/editable/serve.ts";
+import { weightsOf } from "#dashboard/flag-config/shares.ts";
+import { Outcomes } from "#dashboard/flags/rules/outcomes.ts";
+import { variantName } from "#dashboard/flags/variant-words.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { nextField } from "./next-focus.ts";

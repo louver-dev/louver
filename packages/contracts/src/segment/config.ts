@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 
-import { EnvironmentIdSchema } from "../id.ts";
-import { SegmentSchema } from "../ruleset/segment.ts";
+import { EnvironmentIdSchema } from "#contracts/id.ts";
+import { SegmentSchema } from "#contracts/ruleset/segment.ts";
+
 import { SegmentRefSchema } from "./segment.ts";
 
 export const SegmentConfigRefSchema = Schema.Struct({

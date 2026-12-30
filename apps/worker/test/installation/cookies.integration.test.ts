@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import type * as Cookies from "effect/http/Cookies";
 import * as Ref from "effect/Ref";
 
-import { setUpOwner, settings, startApp } from "../setup/app.ts";
+import { setUpOwner, settings, startApp } from "#test/setup/app.ts";
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("two servers on one computer share no cookies", () =>

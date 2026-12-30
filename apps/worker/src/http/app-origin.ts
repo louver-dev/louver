@@ -5,7 +5,7 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
 
-import { Env } from "../env.ts";
+import { Env } from "#worker/env.ts";
 
 /**
  * Refuses requests that a page of another website sends, if they can change something. A browser also

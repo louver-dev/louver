@@ -5,8 +5,9 @@ import type {
 } from "@louver/core/ruleset/condition";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
-import { KeySchema } from "../key.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
+import { KeySchema } from "#contracts/key.ts";
+
 import { ScalarSchema } from "./context.ts";
 
 const TestSchema = modelSchema<Test>()(

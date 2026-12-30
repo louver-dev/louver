@@ -7,9 +7,10 @@ import * as Stream from "effect/Stream";
 import type * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { LiveClient } from "#dashboard/api/services/live-client.ts";
+
 import type { Known } from "./known-items.ts";
 import type { ListQuestion, LiveEvent } from "./live-server.ts";
-import { LiveClient } from "./services/live-client.ts";
 
 const { args, error } = UiRpc.schemas({
   group: LiveRpcs,

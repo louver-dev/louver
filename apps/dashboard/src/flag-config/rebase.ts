@@ -5,18 +5,21 @@ import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
-import { finishCondition } from "./editable/condition.ts";
-import type { EditableCondition } from "./editable/condition.ts";
-import { editable } from "./editable/config.ts";
-import type { EditableConfig } from "./editable/config.ts";
-import { finishServe, isSameServe } from "./editable/serve.ts";
-import type { EditableServe } from "./editable/serve.ts";
+import { finishCondition } from "#dashboard/flag-config/editable/condition.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import { editable } from "#dashboard/flag-config/editable/config.ts";
+import type { EditableConfig } from "#dashboard/flag-config/editable/config.ts";
+import {
+  finishServe,
+  isSameServe,
+} from "#dashboard/flag-config/editable/serve.ts";
+import type { EditableServe } from "#dashboard/flag-config/editable/serve.ts";
 import {
   alignedInKinds,
   inLists,
   targetsById,
   targetsOf,
-} from "./targets/lists.ts";
+} from "#dashboard/flag-config/targets/lists.ts";
 
 type Rule = EditableConfig["rules"][number];
 

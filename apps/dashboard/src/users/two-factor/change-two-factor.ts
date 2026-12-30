@@ -4,11 +4,12 @@ import * as Predicate from "effect/Predicate";
 import * as Command from "effect/ui/Command";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { SecretSchema } from "../../domain/session/secret.ts";
-import { ListPeople } from "../../projects/queries/list-people.ts";
-import { GetCurrentUser } from "../../session/queries/get-current-user.ts";
-import { TwoFactor } from "../../session/services/two-factor.ts";
-import { takeBackUnseen, tellUnsaved } from "../../session/take-back.ts";
+import { SecretSchema } from "#dashboard/domain/session/secret.ts";
+import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
+import { TwoFactor } from "#dashboard/session/services/two-factor.ts";
+import { takeBackUnseen, tellUnsaved } from "#dashboard/session/take-back.ts";
+
 import { TwoFactorMessage } from "./messages.ts";
 
 /** What the dialog asks the server for. `Confirm` takes the backup codes from `Start` with it, because the dialog forgets them when it closes. */

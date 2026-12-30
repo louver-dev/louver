@@ -1,6 +1,6 @@
-import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import { Change } from "../changes/change-question.ts";
+import { Change } from "#dashboard/projects/changes/change-question.ts";
+import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** The words of the question before somebody loses a role, or gives up their own. */
 export const memberQuestion = (

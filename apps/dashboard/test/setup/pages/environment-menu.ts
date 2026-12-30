@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 
-import type { openApp } from "../browser.ts";
+import type { openApp } from "#test/setup/browser.ts";
 
 const { role } = HtmlLocator;
 

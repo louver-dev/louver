@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { daysIn } from "../audit-log-logic.ts";
+import { daysIn } from "#test/projects/audit-log-logic.ts";
 
 describe("the days of the log", () => {
   it("are those of the visitor, also after a day of 23 hours", () => {

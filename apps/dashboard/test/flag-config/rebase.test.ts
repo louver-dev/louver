@@ -7,16 +7,19 @@ import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import { changesBetween } from "../../src/flag-config/config-changes.ts";
-import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
+import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
+import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import {
   editable,
   finish,
   unfinishedIn,
-} from "../../src/flag-config/editable/config.ts";
-import { rebase } from "../../src/flag-config/rebase.ts";
-import { targetsById, targetsOf } from "../../src/flag-config/targets/lists.ts";
-import { idOfTarget } from "../../src/flag-config/targets/targets.ts";
+} from "#dashboard/flag-config/editable/config.ts";
+import { rebase } from "#dashboard/flag-config/rebase.ts";
+import {
+  targetsById,
+  targetsOf,
+} from "#dashboard/flag-config/targets/lists.ts";
+import { idOfTarget } from "#dashboard/flag-config/targets/targets.ts";
 import {
   AddedTargetsSchema,
   AnyEditSchema,
@@ -24,8 +27,8 @@ import {
   answerTo,
   anyConfig,
   editAll,
-} from "../setup/flag-config.ts";
-import type { PersonSchema } from "../setup/flag-config.ts";
+} from "#test/setup/flag-config.ts";
+import type { PersonSchema } from "#test/setup/flag-config.ts";
 
 const rule = (id: string, variant = "on") => ({
   id,
@@ -124,19 +127,17 @@ describe(rebase, () => {
 
     const before = withRules({ ...rule("r1"), conditions: [isIn("DE", "AT")] });
 
+    const condition = {
+      ...country,
+      operator: "in" as const,
+      text: "DE,AT",
+      type: "attribute" as const,
+    };
+
     const mine = editAll(before, [
       ConfigEdit.DividedShares({ place }),
       ConfigEdit.ChangedShare({ place, text: "100", variant: "on" }),
-      ConfigEdit.ChangedCondition({
-        condition: {
-          ...country,
-          operator: "in",
-          text: "DE,AT",
-          type: "attribute",
-        },
-        index: 0,
-        rule: "r1",
-      }),
+      ConfigEdit.ChangedCondition({ condition, index: 0, rule: "r1" }),
     ]);
 
     const theirs = withRules({

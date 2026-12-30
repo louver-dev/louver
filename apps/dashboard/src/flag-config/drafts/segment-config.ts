@@ -3,8 +3,12 @@ import type { Segment } from "@louver/core/ruleset/segment";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 
-import { inLists, targetsById, targetsOf } from "../targets/lists.ts";
-import { membership } from "../targets/membership.ts";
+import {
+  inLists,
+  targetsById,
+  targetsOf,
+} from "#dashboard/flag-config/targets/lists.ts";
+import { membership } from "#dashboard/flag-config/targets/membership.ts";
 
 const { excluded, included } = membership;
 

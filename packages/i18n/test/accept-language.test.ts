@@ -3,7 +3,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { acceptedLanguages } from "../src/accept-language.ts";
+import { acceptedLanguages } from "#i18n/accept-language.ts";
 
 describe(acceptedLanguages, () => {
   it.for([

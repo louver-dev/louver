@@ -1,6 +1,6 @@
 import type * as Html from "effect/ui/html/Html";
 
-import type { Translator } from "../texts/i18n.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Says at the lower edge of the window that the data on the page may be old, while Louver connects again. */
 export const ConnectionNotice = <M>(

@@ -3,9 +3,9 @@ import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Schema from "effect/Schema";
 
-import { modelSchema } from "../internal/model-schema.ts";
-import { findRepeats } from "../internal/repeats.ts";
-import { KeySchema } from "../key.ts";
+import { modelSchema } from "#contracts/internal/model-schema.ts";
+import { findRepeats } from "#contracts/internal/repeats.ts";
+import { KeySchema } from "#contracts/key.ts";
 
 /** The weights of a rollout add up to this, so a percent has three decimals. */
 export const wholeWeight = 100_000;

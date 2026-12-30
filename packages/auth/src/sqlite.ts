@@ -1,16 +1,16 @@
-import { migrations } from "./migrations/sqlite.gen.ts";
+import { migrations } from "#auth/migrations/sqlite.gen.ts";
 import {
   oauthClientAssertions,
   oauthClientResources,
   oauthClients,
   oauthResources,
-} from "./schema/sqlite/oauth-clients.ts";
+} from "#auth/schema/sqlite/oauth-clients.ts";
 import {
   assistants,
   oauthAccessTokens,
   oauthConsents,
   oauthRefreshTokens,
-} from "./schema/sqlite/oauth-tokens.ts";
+} from "#auth/schema/sqlite/oauth-tokens.ts";
 import {
   accessTokens,
   accounts,
@@ -18,8 +18,8 @@ import {
   sessions,
   users,
   verifications,
-} from "./schema/sqlite/tables.ts";
-import { twoFactors } from "./schema/sqlite/two-factors.ts";
+} from "#auth/schema/sqlite/tables.ts";
+import { twoFactors } from "#auth/schema/sqlite/two-factors.ts";
 
 export const sqlite = {
   migrations,

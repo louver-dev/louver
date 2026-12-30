@@ -8,8 +8,8 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
 
 const { role } = HtmlLocator;
 const search = role("combobox", { name: "Go to a flag" });

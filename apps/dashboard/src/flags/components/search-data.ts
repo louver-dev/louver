@@ -9,11 +9,12 @@ import {
   ProblemSchema,
   loadAgain,
   loadStatus,
-} from "../../components/page-state/load.ts";
-import { FindFlags } from "../../projects/queries/find-flags.ts";
-import { ListEnvironments } from "../../projects/queries/list-environments.ts";
-import { WatchVersion } from "../../projects/queries/watch-version.ts";
-import type { Translator } from "../../texts/i18n.ts";
+} from "#dashboard/components/page-state/load.ts";
+import { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
 import { isFor } from "./search-target.ts";
 
 const RetrySearch = loadAgain(

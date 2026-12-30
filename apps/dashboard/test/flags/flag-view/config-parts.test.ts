@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveFor } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
-import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+import { leaveFor } from "#test/setup/away.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
+import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 
 const button = (name: string | RegExp) => HtmlLocator.role("button", { name });
 const attribute = HtmlLocator.label("Attribute");

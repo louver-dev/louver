@@ -6,8 +6,8 @@ import * as Toolkit from "effect/ai/Toolkit";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { App, Mcp, serve } from "./setup/app.ts";
-import { connect } from "./setup/client.ts";
+import { App, Mcp, serve } from "#test/setup/app.ts";
+import { connect } from "#test/setup/client.ts";
 
 it.live.each(["2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"])(
   "a client with the protocol %s uses the tools",

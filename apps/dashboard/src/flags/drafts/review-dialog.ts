@@ -5,11 +5,11 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { DialogButtons } from "../../components/form/dialog-buttons.ts";
-import { editorTexts } from "../../texts/areas/editor/editor-texts.ts";
-import type { Translator } from "../../texts/i18n.ts";
-import type { changeWords } from "../change-words.ts";
-import { ChangeList } from "../history/change-list.ts";
+import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
+import type { changeWords } from "#dashboard/flags/change-words.ts";
+import { ChangeList } from "#dashboard/flags/history/change-list.ts";
+import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Shows what a draft changes before it is saved. `problem` says why the server did not save it. */
 export const ReviewDialog = <M, C extends View.Children<M>>(

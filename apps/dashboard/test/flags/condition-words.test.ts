@@ -3,11 +3,11 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Str from "effect/String";
 
-import { EditableConditionSchema } from "../../src/flag-config/editable/condition.ts";
-import type { EditableCondition } from "../../src/flag-config/editable/condition.ts";
-import { conditionsText } from "../../src/flags/condition-words.ts";
-import type { Translator } from "../../src/texts/i18n.ts";
-import { english, german } from "../setup/translators.ts";
+import { EditableConditionSchema } from "#dashboard/flag-config/editable/condition.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
+import { conditionsText } from "#dashboard/flags/condition-words.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+import { english, german } from "#test/setup/translators.ts";
 
 const options = (i18n: Translator) => ({
   i18n,

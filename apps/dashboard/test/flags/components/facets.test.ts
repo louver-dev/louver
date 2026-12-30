@@ -9,10 +9,10 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp, openAppIn } from "../../setup/browser.ts";
-import { lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
-import { english, german } from "../../setup/translators.ts";
+import { browserAt, openApp, openAppIn } from "#test/setup/browser.ts";
+import { lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
 

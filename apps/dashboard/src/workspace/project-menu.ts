@@ -7,8 +7,8 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import type * as Html from "effect/ui/html/Html";
 
-import { AppRoute } from "../routes.ts";
-import type { Translator } from "../texts/i18n.ts";
+import { AppRoute } from "#dashboard/routes.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 export interface ProjectMenuOptions<M> {
   /** Owners also create projects. */

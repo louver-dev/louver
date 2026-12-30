@@ -24,9 +24,10 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { requireVisible } from "../project/access.ts";
-import { digestMaker } from "../watch/digest.ts";
-import { shareReads } from "../watch/share-reads.ts";
+import { requireVisible } from "#server/project/access.ts";
+import { digestMaker } from "#server/watch/digest.ts";
+import { shareReads } from "#server/watch/share-reads.ts";
+
 import { existingPlaces } from "./existing.ts";
 import { nameReader } from "./names.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";

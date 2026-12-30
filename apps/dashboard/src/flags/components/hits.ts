@@ -2,8 +2,8 @@ import type { ListedFlagSchema } from "@louver/contracts/flag/list/answer";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { highlight } from "../../domain/highlight.ts";
-import type { Translator } from "../../texts/i18n.ts";
+import { highlight } from "#dashboard/domain/highlight.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** A text in which the words of the search are marked. */
 export const Hits = <M>(html: Html.H<M>, text: string, query: string) =>

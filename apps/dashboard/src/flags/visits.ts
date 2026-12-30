@@ -6,8 +6,8 @@ import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { ListSearchSchema } from "../domain/list-search.ts";
-import { AppRoute, WorkspaceRoute } from "../routes.ts";
+import { ListSearchSchema } from "#dashboard/domain/list-search.ts";
+import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 
 const Message = UiSchema.TaggedEnum({ ChangedRoute: {} });
 

@@ -11,7 +11,7 @@ import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
 import {
   jonas,
   kiosk,
@@ -19,9 +19,9 @@ import {
   mira,
   production,
   staging,
-} from "../../setup/kiosk.ts";
-import { releaseToken } from "../../setup/louver/access.ts";
-import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
+} from "#test/setup/kiosk.ts";
+import { releaseToken } from "#test/setup/louver/access.ts";
+import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
 
 const { role } = HtmlLocator;
 const { cases } = AuditEventSchema;

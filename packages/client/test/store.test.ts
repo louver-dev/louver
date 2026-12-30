@@ -2,9 +2,9 @@ import { createClient } from "@louver/client";
 import { createStore } from "@louver/client/store";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { color, passSeconds, serving } from "./setup/any-client.ts";
-import { start } from "./setup/client.ts";
-import { layout } from "./setup/layout.ts";
+import { color, passSeconds, serving } from "#test/setup/any-client.ts";
+import { start } from "#test/setup/client.ts";
+import { layout } from "#test/setup/layout.ts";
 
 describe(createClient, () => {
   it("has the same reference in each read of an object", async () => {

@@ -7,18 +7,18 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { leaveWhileSaving } from "../../setup/away.ts";
-import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
-import { mira, staging } from "../../setup/kiosk.ts";
-import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { withNewCheckout } from "../../setup/new-checkout.ts";
+import { leaveWhileSaving } from "#test/setup/away.ts";
+import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
+import { mira, staging } from "#test/setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
+import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
 import {
   goToBeta,
   renameBeta,
   replaceBeta,
   saveBeta,
-} from "../../setup/segment-config.ts";
+} from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 

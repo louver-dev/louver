@@ -22,10 +22,10 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { firstRows } from "../../src/domain/flag-question.ts";
-import { kiosk } from "../setup/kiosk.ts";
-import type { ListStart } from "../setup/louver/flags.ts";
-import { textOf } from "../setup/louver/server-mood.ts";
+import { firstRows } from "#dashboard/domain/flag-question.ts";
+import { kiosk } from "#test/setup/kiosk.ts";
+import type { ListStart } from "#test/setup/louver/flags.ts";
+import { textOf } from "#test/setup/louver/server-mood.ts";
 
 /** What the server does with the calls of the page. */
 export type Answers = NonNullable<ListStart["answers"]>;

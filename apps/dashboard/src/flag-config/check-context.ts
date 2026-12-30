@@ -9,7 +9,8 @@ import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { readValues } from "../domain/written-values.ts";
+import { readValues } from "#dashboard/domain/written-values.ts";
+
 import { CheckFieldSchema, keyAttribute } from "./check-fields.ts";
 
 /** What a person typed into a field. */

@@ -10,10 +10,14 @@ import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { withoutNobody } from "./editable/config.ts";
-import { isSameServe } from "./editable/serve.ts";
+import { withoutNobody } from "#dashboard/flag-config/editable/config.ts";
+import { isSameServe } from "#dashboard/flag-config/editable/serve.ts";
+import {
+  targetsById,
+  targetsOf,
+} from "#dashboard/flag-config/targets/lists.ts";
+
 import { hasOnlyFallthrough } from "./rows.ts";
-import { targetsById, targetsOf } from "./targets/lists.ts";
 
 const PlacedRuleSchema = Schema.Struct({
   place: Schema.Natural,

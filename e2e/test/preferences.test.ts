@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { shopTest as test } from "#test/setup/shop.ts";
 
 test.describe("the preferences of a user", () => {
   test("the language and the theme are still there after a reload", async ({

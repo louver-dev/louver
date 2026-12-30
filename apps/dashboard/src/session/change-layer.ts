@@ -6,7 +6,8 @@ import type * as Schema from "effect/Schema";
 import type * as Command from "effect/ui/Command";
 import type * as UiRpc from "effect/ui/UiRpc";
 
-import { LouverClient } from "../api/services/louver-client.ts";
+import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+
 import { TabEvents } from "./tab-events.ts";
 import type { TabEvent } from "./tab-events.ts";
 import { tellUnsaved } from "./take-back.ts";

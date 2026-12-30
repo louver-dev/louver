@@ -6,16 +6,16 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 
-import { loseAccess } from "../setup/away.ts";
-import { browserAt, comeBack, openApp } from "../setup/browser.ts";
-import { ServerCalls, ServerMood } from "../setup/louver/server-mood.ts";
-import type { Mood } from "../setup/louver/server-mood.ts";
+import { loseAccess } from "#test/setup/away.ts";
+import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
+import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
+import type { Mood } from "#test/setup/louver/server-mood.ts";
 import {
   createNightCheckout,
   flagPage,
   withNewCheckout,
-} from "../setup/new-checkout.ts";
-import { currentDraft, flagSwitch } from "../setup/pages/flag-editor.ts";
+} from "#test/setup/new-checkout.ts";
+import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { label, role } = HtmlLocator;
 
