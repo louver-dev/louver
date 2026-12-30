@@ -96,7 +96,6 @@ export const FlagsContent = <M, C extends View.Children<M>>(
       }),
       CheckedDrafts(html, {
         props: {
-          environments,
           projectId: project.id,
           version: AsyncResult.value(version).pipe(Option.getOrUndefined)
             ?.version,

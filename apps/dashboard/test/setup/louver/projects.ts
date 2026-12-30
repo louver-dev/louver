@@ -26,6 +26,7 @@ export const startProjects = Effect.fnUntraced(function* (
     ) => Effect.Effect<boolean>;
     /** Gives a new project its environments. */
     readonly startWith: (
+      projectId: ProjectId,
       environments: readonly Pick<
         typeof EnvironmentSchema.Type,
         "key" | "name"
@@ -48,7 +49,7 @@ export const startProjects = Effect.fnUntraced(function* (
 
       const project = key === kiosk.key ? kiosk : { ...bakery, key, name };
 
-      yield* startWith(environments ?? []);
+      yield* startWith(project.id, environments ?? []);
 
       yield* Ref.update(projects, Arr.append(project));
 

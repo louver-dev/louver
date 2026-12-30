@@ -6,8 +6,8 @@ import {
   changesToKeep,
   current,
   exploreDrafts,
+  found,
   listOf,
-  otherEnvironments,
   place,
   saveSwitchedOn,
   segmentPlace,
@@ -40,15 +40,26 @@ describe("the drafts of all flags and segments", () => {
     }
   );
 
-  it.each(["flags", "segments"] as const)(
-    "of %s are out of sight when somebody else deleted their environment",
-    (shelf) => {
-      expect(whatIsLeft(shelf, otherEnvironments)).toStrictEqual({
-        isKept: false,
-        isLost: true,
-      });
-    }
-  );
+  it("of a flag come back when the server finds it again", () => {
+    const missing = found([segmentPlace]);
+
+    expect(whatIsLeft("flags", missing)).toStrictEqual({
+      isKept: false,
+      isLost: true,
+    });
+
+    expect(whatIsLeft("flags", missing, found([place]))).toStrictEqual({
+      isKept: true,
+      isLost: false,
+    });
+  });
+
+  it("of a flag stay when the server did not look for it", () => {
+    expect(whatIsLeft("flags", found([], [segmentPlace]))).toStrictEqual({
+      isKept: true,
+      isLost: false,
+    });
+  });
 
   it("of segments stay when a list of flags does not have them", () => {
     expect(whatIsLeft("segments", listOf("flags", "subject"))).toStrictEqual({

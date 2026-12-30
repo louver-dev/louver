@@ -3,14 +3,16 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
+import { browserStorage } from "../../flag-config/browser-storage.ts";
 import { changeElsewhere, leaveFor } from "../../setup/away.ts";
-import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
+import { browserAt, comeBack, openApp, openTab } from "../../setup/browser.ts";
 import { jonas, kiosk, lena } from "../../setup/kiosk.ts";
 import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
 import {
@@ -164,6 +166,52 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
     );
   }
 );
+
+layer(Layer.mergeAll(browserAt(flagPage, withNewCheckout), browserStorage()), {
+  buildPerTest: true,
+})("the drafts in an environment that only one of two tabs knows", (it) => {
+  it.effect("are kept by both", () =>
+    Effect.gen(function* () {
+      yield* openApp;
+
+      yield* TestHost.settle;
+
+      yield* asSomebodyElse((louver) => louver["environments.create"](canary));
+
+      const app = yield* openTab(`${flagPage}?env=canary`);
+
+      yield* app.click(flagSwitch);
+
+      yield* TestHost.settle;
+
+      yield* signOut(app);
+
+      yield* app.expect(question).toExist();
+    })
+  );
+
+  it.effect("are kept when the other tab opens the settings", () =>
+    Effect.gen(function* () {
+      yield* openApp;
+
+      yield* TestHost.settle;
+
+      yield* asSomebodyElse((louver) => louver["environments.create"](canary));
+
+      const app = yield* openTab(`${flagPage}?env=canary`);
+
+      yield* app.click(flagSwitch);
+
+      yield* TestHost.settle;
+
+      yield* leaveFor("/projects/kiosk/settings");
+
+      yield* signOut(app);
+
+      yield* app.expect(question).toExist();
+    })
+  );
+});
 
 layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
   "the drafts of a flag that somebody deletes while the server has an error",

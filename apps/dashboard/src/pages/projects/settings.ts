@@ -1,6 +1,5 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
-import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -11,20 +10,18 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadStatus } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { CheckedDrafts } from "../../flags/drafts/checked-drafts.ts";
 import { canManage } from "../../projects/can-manage.ts";
 import { ReloadSettings } from "../../projects/changes/change-problem.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
+import { WatchVersion } from "../../projects/queries/watch-version.ts";
 import { AppRoute } from "../../routes.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { SettingsContent } from "./settings-content.ts";
 
-const Message = UiSchema.TaggedEnum({
-  ArrivedEnvironments: {},
-  PressedRetry: {},
-});
+const Message = UiSchema.TaggedEnum({ PressedRetry: {} });
 
 /** The settings of a project: its environments, SDK keys, members, and the project itself. The address says which part shows. */
 export const SettingsPage = Html.component({
@@ -39,12 +36,16 @@ export const SettingsPage = Html.component({
   queries: {
     environments: {
       args: ({ props }) => ({ projectId: props.project.id }),
-      onChange: () => Message.ArrivedEnvironments(),
       query: ListEnvironments,
     },
     members: {
       args: ({ props }) => ({ projectId: props.project.id }),
       query: ListMembers,
+    },
+    version: {
+      args: ({ props }) => ({ projectId: props.project.id }),
+      query: WatchVersion,
+      restore: false,
     },
   },
   reads: { i18n: Texts },
@@ -52,32 +53,18 @@ export const SettingsPage = Html.component({
   head: ({ reads }) => [Head.title(settingsTexts(reads.i18n).text("title"))],
   init: () => ({ attempt: 0 }),
   update: {
-    ArrivedEnvironments: (state) =>
-      AsyncResult.value(state.queries.environments).pipe(
-        Option.match({
-          onNone: () => state,
-          onSome: (environments) =>
-            state.send(
-              Drafts,
-              DraftsMessage.ArrivedEnvironments({
-                environmentIds: Arr.map(environments, ({ id }) => id),
-                projectId: state.props.project.id,
-              })
-            ),
-        })
-      ),
     PressedRetry: (state) =>
       state.evolve({ attempt: Num.increment }).run(ReloadSettings.make()),
   },
   view: (html, { attempt }) => {
     const { project, route, user } = html.props;
-    const { environments, members } = html.queries;
+    const { environments, members, version } = html.queries;
 
     const page = Option.all({
       environments: AsyncResult.value(environments),
       members: AsyncResult.value(members),
     }).pipe(
-      Option.map((known) =>
+      Option.map((known) => [
         SettingsContent(html, {
           attempt,
           project,
@@ -87,8 +74,15 @@ export const SettingsPage = Html.component({
           environments: known.environments,
           i18n: html.reads.i18n,
           onRetry: Message.PressedRetry(),
-        })
-      ),
+        }),
+        CheckedDrafts(html, {
+          props: {
+            projectId: project.id,
+            version: AsyncResult.value(version).pipe(Option.getOrUndefined)
+              ?.version,
+          },
+        }),
+      ]),
       Option.getOrUndefined
     );
 

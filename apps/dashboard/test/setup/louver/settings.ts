@@ -156,10 +156,10 @@ export const startSettings = Effect.fnUntraced(function* (
         Arr.filter(({ id }) => id !== environmentId)
       );
     }),
-    "environments.list": () =>
+    "environments.list": ({ projectId }) =>
       environmentsAre === "broken"
         ? Effect.die("The database is gone")
-        : Ref.get(environments),
+        : environmentsOf(projectId),
     "environments.rename": ({ environmentId, name }) =>
       Effect.andThen(
         requireFreeName(name, environmentId),
@@ -265,18 +265,26 @@ export const startSettings = Effect.fnUntraced(function* (
   } satisfies HandlersOf<"environments" | "members" | "sdkKeys">;
 
   const startWith = (
+    projectId: ProjectId,
     picked: readonly Pick<typeof EnvironmentSchema.Type, "key" | "name">[]
   ) =>
-    Ref.set(
-      environments,
-      Arr.map(picked, (details, index) => ({
+    Ref.update(environments, (known) => [
+      ...Arr.filter(known, (other) => other.projectId !== projectId),
+      ...Arr.map(picked, (details, index) => ({
         ...production,
         ...details,
         id: EnvironmentIdSchema.make(
           `019c0000-0000-7000-8000-00000000031${index}`
         ),
-      }))
+        projectId,
+      })),
+    ]);
+
+  const environmentsOf = (projectId: ProjectId) =>
+    Effect.map(
+      Ref.get(environments),
+      Arr.filter((environment) => environment.projectId === projectId)
     );
 
-  return { allowed, handlers, isInside, startWith };
+  return { allowed, environmentsOf, handlers, isInside, startWith };
 });

@@ -11,6 +11,7 @@ import * as Story from "effect/ui/testing/Story";
 
 import { ConfigEdit } from "../../src/flag-config/config-edit.ts";
 import { changesIn } from "../../src/flag-config/draft.ts";
+import type { DraftPlace } from "../../src/flag-config/drafts/all-drafts.ts";
 import {
   DraftStep,
   SaveAnswer,
@@ -27,7 +28,7 @@ import {
 import { unwritten } from "../../src/flag-config/drafts/kept-drafts.ts";
 import { RunSaveConfig } from "../../src/flag-config/drafts/run-save-config.ts";
 import { arrivedList } from "../../src/pages/projects/arrived-list.ts";
-import { kiosk, lena, production, staging } from "./kiosk.ts";
+import { kiosk, lena, production } from "./kiosk.ts";
 import { untouched } from "./louver/flag-configs.ts";
 import { beta } from "./louver/segments.ts";
 
@@ -168,6 +169,12 @@ export const listOf = (shelf: Shelf, missing?: "environment" | "subject") =>
     shelf,
   });
 
+/** What the server found when it looked for some places, or else for the flag and the segment. */
+export const found = (
+  existing: readonly DraftPlace[],
+  checked: typeof existing = [place, segmentPlace]
+) => DraftsMessage.CheckedPlaces({ checked, existing });
+
 /** What the drafts hear when the list of flags is empty, after it has arrived or while the tab connects again. */
 export const emptyList = (when: "arrived" | "reconnecting") =>
   Option.toArray(
@@ -201,12 +208,6 @@ export const whatIsLeft = (
   };
 };
 
-/** All environments of the project, except for the one that has the drafts. */
-export const otherEnvironments = DraftsMessage.ArrivedEnvironments({
-  environmentIds: [staging.id],
-  projectId: kiosk.id,
-});
-
 /** Says that the person deleted the flag, the segment or the project with this `id`. */
 export const { LostSubject } = DraftsMessage;
 
@@ -226,8 +227,8 @@ const startDraft = (story: DraftsStory) =>
 
 /** Every message that changes what the browser has to keep, after the messages that lead to it. */
 export const changesToKeep = {
-  ArrivedEnvironments: (story) => startDraft(story).send(otherEnvironments),
   ArrivedList: (story) => startDraft(story).send(listOf("flags", "subject")),
+  CheckedPlaces: (story) => startDraft(story).send(found([])),
   CompletedSaveDraft: (story) =>
     startDraft(story)
       .send(save)

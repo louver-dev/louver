@@ -20,14 +20,17 @@ import {
   SamePageSchema,
 } from "@louver/contracts/flag/list/answer";
 import { FlagCountSchema } from "@louver/contracts/flag/list/count";
-import { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
+import {
+  ExistingQuestionSchema,
+  FlagPlaceSchema,
+} from "@louver/contracts/flag/list/existing";
 import {
   FlagHitsSchema,
   HitsQuestionSchema,
 } from "@louver/contracts/flag/list/hits";
 import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
 import {
@@ -105,7 +108,7 @@ export const flags = RpcGroup.make(
   Rpc.make("existing", {
     error: ProjectNotFound,
     payload: ExistingQuestionSchema,
-    success: Schema.Array(FlagIdSchema),
+    success: Schema.Array(FlagPlaceSchema),
   }),
   Rpc.make("get", {
     error: Schema.Union(flagMissing),

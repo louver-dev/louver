@@ -1,4 +1,4 @@
-import { FlagIdSchema } from "@louver/contracts/id";
+import { FlagPlaceSchema } from "@louver/contracts/flag/list/existing";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -12,7 +12,7 @@ const { args, error } = UiRpc.schemas({
   tag: "flags.existing",
 });
 
-/** Which of the flags with these `ids` a project has in this `version` or a later one. */
+/** Which of these `places` a project has in this `version` or a later one. */
 export class ExistingFlags extends Query.Service<ExistingFlags>()(
   "flags/ExistingFlags",
   {
@@ -20,15 +20,15 @@ export class ExistingFlags extends Query.Service<ExistingFlags>()(
     args: { ...args.fields, version: Schema.String },
     idleTimeToLive: "10 seconds",
     staleTime: "Infinity",
-    success: Schema.Array(FlagIdSchema),
+    success: Schema.Array(FlagPlaceSchema),
   }
 ) {
   static readonly layer = this.toLayer(
     Effect.map(
       LouverClient,
       (client) =>
-        ({ ids, projectId }) =>
-          UiRpc.wrap(client["flags.existing"]({ ids, projectId }))
+        ({ places, projectId }) =>
+          UiRpc.wrap(client["flags.existing"]({ places, projectId }))
     )
   );
 }

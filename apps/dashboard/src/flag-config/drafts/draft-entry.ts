@@ -32,7 +32,7 @@ const SaveSchema = Schema.Struct({
 export const DraftEntrySchema = Schema.Struct({
   draft: Schema.Option(DraftSchema),
   flagKey: Schema.String,
-  /** Whether the last list of flags had no such flag. Somebody deleted it, or the list was too old. */
+  /** Whether the last answer about the flag or the segment did not have it, or not its environment. */
   isMissing: Schema.Boolean,
   /** The newest revision that a page has loaded. */
   newest: Schema.Option(CurrentConfigSchema),

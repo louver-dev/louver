@@ -4,6 +4,7 @@ import {
 } from "@louver/contracts/flag/list/answer";
 import type { FilterOptionsSchema } from "@louver/contracts/flag/list/answer";
 import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
+import type { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
 import type {
   FlagHitsSchema,
   HitsQuestionSchema,
@@ -11,16 +12,13 @@ import type {
 import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
-import type { FlagIdSchema, ProjectId } from "@louver/contracts/id";
+import type { ProjectId } from "@louver/contracts/id";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import * as Arr from "effect/Array";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Fn from "effect/Function";
-import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
@@ -29,12 +27,11 @@ import * as Struct from "effect/Struct";
 import { requireVisible } from "../project/access.ts";
 import { digestMaker } from "../watch/digest.ts";
 import { shareReads } from "../watch/share-reads.ts";
+import { existingPlaces } from "./existing.ts";
 import { nameReader } from "./names.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
 type Question = typeof FlagQuestionSchema.Type;
-
-type FlagId = typeof FlagIdSchema.Type;
 
 type PageQuestion = Question & { readonly rows: number };
 
@@ -65,11 +62,13 @@ export class FlagLists extends Context.Service<
     readonly hits: (
       question: typeof HitsQuestionSchema.Type
     ) => Effect.Effect<typeof FlagHitsSchema.Type, ProjectNotFound>;
-    /** Which of these flags the project has. */
-    readonly existing: (flags: {
-      readonly ids: readonly FlagId[];
-      readonly projectId: ProjectId;
-    }) => Effect.Effect<readonly FlagId[], ProjectNotFound>;
+    /** Which of these places the project has: the flag and the environment are both there. */
+    readonly existing: (
+      question: typeof ExistingQuestionSchema.Type
+    ) => Effect.Effect<
+      (typeof ExistingQuestionSchema.Type)["places"],
+      ProjectNotFound
+    >;
   }
 >()("@louver/server/flag/lists/FlagLists") {
   static readonly layer = Layer.effect(
@@ -151,17 +150,12 @@ export class FlagLists extends Context.Service<
 
       return FlagLists.of({
         existing: Effect.fn("FlagLists.existing")(function* ({
-          ids,
+          places,
           projectId,
         }) {
           const { items } = yield* overviewOf(projectId);
-          const wanted = HashSet.fromIterable(ids);
 
-          return Fn.pipe(
-            items,
-            Arr.map(({ id }) => id),
-            Arr.filter((id) => HashSet.has(wanted, id))
-          );
+          return existingPlaces(items, places);
         }),
         hits: Effect.fn("FlagLists.hits")(function* (question) {
           const { known, version } = yield* read(question.projectId);
