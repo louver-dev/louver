@@ -1,5 +1,6 @@
 import { tonedVariants } from "@louver/contracts/flag/variants";
 import { wholeWeight } from "@louver/contracts/ruleset/serve";
+import { ErrorText } from "@louver/ui/error-text";
 import { PercentInput } from "@louver/ui/percent-input";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
@@ -101,15 +102,13 @@ const ShareFields = (
       .children(
         Arr.map(tonedVariants(flag, config.offVariant), (toned) => Share(toned))
       ),
-    html.p
+    ErrorText(html)
       .attr("id", errorId)
-      .attr("role", "alert")
-      .class("text-sm text-danger not-empty:pt-1")
+      .class("pt-1 text-sm")
       .children(
-        Option.match(wrong, {
-          onNone: () => "",
-          onSome: ({ problem }) => editorTexts(i18n).text(`share.${problem}`),
-        })
+        Option.map(wrong, ({ problem }) =>
+          editorTexts(i18n).text(`share.${problem}`)
+        ).pipe(Option.getOrUndefined)
       ),
     serve.kind !== "user" &&
       html.p
