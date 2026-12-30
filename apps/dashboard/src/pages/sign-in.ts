@@ -12,10 +12,6 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../api/services/louver-client.ts";
-import {
-  RequestNotice,
-  focusNotice,
-} from "../assistants/consent/request-notice.ts";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
 import { NoticeSchema } from "../domain/session/notice.ts";
@@ -34,8 +30,6 @@ const Message = UiSchema.TaggedEnum({
   ReturnedToAssistant: { href: Schema.String },
   StayedHere: { href: Schema.String },
 });
-
-const opensAnApp = (href: string) => !/^(?:https?:|\/)/u.test(href);
 
 const WaitForLoad = Command.make(
   "session/WaitForLoad",
@@ -56,7 +50,6 @@ export const SignInPage = Html.component({
   events: SignInEvents,
   message: Message,
   model: Schema.Struct({
-    isAtAssistant: Schema.Boolean,
     /** Whether this page just let the first user in. It keeps the form of the setup until it is out of sight. */
     isSettingUp: Schema.Boolean,
     unopened: Schema.Option(Schema.String),
@@ -73,7 +66,6 @@ export const SignInPage = Html.component({
         ? [Head.title(reads.i18n.text("unavailable.title"))]
         : [],
     init: () => ({
-      isAtAssistant: false,
       isSettingUp: false,
       unopened: Option.none(),
     }),
@@ -93,25 +85,16 @@ export const SignInPage = Html.component({
       },
       FinishedOpening: (state) => state.emit(SignInEvents.FinishedOpening()),
       PressedRetry: (state) => state.run(RetrySignIn.make()),
-      ReturnedToAssistant: (state, { href }) => {
-        const next = state.run(Router.Load.make({ href }).pipe(Command.asNoop));
-
-        return opensAnApp(href)
-          ? next.evolve({ isAtAssistant: true }).run(focusNotice)
-          : next.run(WaitForLoad.make({ href }));
-      },
+      ReturnedToAssistant: (state, { href }) =>
+        state.run(
+          Router.Load.make({ href }).pipe(Command.asNoop),
+          WaitForLoad.make({ href })
+        ),
       StayedHere: (state, { href }) =>
         state.evolve({ unopened: Option.some(href) }),
     },
-    view: (html, { isAtAssistant, isSettingUp, unopened }) => {
+    view: (html, { isSettingUp, unopened }) => {
       const { isSetUp } = html.queries;
-
-      if (isAtAssistant) {
-        return RequestNotice(html, {
-          i18n: html.reads.i18n,
-          outcome: "allowed",
-        });
-      }
 
       if (Option.isSome(unopened)) {
         return UnopenedPage(html, {

@@ -284,7 +284,7 @@ const CredentialsPageNoDeps = Definition.make({
  *
  * `AdmittedUser` says that the user is signed in: show the next page under this one. `FinishedOpening` says that
  * this page is out of sight, and `LostLink` that the token of the link does not work any more.
- * `ReturnedToAssistant` says that the user signed in for an assistant, which waits at the address `href`.
+ * `ReturnedToAssistant` says that the user signed in for an assistant. The consent is at the address `href`.
  */
 export const CredentialsPage = CredentialsPageNoDeps.pipe(
   Component.provide(
