@@ -22,9 +22,10 @@ options(C, O) :- options(C, N), ts:names(N, B), ts:binding_init(B, O).
 props(C, S) :- made(C, D), options(D, Head), ts:property(Head, "props", S).
 props(C, S) :- props(C, N), ts:names(N, B), ts:binding_init(B, S).
 of_page(C) :- props(C, S), ts:argument(S, _, Fields), ts:property(Fields, "route", _).
-view(F) :- of_page(C), options(C, O), ts:property(O, "view", F), ts:function(F, _, _, _, _).
-view(F) :-
-  of_page(C), options(C, O), ts:property(O, "view", N), ts:names(N, B), ts:binding_init(B, F).
+view(F) :- of_page(C), options(C, O), ts:property(O, "view", F).
+view(F) :- view(N), ts:names(N, B), ts:binding_init(B, F).
+% `const view = Definition.view((html, model) => …)`.
+view(F) :- view(C), ts:expr(C, _, call, "view", _, _), ts:argument(C, _, F).
 % The Model is the second parameter of `view`, whole or taken apart.
 model(B) :- view(F), ts:binding(B, F, param, _, _, _), !ts:param(F, 0, B).
 model(B) :- ts:binding_init(B, E), of_model(E).
