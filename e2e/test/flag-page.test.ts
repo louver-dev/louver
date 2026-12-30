@@ -60,7 +60,15 @@ test.describe("the page of a flag", () => {
 
     await button(page, "Add rule").click();
 
-    await page.getByLabel("Attribute", { exact: true }).fill("plan");
+    const attribute = page.getByLabel("Attribute", { exact: true });
+
+    await page.getByRole("link", { name: /^History/u }).click();
+
+    await page.getByRole("button", { name: /^Complete rule/u }).click();
+
+    await expect(attribute).toBeFocused();
+
+    await attribute.fill("plan");
 
     await page.getByLabel("Values", { exact: true }).fill("pro, team");
 

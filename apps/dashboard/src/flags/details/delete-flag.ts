@@ -14,6 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { KeyQuestion } from "../../components/form/key-question.ts";
 import { changeLayer } from "../../session/change-layer.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { RefusalSchema, deleteAnswers, refusalText } from "./refusal.ts";
 
@@ -72,7 +73,7 @@ const DeleteFlagNoDeps = Html.component({
     FailedRunDeleteFlag: (state, { flagId, refusal }) =>
       state.props.isOpen && state.props.flag.id === flagId
         ? state.evolve({ refusal: Option.some(refusal) })
-        : state.model,
+        : state.run(SayUnsaved.make()),
     RequestedClose: (state) =>
       state.evolve({ refusal: Option.none() }).emit(Events.RequestedClose()),
     SucceededRunDeleteFlag: (state, { flagId }) =>
