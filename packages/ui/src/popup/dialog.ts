@@ -9,6 +9,8 @@ import * as VirtualKeyboard from "effect/ui/kit/VirtualKeyboard";
 import * as Mount from "effect/ui/Mount";
 import type * as View from "effect/ui/View";
 
+import { popupContent } from "./popup-content.ts";
+
 const popupLook = cn(
   "flex max-h-full w-full max-w-140 scroll-pb-18 flex-col overflow-y-auto overscroll-contain rounded-xl bg-panel p-6 pb-0 text-start shadow-lg ring ring-transparent outline-none dark:ring-edge",
   "transition-pop duration-200 ease-out data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-140 data-starting-style:scale-98 data-starting-style:opacity-0",
@@ -29,6 +31,10 @@ const popupLook = cn(
  * `Button(html, { element: close }).children("Cancel")`. Put the buttons into `DialogActions`.
  * Leave `trigger` out if the button that opens the dialog is somewhere else. The focus goes back
  * to it either way.
+ *
+ * The content stays as it was until the dialog is out of sight. So empty a form, or forget a secret,
+ * in the same step that closes the dialog. The components in it run until then too: put one that acts
+ * by itself, for example one that opens a page, beside the dialog.
  */
 export const Dialog = <
   M,
@@ -65,6 +71,21 @@ export const Dialog = <
     view: (dialog) => {
       const close = dialog.close(html.button);
 
+      const content = popupContent(html, dialog, () => [
+        dialog
+          .title(html.h2)
+          .class("text-lg font-bold text-balance")
+          .children(options.title),
+        options.description !== undefined &&
+          dialog
+            .description(html.p)
+            .class("mt-2 text-pretty text-soft")
+            .children(options.description),
+        ...options.children(
+          options.isQuestion === true ? dialog.initialFocus(close) : close
+        ),
+      ]);
+
       return html.div.class("contents").children(
         options.trigger?.(dialog.trigger(html.button)),
         dialog.portal(html.div)?.children(
@@ -87,22 +108,7 @@ export const Dialog = <
               dialog
                 .popup(html.div)
                 .class(popupLook)
-                .children(
-                  dialog
-                    .title(html.h2)
-                    .class("text-lg font-bold text-balance")
-                    .children(options.title),
-                  options.description !== undefined &&
-                    dialog
-                      .description(html.p)
-                      .class("mt-2 text-pretty text-soft")
-                      .children(options.description),
-                  options.children(
-                    options.isQuestion === true
-                      ? dialog.initialFocus(close)
-                      : close
-                  )
-                )
+                .children(...content)
             )
         )
       );

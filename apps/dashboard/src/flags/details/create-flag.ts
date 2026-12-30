@@ -160,7 +160,7 @@ const CreateFlagNoDeps = Html.component({
       return html.div.class("hidden");
     }
 
-    return Dialog(html, {
+    const dialog = Dialog(html, {
       isOpen,
       children: (close) => [
         Form(html, {
@@ -181,17 +181,6 @@ const CreateFlagNoDeps = Html.component({
                   .attr("role", "alert")
                   .class("text-danger")
                   .children(refusalText(i18n, text, [])),
-            }),
-            Option.match(created, {
-              onNone: () => false,
-              onSome: (flagKey) =>
-                OpenWhenListed(html, {
-                  props: {
-                    flagKey,
-                    projectId: html.props.projectId,
-                    route: html.props.route,
-                  },
-                }),
             }),
             DialogButtons(html, {
               close,
@@ -216,6 +205,21 @@ const CreateFlagNoDeps = Html.component({
           label: i18n.text("createFlag.open"),
         }),
     });
+
+    return html.div.class("contents").children(
+      dialog,
+      Option.match(created, {
+        onNone: () => false,
+        onSome: (flagKey) =>
+          OpenWhenListed(html, {
+            props: {
+              flagKey,
+              projectId: html.props.projectId,
+              route: html.props.route,
+            },
+          }),
+      })
+    );
   },
 });
 

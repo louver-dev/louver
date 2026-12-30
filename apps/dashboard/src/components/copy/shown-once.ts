@@ -16,8 +16,7 @@ const hidden = "••••••••••••";
  * button that copies it and has the focus, and the button that closes the dialog. Pass `isLocked`
  * to the `Dialog`, so that a press beside it does not lose the secret.
  *
- * Forget the secret when the dialog closes. Without a `secret`, dots stand in its place while the
- * dialog goes away.
+ * Forget the secret in the step that closes the dialog. Without a `secret`, dots stand in its place.
  */
 export const ShownOnce = <M, U extends View.Children<M> = []>(
   html: Html.H<M>,

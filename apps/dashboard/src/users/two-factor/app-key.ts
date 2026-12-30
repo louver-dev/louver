@@ -13,8 +13,7 @@ const keyIn = (address: string) =>
 
 /**
  * The key for an authenticator app: as a picture for the camera of a phone, as a link for an app
- * on this phone, and as a text. Without an `address`, a free space stands in its place while the
- * dialog goes away.
+ * on this phone, and as a text. Without an `address`, a free space stands in its place.
  */
 export const AppKey = <M>(
   html: Html.H<M>,

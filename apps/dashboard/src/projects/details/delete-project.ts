@@ -90,7 +90,7 @@ const DeleteProjectNoDeps = Html.component({
           text: texts.text("project.deleteLead"),
           title: texts.text("project.deleteTitle", { name }),
         },
-        slots: { note: isOpen && html.slots.contents },
+        slots: { note: html.slots.contents },
       })
     );
   },
