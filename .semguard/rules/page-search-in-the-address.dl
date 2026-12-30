@@ -1,12 +1,12 @@
 % The search and the filters of a page are in its address. A component with a `route` in its props does not draw them from its Model.
 %
 % A link to the page, a reload and Back then show the same list. Read them from `route.search` and
-% write them with `Router.patchSearch`. This holds for the `value` of a `SearchField` and for the
-% `search` and the `picked` of filters.
+% write them with `Router.patchSearch`. This holds for the `value` of a `SearchField`, the `picked` of
+% a `FilterMenu` and the `search` that filters get.
 % Not a view of a page: what a person types into a dialog, a form or an open menu. Tabs and
 % environments are links, so the address always has them.
-% Follows the Model from `view` through the file. It does not see a query that gets the Model, a
-% function in another file, or a component that has no `route`.
+% Follows the Model through the variables of `view`. It does not see a query or a function that gets a
+% value of the Model, or a component that has no `route`.
 % semguard-ignore: reason
 made(C, D) :-
   ts:operand(C, 0, M), ts:expr(M, _, member, "make", _, _), ts:operand(M, 0, D),
@@ -31,21 +31,25 @@ model(B) :- view(F), ts:binding(B, F, param, _, _, _), !ts:param(F, 0, B).
 model(B) :- ts:binding_init(B, E), of_model(E).
 model(B) :- ts:destructures(B, E), of_model(E).
 of_model(E) :- ts:names(E, B), model(B).
-of_model(E) :- ts:operand(E, _, Part), of_model(Part).
-of_model(E) :- ts:argument(E, _, Part), of_model(Part).
+of_model(E) :- ts:operand(E, I, Part), of_model(Part), !asks(E, I).
+of_model(E) :- ts:argument(E, _, Part), of_model(Part), !draws(E).
 of_model(E) :- ts:property(E, _, Part), of_model(Part).
 of_model(E) :- ts:spread(E, Part), of_model(Part).
+% `model.isOpen ? [] : search` only asks the Model whether to show something.
+asks(E, 0) :- ts:expr(E, _, conditional, _, _, _).
+asks(E, 0) :- ts:expr(E, _, logical, "&&", _, _).
+% `FlagSearch(html, { … })` is a part of the page, no value.
+draws(E) :- ts:argument(E, 0, H), ts:expr(H, _, name, "html", _, _).
 in_dialog(N) :-
   ts:expr(E, _, call, Name, _, _), matchesRegex(Name, "^(Dialog|Drawer)$"), ts:expr_node(E, N).
 in_dialog(N) :- ts:parent(N, Outer), in_dialog(Outer).
 % The `search` of an open menu is the text in it, and a link brings its own address.
-apart(O) :-
-  ts:expr(C, _, call, Name, _, _), matchesRegex(Name, "^(FilterMenu|FilterSheet|href)$"),
-  ts:argument(C, _, O).
-drawn(E) :-
-  ts:expr(C, _, call, "SearchField", _, _), ts:argument(C, _, O), ts:property(O, "value", E).
+apart(O) :- given(Name, O), matchesRegex(Name, "^(FilterMenu|FilterSheet|href)$").
+given(Name, O) :- ts:expr(C, _, call, Name, _, _), ts:argument(C, _, O).
+given(Name, O) :- given(Name, N), ts:names(N, B), ts:binding_init(B, O).
+drawn(E) :- given("SearchField", O), ts:property(O, "value", E).
+drawn(E) :- given("FilterMenu", O), ts:property(O, "picked", E).
 drawn(E) :- ts:property(O, "search", E), !apart(O).
-drawn(E) :- ts:property(_, "picked", E).
 found(File, Line) :-
   drawn(E), of_model(E), ts:expr_node(E, N), !in_dialog(N), ts:expr(E, _, _, _, File, Line).
 found(File, Line)
