@@ -128,9 +128,9 @@ describe("the limit for silence", () => {
 
   it.effect("holds for the live connection next to the other calls", () =>
     Effect.gen(function* () {
-      const { follow } = yield* LiveClient;
+      const { followList } = yield* LiveClient;
 
-      const following = yield* follow({ ...project, part: "flags" }).pipe(
+      const following = yield* followList({ ...project, part: "flags" }).pipe(
         Stream.runDrain,
         Effect.flip,
         Effect.forkScoped

@@ -1,8 +1,6 @@
 import { keepEqual } from "@louver/contracts/flag/live";
 import type { ProjectId } from "@louver/contracts/id";
-import { ProjectNotFound } from "@louver/contracts/project/project";
-import { Database } from "@louver/db/database";
-import { eq } from "drizzle-orm";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Cache from "effect/Cache";
@@ -12,6 +10,7 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
+import { projectVersionReader } from "./project-version.ts";
 import { shareReads } from "./share-reads.ts";
 
 /** Everything of one kind in a project. As long as nothing changes, it is the same object. */
@@ -71,8 +70,7 @@ export const rememberItems = Effect.fnUntraced(function* <
   >;
 }) {
   const { digestHex } = yield* Digest.Digest;
-  const { select, tables } = yield* Database;
-  const { projects } = tables;
+  const projectVersion = yield* projectVersionReader;
   const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(item)));
 
   const versionOf = Effect.fnUntraced(function* (items: readonly Item[]) {
@@ -96,14 +94,6 @@ export const rememberItems = Effect.fnUntraced(function* <
             Effect.cached
           ),
         };
-  });
-
-  const projectVersion = Effect.fnUntraced(function* (projectId: ProjectId) {
-    const [project] = yield* select({ version: projects.versionId })
-      .from(projects)
-      .where(eq(projects.id, projectId));
-
-    return project?.version ?? (yield* new ProjectNotFound({ projectId }));
   });
 
   const readLatest = Effect.fnUntraced(function* (

@@ -8,7 +8,7 @@ import type * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import type { Known } from "./known-items.ts";
-import type { LiveEvent, Question } from "./live-server.ts";
+import type { ListQuestion, LiveEvent } from "./live-server.ts";
 import { LiveClient } from "./services/live-client.ts";
 
 const { args, error } = UiRpc.schemas({
@@ -33,7 +33,7 @@ export const followPart = <Item, E>({
   peek,
 }: {
   readonly apply: (known: readonly Item[], event: LiveEvent) => readonly Item[];
-  readonly part: Question["part"];
+  readonly part: ListQuestion["part"];
   readonly peek: (project: {
     readonly projectId: ProjectId;
   }) => Effect.Effect<
@@ -51,13 +51,13 @@ export const followPart = <Item, E>({
 
   const nothing: Known<Item> = { items: [] };
 
-  return Effect.map(LiveClient, ({ follow }) =>
+  return Effect.map(LiveClient, ({ followList }) =>
     Effect.fnUntraced(function* (project: Parameters<typeof peek>[0]) {
       const result = yield* peek(project);
 
       const known = AsyncResult.getOrElse(result, () => nothing);
 
-      return follow({ ...project, part, version: known.version }).pipe(
+      return followList({ ...project, part, version: known.version }).pipe(
         Stream.mapAccum(() => known, next)
       );
     }, Stream.unwrap)

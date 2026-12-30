@@ -1,8 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Num from "effect/Number";
+import * as Option from "effect/Option";
 import * as Random from "effect/Random";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -198,40 +200,31 @@ describe("what a page asks the server", () => {
       }).pipe(Effect.provide(TestQuery.layer()))
   );
 
-  it.effect("stays connected until nobody follows a part any more", () =>
+  it.effect("asks for no list any more that nobody follows", () =>
     Effect.gen(function* () {
       const { connected, requests, server } = recordingServer();
       const { start } = yield* followOn(server);
 
-      const flags = yield* start({
-        ...project,
-        part: "flags",
-        version: "first flags",
-      });
-
-      const segments = yield* start({
-        ...project,
-        part: "segments",
-        version: "no segments",
-      });
+      const flags = { part: "flags" as const, version: "first flags" };
+      const segments = { part: "segments" as const, version: "no segments" };
+      const first = yield* start({ ...project, ...flags });
+      const second = yield* start({ ...project, ...segments });
 
       yield* pass(0);
 
-      const before = yield* Ref.get(requests);
-
-      yield* Fiber.interrupt(flags.fiber);
+      yield* Fiber.interrupt(first.fiber);
 
       yield* pass("1 second");
 
-      const askedAfterFlagsLeft = yield* Ref.get(requests);
+      const asked = yield* Ref.get(requests);
 
-      assert.deepStrictEqual(askedAfterFlagsLeft, before);
+      assert.deepStrictEqual(asked, [[flags, segments], [segments]]);
 
       const openForSegments = yield* Ref.get(connected);
 
       assert.strictEqual(openForSegments, 1);
 
-      yield* Fiber.interrupt(segments.fiber);
+      yield* Fiber.interrupt(second.fiber);
 
       yield* pass("1 second");
 
@@ -239,6 +232,50 @@ describe("what a page asks the server", () => {
 
       assert.strictEqual(openForNobody, 0);
     }).pipe(Effect.provide(TestQuery.layer()))
+  );
+
+  it.effect(
+    "leaves the version of a project out of the next connection, once nobody follows it",
+    () =>
+      Effect.gen(function* () {
+        const { requests, server } = recordingServer();
+
+        const { followVersion, start } = yield* followOn({
+          ...server,
+          watch: (question) =>
+            server
+              .watch(question)
+              .pipe(Stream.interruptWhen(Effect.sleep("1 minute"))),
+        });
+
+        const flags = { part: "flags" as const, version: "first flags" };
+
+        yield* start({ ...project, ...flags });
+
+        const version = yield* followVersion(project.projectId).pipe(
+          Stream.runDrain,
+          Effect.forkScoped
+        );
+
+        yield* pass(0);
+
+        yield* Fiber.interrupt(version);
+
+        yield* pass("30 seconds");
+
+        const whileOpen = yield* Ref.get(requests);
+
+        assert.deepStrictEqual(
+          Arr.last(whileOpen),
+          Option.some([flags, { part: "project" as const }])
+        );
+
+        yield* pass("1 minute");
+
+        const reconnected = yield* Ref.get(requests);
+
+        assert.deepStrictEqual(Arr.last(reconnected), Option.some([flags]));
+      }).pipe(Effect.provide(TestQuery.layer()))
   );
 
   it.effect("leaves one project and keeps the connection of the other", () =>
