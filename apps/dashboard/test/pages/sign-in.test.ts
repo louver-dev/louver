@@ -222,6 +222,32 @@ layer(browserAt(AppRoute.SignIn.href({ search: { next: consent } })))(
   }
 );
 
+layer(browserAt(`/sign-in?${signedQuery}`, { assistant: consent }))(
+  "the sign-in for an assistant that needs a consent",
+  (it) => {
+    it.effect("leads to the consent again if it did not open", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const again = HtmlLocator.role("link", { name: "Try again" });
+
+        yield* app.type(email, lena.email);
+
+        yield* app.type(passwordField, passphrase);
+
+        yield* app.click(signIn);
+
+        yield* app.expect(again).toBeAbsent();
+
+        yield* TestClock.adjust("10 seconds");
+
+        yield* app.expect(again).toHaveAttribute("href", consent);
+
+        yield* app.expect(passwordField).toBeAbsent();
+      })
+    );
+  }
+);
+
 const appAddress = "cursor://anysphere.cursor-mcp/oauth/callback?code=a";
 
 layer(browserAt(`/sign-in?${signedQuery}`, { assistant: appAddress }), {
