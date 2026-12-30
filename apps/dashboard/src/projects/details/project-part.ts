@@ -14,9 +14,7 @@ import { whenRightsGo } from "../changes/change-news.ts";
 import { DeleteProject } from "./delete-project.ts";
 import { RenameProject } from "./rename-project.ts";
 
-const Events = UiSchema.TaggedEnum({ DeletedProject: {} });
-
-const Message = UiSchema.TaggedEnum({ DeletedProject: {}, LostRights: {} });
+const Message = UiSchema.TaggedEnum({ LostRights: {} });
 
 const NameTitle = Html.ref("ProjectNameTitle", "h2");
 
@@ -25,7 +23,6 @@ const NameTitle = Html.ref("ProjectNameTitle", "h2");
  * question before that and say what goes away with the project.
  */
 export const ProjectPart = Html.component({
-  events: Events,
   message: Message,
   model: Schema.Struct({}),
   name: "ProjectPart",
@@ -36,7 +33,6 @@ export const ProjectPart = Html.component({
   init: () => ({}),
   onPropsChange: whenRightsGo(() => Message.LostRights()),
   update: {
-    DeletedProject: (state) => state.emit(Events.DeletedProject()),
     LostRights: (state) =>
       state.run(HtmlCommand.focus(NameTitle, () => Component.noop)),
   },
@@ -72,7 +68,6 @@ export const ProjectPart = Html.component({
         PagePart(html, {
           children: [
             DeleteProject(html, {
-              onEmit: { DeletedProject: () => Message.DeletedProject() },
               props: { project },
               slots: { contents: html.slots.contents },
             }),

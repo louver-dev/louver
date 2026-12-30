@@ -23,7 +23,7 @@ const Message = UiSchema.TaggedEnum({
   PressedRetry: {},
 });
 
-const canRetry = Schema.is(Schema.Literals(["failed", "refused", "retrying"]));
+const canRetry = Schema.is(Schema.Literals(["failed", "retrying"]));
 
 /**
  * Says the `answer` about the flags that use a segment once `all` of them are known. Before that, it

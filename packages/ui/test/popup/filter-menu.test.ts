@@ -7,12 +7,15 @@ import * as Str from "effect/String";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
+import * as HtmlScene from "effect/ui/html/testing/HtmlScene";
+import * as Popover from "effect/ui/kit/Popover";
 import * as Locator from "effect/ui/testing/Locator";
 import * as TestHost from "effect/ui/testing/TestHost";
 import * as UiSchema from "effect/ui/UiSchema";
 
 const Message = UiSchema.TaggedEnum({
   ClearedFilter: {},
+  Closed: {},
   PickedFruit: { value: Schema.String },
   Toggled: { isOpen: Schema.Boolean },
   TypedQuery: { query: Schema.String },
@@ -23,44 +26,51 @@ const fruits = ["Apple", "Pear"];
 const Fruits = Html.component({
   message: Message,
   model: Schema.Struct({
+    isGone: Schema.Boolean,
     isOpen: Schema.Boolean,
     picked: Schema.Array(Schema.String),
     query: Schema.String,
   }),
   name: "Fruits",
 }).make({
-  init: () => ({ isOpen: false, picked: [], query: "" }),
+  init: () => ({ isGone: false, isOpen: false, picked: [], query: "" }),
   update: {
     ClearedFilter: (state) => state.evolve({ picked: [] }),
+    Closed: (state) => state.evolve({ isGone: true }),
     PickedFruit: (state, { value }) =>
       state.evolve({ picked: (picked) => [...picked, value] }),
     Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
     TypedQuery: (state, { query }) => state.evolve({ query }),
   },
-  view: (html, { isOpen, picked, query }) =>
-    FilterMenu(html, {
-      isOpen,
-      clear: { label: "Remove the filter", onPress: Message.ClearedFilter() },
-      items: Arr.map(Arr.filter(fruits, Str.includes(query)), (fruit) => ({
-        count: "3",
-        isPicked: Arr.contains(picked, fruit),
-        label: fruit,
-        value: fruit,
-      })),
-      key: "fruit",
-      label: "Fruit",
-      onPick: (value) => Message.PickedFruit({ value }),
-      onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
-      picked: Arr.isReadonlyArrayNonEmpty(picked)
-        ? { count: `${picked.length}`, text: Arr.join(picked, ", ") }
-        : undefined,
-      search: {
-        label: "Search fruits",
-        none: "Nothing found",
-        onUpdate: (text) => Message.TypedQuery({ query: text }),
-        value: query,
-      },
-    }),
+  view: (html, { isGone, isOpen, picked, query }) =>
+    html.div(
+      FilterMenu(html, {
+        isOpen,
+        clear: { label: "Remove the filter", onPress: Message.ClearedFilter() },
+        items: Arr.map(Arr.filter(fruits, Str.includes(query)), (fruit) => ({
+          count: "3",
+          isPicked: Arr.contains(picked, fruit),
+          label: fruit,
+          value: fruit,
+        })),
+        key: "fruit",
+        label: "Fruit",
+        note: "2 more",
+        onClosed: Message.Closed(),
+        onPick: (value) => Message.PickedFruit({ value }),
+        onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+        picked: Arr.isReadonlyArrayNonEmpty(picked)
+          ? { count: `${picked.length}`, text: Arr.join(picked, ", ") }
+          : undefined,
+        search: {
+          label: "Search fruits",
+          none: "Nothing found",
+          onUpdate: (text) => Message.TypedQuery({ query: text }),
+          value: query,
+        },
+      }),
+      isGone && html.p.children("The options are gone")
+    ),
 });
 
 const { role } = HtmlLocator;
@@ -94,21 +104,47 @@ layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
       })
   );
 
-  it.effect("says so when no option fits the search", () =>
+  it.effect(
+    "says how many options are missing, and when none fits the search",
+    () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(Fruits, {});
+
+        yield* play.click(role("button", { name: "Fruit" }));
+
+        yield* play.expect(Locator.text("2 more")).toExist();
+
+        yield* play.type(search, "Pe");
+
+        yield* play.expect(role("checkbox", { name: "Apple 3" })).toBeAbsent();
+
+        yield* play.expect(pear).toExist();
+
+        yield* play.type(search, "Plum");
+
+        yield* play.expect(Locator.text("Nothing found")).toExist();
+      })
+  );
+
+  it.effect("says when its options are gone from the screen", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Fruits, {});
+      const scene = yield* HtmlScene.make(Fruits, {});
 
-      yield* play.click(role("button", { name: "Fruit" }));
-
-      yield* play.type(search, "Pe");
-
-      yield* play.expect(role("checkbox", { name: "Apple 3" })).toBeAbsent();
-
-      yield* play.expect(pear).toExist();
-
-      yield* play.type(search, "Plum");
-
-      yield* play.expect(Locator.text("Nothing found")).toExist();
+      scene
+        .childEmit(
+          Popover.Popover,
+          "fruit",
+          Popover.PopoverEvents.Settled({ open: true })
+        )
+        .expect(Locator.text("The options are gone"))
+        .toBeAbsent()
+        .childEmit(
+          Popover.Popover,
+          "fruit",
+          Popover.PopoverEvents.Settled({ open: false })
+        )
+        .expect(Locator.text("The options are gone"))
+        .toExist();
     })
   );
 });

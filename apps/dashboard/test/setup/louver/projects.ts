@@ -53,10 +53,20 @@ export const startProjects = Effect.fnUntraced(function* (
     "projects.delete": Effect.fnUntraced(function* (gone) {
       yield* allowed;
 
-      yield* Ref.update(
+      const isVisible = yield* Effect.flatMap(CurrentUser, isInside);
+
+      if (!isVisible) {
+        return yield* new ProjectNotFound(gone);
+      }
+
+      const before = yield* Ref.getAndUpdate(
         projects,
         Arr.filter(({ id }) => id !== gone.projectId)
       );
+
+      return Arr.some(before, ({ id }) => id === gone.projectId)
+        ? undefined
+        : yield* new ProjectNotFound(gone);
     }),
     "projects.list": () =>
       CurrentUser.pipe(

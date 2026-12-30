@@ -46,23 +46,36 @@ export const FlagFilterSheet = <M, S extends View.Content<M> = never>(
   html: Html.H<M>,
   options: Pick<
     FilterBarOptions<M, FilterName, S>,
-    "facets" | "i18n" | "onPick" | "onReset"
+    "facets" | "i18n" | "looks" | "onPick" | "onReset" | "onSearch"
   > & {
     /** How many flags the list shows. */
     readonly count: number;
     readonly isOpen: boolean;
     readonly onArrange: (search: ListSearch) => M;
     readonly onToggle: (isOpen: boolean) => M;
+    /** The closed sheet is gone from the screen. */
+    readonly onClosed: M;
     readonly search: ListSearch;
   }
 ) => {
-  const { count, i18n, onArrange, search } = options;
+  const {
+    count,
+    i18n,
+    looks,
+    onArrange,
+    onClosed,
+    onSearch,
+    search,
+    ...sheet
+  } = options;
+
   const order = orderOf(search);
   const [, column] = search.sort;
   const choices = isSearch(search.query) ? [best, ...orders] : orders;
 
   return FilterSheet(html, {
-    ...options,
+    ...sheet,
+    i18n,
     children: [
       SelectField(html, {
         key: "flag-order",
@@ -99,6 +112,7 @@ export const FlagFilterSheet = <M, S extends View.Content<M> = never>(
       count === 0
         ? i18n.text("flags.filter.showNone")
         : i18n.text("flags.filter.show", { count }),
+    search: { looks, onClosed, onSearch },
     title: i18n.text("flags.filter.title"),
   });
 };

@@ -12,6 +12,7 @@ import { brokenFallback } from "../components/page-state/broken-app.ts";
 import { Drafts, DraftsMessage } from "../flag-config/drafts/drafts.ts";
 import { SigningOut } from "../flag-config/drafts/signing-out.ts";
 import { Visits } from "../flags/visits.ts";
+import { Access } from "../projects/access.ts";
 import { AppRoute, WorkspaceRoute } from "../routes.ts";
 import { AskUser } from "../session/ask-user.ts";
 import { hearRefused } from "../session/hear-refused.ts";
@@ -127,6 +128,7 @@ const WorkspaceNoDeps = Html.component({
  * somebody else signs in, it opens the page again and forgets everything.
  */
 export const Workspace = Component.provide(WorkspaceNoDeps, [
+  Access,
   Drafts,
   SigningOut,
   { props: ({ route }) => ({ route }), provider: Visits },

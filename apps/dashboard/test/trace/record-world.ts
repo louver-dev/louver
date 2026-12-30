@@ -1,4 +1,5 @@
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -18,6 +19,13 @@ export const fewRuns = {
   arbitrary: { concurrency: 2, runs: 10 },
   timeout: 60_000,
 };
+
+/** How a trace has to follow the `model`: every step changes something, and shows all these `fields`. */
+export const likeModel = (model: string, fields: readonly string[]) => ({
+  model,
+  maxStutters: 0,
+  requireFields: [...fields],
+});
 
 interface Step {
   readonly action: string;
@@ -93,11 +101,7 @@ export const recordWorld = <World, Name extends string>(options: {
   };
 
   return {
-    like: {
-      model,
-      maxStutters: 0,
-      requireFields: Record.keys(observe(begin)),
-    },
+    like: likeModel(model, Record.keys(observe(begin))),
     recordAny: (
       picks: readonly number[],
       mayRun: (name: Name, left: number) => boolean = () => true
@@ -117,3 +121,77 @@ export const recordWorld = <World, Name extends string>(options: {
       record(steps, (name) => Option.some(name)),
   };
 };
+
+/** What can happen to a running app: the arguments of the step for the model, and what to `run`. */
+export interface NextStep<E, R> {
+  readonly args: readonly unknown[];
+  readonly run: Effect.Effect<unknown, E, R>;
+}
+
+/**
+ * Records what happens to a running app in a trace for Spock. `look` gives what there is to see now,
+ * and `observe` what of it goes into the trace. Each of the `steps` gives nothing when it cannot happen
+ * now. Only the first word of its name counts, so `read first` is the step `read`.
+ *
+ * - `recordAny`: runs a step for each of the picks, which picks from the steps that are possible then.
+ * - `recordSteps`: runs these steps in this order.
+ */
+export const recorderOf = Effect.fnUntraced(function* <View, E, R, E2, R2>({
+  look,
+  observe,
+  steps,
+}: {
+  readonly look: Effect.Effect<View, E, R>;
+  readonly observe: (
+    view: View
+  ) => NonNullable<Parameters<typeof createTrace>[0]>;
+  readonly steps: Readonly<
+    Record<string, (view: View) => Option.Option<NextStep<E2, R2>>>
+  >;
+}) {
+  const first = yield* look;
+  const trace = createTrace(observe(first));
+
+  const recordOn = <A>(
+    wanted: readonly A[],
+    pick: (wish: A, possible: readonly string[]) => Option.Option<string>
+  ) =>
+    Effect.forEach(
+      wanted,
+      Effect.fnUntraced(function* (wish) {
+        const view = yield* look;
+
+        const possible = Record.getSomes(
+          Record.map(steps, (stepIn) => stepIn(view))
+        );
+
+        const name = pick(wish, Record.keys(possible));
+
+        if (Option.isNone(name)) {
+          return;
+        }
+
+        const { args, run } = yield* Record.get(possible, name.value).pipe(
+          Effect.fromOption,
+          Effect.orDie
+        );
+
+        yield* run;
+
+        const next = yield* look;
+        const [action] = Str.split(" ")(name.value);
+
+        trace.step(Str.camelToSnake(action), args, observe(next));
+      }),
+      { concurrency: 1, discard: true }
+    ).pipe(Effect.as(trace));
+
+  return {
+    recordAny: (picks: readonly number[]) =>
+      recordOn(picks, (pick, possible) =>
+        Arr.get(possible, pick % possible.length)
+      ),
+    recordSteps: (wanted: readonly string[]) =>
+      recordOn(wanted, (name) => Option.some(name)),
+  };
+});

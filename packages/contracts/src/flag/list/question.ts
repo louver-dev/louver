@@ -1,4 +1,6 @@
+import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 import { EnvironmentIdSchema, ProjectIdSchema } from "../../id.ts";
 import { isStorable } from "../../text.ts";
@@ -9,7 +11,7 @@ import { FilterValuesSchema } from "./filter-values.ts";
 /** The filters of the flag list, in their order on the page. */
 export const FilterNameSchema = Schema.Literals(["state", "tag", "maintainer"]);
 
-export const SortColumnSchema = Schema.Literals([
+const SortColumnSchema = Schema.Literals([
   "auto",
   "changed",
   "maintainer",
@@ -25,6 +27,16 @@ export const SortSchema = Schema.TemplateLiteralParser([
 ]);
 
 const longestQuery = 1000;
+
+/** What a list searches for when a person typed this text. */
+export const queryOf = (typed: string) =>
+  Fn.pipe(
+    typed,
+    Str.trim,
+    Str.takeLeft(longestQuery),
+    Str.replaceAll(/\p{Surrogate}/gu, ""),
+    Str.trim
+  );
 
 /**
  * Which flags of a project a person wants to see in one environment, and in which order. Inside a

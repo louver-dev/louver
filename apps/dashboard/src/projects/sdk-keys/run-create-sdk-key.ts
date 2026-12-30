@@ -35,5 +35,5 @@ export class RunCreateSdkKey extends UiRpc.CommandService<RunCreateSdkKey>()(
           thing: "sdkKey",
         }));
     })
-  ).pipe(Layer.provide([changeLayer(this), changeLayer(RunDeleteSdkKey)]));
+  ).pipe(Layer.provide([changeLayer(this), RunDeleteSdkKey.live]));
 }

@@ -1,35 +1,37 @@
 import { isSearch } from "@louver/contracts/flag/search";
-import { EntityKeySchema } from "@louver/contracts/key";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { SearchMenu } from "@louver/ui/search-menu";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as HtmlSubscription from "effect/ui/html/HtmlSubscription";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { searchShortcuts } from "../../components/page/search-shortcuts.ts";
 import { KeptCurrent } from "../../projects/components/kept-current.ts";
+import { FindFlags } from "../../projects/queries/find-flags.ts";
 import { ListEnvironments } from "../../projects/queries/list-environments.ts";
 import { WatchVersion } from "../../projects/queries/watch-version.ts";
 import { AppRoute, WorkspaceRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { FindFlags } from "../queries/find-flags.ts";
 import { Visits } from "../visits.ts";
 import { jumpResults } from "./jump-result.ts";
 import {
   RefreshHits,
-  foundIn,
   isSettled,
   reasonFor,
   retryAfterProblem,
 } from "./search-data.ts";
-import { isFor, resultRoute, searchTarget } from "./search-target.ts";
+import {
+  PlaceSchema,
+  hitsQuestion,
+  isFor,
+  resultRoute,
+} from "./search-target.ts";
 
 const Message = UiSchema.TaggedEnum({
   ArrivedAnswer: {},
@@ -56,12 +58,7 @@ const ModelSchema = Schema.Struct({
   hasAnswered: Schema.Boolean,
   isOpen: Schema.Boolean,
   isSubmitted: Schema.Boolean,
-  place: Schema.optional(
-    Schema.Struct({
-      current: Schema.optionalKey(EntityKeySchema),
-      opened: Schema.Array(EntityKeySchema),
-    })
-  ),
+  place: Schema.optional(PlaceSchema),
   query: Schema.String,
 });
 
@@ -74,36 +71,31 @@ const start = () => ({
 
 const mostOpened = 100;
 
+const PropsSchema = Schema.Struct({
+  project: ProjectSchema,
+  route: WorkspaceRoute,
+});
+
 const Definition = Html.component({
   message: Message,
   model: ModelSchema,
   name: "JumpSearch",
-  props: Schema.Struct({ project: ProjectSchema, route: WorkspaceRoute }),
+  props: PropsSchema,
   queries: {
     environments: {
       args: ({ model, props }) =>
         model.place === undefined ? undefined : { projectId: props.project.id },
-      dropPrevious: true,
       onChange: () => Message.ArrivedAnswer(),
       query: ListEnvironments,
     },
     hits: {
       args: ({ model: { place, query }, props, queries, reads }) =>
-        AsyncResult.value(queries.environments).pipe(
-          Option.flatMap(
-            (known) => searchTarget(known, props.route).environment
-          ),
-          Option.filter(() => place !== undefined),
-          Option.map(({ id }) => ({
-            ...place,
-            environmentId: id,
-            language: reads.i18n.language,
-            opened: isSearch(query) ? [] : (place?.opened ?? []),
-            projectId: props.project.id,
-            query: Str.trim(query),
-          })),
-          Option.getOrUndefined
-        ),
+        hitsQuestion(queries, {
+          ...props,
+          language: reads.i18n.language,
+          place,
+          query,
+        }),
       onChange: () => Message.ArrivedAnswer(),
       query: FindFlags,
       restore: false,
@@ -111,7 +103,6 @@ const Definition = Html.component({
     version: {
       args: ({ model, props }) =>
         model.place === undefined ? undefined : { projectId: props.project.id },
-      dropPrevious: true,
       query: WatchVersion,
       restore: false,
     },
@@ -162,8 +153,8 @@ const goTo = Definition.update("PickedResult", (state, { value }) => {
 });
 
 const submit = Definition.update("PressedEarlyEnter", (state) => {
-  const { model, props, queries } = state;
-  const known = foundIn(queries, props.project.id);
+  const { model, queries } = state;
+  const known = AsyncResult.value(queries.hits);
   const found = Option.filter(known, isFor(model.query));
 
   if (Option.isNone(found) && (queries.hits.waiting || !isSettled(queries))) {
@@ -184,6 +175,16 @@ const submit = Definition.update("PressedEarlyEnter", (state) => {
   );
 });
 
+const hearAnswer = Definition.update((state) => {
+  if (state.model.isSubmitted) {
+    return submit(state, Message.PressedEarlyEnter());
+  }
+
+  return isSettled(state.queries)
+    ? state.evolve({ hasAnswered: true })
+    : state.model;
+});
+
 /**
  * The search beside every page but the flag list. It leads to a flag. Before a person types, it
  * offers the flags that they opened last and the ones that changed last. While it is open, its
@@ -196,27 +197,9 @@ export const JumpSearch = Definition.make({
     AppRoute.printPath(props.route) === AppRoute.printPath(previous.route)
       ? undefined
       : Message.ChangedPage(),
-  subscriptions: () => [
-    HtmlSubscription.shortcuts([
-      { key: "/", message: Message.PressedShortcut() },
-      {
-        key: "k",
-        message: Message.PressedShortcut(),
-        mod: true,
-        whileTyping: true,
-      },
-    ]),
-  ],
+  subscriptions: () => [searchShortcuts(Message.PressedShortcut())],
   update: {
-    ArrivedAnswer: (state) => {
-      if (state.model.isSubmitted) {
-        return submit(state, Message.PressedEarlyEnter());
-      }
-
-      return isSettled(state.queries)
-        ? state.evolve({ hasAnswered: true })
-        : state.model;
-    },
+    ArrivedAnswer: hearAnswer,
     ChangedPage: (state) =>
       state.model.hasAnswered
         ? state.evolve({ isOpen: false, isSubmitted: false })
@@ -234,7 +217,7 @@ export const JumpSearch = Definition.make({
       const { isOpen, query } = state.model;
 
       const isAnswered = Option.exists(
-        foundIn(state.queries, state.props.project.id),
+        AsyncResult.value(state.queries.hits),
         isFor(query)
       );
 
@@ -258,7 +241,7 @@ export const JumpSearch = Definition.make({
     const { place, query } = model;
     const { i18n } = html.reads;
     const { hits, version } = html.queries;
-    const found = foundIn(html.queries, html.props.project.id);
+    const found = AsyncResult.value(hits);
 
     const groups = Option.match(found, {
       onNone: () => [],

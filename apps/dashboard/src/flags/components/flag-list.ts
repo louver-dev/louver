@@ -1,7 +1,4 @@
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { OtherUserSchema } from "@louver/contracts/user/listed-user";
-import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
@@ -18,33 +15,32 @@ import {
 import { Page } from "../../components/page.ts";
 import { toggled, withoutFilters } from "../../domain/filters.ts";
 import type { FilterName } from "../../domain/filters.ts";
-import { listFlags } from "../../domain/flag-list.ts";
+import { shownPlace } from "../../domain/flag-question.ts";
 import { ListSearchSchema, sortedBy } from "../../domain/list-search.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
+import { RetriedSearch } from "../../projects/components/kept-current.ts";
 import { EnvironmentLinks } from "../../projects/environment-links.ts";
-import { nameOf } from "../../projects/name-of.ts";
+import { ShownFlagsSchema } from "../../projects/queries/list-flags.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { RefreshOptions, optionsQuery } from "../queries/search-options.ts";
 import { facetsOf } from "./facets.ts";
 import { FlagFilterSheet } from "./filter-sheet.ts";
-import { FlagSearch } from "./flag-search.ts";
-import {
-  DrawnFlagsSchema,
-  FlagTable,
-  firstFlags,
-  focusNextFlag,
-  moreFlags,
-} from "./flag-table.ts";
+import { AnswerSchema, FlagSearch } from "./flag-search.ts";
+import { FlagTable, focusNextFlag } from "./flag-table.ts";
 import { BeyondFilters, NoFlags, NoHits } from "./no-hits.ts";
 import { Toolbar, focusCount } from "./toolbar.ts";
+
+const Events = UiSchema.TaggedEnum({ WantedMore: {} });
 
 const Message = UiSchema.TaggedEnum({
   ArrangedList: { search: ListSearchSchema },
   ChangedMenus: { change: MenuChangeSchema },
-  NearedEnd: { isNear: Schema.Boolean },
-  PressedMore: {},
+  FocusedFlag: { place: Schema.Natural },
   ResetFilters: { search: ListSearchSchema },
+  WaitedLong: {},
+  WantedMore: {},
 });
 
 const arrange = (
@@ -59,64 +55,65 @@ const onArrange = (next: ListSearch) => Message.ArrangedList({ search: next });
 
 const onReset = (next: ListSearch) => Message.ResetFilters({ search: next });
 
-const { onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
-  Message.ChangedMenus({ change })
-);
+const { onClosed, onClosedSheet, onSearch, onToggle, onToggleSheet } =
+  menuHandlers((change) => Message.ChangedMenus({ change }));
+
+const PropsSchema = Schema.Struct({
+  answer: AnswerSchema,
+  environment: EnvironmentSchema,
+  environments: Schema.Array(EnvironmentSchema),
+  now: Schema.Date,
+  page: Schema.optional(ShownFlagsSchema),
+  route: AppRoute.subset(["Flags"]),
+});
 
 /**
  * The flags of a project in one environment, with the search, the filters and the order that the
- * address says. The button for a new flag goes into the slot `create`. Without `flags` it shows
- * nothing, and keeps what the person had open until they are there.
+ * address says. The button for a new flag goes into the slot `create`. `page` is what the server
+ * answered last, and `answer` says whether that is for this address. Until then, the page names the
+ * environment that the flags are from. Without `page` it shows nothing,
+ * and keeps what the person had open until it is there. `WantedMore` asks for more rows, and can come
+ * several times.
  */
 export const FlagList = Html.component({
+  events: Events,
   message: Message,
   model: Schema.Struct({
     ...FilterMenusSchema.fields,
-    drawn: DrawnFlagsSchema,
+    firstNew: Schema.optional(Schema.Natural),
   }),
   name: "FlagList",
-  props: Schema.Struct({
-    environment: EnvironmentSchema,
-    environments: Schema.Array(EnvironmentSchema),
-    flags: FlagOverviewSchema.pipe(Schema.Array, Schema.UndefinedOr),
-    now: Schema.Date,
-    people: Schema.Array(OtherUserSchema),
-    route: AppRoute.subset(["Flags"]),
-  }),
+  props: PropsSchema,
+  queries: {
+    maintainer: optionsQuery("maintainer"),
+    tag: optionsQuery("tag"),
+  },
   reads: { drafts: Drafts, i18n: Texts },
   slots: ["create"],
 }).make({
-  init: () => ({ ...closedMenus, drawn: firstFlags }),
+  init: () => closedMenus,
   update: {
     ArrangedList: (state, { search }) =>
       state.run(arrange(state.props.route, search)),
     ChangedMenus: (state, { change }) =>
       state.evolve(changedMenus(state.model, change)),
-    NearedEnd: (state, { isNear }) =>
-      isNear
-        ? state.evolve({
-            drawn: moreFlags(state.model.drawn, state.props.route.search.query),
-          })
-        : state.model,
-    PressedMore: (state) =>
-      state
-        .evolve({
-          drawn: moreFlags(state.model.drawn, state.props.route.search.query),
-        })
-        .run(focusNextFlag),
+    FocusedFlag: (state, { place }) =>
+      state.evolve({ firstNew: place }).run(focusNextFlag),
     ResetFilters: (state, { search }) =>
       state.run(arrange(state.props.route, search)).run(focusCount),
+    WaitedLong: (state) => state.run(RefreshOptions.make()),
+    WantedMore: (state) => state.emit(Events.WantedMore()),
   },
-  view: (html, { drawn, isSheetOpen, open }) => {
+  view: (html, { firstNew, isSheetOpen, looks, open }) => {
     const { drafts, i18n } = html.reads;
+    const { answer, environments, now, page, route } = html.props;
+    const { maintainer, tag } = html.queries;
 
-    const { environment, flags, now, people, route } = html.props;
-
-    if (flags === undefined) {
+    if (page === undefined) {
       return html.div();
     }
 
-    if (Arr.isReadonlyArrayEmpty(flags)) {
+    if (page.total === 0) {
       return NoFlags(html, {
         create: [html.slots.create],
         i18n,
@@ -124,39 +121,54 @@ export const FlagList = Html.component({
     }
 
     const { params, search } = route;
-    const personOf = nameOf(people, i18n);
+    const { beyond, count, question } = page;
 
-    const list = listFlags({
-      flags,
+    const { environment, ...shown } = shownPlace(question, {
+      environment: html.props.environment,
+      environments,
       search,
-      environmentId: environment.id,
-      language: i18n.language,
-      nameOf: personOf,
     });
 
     const shared = {
       i18n,
+      looks,
       onArrange,
+      onSearch,
       search,
-      facets: facetsOf(html, { i18n, list, personOf }),
+      facets: facetsOf(html, {
+        i18n,
+        looks,
+        page,
+        search,
+        found: { maintainer, tag },
+      }),
       onPick: (filter: FilterName, value: string) =>
         onArrange(toggled(search, filter, value)),
       onReset: onReset({ ...search, ...withoutFilters }),
     };
 
+    const hits = {
+      beyond,
+      i18n,
+      onReset,
+      search,
+      query: question.query,
+    };
+
     return Page(html, {
       bar: [
         EnvironmentLinks(html, {
+          environments,
+          i18n,
           current: environment,
-          environments: html.props.environments,
           hrefOf: (env) =>
             AppRoute.Flags.href({ params, search: { ...search, env } }),
-          i18n,
         }),
         FlagFilterSheet(html, {
           ...shared,
-          count: list.count,
+          count,
           isOpen: isSheetOpen,
+          onClosed: onClosedSheet,
           onToggle: onToggleSheet,
         }),
       ],
@@ -168,60 +180,58 @@ export const FlagList = Html.component({
           .children(
             Toolbar(html, {
               ...shared,
+              answered: question,
               create: [html.slots.create],
-              isGrouped: list.isGrouped,
+              isGrouped: page.isGrouped,
               onClear: (filter) =>
                 onReset({ ...search, [filter]: withoutFilters[filter] }),
-              onSearch,
+              onClosed,
               onToggle,
               open,
-              shown: list.count,
-              total: flags.length,
+              shown: count,
+              total: page.total,
             }),
-            list.count > 0 &&
-              FlagTable(html, {
-                drawn,
-                i18n,
-                list,
-                now,
-                personOf,
-                environmentName: environment.name,
-                hasDraft: (flagId) =>
-                  hasDraft(drafts, {
-                    flagId,
-                    environmentId: environment.id,
-                    projectId: environment.projectId,
+            html.div
+              .attr("aria-busy", answer === "answered" ? undefined : "true")
+              .class(
+                answer !== "answered" &&
+                  "opacity-60 transition-opacity delay-300 duration-200"
+              )
+              .children(
+                count > 0 &&
+                  FlagTable(html, {
+                    firstNew,
+                    i18n,
+                    now,
+                    page,
+                    environmentName: environment.name,
+                    hasDraft: (flagId) =>
+                      hasDraft(drafts, {
+                        flagId,
+                        environmentId: environment.id,
+                        projectId: environment.projectId,
+                      }),
+                    hrefOf: (flagKey) =>
+                      AppRoute.print(
+                        flagRoute({ ...params, flagKey, search: shown.search })
+                      ),
+                    onFocus: (place) => Message.FocusedFlag({ place }),
+                    onMore: Message.WantedMore(),
+                    onSort: (column) =>
+                      onArrange({ ...search, ...sortedBy(search, column) }),
                   }),
-                hrefOf: (flagKey) =>
-                  AppRoute.print(flagRoute({ ...params, flagKey, search })),
-                onMore: Message.PressedMore(),
-                onNearEnd: (isNear) => Message.NearedEnd({ isNear }),
-                onSort: (column) =>
-                  Message.ArrangedList({
-                    search: { ...search, ...sortedBy(search, column) },
-                  }),
-                query: search.query,
-              }),
-            list.count > 0 &&
-              list.beyond > 0 &&
-              BeyondFilters(html, {
-                beyond: list.beyond,
-                i18n,
-                onReset,
-                search,
-              }),
-            list.count === 0 &&
-              NoHits(html, {
-                beyond: list.beyond,
-                environmentName: environment.name,
-                i18n,
-                onReset,
-                search,
-              })
+                count > 0 && beyond > 0 && BeyondFilters(html, hits),
+                count === 0 &&
+                  NoHits(html, { ...hits, environmentName: environment.name })
+              )
           ),
+        RetriedSearch(html, {
+          onRetry: Message.WaitedLong(),
+          results: [maintainer, tag],
+        }),
       ],
       isFlush: true,
-      search: [FlagSearch(html, { props: { best: list.best, route } })],
+      search: [FlagSearch(html, { props: { best: page.best, answer, route } })],
       title: i18n.text("flags.title"),
     });
   },

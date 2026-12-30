@@ -18,7 +18,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import {
   RefusalSchema,
-  deleteAnswers,
+  refusalOf,
   refusalText,
 } from "../../flags/details/refusal.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
@@ -84,20 +84,17 @@ const DeleteSegmentNoDeps = Html.component({
     PressedDelete: (state) => {
       const { id: segmentId, projectId } = state.props.segment;
 
-      const answers = deleteAnswers({
-        onDeleted: () => Message.SucceededRunDeleteSegment({ segmentId }),
-        onRefused: (why) =>
-          Message.FailedRunDeleteSegment({ refusal: why, segmentId }),
-      });
-
       return state.evolve({ refusal: Option.none() }).run(
         RunDeleteSegment.make({ projectId, segmentId }).pipe(
           Command.match({
-            ...answers,
             onFailure: (error) =>
               Predicate.isTagged(error, "SegmentInUse")
                 ? Message.FoundUses({ segmentId, uses: error.uses })
-                : answers.onFailure(error),
+                : Message.FailedRunDeleteSegment({
+                    refusal: refusalOf(error, "deleteFlag.adminsOnly"),
+                    segmentId,
+                  }),
+            onSuccess: () => Message.SucceededRunDeleteSegment({ segmentId }),
           })
         )
       );

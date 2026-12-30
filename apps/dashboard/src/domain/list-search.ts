@@ -3,7 +3,6 @@ import {
   SortSchema,
   arrangementOf,
 } from "@louver/contracts/flag/list/question";
-import type { SortColumnSchema } from "@louver/contracts/flag/list/question";
 import { FlagStateSchema } from "@louver/contracts/flag/serving";
 import { EntityKeySchema } from "@louver/contracts/key";
 import * as Effect from "effect/Effect";
@@ -25,8 +24,6 @@ const filterOf = <Value extends string>(value: Schema.Codec<Value>) =>
     Schema.withDecodingDefaultKey(Effect.succeed([]))
   );
 
-export type SortColumn = typeof SortColumnSchema.Type;
-
 /**
  * What the address of the flag list says about it. An empty `maintainer` stands for flags that
  * nobody looks after, and `sort=-name` sorts the names from Z to A. A filter with more values than the
@@ -47,6 +44,8 @@ export const ListSearchSchema = Schema.Struct({
 });
 
 export type ListSearch = typeof ListSearchSchema.Type;
+
+export type SortColumn = ListSearch["sort"][1];
 
 const newestFirst: ListSearch["sort"] = ["-", "changed"];
 

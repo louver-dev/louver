@@ -11,6 +11,9 @@ import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, mira } from "../../setup/kiosk.ts";
 import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
+
+const { role } = HtmlLocator;
 
 const dialog = HtmlLocator.role("dialog", { name: "New flag" });
 const key = HtmlLocator.label("Key", { exact: false });
@@ -177,7 +180,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.click(HtmlLocator.role("button", { name: "Cancel" }));
 
-      yield* TestClock.adjust("11 seconds");
+      yield* TestClock.adjust("21 seconds");
 
       yield* app.expect(Locator.text("Gift cards")).toExist();
 
@@ -206,7 +209,7 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
 
       yield* app.submit(name);
 
-      yield* TestClock.adjust("11 seconds");
+      yield* TestClock.adjust("21 seconds");
 
       yield* app
         .expect(HtmlLocator.role("heading", { name: "Gift cards" }))
@@ -296,6 +299,30 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
     })
   );
 });
+
+layer(browserAt(flagPage, withNewCheckout))(
+  "CreateFlag after a visit to a flag",
+  (it) => {
+    it.effect("opens the new flag", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const router = yield* Router.Router;
+
+        yield* app.expect(role("heading", { name: "New checkout" })).toExist();
+
+        yield* router.navigate(url);
+
+        yield* app.click(open);
+
+        yield* app.type(name, "Gift cards");
+
+        yield* app.click(submit);
+
+        yield* app.expect(role("heading", { name: "Gift cards" })).toExist();
+      })
+    );
+  }
+);
 
 describe("the role of a person", () => {
   layer(browserAt(url, { isSignedIn: true, user: jonas }))((it) => {

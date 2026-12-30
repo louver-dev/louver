@@ -51,16 +51,7 @@ export const WorkspacePage = <M>(
     return newProject();
   }
 
-  const flags = (
-    at: ReturnType<typeof AppRoute.Flag | typeof AppRoute.Flags>
-  ) =>
-    project === undefined
-      ? missing
-      : Late.FlagsPage(html, {
-          key,
-          onEmit: { LoadedFlags: () => onLoaded },
-          props: { project, user, route: at },
-        });
+  const onEmit = { LoadedFlags: () => onLoaded };
 
   const segments = (
     at: ReturnType<typeof AppRoute.Segment | typeof AppRoute.Segments>
@@ -80,8 +71,22 @@ export const WorkspacePage = <M>(
   return WorkspaceRoute.match(route, {
     Assistants: () => Late.AssistantsPage(html, { key, props: { user } }),
     AuditLog: auditLog,
-    Flag: flags,
-    Flags: flags,
+    Flag: (at) =>
+      project === undefined
+        ? missing
+        : Late.FlagPage(html, {
+            key,
+            onEmit,
+            props: { project, user, route: at },
+          }),
+    Flags: (at) =>
+      project === undefined
+        ? missing
+        : Late.FlagsPage(html, {
+            key,
+            onEmit,
+            props: { project, user, route: at },
+          }),
     Home: () =>
       HomePage(html, {
         key: project?.key ?? "",

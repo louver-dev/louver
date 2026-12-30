@@ -1,90 +1,114 @@
-import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import type { EntityKey } from "@louver/contracts/key";
-import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
-import type { UserSchema } from "@louver/contracts/user/user";
+import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
 import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
+import { questionOf } from "../../domain/flag-question.ts";
 import { FlagList } from "../../flags/components/flag-list.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
-import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
+import { CheckedDrafts } from "../../flags/drafts/checked-drafts.ts";
 import { InEnvironment } from "../../projects/components/in-environment.ts";
+import { KeptCurrent } from "../../projects/components/kept-current.ts";
 import { AppRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import { LateFlagAt } from "./flag.ts";
+import { answerTo } from "./loaded-flags.ts";
+import type { LoadedFlags } from "./loaded-flags.ts";
 
-/** The addresses of the list and of one flag. */
-export const FlagsRoute = AppRoute.subset(["Flags", "Flag"]);
-
-const hrefIn = (route: typeof FlagsRoute.Type, env: EntityKey) =>
-  FlagsRoute.match(route, {
-    Flag: ({ params, search }) =>
-      AppRoute.Flag.href({ params, search: searchInEnvironment(search, env) }),
-    Flags: ({ params, search }) =>
-      AppRoute.Flags.href({ params, search: { ...search, env } }),
-  });
-
-/** What stands in `FlagsPage` when its data is there. */
-export const FlagsContent = <M, R>(
+/** What stands in `FlagsPage` when the environments are there. The list shows nothing until it has flags, and keeps what the person had open. */
+export const FlagsContent = <M, C extends View.Children<M>>(
   html: Html.H<M>,
   options: {
-    readonly create: View.Children<M, R>;
-    readonly environments: readonly (typeof EnvironmentSchema.Type)[];
-    /** Nothing until the flags are there, for a page that the person comes back to. */
-    readonly flags: readonly (typeof FlagOverviewSchema.Type)[] | undefined;
+    readonly create: C;
     readonly guard: GuardOptions<M>;
     readonly i18n: Translator;
-    readonly isLost: boolean;
-    readonly now: Date;
-    readonly people: readonly (typeof OtherUserSchema.Type)[];
+    readonly loaded: LoadedFlags;
+    /** The person came near the end of the flags on the page. */
+    readonly onMore: M;
+    /** The project has changed since the last answer. */
+    readonly onOutdated: M;
     readonly project: typeof ProjectSchema.Type;
-    readonly route: typeof FlagsRoute.Type;
-    readonly user: typeof UserSchema.Type;
+    readonly route: ReturnType<typeof AppRoute.Flags>;
   }
 ) => {
-  const { environments, flags, guard, i18n, now, people, route } = options;
+  const { create, guard, i18n, loaded, onMore, onOutdated, project, route } =
+    options;
 
-  return InEnvironment(html, {
-    environments,
-    env: route.search.env,
-    hrefOf: (env) => hrefIn(route, env),
-    none: () =>
-      NoEnvironment(html, {
-        i18n,
-        lead: i18n.text("flags.noEnvironment.lead"),
-        project: options.project,
-        title: i18n.text("flags.title"),
-      }),
-    page: (environment) => {
-      const shared = { environment, environments, now, people };
+  const { params, search } = route;
+  const { current, version } = loaded;
 
-      return html.div.children(
-        FlagsRoute.match(route, {
-          Flag: (one) =>
-            guardedPage(
-              html,
-              LateFlagAt(html, {
-                props: { ...shared, route: one, user: options.user },
-              }),
-              guard
-            ),
-          Flags: (list) =>
+  return Option.all({
+    environments: AsyncResult.value(loaded.environments),
+    now: AsyncResult.value(loaded.now),
+  }).pipe(
+    Option.map(({ environments, now }) => [
+      InEnvironment(html, {
+        environments,
+        env: search.env,
+        hrefOf: (env) =>
+          AppRoute.Flags.href({ params, search: { ...search, env } }),
+        none: () =>
+          NoEnvironment(html, {
+            i18n,
+            project,
+            lead: i18n.text("flags.noEnvironment.lead"),
+            title: i18n.text("flags.title"),
+          }),
+        page: (environment) => {
+          const question = questionOf(search, {
+            environmentId: environment.id,
+            language: i18n.language,
+            projectId: project.id,
+          });
+
+          const { answer, isOld, page } = answerTo(question, loaded);
+
+          return html.div.children(
             guardedPage(
               html,
               FlagList(html, {
-                props: { ...shared, flags, route: list },
-                slots: { create: html.div.children(options.create) },
+                onEmit: { WantedMore: () => onMore },
+                props: {
+                  answer,
+                  environment,
+                  environments,
+                  now,
+                  page,
+                  route,
+                },
+                slots: { create: html.div.children(create) },
               }),
               guard
             ),
-        }),
-        ConnectionNotice(html, { i18n, isLost: options.isLost })
-      );
-    },
-  });
+            page !== undefined &&
+              ConnectionNotice(html, {
+                i18n,
+                isLost: isOld,
+                text:
+                  answer === "failed"
+                    ? i18n.text("connection.cannotSearch")
+                    : undefined,
+              }),
+            KeptCurrent(html, {
+              onOutdated,
+              newest: version,
+              shown: current,
+            })
+          );
+        },
+      }),
+      CheckedDrafts(html, {
+        props: {
+          environments,
+          projectId: project.id,
+          version: AsyncResult.value(version).pipe(Option.getOrUndefined)
+            ?.version,
+        },
+      }),
+    ]),
+    Option.getOrUndefined
+  );
 };

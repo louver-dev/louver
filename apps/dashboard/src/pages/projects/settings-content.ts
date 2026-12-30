@@ -36,15 +36,13 @@ export const SettingsContent = <M>(
     readonly canManage: boolean;
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly i18n: Translator;
-    /** The project is gone, or the person left it. */
-    readonly onLeft: M;
     readonly onRetry: M;
     readonly project: typeof ProjectSchema.Type;
     readonly route: ReturnType<typeof AppRoute.Settings>;
     readonly user: typeof UserSchema.Type;
   }
 ) => {
-  const { attempt, canManage, i18n, onLeft, onRetry, project, route } = options;
+  const { attempt, canManage, i18n, onRetry, project, route } = options;
 
   const { params, search } = route;
   const { view = "environments" } = search;
@@ -65,7 +63,6 @@ export const SettingsContent = <M>(
       guarded(
         MembersPart(html, {
           key: view,
-          onEmit: { LeftProject: () => onLeft },
           props: { canManage, project, user: options.user },
         })
       ),
@@ -73,7 +70,6 @@ export const SettingsContent = <M>(
       guarded(
         ProjectPart(html, {
           key: view,
-          onEmit: { DeletedProject: () => onLeft },
           props: { canManage, project },
           slots: { contents: ProjectContents(html, { props: { project } }) },
         })

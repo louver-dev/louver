@@ -7,6 +7,7 @@ import type {
   LivePartsSchema,
 } from "@louver/contracts/flag/live-parts";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { flagOf } from "@louver/contracts/test-overview";
 import { LiveRpcs } from "@louver/rpc/live";
@@ -91,11 +92,23 @@ export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
 /** The version of the project that has these flags. */
 export const versionOf = Fn.memoize((_: Flags) => SecureRandom.uuidV7Unsafe());
 
+/** What a server sends to a page that asks for the version of the project. */
+export type ProjectVersions = Stream.Stream<
+  typeof LiveFlagsSchema.Type,
+  ProjectNotFound
+>;
+
 /** Sends the version of all flags, all flags, and all segments to a page that asks for them, at the start and after every change. */
 export const liveRoute = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
   segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>,
-  flagsDelay: Duration.Input
+  {
+    flagsDelay = 0,
+    version,
+  }: {
+    readonly flagsDelay?: Duration.Input | undefined;
+    readonly version?: ProjectVersions | undefined;
+  }
 ) => {
   const lists: Readonly<
     Record<
@@ -118,22 +131,23 @@ export const liveRoute = (
     ),
   };
 
-  const events: Readonly<
-    Record<
-      typeof LivePartSchema.Type,
-      Stream.Stream<typeof LiveFlagsSchema.Type>
-    >
-  > = {
-    ...lists,
-    project: flags.pipe(
-      SubscriptionRef.changes,
-      Stream.map((all) =>
-        LiveFlagsSchema.cases.ProjectChanged.make({ version: versionOf(all) })
-      )
-    ),
-  };
+  const events: Readonly<Record<typeof LivePartSchema.Type, ProjectVersions>> =
+    {
+      ...lists,
+      project:
+        version ??
+        flags.pipe(
+          SubscriptionRef.changes,
+          Stream.map((all) =>
+            LiveFlagsSchema.cases.ProjectChanged.make({
+              version: versionOf(all),
+            })
+          )
+        ),
+    };
 
   return RpcServer.layerHttp({
+    disableFatalDefects: true,
     group: LiveRpcs,
     path: "/louver/live",
     protocol: "http",

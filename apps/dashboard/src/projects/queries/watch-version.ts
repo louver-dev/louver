@@ -12,9 +12,10 @@ const { args, error } = UiRpc.schemas({
 });
 
 /**
- * The version of a project, which is another one after every change. While the connection is lost, the
- * result keeps the last version and has `waiting: true`. It fails if the session or the project is
- * gone. `KeptCurrent` compares it with what a page shows.
+ * The version of a project, which is another one after every change. It is missing until the
+ * connection is there for the first time. While the connection is lost, the result keeps the last
+ * version and has `waiting: true`. It fails if the session or the project is gone. `KeptCurrent`
+ * compares it with what a page shows.
  */
 export class WatchVersion extends Query.StreamService<WatchVersion>()(
   "projects/WatchVersion",
@@ -23,7 +24,7 @@ export class WatchVersion extends Query.StreamService<WatchVersion>()(
     args: { projectId: args.fields.projectId },
     idleTimeToLive: "10 seconds",
     server: false,
-    success: Schema.String,
+    success: Schema.Struct({ version: Schema.optional(Schema.String) }),
   }
 ) {
   static readonly layer = this.toLayer(

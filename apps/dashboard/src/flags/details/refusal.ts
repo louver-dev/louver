@@ -44,27 +44,6 @@ export const refusalOf = (
   return isForAdmins(error) ? adminsOnly : "createFlag.forbidden";
 };
 
-const isGone = Schema.is(
-  Schema.Struct({
-    _tag: Schema.Literals(["FlagNotFound", "SegmentNotFound"]),
-  })
-);
-
-/** The messages for the answer to a delete of a flag or a segment. One that is already gone counts as deleted. */
-export const deleteAnswers = <Deleted, Refused>({
-  onDeleted,
-  onRefused,
-}: {
-  readonly onDeleted: () => Deleted;
-  readonly onRefused: (refusal: typeof RefusalSchema.Type) => Refused;
-}) => ({
-  onFailure: (error: { readonly _tag: string }) =>
-    isGone(error)
-      ? onDeleted()
-      : onRefused(refusalOf(error, "deleteFlag.adminsOnly")),
-  onSuccess: onDeleted,
-});
-
 /** Says why a change did not happen, with the names of the environments that only admins can change. */
 export const refusalText = (
   i18n: Translator,

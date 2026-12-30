@@ -58,7 +58,5 @@ export class SendNewToken extends Command.Service<SendNewToken>()(
         );
       });
     })
-  ).pipe(
-    Layer.provide([changeLayer(RunCreateToken), changeLayer(RunDeleteToken)])
-  );
+  ).pipe(Layer.provide([changeLayer(RunCreateToken), RunDeleteToken.live]));
 }

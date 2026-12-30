@@ -3,10 +3,12 @@ import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import {
   AccessTokenIdSchema,
+  AccessTokenNotFound,
   AccessTokenSchema,
 } from "@louver/contracts/user/access-token";
 import {
   AssistantIdSchema,
+  AssistantNotFound,
   AssistantSchema,
 } from "@louver/contracts/user/assistant";
 import { ExpiryTooLate } from "@louver/contracts/user/token-expiry";
@@ -45,7 +47,7 @@ export const claudeTwice = [
     connectedAt: day("1969-12-16T00:00:00Z"),
     lastSeenAt: day("1969-12-29T00:00:00Z"),
   }),
-];
+] as const;
 
 export const releaseToken = AccessTokenSchema.make({
   id: AccessTokenIdSchema.make("019c0000-0000-7000-8000-000000000201"),
@@ -108,19 +110,29 @@ export const startAccess = Effect.fnUntraced(function* (start: AccessStart) {
 
       return { token, secret: Redacted.make(newSecret) };
     }),
-    "accessTokens.delete": ({ accessTokenId }) =>
-      Ref.update(
-        tokens,
-        Arr.filter(({ id }) => id !== accessTokenId)
-      ),
+    "accessTokens.delete": Effect.fnUntraced(function* ({ accessTokenId }) {
+      const all = yield* Ref.get(tokens);
+      const others = Arr.filter(all, ({ id }) => id !== accessTokenId);
+
+      if (others.length === all.length) {
+        return yield* new AccessTokenNotFound({ accessTokenId });
+      }
+
+      return yield* Ref.set(tokens, others);
+    }),
     "accessTokens.limit": ({ accessTokenId, limits }) =>
       Ref.update(tokens, limitOne(accessTokenId, limits)),
     "accessTokens.list": () => Ref.get(tokens),
-    "assistants.disconnect": ({ assistantId: id }) =>
-      Ref.update(
-        assistants,
-        Arr.filter((assistant) => assistant.id !== id)
-      ),
+    "assistants.disconnect": Effect.fnUntraced(function* (ref) {
+      const all = yield* Ref.get(assistants);
+      const others = Arr.filter(all, ({ id }) => id !== ref.assistantId);
+
+      if (others.length === all.length) {
+        return yield* new AssistantNotFound(ref);
+      }
+
+      return yield* Ref.set(assistants, others);
+    }),
     "assistants.limit": ({ assistantId: id, limits }) =>
       Ref.update(assistants, limitOne(id, limits)),
     "assistants.list": () => Ref.get(assistants),

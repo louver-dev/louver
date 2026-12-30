@@ -93,7 +93,7 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
   );
 
   it.effect.each([
-    ["the live connection", "deaf"],
+    ["the list", "flagless"],
     ["a proxy in front of it", "down"],
   ] as const)("says that the server has an error with %s", ([, mood]) =>
     Effect.gen(function* () {
@@ -143,7 +143,7 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
 
       yield* app.expect(late).toExist();
 
-      yield* TestClock.adjust("8 seconds");
+      yield* TestClock.adjust("18 seconds");
 
       yield* app.expect(flags).toExist();
 
@@ -153,6 +153,21 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
     })
   );
 });
+
+layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }))(
+  "a page that needs the live connection",
+  (it) => {
+    it.effect("says that the server has an error with it", () =>
+      Effect.gen(function* () {
+        const { app } = yield* openWith("deaf");
+
+        yield* app
+          .expect(message)
+          .toHaveText("An error happened on the server. It is not your fault.");
+      })
+    );
+  }
+);
 
 layer(signedIn, { buildPerTest: true })(
   "a section that loads more than once",

@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 
-import { shopTest as test } from "./setup/shop.ts";
+import { callOf, calls, shopTest as test } from "./setup/shop.ts";
 
 const atOnce = 1;
 const untilLastTab = 10_000;
@@ -62,6 +62,37 @@ test.describe("a long list of flags", () => {
     await expect(linkTo(page, "Part 1")).toBeInViewport();
   });
 
+  test.describe("in a high window", () => {
+    test.use({ viewport: { height: 4000, width: 1280 } });
+
+    test("a search that starts while more flags load has all its flags", async ({
+      page,
+      shop: _shop,
+    }) => {
+      const more = Promise.withResolvers<Route>();
+
+      await page.route(calls, async (route) => {
+        if (/"flags\.page".*"query":"".*"rows":100/u.test(callOf(route))) {
+          more.resolve(route);
+
+          return;
+        }
+
+        await route.continue();
+      });
+
+      await openList(page);
+
+      await more.promise;
+
+      await page.getByRole("searchbox", { name: "Search flags" }).fill("part");
+
+      await expect(page.getByText("150 of 175 flags")).toBeVisible();
+
+      await expect(page.getByRole("link", { name: /^Part/u })).toHaveCount(150);
+    });
+  });
+
   test("the keyboard goes on past the first part of the list", async ({
     browserName,
     page,
@@ -69,14 +100,16 @@ test.describe("a long list of flags", () => {
   }) => {
     await openList(page);
 
-    await expect(linkTo(page, "Part 125")).toBeHidden();
+    await expect(linkTo(page, "Part 120")).toBeHidden();
 
-    await linkTo(page, "Part 140").focus();
+    await linkTo(page, "Part 125").focus();
+
+    await expect(linkTo(page, "Part 120")).toBeVisible();
 
     await expect(async () => {
       await page.keyboard.press(nextLinkKey(browserName));
 
-      await expect(linkTo(page, "Part 125")).toBeFocused({ timeout: atOnce });
+      await expect(linkTo(page, "Part 120")).toBeFocused({ timeout: atOnce });
     }).toPass({ intervals: [0], timeout: untilLastTab });
   });
 });

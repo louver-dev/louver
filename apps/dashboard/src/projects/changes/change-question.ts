@@ -14,10 +14,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { KeyQuestion } from "../../components/form/key-question.ts";
 import { Question } from "../../components/question.ts";
 import { changeLayer } from "../../session/change-layer.ts";
-import { TabEvent } from "../../session/tab-events.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { ChangeProblemSchema, answer } from "./change-problem.ts";
 import { RunDeleteEnvironment } from "./environment.ts";
+import { RunGiveUpRole } from "./give-up-role.ts";
 import { RunRemoveMember } from "./member.ts";
 import { RunDeleteProject } from "./project.ts";
 import { RunSetRole } from "./role.ts";
@@ -31,6 +31,7 @@ export const Change = UiSchema.TaggedEnum({
   DeleteEnvironment: { name: Schema.String, ref: EnvironmentRefSchema },
   DeleteProject: { name: Schema.String, ref: Schema.Struct({ projectId }) },
   DeleteSdkKey: { name: Schema.String, ref: SdkKeyRefSchema },
+  GiveUpRole: { name: Schema.String, ref: MemberRefSchema },
   RemoveMember: { name: Schema.String, ref: MemberRefSchema },
   SetRole: { name: Schema.String, ref: MemberSchema },
 });
@@ -52,10 +53,7 @@ const Message = UiSchema.TaggedEnum({
 
 const answerTo = (change: typeof Change.Type) =>
   answer({
-    onProblem: (problem) =>
-      problem === "missing"
-        ? Message.SucceededChange({ change })
-        : Message.FailedChange({ change, problem }),
+    onProblem: (problem) => Message.FailedChange({ change, problem }),
     onSuccess: () => Message.SucceededChange({ change }),
   });
 
@@ -64,15 +62,19 @@ const isAsking = (
   change: typeof Change.Type
 ) => props.isOpen && isSame(props.change, change);
 
+const losesProject = Change.isAnyOf(["DeleteProject", "GiveUpRole"]);
+
 const ChangeQuestionNoDeps = Html.component({
   events: Events,
   message: Message,
-  model: Schema.Struct({ problem: Schema.Option(ChangeProblemSchema) }),
+  model: Schema.Struct({
+    isLeaving: Schema.Boolean,
+    problem: Schema.Option(ChangeProblemSchema),
+  }),
   name: "ChangeQuestion",
   props: Schema.Struct({
     change: Change,
     confirm: Schema.String,
-    isBusy: Schema.optional(Schema.Boolean),
     isOpen: Schema.Boolean,
     needsKey: Schema.optional(
       Schema.Struct({
@@ -88,7 +90,7 @@ const ChangeQuestionNoDeps = Html.component({
   restore: false,
   slots: ["note"],
 }).make({
-  init: () => ({ problem: Option.none() }),
+  init: () => ({ isLeaving: false, problem: Option.none() }),
   update: {
     ConfirmedChange: (state) => {
       const { change } = state.props;
@@ -100,6 +102,7 @@ const ChangeQuestionNoDeps = Html.component({
             RunDeleteEnvironment.make(ref).pipe(answered),
           DeleteProject: ({ ref }) => RunDeleteProject.make(ref).pipe(answered),
           DeleteSdkKey: ({ ref }) => RunDeleteSdkKey.make(ref).pipe(answered),
+          GiveUpRole: ({ ref }) => RunGiveUpRole.make(ref).pipe(answered),
           RemoveMember: ({ ref }) => RunRemoveMember.make(ref).pipe(answered),
           SetRole: ({ ref }) => RunSetRole.make(ref).pipe(answered),
         })
@@ -112,21 +115,27 @@ const ChangeQuestionNoDeps = Html.component({
     RequestedClose: (state) =>
       state.evolve({ problem: Option.none() }).emit(Events.RequestedClose()),
     SucceededChange: (state, { change }) =>
-      state.emit(
-        Events.MadeChange({ change, isAsking: isAsking(state.props, change) })
-      ),
+      losesProject(change)
+        ? state.evolve({ isLeaving: true })
+        : state.emit(
+            Events.MadeChange({
+              change,
+              isAsking: isAsking(state.props, change),
+            })
+          ),
   },
   view: (html, model) => {
     const { change, confirm, isOpen, needsKey, text, title } = html.props;
     const { i18n } = html.reads;
 
     const isBusy =
-      html.props.isBusy === true ||
+      model.isLeaving ||
       Change.match(change, {
         DeleteEnvironment: ({ ref }) =>
           html.isRunning(RunDeleteEnvironment, ref),
         DeleteProject: ({ ref }) => html.isRunning(RunDeleteProject, ref),
         DeleteSdkKey: ({ ref }) => html.isRunning(RunDeleteSdkKey, ref),
+        GiveUpRole: ({ ref }) => html.isRunning(RunGiveUpRole, ref),
         RemoveMember: ({ ref }) => html.isRunning(RunRemoveMember, ref),
         SetRole: ({ ref }) => html.isRunning(RunSetRole, ref),
       });
@@ -171,21 +180,19 @@ const ChangeQuestionNoDeps = Html.component({
  * `needsKey`, the person has to enter a key first, and the `note` stands above it.
  *
  * The person can close the question while the server works, and open another one. So `MadeChange` names
- * the change, and only with `isAsking` its question is still open: close it then, and set `isBusy`
- * for what you do before that. `RefusedChange` comes instead of a problem in the question. Use one for all
- * changes of a part, and keep it on the page.
+ * the change, and only with `isAsking` its question is still open: close it then. It does not come after
+ * the person deleted or left the project: the question waits until the workspace opens the start
+ * page. `RefusedChange` comes instead of a problem in the question. Use one for all changes of a part,
+ * and keep it on the page.
  */
 export const ChangeQuestion = ChangeQuestionNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(
-      changeLayer(RunDeleteEnvironment, {
-        event: ({ environmentId }) => TabEvent.Deleted({ id: environmentId }),
-      }),
-      changeLayer(RunDeleteProject, {
-        event: ({ projectId: id }) => TabEvent.Deleted({ id }),
-      }),
-      changeLayer(RunDeleteSdkKey),
-      changeLayer(RunRemoveMember),
+      RunDeleteEnvironment.live,
+      RunDeleteProject.live,
+      RunDeleteSdkKey.live,
+      RunGiveUpRole.live,
+      RunRemoveMember.live,
       changeLayer(RunSetRole)
     )
   )

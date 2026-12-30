@@ -7,6 +7,7 @@ import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
 import { ListAllMembers } from "../../projects/queries/list-all-members.ts";
+import { staleFlagLists } from "../../projects/queries/list-flags.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { ListProjects } from "../../projects/queries/list-projects.ts";
@@ -32,6 +33,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
       ListAllMembers,
       ListMembers,
       ListPeople,
+      ...staleFlagLists(),
       ...(isOwn ? [GetCurrentUser, ListProjects] : []),
     ],
     success: Schema.Option(ChangeProblemSchema),
@@ -46,10 +48,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
 
       const send = Change.match({
         GiveOwner: ({ person }) => setOwner({ owner: true, userId: person.id }),
-        Remove: ({ person }) =>
-          remove({ userId: person.id }).pipe(
-            Effect.catchTag("UserNotFound", () => Effect.void)
-          ),
+        Remove: ({ person }) => remove({ userId: person.id }),
         RemoveTwoFactor: ({ person }) => removeTwoFactor({ userId: person.id }),
         TakeOwner: ({ person }) =>
           setOwner({ owner: false, userId: person.id }),
@@ -77,7 +76,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
   ).pipe(
     Layer.provide([
       changeLayer(RunRemoveTwoFactor),
-      changeLayer(RunRemoveUser),
+      RunRemoveUser.live,
       changeLayer(RunSetOwner),
     ])
   );

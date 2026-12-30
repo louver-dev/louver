@@ -21,7 +21,7 @@ import { ServerBroken } from "../../domain/session/server-broken.ts";
 import { TooManyAttempts } from "../../domain/session/too-many-attempts.ts";
 import { Unreachable } from "../../domain/session/unreachable.ts";
 import { answerLimit } from "../answer-limit.ts";
-import { SessionNews } from "../session-news.ts";
+import { Refusal, SessionNews } from "../session-news.ts";
 import { ShownUser, headersFor } from "../shown-user.ts";
 
 /** Why a call failed. `Unauthorized` says that the session is over, except for a sign-in. A wrong code from an authenticator app is `Rejected`. */
@@ -160,7 +160,7 @@ export class AuthClient extends Context.Service<
             orElse: () => Effect.fail(new Unreachable()),
           }),
           Effect.tapErrorTag("Unauthorized", () =>
-            Option.isSome(user) ? report : Effect.void
+            Option.isSome(user) ? report(Refusal.Session()) : Effect.void
           )
         );
       });

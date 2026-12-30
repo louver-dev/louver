@@ -1,10 +1,9 @@
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { Button } from "@louver/ui/button";
 import { ErrorText } from "@louver/ui/error-text";
+import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Command from "effect/ui/Command";
-import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
@@ -12,20 +11,19 @@ import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { ChangeProblemSchema } from "../changes/change-problem.ts";
 import { Change, ChangeQuestion } from "../changes/change-question.ts";
-import { LeaveProject } from "../changes/leave-project.ts";
 import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
 
-const Events = UiSchema.TaggedEnum({ DeletedProject: {} });
-
 const Message = UiSchema.TaggedEnum({
-  DeletedProject: {},
   PressedDelete: {},
   RefusedDeletion: { problem: ChangeProblemSchema },
   RequestedCloseQuestion: {},
 });
 
-const DeleteProjectNoDeps = Html.component({
-  events: Events,
+/**
+ * A button that asks for the key of a project, and deletes it. Then the start page opens. The
+ * `contents` stand in the question and say what goes away with the project.
+ */
+export const DeleteProject = Html.component({
   message: Message,
   model: Schema.Struct({
     isOpen: Schema.Boolean,
@@ -39,10 +37,6 @@ const DeleteProjectNoDeps = Html.component({
 }).make({
   init: () => ({ isOpen: false, problem: Option.none() }),
   update: {
-    DeletedProject: (state) =>
-      state
-        .emit(Events.DeletedProject())
-        .run(LeaveProject.make().pipe(Command.asNoop)),
     PressedDelete: (state) =>
       state.set({ isOpen: true, problem: Option.none() }),
     RefusedDeletion: (state, { problem }) =>
@@ -63,7 +57,7 @@ const DeleteProjectNoDeps = Html.component({
       ErrorText(html).class("mt-3").children(whyUnchangedIfAny(i18n, problem)),
       ChangeQuestion(html, {
         onEmit: {
-          MadeChange: () => Message.DeletedProject(),
+          MadeChange: Fn.constUndefined,
           RefusedChange: ({ problem: why }) =>
             Message.RefusedDeletion({ problem: why }),
           RequestedClose: () => Message.RequestedCloseQuestion(),
@@ -72,7 +66,6 @@ const DeleteProjectNoDeps = Html.component({
           confirm,
           isOpen,
           change: Change.DeleteProject({ name, ref: { projectId } }),
-          isBusy: html.isRunning(LeaveProject),
           needsKey: {
             label: texts.text("project.deleteKey", { key }),
             wanted: key,
@@ -86,11 +79,3 @@ const DeleteProjectNoDeps = Html.component({
     );
   },
 });
-
-/**
- * A button that asks for the key of a project, deletes it, and then opens the start page. The
- * `contents` stand in the question and say what goes away with the project.
- */
-export const DeleteProject = DeleteProjectNoDeps.pipe(
-  Component.provide(LeaveProject.layer)
-);

@@ -64,9 +64,9 @@ describe(loadAndFollow, () => {
 
       yield* pass(0);
 
-      const version = yield* Queue.take(versions);
+      const first = yield* Queue.takeN(versions, 2);
 
-      assert.strictEqual(version, "first");
+      assert.deepStrictEqual(first, [{}, { version: "first" }]);
 
       const seen = [yield* Ref.get(loads), yield* Ref.get(requests)];
 

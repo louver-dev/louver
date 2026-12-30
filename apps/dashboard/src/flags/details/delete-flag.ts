@@ -3,6 +3,7 @@ import { FlagIdSchema } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -13,10 +14,11 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { KeyQuestion } from "../../components/form/key-question.ts";
+import { staleFlagLists } from "../../projects/queries/list-flags.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { RefusalSchema, deleteAnswers, refusalText } from "./refusal.ts";
+import { RefusalSchema, refusalOf, refusalText } from "./refusal.ts";
 
 const about = { flagId: FlagIdSchema };
 
@@ -27,11 +29,14 @@ class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: staleFlagLists,
     runGroup: ["flagId"],
     tag: "flags.delete",
   }
 ) {
-  static readonly live = changeLayer(this);
+  static readonly live = changeLayer(this, {
+    asDone: Effect.catchTag("FlagNotFound", () => Effect.void),
+  });
 }
 
 const Message = UiSchema.TaggedEnum({
@@ -60,13 +65,14 @@ const DeleteFlagNoDeps = Html.component({
 
       return state.evolve({ refusal: Option.none() }).run(
         RunDeleteFlag.make({ flagId, projectId }).pipe(
-          Command.match(
-            deleteAnswers({
-              onDeleted: () => Message.SucceededRunDeleteFlag({ flagId }),
-              onRefused: (why) =>
-                Message.FailedRunDeleteFlag({ flagId, refusal: why }),
-            })
-          )
+          Command.match({
+            onFailure: (error) =>
+              Message.FailedRunDeleteFlag({
+                flagId,
+                refusal: refusalOf(error, "deleteFlag.adminsOnly"),
+              }),
+            onSuccess: () => Message.SucceededRunDeleteFlag({ flagId }),
+          })
         )
       );
     },

@@ -1,13 +1,15 @@
+import type { ProjectId } from "@louver/contracts/id";
 import * as Effect from "effect/Effect";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
 import { AppRoute } from "../../routes.ts";
+import { TabEvent } from "../../session/tab-events.ts";
 import { ListProjects } from "../queries/list-projects.ts";
 
 /**
- * Opens the start page after the person lost the project of this page, because it is deleted or
- * they are not a member any more. From there they get to another project or create one.
+ * Opens the start page after the person deleted the project of the page, or gave up their role in
+ * it. From there they get to another project or create one.
  */
 export class LeaveProject extends Command.Service<LeaveProject>()(
   "projects/LeaveProject",
@@ -28,3 +30,13 @@ export class LeaveProject extends Command.Service<LeaveProject>()(
     })
   );
 }
+
+/**
+ * What the tab hears after a request to delete a project or to leave it. Without `isConfirmed`, the
+ * server only said that the person cannot see the project, so it can still exist, and its drafts stay.
+ */
+export const leftProject = (
+  { projectId: id }: { readonly projectId: ProjectId },
+  { isConfirmed }: { readonly isConfirmed: boolean }
+) =>
+  isConfirmed ? TabEvent.LeftProject({ id }) : TabEvent.HiddenProject({ id });

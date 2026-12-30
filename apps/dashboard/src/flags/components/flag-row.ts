@@ -1,4 +1,4 @@
-import { reasonsOf } from "@louver/contracts/flag/rank";
+import type { ListedFlagSchema } from "@louver/contracts/flag/list/answer";
 import type { EntityKey } from "@louver/contracts/key";
 import { ShareBar } from "@louver/ui/share-bar";
 import { Tag } from "@louver/ui/tag";
@@ -7,7 +7,6 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
 
-import type { ListedFlag } from "../../domain/flag-list.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { servingWords } from "../serving-words.ts";
 import { Hits, reasonHits } from "./hits.ts";
@@ -16,13 +15,12 @@ import { StateIcon } from "./state-icon.ts";
 /** What all rows of the list share. */
 export interface FlagRowsOptions {
   /** Whether the person changed this flag here and did not save it. */
-  readonly hasDraft: (flagId: ListedFlag["flag"]["id"]) => boolean;
+  readonly hasDraft: (flagId: (typeof ListedFlagSchema.Type)["id"]) => boolean;
   /** The address of a flag. */
   readonly hrefOf: (flagKey: EntityKey) => string;
   readonly i18n: Translator;
   readonly now: Date;
-  readonly personOf: (userId: string | null) => string;
-  /** The search, to mark what it found. */
+  /** The search that found the rows, to mark its words. */
   readonly query: string;
 }
 
@@ -33,7 +31,7 @@ export interface FlagRowOptions extends FlagRowsOptions {
   readonly isGrouped: boolean;
   /** A way to the link of the row, for a command that moves the focus there. */
   readonly linkRef: Option.Option<Renderer.Ref<HTMLAnchorElement>>;
-  readonly listed: ListedFlag;
+  readonly listed: typeof ListedFlagSchema.Type;
   /** The place of the row in the whole table, which screen readers say. */
   readonly rowIndex: number;
 }
@@ -44,8 +42,8 @@ const cell =
 const quiet = "truncate text-sm text-soft";
 
 const Shares = <M>(html: Html.H<M>, { i18n, listed }: FlagRowOptions) => {
-  const { flag, serving } = listed;
-  const { notes, shares, state } = servingWords(i18n, flag, serving);
+  const { serving } = listed;
+  const { notes, shares, state } = servingWords(i18n, listed, serving);
 
   return html.span
     .class((serving.state === "off" || serving.state === "new") && "text-soft")
@@ -78,15 +76,11 @@ const reasonLooks = {
 
 /** A row of the flag list. The whole row leads to the flag. */
 export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
-  const { hrefOf, i18n, isBest, isGrouped, listed, now, personOf, query } =
-    options;
+  const { hrefOf, i18n, isBest, isGrouped, listed: flag, now, query } = options;
+  const { changedAt, changedBy: person, reasons, serving } = flag;
+  const { shares, state } = serving;
 
-  const { flag, maintainer, serving } = listed;
-  const { changedAt, changedBy, shares, state } = serving;
-
-  const reasons = reasonsOf(listed, query);
   const time = i18n.dateTime(changedAt);
-  const person = Option.map(changedBy, (userId) => personOf(userId));
   const stateName = i18n.text(`flags.state.${state}`);
 
   const link = html.a
@@ -172,7 +166,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
       html.td
         .attr("role", "cell")
         .class(cell, quiet, "@max-[1000px]/list:hidden")
-        .children(Hits(html, maintainer, query)),
+        .children(Hits(html, flag.maintainer, query)),
       html.td
         .attrs({
           role: "cell",

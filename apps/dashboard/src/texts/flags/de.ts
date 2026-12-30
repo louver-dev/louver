@@ -6,6 +6,8 @@ import type { flagTextsEn } from "./en.ts";
 /** The texts of the flag list, the search for a flag and the form for a new one. */
 export const flagTextsDe: Translation<typeof flagTextsEn> = {
   connection: {
+    cannotSearch:
+      "Louver kann gerade nicht suchen und filtern. Du siehst noch die Liste von vorher. Louver versucht es von selbst wieder.",
     lost: "Verbindung unterbrochen. Louver verbindet sich neu, bis dahin kann die Seite veraltet sein.",
   },
   createFlag: {
@@ -78,6 +80,12 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
     filter: {
       active: "{{count}} aktiv",
       clear: "Filter {{name}} entfernen",
+      more_one: "{{count}} weitere Option. Du findest sie mit der Suche.",
+      more_other: "{{count}} weitere Optionen. Du findest sie mit der Suche.",
+      moreLetters_one:
+        "{{count}} weitere Option. Gib mehr Buchstaben ein, dann findest du sie.",
+      moreLetters_other:
+        "{{count}} weitere Optionen. Gib mehr Buchstaben ein, dann findest du sie.",
       nobody: "Niemand",
       none: "Nichts gefunden",
       open: "Filter",
@@ -97,6 +105,8 @@ export const flagTextsDe: Translation<typeof flagTextsEn> = {
       title: "Diese Umgebung gibt es nicht",
     },
     more: "Mehr Flags zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Flags. Die übrigen findest du mit der Suche und den Filtern.",
     noEnvironment: {
       lead: "Ein Flag hat in jeder Umgebung einen eigenen Stand, zum Beispiel in Staging und Produktion.",
       open: "Zu den Einstellungen",

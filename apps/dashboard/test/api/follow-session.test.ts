@@ -1,17 +1,25 @@
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
+import { LiveClient } from "../../src/api/services/live-client.ts";
 import { LouverClient } from "../../src/api/services/louver-client.ts";
-import { SessionNews, sessionNews } from "../../src/api/session-news.ts";
+import {
+  Refusal,
+  SessionNews,
+  sessionNews,
+} from "../../src/api/session-news.ts";
 import { browserAt } from "../setup/browser.ts";
+import { kiosk } from "../setup/kiosk.ts";
 import { ServerMood } from "../setup/louver/server-mood.ts";
 
-const client = LouverClient.layer.pipe(
+const client = Layer.mergeAll(LiveClient.layer, LouverClient.layer).pipe(
   Layer.provideMerge(sessionNews),
   Layer.provideMerge(browserAt("/"))
 );
@@ -46,6 +54,36 @@ layer(client)("a refused request", (it) => {
       const newsAfterRefusal = yield* Ref.get(count);
 
       assert.strictEqual(newsAfterRefusal, 1);
+    })
+  );
+
+  it.effect("is news of the project also on the live connection", () =>
+    Effect.gen(function* () {
+      const { followVersion } = yield* LiveClient;
+      const { refused } = yield* SessionNews;
+      const mood = yield* ServerMood;
+
+      yield* Ref.set(mood, "barred");
+
+      const news = yield* refused.pipe(
+        Stream.runHead,
+        Effect.forkScoped({ startImmediately: true })
+      );
+
+      yield* followVersion(kiosk.id).pipe(
+        Stream.runDrain,
+        Effect.exit,
+        Effect.forkScoped
+      );
+
+      yield* TestClock.adjust("1 second");
+
+      const refusal = yield* Fiber.join(news);
+
+      assert.deepStrictEqual(
+        refusal,
+        Option.some(Refusal.Project({ projectId: kiosk.id }))
+      );
     })
   );
 });

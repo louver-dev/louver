@@ -26,8 +26,7 @@ export const callOf = (route: Route) => route.request().postData() ?? "";
 
 const askForEnvironments = async (route: Route) => {
   await route.continue({
-    postData: Str.replace(callOf(route), "flags.snapshot", "environments.list"),
-    url: Str.replace(route.request().url(), "/live/", "/rpc/"),
+    postData: Str.replace(callOf(route), "flags.page", "environments.list"),
   });
 };
 
@@ -123,14 +122,14 @@ export const shopTest = test.extend<{
 
     await use({
       damage: async () => {
-        await page.route(live, askForEnvironments);
+        await page.route(calls, askForEnvironments);
       },
       openFlags: async () => {
         await page.getByRole("link", { exact: true, name: "Flags" }).click();
       },
       problem: page.getByRole("heading", { name: "This page cannot load" }),
       repair: async () => {
-        await page.unroute(live);
+        await page.unroute(calls);
       },
       retry: page.getByRole("button", { name: "Try again" }),
     });

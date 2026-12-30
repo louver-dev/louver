@@ -1,0 +1,368 @@
+// A person can see a project only while they have a role in it. Somebody can take that away and give it
+// back at any time. The tab hears of it when the server refuses a request of the page, or the live
+// connection, also one that has been open for long. Then the page goes away, and the tab asks which
+// projects the person can see. The page comes back only after an answer that is newer than the refusal
+// and has the project. The answer can get lost, and the person can try again.
+//
+// The server can refuse the project and still have it in that answer. The tab then draws the page once
+// more by itself. If the server refuses it again within a minute, the tab waits for the person.
+const HEARS_THE_OPEN_LINE: Bool;
+const ASKS_AFTER_EVERY_REFUSAL: Bool;
+const STOPS_WHEN_REFUSED_AGAIN: Bool;
+
+type Request =
+    | Idle
+    | Sent
+    // Whether the person could see the project when the server read it.
+    | Read(Bool)
+
+type Stage =
+    | Open
+    | Asking
+    | Stopped
+
+// What the person sees in place of the page, or the page.
+type View =
+    | Page
+    | Waiting
+    | Failed
+    | Missing
+
+struct Access {
+    stage: Stage,
+    // The server refused the project again within a minute.
+    is_repeated: Bool,
+    // The page came back less than a minute ago.
+    is_new: Bool,
+    // The question for the projects got lost.
+    has_failed: Bool,
+    // The project is in the last answer.
+    is_listed: Bool,
+}
+
+struct State {
+    allowed: Bool,
+    // The live connection of the page is open. It stays open for a moment after the page went away.
+    line: Bool,
+    // A request of the page. It goes on when the page goes away.
+    request: Request,
+    // The question for the projects.
+    check: Request,
+    access: Access,
+    view: View,
+    // The question for the projects is newer than the last refusal. Only this model knows it.
+    is_newer: Bool,
+    // The page can have something from before a refusal that no newer answer has taken back.
+    doubtful: Bool,
+    // How often the page came back by itself since the person tried again, a minute passed, or the project
+    // was missing in an answer.
+    comebacks: Nat,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            allowed: true,
+            line: true,
+            request: Idle,
+            check: Idle,
+            access:
+                Access {
+                    stage: Open,
+                    is_repeated: false,
+                    is_new: false,
+                    has_failed: false,
+                    is_listed: true,
+                },
+            view: Page,
+            is_newer: true,
+            doubtful: false,
+            comebacks: 0,
+        }
+    }
+
+    fn visible(self) -> View {
+        if !self.access.is_listed {
+            Missing
+        } else {
+            match self.access.stage {
+                Open => Page,
+                Asking => if self.access.has_failed { Failed } else { Waiting },
+                Stopped => Failed,
+            }
+        }
+    }
+
+    fn ask(self) -> State {
+        Self {
+            ..self,
+            check: Sent,
+            access:
+                Access {
+                    ..self.access,
+                    stage: Asking,
+                    has_failed: false,
+                },
+            is_newer: true,
+        }
+    }
+
+    fn hear_of_refusal(self) -> State {
+        let next = Self {
+            ..self,
+            doubtful: true,
+            is_newer: false,
+            access:
+                Access {
+                    ..self.access,
+                    is_repeated:
+                        if self.access.stage == Open {
+                            self.access.is_new
+                        } else {
+                            self.access.is_repeated
+                        },
+                },
+        };
+        if self.check != Idle && !ASKS_AFTER_EVERY_REFUSAL { next } else { next.ask() }
+    }
+
+    fn draw(self) -> State {
+        Self {
+            ..self,
+            view: self.visible(),
+        }
+    }
+
+    action revoke(self) -> State {
+        require self.allowed;
+        Self {
+            ..self,
+            allowed: false,
+        }
+    }
+
+    action admit(self) -> State {
+        require !self.allowed;
+        Self {
+            ..self,
+            allowed: true,
+        }
+    }
+
+    // The page loads something, for example after a change.
+    action ask_for_page(self) -> State {
+        require self.view == Page && self.request == Idle;
+        Self {
+            ..self,
+            request: Sent,
+        }
+    }
+
+    action read(self) -> State {
+        require self.request == Sent;
+        Self {
+            ..self,
+            request: Read(self.allowed),
+        }
+    }
+
+    action answer(self) -> State {
+        require self.request == Read(true);
+        Self {
+            ..self,
+            request: Idle,
+        }
+    }
+
+    action refuse(self) -> State {
+        require self.request == Read(false);
+        Self {
+            ..self,
+            request: Idle,
+        }.hear_of_refusal().draw()
+    }
+
+    // The page can hear of a change that it missed, and load something at once.
+    action connect(self) -> State {
+        require self.view == Page && !self.line && self.allowed;
+        any asks: Bool {
+            Self {
+                ..self,
+                line: true,
+                request: if asks && self.request == Idle { Sent } else { self.request },
+            },
+        }
+    }
+
+    action disconnect(self) -> State {
+        require self.line;
+        Self {
+            ..self,
+            line: false,
+        }
+    }
+
+    // The server ends a connection that is open.
+    action refuse_open_line(self) -> State {
+        require self.line && !self.allowed;
+        let next = Self {
+            ..self,
+            line: false,
+        };
+        if HEARS_THE_OPEN_LINE {
+            next.hear_of_refusal().draw()
+        } else {
+            Self {
+                ..next,
+                doubtful: true,
+            }
+        }
+    }
+
+    // The server does not open the connection.
+    action refuse_new_line(self) -> State {
+        require self.view == Page && !self.line && !self.allowed;
+        self.hear_of_refusal().draw()
+    }
+
+    action read_projects(self) -> State {
+        require self.check == Sent;
+        Self {
+            ..self,
+            check: Read(self.allowed),
+        }
+    }
+
+    action answer_projects(self) -> State {
+        require let Read(is_listed) = self.check;
+        let is_back = is_listed && !(self.access.is_repeated && STOPS_WHEN_REFUSED_AGAIN);
+        any asks: Bool {
+            Self {
+                ..self,
+                check: Idle,
+                // The page that comes back can load something at once.
+                request: if is_back && asks && self.request == Idle { Sent } else { self.request },
+                access:
+                    Access {
+                        stage: if is_listed && !is_back { Stopped } else { Open },
+                        is_repeated: is_listed && self.access.is_repeated,
+                        is_new: is_back,
+                        has_failed: false,
+                        is_listed: is_listed,
+                    },
+                doubtful: self.doubtful && !self.is_newer,
+                comebacks:
+                    if is_back {
+                        self.comebacks + 1
+                    } else if is_listed {
+                        self.comebacks
+                    } else {
+                        0
+                    },
+            }.draw(),
+        }
+    }
+
+    action lose_projects(self) -> State {
+        require self.check != Idle;
+        Self {
+            ..self,
+            check: Idle,
+            access:
+                Access {
+                    ..self.access,
+                    has_failed: true,
+                },
+        }.draw()
+    }
+
+    action retry(self) -> State {
+        require self.view == Failed;
+        Self {
+            ..self,
+            access:
+                Access {
+                    ..self.access,
+                    is_repeated: false,
+                },
+            comebacks: 0,
+        }.ask().draw()
+    }
+
+    action wait_a_minute(self) -> State {
+        require self.request == Idle && self.check == Idle;
+        Self {
+            ..self,
+            line: self.line && self.view == Page,
+            access:
+                Access {
+                    ..self.access,
+                    is_new: false,
+                },
+            comebacks: 0,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.revoke(),
+            self.admit(),
+            self.ask_for_page(),
+            self.read(),
+            self.answer(),
+            self.refuse(),
+            self.connect(),
+            self.disconnect(),
+            self.refuse_open_line(),
+            self.refuse_new_line(),
+            self.read_projects(),
+            self.answer_projects(),
+            self.lose_projects(),
+            self.retry(),
+            self.wait_a_minute(),
+        }
+    }
+
+    fn shows_nothing_from_before_a_refusal(self) -> Bool {
+        self.view == Page ==> !self.doubtful
+    }
+
+    fn comes_back_once_by_itself(self) -> Bool {
+        self.comebacks <= 1
+    }
+
+    fn waits_only_for_an_answer(self) -> Bool {
+        self.view == Waiting ==> self.check != Idle
+    }
+}
+
+model refused_projects {
+    const HEARS_THE_OPEN_LINE = true;
+    const ASKS_AFTER_EVERY_REFUSAL = true;
+    const STOPS_WHEN_REFUSED_AGAIN = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::shows_nothing_from_before_a_refusal,
+        State::comes_back_once_by_itself,
+        State::waits_only_for_an_answer,
+    ];
+}
+
+model takes_a_refusal_for_a_lost_connection {
+    ..refused_projects;
+    const HEARS_THE_OPEN_LINE = false;
+    expect = invariant(State::shows_nothing_from_before_a_refusal);
+}
+
+model believes_an_older_answer {
+    ..refused_projects;
+    const ASKS_AFTER_EVERY_REFUSAL = false;
+    expect = invariant(State::shows_nothing_from_before_a_refusal);
+}
+
+model comes_back_for_ever {
+    ..refused_projects;
+    const STOPS_WHEN_REFUSED_AGAIN = false;
+    expect = invariant(State::comes_back_once_by_itself);
+}

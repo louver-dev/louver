@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import * as Fn from "effect/Function";
 import * as Component from "effect/ui/Component";
 import type * as Html from "effect/ui/html/Html";
 import * as KitAlertDialog from "effect/ui/kit/AlertDialog";
@@ -49,6 +48,8 @@ export const Dialog = <
     readonly isOpen: boolean;
     readonly isQuestion?: boolean | undefined;
     readonly key?: string | undefined;
+    /** Runs when the closed dialog is gone from the screen. */
+    readonly onClosed?: M | undefined;
     readonly onToggle: (isOpen: boolean) => M;
     readonly title: string;
     readonly trigger?: ((open: KitButton.ButtonElement<M>) => T) | undefined;
@@ -65,7 +66,7 @@ export const Dialog = <
           ? undefined
           : options.onToggle(false),
       RequestedOpen: () => options.onToggle(true),
-      Settled: Fn.constUndefined,
+      Settled: ({ open }) => (open ? undefined : options.onClosed),
     },
     props: { open: options.isOpen },
     view: (dialog) => {

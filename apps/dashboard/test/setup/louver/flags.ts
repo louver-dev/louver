@@ -1,23 +1,30 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
-import { VariantInUse } from "@louver/contracts/flag/flag";
+import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
+import {
+  FlagPageSchema,
+  SamePageSchema,
+} from "@louver/contracts/flag/list/answer";
 import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
+import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
+import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { UserId } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Hash from "effect/Hash";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { production } from "../kiosk.ts";
 import type { HandlersOf } from "./calls.ts";
 import { versionOf } from "./live-server.ts";
-import type { Flags } from "./live-server.ts";
+import type { Flags, ProjectVersions } from "./live-server.ts";
 
 /** The key that another flag of the project has. */
 export const takenKey = EntityKeySchema.make("new-checkout");
@@ -39,6 +46,16 @@ const isRivalNeeded = (
 ) => flag.revision === 1 && expectedRevision === 1;
 
 export interface ListStart {
+  /** Answers the calls for a page of the list and for the version of the project in place of this server. */
+  readonly answers?: {
+    readonly page: (
+      ...call: Parameters<HandlersOf<"flags">["flags.page"]>
+    ) => Effect.Effect<
+      typeof FlagPageSchema.Type | typeof SamePageSchema.Type,
+      ProjectNotFound
+    >;
+    readonly version: ProjectVersions;
+  };
   /** How long the flags take to arrive on each live connection. */
   readonly flagsDelay?: Duration.Input;
   /** Whether only admins can change flags in production. The server takes nobody for an admin. */
@@ -52,7 +69,7 @@ export interface ListStart {
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
   names: Effect.Effect<KnownFlags["names"]>,
-  { isForAdmins = false, leaver, rivalDetails: rival }: ListStart
+  { answers, isForAdmins = false, leaver, rivalDetails: rival }: ListStart
 ) => {
   const everything = Effect.all(
     { flags: SubscriptionRef.get(flags), names },
@@ -83,13 +100,29 @@ export const listHandlers = (
 
       return created;
     }),
-    "flags.delete": ({ flagId }) =>
-      isForAdmins
-        ? Effect.fail(new Forbidden({ needs: "admin" }))
-        : SubscriptionRef.update(
-            flags,
-            Arr.filter(({ id }) => id !== flagId)
-          ),
+    "flags.delete": Effect.fnUntraced(function* ({ flagId }) {
+      if (isForAdmins) {
+        return yield* new Forbidden({ needs: "admin" });
+      }
+
+      const known = yield* SubscriptionRef.get(flags);
+
+      if (!Arr.some(known, ({ id }) => id === flagId)) {
+        return yield* new FlagNotFound({ flagId });
+      }
+
+      return yield* SubscriptionRef.set(
+        flags,
+        Arr.filter(known, ({ id }) => id !== flagId)
+      );
+    }),
+    "flags.existing": ({ ids }) =>
+      SubscriptionRef.get(flags).pipe(
+        Effect.map(Arr.map(({ id }) => id)),
+        Effect.map(Arr.intersection(ids))
+      ),
+    "flags.filterOptions": (question) =>
+      Effect.map(everything, (all) => filterOptions(all, question)),
     "flags.hits": (question) =>
       everything.pipe(
         Effect.map((all) => ({
@@ -98,6 +131,18 @@ export const listHandlers = (
         }))
       ),
     "flags.list": () => SubscriptionRef.get(flags),
+    "flags.page":
+      answers?.page ??
+      (({ known, ...question }) =>
+        Effect.map(everything, (all) => {
+          const page = pageOf(all, question);
+          const digest = String(Hash.hash(page));
+          const version = versionOf(all.flags);
+
+          return digest === known
+            ? SamePageSchema.make({ version })
+            : FlagPageSchema.make({ ...page, digest, version });
+        })),
     "flags.update": Effect.fnUntraced(function* ({
       expectedRevision,
       flagId,
@@ -163,8 +208,11 @@ export const listHandlers = (
     HandlersOf<"flags">,
     | "flags.create"
     | "flags.delete"
+    | "flags.existing"
+    | "flags.filterOptions"
     | "flags.hits"
     | "flags.list"
+    | "flags.page"
     | "flags.update"
   >;
 };

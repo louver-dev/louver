@@ -172,7 +172,8 @@ const keepConnected = <E>(
  * It is connected while the page is visible, and connects again after a normal end and after an
  * error. A stream fails if the server refuses a new connection, and with `Forgotten` if the server
  * does not know its version. The others then go on over a new connection. An error of the server on an
- * open connection is only its end, because the same person can sign in again.
+ * open connection is only its end here, because the same person can sign in again. `SessionNews`
+ * tells when the server refused somebody.
  */
 export const shareConnections = Effect.fnUntraced(function* <E>(
   connect: (project: {
