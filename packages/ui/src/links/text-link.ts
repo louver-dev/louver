@@ -11,5 +11,5 @@ export const TextLink = <M>(
   html.a
     .attr("href", options.href)
     .class(
-      "relative underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+      "relative underline decoration-mark underline-offset-3 hover:decoration-ink pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
     );
