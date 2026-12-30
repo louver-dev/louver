@@ -1,0 +1,145 @@
+// Many people ask for the same project at the same time, and somebody saves in between. One
+// read answers several people. Whoever asks while a read runs waits for the next one, so
+// nobody gets an answer from before something that was saved when they asked.
+type Caller;
+
+const WAITS_FOR_THE_NEXT: Bool;
+const LAST: Nat;
+
+type Place =
+    | Away
+    | Waiting
+    | Reading
+
+struct State {
+    saved: Nat,
+    // What the running read found, or the last one if none runs.
+    found: Nat,
+    is_reading: Bool,
+    place: Map<Caller, Place>,
+    // What was saved when somebody asked.
+    asked_at: Map<Caller, Nat>,
+    answers: Map<Caller, Nat>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            saved: 0,
+            found: 0,
+            is_reading: false,
+            place: {caller -> Away for caller: Caller},
+            asked_at: {caller -> 0 for caller: Caller},
+            answers: {caller -> 0 for caller: Caller},
+        }
+    }
+
+    action save(self) -> State {
+        Self {
+            ..self,
+            saved: self.saved + 1,
+        }
+    }
+
+    action ask(self, caller: Caller) -> State {
+        require self.place[caller] == Away;
+        let place = if self.is_reading && !WAITS_FOR_THE_NEXT { Reading } else { Waiting };
+        Self {
+            ..self,
+            place: self.place.update(caller, place),
+            asked_at: self.asked_at.update(caller, self.saved),
+        }
+    }
+
+    action begin(self) -> State {
+        require !self.is_reading;
+        require exists caller: Caller {
+            self.place[caller] == Waiting
+        };
+        Self {
+            ..self,
+            found: self.saved,
+            is_reading: true,
+            place:
+                {
+                    caller -> if self.place[caller] == Waiting {
+                        Reading
+                    } else {
+                        self.place[caller]
+                    } for caller: Caller
+                },
+        }
+    }
+
+    action end(self) -> State {
+        require self.is_reading;
+        Self {
+            ..self,
+            is_reading: false,
+            place:
+                {
+                    caller -> if self.place[caller] == Reading {
+                        Away
+                    } else {
+                        self.place[caller]
+                    } for caller: Caller
+                },
+            answers:
+                {
+                    caller -> if self.place[caller] == Reading {
+                        self.found
+                    } else {
+                        self.answers[caller]
+                    } for caller: Caller
+                },
+        }
+    }
+
+    action next(self) -> State {
+        any { self.save(), any caller: Caller { self.ask(caller), }, self.begin(), self.end(), }
+    }
+
+    fn answers_have_what_was_saved_before(self) -> Bool {
+        all caller: Caller {
+            self.place[caller] == Reading ==> self.found >= self.asked_at[caller]
+        }
+    }
+
+    fn nobody_asked_later_than_now(self) -> Bool {
+        all caller: Caller {
+            self.asked_at[caller] <= self.saved
+        }
+    }
+
+    fn is_small(self) -> Bool {
+        self.saved <= LAST
+    }
+}
+
+// Proved for any number of people and changes.
+model any_number {
+    const WAITS_FOR_THE_NEXT = true;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [State::answers_have_what_was_saved_before];
+    inductive = [
+        State::answers_have_what_was_saved_before,
+        State::nobody_asked_later_than_now,
+    ];
+}
+
+model waits {
+    ..any_number;
+    type Caller = {ann, bob, cem};
+    const LAST = 3;
+    constraints = [State::is_small];
+    symmetry = [Caller];
+}
+
+model joins_the_running_read {
+    ..waits;
+    const WAITS_FOR_THE_NEXT = false;
+    inductive = [];
+    expect = invariant(State::answers_have_what_was_saved_before);
+}

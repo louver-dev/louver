@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 
+import { auditWithNames } from "@louver/auth/audit";
 import { layer } from "@louver/db/durable-object";
 import type { DurableObject } from "@louver/db/test-durable-object";
 import { durableObject } from "@louver/db/test-durable-object";
+import { UserNames } from "@louver/server/audit";
+import * as Arr from "effect/Array";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
@@ -43,6 +47,7 @@ const Client = Layer.effect(
 
 const Installation = Owner.layer.pipe(
   Layer.provideMerge(installationWith(Client)),
+  Layer.provideMerge(auditWithNames),
   Layer.provide(layer)
 );
 
@@ -61,6 +66,16 @@ const oneBrowserUsesTheLink = Effect.gen(function* () {
   assert.deepEqual(new Set(statuses), new Set([badRequest, ok]));
 });
 
+const namesOfManyPeople = Effect.gen(function* () {
+  const { user } = yield* Owner;
+  const namesOf = yield* UserNames;
+  const others = Arr.makeBy(250, () => SecureRandom.uuidV7Unsafe());
+  const names = yield* namesOf([...others, user.id]);
+
+  assert.deepEqual(names, new Map([[user.id, user.name]]));
+});
+
 export const Louver: DurableObject = durableObject({
   link: Effect.provide(oneBrowserUsesTheLink, Installation),
+  "names of many people": Effect.provide(namesOfManyPeople, Installation),
 });

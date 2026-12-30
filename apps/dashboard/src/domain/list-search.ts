@@ -1,67 +1,54 @@
-import { isSearch } from "@louver/contracts/flag/search";
+import { filterValuesOf } from "@louver/contracts/flag/list/filter-values";
+import {
+  SortSchema,
+  arrangementOf,
+} from "@louver/contracts/flag/list/question";
+import type { SortColumnSchema } from "@louver/contracts/flag/list/question";
 import { FlagStateSchema } from "@louver/contracts/flag/serving";
 import { EntityKeySchema } from "@louver/contracts/key";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 
-import { TextSchema, severalOf } from "./search-fields.ts";
+import { TextSchema } from "./search-fields.ts";
 
-const SortColumnSchema = Schema.Literals([
-  "auto",
-  "changed",
-  "maintainer",
-  "name",
-  "share",
-  "tag",
-]);
+const filterOf = <Value extends string>(value: Schema.Codec<Value>) =>
+  Schema.Array(value).pipe(
+    Schema.decodeTo(
+      Schema.Array(value).pipe(Schema.toType).check(Schema.isUnique()),
+      SchemaTransformation.transform<readonly Value[], readonly Value[]>({
+        decode: filterValuesOf<Value>,
+        encode: Fn.identity,
+      })
+    ),
+    Schema.withDecodingDefaultKey(Effect.succeed([]))
+  );
 
 export type SortColumn = typeof SortColumnSchema.Type;
 
-const SortSchema = Schema.TemplateLiteralParser([
-  Schema.Literals(["", "-"]),
-  SortColumnSchema,
-]);
-
 /**
  * What the address of the flag list says about it. An empty `maintainer` stands for flags that
- * nobody looks after, and `sort=-name` sorts the names from Z to A.
+ * nobody looks after, and `sort=-name` sorts the names from Z to A. A filter with more values than the
+ * server takes has only the first ones.
  */
 export const ListSearchSchema = Schema.Struct({
   env: Schema.optionalKey(EntityKeySchema),
   group: Schema.Literals(["auto", "state"]).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("auto" as const))
   ),
-  maintainer: severalOf(TextSchema),
+  maintainer: filterOf(TextSchema),
   query: TextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
   sort: SortSchema.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("auto" as const))
   ),
-  state: severalOf(FlagStateSchema),
-  tag: severalOf(TextSchema),
+  state: filterOf(FlagStateSchema),
+  tag: filterOf(TextSchema),
 });
 
 export type ListSearch = typeof ListSearchSchema.Type;
 
 const newestFirst: ListSearch["sort"] = ["-", "changed"];
-
-const isAutomatic = ({ group, sort: [, column] }: ListSearch) =>
-  group === "auto" && column === "auto";
-
-/**
- * How the list is arranged. It starts in groups, the last change first. A search puts the best hit
- * first, and then the column is `auto`. A person who sorts or groups overrules both.
- */
-export const arrangementOf = (search: ListSearch) => {
-  const { group, query, sort } = search;
-  const [, column] = sort;
-
-  return isAutomatic(search) && isSearch(query)
-    ? { isGrouped: false, sort }
-    : {
-        isGrouped: group === "state" || column === "auto",
-        sort: column === "auto" ? newestFirst : sort,
-      };
-};
 
 /** What a press on the head of a column changes: the first press sorts, the next one turns it around. */
 export const sortedBy = (search: ListSearch, column: SortColumn) => {

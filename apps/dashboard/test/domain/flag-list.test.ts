@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { FilterNameSchema } from "@louver/contracts/flag/list/question";
 import { nobody } from "@louver/contracts/flag/maintainer";
 import {
   FlagsDraftSchema,
@@ -15,7 +16,6 @@ import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { FilterNameSchema } from "../../src/domain/filters.ts";
 import { listFlags } from "../../src/domain/flag-list.ts";
 import {
   ListSearchSchema,

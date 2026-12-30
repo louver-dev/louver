@@ -12,8 +12,20 @@ import {
   ProjectFlagSchema,
   VariantInUse,
 } from "@louver/contracts/flag/flag";
+import {
+  FilterOptionsSchema,
+  FlagPageSchema,
+  RowCountSchema,
+  SamePageSchema,
+} from "@louver/contracts/flag/list/answer";
+import { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
+import {
+  FlagHitsSchema,
+  HitsQuestionSchema,
+} from "@louver/contracts/flag/list/hits";
+import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { ProjectIdSchema } from "@louver/contracts/id";
+import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
 import {
@@ -50,6 +62,34 @@ export const flags = RpcGroup.make(
     error: ProjectNotFound,
     payload: projectRef,
     success: Schema.Array(FlagOverviewSchema),
+  }),
+  Rpc.make("page", {
+    error: ProjectNotFound,
+    payload: {
+      ...FlagQuestionSchema.fields,
+      known: Schema.optionalKey(FlagPageSchema.fields.digest),
+      rows: RowCountSchema,
+    },
+    success: Schema.Union([FlagPageSchema, SamePageSchema]),
+  }),
+  Rpc.make("filterOptions", {
+    error: ProjectNotFound,
+    payload: {
+      ...FlagQuestionSchema.fields,
+      filter: Schema.Literals(["maintainer", "tag"]),
+      text: FlagQuestionSchema.fields.query,
+    },
+    success: FilterOptionsSchema,
+  }),
+  Rpc.make("hits", {
+    error: ProjectNotFound,
+    payload: HitsQuestionSchema,
+    success: FlagHitsSchema,
+  }),
+  Rpc.make("existing", {
+    error: ProjectNotFound,
+    payload: ExistingQuestionSchema,
+    success: Schema.Array(FlagIdSchema),
   }),
   Rpc.make("get", {
     error: Schema.Union(flagMissing),

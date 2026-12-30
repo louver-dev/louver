@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Flags } from "./flag/flags.ts";
+import { FlagLists } from "./flag/lists.ts";
 import { LiveFlags } from "./flag/live.ts";
 import { AuditLog } from "./project/audit-log.ts";
 import { Environments } from "./project/environments.ts";
@@ -17,6 +18,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const auditLog = yield* AuditLog;
     const environments = yield* Environments;
     const flags = yield* Flags;
+    const lists = yield* FlagLists;
     const members = yield* Members;
     const projects = yield* Projects;
     const sdkKeys = yield* SdkKeys;
@@ -33,11 +35,15 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "flags.create": flags.create,
       "flags.delete": flags.delete,
       "flags.evaluate": flags.evaluate,
+      "flags.existing": lists.existing,
+      "flags.filterOptions": lists.options,
       "flags.get": flags.get,
       "flags.getConfig": flags.getConfig,
       "flags.history": flags.history,
+      "flags.hits": lists.hits,
       "flags.list": ({ projectId }) => flags.list(projectId),
       "flags.overview": ({ projectId }) => flags.overview(projectId),
+      "flags.page": lists.page,
       "flags.saveConfig": flags.saveConfig,
       "flags.update": flags.update,
       "members.add": members.add,
@@ -67,6 +73,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
   Layer.provide([
     AuditLog.layer,
     Environments.layer,
+    FlagLists.layer,
     Flags.layer,
     Members.layer,
     Projects.layer,

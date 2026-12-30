@@ -3,8 +3,12 @@ import type * as RpcGroup from "effect/rpc/RpcGroup";
 
 /** The calls that the dashboard makes. */
 export const dashboardCalls = AppRpcs.omit(
+  "flags.existing",
+  "flags.filterOptions",
   "flags.get",
+  "flags.hits",
   "flags.overview",
+  "flags.page",
   "segments.get",
   "segments.overview"
 );

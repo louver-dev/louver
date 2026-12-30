@@ -1,5 +1,6 @@
 import { AuditSubjectSchema } from "@louver/contracts/audit-event";
 import { maxFilterValues } from "@louver/contracts/audit-filter";
+import { nameOrder } from "@louver/contracts/flag/list/name-order";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
@@ -7,7 +8,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Query from "effect/ui/Query";
 
 import type { Facet } from "../../components/filters/filter-bar.ts";
-import { nameOrder } from "../../domain/flag-list.ts";
 import { LogFilterSchema } from "../../domain/log-search.ts";
 import type { LogFilter, LogSearch } from "../../domain/log-search.ts";
 import { AppRoute } from "../../routes.ts";

@@ -1,9 +1,9 @@
+import { FilterNameSchema } from "@louver/contracts/flag/list/question";
 import { FlagStateSchema } from "@louver/contracts/flag/serving";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import type * as Html from "effect/ui/html/Html";
 
-import { FilterNameSchema } from "../../domain/filters.ts";
 import type { FilterName } from "../../domain/filters.ts";
 import type { listFlags } from "../../domain/flag-list.ts";
 import type { Translator } from "../../texts/i18n.ts";
