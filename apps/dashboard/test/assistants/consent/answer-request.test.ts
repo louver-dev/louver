@@ -5,9 +5,16 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
+import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { PageLoads, alert, browserAt, openApp } from "../../setup/browser.ts";
+import {
+  PageLoads,
+  alert,
+  browserAt,
+  goToAuditLog,
+  openApp,
+} from "../../setup/browser.ts";
 import { kiosk, lena } from "../../setup/kiosk.ts";
 import {
   brokenQuery,
@@ -114,6 +121,34 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
       yield* TestClock.adjust("500 millis");
 
       yield* TestGlobalEvents.fire("window", "focus");
+
+      yield* app.click(allow);
+
+      yield* app.expectIgnored();
+
+      yield* TestClock.adjust("500 millis");
+
+      yield* app.click(allow);
+
+      assert.deepStrictEqual(loads.all(), [readAll]);
+    })
+  );
+});
+
+layer(visit(signedQuery))("a request that a person comes back to", (it) => {
+  it.effect("waits again before it can be allowed", () =>
+    Effect.gen(function* () {
+      const app = yield* openReady;
+      const loads = yield* PageLoads;
+      const router = yield* Router.Router;
+
+      yield* app.expect(allow).toBeEnabled();
+
+      yield* goToAuditLog(kiosk);
+
+      yield* app.expect(allow).toBeAbsent();
+
+      yield* router.back;
 
       yield* app.click(allow);
 

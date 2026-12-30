@@ -25,9 +25,9 @@ const AnswerEvents = UiSchema.TaggedEnum({
 });
 
 /**
- * The buttons that refuse and allow access. They wait half a second each time the window gets the
- * focus. Another website can close its own window between the two clicks of a double click, and
- * without the wait the second click would allow the access.
+ * The buttons that refuse and allow access. They wait half a second when they appear, also after
+ * Back, and each time the window gets the focus. Another website can close its own window between
+ * the two clicks of a double click, and without the wait the second click would allow the access.
  */
 export const AnswerButtons = Html.component({
   events: AnswerEvents,
@@ -36,6 +36,7 @@ export const AnswerButtons = Html.component({
   name: "AnswerButtons",
   props: Schema.Struct({ isSending: Schema.Boolean }),
   reads: { i18n: Texts },
+  restore: false,
 }).make({
   init: () => ({ focuses: 0, isReady: false }),
   subscriptions: ({ model }) => [
