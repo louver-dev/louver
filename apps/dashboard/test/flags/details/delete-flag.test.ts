@@ -101,7 +101,9 @@ layer(browserAt(flagPage, forAdmins))(
 const flagSwitch = role("switch", { name: "The flag is on" });
 const confirm = role("button", { name: "Delete flag" });
 
-const deleteAndReplace = Effect.fnUntraced(function* (
+const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
+
+const deleteEarly = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
   lost?: { readonly isLost: boolean }
 ) {
@@ -110,6 +112,32 @@ const deleteAndReplace = Effect.fnUntraced(function* (
   yield* app.type(key, "flag-1");
 
   yield* closeEarly(app, confirm, lost);
+});
+
+layer(browserAt(flagPage, withNewCheckout))(
+  "a flag whose delete got lost after the person closed the question",
+  (it) => {
+    it.effect("stays, and the page says that something is wrong", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* deleteEarly(app, { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+
+        yield* app.expect(role("heading", { name: "New checkout" })).toExist();
+      })
+    );
+  }
+);
+
+const deleteAndReplace = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  lost?: { readonly isLost: boolean }
+) {
+  yield* deleteEarly(app, lost);
 
   yield* replaceNewCheckout;
 
@@ -159,9 +187,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
           .expect(role("alert").pipe(Locator.inside(role("dialog"))))
           .toHaveText("");
 
-        yield* app
-          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
-          .toExist();
+        yield* app.expect(unsaved).toExist();
       })
     );
   }

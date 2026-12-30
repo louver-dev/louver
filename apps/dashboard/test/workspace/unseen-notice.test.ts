@@ -301,26 +301,38 @@ layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
     })
   );
 
-  it.effect("shows only in the form if the person opened it again", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
+  it.effect.each([
+    {
+      isLost: true,
+      problem:
+        "Louver did not answer. It may have worked anyway, so check before you try again.",
+      segment: "Staff",
+    },
+    {
+      isLost: false,
+      problem: "Another segment already has this key.",
+      segment: "Beta",
+    },
+  ])(
+    "shows only in the form if the person opened it again: $problem",
+    ({ isLost, problem, segment }) =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
 
-      yield* app.click(open);
+        yield* app.click(open);
 
-      yield* app.type(name, "Beta");
+        yield* app.type(name, segment);
 
-      yield* closeEarly(app, save);
+        yield* closeEarly(app, save, { isLost });
 
-      yield* app.click(open);
+        yield* app.click(open);
 
-      yield* lateAnswer;
+        yield* lateAnswer;
 
-      yield* app
-        .expect(Locator.text("Another segment already has this key."))
-        .toExist();
+        yield* app.expect(Locator.text(problem)).toExist();
 
-      yield* app.expect(unsaved).toBeAbsent();
-    })
+        yield* app.expect(unsaved).toBeAbsent();
+      })
   );
 });
 
