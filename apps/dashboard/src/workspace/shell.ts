@@ -14,6 +14,7 @@ import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { oneOpen } from "../components/page-state/one-open.ts";
+import { WhenChanged } from "../components/page-state/when-changed.ts";
 import { Question } from "../components/question.ts";
 import type { SigningOutSchema } from "../flag-config/drafts/signing-out.ts";
 import {
@@ -202,6 +203,10 @@ const view = Definition.view((html, { isDrawerOpen, openMenu }) => {
         onConfirm: Message.ConfirmedSignOut(),
         onToggle: (isOpen) => Message.ToggledQuestion({ isOpen }),
         ...signOutTexts(i18n, signingOut),
+      }),
+      WhenChanged(html, {
+        onEmit: { ChangedValue: () => Message.ChangedPage() },
+        props: { value: AppRoute.print(route) },
       })
     );
 });
@@ -211,10 +216,6 @@ const ShellNoDeps = Definition.make({
     isDrawerOpen: false,
     openMenu: Option.none(),
   }),
-  onPropsChange: (props, previous) =>
-    AppRoute.print(props.route) === AppRoute.print(previous.route)
-      ? undefined
-      : Message.ChangedPage(),
   subscriptions: () => [
     Subscription.make(
       "ExtendSession",

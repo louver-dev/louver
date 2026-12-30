@@ -1,0 +1,42 @@
+% A component with `onPropsChange` has no list in its props: no `Schema.Array`, `Schema.Record` or other collection. `WhenChanged` in its view watches the one value instead.
+%
+% Effect UI saves all props of such a component in the state of the page (`onPropsChange` in the
+% docs of `Component.define`). Lists grow with the installation, so every entry of the history then
+% keeps a copy of all projects or of all people with their email addresses, and the browser limits
+% the size. Put `WhenChanged(html, { onEmit: { ChangedValue: () => ... }, props: { value } })` into
+% the view and leave `onPropsChange` out.
+% Reports a list that is written in the file of the component. It does not see one inside a schema
+% that the file imports, or one that `Struct.pick` takes from a schema.
+% semguard-ignore: reason
+made(C, D) :-
+  ts:operand(C, 0, M), ts:expr(M, _, member, "make", _, _), ts:operand(M, 0, D),
+  ts:expr(D, _, call, _, _, _).
+% `const Definition = Html.component({ … })` and `Definition.make({ … })`.
+made(C, D) :-
+  ts:operand(C, 0, M), ts:expr(M, _, member, "make", _, _), ts:operand(M, 0, N),
+  ts:names(N, B), ts:binding_init(B, D).
+% The object that stands here, or the one that a name stands for.
+options(C, O) :- made(C, _), ts:argument(C, 0, O).
+options(D, O) :- made(_, D), ts:argument(D, 0, O).
+options(C, O) :- options(C, N), ts:names(N, B), ts:binding_init(B, O).
+part(P) :-
+  made(C, D), options(C, Body), ts:property(Body, "onPropsChange", _),
+  options(D, Head), ts:property(Head, "props", P).
+part(X) :- part(E), ts:argument(E, _, X), !picks(E).
+part(X) :- part(E), ts:property(E, _, X).
+part(X) :- part(E), ts:spread(E, X).
+part(X) :- part(E), ts:names(E, B), ts:binding_init(B, X).
+part(X) :- part(E), ts:operand(E, _, X), !of_field(E, _, _).
+% `UserSchema.fields.id` is only the field, not the whole schema.
+of_field(E, Name, Whole) :-
+  ts:expr(E, _, member, Name, _, _), ts:operand(E, 0, F),
+  ts:expr(F, _, member, "fields", _, _), ts:operand(F, 0, Whole).
+part(X) :-
+  part(E), of_field(E, Name, Whole), ts:names(Whole, B), ts:binding_init(B, Struct),
+  ts:argument(Struct, _, Fields), ts:property(Fields, Name, X).
+picks(E) :- ts:expr(E, _, call, Name, _, _), matchesRegex(Name, "^(pick|omit)$").
+schema(N) :- ts:names(N, Ref), matchesRegex(Ref, "^effect/Schema([#]|$)").
+found(File, Line) :-
+  part(M), ts:expr(M, _, member, Name, File, Line), ts:operand(M, 0, N), schema(N),
+  matchesRegex(Name, "^(Array|ArrayEnsure|NonEmptyArray|UniqueArray|Tuple|TupleWithRest|Chunk|HashMap|HashSet|ReadonlyMap|ReadonlySet|Record)$").
+found(File, Line)
