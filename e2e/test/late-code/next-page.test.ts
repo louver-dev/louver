@@ -114,6 +114,8 @@ test.describe("the code of the next page", () => {
       waitUntil: "commit",
     });
 
+    await expect(page.getByLabel("Email")).toBeFocused();
+
     const isSignedIn = page.waitForResponse("**/louver/auth/sign-in/email");
 
     await enterPassword(page);
