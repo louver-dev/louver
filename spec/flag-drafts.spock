@@ -136,6 +136,11 @@ fn result_of(request: Request) -> Version {
     Version { revision: request.expected + 1, config: request.config }
 }
 
+// A save is over once the draft stands on the revision that it leads to, or on a later one.
+fn still_open(requests: Set<Request>, revision: Nat) -> Set<Request> {
+    {request for request in requests if request.expected >= revision}
+}
+
 impl Page {
     fn sent(self, version: Version) -> Bool {
         (
@@ -183,7 +188,7 @@ impl Page {
                 },
             discarded: None,
             running: None,
-            unanswered: {},
+            unanswered: still_open(self.unanswered, version.revision),
             failed: false,
         }.knows(version.revision)
     }
@@ -351,8 +356,8 @@ impl Page {
         }
     }
 
-    // A new page has only what the browser has kept: the draft, and with it the saves without an answer.
-    // Without a draft, none of these saves can still arrive.
+    // A new page has only what the browser has kept: the draft, and with it the saves without an answer
+    // that can still arrive. Without a draft, there are none.
     fn open_again(self, version: Version) -> Page {
         let page = Self {
             ..self,
@@ -361,14 +366,16 @@ impl Page {
             failed: false,
             gone: false,
         };
-        if page.draft == None {
-            Self {
+        match page.draft {
+            None => Self {
                 ..page,
                 unanswered: {},
                 lost: page.lost || page.waits_for_a_late_save(),
-            }
-        } else {
-            page
+            },
+            Some(draft) => Self {
+                ..page,
+                unanswered: still_open(page.unanswered, draft.base.revision),
+            },
         }
     }
 
@@ -624,11 +631,17 @@ impl State {
 
     action edit(self, part: Part) -> State {
         require self.page.shows_flag();
-        let draft = match self.page.draft {
-            Some(draft) => draft,
-            None => Draft { base: self.page.loaded, config: self.page.loaded.config },
-        };
-        show(self, self.page.flip(draft, part))
+        match self.page.draft {
+            Some(draft) => show(self, self.page.flip(draft, part)),
+            None => {
+                let draft = Draft { base: self.page.loaded, config: self.page.loaded.config };
+                let page = Page {
+                    ..self.page,
+                    unanswered: {},
+                };
+                show(self, page.flip(draft, part))
+            },
+        }
     }
 
     // Takes one edit back.

@@ -75,8 +75,11 @@ export const DraftsMessage = UiSchema.TaggedEnum({
   },
   CompletedSaveDraft: {
     answer: SaveAnswer,
-    expectedRevision: Schema.Natural,
     place: DraftPlaceSchema,
+    request: Schema.Struct({
+      config: CurrentConfigSchema.fields.config,
+      expectedRevision: Schema.Natural,
+    }),
   },
   ForgotDrafts: {},
   LostSubject: {
@@ -242,9 +245,9 @@ export const Drafts = Component.define({
         }),
       }),
 
-    CompletedSaveDraft: (state, { answer, expectedRevision, place }) => {
+    CompletedSaveDraft: (state, { answer, place, request }) => {
       const entries = changeAt(state.model, place, (entry) =>
-        answerSave(entry, expectedRevision, answer)
+        answerSave(entry, request, answer)
       );
 
       const next = state.evolve({ entries });
@@ -275,15 +278,10 @@ export const Drafts = Component.define({
       Option.match(startSave(entryAt(state.model, place)), {
         onNone: () => state.model,
         onSome: ({ entry, request }) => {
-          const { expectedRevision } = request;
           const entries = changeAt(state.model, place, () => entry);
 
           const save = Command.map(saveDraft(place, request), (answer) =>
-            DraftsMessage.CompletedSaveDraft({
-              answer,
-              expectedRevision,
-              place,
-            })
+            DraftsMessage.CompletedSaveDraft({ answer, place, request })
           );
 
           const next = state.evolve({ entries });

@@ -64,13 +64,16 @@ const editDuringSave = ({ base, edits, sent }: SaveSteps) => {
   return startSave(
     edit(emptyEntry, ConfigEdit.Replaced({ config: sent }))
   ).pipe(
-    Option.map(({ entry }) => {
+    Option.map(({ entry, request }) => {
       const start: DraftEntry = edit(
         entry,
         ConfigEdit.Replaced({ config: turned })
       );
 
-      return Arr.reduce(edits, start, (known, next) => edit(known, next));
+      return {
+        request,
+        running: Arr.reduce(edits, start, (known, next) => edit(known, next)),
+      };
     })
   );
 };
@@ -99,9 +102,9 @@ export const endOfSave = (
     ? known
     : SaveAnswer.Refused({ refusal: "unavailable" });
 
-  return Option.map(editDuringSave(steps), (running) => {
+  return Option.map(editDuringSave(steps), ({ request, running }) => {
     const seen = stepEntry(
-      answerSave(running, 1, answer),
+      answerSave(running, request, answer),
       DraftStep.Looked(),
       newest
     );

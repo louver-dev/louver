@@ -1,12 +1,82 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 
+import {
+  likeTheTabs,
+  playSaving,
+  recordAnySaving,
+  recordSaving,
+  writesAfterOldTab,
+} from "../../trace/record-saving.ts";
+import type { SavingStep } from "../../trace/record-saving.ts";
 import {
   likeTheBrowser,
   recordAnyTabs,
   recordTabs,
 } from "../../trace/record-tabs.ts";
+
+const waysToWrite = {
+  "one tab saves and leaves, and the other one changes the flag": [
+    ...(["editLeftRules", "saveLeft", "leaveLeft", "serveLeft"] as const),
+    ...(["loadRight", "editRightSwitch"] as const),
+  ],
+  "one tab saves and changes more, and the other one has the new revision": [
+    ...(["editLeftRules", "saveLeft", "editLeftSwitch"] as const),
+    ...(["serveLeft", "loadRight"] as const),
+  ],
+  "one tab saves and leaves, and then the other one opens the flag": [
+    ...(["leaveRight", "editLeftRules", "saveLeft", "leaveLeft"] as const),
+    ...(["serveLeft", "loadRight", "editRightSwitch"] as const),
+  ],
+  "both tabs save": [
+    ...(["editLeftRules", "saveLeft", "editLeftSwitch"] as const),
+    "saveRight",
+  ],
+} satisfies Record<string, readonly SavingStep[]>;
+
+const stories = {
+  "starts a new draft without the save of the last one": [
+    ...(["editLeftRules", "saveLeft", "serveLeft", "hearRight"] as const),
+    ...(["loadRight", "hearLeft", "editLeftSwitch", "hearRight"] as const),
+    ...(["loadLeft", "takeOverLeft"] as const),
+  ],
+  "starts a new draft without the save that got no answer": [
+    ...(["editLeftRules", "saveLeft", "serveLeft", "hearRight"] as const),
+    ...(["loadRight", "hearLeft", "giveUpLeft", "editLeftSwitch"] as const),
+    ...(["hearRight", "loadLeft"] as const),
+  ],
+  "lets an old save go that the browser does not know": [
+    ...(["editLeftRules", "saveLeft", "hearRight", "saveRight"] as const),
+    ...(["editRightRules", "serveRight", "receiveRight"] as const),
+    ...(["hearLeft", "editLeftRules", "hearRight"] as const),
+    ...(["editRightSwitch", "hearLeft"] as const),
+  ],
+  "counts the same save of both tabs twice": [
+    ...(["editLeftRules", "saveLeft", "hearRight", "saveRight"] as const),
+    ...(["hearLeft", "editLeftRules", "serveRight", "serveLeft"] as const),
+    ...(["receiveLeft", "hearRight", "loadRight"] as const),
+  ],
+  "keeps a later save when the answer to the first one comes": [
+    ...(["editLeftRules", "saveLeft", "editLeftRules"] as const),
+    ...(["serveLeft", "hearRight", "loadRight", "saveRight"] as const),
+    ...(["hearLeft", "editLeftRules", "receiveLeft", "serveRight"] as const),
+  ],
+  "tells the answer to an old save from the answer to a newer one": [
+    ...(["editLeftRules", "saveLeft", "serveLeft", "hearRight"] as const),
+    ...(["loadRight", "hearLeft", "editLeftSwitch", "saveLeft"] as const),
+    ...(["receiveLateLeft", "hearRight", "serveLeft", "receiveLeft"] as const),
+  ],
+} satisfies Record<string, readonly SavingStep[]>;
+
+const followsTheModel = (steps: readonly SavingStep[]) =>
+  Effect.promise(() =>
+    expect(recordSaving(...steps)).toConformTo(
+      "spec/drafts-in-tabs.spock",
+      likeTheTabs
+    )
+  );
 
 describe("the drafts in a browser with two tabs", () => {
   it.effect("follow the model, with every kind of step", () => {
@@ -39,6 +109,70 @@ describe("the drafts in a browser with two tabs", () => {
         expect(recordAnyTabs(picks)).toConformTo(
           "spec/stored-drafts.spock",
           likeTheBrowser
+        )
+      ),
+    { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }
+  );
+});
+
+describe("the drafts in two tabs during a save", () => {
+  it.each(Rec.toEntries(waysToWrite))(
+    "become quiet and the same when %s",
+    (_way, steps) => {
+      const shown = { hasRule: true, isOn: true };
+      const { writes, ...tabs } = playSaving(...steps);
+
+      expect(tabs).toStrictEqual({ left: shown, right: shown });
+
+      expect(writes).toBeLessThanOrEqual(steps.length);
+    }
+  );
+
+  it("write nothing when the browser still lists a save that is over", () => {
+    const steps =
+      waysToWrite[
+        "one tab saves and changes more, and the other one has the new revision"
+      ];
+
+    expect(writesAfterOldTab(...steps)).toBe(0);
+  });
+
+  it.effect("follow the model, with every kind of step", () => {
+    const trace = recordSaving(
+      ...(["editLeftRules", "saveLeft", "giveUpLeft", "hearRight"] as const),
+      ...(["serveLate", "loadRight", "hearLeft", "loadLeft"] as const),
+      ...(["editLeftSwitch", "hearRight", "discardRight"] as const),
+      ...(["hearLeft", "editRightSwitch", "saveRight", "serveRight"] as const),
+      ...(["hearLeft", "receiveRight", "hearLeft", "leaveRight"] as const),
+      ...(["editLeftRules", "loadLeft", "takeOverLeft", "saveLeft"] as const),
+      ...(["serveLeft", "loadLeft", "receiveLateLeft"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/drafts-in-tabs.spock", {
+        ...likeTheTabs,
+        requireAllActions: true,
+      })
+    );
+  });
+
+  it.effect.each(Rec.toEntries(stories))("%s", ([, steps]) =>
+    followsTheModel(steps)
+  );
+
+  it.effect.prop(
+    "follow the model, whatever happens",
+    {
+      picks: Schema.Array(Schema.Natural).check(
+        Schema.isMinLength(120),
+        Schema.isMaxLength(240)
+      ),
+    },
+    ({ picks }) =>
+      Effect.promise(() =>
+        expect(recordAnySaving(picks)).toConformTo(
+          "spec/drafts-in-tabs.spock",
+          likeTheTabs
         )
       ),
     { arbitrary: { concurrency: 2, runs: 10 }, timeout: 60_000 }

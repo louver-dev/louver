@@ -65,7 +65,7 @@ const flip = {
   switch: (config: FlagConfig) => ({ ...config, on: !config.on }),
 };
 
-const editTo = (config: FlagConfig) => ({
+export const editTo = (config: FlagConfig) => ({
   rules: ConfigEdit.PickedVariant({
     place: Option.some("r1"),
     variant: hasRuleOn(config) ? "off" : "on",
@@ -121,7 +121,11 @@ const whenShown = <A>(world: World, value: Option.Option<A>) =>
 
 const shownDraft = (world: World) => whenShown(world, world.entry.draft);
 
-const configShown = ({ entry, loaded }: World) =>
+/** The configuration that a page shows, with the draft. */
+export const configShown = ({
+  entry,
+  loaded,
+}: Pick<World, "entry" | "loaded">) =>
   Option.match(entry.draft, {
     onNone: () => loaded.config,
     onSome: (draft) => changesIn(draft).finished,
@@ -182,7 +186,14 @@ const othersSave = (part: Part) => (world: World) =>
 
 const answered = (world: World, answer: typeof SaveAnswer.Type) =>
   Option.map(world.entry.running, ({ result }) =>
-    withEntry(world, answerSave(world.entry, result.revision - 1, answer))
+    withEntry(
+      world,
+      answerSave(
+        world.entry,
+        { config: result.config, expectedRevision: result.revision - 1 },
+        answer
+      )
+    )
   );
 
 const whenDraft =
