@@ -63,6 +63,10 @@ const createKey = async (page: Page) => {
   return sdkKey;
 };
 
+const waitUntilOpen = async (page: Pick<Page, "getByRole">) => {
+  await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+};
+
 test.describe("the settings of a project", () => {
   test("a new environment gets a key for an app, which leaves no trace and works until somebody deletes it", async ({
     installation: { address },
@@ -115,6 +119,8 @@ test.describe("the settings of a project", () => {
 
     await name.fill("Checkout");
 
+    await waitUntilOpen(page);
+
     await slowDown(page, "[role=dialog]");
 
     await name.press("Escape");
@@ -150,6 +156,8 @@ test.describe("the settings of a project", () => {
     await page.getByRole("button", { name: "Delete project" }).click();
 
     await expect(what).toBeVisible();
+
+    await waitUntilOpen(page);
 
     await slowDown(page, "[role=dialog]");
 
