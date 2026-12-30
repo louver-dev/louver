@@ -7,6 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
+import { leaveFor } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
@@ -148,6 +149,30 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("says that nobody saw the first backup codes", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Turn on"));
+
+        yield* app.type(password(firstStep), passphrase);
+
+        yield* app.click(inDialog(firstStep, button("Continue")));
+
+        yield* app.type(codeField, appCode);
+
+        yield* closeEarly(app, inDialog(secondStep, button("Turn on")));
+
+        yield* leaveFor("/assistants");
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(Locator.text(/^You left before you saw your new backup/u))
+          .toExist();
+      })
+    );
+
     it.effect("ends the dialog if the key does not count any more", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
@@ -249,6 +274,23 @@ layer(on, { buildPerTest: true })(
         yield* navigate("/profile");
 
         yield* app.expect(isOff).toExist();
+      })
+    );
+
+    it.effect("says on the next page that it may still be on", () =>
+      Effect.gen(function* () {
+        const app = yield* askToTurnOff;
+        const turnOff = inDialog(question, button("Turn off"));
+
+        yield* closeEarly(app, turnOff, { isLost: true });
+
+        yield* leaveFor("/assistants");
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
+          .toExist();
       })
     );
 

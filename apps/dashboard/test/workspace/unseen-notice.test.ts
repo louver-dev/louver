@@ -4,10 +4,9 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
-import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
-import * as TestHost from "effect/ui/testing/TestHost";
 
+import { leaveFor } from "../setup/away.ts";
 import {
   browserAt,
   openApp,
@@ -27,11 +26,6 @@ const inDialog = Locator.inside(role("dialog"));
 const name = label("Name", { exact: false });
 
 const sdkKeys = "/projects/kiosk/settings?view=sdk-keys";
-
-const leaveFor = (address: string) =>
-  Effect.flatMap(Router.Router, (router) => router.navigate(address)).pipe(
-    Effect.andThen(TestHost.settle)
-  );
 
 const leaveBeforeTheKey = Effect.gen(function* () {
   const app = yield* openApp;
@@ -145,24 +139,24 @@ layer(browserAt("/users", { isSignedIn: true }))(
 
 const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 
-const removeInVain = Effect.gen(function* () {
-  const app = yield* openUsers;
-
+const removeInVain = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openUsers>
+) {
   yield* app.click(button(`Actions for ${mira.name}`));
 
   yield* app.click(role("menuitem", { name: "Remove" }));
 
   yield* closeEarly(app, button("Remove"), { isLost: true });
-
-  return app;
 });
+
+const openAndRemove = Effect.tap(openUsers, removeInVain);
 
 layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
   "a change that did not work",
   (it) => {
     it.effect("shows on another page if the person left before", () =>
       Effect.gen(function* () {
-        const app = yield* removeInVain;
+        const app = yield* openAndRemove;
 
         yield* leaveFor("/profile");
 
@@ -171,12 +165,22 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
         yield* lateAnswer;
 
         yield* app.expect(unsaved).toExist();
+
+        yield* leaveFor("/users");
+
+        yield* removeInVain(app);
+
+        yield* leaveFor("/profile");
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toHaveCount(1);
       })
     );
 
     it.effect("shows only on its page if the person is still there", () =>
       Effect.gen(function* () {
-        const app = yield* removeInVain;
+        const app = yield* openAndRemove;
 
         yield* lateAnswer;
 

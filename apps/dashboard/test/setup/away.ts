@@ -3,6 +3,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
+import * as TestHost from "effect/ui/testing/TestHost";
 
 import type { LouverClient } from "../../src/api/services/louver-client.ts";
 import { AppRoute } from "../../src/routes.ts";
@@ -16,6 +17,12 @@ import { asSomebodyElse } from "./segment-config.ts";
 const tenMinutes = TestClock.adjust("10 minutes");
 
 const button = (name: string) => HtmlLocator.role("button", { name });
+
+/** Opens another page, and waits until it is there. */
+export const leaveFor = (address: string) =>
+  Effect.flatMap(Router.Router, (router) => router.navigate(address)).pipe(
+    Effect.andThen(TestHost.settle)
+  );
 
 /** Opens the profile like a link, and presses Back in the browser. */
 export const visitProfile = Effect.fnUntraced(function* (

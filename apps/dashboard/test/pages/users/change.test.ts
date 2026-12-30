@@ -362,6 +362,8 @@ layer(outdated, { buildPerTest: true })("a list from before", (it) => {
         .expect(HtmlLocator.role("alert"))
         .toHaveText("This account does not exist any more.");
 
+      yield* app.expect(Locator.text(/^Louver did not confirm/u)).toBeAbsent();
+
       yield* app.click(button("Cancel"));
 
       yield* app.expect(actions(nora)).toBeAbsent();
