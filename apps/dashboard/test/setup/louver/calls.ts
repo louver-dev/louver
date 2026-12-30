@@ -6,7 +6,6 @@ export const dashboardCalls = AppRpcs.omit(
   "flags.existing",
   "flags.filterOptions",
   "flags.get",
-  "flags.hits",
   "flags.overview",
   "flags.page",
   "segments.get",

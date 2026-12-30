@@ -15,7 +15,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 const Message = UiSchema.TaggedEnum({
   Closed: {},
+  EnteredEarly: {},
   PickedFruit: { fruit: Schema.String },
+  Submitted: {},
   Toggled: { isOpen: Schema.Boolean },
   TypedQuery: { query: Schema.String },
 });
@@ -31,11 +33,15 @@ const Fruits = Html.component({
     query: Schema.String,
   }),
   name: "Fruits",
+  props: Schema.Struct({ isLate: Schema.Boolean }),
 }).make({
   init: () => ({ isGone: false, isOpen: false, picked: "nothing", query: "" }),
   update: {
     Closed: (state) => state.evolve({ isGone: true }),
-    PickedFruit: (state, { fruit }) => state.evolve({ picked: fruit }),
+    EnteredEarly: (state) => state.evolve({ picked: "the next result" }),
+    PickedFruit: (state, { fruit }) =>
+      state.evolve({ isOpen: false, picked: fruit }),
+    Submitted: (state) => state.evolve({ picked: "no result" }),
     Toggled: (state, { isOpen }) => state.evolve({ isOpen }),
     TypedQuery: (state, { query }) => state.evolve({ query }),
   },
@@ -55,7 +61,9 @@ const Fruits = Html.component({
         label: "Go to a fruit",
         none: "No fruit fits",
         onClosed: Message.Closed(),
+        onEarlyEnter: html.props.isLate ? Message.EnteredEarly() : undefined,
         onPick: (fruit) => Message.PickedFruit({ fruit }),
+        onSubmit: Message.Submitted(),
         onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
         onUpdate: (text) => Message.TypedQuery({ query: text }),
         value: query,
@@ -71,7 +79,7 @@ const input = role("combobox", { name: "Go to a fruit" });
 layer(TestHost.layer(), { buildPerTest: true })("SearchMenu", (it) => {
   it.effect("picks the first result with Enter, and keeps the text", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Fruits, {});
+      const play = yield* HtmlPlay.make(Fruits, { isLate: false });
 
       yield* play.type(input, "Pi");
 
@@ -87,9 +95,49 @@ layer(TestHost.layer(), { buildPerTest: true })("SearchMenu", (it) => {
     })
   );
 
+  it.effect("waits with Enter for the results of the typed text", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Fruits, { isLate: true });
+
+      yield* play.type(input, "Pi");
+
+      yield* play.keydown(input, "Enter");
+
+      yield* play.expect(Locator.text("Picked the next result")).toExist();
+
+      yield* play.expect(input).toHaveAttribute("aria-expanded", "true");
+    })
+  );
+
+  it.effect("leaves Enter to the caller while there is no result", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Fruits, { isLate: false });
+
+      yield* play.type(input, "Plum");
+
+      yield* play.submit(input);
+
+      yield* play.expect(Locator.text("Picked no result")).toExist();
+    })
+  );
+
+  it.effect("picks an earlier result with an arrow key and Enter", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Fruits, { isLate: true });
+
+      yield* play.type(input, "Pi");
+
+      yield* play.keydown(input, "ArrowDown");
+
+      yield* play.keydown(input, "Enter");
+
+      yield* play.expect(Locator.text("Picked Pineapple")).toExist();
+    })
+  );
+
   it.effect("says when the list is gone from the screen", () =>
     Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(Fruits, {});
+      const scene = yield* HtmlScene.make(Fruits, { isLate: false });
 
       scene
         .childEmit(
@@ -109,7 +157,7 @@ layer(TestHost.layer(), { buildPerTest: true })("SearchMenu", (it) => {
 
   it.effect("says so when there is no result", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Fruits, {});
+      const play = yield* HtmlPlay.make(Fruits, { isLate: false });
 
       yield* play.type(input, "Plum");
 

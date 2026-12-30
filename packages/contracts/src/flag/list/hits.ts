@@ -22,7 +22,7 @@ export const HitsQuestionSchema = Schema.Struct({
 /**
  * The flags that a search offers. With a query, they are the best `hits`, and `total` says how many
  * there are. Without one, they are the last `opened` flags and the last `changed` ones. The current
- * flag comes last in a search, and never without a query.
+ * flag comes last in a search, and never without a query. `version` names the state of the project.
  */
 export const FlagHitsSchema = Schema.Struct({
   groups: Schema.Array(
@@ -32,4 +32,5 @@ export const FlagHitsSchema = Schema.Struct({
     })
   ),
   total: Schema.Natural,
+  version: Schema.String,
 });

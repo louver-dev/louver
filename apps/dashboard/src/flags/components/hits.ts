@@ -1,5 +1,4 @@
-import { reasonsOf } from "@louver/contracts/flag/rank";
-import type { Searchable } from "@louver/contracts/flag/rank";
+import type { ListedFlagSchema } from "@louver/contracts/flag/list/answer";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
@@ -14,16 +13,16 @@ export const Hits = <M>(html: Html.H<M>, text: string, query: string) =>
       : part
   );
 
-/** Why a search found a flag, for each word that is neither in its name nor in its key. */
+/** Why a search found a flag, in words. */
 export const reasonHits = <M>(
   html: Html.H<M>,
   options: {
     readonly i18n: Translator;
-    readonly listed: Searchable;
     readonly query: string;
+    readonly reasons: (typeof ListedFlagSchema.Type)["reasons"];
   }
 ) => {
-  const { i18n, listed, query } = options;
+  const { i18n, query, reasons } = options;
 
   const names = {
     description: "",
@@ -32,7 +31,7 @@ export const reasonHits = <M>(
     variant: `${i18n.text("flags.variantHit")} `,
   };
 
-  return Arr.map(reasonsOf(listed, query), ({ kind, text }) => ({
+  return Arr.map(reasons, ({ kind, text }) => ({
     kind,
     parts: [names[kind], ...Hits(html, text, query)],
   }));

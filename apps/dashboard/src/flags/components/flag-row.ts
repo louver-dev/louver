@@ -1,3 +1,4 @@
+import { reasonsOf } from "@louver/contracts/flag/rank";
 import type { EntityKey } from "@louver/contracts/key";
 import { ShareBar } from "@louver/ui/share-bar";
 import { Tag } from "@louver/ui/tag";
@@ -83,6 +84,7 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
   const { flag, maintainer, serving } = listed;
   const { changedAt, changedBy, shares, state } = serving;
 
+  const reasons = reasonsOf(listed, query);
   const time = i18n.dateTime(changedAt);
   const person = Option.map(changedBy, (userId) => personOf(userId));
   const stateName = i18n.text(`flags.state.${state}`);
@@ -135,11 +137,13 @@ export const FlagRow = <M>(html: Html.H<M>, options: FlagRowOptions) => {
                 "ms-1.5 -my-0.5 hidden h-4.5 place-items-center rounded-sm border border-edge px-1.25 align-middle font-sans text-2xs text-soft group-has-[#flag-search:focus]/page:inline-grid pointer-coarse:hidden!"
               )
               .children("Enter"),
-          Arr.map(reasonHits(html, options), ({ kind, parts }) =>
-            html.span
-              .key(kind)
-              .class("block text-sm text-pretty text-soft", reasonLooks[kind])
-              .children(parts)
+          Arr.map(
+            reasonHits(html, { i18n, query, reasons }),
+            ({ kind, parts }) =>
+              html.span
+                .key(kind)
+                .class("block text-sm text-pretty text-soft", reasonLooks[kind])
+                .children(parts)
           )
         ),
       html.td

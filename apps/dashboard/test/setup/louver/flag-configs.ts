@@ -16,8 +16,10 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, lena, production } from "../kiosk.ts";
 import type { HandlersOf } from "./calls.ts";
-import { listHandlers, liveRoute } from "./flags.ts";
-import type { Flags, ListStart } from "./flags.ts";
+import { listHandlers } from "./flags.ts";
+import type { ListStart } from "./flags.ts";
+import { liveRoute } from "./live-server.ts";
+import type { Flags } from "./live-server.ts";
 import { startSegments } from "./segments.ts";
 import type { SegmentsStart } from "./segments.ts";
 
@@ -76,8 +78,11 @@ export interface FlagsStart extends ListStart, SegmentsStart {
   readonly revisions?: readonly (typeof FlagRevisionSchema.Type)[];
 }
 
-/** The flags and the segments of Kiosk with their configurations. */
-export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
+/** The flags and the segments of Kiosk with their configurations. `names` has the names of all people. */
+export const startFlags = Effect.fnUntraced(function* (
+  start: FlagsStart,
+  names: Parameters<typeof listHandlers>[1]
+) {
   const flags = yield* SubscriptionRef.make(start.flags ?? []);
   const revisions = yield* Ref.make(start.revisions ?? []);
   const rival = yield* Ref.make(Option.fromUndefinedOr(start.rival));
@@ -128,7 +133,7 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
   });
 
   const handlers = {
-    ...listHandlers(flags, start),
+    ...listHandlers(flags, names, start),
     ...segments.handlers,
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
       const { config } = yield* configOf(ref);
@@ -183,5 +188,8 @@ export const startFlags = Effect.fnUntraced(function* (start: FlagsStart) {
     }),
   } satisfies HandlersOf<"flags" | "segments">;
 
-  return { handlers, live: liveRoute(flags, segments.changes, start) };
+  return {
+    handlers,
+    live: liveRoute(flags, segments.changes, start.flagsDelay ?? 0),
+  };
 });
