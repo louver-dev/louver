@@ -66,7 +66,7 @@ export const NextStep = <M>(
                     search: { view: "members" },
                   }),
                 })
-                  .class("font-semibold")
+                  .class("inline-block font-semibold")
                   .children(texts.text("invite.members", { project }))
               )
             )

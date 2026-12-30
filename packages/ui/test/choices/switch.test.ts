@@ -37,7 +37,7 @@ describe(Switch, () => {
     })
   );
 
-  it.effect("takes no press while it is busy, and stays in the tab order", () =>
+  it.effect("is read-only while it is busy, and stays in the tab order", () =>
     Effect.gen(function* () {
       const scene = yield* HtmlScene.make(Notifications, { isBusy: true });
 
