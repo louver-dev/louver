@@ -1,5 +1,6 @@
 import { isSearch } from "@louver/contracts/flag/search";
 import { Button } from "@louver/ui/button";
+import { TextButton } from "@louver/ui/text-link";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
@@ -63,12 +64,8 @@ export const BeyondFilters = <M>(
   return html.p.class("px-6 py-3.5 max-tablet:px-4").children(
     i18n.text("flags.beyond", { count: beyond, query }),
     " ",
-    html.button
-      .attr("type", "button")
-      .class(
-        "font-semibold underline underline-offset-2 pointer-coarse:min-h-11"
-      )
-      .on("click", onReset({ ...search, ...withoutFilters }))
+    TextButton(html, { onPress: onReset({ ...search, ...withoutFilters }) })
+      .class("font-semibold")
       .children(i18n.text("flags.noHits.clearFilters"))
   );
 };

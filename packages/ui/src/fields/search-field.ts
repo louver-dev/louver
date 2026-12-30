@@ -3,6 +3,7 @@ import type * as Input from "effect/ui/kit/Input";
 
 import { IconButton } from "../button.ts";
 import { Icon } from "../icon.ts";
+import { KeyHint } from "./key-hint.ts";
 
 export interface SearchOptions<M> {
   /** A button that empties the input as soon as it has a text. */
@@ -31,10 +32,9 @@ export const SearchFrame = <M, R = never>(
       ),
     value === "" &&
       shortcut !== undefined &&
-      html.kbd
-        .attr("aria-hidden", "true")
+      KeyHint(html)
         .class(
-          "pointer-events-none absolute end-2 grid h-5 min-w-5 place-items-center rounded-sm border border-edge px-1.25 font-sans text-xs peer-focus:hidden max-tablet:hidden pointer-coarse:hidden"
+          "pointer-events-none absolute end-2 peer-focus:hidden max-tablet:hidden"
         )
         .children(shortcut),
     value !== "" &&

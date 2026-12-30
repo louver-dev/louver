@@ -1,5 +1,6 @@
 import { tonedVariants } from "@louver/contracts/flag/variants";
 import type { WithVariants } from "@louver/contracts/flag/variants";
+import { Panel } from "@louver/ui/panel";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
@@ -23,7 +24,7 @@ export const VariantsTable = <M>(
   const findVariant = (id: string) =>
     Arr.filter(flag.variants, (variant) => variant.id === id);
 
-  return html.div.class("rounded-lg border border-line bg-panel").children(
+  return Panel(html).children(
     html.table
       .attr("aria-label", i18n.text("flag.view.variants"))
       .class("w-full border-separate border-spacing-0")
