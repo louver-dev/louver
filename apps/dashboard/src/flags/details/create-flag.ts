@@ -1,10 +1,8 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Dialog } from "@louver/ui/dialog";
 import { focusInvalid } from "@louver/ui/form";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -18,13 +16,15 @@ import { DialogForm } from "../../components/form/dialog-form.ts";
 import { canEdit } from "../../projects/can-edit.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { FlagFields } from "./flag-fields.ts";
 import { focusAfter } from "./focus-after.ts";
 import {
+  FlagProblem,
   RefusalSchema,
-  refusalOf,
+  flagProblemOf,
   refusalText,
   refuseForm,
 } from "./refusal.ts";
@@ -32,9 +32,7 @@ import { RunCreateFlag } from "./run-create-flag.ts";
 
 const Message = UiSchema.TaggedEnum({
   EditedForm: { edit: FlagForm.Edit },
-  FailedRunCreateFlag: { refusal: RefusalSchema },
-  FoundInvalidFlag: { issues: InvalidFlag.fields.issues },
-  FoundKeyTaken: {},
+  FailedRunCreateFlag: { problem: FlagProblem },
   SubmittedForm: {},
   SucceededRunCreateFlag: { key: EntityKeySchema },
   Toggled: { isOpen: Schema.Boolean },
@@ -80,16 +78,15 @@ const CreateFlagNoDeps = Html.component({
         : state
             .evolve({ form: FlagForm.edit(edit) })
             .run(...focusAfter(state, edit)),
-    FailedRunCreateFlag: (state, { refusal }) =>
-      state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
-    FoundInvalidFlag: (state, { issues }) =>
-      state
-        .evolve({ ...refuseForm(state.model.form, issues), isSaving: false })
-        .run(focusInvalid(FormElement)),
-    FoundKeyTaken: (state) =>
-      state
-        .evolve({ form: FlagForm.refuseKey, isSaving: false })
-        .run(focusInvalid(FormElement)),
+    FailedRunCreateFlag: (state, { problem }) =>
+      state.model.isOpen
+        ? state
+            .evolve({
+              ...refuseForm(state.model.form, problem),
+              isSaving: false,
+            })
+            .run(focusInvalid(FormElement))
+        : state.set(start()).run(SayUnsaved.make()),
     SubmittedForm: (state) => {
       if (state.model.isSaving) {
         return state.model;
@@ -111,17 +108,9 @@ const CreateFlagNoDeps = Html.component({
               }).pipe(
                 Command.match({
                   onFailure: (error) =>
-                    Match.value(error).pipe(
-                      Match.tag("KeyTaken", () => Message.FoundKeyTaken()),
-                      Match.tag("InvalidFlag", ({ issues }) =>
-                        Message.FoundInvalidFlag({ issues })
-                      ),
-                      Match.orElse((other) =>
-                        Message.FailedRunCreateFlag({
-                          refusal: refusalOf(other, "details.adminsOnly"),
-                        })
-                      )
-                    ),
+                    Message.FailedRunCreateFlag({
+                      problem: flagProblemOf(error),
+                    }),
                   onSuccess: ({ key }) =>
                     Message.SucceededRunCreateFlag({ key }),
                 })
