@@ -1,4 +1,3 @@
-import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { settings, startApp } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import { addExample } from "@louver/worker/test-example";
@@ -14,12 +13,19 @@ import * as Str from "effect/String";
 
 const firstEphemeralPort = 32_768;
 
-const findFreePort = Random.nextIntBetween(20_000, firstEphemeralPort, {
-  halfOpen: true,
+const startAtFreePort = Effect.gen(function* () {
+  const port = yield* Random.nextIntBetween(20_000, firstEphemeralPort, {
+    halfOpen: true,
+  });
+
+  const address = `http://localhost:${port}`;
+  const app = yield* startApp({ ...settings, APP_URL: address }, { port });
+
+  return { address, app };
 }).pipe(
-  Effect.tap((port) => NodeSocketServer.make({ host: "127.0.0.1", port })),
-  Effect.scoped,
-  Effect.retry({ times: 10 })
+  Effect.catchDefect(Effect.fail),
+  Effect.retry({ times: 3 }),
+  Effect.orDie
 );
 
 export interface Installation {
@@ -78,9 +84,7 @@ export const test = base.extend<{
   },
   installation: async ({ playwright }, use) => {
     await Effect.gen(function* () {
-      const port = yield* findFreePort;
-      const address = `http://localhost:${port}`;
-      const app = yield* startApp({ ...settings, APP_URL: address }, { port });
+      const { address, app } = yield* startAtFreePort;
 
       yield* Effect.promise(async () => {
         const client = await playwright.request.newContext();

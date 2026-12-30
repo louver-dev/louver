@@ -77,7 +77,7 @@ export const startApp = Effect.fnUntraced(function* (
           })
         )
     ),
-    (running) => Effect.promise(() => running.dispose())
+    (running) => Effect.ignoreCause(Effect.promise(() => running.dispose()))
   );
 
   const { href } = yield* Effect.promise(() => miniflare.ready);
