@@ -40,19 +40,25 @@ export const enterPassword = async (
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 
+/** Lets the transitions of `selector` take a minute, so that a test can look at the page meanwhile. */
+export const slowDown = async (
+  page: Pick<Page, "evaluate">,
+  selector: string
+) => {
+  await page.evaluate(async (rule) => {
+    const styles = new CSSStyleSheet();
+
+    await styles.replace(rule);
+
+    document.adoptedStyleSheets = [styles];
+  }, `${selector} { transition-duration: 1min !important }`);
+};
+
 /** Ends the session right after the next sign-in, while the sign-in page is still on top of the page that opens. */
 export const endSessionWhileOpening = async (
   page: Pick<Page, "context" | "evaluate" | "route">
 ) => {
-  await page.evaluate(async () => {
-    const styles = new CSSStyleSheet();
-
-    await styles.replace(
-      ".entrance-paper { transition-duration: 1min !important }"
-    );
-
-    document.adoptedStyleSheets = [styles];
-  });
+  await slowDown(page, ".entrance-paper");
 
   await page.route(
     "**/louver/auth/sign-in/email",

@@ -7,7 +7,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpStatus from "effect/http/HttpStatus";
 
 import { readTraces } from "./setup/history.ts";
-import { shopTest as test } from "./setup/shop.ts";
+import { slowDown, shopTest as test } from "./setup/shop.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
@@ -99,6 +99,42 @@ test.describe("the settings of a project", () => {
     await expect(row).toBeHidden();
 
     expect(await readRules(address, sdkKey)).toBe(unauthorized);
+  });
+
+  test("a dialog keeps what it shows until it is out of sight", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const name = page.getByLabel("Name");
+    const openForm = page.getByRole("button", { name: "New SDK key" });
+
+    await page.goto("/projects/kiosk/settings?view=sdk-keys");
+
+    await openForm.click();
+
+    await name.fill("Checkout");
+
+    await slowDown(page, "[role=dialog]");
+
+    await name.press("Escape");
+
+    await expect(
+      page.getByRole("dialog", { includeHidden: true })
+    ).toHaveAttribute("data-ending-style");
+
+    await expect(name).toHaveValue("Checkout");
+
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        animation.finish();
+      }
+    });
+
+    await expect(name).toBeHidden();
+
+    await openForm.click();
+
+    await expect(name).toHaveValue("");
   });
 
   test("a project that somebody else deletes takes the open dialog with it, and the page leads to the start", async ({
