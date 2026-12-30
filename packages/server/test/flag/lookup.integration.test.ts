@@ -33,10 +33,10 @@ const foundFlag = Effect.fnUntraced(function* (
 const WithFlag = FlagLookup.layer.pipe(Layer.provideMerge(Services));
 
 onEachDatabase(WithFlag, (it) => {
-  it.effect("finds a flag by its key until somebody deletes it", () =>
+  it.effect("finds and counts a flag until somebody deletes it", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { byKey } = yield* FlagLookup;
+      const { byKey, count } = yield* FlagLookup;
       const { flag, inProduction, projectId } = yield* createShop;
       const question = { key: flag.key, projectId };
       const all = yield* flags.overview(projectId);
@@ -75,15 +75,17 @@ onEachDatabase(WithFlag, (it) => {
 
       const last = yield* byKey({ ...question, known: saved.digest });
 
-      assert.strictEqual(last._tag, "NoFlag");
+      const left = yield* count({ projectId });
+
+      assert.deepStrictEqual([last._tag, left.total], ["NoFlag", 1]);
     })
   );
 });
 
 onSqlite(WithFlag, (it) => {
-  it.effect("nobody gets a flag without access to the project", () =>
+  it.effect("nobody learns of a flag without access to the project", () =>
     Effect.gen(function* () {
-      const { byKey } = yield* FlagLookup;
+      const { byKey, count } = yield* FlagLookup;
       const { flag, projectId } = yield* createShop;
       const question = { key: flag.key, projectId };
       const { digest } = yield* foundFlag(question);
@@ -92,6 +94,7 @@ onSqlite(WithFlag, (it) => {
         [
           outcomeOf(byKey(question)),
           outcomeOf(byKey({ ...question, known: digest })),
+          outcomeOf(count({ projectId })),
         ],
         { concurrency: 1 }
       ).pipe(

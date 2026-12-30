@@ -100,6 +100,14 @@ export const listHandlers = (
           }
         );
       }),
+    "flags.count": ({ projectId }) =>
+      flags.pipe(
+        SubscriptionRef.get,
+        Effect.map((all) => ({
+          total: Arr.countBy(all, (flag) => flag.projectId === projectId),
+          version: versionOf(all),
+        }))
+      ),
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -230,6 +238,7 @@ export const listHandlers = (
   } satisfies Pick<
     HandlersOf<"flags">,
     | "flags.byKey"
+    | "flags.count"
     | "flags.create"
     | "flags.delete"
     | "flags.existing"

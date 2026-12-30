@@ -35,6 +35,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "environments.rename": environments.rename,
       "environments.setAdminsOnly": environments.setAdminsOnly,
       "flags.byKey": lookup.byKey,
+      "flags.count": lookup.count,
       "flags.create": flags.create,
       "flags.delete": flags.delete,
       "flags.evaluate": flags.evaluate,
