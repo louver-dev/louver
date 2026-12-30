@@ -1,7 +1,5 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
-import type { ProjectId } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
-import type { EntityKey } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -9,14 +7,12 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
-import type * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { guardedPage } from "../components/page-state/guarded-page.ts";
 import { loadAgain, loadStatus } from "../components/page-state/load.ts";
 import { PageState } from "../components/page-state/page-state.ts";
-import { AccessNews, accessOf } from "../domain/project-access.ts";
-import type { ProjectAccessSchema } from "../domain/project-access.ts";
+import { AccessNews } from "../domain/project-access.ts";
 import {
   SigningOut,
   SigningOutMessage,
@@ -24,64 +20,18 @@ import {
 import { Access } from "../projects/access.ts";
 import { LeaveProject } from "../projects/changes/leave-project.ts";
 import { ListProjects } from "../projects/queries/list-projects.ts";
-import { AppRoute, WorkspaceRoute } from "../routes.ts";
+import { WorkspaceRoute } from "../routes.ts";
 import { GetCurrentUser } from "../session/queries/get-current-user.ts";
 import { TabEvent, hearTab } from "../session/tab-events.ts";
-import { Late, loadOtherPages } from "./late-pages.ts";
+import { FlagOnHover, Late, loadOtherPages } from "./page/late-pages.ts";
+import {
+  accessTo,
+  canShow,
+  projectKeyOf,
+  projectOf,
+} from "./page/project-in-view.ts";
+import { WorkspacePage } from "./page/workspace-page.ts";
 import { Shell } from "./shell.ts";
-import { WorkspacePage } from "./workspace-page.ts";
-
-const hasOwnSearch = AppRoute.isAnyOf(["Flags", "Home"]);
-
-const projectKeyOf = ({ params }: typeof WorkspaceRoute.Type) =>
-  "projectKey" in params ? Option.some(params.projectKey) : Option.none();
-
-const projectOf = (
-  projects: Query.Success<typeof ListProjects>,
-  at: {
-    readonly lastKey: Option.Option<EntityKey>;
-    readonly route: typeof WorkspaceRoute.Type;
-  }
-) => {
-  const withKey = Option.flatMap((wanted: EntityKey) =>
-    Arr.findFirst(projects, ({ key }) => key === wanted)
-  );
-
-  const ownKey = projectKeyOf(at.route);
-
-  return Option.isSome(ownKey)
-    ? withKey(ownKey).pipe(Option.getOrUndefined)
-    : withKey(at.lastKey).pipe(
-        Option.orElse(() => Arr.head(projects)),
-        Option.getOrUndefined
-      );
-};
-
-const showsFlags = AppRoute.isAnyOf(["Flag", "Flags"]);
-
-const visitOf = (since: number | undefined) =>
-  since === undefined ? "" : `#${since}`;
-
-const accessTo = (
-  project: ReturnType<typeof projectOf>,
-  at: {
-    readonly access: typeof ProjectAccessSchema.Type;
-    readonly route: typeof WorkspaceRoute.Type;
-  }
-) => {
-  const known = accessOf(at.access, project?.id);
-  const isOfProject = Option.isSome(projectKeyOf(at.route));
-  const isShut = known.isClosed && isOfProject;
-
-  return {
-    isShut,
-    isStopped: isShut && known.isStopped,
-    searched: known.isClosed || hasOwnSearch(at.route) ? undefined : project,
-    pageVisit: visitOf(isOfProject ? known.since : undefined),
-    searchVisit: visitOf(known.since),
-    waitsForFlags: project !== undefined && !isShut && showsFlags(at.route),
-  };
-};
 
 const Message = UiSchema.TaggedEnum({
   ArrivedProjects: {},
@@ -116,17 +66,6 @@ const hearLeft = hearTab(
   TabEvent.isAnyOf(["HiddenProject", "LeftProject"]),
   ({ id }) => Message.LeftProject({ id })
 );
-
-const canShow = (
-  projects: Query.Success<typeof ListProjects>,
-  route: typeof WorkspaceRoute.Type,
-  goneId: ProjectId
-) =>
-  Option.match(projectKeyOf(route), {
-    onNone: () => true,
-    onSome: (wanted) =>
-      Arr.some(projects, ({ id, key }) => key === wanted && id !== goneId),
-  });
 
 /**
  * The navigation, and the page of the `route` beside it. Until `isSignedIn` is true, it shows
@@ -233,6 +172,7 @@ export const WorkspacePages = Html.component({
     const {
       isShut,
       isStopped,
+      linked,
       pageVisit,
       searched,
       searchVisit,
@@ -267,6 +207,7 @@ export const WorkspacePages = Html.component({
       props: { ...Option.getOrUndefined(data), route },
       slots: {
         page: [
+          FlagOnHover(html, { user, project: linked }),
           searched !== undefined &&
             Late.JumpSearch(html, {
               fallback: () => html.div(),

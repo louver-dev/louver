@@ -2,8 +2,8 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
+import { changeOne } from "../../domain/change-one.ts";
 import { staleSettings } from "../changes/change-problem.ts";
-import { changeOne } from "../queries/change-one.ts";
 import { ListEnvironments } from "../queries/list-environments.ts";
 
 /** Says whether only admins change flags in an environment. The list shows it at once, and shows the old value again if the server refuses. */

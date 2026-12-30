@@ -50,13 +50,7 @@ export const FlagsContent = <M, C extends View.Children<M>>(
         env: search.env,
         hrefOf: (env) =>
           AppRoute.Flags.href({ params, search: { ...search, env } }),
-        none: () =>
-          NoEnvironment(html, {
-            i18n,
-            project,
-            lead: i18n.text("flags.noEnvironment.lead"),
-            title: i18n.text("flags.title"),
-          }),
+        none: () => NoEnvironment(html, { i18n, project }),
         page: (environment) => {
           const question = questionOf(search, {
             environmentId: environment.id,

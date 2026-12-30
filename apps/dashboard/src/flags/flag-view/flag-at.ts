@@ -1,10 +1,7 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
-import * as Arr from "effect/Array";
-import * as Fn from "effect/Function";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
-import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
@@ -12,107 +9,68 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
-import {
-  ProblemSchema,
-  loadAgain,
-  loadStatus,
-} from "../../components/page-state/load.ts";
-import type { Flags } from "../../domain/live-flags.ts";
+import { OneThing } from "../../components/page-state/guarded-section.ts";
+import { LoadStatusSchema } from "../../components/page-state/load.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { AppRoute } from "../../routes.ts";
 import { DeleteFlag } from "../details/delete-flag.ts";
-import { CurrentTime } from "../queries/current-time.ts";
-import { listOrOwn } from "../queries/own-flag.ts";
-import { WatchFlags } from "../queries/watch-flags.ts";
 import { FlagView, FlagViewPropsSchema } from "./flag-view.ts";
 import { MissingFlag } from "./missing-flag.ts";
 
+const Events = UiSchema.TaggedEnum({ DeletedFlag: {}, PressedLoad: {} });
+
 const Message = UiSchema.TaggedEnum({
-  ArrivedList: {},
   DeletedFlag: { flagId: FlagIdSchema },
-  PassedMinute: {},
   PressedDelete: { flag: FlagOverviewSchema },
   PressedLoad: {},
   PressedRetry: {},
   RequestedCloseQuestion: {},
 });
 
-const isProblem = Schema.is(ProblemSchema);
-
-const RetryList = loadAgain("flags/RetryList", WatchFlags);
-
-const flagOfRoute = (
-  flags: Flags,
-  { params: { flagKey } }: ReturnType<typeof AppRoute.Flag>
-) => Arr.findFirst(flags, ({ key }) => key === flagKey);
-
-const tagsOf = (flags: Flags) =>
-  Fn.pipe(
-    Arr.flatMap(flags, ({ tags }) => tags),
-    Arr.dedupe,
-    Arr.sortBy(Order.String)
-  );
-
 const start = { attempt: 0, isAsking: false, toDelete: Option.none() };
 
 /**
  * The flag that the address names, or a page that says that it does not exist. A person who deletes
- * it gets back to the list. The browser history keeps the flag without the list. So Back shows it at
- * once, with everything that the person typed there, and the list may come later.
+ * it gets back to the list. `PressedLoad` asks for the flag again. `DeletedFlag` says that the person
+ * deleted the flag, and that no other one has its key.
  */
 export const FlagAt = Html.component({
+  events: Events,
   message: Message,
   model: Schema.Struct({
     attempt: Schema.Natural,
     isAsking: Schema.Boolean,
-    own: Schema.Option(FlagOverviewSchema),
     toDelete: Schema.Option(FlagOverviewSchema),
   }),
   name: "FlagAt",
-  props: Schema.Struct(
-    Struct.omit(FlagViewPropsSchema.fields, ["flag", "tags"])
-  ),
-  queries: {
-    flags: {
-      args: ({ props }) => ({ projectId: props.environment.projectId }),
-      onChange: () => Message.ArrivedList(),
-      query: WatchFlags,
-      restore: false,
-    },
-    now: {
-      args: () => ({}),
-      onChange: () => Message.PassedMinute(),
-      query: CurrentTime,
-    },
-  },
-  restore: ({ own }) => ({ ...start, own }),
+  props: Schema.Struct({
+    ...FlagViewPropsSchema.fields,
+    /** It is missing if no flag has the key. */
+    flag: Schema.optional(FlagOverviewSchema),
+    /** Whether the page has asked the server for the flag just now. */
+    status: LoadStatusSchema,
+  }),
+  restore: () => start,
 }).make({
-  init: () => ({ ...start, own: Option.none() }),
+  init: () => start,
   update: {
-    ArrivedList: (state) =>
-      state.evolve({
-        own: (own) =>
-          flagOfRoute(listOrOwn(state.queries.flags, own), state.props.route),
-      }),
     DeletedFlag: (state, { flagId }) => {
-      const { isAsking, own, toDelete } = state.model;
-      const { route } = state.props;
-      const flags = listOrOwn(state.queries.flags, own);
+      const { isAsking, toDelete } = state.model;
+      const { flag, route } = state.props;
 
       const next = state.send(
         Drafts,
         DraftsMessage.LostSubject({ id: flagId })
       );
 
-      if (Option.exists(flagOfRoute(flags, route), ({ id }) => id !== flagId)) {
+      if (flag !== undefined && flag.id !== flagId) {
         return next.evolve({
           isAsking:
             isAsking && !Option.exists(toDelete, ({ id }) => id === flagId),
         });
       }
 
-      return next.evolve({ own: Option.none() }).run(
+      return next.emit(Events.DeletedFlag()).run(
         Router.push(
           AppRoute,
           AppRoute.Flags({
@@ -122,59 +80,42 @@ export const FlagAt = Html.component({
         ).pipe(Command.asNoop)
       );
     },
-    PassedMinute: (state) =>
-      Option.isSome(state.model.own) &&
-      state.queries.flags.pipe(loadStatus, isProblem)
-        ? state.run(RetryList.make())
-        : state,
     PressedDelete: (state, { flag }) =>
       state.evolve({ isAsking: true, toDelete: Option.some(flag) }),
-    PressedLoad: (state) => state.run(RetryList.make()),
+    PressedLoad: (state) => state.emit(Events.PressedLoad()),
     PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
     RequestedCloseQuestion: (state) => state.evolve({ isAsking: false }),
   },
-  view: (html, { attempt, isAsking, own, toDelete }) => {
-    const { props } = html;
-    const { flags: list } = html.queries;
-    const flags = listOrOwn(list, own);
+  view: (html, { attempt, isAsking, toDelete }) => {
+    const { flag, status, ...props } = html.props;
+    const { environment, environments, route } = props;
 
-    return html.div.children(
-      Option.match(flagOfRoute(flags, props.route), {
-        onNone: () =>
-          !isAsking &&
-          MissingFlag(html, {
-            onEmit: { PressedRetry: () => Message.PressedLoad() },
-            props: {
-              projectId: props.environment.projectId,
-              route: props.route,
-              status: list.waiting ? "loading" : loadStatus(list),
-            },
-          }),
-        onSome: (flag) =>
-          guardedSection(
-            html,
-            FlagView(html, {
-              onEmit: { PressedDelete: () => Message.PressedDelete({ flag }) },
-              props: { ...props, flag, tags: tagsOf(flags) },
-            }),
-            { attempt, onRetry: Message.PressedRetry() }
-          ),
-      }),
-      Option.match(toDelete, {
-        onNone: () => false,
-        onSome: (flag) =>
-          DeleteFlag(html, {
-            onEmit: {
-              DeletedFlag: ({ flagId }) => Message.DeletedFlag({ flagId }),
-              RequestedClose: () => Message.RequestedCloseQuestion(),
-            },
-            props: {
-              flag,
-              environments: props.environments,
-              isOpen: isAsking,
-            },
-          }),
-      })
-    );
+    return OneThing(html, {
+      missing: () =>
+        MissingFlag(html, {
+          onEmit: { PressedRetry: () => Message.PressedLoad() },
+          props: { projectId: environment.projectId, route, status },
+        }),
+      onRetry: Message.PressedRetry(),
+      question: (asked) =>
+        DeleteFlag(html, {
+          onEmit: {
+            DeletedFlag: ({ flagId }) => Message.DeletedFlag({ flagId }),
+            RequestedClose: () => Message.RequestedCloseQuestion(),
+          },
+          props: { environments, flag: asked, isOpen: isAsking },
+        }),
+      section: (known) =>
+        FlagView(html, {
+          onEmit: {
+            PressedDelete: () => Message.PressedDelete({ flag: known }),
+          },
+          props: { ...props, flag: known },
+        }),
+      thing: Option.fromUndefinedOr(flag),
+      attempt,
+      isAsking,
+      toDelete,
+    });
   },
 });

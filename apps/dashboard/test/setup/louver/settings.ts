@@ -1,4 +1,5 @@
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
+import type { ProjectId } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import {
@@ -19,6 +20,7 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
@@ -43,10 +45,14 @@ export interface SettingsStart {
   readonly members?: readonly (typeof MemberSchema.Type)[];
 }
 
-const isOther = (userId: string) => (member: typeof MemberSchema.Type) =>
-  member.userId !== userId;
+type Member = typeof MemberSchema.Type;
 
-/** The environments, SDK keys and members of Kiosk. `allowed` fails if the server refuses changes, and `isInside` says whether a person sees the project. */
+const isOther =
+  (ref: Pick<Member, "projectId" | "userId">) =>
+  ({ projectId, userId }: Member) =>
+    projectId !== ref.projectId || userId !== ref.userId;
+
+/** The environments and SDK keys of Kiosk, and the members of all projects. `allowed` fails if the server refuses changes, and `isInside` says whether a person sees a project. */
 export const startSettings = Effect.fnUntraced(function* (
   start: SettingsStart
 ) {
@@ -61,10 +67,15 @@ export const startSettings = Effect.fnUntraced(function* (
   const members = yield* Ref.make(start.members ?? firstMembers);
   const keys = yield* Ref.make<readonly (typeof SdkKeySchema.Type)[]>([]);
 
-  const isInside = ({ id, owner }: typeof UserSchema.Type) =>
+  const isInside = (
+    { id, owner }: typeof UserSchema.Type,
+    projectId: ProjectId
+  ) =>
     members.pipe(
       Ref.get,
-      Effect.map((all) => owner || Arr.some(all, ({ userId }) => userId === id))
+      Effect.map(
+        (all) => owner || !Arr.every(all, isOther({ projectId, userId: id }))
+      )
     );
 
   const refuse = Ref.update(
@@ -161,10 +172,7 @@ export const startSettings = Effect.fnUntraced(function* (
 
       const team = yield* Ref.get(members);
 
-      const known = Arr.findFirst(
-        team,
-        ({ userId }) => userId === member.userId
-      );
+      const known = Arr.findFirst(team, Predicate.not(isOther(member)));
 
       if (Option.isSome(known)) {
         return yield* new AlreadyMember({ role: known.value.role });
@@ -174,37 +182,42 @@ export const startSettings = Effect.fnUntraced(function* (
 
       return member;
     }),
-    "members.list": () =>
+    "members.list": ({ projectId }) =>
       Ref.getAndUpdate(members, (all) =>
         Arr.unionWith(
           all,
           Arr.fromNullishOr(start.latecomer),
-          ({ userId }, other) => userId === other.userId
+          ({ projectId: at, userId }, other) =>
+            at === other.projectId && userId === other.userId
         )
+      ).pipe(
+        Effect.map(Arr.filter((member) => member.projectId === projectId))
       ),
     "members.listAll": () => Ref.get(members),
-    "members.remove": Effect.fnUntraced(function* ({ projectId, userId }) {
+    "members.remove": Effect.fnUntraced(function* (ref) {
       yield* allowed;
 
-      const isVisible = yield* Effect.flatMap(CurrentUser, isInside);
+      const isVisible = yield* Effect.flatMap(CurrentUser, (user) =>
+        isInside(user, ref.projectId)
+      );
 
       if (!isVisible) {
-        return yield* new ProjectNotFound({ projectId });
+        return yield* new ProjectNotFound({ projectId: ref.projectId });
       }
 
       const all = yield* Ref.get(members);
 
-      if (Arr.every(all, isOther(userId))) {
-        return yield* new MemberNotFound({ userId });
+      if (Arr.every(all, isOther(ref))) {
+        return yield* new MemberNotFound({ userId: ref.userId });
       }
 
-      return yield* Ref.set(members, Arr.filter(all, isOther(userId)));
+      return yield* Ref.set(members, Arr.filter(all, isOther(ref)));
     }),
     "members.set": Effect.fnUntraced(function* (member) {
       yield* allowed;
 
       yield* Ref.update(members, (all) => [
-        ...Arr.filter(all, isOther(member.userId)),
+        ...Arr.filter(all, isOther(member)),
         member,
       ]);
 

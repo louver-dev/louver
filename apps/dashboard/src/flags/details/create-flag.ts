@@ -10,18 +10,18 @@ import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { AddButton } from "../../components/form/add-button.ts";
 import { DialogForm } from "../../components/form/dialog-form.ts";
 import { canEdit } from "../../projects/can-edit.ts";
 import { ListMembers, roleArgs } from "../../projects/queries/list-members.ts";
-import { AppRoute } from "../../routes.ts";
+import { AppRoute, flagRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { FlagFields } from "./flag-fields.ts";
 import { focusAfter } from "./focus-after.ts";
-import { OpenWhenListed } from "./open-when-listed.ts";
 import {
   RefusalSchema,
   refusalOf,
@@ -43,25 +43,15 @@ const Message = UiSchema.TaggedEnum({
 const FormElement = Html.ref("CreateFlagForm", "form");
 
 const start = () => ({
-  created: Option.none(),
   form: FlagForm.empty(),
   isOpen: false,
   isSaving: false,
   refusal: Option.none(),
 });
 
-const isLocked = ({
-  created,
-  isSaving,
-}: {
-  readonly created: Option.Option<string>;
-  readonly isSaving: boolean;
-}) => isSaving || Option.isSome(created);
-
 const CreateFlagNoDeps = Html.component({
   message: Message,
   model: Schema.Struct({
-    created: Schema.Option(EntityKeySchema),
     form: FlagForm.Schema,
     isOpen: Schema.Boolean,
     isSaving: Schema.Boolean,
@@ -80,15 +70,12 @@ const CreateFlagNoDeps = Html.component({
     },
   },
   reads: { i18n: Texts },
-  restore: (model) =>
-    model.isOpen && !model.isSaving && Option.isNone(model.created)
-      ? model
-      : start(),
+  restore: (model) => (model.isOpen && !model.isSaving ? model : start()),
 }).make({
   init: start,
   update: {
     EditedForm: (state, { edit }) =>
-      isLocked(state.model)
+      state.model.isSaving
         ? state.model
         : state
             .evolve({ form: FlagForm.edit(edit) })
@@ -104,7 +91,7 @@ const CreateFlagNoDeps = Html.component({
         .evolve({ form: FlagForm.refuseKey, isSaving: false })
         .run(focusInvalid(FormElement)),
     SubmittedForm: (state) => {
-      if (isLocked(state.model)) {
+      if (state.model.isSaving) {
         return state.model;
       }
 
@@ -143,42 +130,51 @@ const CreateFlagNoDeps = Html.component({
         })
       );
     },
-    SucceededRunCreateFlag: (state, { key }) =>
-      state.model.isOpen
-        ? state.evolve({ created: Option.some(key), isSaving: false })
-        : state.set(start()),
+    SucceededRunCreateFlag: (state, { key }) => {
+      const { params, search } = state.props.route;
+
+      return state.model.isOpen
+        ? state.run(
+            Router.push(
+              AppRoute,
+              flagRoute({
+                search,
+                flagKey: key,
+                projectKey: params.projectKey,
+              })
+            ).pipe(Command.asNoop)
+          )
+        : state.set(start());
+    },
     Toggled: (state, { isOpen }) =>
       isOpen || state.model.isSaving
         ? state.evolve({ isOpen })
         : state.set(start()),
   },
-  view: (html, { form, refusal, ...model }) => {
-    const { created, isOpen } = model;
+  view: (html, { form, isOpen, isSaving, refusal }) => {
     const { i18n } = html.reads;
 
     if (!canEdit(html.props.user, html.queries.members)) {
       return html.div.class("hidden");
     }
 
-    const dialog = Dialog(html, {
+    return Dialog(html, {
       isOpen,
       children: (close) => [
         DialogForm(html, {
           close,
           i18n,
           children: [
-            html.div
-              .class("grid gap-4", isLocked(model) && "opacity-60")
-              .children(
-                FlagFields(html, {
-                  form,
-                  i18n,
-                  onEdit: (edit) => Message.EditedForm({ edit }),
-                })
-              ),
+            html.div.class("grid gap-4", isSaving && "opacity-60").children(
+              FlagFields(html, {
+                form,
+                i18n,
+                onEdit: (edit) => Message.EditedForm({ edit }),
+              })
+            ),
           ],
           formRef: FormElement,
-          isBusy: isLocked(model),
+          isBusy: isSaving,
           onSubmit: Message.SubmittedForm(),
           problem: refusal.pipe(
             Option.map((why) => refusalText(i18n, why, [])),
@@ -196,29 +192,15 @@ const CreateFlagNoDeps = Html.component({
           label: i18n.text("createFlag.open"),
         }),
     });
-
-    return html.div.class("contents").children(
-      dialog,
-      Option.match(created, {
-        onNone: () => false,
-        onSome: (flagKey) =>
-          OpenWhenListed(html, {
-            props: {
-              flagKey,
-              projectId: html.props.projectId,
-              route: html.props.route,
-            },
-          }),
-      })
-    );
   },
 });
 
 /**
  * The button that opens the form for a new flag, and then the page of that flag. The new flag is
- * off everywhere, and `user` looks after it. While the server creates the flag, the form takes no
- * more changes, because they would get lost. A person who closes the form gives up what they typed,
- * unless the server still works on it. People who can only read the project see nothing.
+ * off everywhere, and `user` looks after it. From the press until the page of the flag opens, the
+ * form takes no more changes, because they would get lost. A person who closes the form gives up
+ * what they typed, unless the server still works on it. People who can only read the project see
+ * nothing.
  */
 export const CreateFlag = CreateFlagNoDeps.pipe(
   Component.provide(RunCreateFlag.live)

@@ -14,7 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { KeyQuestion } from "../../components/form/key-question.ts";
-import { staleFlagLists } from "../../projects/queries/list-flags.ts";
+import { staleFlags } from "../../projects/queries/list-flags.ts";
 import { changeLayer } from "../../session/change-layer.ts";
 import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
@@ -29,7 +29,7 @@ class RunDeleteFlag extends UiRpc.CommandService<RunDeleteFlag>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
-    invalidates: staleFlagLists,
+    invalidates: staleFlags,
     runGroup: ["flagId"],
     tag: "flags.delete",
   }
@@ -137,7 +137,7 @@ const DeleteFlagNoDeps = Html.component({
 
 /**
  * Asks for the key of a flag and then deletes it everywhere. Keep it on the page after `DeletedFlag`
- * and while the flag goes out of the live list, because a component that goes away cannot tell you
+ * and while the flag goes off the page, because a component that goes away cannot tell you
  * how its request ended. The person can close it before the answer and open it for another flag, so
  * `DeletedFlag` says which one is gone.
  */

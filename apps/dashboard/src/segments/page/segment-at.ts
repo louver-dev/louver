@@ -10,7 +10,7 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { guardedSection } from "../../components/page-state/guarded-section.ts";
+import { OneThing } from "../../components/page-state/guarded-section.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
 import { AppRoute } from "../../routes.ts";
@@ -95,53 +95,44 @@ export const SegmentAt = Html.component({
     const { isLoading, segments, ...props } = html.props;
     const { environment, environments, flags, knownUses, route } = props;
 
-    const segment = segmentOfRoute(segments, route);
-
-    const missing = () =>
-      isLoading
-        ? PageState(html, { props: { size: "page", status: "loading" } })
-        : MissingSegment(html, {
-            props: { route, projectId: environment.projectId },
-          });
-
-    return html.div.children(
-      Option.match(segment, {
-        onNone: () =>
-          !Option.exists(question, ({ isOpen }) => isOpen) && missing(),
-        onSome: (known) =>
-          guardedSection(
-            html,
-            SegmentView(html, {
-              onEmit: {
-                PressedDelete: () => Message.PressedDelete({ segment: known }),
-              },
-              props: { ...props, segment: known },
+    return OneThing(html, {
+      isAsking: Option.exists(question, ({ isOpen }) => isOpen),
+      missing: () =>
+        isLoading
+          ? PageState(html, { props: { size: "page", status: "loading" } })
+          : MissingSegment(html, {
+              props: { route, projectId: environment.projectId },
             }),
-            { attempt, onRetry: Message.PressedRetry() }
-          ),
-      }),
-      Option.match(question, {
-        onNone: () => false,
-        onSome: (asked) =>
-          DeleteSegment(html, {
-            onEmit: {
-              DeletedSegment: ({ segmentId }) =>
-                Message.DeletedSegment({ segmentId }),
-              RequestedClose: () => Message.RequestedCloseQuestion(),
-            },
-            props: {
-              environments,
-              flags,
-              knownUses,
-              isOpen: asked.isOpen,
-              projectKey: route.params.projectKey,
-              segment: Arr.findFirst(
-                segments,
-                ({ id }) => id === asked.segment.id
-              ).pipe(Option.getOrElse(() => asked.segment)),
-            },
-          }),
-      })
-    );
+      onRetry: Message.PressedRetry(),
+      question: (asked) =>
+        DeleteSegment(html, {
+          onEmit: {
+            DeletedSegment: ({ segmentId }) =>
+              Message.DeletedSegment({ segmentId }),
+            RequestedClose: () => Message.RequestedCloseQuestion(),
+          },
+          props: {
+            environments,
+            flags,
+            knownUses,
+            isOpen: asked.isOpen,
+            projectKey: route.params.projectKey,
+            segment: Arr.findFirst(
+              segments,
+              ({ id }) => id === asked.segment.id
+            ).pipe(Option.getOrElse(() => asked.segment)),
+          },
+        }),
+      section: (known) =>
+        SegmentView(html, {
+          onEmit: {
+            PressedDelete: () => Message.PressedDelete({ segment: known }),
+          },
+          props: { ...props, segment: known },
+        }),
+      thing: segmentOfRoute(segments, route),
+      toDelete: question,
+      attempt,
+    });
   },
 });

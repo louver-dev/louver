@@ -1,58 +1,65 @@
+import { ProjectSchema } from "@louver/contracts/project/project";
+import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Html from "effect/ui/html/Html";
+import type * as Query from "effect/ui/Query";
+import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 
-import { lateComponent } from "../components/page-state/late-component.ts";
-import { LateSegmentAt } from "../pages/projects/segment.ts";
-import { WorkspaceRoute } from "../routes.ts";
-import type { AppRoute } from "../routes.ts";
+import { lateComponent } from "../../components/page-state/late-component.ts";
+import { LateSegmentAt } from "../../pages/projects/segment.ts";
+import { AppRoute, WorkspaceRoute } from "../../routes.ts";
+import type { GetCurrentUser } from "../../session/queries/get-current-user.ts";
 
 /** The parts of the workspace that load on their own. */
 export const Late = {
   AssistantsPage: lateComponent(
     "AssistantsPage",
-    () => import("../pages/assistants.ts")
+    () => import("../../pages/assistants.ts")
   ),
   AuditLogPage: lateComponent(
     "AuditLogPage",
-    () => import("../pages/projects/audit-log.ts")
+    () => import("../../pages/projects/audit-log.ts")
   ),
   FlagPage: lateComponent(
     "FlagPage",
-    () => import("../pages/projects/flag.ts")
+    () => import("../../pages/projects/flag.ts")
   ),
   FlagsPage: lateComponent(
     "FlagsPage",
-    () => import("../pages/projects/flags.ts")
+    () => import("../../pages/projects/flags.ts")
   ),
   JumpSearch: lateComponent(
     "JumpSearch",
-    () => import("../flags/components/jump-search.ts")
+    () => import("../../flags/components/jump-search.ts")
   ),
   NewProjectPage: lateComponent(
     "NewProjectPage",
-    () => import("../pages/new-project.ts")
+    () => import("../../pages/new-project.ts")
   ),
   ProfilePage: lateComponent(
     "ProfilePage",
-    () => import("../pages/profile.ts")
+    () => import("../../pages/profile.ts")
   ),
   SegmentsPage: lateComponent(
     "SegmentsPage",
-    () => import("../pages/projects/segments.ts")
+    () => import("../../pages/projects/segments.ts")
   ),
   SettingsPage: lateComponent(
     "SettingsPage",
-    () => import("../pages/projects/settings.ts")
+    () => import("../../pages/projects/settings.ts")
   ),
   UnseenMessage: lateComponent(
     "UnseenMessage",
-    () => import("./unseen-message.ts")
+    () => import("../unseen-message.ts")
   ),
-  UsersPage: lateComponent("UsersPage", () => import("../pages/users.ts")),
+  UsersPage: lateComponent("UsersPage", () => import("../../pages/users.ts")),
 };
 
 const partsOf: Readonly<
@@ -99,3 +106,39 @@ export const loadOtherPages = Subscription.make(
     { concurrency: 1, discard: true }
   ).pipe(Stream.fromEffectDrain)
 );
+
+const FlagLoader = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
+  name: "FlagOnHover",
+  props: Schema.Struct({ project: ProjectSchema, user: UserSchema }),
+  restore: false,
+}).make({
+  init: () => ({}),
+  subscriptions: ({ props }) => [
+    Router.prefetch(AppRoute.subset(["Flag"]), {
+      Flag: (route) =>
+        route.params.projectKey === props.project.key
+          ? [Router.page(Late.FlagPage, { ...props, route })]
+          : [],
+    }),
+  ],
+  update: (state) => state.model,
+  view: (html) => html.span.class("hidden"),
+});
+
+/** Draws nothing. It loads a flag of the `project` while the pointer or the focus is on a link to it, so that a click finds it there. */
+export const FlagOnHover = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly project: typeof ProjectSchema.Type | undefined;
+    readonly user: Query.Result<typeof GetCurrentUser>;
+  }
+) =>
+  Option.all({
+    project: Option.fromUndefinedOr(options.project),
+    user: AsyncResult.value(options.user),
+  }).pipe(
+    Option.map((props) => FlagLoader(html, { key: "flag-on-hover", props })),
+    Option.getOrUndefined
+  );

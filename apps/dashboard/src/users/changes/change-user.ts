@@ -7,7 +7,7 @@ import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
 import { ListAllMembers } from "../../projects/queries/list-all-members.ts";
-import { staleFlagLists } from "../../projects/queries/list-flags.ts";
+import { staleFlags } from "../../projects/queries/list-flags.ts";
 import { ListMembers } from "../../projects/queries/list-members.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
 import { ListProjects } from "../../projects/queries/list-projects.ts";
@@ -33,7 +33,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
       ListAllMembers,
       ListMembers,
       ListPeople,
-      ...staleFlagLists(),
+      ...staleFlags(),
       ...(isOwn ? [GetCurrentUser, ListProjects] : []),
     ],
     success: Schema.Option(ChangeProblemSchema),

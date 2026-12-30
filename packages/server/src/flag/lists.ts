@@ -22,15 +22,15 @@ import * as Equal from "effect/Equal";
 import * as Fn from "effect/Function";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { UserNames } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
+import { digestMaker } from "../watch/digest.ts";
 import { shareReads } from "../watch/share-reads.ts";
-import { FlagOverviews } from "./overviews.ts";
+import { nameReader } from "./names.ts";
+import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
 
 type Question = typeof FlagQuestionSchema.Type;
 
@@ -44,20 +44,6 @@ const mostRememberedRows = 200;
 
 const ShownSchema = Schema.Struct(
   Struct.omit(FlagPageSchema.fields, ["_tag", "digest", "version"])
-);
-
-const peopleIn = Fn.memoize((flags: KnownFlags["flags"]) =>
-  Fn.pipe(
-    flags,
-    Arr.flatMap(({ environments, maintainerId }) => [
-      maintainerId,
-      ...Arr.map(environments, ({ lastChange }) => lastChange?.actorId),
-    ]),
-    Arr.map((id) => Option.fromNullishOr(id)),
-    Arr.getSomes,
-    HashSet.fromIterable,
-    Arr.fromIterable
-  )
 );
 
 /** Answers what people want to see of the flags of a project, a part at a time. Everything fails with `ProjectNotFound` if the caller has no role in the project. */
@@ -89,25 +75,20 @@ export class FlagLists extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { digestHex } = yield* Digest.Digest;
+      const digestOf = yield* digestMaker;
+      const digestOfPage = digestOf(ShownSchema);
       const { latest } = yield* FlagOverviews;
-      const namesOf = yield* UserNames;
-      const encode = Schema.encodeEffect(Schema.fromJsonString(ShownSchema));
+      const namesOf = yield* nameReader;
+      const overviewOf = yield* visibleOverviewReader;
 
       const answer = Effect.fnUntraced(function* (
         known: KnownFlags,
         question: PageQuestion
       ) {
         const shown = pageOf(known, question);
-        const text = yield* Effect.orDie(encode(shown));
 
-        const digest = yield* digestHex(
-          Digest.sha256,
-          new TextEncoder().encode(text)
-        );
-
-        return { ...shown, digest };
-      }, Effect.uninterruptible);
+        return { ...shown, digest: yield* digestOfPage(shown) };
+      });
 
       const remember = Effect.fnUntraced(function* (known: KnownFlags) {
         const pages = yield* Cache.make({
@@ -123,18 +104,16 @@ export class FlagLists extends Context.Service<
         return { known, pageFor };
       });
 
-      const latestFlags = (projectId: ProjectId) =>
-        latest(projectId).pipe(
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        );
-
       const latestLists = Effect.fnUntraced(function* (
         projectId: ProjectId,
         memory: Ref.Ref<Effect.Success<ReturnType<typeof remember>>>
       ) {
-        const { overview, version } = yield* latestFlags(projectId);
+        const { overview, version } = yield* latest(projectId).pipe(
+          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
+        );
+
         const { items: flags } = overview;
-        const names = yield* namesOf(peopleIn(flags));
+        const names = yield* namesOf(flags);
         const last = yield* Ref.get(memory);
 
         if (
@@ -175,13 +154,11 @@ export class FlagLists extends Context.Service<
           ids,
           projectId,
         }) {
-          yield* requireVisible(projectId);
-
-          const { overview } = yield* latestFlags(projectId);
+          const { items } = yield* overviewOf(projectId);
           const wanted = HashSet.fromIterable(ids);
 
           return Fn.pipe(
-            overview.items,
+            items,
             Arr.map(({ id }) => id),
             Arr.filter((id) => HashSet.has(wanted, id))
           );

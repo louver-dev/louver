@@ -1,16 +1,18 @@
-import { layer } from "@effect/vitest";
+import { assert, layer } from "@effect/vitest";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
+import * as TestHost from "effect/ui/testing/TestHost";
 
 import { changeElsewhere, leaveFor } from "../../setup/away.ts";
 import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
 import { jonas, kiosk, lena } from "../../setup/kiosk.ts";
-import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { ServerCalls, ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
   flagPage,
@@ -114,6 +116,29 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
       })
     );
 
+    it.effect("ask the server only while they have changes", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        const calls = yield* ServerCalls;
+
+        const countCalls = Effect.map(
+          Ref.get(calls),
+          Arr.countBy((call) => call === "flags.existing")
+        );
+
+        const before = yield* countCalls;
+
+        yield* app.click(flagSwitch);
+
+        yield* TestHost.settle;
+
+        const after = yield* countCalls;
+
+        assert.deepStrictEqual([before, after], [0, 1]);
+      })
+    );
+
     it.effect("stay with a flag that exists, also in no environment", () =>
       Effect.gen(function* () {
         const app = yield* openInNoEnvironment;
@@ -135,6 +160,38 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         yield* signOut(app);
 
         yield* app.expect(question).toExist();
+      })
+    );
+  }
+);
+
+layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
+  "the drafts of a flag that somebody deletes while the server has an error",
+  (it) => {
+    it.effect("are gone soon after it works again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+        const mood = yield* ServerMood;
+
+        yield* app.click(flagSwitch);
+
+        yield* Ref.set(mood, "flagless");
+
+        yield* deleteNewCheckout;
+
+        yield* TestHost.settle;
+
+        yield* Ref.set(mood, "well");
+
+        yield* TestClock.adjust("1 minute");
+
+        yield* app
+          .expect(role("heading", { name: "This flag does not exist" }))
+          .toExist();
+
+        yield* signOut(app);
+
+        yield* app.expect(question).toBeAbsent();
       })
     );
   }

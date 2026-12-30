@@ -2,9 +2,9 @@ import type { ProjectSchema } from "@louver/contracts/project/project";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
 
-import { HomePage } from "../pages/home.ts";
-import { NotFoundPage } from "../pages/not-found.ts";
-import { AppRoute, WorkspaceRoute } from "../routes.ts";
+import { HomePage } from "../../pages/home.ts";
+import { NotFoundPage } from "../../pages/not-found.ts";
+import { AppRoute, WorkspaceRoute } from "../../routes.ts";
 import { Late } from "./late-pages.ts";
 
 const isForOwners = AppRoute.isAnyOf([

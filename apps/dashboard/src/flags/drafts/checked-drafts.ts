@@ -11,15 +11,21 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { hasArrived } from "../../api/known-items.ts";
+import { loadAgain } from "../../components/page-state/load.ts";
 import { shelfOf } from "../../flag-config/drafts/all-drafts.ts";
+import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
+import { isUnsaved } from "../../flag-config/drafts/draft-entry.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { RetriedSearch } from "../../projects/components/kept-current.ts";
 import { ExistingFlags } from "../queries/existing-flags.ts";
 
-const Message = UiSchema.TaggedEnum({ ArrivedAnswer: {} });
+const Message = UiSchema.TaggedEnum({ ArrivedAnswer: {}, WaitedLong: {} });
+
+const AskAgain = loadAgain("flags/AskAgain", ExistingFlags);
 
 const flagIdOf = Schema.decodeUnknownOption(FlagIdSchema);
 
-const flagsWithDrafts = (
+const flagsAt = (
   places: readonly string[],
   projectId: typeof ProjectIdSchema.Type
 ) => {
@@ -34,10 +40,22 @@ const flagsWithDrafts = (
   return Arr.dedupe(Arr.getSomes(known));
 };
 
+const flagsWithDrafts = (
+  { entries }: typeof AllDraftsSchema.Type,
+  projectId: typeof ProjectIdSchema.Type
+) => {
+  const unsaved = flagsAt(Rec.keys(Rec.filter(entries, isUnsaved)), projectId);
+
+  return {
+    unsaved,
+    untouched: Arr.difference(flagsAt(Rec.keys(entries), projectId), unsaved),
+  };
+};
+
 /**
- * Draws nothing. It asks the server which flags with a draft still exist, for each new `version` of
- * the project, and tells the drafts, also when the project has other `environments`. A page that has
- * loaded all flags does not need it.
+ * Draws nothing. It asks the server which flags with unsaved changes still exist, for each new
+ * `version` of the project, and tells the drafts, also when the project has other `environments`. A
+ * page that has loaded all flags does not need it.
  */
 export const CheckedDrafts = Html.component({
   message: Message,
@@ -51,7 +69,7 @@ export const CheckedDrafts = Html.component({
   queries: {
     existing: {
       args: ({ props: { projectId, version }, reads: { drafts } }) => {
-        const ids = flagsWithDrafts(Rec.keys(drafts.entries), projectId);
+        const { unsaved: ids } = flagsWithDrafts(drafts, projectId);
 
         return version !== undefined &&
           drafts.isRestored &&
@@ -85,15 +103,23 @@ export const CheckedDrafts = Html.component({
             state.send(
               Drafts,
               DraftsMessage.ArrivedList({
-                ids,
-                projectId,
                 environmentIds: Arr.map(environments, ({ id }) => id),
+                ids: [
+                  ...ids,
+                  ...flagsWithDrafts(state.reads.drafts, projectId).untouched,
+                ],
                 shelf: "flags",
+                projectId,
               })
             ),
         })
       );
     },
+    WaitedLong: (state) => state.run(AskAgain.make()),
   },
-  view: (html) => html.span.class("hidden"),
+  view: (html) =>
+    RetriedSearch(html, {
+      onRetry: Message.WaitedLong(),
+      results: [html.queries.existing],
+    }),
 });

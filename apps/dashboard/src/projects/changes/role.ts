@@ -2,7 +2,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
-import { changeOne } from "../queries/change-one.ts";
+import { changeOne } from "../../domain/change-one.ts";
 import { ListMembers } from "../queries/list-members.ts";
 import { staleSettings } from "./change-problem.ts";
 

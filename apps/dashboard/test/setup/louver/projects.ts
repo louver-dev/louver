@@ -1,3 +1,4 @@
+import type { ProjectId } from "@louver/contracts/id";
 import { KeyTaken } from "@louver/contracts/key";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
@@ -18,8 +19,11 @@ export const startProjects = Effect.fnUntraced(function* (
   options: {
     /** Fails if the server refuses to change a project. */
     readonly allowed: Effect.Effect<void, Forbidden>;
-    /** Whether the user sees projects at all. */
-    readonly isInside: (user: typeof UserSchema.Type) => Effect.Effect<boolean>;
+    /** Whether the user sees a project. */
+    readonly isInside: (
+      user: typeof UserSchema.Type,
+      projectId: ProjectId
+    ) => Effect.Effect<boolean>;
     /** Gives a new project its environments. */
     readonly startWith: (
       environments: readonly Pick<
@@ -53,7 +57,9 @@ export const startProjects = Effect.fnUntraced(function* (
     "projects.delete": Effect.fnUntraced(function* (gone) {
       yield* allowed;
 
-      const isVisible = yield* Effect.flatMap(CurrentUser, isInside);
+      const isVisible = yield* Effect.flatMap(CurrentUser, (user) =>
+        isInside(user, gone.projectId)
+      );
 
       if (!isVisible) {
         return yield* new ProjectNotFound(gone);
@@ -68,13 +74,12 @@ export const startProjects = Effect.fnUntraced(function* (
         ? undefined
         : yield* new ProjectNotFound(gone);
     }),
-    "projects.list": () =>
-      CurrentUser.pipe(
-        Effect.flatMap(isInside),
-        Effect.flatMap((isVisible) =>
-          isVisible ? Ref.get(projects) : Effect.succeed([])
-        )
-      ),
+    "projects.list": Effect.fnUntraced(function* () {
+      const user = yield* CurrentUser;
+      const all = yield* Ref.get(projects);
+
+      return yield* Effect.filter(all, ({ id }) => isInside(user, id));
+    }),
     "projects.rename": Effect.fnUntraced(function* ({ name, ...renamed }) {
       yield* allowed;
 

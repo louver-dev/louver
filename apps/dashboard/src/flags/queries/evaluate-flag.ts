@@ -26,7 +26,7 @@ export const questionTo = (
   );
 
 /**
- * What a flag serves to a context, and why. Pass the `revision` that `WatchFlags` knows and the
+ * What a flag serves to a context, and why. Pass the `revision` that the flag has now and the
  * `segments` in its rules, so that the answer changes by itself when somebody saves one of them.
  */
 export class EvaluateFlag extends UiRpc.QueryService<EvaluateFlag>()(

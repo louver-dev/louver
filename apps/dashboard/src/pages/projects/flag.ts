@@ -1,43 +1,52 @@
+import { FoundFlagSchema } from "@louver/contracts/flag/by-key";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { liveItems } from "../../api/known-items.ts";
-import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { nextAttempt } from "../../components/page-state/guarded-page.ts";
-import { loadAgain, loadStatus } from "../../components/page-state/load.ts";
+import { loadAgain } from "../../components/page-state/load.ts";
 import { PageState } from "../../components/page-state/page-state.ts";
-import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { CurrentTime } from "../../flags/queries/current-time.ts";
-import { WatchFlags } from "../../flags/queries/watch-flags.ts";
+import { keptFlag } from "../../flags/queries/own-flag.ts";
+import { FindOptions } from "../../projects/queries/find-options.ts";
+import { GetFlag } from "../../projects/queries/get-flag.ts";
 import {
   ListEnvironments,
   ofProject,
 } from "../../projects/queries/list-environments.ts";
 import { ListPeople } from "../../projects/queries/list-people.ts";
+import { WatchVersion } from "../../projects/queries/watch-version.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
-import { arrivedList } from "./arrived-list.ts";
-import { FlagContent } from "./flag-content.ts";
+import { FlagContent, pageStatus } from "./flag-content.ts";
 
 const Message = UiSchema.TaggedEnum({
-  ArrivedList: {},
+  ArrivedAnswer: {},
   CrashedPage: { key: Schema.String },
+  DeletedFlag: {},
+  FoundOutdated: {},
   PressedRetry: {},
 });
 
 const Events = UiSchema.TaggedEnum({ LoadedFlags: {} });
 
-const RetryFlag = loadAgain("flags/RetryFlag", ListEnvironments, WatchFlags);
+const RetryFlag = loadAgain(
+  "flags/RetryFlag",
+  GetFlag,
+  ListEnvironments,
+  WatchVersion
+);
+
+const RefreshFlag = loadAgain("flags/RefreshFlag", FindOptions, GetFlag);
 
 /**
  * The page of the flag in the address. `LoadedFlags` says that it has the data, or an error to show.
- * A person who comes back to it does not wait for the list of all flags.
+ * The browser history keeps the flag. So Back shows it at once, with everything that the person typed
+ * there, and the answer of the server may come later.
  */
 export const FlagPage = Html.component({
   events: Events,
@@ -45,8 +54,7 @@ export const FlagPage = Html.component({
   model: Schema.Struct({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
-    /** Whether the person came here with Back or Forward. */
-    hasReturned: Schema.Boolean,
+    own: Schema.Option(FoundFlagSchema),
   }),
   name: "FlagPage",
   props: Schema.Struct({
@@ -57,85 +65,79 @@ export const FlagPage = Html.component({
   queries: {
     environments: {
       args: ofProject,
-      onChange: () => Message.ArrivedList(),
+      onChange: () => Message.ArrivedAnswer(),
       query: ListEnvironments,
     },
-    flags: {
-      args: ofProject,
-      onChange: () => Message.ArrivedList(),
-      query: WatchFlags,
+    flag: {
+      args: ({ props: { project, route } }) => ({
+        key: route.params.flagKey,
+        projectId: project.id,
+      }),
+      onChange: () => Message.ArrivedAnswer(),
+      query: GetFlag,
       restore: false,
     },
-    now: { args: () => ({}), query: CurrentTime },
+    now: {
+      args: () => ({}),
+      onChange: () => Message.ArrivedAnswer(),
+      query: CurrentTime,
+    },
     people: { args: () => ({}), query: ListPeople },
+    version: {
+      args: ofProject,
+      query: WatchVersion,
+      restore: false,
+    },
   },
   reads: { i18n: Texts },
-  restore: (model) => ({ ...model, hasReturned: true }),
 }).make({
   head: ({ reads: { i18n } }) => [Head.title(i18n.text("flag.title"))],
-  init: () => ({ attempt: 0, crashedKey: "", hasReturned: false }),
+  init: () => ({
+    attempt: 0,
+    crashedKey: "",
+    own: Option.none(),
+  }),
   update: {
-    ArrivedList: (state) => {
-      const { environments, flags } = state.queries;
+    ArrivedAnswer: (state) => {
+      const { environments, flag, now } = state.queries;
+      const own = keptFlag({ flag, own: state.model.own });
+      const next = state.evolve({ own });
 
-      const next = arrivedList(
-        { projectId: state.props.project.id, shelf: "flags" },
-        { environments, items: liveItems(flags) }
-      ).pipe(
-        Option.match({
-          onNone: () => state,
-          onSome: (message) => state.send(Drafts, message),
-        })
-      );
-
-      const needed = state.model.hasReturned ? environments : flags;
-
-      return loadStatus(environments, needed) === "loading"
+      return pageStatus({ environments, flag, now, own }) === "loading"
         ? next
         : next.emit(Events.LoadedFlags());
     },
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
+    DeletedFlag: (state) => state.evolve({ own: Option.none() }),
+    FoundOutdated: (state) => state.run(RefreshFlag.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: nextAttempt(state.model) }).run(RetryFlag.make()),
   },
-  view: (html, { attempt, crashedKey, hasReturned }) => {
+  view: (html, { attempt, crashedKey, own }) => {
     const { project, route, user } = html.props;
-    const { environments, flags: list, now, people } = html.queries;
+    const { environments, flag, now, people, version } = html.queries;
     const { i18n } = html.reads;
-    const flags = hasReturned ? AsyncResult.success([]) : liveItems(list);
+    const loaded = { environments, flag, now, own, people, version };
 
     const key = `${attempt}`;
     const hasCrashed = key === crashedKey;
 
-    const page = Option.all({
-      environments: AsyncResult.value(environments),
-      flags: AsyncResult.value(flags),
-      now: AsyncResult.value(now),
-    }).pipe(
-      Option.map((known) => [
-        FlagContent(html, {
-          environments: known.environments,
-          guard: { hasCrashed, key, onCrash: Message.CrashedPage({ key }) },
-          now: known.now,
-          people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
-          i18n,
-          project,
-          route,
-          user,
-        }),
-        ConnectionNotice(html, {
-          i18n,
-          isLost: list.waiting || loadStatus(list) !== "ready",
-        }),
-      ]),
-      Option.getOrUndefined
-    );
+    const page = FlagContent(html, {
+      guard: { hasCrashed, key, onCrash: Message.CrashedPage({ key }) },
+      onDeleted: Message.DeletedFlag(),
+      onOutdated: Message.FoundOutdated(),
+      i18n,
+      loaded,
+      project,
+      route,
+      user,
+    });
 
     return PageState(html, {
       onEmit: { Retried: () => Message.PressedRetry() },
       props: {
         size: "page",
-        status: hasCrashed ? "unknown" : loadStatus(environments, flags, now),
+        status: hasCrashed ? "unknown" : pageStatus(loaded),
       },
       slots: { page },
     });

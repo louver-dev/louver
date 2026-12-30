@@ -3,7 +3,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { GetConfig } from "../../projects/queries/get-config.ts";
-import { staleFlagLists } from "../../projects/queries/list-flags.ts";
+import { staleFlags } from "../../projects/queries/list-flags.ts";
 import { saveLayer } from "./save-layer.ts";
 
 /**
@@ -16,7 +16,7 @@ export class RunSaveConfig extends UiRpc.CommandService<RunSaveConfig>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
-    invalidates: staleFlagLists,
+    invalidates: staleFlags,
     tag: "flags.saveConfig",
     writes: ({ revision }, { config, expectedRevision: _, ...place }) => [
       GetConfig.set({ ...place, revision }, { config, revision }),

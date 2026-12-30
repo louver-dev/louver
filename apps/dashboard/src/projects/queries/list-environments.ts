@@ -2,6 +2,7 @@ import type { ProjectId } from "@louver/contracts/id";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { freshForAMinute } from "../../api/fresh-for-a-minute.ts";
 import { LouverClient } from "../../api/services/louver-client.ts";
 
 /** The environments of a project, the oldest first. */
@@ -10,7 +11,7 @@ export class ListEnvironments extends UiRpc.QueryService<ListEnvironments>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
-    staleTime: "1 minute",
+    staleTime: freshForAMinute,
     tag: "environments.list",
   }
 ) {}

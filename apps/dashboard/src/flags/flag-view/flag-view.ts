@@ -26,11 +26,10 @@ import {
 import { FlagPartSchema, partOf, partSearch } from "./flag-part.ts";
 import { FlagSummary, lastChangeIn } from "./flag-summary.ts";
 
-/** What the page of a flag shows. `tags` are the ones of the whole project. */
+/** What the page of a flag shows. */
 export const FlagViewPropsSchema = Schema.Struct({
   ...InEnvironmentPropsSchema.fields,
   now: Schema.Date,
-  tags: Schema.Array(Schema.String),
 });
 
 const Events = UiSchema.TaggedEnum({ PressedDelete: {} });
@@ -59,7 +58,7 @@ export const FlagView = Html.component({
   },
   view: (html) => {
     const { environment, environments, flag, now, people } = html.props;
-    const { route, tags, user } = html.props;
+    const { route, user } = html.props;
 
     const { drafts, i18n, visits } = html.reads;
     const { params, search } = route;
@@ -86,7 +85,6 @@ export const FlagView = Html.component({
                 environments,
                 flag,
                 people,
-                tags,
                 maintainers: peopleIn(people, html.queries.members),
               },
             }),
