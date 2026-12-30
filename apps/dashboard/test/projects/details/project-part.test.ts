@@ -13,6 +13,7 @@ import { browserAt, comeBack, openApp } from "../../setup/browser.ts";
 import { jonas, kiosk } from "../../setup/kiosk.ts";
 import { lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
+import { createNightCheckout } from "../../setup/new-checkout.ts";
 import { asSomebodyElse } from "../../setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
@@ -23,6 +24,8 @@ const name = role("textbox", { name: "Name" });
 const projectKey = label("Enter kiosk to delete it");
 
 const confirm = Locator.inside(role("dialog"), button("Delete project"));
+
+const contents = Locator.text(/^It has /u);
 
 const renameProject = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
@@ -70,16 +73,30 @@ layer(browserAt(url, { isSignedIn: true }), { buildPerTest: true })(
       })
     );
 
+    it.effect("says how much is in it, also after a change", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete project"));
+
+        yield* app
+          .expect(contents)
+          .toHaveText("It has 0 flags in 2 environments.");
+
+        yield* createNightCheckout;
+
+        yield* app
+          .expect(contents)
+          .toHaveText("It has one flag in 2 environments.");
+      })
+    );
+
     it.effect("goes away with everything in it, and the start page opens", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const router = yield* Router.Router;
 
         yield* app.click(button("Delete project"));
-
-        yield* app
-          .expect(Locator.text(/^It has .+ in 2 environments\.$/u))
-          .toExist();
 
         yield* app.type(projectKey, "kiosk");
 

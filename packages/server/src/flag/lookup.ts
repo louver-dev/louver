@@ -1,5 +1,6 @@
 import { FoundFlagSchema, NoFlagSchema } from "@louver/contracts/flag/by-key";
 import { SamePageSchema } from "@louver/contracts/flag/list/answer";
+import type { FlagCountSchema } from "@louver/contracts/flag/list/count";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
@@ -29,6 +30,10 @@ export class FlagLookup extends Context.Service<
       | typeof SamePageSchema.Type,
       ProjectNotFound
     >;
+    /** How many flags the project has. */
+    readonly count: (project: {
+      readonly projectId: ProjectId;
+    }) => Effect.Effect<typeof FlagCountSchema.Type, ProjectNotFound>;
   }
 >()("@louver/server/flag/lookup/FlagLookup") {
   static readonly layer = Layer.effect(
@@ -57,6 +62,11 @@ export class FlagLookup extends Context.Service<
           return digest === known
             ? SamePageSchema.make({ version })
             : FoundFlagSchema.make({ digest, flag, version });
+        }),
+        count: Effect.fn("FlagLookup.count")(function* ({ projectId }) {
+          const { items, version } = yield* overviewOf(projectId);
+
+          return { total: items.length, version };
         }),
       });
     })

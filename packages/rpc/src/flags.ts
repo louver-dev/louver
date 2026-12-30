@@ -19,6 +19,7 @@ import {
   RowCountSchema,
   SamePageSchema,
 } from "@louver/contracts/flag/list/answer";
+import { FlagCountSchema } from "@louver/contracts/flag/list/count";
 import { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
 import {
   FlagHitsSchema,
@@ -95,6 +96,11 @@ export const flags = RpcGroup.make(
       known: Schema.optionalKey(FoundFlagSchema.fields.digest),
     },
     success: Schema.Union([FoundFlagSchema, NoFlagSchema, SamePageSchema]),
+  }),
+  Rpc.make("count", {
+    error: ProjectNotFound,
+    payload: projectRef,
+    success: FlagCountSchema,
   }),
   Rpc.make("existing", {
     error: ProjectNotFound,
