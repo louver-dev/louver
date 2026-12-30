@@ -78,10 +78,10 @@ export interface FlagsStart extends ListStart, SegmentsStart {
   readonly revisions?: readonly (typeof FlagRevisionSchema.Type)[];
 }
 
-/** The flags and the segments of Kiosk with their configurations. `names` has the names of all people. */
+/** The flags and the segments of Kiosk with their configurations. `names` has the names of all people, and `environmentsOf` the environments of a project. Run `raiseVersion` after a change of something else in the project. */
 export const startFlags = Effect.fnUntraced(function* (
   start: FlagsStart,
-  names: Parameters<typeof listHandlers>[1]
+  around: Parameters<typeof listHandlers>[1]
 ) {
   const flags = yield* SubscriptionRef.make(start.flags ?? []);
   const revisions = yield* Ref.make(start.revisions ?? []);
@@ -133,7 +133,7 @@ export const startFlags = Effect.fnUntraced(function* (
   });
 
   const handlers = {
-    ...listHandlers(flags, names, start),
+    ...listHandlers(flags, around, start),
     ...segments.handlers,
     "flags.evaluate": Effect.fnUntraced(function* ({ context, ...ref }) {
       const { config } = yield* configOf(ref);
@@ -194,5 +194,6 @@ export const startFlags = Effect.fnUntraced(function* (
       flagsDelay: start.flagsDelay,
       version: start.answers?.version,
     }),
+    raiseVersion: SubscriptionRef.update(flags, (all) => [...all]),
   };
 });

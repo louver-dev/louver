@@ -10,6 +10,7 @@ import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
+import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
@@ -67,47 +68,55 @@ export interface ListStart {
   readonly rivalDetails?: RivalDetails;
 }
 
-/** The handlers for the list of flags. `names` has the names of all people. A new flag goes into `flags`, and every variant of a flag is in use in production. */
+/** The handlers for the list of flags. `names` has the names of all people, and `environmentsOf` the environments of a project. A new flag goes into `flags`, and every variant of a flag is in use in production. */
 export const listHandlers = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  names: Effect.Effect<KnownFlags["names"]>,
+  {
+    environmentsOf,
+    names,
+  }: {
+    readonly environmentsOf: (
+      projectId: ProjectId
+    ) => Effect.Effect<readonly { readonly id: EnvironmentId }[]>;
+    readonly names: Effect.Effect<KnownFlags["names"]>;
+  },
   { answers, isForAdmins = false, leaver, rivalDetails: rival }: ListStart
 ) => {
-  const everything = Effect.all(
-    { flags: SubscriptionRef.get(flags), names },
-    { concurrency: 1 }
-  );
+  const everythingIn = (projectId: ProjectId) =>
+    Effect.gen(function* () {
+      const all = yield* SubscriptionRef.get(flags);
+
+      return {
+        known: {
+          flags: Arr.filter(all, (flag) => flag.projectId === projectId),
+          names: yield* names,
+        },
+        version: versionOf(all),
+      };
+    });
 
   return {
-    "flags.byKey": ({ key, known, projectId }) =>
-      Effect.map(everything, (all) => {
-        const version = versionOf(all.flags);
-
-        return Option.match(
-          Arr.findFirst(
-            all.flags,
-            (flag) => flag.key === key && flag.projectId === projectId
-          ),
+    "flags.byKey": ({ key, known: before, projectId }) =>
+      Effect.map(everythingIn(projectId), ({ known, version }) =>
+        Option.match(
+          Arr.findFirst(known.flags, (flag) => flag.key === key),
           {
             onNone: () => NoFlagSchema.make({ version }),
             onSome: (flag) => {
               const digest = String(Hash.hash(flag));
 
-              return digest === known
+              return digest === before
                 ? SamePageSchema.make({ version })
                 : FoundFlagSchema.make({ digest, flag, version });
             },
           }
-        );
-      }),
-    "flags.count": ({ projectId }) =>
-      flags.pipe(
-        SubscriptionRef.get,
-        Effect.map((all) => ({
-          total: Arr.countBy(all, (flag) => flag.projectId === projectId),
-          version: versionOf(all),
-        }))
+        )
       ),
+    "flags.count": ({ projectId }) =>
+      Effect.map(everythingIn(projectId), ({ known, version }) => ({
+        total: known.flags.length,
+        version,
+      })),
     "flags.create": Effect.fnUntraced(function* (flag) {
       if (flag.key === refusedKey) {
         return yield* new InvalidFlag({ issues });
@@ -147,30 +156,39 @@ export const listHandlers = (
         Arr.filter(known, ({ id }) => id !== flagId)
       );
     }),
-    "flags.existing": ({ ids }) =>
-      SubscriptionRef.get(flags).pipe(
-        Effect.map(Arr.map(({ id }) => id)),
-        Effect.map(Arr.intersection(ids))
-      ),
+    "flags.existing": ({ places, projectId }) =>
+      Effect.gen(function* () {
+        const { known } = yield* everythingIn(projectId);
+        const environments = yield* environmentsOf(projectId);
+        const inProject = Arr.map(environments, ({ id }) => id);
+        const flagIds = Arr.map(known.flags, ({ id }) => id);
+
+        return Arr.filter(
+          places,
+          ({ environmentId, flagId }) =>
+            Arr.contains(inProject, environmentId) &&
+            Arr.contains(flagIds, flagId)
+        );
+      }),
     "flags.filterOptions": (question) =>
-      Effect.map(everything, (all) => filterOptions(all, question)),
-    "flags.hits": (question) =>
-      everything.pipe(
-        Effect.map((all) => ({
-          ...hitsOf(all, question),
-          version: versionOf(all.flags),
-        }))
+      Effect.map(everythingIn(question.projectId), ({ known }) =>
+        filterOptions(known, question)
       ),
-    "flags.list": () => SubscriptionRef.get(flags),
+    "flags.hits": (question) =>
+      Effect.map(everythingIn(question.projectId), ({ known, version }) => ({
+        ...hitsOf(known, question),
+        version,
+      })),
+    "flags.list": ({ projectId }) =>
+      Effect.map(everythingIn(projectId), ({ known }) => known.flags),
     "flags.page":
       answers?.page ??
-      (({ known, ...question }) =>
-        Effect.map(everything, (all) => {
-          const page = pageOf(all, question);
+      (({ known: before, ...question }) =>
+        Effect.map(everythingIn(question.projectId), ({ known, version }) => {
+          const page = pageOf(known, question);
           const digest = String(Hash.hash(page));
-          const version = versionOf(all.flags);
 
-          return digest === known
+          return digest === before
             ? SamePageSchema.make({ version })
             : FlagPageSchema.make({ ...page, digest, version });
         })),

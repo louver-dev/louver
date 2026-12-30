@@ -1,5 +1,9 @@
 import { assert } from "@effect/vitest";
-import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
+import {
+  EnvironmentIdSchema,
+  FlagIdSchema,
+  ProjectIdSchema,
+} from "@louver/contracts/id";
 import { NameSchema } from "@louver/contracts/text";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
@@ -46,6 +50,14 @@ const everythingIn = ({
     state: [],
     tag: [],
   }) as const;
+
+const placeOf = ({
+  environmentId,
+  flagId,
+}: Effect.Success<typeof createShop>["inProduction"]) => ({
+  environmentId,
+  flagId,
+});
 
 const askFor = Effect.fnUntraced(function* (
   question: Parameters<FlagLists["Service"]["page"]>[0]
@@ -145,7 +157,7 @@ onSqlite(WithLists, (it) => {
   it.effect("nobody gets a kept answer without access to the project", () =>
     Effect.gen(function* () {
       const { existing, hits, options, page } = yield* FlagLists;
-      const { flag, inProduction, projectId } = yield* createShop;
+      const { inProduction, projectId } = yield* createShop;
       const question = everythingIn(inProduction);
       const { digest } = yield* askFor(question);
 
@@ -155,7 +167,7 @@ onSqlite(WithLists, (it) => {
           outcomeOf(page({ ...question, known: digest })),
           outcomeOf(options({ ...question, filter: "tag", text: "" })),
           outcomeOf(hits({ ...question, opened: [] })),
-          outcomeOf(existing({ ids: [flag.id], projectId })),
+          outcomeOf(existing({ places: [placeOf(inProduction)], projectId })),
         ],
         { concurrency: 1 }
       ).pipe(
@@ -247,7 +259,7 @@ onSqlite(WithLists, (it) => {
 
   it.effect("needs no names to say which flags exist", () =>
     Effect.gen(function* () {
-      const { flag, projectId } = yield* createShop;
+      const { inProduction, projectId } = yield* createShop;
       const missing = yield* newId;
 
       const nobodyAsks = FlagLists.layer.pipe(
@@ -258,12 +270,19 @@ onSqlite(WithLists, (it) => {
 
       const existing = yield* Effect.flatMap(FlagLists, (lists) =>
         lists.existing({
-          ids: [flag.id, FlagIdSchema.make(missing)],
+          places: [
+            placeOf(inProduction),
+            { ...placeOf(inProduction), flagId: FlagIdSchema.make(missing) },
+            {
+              ...placeOf(inProduction),
+              environmentId: EnvironmentIdSchema.make(missing),
+            },
+          ],
           projectId,
         })
       ).pipe(Effect.provide(nobodyAsks, { local: true }));
 
-      assert.deepStrictEqual(existing, [flag.id]);
+      assert.deepStrictEqual(existing, [placeOf(inProduction)]);
     })
   );
 
@@ -305,7 +324,7 @@ onSqlite(WithLists, (it) => {
   it.effect("finds the hits, the options and the flags that exist", () =>
     Effect.gen(function* () {
       const { existing, hits, options } = yield* FlagLists;
-      const { flag, inProduction, projectId } = yield* createShop;
+      const { inProduction, projectId } = yield* createShop;
       const question = everythingIn(inProduction);
 
       const deletedId = yield* Effect.map(newId, (id) => FlagIdSchema.make(id));
@@ -318,14 +337,16 @@ onSqlite(WithLists, (it) => {
         text: "check",
       });
 
+      const place = placeOf(inProduction);
+
       const exists = yield* existing({
-        ids: [flag.id, deletedId],
+        places: [place, { ...place, flagId: deletedId }],
         projectId,
       });
 
       assert.deepStrictEqual(
         [offered.total, tags.options, exists],
-        [1, [{ count: 1, label: "checkout", value: "checkout" }], [flag.id]]
+        [1, [{ count: 1, label: "checkout", value: "checkout" }], [place]]
       );
     })
   );

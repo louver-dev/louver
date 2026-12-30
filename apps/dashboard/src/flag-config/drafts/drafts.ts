@@ -5,6 +5,7 @@ import {
 import { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
+import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -41,7 +42,7 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  * of either, and `current` is the newest revision that the page has loaded.
  *
  * - `CompletedSaveDraft`: the server has answered to a save.
- * - `ArrivedEnvironments`: the page has loaded all environments of a project. The drafts in all others are out of sight.
+ * - `CheckedPlaces`: the server has said which of these places exist. The drafts of all others among them are out of sight.
  * - `ArrivedList`: the page has loaded all flags, or all segments, and all environments of a project. The drafts of all others are out of sight until they and their environment are on a list again.
  * - `ForgotDrafts`: throws all drafts away.
  * - `CompletedKeepDrafts`: the browser keeps these places like this.
@@ -52,10 +53,6 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  * - `SteppedDraft`: changes the draft.
  */
 export const DraftsMessage = UiSchema.TaggedEnum({
-  ArrivedEnvironments: {
-    environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
-    projectId: FlagConfigRefSchema.fields.projectId,
-  },
   ArrivedList: {
     environmentIds: Schema.Array(FlagConfigRefSchema.fields.environmentId),
     ids: Schema.Array(
@@ -66,6 +63,10 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     ),
     projectId: FlagConfigRefSchema.fields.projectId,
     shelf: Schema.Literals(["flags", "segments"]),
+  },
+  CheckedPlaces: {
+    checked: Schema.Array(DraftPlaceSchema),
+    existing: Schema.Array(DraftPlaceSchema),
   },
   CompletedKeepDrafts: {
     drafts: Schema.Record(
@@ -160,8 +161,8 @@ const Definition = Component.define({
   restore: false,
   shares: {
     receives: [
-      "ArrivedEnvironments",
       "ArrivedList",
+      "CheckedPlaces",
       "ForgotDrafts",
       "LostSubject",
       "PressedSave",
@@ -214,17 +215,6 @@ export const Drafts = Definition.make({
     isAtRisk(model) && warnBeforeLeaving,
   ],
   update: {
-    ArrivedEnvironments: (state, { environmentIds, projectId }) => {
-      const entries = Rec.map(state.model.entries, (entry, place) =>
-        isAbout(place, projectId) &&
-        !Arr.some(environmentIds, (id) => isAbout(place, id))
-          ? { ...entry, isMissing: true }
-          : entry
-      );
-
-      return state.combine(() => state.evolve({ entries }), keep);
-    },
-
     ArrivedList: (state, { environmentIds, ids, projectId, shelf }) => {
       const marked = markMissing(state.model, shelfOf(projectId, shelf), {
         environmentIds,
@@ -232,6 +222,24 @@ export const Drafts = Definition.make({
       });
 
       return state.combine(() => state.evolve(marked), keep);
+    },
+
+    CheckedPlaces: (state, { checked, existing }) => {
+      const asked = HashSet.fromIterable(
+        Arr.map(checked, (place) => keyOf(place))
+      );
+
+      const known = HashSet.fromIterable(
+        Arr.map(existing, (place) => keyOf(place))
+      );
+
+      const entries = Rec.map(state.model.entries, (entry, place) =>
+        HashSet.has(asked, place)
+          ? { ...entry, isMissing: !HashSet.has(known, place) }
+          : entry
+      );
+
+      return state.combine(() => state.evolve({ entries }), keep);
     },
 
     CompletedKeepDrafts: (state, { drafts }) =>

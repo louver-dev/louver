@@ -3,6 +3,7 @@ import { WrongSetupCode } from "@louver/contracts/user/setup";
 import { Authenticated } from "@louver/rpc/authenticated";
 import { CurrentUser } from "@louver/rpc/current-user";
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
@@ -59,7 +60,10 @@ export const louverRoutes = (start: Start = {}) =>
       Ref.get(Str.includes(sessionCookie)(cookies) ? otherBrowser : isSignedIn)
     );
 
-    const flags = yield* startFlags(start, people.names);
+    const flags = yield* startFlags(start, {
+      environmentsOf: settings.environmentsOf,
+      names: people.names,
+    });
 
     const projects = yield* startProjects(start.projects ?? [kiosk], settings);
 
@@ -78,6 +82,14 @@ export const louverRoutes = (start: Start = {}) =>
       ...people.handlers,
       ...projects,
       ...settings.handlers,
+      "environments.create": Fn.flow(
+        settings.handlers["environments.create"],
+        Effect.tap(flags.raiseVersion)
+      ),
+      "environments.delete": Fn.flow(
+        settings.handlers["environments.delete"],
+        Effect.tap(flags.raiseVersion)
+      ),
       "setup.isDone": () => Ref.get(isSetUp),
       "setup.run": Effect.fnUntraced(function* ({ code }) {
         if (Redacted.value(code) !== setupCode) {

@@ -15,6 +15,7 @@ import { browserAt, openApp } from "../../setup/browser.ts";
 import { lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
+  deleteNewCheckout,
   flagPage,
   turnOffNewCheckout,
   withNewCheckout,
@@ -104,6 +105,46 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
       const afterThirtyDays = yield* storedKeys;
 
       assert.deepStrictEqual(afterThirtyDays, []);
+    })
+  );
+
+  it.effect("goes away a day after its flag, also after a lost save", () =>
+    Effect.gen(function* () {
+      const mood = yield* ServerMood;
+
+      yield* Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(flagSwitch);
+
+        yield* app.click(review);
+
+        yield* Ref.set(mood, "fading");
+
+        yield* app.click(button("Save in Production"));
+
+        yield* app.click(button("Keep editing"));
+
+        yield* app.click(button("Undo"));
+
+        yield* TestClock.adjust("31 seconds");
+
+        yield* Ref.set(mood, "well");
+
+        yield* deleteNewCheckout;
+
+        yield* TestHost.settle;
+      }).pipe(Effect.scoped);
+
+      const afterLostSave = yield* storedKeys;
+
+      yield* TestClock.adjust("2 days");
+
+      yield* openApp;
+
+      const afterTwoDays = yield* storedKeys;
+
+      assert.deepStrictEqual([afterLostSave.length, afterTwoDays], [1, []]);
     })
   );
 

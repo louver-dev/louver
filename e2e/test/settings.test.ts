@@ -191,8 +191,6 @@ test.describe("the settings of a project", () => {
       await expect(other).not.toHaveURL(/kiosk/u);
     });
 
-    await page.getByRole("button", { name: "Save name" }).click();
-
     await expect(
       page.getByRole("heading", { name: "This page does not exist" })
     ).toBeFocused();

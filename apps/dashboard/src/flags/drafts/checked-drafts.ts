@@ -1,7 +1,7 @@
-import { FlagIdSchema, ProjectIdSchema } from "@louver/contracts/id";
-import { EnvironmentSchema } from "@louver/contracts/project/environment";
+import { FlagConfigRefSchema } from "@louver/contracts/flag/config";
+import { mostPlaces } from "@louver/contracts/flag/list/existing";
+import { ProjectIdSchema } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
-import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Rec from "effect/Record";
@@ -12,10 +12,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { hasArrived } from "../../api/known-items.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
-import { shelfOf } from "../../flag-config/drafts/all-drafts.ts";
 import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
-import { isUnsaved } from "../../flag-config/drafts/draft-entry.ts";
 import { Drafts, DraftsMessage } from "../../flag-config/drafts/drafts.ts";
+import { unwritten } from "../../flag-config/drafts/kept-drafts.ts";
 import { RetriedSearch } from "../../projects/components/kept-current.ts";
 import { ExistingFlags } from "../queries/existing-flags.ts";
 
@@ -23,58 +22,57 @@ const Message = UiSchema.TaggedEnum({ ArrivedAnswer: {}, WaitedLong: {} });
 
 const AskAgain = loadAgain("flags/AskAgain", ExistingFlags);
 
-const flagIdOf = Schema.decodeUnknownOption(FlagIdSchema);
+const isFlagPlace = Schema.is(FlagConfigRefSchema);
 
-const flagsAt = (
-  places: readonly string[],
-  projectId: typeof ProjectIdSchema.Type
-) => {
-  const shelf = shelfOf(projectId, "flags");
+const flagPlaceOf = (name: string) => {
+  const [projectId, shelf, flagId, environmentId] = Str.split(name, "/");
 
-  const known = Arr.map(places, (place) => {
-    const [id] = Str.split(Str.slice(shelf.length)(place), "/");
-
-    return Str.startsWith(shelf)(place) ? flagIdOf(id) : Option.none();
-  });
-
-  return Arr.dedupe(Arr.getSomes(known));
+  return Option.liftPredicate(isFlagPlace)(
+    shelf === "flags" ? { environmentId, flagId, projectId } : {}
+  );
 };
 
-const flagsWithDrafts = (
+const placesWithDrafts = (
   { entries }: typeof AllDraftsSchema.Type,
   projectId: typeof ProjectIdSchema.Type
-) => {
-  const unsaved = flagsAt(Rec.keys(Rec.filter(entries, isUnsaved)), projectId);
-
-  return {
-    unsaved,
-    untouched: Arr.difference(flagsAt(Rec.keys(entries), projectId), unsaved),
-  };
-};
+) =>
+  Arr.take(
+    Arr.filter(
+      Arr.getSomes(
+        Arr.map(Rec.keys(unwritten({ entries, stored: {} })), (name) =>
+          flagPlaceOf(name)
+        )
+      ),
+      (place) => place.projectId === projectId
+    ),
+    mostPlaces
+  );
 
 /**
- * Draws nothing. It asks the server which flags with unsaved changes still exist, for each new
- * `version` of the project, and tells the drafts, also when the project has other `environments`. A
- * page that has loaded all flags does not need it.
+ * Draws nothing. It asks the server which flags and environments with unsaved changes still exist,
+ * and tells the drafts. It asks again for each new `version`, a text that is another one after a
+ * change of the project.
  */
 export const CheckedDrafts = Html.component({
   message: Message,
   model: Schema.Struct({}),
   name: "CheckedDrafts",
   props: Schema.Struct({
-    environments: Schema.Array(EnvironmentSchema),
     projectId: ProjectIdSchema,
     version: Schema.optional(Schema.String),
   }),
   queries: {
     existing: {
       args: ({ props: { projectId, version }, reads: { drafts } }) => {
-        const { unsaved: ids } = flagsWithDrafts(drafts, projectId);
+        const places = Arr.map(
+          placesWithDrafts(drafts, projectId),
+          ({ environmentId, flagId }) => ({ environmentId, flagId })
+        );
 
         return version !== undefined &&
           drafts.isRestored &&
-          Arr.isArrayNonEmpty(ids)
-          ? { ids, projectId, version }
+          Arr.isArrayNonEmpty(places)
+          ? { places, projectId, version }
           : undefined;
       },
       onChange: () => Message.ArrivedAnswer(),
@@ -86,30 +84,25 @@ export const CheckedDrafts = Html.component({
   restore: false,
 }).make({
   init: () => ({}),
-  onPropsChange: (props, previous) =>
-    Equal.equals(props.environments, previous.environments)
-      ? undefined
-      : Message.ArrivedAnswer(),
   update: {
     ArrivedAnswer: (state) => {
-      const { environments, projectId } = state.props;
+      const { projectId } = state.props;
       const { existing } = state.queries;
 
       return AsyncResult.value(existing).pipe(
         Option.filter(() => hasArrived(existing)),
         Option.match({
           onNone: () => state.model,
-          onSome: (ids) =>
+          onSome: (known) =>
             state.send(
               Drafts,
-              DraftsMessage.ArrivedList({
-                environmentIds: Arr.map(environments, ({ id }) => id),
-                ids: [
-                  ...ids,
-                  ...flagsWithDrafts(state.reads.drafts, projectId).untouched,
-                ],
-                shelf: "flags",
-                projectId,
+              DraftsMessage.CheckedPlaces({
+                checked: placesWithDrafts(state.reads.drafts, projectId),
+                existing: Arr.map(known, ({ environmentId, flagId }) => ({
+                  environmentId,
+                  flagId,
+                  projectId,
+                })),
               })
             ),
         })
