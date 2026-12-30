@@ -20,6 +20,13 @@ export const segment = Schema.String.annotate({
   description: 'The key of the segment, for example "beta-testers".',
 });
 
+export const before = Schema.optionalKey(
+  Schema.Natural.annotate({
+    description:
+      "Returns only revisions lower than this one. To get older entries, pass the lowest revision that you have. If that is above 1, there are older entries, even if the list is short.",
+  })
+);
+
 export const FlagDetails = Schema.Struct({
   ...Struct.pick(ProjectFlagSchema.fields, [
     "key",

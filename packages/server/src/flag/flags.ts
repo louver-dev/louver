@@ -2,8 +2,8 @@ import type {
   CurrentConfigSchema,
   FlagConfigRefSchema,
   FlagRevisionSchema,
+  RevisionConflict,
 } from "@louver/contracts/flag/config";
-import { RevisionConflict } from "@louver/contracts/flag/config";
 import type {
   FlagDetailsSchema,
   FlagRefSchema,
@@ -33,7 +33,7 @@ import * as Struct from "effect/Struct";
 
 import { Audit, events } from "../audit/audit.ts";
 import { requireVisible } from "../project/access.ts";
-import { ProjectRows } from "../project/rows.ts";
+import { ProjectRows, nextRevision } from "../project/rows.ts";
 import { FlagConfigs } from "./configs.ts";
 import { decodeDetails, servesTheSame } from "./details.ts";
 import type { EvaluateFlag } from "./evaluator.ts";
@@ -148,14 +148,7 @@ export class Flags extends Context.Service<
 
       return Flags.of({
         list: Effect.fn("Flags.list")((projectId) =>
-          listOfProject(
-            projectId,
-            db
-              .select(columns)
-              .from(flags)
-              .where(eq(flags.projectId, projectId))
-              .orderBy(flags.id)
-          )
+          listOfProject(projectId, flags, db.select(columns).from(flags))
         ),
 
         overview: Effect.fn("Flags.overview")(readOverview),
@@ -211,15 +204,15 @@ export class Flags extends Context.Service<
               "editor",
               Effect.gen(function* () {
                 const current = yield* find({ flagId, projectId });
-                const { revision: currentRevision } = current;
 
-                if (currentRevision !== expectedRevision) {
-                  return yield* new RevisionConflict({ currentRevision });
-                }
+                const revision = yield* nextRevision({
+                  current: current.revision,
+                  expected: expectedRevision,
+                });
 
                 const changes = {
                   ...(yield* decodeDetails(projectId, details, current)),
-                  revision: currentRevision + 1,
+                  revision,
                 };
 
                 const next = { ...current, ...changes };

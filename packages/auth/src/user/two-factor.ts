@@ -1,6 +1,5 @@
 import { Forbidden } from "@louver/contracts/project/access";
-import type { UserId } from "@louver/contracts/user/user";
-import { UserNotFound } from "@louver/contracts/user/user";
+import type { UserId, UserNotFound } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
@@ -38,7 +37,7 @@ export class TwoFactor extends Context.Service<
       const audit = yield* Audit;
       const links = yield* PasswordLinks;
       const { twoFactors, users } = yield* AuthTables;
-      const { write } = yield* UserWrites;
+      const { find, write } = yield* UserWrites;
 
       return TwoFactor.of({
         changed: Effect.fn("TwoFactor.changed")(({ enabled, userId }) =>
@@ -73,14 +72,7 @@ export class TwoFactor extends Context.Service<
                 return yield* new Forbidden({ needs: "owner" });
               }
 
-              const [user] = yield* db
-                .select({ enabled: users.twoFactorEnabled })
-                .from(users)
-                .where(eq(users.id, userId));
-
-              if (user === undefined) {
-                return yield* new UserNotFound({ userId });
-              }
+              const { twoFactorEnabled } = yield* find(userId);
 
               yield* db.delete(twoFactors).where(eq(twoFactors.userId, userId));
 
@@ -92,7 +84,7 @@ export class TwoFactor extends Context.Service<
                 })
                 .where(eq(users.id, userId));
 
-              return yield* user.enabled
+              return yield* twoFactorEnabled
                 ? audit.record(
                     events["user.twoFactorSet"].make({ enabled: false, userId })
                   )

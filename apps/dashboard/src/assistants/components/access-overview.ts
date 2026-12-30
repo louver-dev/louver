@@ -8,15 +8,14 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { LouverClient } from "../../api/services/louver-client.ts";
 import { ListSection } from "../../components/list-section.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
 import { Question } from "../../components/question.ts";
 import { assistantsTexts } from "../../texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
+import { staleAccess } from "../change-access.ts";
 import { CreateToken } from "../new-token/create-token.ts";
-import { ListAccessTokens } from "../queries/list-access-tokens.ts";
-import { ListAssistants } from "../queries/list-assistants.ts";
+import { accessLayer, accessQueries } from "../queries/access.ts";
 import { RemoveAccess } from "../removal/remove-access.ts";
 import { Subject } from "../subject.ts";
 import { AssistantTable } from "./assistant-table.ts";
@@ -31,11 +30,7 @@ const Message = UiSchema.TaggedEnum({
   ToggledQuestion: { isOpen: Schema.Boolean },
 });
 
-const RetryAccess = loadAgain(
-  "assistants/RetryAccess",
-  ListAccessTokens,
-  ListAssistants
-);
+const RetryAccess = loadAgain("assistants/RetryAccess", ...staleAccess());
 
 const AssistantsTitle = Html.ref("AssistantsTitle", "h2");
 const TokensTitle = Html.ref("TokensTitle", "h2");
@@ -50,10 +45,7 @@ const Definition = Html.component({
     subject: Schema.Option(Subject),
   }),
   name: "AccessOverview",
-  queries: {
-    assistants: { args: () => ({}), query: ListAssistants },
-    tokens: { args: () => ({}), query: ListAccessTokens },
-  },
+  queries: accessQueries,
   reads: { i18n: Texts },
   restore: (model) =>
     UiStruct.evolve(model, { news: Option.none(), stage: "closed" }),
@@ -228,10 +220,5 @@ const AccessOverviewNoDeps = Definition.make({
 
 /** What acts for the user without a password: the connected assistants, how to connect one, and the access tokens. */
 export const AccessOverview = AccessOverviewNoDeps.pipe(
-  Component.provide(
-    Layer.mergeAll(ListAccessTokens.layer, ListAssistants.layer).pipe(
-      Layer.provide(LouverClient.layer),
-      Layer.merge(RemoveAccess.layer)
-    )
-  )
+  Component.provide(Layer.merge(accessLayer, RemoveAccess.layer))
 );

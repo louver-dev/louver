@@ -1,6 +1,6 @@
 import { AuditSubjectSchema } from "@louver/contracts/audit-event";
 import type { AuditRecordSchema } from "@louver/contracts/audit-event";
-import { auditPageSize } from "@louver/contracts/audit-filter";
+import { auditPageSize, newestFirst } from "@louver/contracts/audit-filter";
 import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
@@ -8,16 +8,10 @@ import type { AnyColumn, SQL, SQLWrapper } from "drizzle-orm";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 const afterEveryId = "z";
 const isFrequent = Schema.is(AuditSubjectSchema.pick(["flag", "segment"]));
-
-const newestFirst = Order.mapInput(
-  Order.flip(Order.String),
-  ({ id }: Pick<typeof AuditRecordSchema.Type, "id">) => id
-);
 
 const comma = sql`, `;
 

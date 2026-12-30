@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema";
 import { ListAccessTokens } from "./queries/list-access-tokens.ts";
 import { ListAssistants } from "./queries/list-assistants.ts";
 
-/** What a change of an assistant or a token makes stale, for the `invalidates` of its command. */
+/** What to load again after a change of an assistant or a token, for example in the `invalidates` of its command. */
 export const staleAccess = () => [ListAccessTokens, ListAssistants];
 
 const isGone = Schema.is(

@@ -16,12 +16,9 @@ import { NameForm } from "../../components/form/name-form.ts";
 import { SecretSchema } from "../../domain/session/secret.ts";
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import { Texts } from "../../texts/i18n.ts";
-import {
-  ChangeProblemSchema,
-  answer,
-  whyUnchanged,
-} from "../changes/change-problem.ts";
+import { ChangeProblemSchema, answer } from "../changes/change-problem.ts";
 import { NameField } from "../changes/name-field.ts";
+import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
 import { KeyUse } from "./key-use.ts";
 import { RunCreateSdkKey } from "./run-create-sdk-key.ts";
 
@@ -161,10 +158,7 @@ const CreateSdkKeyNoDeps = Definition.make({
             children: fields(),
             isBusy: html.isRunning(RunCreateSdkKey),
             onSubmit: Message.SubmittedForm(),
-            problem: problem.pipe(
-              Option.map((why) => whyUnchanged(i18n, why)),
-              Option.getOrUndefined
-            ),
+            problem: whyUnchangedIfAny(i18n, problem),
             submit: texts.text("sdkKeys.submit"),
           }),
         Option.match(createdKind, {

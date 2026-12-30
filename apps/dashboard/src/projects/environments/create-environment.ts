@@ -21,8 +21,8 @@ import {
   ChangeProblemSchema,
   answer,
   staleSettings,
-  whyUnchanged,
 } from "../changes/change-problem.ts";
+import { whyUnchangedIfAny } from "../changes/why-unchanged.ts";
 import { EnvironmentFields, NameAndKeyForm } from "./key-form.ts";
 
 class RunCreateEnvironment extends UiRpc.CommandService<RunCreateEnvironment>()(
@@ -163,10 +163,7 @@ const CreateEnvironmentNoDeps = Html.component({
             html.isRunning(RunCreateEnvironment, { key })
           ),
           onSubmit: Message.SubmittedForm(),
-          problem: problem.pipe(
-            Option.map((why) => whyUnchanged(i18n, why)),
-            Option.getOrUndefined
-          ),
+          problem: whyUnchangedIfAny(i18n, problem),
           submit: texts.text("environments.submit"),
         }),
       ],

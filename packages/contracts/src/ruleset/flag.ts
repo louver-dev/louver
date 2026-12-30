@@ -102,6 +102,16 @@ export const findVariantUses = (config: FlagConfig) => [
   ...variantsServed(config.fallthrough, ["fallthrough"]),
 ];
 
+/** The keys of the segments that the rules ask for, each once. */
+export const segmentsIn = ({ rules }: Pick<FlagConfig, "rules">) =>
+  Arr.dedupe(
+    Arr.flatMap(rules, ({ conditions }) =>
+      Arr.flatMap(conditions, (condition) =>
+        condition.type === "segment" ? [condition.segment] : []
+      )
+    )
+  );
+
 const servesKnownVariants = Schema.makeFilter<Flag>((flag) => {
   const known = new Set(Arr.map(flag.variants, ({ id }) => id));
 

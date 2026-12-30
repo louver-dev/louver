@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { checkFields, segmentsIn } from "../../src/flag-config/check-fields.ts";
+import { checkFields } from "../../src/flag-config/check-fields.ts";
 import { startConfig } from "../../src/flag-config/start-config.ts";
 
 const plain = startConfig({ off: "off", on: "on" });
@@ -60,9 +60,5 @@ describe("what an answer can depend on", () => {
       { attribute: "key", kind: "organization" },
       { attribute: "plan", kind: "organization" },
     ]);
-  });
-
-  it("names each segment once", () => {
-    expect(segmentsIn(config)).toStrictEqual(["beta"]);
   });
 });

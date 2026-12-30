@@ -3,6 +3,7 @@ import type {
   VariantInUse,
 } from "@louver/contracts/flag/flag";
 import { nobody } from "@louver/contracts/flag/maintainer";
+import { onAndOff } from "@louver/contracts/flag/on-and-off";
 import type { ProjectId } from "@louver/contracts/id";
 import { nameFromKey } from "@louver/contracts/new-text";
 import { UserId } from "@louver/effect/id";
@@ -68,11 +69,6 @@ const details = {
       'All values that the flag can have, for example [{"id": "blue", "value": "#0000ff"}, {"id": "red", "value": "#ff0000"}].',
   }),
 };
-
-const booleanVariants = [
-  { id: "on", value: true },
-  { id: "off", value: false },
-] as const;
 
 const toolkit = Toolkit.make(
   Tool.make("create_flag", {
@@ -148,14 +144,14 @@ const handlers = toolkit.toLayer(
     return toolkit.of({
       create_flag: Effect.fnUntraced(function* ({
         clientSide = false,
-        defaultVariants = { off: "off", on: "on" },
+        defaultVariants = onAndOff.defaultVariants,
         description = Description.make(""),
         key,
         maintainerId = nobody,
         name = nameFromKey(key),
         project: projectKey,
         tags = [],
-        variants = booleanVariants,
+        variants = onAndOff.variants,
       }) {
         const { id: projectId } = yield* findProject(projectKey);
 

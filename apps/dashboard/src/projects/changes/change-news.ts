@@ -4,7 +4,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { settingsTexts } from "../../texts/areas/settings/settings-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
-import { ChangeProblemSchema, whyUnchanged } from "./change-problem.ts";
+import { ChangeProblemSchema } from "./change-problem.ts";
+import { whyUnchanged } from "./why-unchanged.ts";
 
 /** What the last change did to something on a list. */
 export const ChangeNews = UiSchema.TaggedEnum({

@@ -1,6 +1,5 @@
 import type { ProjectId } from "@louver/contracts/id";
 import { nameFromKey } from "@louver/contracts/new-text";
-import type { SegmentConfigRefSchema } from "@louver/contracts/segment/config";
 import {
   CurrentSegmentConfigSchema,
   SegmentRevisionSchema,
@@ -19,14 +18,14 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
+import { configVersionsIn } from "../config-versions.ts";
 import { findByKeyIn } from "../find-by-key.ts";
 import { Refused, refuse } from "../refused.ts";
-import { Version, requireVersion, versionOfSegment } from "../versions.ts";
+import { Version } from "../versions.ts";
 import { withEnvironmentsIn } from "../with-environments.ts";
 import { SegmentConfig } from "./config.ts";
-import { environment, project, segment } from "./fields.ts";
+import { before, environment, project, segment } from "./fields.ts";
 import { creates, reads, replaces } from "./hints.ts";
-import { before, readHistory } from "./history.ts";
 
 const SegmentDetails = Schema.Struct({
   key: Key,
@@ -73,9 +72,7 @@ const toolkit = Toolkit.make(
       'Creates a segment in a project. Nobody is in it until you call save_segment. To use it, add a condition of the type "segment" to a rule with save_flag_config. This needs the role "editor".',
     failure: Refused,
     parameters: Schema.Struct({
-      description: Schema.optionalKey(Description).annotateKey({
-        description: "Who belongs to the segment, for the people who see it.",
-      }),
+      description: newDetails.description,
       key: Key.annotate({
         description:
           'The key that rules use, for example "beta-testers": 1 to 128 letters, digits, dots, underscores or hyphens. Nobody can change it later.',
@@ -136,12 +133,9 @@ const handlers = toolkit.toLayer(
 
     const withEnvironments = withEnvironmentsIn(environments);
 
-    const read = Effect.fnUntraced(function* (
-      ref: typeof SegmentConfigRefSchema.Type
-    ) {
-      const current = yield* segments.getConfig(ref);
-
-      return { ...current, version: versionOfSegment(ref, current) };
+    const { history, read, replace } = configVersionsIn(segments, {
+      find: findSegmentConfig,
+      idOf: ({ segmentId }) => segmentId,
     });
 
     const refuseUsed = Effect.fnUntraced(function* (
@@ -213,36 +207,9 @@ const handlers = toolkit.toLayer(
           .pipe(Effect.mapError(refuse(input.project)));
       }),
 
-      save_segment: Effect.fnUntraced(function* ({
-        config,
-        expectedVersion,
-        ...keys
-      }) {
-        const ref = yield* findSegmentConfig(keys);
+      save_segment: replace,
 
-        const saved = yield* read(ref).pipe(
-          Effect.tap((current) => requireVersion(expectedVersion, current)),
-          Effect.flatMap(({ revision }) =>
-            segments.saveConfig({ ...ref, config, expectedRevision: revision })
-          ),
-          Effect.mapError(refuse(keys.project))
-        );
-
-        return { version: versionOfSegment(ref, saved) };
-      }),
-
-      segment_history: Effect.fnUntraced(function* ({
-        before: newest,
-        ...keys
-      }) {
-        const ref = yield* findSegmentConfig(keys);
-
-        return yield* readHistory(segments.history, {
-          before: newest,
-          project: keys.project,
-          ref,
-        });
-      }),
+      segment_history: history,
 
       delete_segment: Effect.fnUntraced(function* (keys) {
         const { id: segmentId, projectId } = yield* findSegment(keys);

@@ -56,21 +56,20 @@ const TwoFactorTurnedOn = Schema.Struct({
   path: Schema.Literal("/two-factor/verify-totp"),
 });
 
+const ChangedWithTwoFactor = Schema.Struct({
+  returned: Schema.Struct({ status: Schema.Literal(true) }),
+  session: userOfSession(Schema.Literal(true)),
+});
+
 const TwoFactorTurnedOff = Schema.Struct({
-  context: Schema.Struct({
-    returned: Schema.Struct({ status: Schema.Literal(true) }),
-    session: userOfSession(Schema.Literal(true)),
-  }),
+  context: ChangedWithTwoFactor,
   path: Schema.Literal("/two-factor/disable"),
 });
 
 const backupCodesPath = "/two-factor/generate-backup-codes";
 
 const BackupCodesRenewed = Schema.Struct({
-  context: Schema.Struct({
-    returned: Schema.Struct({ status: Schema.Literal(true) }),
-    session: userOfSession(Schema.Literal(true)),
-  }),
+  context: ChangedWithTwoFactor,
   path: Schema.Literal(backupCodesPath),
 });
 

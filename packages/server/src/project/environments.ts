@@ -121,11 +121,8 @@ export class Environments extends Context.Service<
         list: Effect.fn("Environments.list")((projectId) =>
           listOfProject(
             projectId,
-            db
-              .select(columns)
-              .from(environments)
-              .where(eq(environments.projectId, projectId))
-              .orderBy(environments.id)
+            environments,
+            db.select(columns).from(environments)
           )
         ),
 

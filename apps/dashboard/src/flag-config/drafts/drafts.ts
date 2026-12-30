@@ -152,34 +152,7 @@ const hearDeleted = hearTab(TabEvent.guards.Deleted, ({ id }) =>
   DraftsMessage.LostSubject({ id })
 );
 
-const keep = ({
-  entries,
-  isRestored,
-  stored,
-  userId,
-}: typeof KeptDraftsSchema.Type) => {
-  const drafts = unwritten({ entries, stored });
-
-  return userId.pipe(
-    Option.filter(() => isRestored && !Rec.isEmptyReadonlyRecord(drafts)),
-    Option.map((owner) =>
-      KeepDrafts.make({ drafts, userId: owner }).pipe(
-        Command.map((kept) =>
-          DraftsMessage.CompletedKeepDrafts({ drafts: kept })
-        )
-      )
-    ),
-    Option.toArray
-  );
-};
-
-/**
- * Keeps the drafts of all flags and segments, and saves them. They survive a change of the page, a
- * lost connection, the end of the session, a reload and a closed tab, because the browser keeps them
- * for 30 days. All tabs show the same draft of a place. If the browser cannot keep a draft, it asks
- * before the tab closes.
- */
-export const Drafts = Component.define({
+const Definition = Component.define({
   message: DraftsMessage,
   model: KeptDraftsSchema,
   name: "Drafts",
@@ -196,7 +169,34 @@ export const Drafts = Component.define({
     ],
     value: ({ model: { entries, isRestored } }) => ({ entries, isRestored }),
   },
-}).make({
+});
+
+const keep = Definition.update((state) => {
+  const { entries, isRestored, stored, userId } = state.model;
+  const drafts = unwritten({ entries, stored });
+
+  return state.run(
+    ...userId.pipe(
+      Option.filter(() => isRestored && !Rec.isEmptyReadonlyRecord(drafts)),
+      Option.map((owner) =>
+        KeepDrafts.make({ drafts, userId: owner }).pipe(
+          Command.map((kept) =>
+            DraftsMessage.CompletedKeepDrafts({ drafts: kept })
+          )
+        )
+      ),
+      Option.toArray
+    )
+  );
+});
+
+/**
+ * Keeps the drafts of all flags and segments, and saves them. They survive a change of the page, a
+ * lost connection, the end of the session, a reload and a closed tab, because the browser keeps them
+ * for 30 days. All tabs show the same draft of a place. If the browser cannot keep a draft, it asks
+ * before the tab closes.
+ */
+export const Drafts = Definition.make({
   init: () => ({
     entries: {},
     isRestored: false,
@@ -221,20 +221,16 @@ export const Drafts = Component.define({
           : entry
       );
 
-      const next = state.evolve({ entries });
-
-      return next.run(...keep(next.model));
+      return state.combine(() => state.evolve({ entries }), keep);
     },
 
     ArrivedList: (state, { environmentIds, ids, projectId, shelf }) => {
-      const next = state.evolve(
-        markMissing(state.model, shelfOf(projectId, shelf), {
-          environmentIds,
-          ids,
-        })
-      );
+      const marked = markMissing(state.model, shelfOf(projectId, shelf), {
+        environmentIds,
+        ids,
+      });
 
-      return next.run(...keep(next.model));
+      return state.combine(() => state.evolve(marked), keep);
     },
 
     CompletedKeepDrafts: (state, { drafts }) =>
@@ -250,9 +246,9 @@ export const Drafts = Component.define({
         answerSave(entry, request, answer)
       );
 
-      const next = state.evolve({ entries });
-
-      return next.run(...keep(next.model), ...loadAfter(place, answer));
+      return state
+        .combine(() => state.evolve({ entries }), keep)
+        .run(...loadAfter(place, answer));
     },
 
     ForgotDrafts: (state) =>
@@ -269,9 +265,7 @@ export const Drafts = Component.define({
         (_entry, place) => !isAbout(place, id)
       );
 
-      const next = state.evolve({ entries });
-
-      return next.run(...keep(next.model));
+      return state.combine(() => state.evolve({ entries }), keep);
     },
 
     PressedSave: (state, { place }) =>
@@ -284,22 +278,17 @@ export const Drafts = Component.define({
             DraftsMessage.CompletedSaveDraft({ answer, place, request })
           );
 
-          const next = state.evolve({ entries });
-
-          return next.run(...keep(next.model), save);
+          return state.combine(() => state.evolve({ entries }), keep).run(save);
         },
       }),
 
     RestoredDrafts: (state, { drafts }) => {
       const entries = hearStored(state.model, drafts);
 
-      const next = state.evolve({
-        entries,
-        isRestored: true,
-        stored: drafts,
-      });
-
-      return next.run(...keep(next.model));
+      return state.combine(
+        () => state.evolve({ entries, isRestored: true, stored: drafts }),
+        keep
+      );
     },
 
     SignedIn: (state, { userId }) =>
@@ -310,9 +299,7 @@ export const Drafts = Component.define({
         stepEntry({ ...entry, flagKey }, step, current)
       );
 
-      const next = state.evolve({ entries });
-
-      return next.run(...keep(next.model));
+      return state.combine(() => state.evolve({ entries }), keep);
     },
   },
 });

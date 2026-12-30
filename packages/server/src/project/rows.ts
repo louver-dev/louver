@@ -1,9 +1,11 @@
+import { RevisionConflict } from "@louver/contracts/flag/config";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import type { Forbidden, ProjectRole } from "@louver/contracts/project/access";
 import { ProjectNotFound } from "@louver/contracts/project/project";
 import { ChangeSignal } from "@louver/db/change-signal";
 import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
+import type { AnyColumn, SQL } from "drizzle-orm";
 import { and, eq, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
@@ -14,14 +16,40 @@ import * as Layer from "effect/Layer";
 
 import { requireRole, requireVisible } from "./access.ts";
 
+/** The revision that a change gets. Fails with `RevisionConflict` if somebody else saved after the caller read the `expected` revision. Read `current` in `writeProject`, where nobody else can change it. */
+export const nextRevision = ({
+  current,
+  expected,
+}: {
+  readonly current: number;
+  readonly expected: number;
+}) =>
+  current === expected
+    ? Effect.succeed(current + 1)
+    : new RevisionConflict({ currentRevision: current });
+
+/** A table whose rows belong to projects. */
+interface ProjectTable {
+  readonly id: AnyColumn;
+  readonly projectId: AnyColumn;
+}
+
+/** A query without a condition, such as `select().from(flags)`. */
+interface ProjectQuery<Row, E> {
+  readonly where: (isInProject: SQL) => {
+    readonly orderBy: (id: AnyColumn) => Effect.Effect<readonly Row[], E>;
+  };
+}
+
 /** Reads and changes what belongs to a project, after it checked the role of the caller. */
 export class ProjectRows extends Context.Service<
   ProjectRows,
   {
-    /** Runs a query. Fails with `ProjectNotFound` if the project does not exist, or if the caller has no role in it. */
+    /** Returns all rows of a `query` that belong to the project, the oldest first. Fails with `ProjectNotFound` if the project does not exist, or if the caller has no role in it. */
     readonly listOfProject: <Row, E>(
       projectId: ProjectId,
-      query: Effect.Effect<readonly Row[], E>
+      table: ProjectTable,
+      query: ProjectQuery<Row, E>
     ) => Effect.Effect<readonly Row[], ProjectNotFound>;
     /** Runs a change in a transaction and announces the project. Changes of the same project run one after another. */
     readonly writeProject: <A, E, R>(
@@ -73,11 +101,15 @@ export class ProjectRows extends Context.Service<
 
       const listOfProject = Effect.fnUntraced(function* <Row, E>(
         projectId: ProjectId,
-        query: Effect.Effect<readonly Row[], E>
+        table: ProjectTable,
+        query: ProjectQuery<Row, E>
       ) {
         yield* requireVisible(projectId);
 
-        const rows = yield* Effect.orDie(query);
+        const rows = yield* query
+          .where(eq(table.projectId, projectId))
+          .orderBy(table.id)
+          .pipe(Effect.orDie);
 
         if (rows.length > 0) {
           return rows;

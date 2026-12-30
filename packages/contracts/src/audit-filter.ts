@@ -1,6 +1,8 @@
+import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
 import { AuditSubjectSchema } from "./audit-event.ts";
+import type { AuditRecordSchema } from "./audit-event.ts";
 import { EnvironmentIdSchema, FlagIdSchema } from "./id.ts";
 import { isStorable } from "./text.ts";
 
@@ -9,6 +11,12 @@ export const maxFilterValues = 30;
 
 /** How many entries a page of the audit log has. A shorter page is the last one. */
 export const auditPageSize = 50;
+
+/** The order of the audit log. The id of an entry grows with the time of the change. */
+export const newestFirst = Order.mapInput(
+  Order.flip(Order.String),
+  ({ id }: Pick<typeof AuditRecordSchema.Type, "id">) => id
+);
 
 const isShortList = Schema.isMaxLength(maxFilterValues);
 

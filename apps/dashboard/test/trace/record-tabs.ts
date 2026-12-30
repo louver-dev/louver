@@ -15,24 +15,14 @@ const observe = (world: TwoTabs) => ({
   ]),
 });
 
-const record = recordWorld({
+export const {
+  like: likeTheBrowser,
+  recordAny: recordAnyTabs,
+  recordSteps: recordTabs,
+} = recordWorld({
   args: ["left", "right", "ann", "bob", "rules", "switch"],
   actions: tabActions,
   begin: emptyBrowser,
+  model: "stored_drafts",
   observe,
 });
-
-/** Runs these steps in this order. */
-export const recordTabs = (...steps: readonly (keyof typeof tabActions)[]) =>
-  record(steps, (name) => Option.some(name));
-
-/** Runs a step for each of the `picks`, which picks from the steps that are possible then. */
-export const recordAnyTabs = (picks: readonly number[]) =>
-  record(picks, (pick, possible) => Arr.get(possible, pick % possible.length));
-
-/** How a trace has to follow the model. */
-export const likeTheBrowser = {
-  maxStutters: 0,
-  model: "stored_drafts",
-  requireFields: Rec.keys(observe(emptyBrowser)),
-};

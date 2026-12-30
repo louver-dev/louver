@@ -5,6 +5,8 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 
+export { segmentsIn } from "@louver/contracts/ruleset/flag";
+
 /** The attribute that every kind of context has. It says who or what is asking. */
 export const keyAttribute = "key";
 
@@ -37,17 +39,6 @@ const fieldsOfSegment = ({ excluded, included, rules }: Segment) => [
   ...Arr.map([...included, ...excluded], (list) => keyField(list)),
   ...Arr.flatMap(rules, ({ conditions }) => conditions),
 ];
-
-/** The keys of the segments that the rules ask for. */
-export const segmentsIn = ({ rules }: FlagConfig) =>
-  Fn.pipe(
-    Arr.flatMap(rules, ({ conditions }) =>
-      Arr.flatMap(conditions, (condition) =>
-        condition.type === "segment" ? [condition.segment] : []
-      )
-    ),
-    Arr.dedupe
-  );
 
 /**
  * Everything that decides what a flag serves, and nothing else. Pass the `segments` that the rules

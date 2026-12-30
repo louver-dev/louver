@@ -100,7 +100,7 @@ export class Users extends Context.Service<
       const { hash } = yield* passwords;
       const { uuidV7 } = yield* SecureRandom.SecureRandom;
 
-      const { canSignIn, change, isSetUp, requireOtherOwner, write } =
+      const { canSignIn, change, find, isSetUp, requireOtherOwner, write } =
         yield* UserWrites;
 
       const insertUser = Effect.fnUntraced(function* (
@@ -228,14 +228,7 @@ export class Users extends Context.Service<
         createPasswordLink: Effect.fn("Users.createPasswordLink")((userId) =>
           write(
             Effect.gen(function* () {
-              const [user] = yield* db
-                .select({ id: users.id })
-                .from(users)
-                .where(eq(users.id, userId));
-
-              if (user === undefined) {
-                return yield* new UserNotFound({ userId });
-              }
+              yield* find(userId);
 
               yield* audit.record(
                 events["user.passwordLinkCreated"].make({ userId })

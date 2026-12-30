@@ -1,10 +1,8 @@
-import { passwordLength } from "@louver/contracts/user/credentials";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Validation from "effect/ui/Validation";
 
 import { fieldProblem } from "../../components/form/field-problem.ts";
@@ -14,6 +12,7 @@ import {
   nameRules,
 } from "../../components/form/written-text.ts";
 import { isAppCode } from "../../domain/session/app-code.ts";
+import { missingCharacters } from "../../domain/session/missing-characters.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { CredentialsSchema, StepSchema, fieldsOf } from "./fields.ts";
 import type { FieldSchema, Step } from "./fields.ts";
@@ -34,9 +33,6 @@ const missingCode = {
   setup: "codeMissing",
   "sign-in": false,
 } as const;
-
-const missingCharacters = (password: Redacted.Redacted) =>
-  passwordLength.minimum - password.pipe(Redacted.value, Str.length);
 
 const validation = Validation.make(
   {
