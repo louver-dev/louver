@@ -1,11 +1,13 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openAssistants } from "../../setup/browser.ts";
 import { newSecret } from "../../setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const dialog = HtmlLocator.role("dialog");
@@ -53,6 +55,43 @@ layer(browserAt("/assistants", { isSignedIn: true }), { buildPerTest: true })(
 
           yield* app.expect(name).toHaveValue("");
         })
+    );
+
+    it.effect("can be sent again after its answer got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openForm;
+        const mood = yield* ServerMood;
+
+        yield* app.type(name, "Nightly report");
+
+        yield* Ref.set(mood, "gone");
+
+        yield* app.click(create);
+
+        yield* app.expect(Locator.text(/^Louver did not answer/u)).toExist();
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(create);
+
+        yield* app.expect(secret).toHaveValue(newSecret);
+      })
+    );
+
+    it.effect("that got lost after the form closed is news for the page", () =>
+      Effect.gen(function* () {
+        const app = yield* openForm;
+
+        yield* app.type(name, "Nightly report");
+
+        yield* closeEarly(app, create, { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
+          .toExist();
+      })
     );
   }
 );

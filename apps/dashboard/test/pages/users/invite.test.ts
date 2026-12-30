@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
@@ -7,6 +8,7 @@ import { browserAt, openUsers } from "../../setup/browser.ts";
 import { mira } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { linkToken } from "../../setup/louver/people.ts";
+import { ServerMood } from "../../setup/louver/server-mood.ts";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
 const email = HtmlLocator.label("Email", { exact: false });
@@ -121,6 +123,10 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
           .toExist();
 
         yield* app.expect(text("Next step")).toBeAbsent();
+
+        yield* app.click(invite);
+
+        yield* app.expect(name).toHaveValue("");
       })
     );
 
@@ -147,6 +153,51 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
           .toExist();
 
         yield* app.expect(name).toHaveValue("Nora Lind");
+      })
+    );
+
+    it.effect("can go out again after its answer got lost", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+        const mood = yield* ServerMood;
+
+        yield* app.click(invite);
+
+        yield* app.type(name, "Nora Lind");
+
+        yield* app.type(email, "nora@kiosk.example");
+
+        yield* Ref.set(mood, "gone");
+
+        yield* app.click(submit);
+
+        yield* app.expect(text("Louver did not answer.")).toExist();
+
+        yield* Ref.set(mood, "well");
+
+        yield* app.click(submit);
+
+        yield* app.expect(link).toExist();
+      })
+    );
+
+    it.effect("that got lost after the form closed is news for the page", () =>
+      Effect.gen(function* () {
+        const app = yield* openUsers;
+
+        yield* app.click(invite);
+
+        yield* app.type(name, "Nora Lind");
+
+        yield* app.type(email, "nora@kiosk.example");
+
+        yield* closeEarly(app, submit, { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app
+          .expect(text("Louver did not confirm one of your changes."))
+          .toExist();
       })
     );
 

@@ -5,6 +5,7 @@ import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
+import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving } from "../../setup/away.ts";
 import { browserAt, openApp } from "../../setup/browser.ts";
@@ -69,6 +70,14 @@ layer(browserAt("/", empty), { buildPerTest: true })(
         yield* app.expect(alert).toHaveText(/^Louver did not answer\./u);
 
         yield* app.expect(key).toHaveAttribute("aria-invalid", false);
+
+        yield* app.type(name, "");
+
+        yield* app.click(submit);
+
+        yield* app.expect(Locator.text(/^Louver did not answer/u)).toBeAbsent();
+
+        yield* app.type(name, kiosk.name);
 
         yield* Ref.set(mood, "well");
 
