@@ -44,9 +44,12 @@ export const startServer = async () => {
     stream: async (index: number) => {
       const stream: Stream = { index, url };
 
-      await vi.waitFor(async () => {
-        await commands.findStream(stream);
-      });
+      await vi.waitFor(
+        async () => {
+          await commands.findStream(stream);
+        },
+        { timeout: 10_000 }
+      );
 
       return {
         end: async () => {

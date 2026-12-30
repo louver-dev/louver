@@ -90,12 +90,27 @@ const startOffline = async (clients = 1) => {
     }
   };
 
+  const flap = async (times: number) => {
+    if (times > 0) {
+      goOnline();
+
+      await passSeconds(3);
+
+      if (failures < request.mock.calls.length) {
+        await failure();
+      }
+
+      await flap(times - 1);
+    }
+  };
+
   const listeners = () =>
     listen.mock.calls.filter(([type]) => type === "online");
 
   return {
     client,
     failure,
+    flap,
     latestWait,
     listeners,
     request,
@@ -137,16 +152,6 @@ const startOffline = async (clients = 1) => {
       await failMore(6, shortestPause);
     },
   };
-};
-
-const flap = async (times: number) => {
-  if (times > 0) {
-    goOnline();
-
-    await passSeconds(3);
-
-    await flap(times - 1);
-  }
 };
 
 describe(createClient, () => {
@@ -259,7 +264,7 @@ describe(createClient, () => {
   });
 
   it("returns to long pauses when the browser is often online again but Louver never answers", async () => {
-    const { request } = await startOffline();
+    const { flap, request } = await startOffline();
 
     await flap(80);
 
@@ -289,7 +294,7 @@ describe(createClient, () => {
   });
 
   it("is quick again in the next outage after it got flags", async () => {
-    const { client, failure, reachLongPause, request, server } =
+    const { client, failure, flap, reachLongPause, request, server } =
       await startOffline();
 
     await flap(80);
