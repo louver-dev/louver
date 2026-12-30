@@ -145,7 +145,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         })
     );
 
-    it.effect("does not say in the other dialog that it failed", () =>
+    it.effect("says on the page that it failed, not in the other dialog", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -158,6 +158,10 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         yield* app
           .expect(role("alert").pipe(Locator.inside(role("dialog"))))
           .toHaveText("");
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm one of your changes/u))
+          .toExist();
       })
     );
   }

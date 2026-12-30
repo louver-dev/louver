@@ -10,6 +10,7 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { RunCreateSegment } from "./run-create-segment.ts";
 import { SegmentDialog, SegmentForm } from "./segment-form.ts";
@@ -53,11 +54,15 @@ const NewSegmentNoDeps = Html.component({
         ? state.model
         : state.evolve(SegmentForm.typeInto(state.model, field, text)),
     FailedRunCreateSegment: (state, { refusal }) =>
-      state.evolve({ isSaving: false, refusal: Option.some(refusal) }),
+      state.model.isOpen
+        ? state.evolve({ isSaving: false, refusal: Option.some(refusal) })
+        : state.set(start).run(SayUnsaved.make()),
     FoundKeyTaken: (state) =>
-      state
-        .evolve({ form: SegmentForm.refuseKey, isSaving: false })
-        .run(focusInvalid(FormElement)),
+      state.model.isOpen
+        ? state
+            .evolve({ form: SegmentForm.refuseKey, isSaving: false })
+            .run(focusInvalid(FormElement))
+        : state.set(start).run(SayUnsaved.make()),
     SubmittedForm: (state) => {
       const { projectId } = state.props;
       const { details, ...submitted } = SegmentForm.submit(state.model);

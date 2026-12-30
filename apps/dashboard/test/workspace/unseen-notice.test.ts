@@ -270,6 +270,109 @@ layer(
   );
 });
 
+layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
+  buildPerTest: true,
+})("a new segment that was not saved", (it) => {
+  const open = button("New segment");
+  const save = button("Create segment");
+
+  it.effect.each([
+    { isLost: true, segment: "Staff", why: "that got lost" },
+    { isLost: false, segment: "Beta", why: "whose key was taken" },
+  ])("$why shows after the person closed the form", ({ isLost, segment }) =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, segment);
+
+      yield* closeEarly(app, save, { isLost });
+
+      yield* lateAnswer;
+
+      yield* app.expect(unsaved).toExist();
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("");
+
+      yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+    })
+  );
+
+  it.effect("shows only in the form if the person opened it again", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, "Beta");
+
+      yield* closeEarly(app, save);
+
+      yield* app.click(open);
+
+      yield* lateAnswer;
+
+      yield* app
+        .expect(Locator.text("Another segment already has this key."))
+        .toExist();
+
+      yield* app.expect(unsaved).toBeAbsent();
+    })
+  );
+});
+
+layer(browserAt("/projects/kiosk/segments/beta", { isSignedIn: true }), {
+  buildPerTest: true,
+})("a new name of a segment that was not saved", (it) => {
+  const open = button("Edit details");
+  const save = button("Save details");
+
+  const rename = Effect.gen(function* () {
+    const app = yield* openApp;
+
+    yield* app.click(open);
+
+    yield* app.type(name, "Night owls");
+
+    yield* closeEarly(app, save, { isLost: true });
+
+    return app;
+  });
+
+  it.effect("shows after the person closed the form", () =>
+    Effect.gen(function* () {
+      const app = yield* rename;
+
+      yield* lateAnswer;
+
+      yield* app.expect(unsaved).toExist();
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("Beta testers");
+
+      yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+    })
+  );
+
+  it.effect("shows only in the form if the person opened it again", () =>
+    Effect.gen(function* () {
+      const app = yield* rename;
+
+      yield* app.click(open);
+
+      yield* lateAnswer;
+
+      yield* app.expect(name).toHaveValue("Night owls");
+
+      yield* app.expect(unsaved).toBeAbsent();
+    })
+  );
+});
+
 const withTwoFactor = browserAt("/profile", {
   isSignedIn: true,
   user: Struct.assign(lena, { twoFactorEnabled: true }),

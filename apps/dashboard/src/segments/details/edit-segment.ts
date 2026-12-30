@@ -10,6 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
 import { rebaseParts } from "../../components/form/rebase-parts.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { RunUpdateSegment } from "./run-update-segment.ts";
 import { SegmentDialog, SegmentForm } from "./segment-form.ts";
@@ -112,11 +113,13 @@ const EditSegmentNoDeps = Html.component({
         ? state.model
         : state.evolve({ form: SegmentForm.change(field, text) }),
     FailedRunUpdateSegment: (state, { refusal }) =>
-      state.evolve({
-        isSaving: false,
-        refusal: Option.some(refusal),
-        sent: refusal === "unavailable" ? state.model.sent : Option.none(),
-      }),
+      state.model.isOpen
+        ? state.evolve({
+            isSaving: false,
+            refusal: Option.some(refusal),
+            sent: refusal === "unavailable" ? state.model.sent : Option.none(),
+          })
+        : state.set(start(state.model.base)).run(SayUnsaved.make()),
     SubmittedForm: (state) => {
       const { base, sent } = state.model;
       const { details, ...submitted } = SegmentForm.submit(state.model);
