@@ -4,13 +4,16 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Router from "effect/ui/Router";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
+import type { Start } from "../../setup/louver.ts";
 import { savedByJonas, untouched } from "../../setup/louver/flag-configs.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   flagPage,
   goToHistory,
+  saveNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
 import { flagOf, serves } from "../../setup/overview.ts";
@@ -41,11 +44,22 @@ layer(browserAt(flagPage, withNewCheckout))("the history of a flag", (it) => {
 
 const versions = savedByJonas(Arr.makeBy(25, () => untouched));
 
-const longHistory = browserAt(`${flagPage}?view=history`, {
+const withLongHistory: Start = {
   ...withNewCheckout,
   flags: [flagOf(1, { environments: [serves({ revision: versions.length })] })],
   revisions: versions,
-});
+};
+
+const longHistory = browserAt(`${flagPage}?view=history`, withLongHistory);
+
+const linkedTo = (revision: string) =>
+  browserAt(
+    `${flagPage}?env=production&view=history&revision=${revision}`,
+    withLongHistory
+  );
+
+const version = (revision: number) =>
+  role("heading", { name: `Version ${revision}` });
 
 layer(longHistory, { buildPerTest: true })("a long history", (it) => {
   it.effect("leads on to the older versions when the button goes away", () =>
@@ -85,6 +99,135 @@ layer(longHistory, { buildPerTest: true })("a long history", (it) => {
       yield* app.expect(showOlder).toBeAbsent();
 
       yield* app.expect(person).toBeFocused();
+    })
+  );
+});
+
+layer(linkedTo("12"), { buildPerTest: true })(
+  "a link to one version of a flag",
+  (it) => {
+    it.effect("begins at the version, and the older ones follow", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(version(13)).toBeAbsent();
+
+        yield* app.expect(version(1)).toExist();
+
+        yield* app
+          .expect(role("link", { name: "Version 12" }))
+          .toHaveAttribute("aria-current", "true");
+      })
+    );
+
+    it.effect("stays there when somebody saves another version", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(version(12)).toExist();
+
+        yield* saveNewCheckout({ ...untouched, on: true }, versions.length);
+
+        yield* app.expect(role("link", { name: "History 26" })).toExist();
+
+        yield* app.expect(version(12)).toExist();
+
+        yield* app.expect(version(13)).toBeAbsent();
+      })
+    );
+
+    it.effect(
+      "shows the whole history without the number, and Back leads here again",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+          const router = yield* Router.Router;
+
+          yield* goToHistory;
+
+          yield* app.expect(version(25)).toExist();
+
+          yield* router.back;
+
+          yield* app.expect(version(25)).toBeAbsent();
+
+          yield* app.expect(version(12)).toExist();
+        })
+    );
+
+    it.effect(
+      "forgets the number in another environment and another part",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          yield* app
+            .expect(role("link", { name: /^Staging/u }))
+            .toHaveAttribute("href", `${flagPage}?env=staging&view=history`);
+
+          yield* app
+            .expect(role("link", { name: "Rules" }))
+            .toHaveAttribute("href", `${flagPage}?env=production`);
+
+          yield* app
+            .expect(role("link", { name: "History 25" }))
+            .toHaveAttribute("href", `${flagPage}?env=production&view=history`);
+        })
+    );
+  }
+);
+
+layer(linkedTo("1"))("a link to the first version of a flag", (it) => {
+  it.effect("shows only that one", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(version(1)).toExist();
+
+      yield* app.expect(version(2)).toBeAbsent();
+
+      yield* app
+        .expect(role("button", { name: "Show older ones" }))
+        .toBeAbsent();
+    })
+  );
+});
+
+layer(linkedTo("26"))(
+  "a link to a version of a flag that does not exist",
+  (it) => {
+    it.effect(
+      "says so, leads to the newest one, and shows it once it is saved",
+      () =>
+        Effect.gen(function* () {
+          const app = yield* openApp;
+
+          const missing = role("heading", {
+            name: "Version 26 does not exist",
+          });
+
+          yield* app.expect(missing).toExist();
+
+          yield* app
+            .expect(role("link", { name: "Show the whole history" }))
+            .toHaveAttribute("href", `${flagPage}?env=production&view=history`);
+
+          yield* saveNewCheckout({ ...untouched, on: true }, versions.length);
+
+          yield* app.expect(version(26)).toExist();
+
+          yield* app.expect(missing).toBeAbsent();
+        })
+    );
+  }
+);
+
+layer(linkedTo("twelve"))("a link to a version that is no number", (it) => {
+  it.effect("shows the whole history", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(version(25)).toExist();
     })
   );
 });

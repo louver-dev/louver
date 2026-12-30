@@ -53,11 +53,16 @@ export const flagPageTextsDe: Translation<typeof flagPageTextsEn> = {
     failed: "Der Verlauf lädt nicht.",
     first: "Zum ersten Mal eingerichtet",
     from: "Vorher:",
+    missing: {
+      lead: "Der neueste in {{environment}} ist Stand {{newest}}.",
+      title: "Stand {{revision}} gibt es nicht",
+    },
     more: "Ältere zeigen",
     revision: "Stand {{revision}}",
     restore: "Stand {{revision}} in den Entwurf holen",
     same: "Ohne Änderung gespeichert",
     to: "Nachher:",
+    whole: "Den ganzen Verlauf zeigen",
   },
   rules: {
     always: "Ohne Bedingung, passt immer",

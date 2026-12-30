@@ -36,11 +36,11 @@ test.describe("the audit log", () => {
     await change.getByRole("link", { name: flag }).click();
 
     await expect(page).toHaveURL(
-      "/projects/kiosk/flags/size-advisor?env=production&view=history"
+      "/projects/kiosk/flags/size-advisor?env=production&revision=1&view=history"
     );
 
     await expect(
-      page.getByRole("heading", { exact: true, name: flag })
-    ).toBeVisible();
+      page.getByRole("heading", { name: "Version 1" })
+    ).toBeFocused();
   });
 });

@@ -48,11 +48,16 @@ export const flagPageTextsEn = {
     failed: "The history does not load.",
     first: "First configuration",
     from: "Before:",
+    missing: {
+      lead: "The newest one in {{environment}} is version {{newest}}.",
+      title: "Version {{revision}} does not exist",
+    },
     more: "Show older ones",
     revision: "Version {{revision}}",
     restore: "Put version {{revision}} into the draft",
     same: "Saved without a change",
     to: "After:",
+    whole: "Show the whole history",
   },
   rules: {
     always: "No condition, so it fits everyone",

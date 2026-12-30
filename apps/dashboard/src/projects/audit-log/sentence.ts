@@ -95,7 +95,9 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
 
   const search = searchOf(
     things,
-    "revision" in event ? { view: "history" as const } : {}
+    "revision" in event
+      ? { revision: event.revision, view: "history" as const }
+      : {}
   );
 
   const settings = (

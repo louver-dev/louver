@@ -7,6 +7,9 @@ const started = new WeakSet<typeof Router.Router.Service>();
 
 const openMenu = '[aria-haspopup="menu"][aria-expanded="true"]';
 
+const hasOpenMenu = ({ ownerDocument }: HTMLElement) =>
+  ownerDocument.querySelector(openMenu) !== null;
+
 /**
  * Gives an element the focus when it takes the place of another page or part, so that a screen
  * reader starts there. In a form, its field with `autofocus` gets the focus, because the browser
@@ -19,7 +22,7 @@ export const FocusNext = Mount.make("FocusNext", {}, (element: HTMLElement) =>
     const isNext =
       started.has(router) || router.location().action !== "initial";
 
-    if (isNext && element.ownerDocument.querySelector(openMenu) === null) {
+    if (isNext && !hasOpenMenu(element)) {
       const field = element.querySelector<HTMLElement>("[autofocus]");
 
       (field ?? element).focus({ preventScroll: true });
@@ -29,4 +32,41 @@ export const FocusNext = Mount.make("FocusNext", {}, (element: HTMLElement) =>
 
     return Component.noop;
   })
+);
+
+/**
+ * Gives an element the focus because the address leads to it, also on the first page of the browser.
+ * It scrolls there, but not after Back or Forward, where the page returns to its old place. A field
+ * that somebody uses in the meantime keeps the focus.
+ */
+export const FocusLinked = Mount.make(
+  "FocusLinked",
+  {},
+  (element: HTMLElement) =>
+    Effect.map(Router.Router, (router) => {
+      const { activeElement } = element.ownerDocument;
+      const isInField = activeElement?.matches("input, textarea") === true;
+
+      if (!isInField && !hasOpenMenu(element)) {
+        element.focus({ preventScroll: router.location().action === "pop" });
+      }
+
+      return Component.noop;
+    })
+);
+
+/** Gives an element the focus when it takes the place of the link that the person pressed. */
+export const FocusIfLost = Mount.make(
+  "FocusIfLost",
+  {},
+  (element: HTMLElement) =>
+    Effect.map(Router.Router, (router) => {
+      const { activeElement, body } = element.ownerDocument;
+
+      if (router.location().action !== "initial" && activeElement === body) {
+        element.focus({ preventScroll: true });
+      }
+
+      return Component.noop;
+    })
 );

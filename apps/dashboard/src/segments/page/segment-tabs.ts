@@ -8,6 +8,7 @@ import type * as Html from "effect/ui/html/Html";
 
 import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
 import { DraftTag } from "../../flag-config/drafts/draft-marks.ts";
+import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
 import { AppRoute } from "../../routes.ts";
 import { segmentsTexts } from "../../texts/areas/segments/segments-texts.ts";
 import type { Translator } from "../../texts/i18n.ts";
@@ -71,7 +72,7 @@ export const SegmentTabs = <M>(
           ],
           href: AppRoute.Segment.href({
             params,
-            search: { ...search, env: key },
+            search: searchInEnvironment(search, key),
           }),
           isCurrent: id === current.id,
         })),

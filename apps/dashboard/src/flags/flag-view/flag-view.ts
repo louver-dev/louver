@@ -16,6 +16,7 @@ import { ListMembers } from "../../projects/queries/list-members.ts";
 import { AppRoute } from "../../routes.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { EditDetails } from "../details/edit-details.ts";
+import { searchInEnvironment } from "../history/linked-revision.ts";
 import { Visits, listHref } from "../visits.ts";
 import { EnvironmentTabs } from "./environment-tabs.ts";
 import {
@@ -113,7 +114,10 @@ export const FlagView = Html.component({
             i18n,
             current: environment,
             hrefOf: (env) =>
-              AppRoute.Flag.href({ params, search: { ...search, env } }),
+              AppRoute.Flag.href({
+                params,
+                search: searchInEnvironment(search, env),
+              }),
           })
         ),
         html.div.class("mt-5").children(

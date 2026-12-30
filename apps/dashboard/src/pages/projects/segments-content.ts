@@ -10,6 +10,7 @@ import { ConnectionNotice } from "../../components/connection-notice.ts";
 import { guardedPage } from "../../components/page-state/guarded-page.ts";
 import type { GuardOptions } from "../../components/page-state/guarded-page.ts";
 import { NoEnvironment } from "../../flags/components/no-environment.ts";
+import { searchInEnvironment } from "../../flags/history/linked-revision.ts";
 import { rightsIn } from "../../projects/can-edit.ts";
 import type { Members, RightsSchema } from "../../projects/can-edit.ts";
 import { InEnvironment } from "../../projects/components/in-environment.ts";
@@ -58,7 +59,10 @@ export const SegmentsContent = <M>(
     hrefOf: (env) =>
       SegmentsRoute.match(route, {
         Segment: ({ params, search }) =>
-          AppRoute.Segment.href({ params, search: { ...search, env } }),
+          AppRoute.Segment.href({
+            params,
+            search: searchInEnvironment(search, env),
+          }),
         Segments: ({ params, search }) =>
           AppRoute.Segments.href({ params, search: { ...search, env } }),
       }),

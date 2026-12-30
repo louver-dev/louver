@@ -356,3 +356,25 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout))(
     );
   }
 );
+
+layer(browserAt(`${page}?env=production&view=history&revision=1`, inUse), {
+  buildPerTest: true,
+})("a link to one version of a segment", (it) => {
+  it.effect("stays there when somebody saves another version", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.expect(heading("Version 1")).toExist();
+
+      yield* saveBeta({ excluded: [], included: [], rules: [] });
+
+      yield* app
+        .expect(role("link", { name: "History 2" }))
+        .toHaveAttribute("href", `${page}?env=production&view=history`);
+
+      yield* app.expect(heading("Version 1")).toExist();
+
+      yield* app.expect(heading("Version 2")).toBeAbsent();
+    })
+  );
+});

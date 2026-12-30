@@ -139,7 +139,7 @@ layer(logAt("/projects/kiosk/audit-log", inKiosk), { buildPerTest: true })(
           .expect(role("link", { name: "Flag 1" }))
           .toHaveAttribute(
             "href",
-            "/projects/kiosk/flags/flag-1?env=production&view=history"
+            "/projects/kiosk/flags/flag-1?env=production&revision=4&view=history"
           );
 
         yield* app
