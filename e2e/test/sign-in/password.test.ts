@@ -78,6 +78,8 @@ test.describe("the sign-in with a password", () => {
       )
     ).toBeVisible();
 
+    await expect(page.getByLabel("Email")).toBeFocused();
+
     await enterPassword(page);
 
     await expect(page).toHaveURL(segments);

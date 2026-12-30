@@ -1,7 +1,10 @@
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as Subscription from "effect/ui/Subscription";
 
 import type { StageSchema } from "../../components/entrance/entrance.ts";
 import type { Translator } from "../../texts/i18n.ts";
+import { CredentialsMessage } from "./messages.ts";
 
 /** The seconds until the server allows the next attempt. */
 export const WaitSchema = Schema.Struct({
@@ -10,6 +13,15 @@ export const WaitSchema = Schema.Struct({
 });
 
 export const noWait = { left: 0, total: 0 };
+
+/** Counts a wait down. */
+export const everySecond = Subscription.make(
+  "Countdown",
+  Stream.tick("1 second").pipe(
+    Stream.drop(1),
+    Stream.map(() => CredentialsMessage.TickedCountdown())
+  )
+);
 
 export type Wait = typeof WaitSchema.Type;
 

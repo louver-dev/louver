@@ -104,6 +104,27 @@ test.describe("the sign-in with a second factor", () => {
     });
   });
 
+  test("a user who took too long for the code starts again at the password", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await turnOn(page);
+
+    await signOut(page);
+
+    await enterPassword(page);
+
+    await page.getByLabel("Code from the app").fill("000000");
+
+    await page.context().clearCookies();
+
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(page.getByText("This sign-in is over.")).toBeVisible();
+
+    await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
+  });
+
   test("a backup code lets the user in once without the app", async ({
     browser,
     page,
