@@ -5,12 +5,16 @@ import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpStatus from "effect/http/HttpStatus";
+import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "../../src/auth-tables.ts";
 import {
+  Redirect,
   agree,
   allow,
   authorize,
@@ -24,7 +28,7 @@ import {
   outcomeWith,
   refreshWith,
 } from "../setup/connected-user.ts";
-import { join, openBrowser } from "../setup/installation.ts";
+import { join, openBrowser, password } from "../setup/installation.ts";
 
 const badRequest = HttpStatus.fromLiteral("BadRequest");
 
@@ -81,6 +85,33 @@ onEachDatabase(Services, (it) => {
 
       assert.isTrue(Str.startsWith("/consent?")(next));
     })
+  );
+
+  it.effect(
+    "a sign-in for an assistant leads to the consent, also after an earlier one",
+    () =>
+      Effect.gen(function* () {
+        const { user } = yield* connectUser();
+        const { client } = yield* openBrowser();
+        const signInPage = yield* authorize(client);
+        const [, query = ""] = Str.split(signInPage, "?");
+
+        const { url } = yield* HttpClientRequest.post(
+          "/louver/auth/sign-in/email"
+        ).pipe(
+          HttpClientRequest.bodyJsonUnsafe({
+            email: user.email,
+            oauth_query: query,
+            password: Redacted.value(password),
+          }),
+          client.execute,
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(Redirect))
+        );
+
+        assert.match(signInPage, /^\/sign-in\?/u);
+
+        assert.match(url, /^\/consent\?/u);
+      })
   );
 
   it.effect(

@@ -58,7 +58,8 @@ const pkce = {
   verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
 };
 
-const Redirect = Schema.Struct({ url: Schema.String });
+/** An answer that leads the browser to another address. */
+export const Redirect = Schema.Struct({ url: Schema.String });
 
 export const Tokens = Schema.Struct({
   access_token: Schema.Redacted(Schema.String),
