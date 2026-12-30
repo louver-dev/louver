@@ -3,16 +3,15 @@ import { Form, focusInvalid } from "@louver/ui/form";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 import * as Component from "effect/ui/Component";
 import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "../../api/services/louver-client.ts";
 import { Entrance, StageSchema } from "../../components/entrance/entrance.ts";
+import { FocusNext } from "../../components/page/focus-next.ts";
 import { NoticeSchema } from "../../domain/session/notice.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { Session } from "../services/session.ts";
@@ -23,7 +22,13 @@ import { CredentialsMessage } from "./messages.ts";
 import { OtherWays } from "./other-ways.ts";
 import { stepTexts } from "./step-texts.ts";
 import { SubmitCredentials } from "./submit-credentials.ts";
-import { WaitSchema, attemptNews, noWait, submitLabel } from "./wait.ts";
+import {
+  WaitSchema,
+  attemptNews,
+  everySecond,
+  noWait,
+  submitLabel,
+} from "./wait.ts";
 
 const Frame = Html.ref("Entrance", "div");
 const FormElement = Html.ref("CredentialsForm", "form");
@@ -190,6 +195,7 @@ const view = Definition.view((html, model) => {
         ],
         element: html.form
           .ref(FormElement)
+          .onMount(FocusNext())
           .attr("novalidate", "")
           .class("mt-8 flex flex-col"),
         onSubmit: CredentialsMessage.SubmittedForm(),
@@ -223,16 +229,7 @@ const CredentialsPageNoDeps = Definition.make({
     stage: "rest",
     wait: noWait,
   }),
-  subscriptions: ({ model }) => [
-    model.wait.left > 0 &&
-      Subscription.make(
-        "Countdown",
-        Stream.tick("1 second").pipe(
-          Stream.drop(1),
-          Stream.map(() => CredentialsMessage.TickedCountdown())
-        )
-      ),
-  ],
+  subscriptions: ({ model }) => [model.wait.left > 0 && everySecond],
   update: {
     ChangedCode: (state, { code }) =>
       state.evolve({
