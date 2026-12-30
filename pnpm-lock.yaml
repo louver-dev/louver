@@ -422,9 +422,6 @@ importers:
 
   e2e:
     devDependencies:
-      '@effect/platform-node':
-        specifier: 'catalog:'
-        version: 4.2.2(effect@4.2.2)(redis@6.4.0)
       '@louver/worker':
         specifier: workspace:*
         version: link:../apps/worker
