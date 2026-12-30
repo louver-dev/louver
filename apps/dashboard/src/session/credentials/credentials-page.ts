@@ -21,7 +21,7 @@ import { CredentialsForm } from "./form.ts";
 import { CredentialsMessage } from "./messages.ts";
 import { OtherWays } from "./other-ways.ts";
 import { stepTexts } from "./step-texts.ts";
-import { SubmitCredentials } from "./submit-credentials.ts";
+import { SubmitCredentials, WaitForLoad } from "./submit-credentials.ts";
 import {
   WaitSchema,
   attemptNews,
@@ -104,7 +104,9 @@ const succeed = Definition.update(
             )
           ),
       onSome: (address) =>
-        state.emit(CredentialsEvents.ReturnedToAssistant({ href: address })),
+        state
+          .emit(CredentialsEvents.ReturnedToAssistant({ href: address }))
+          .run(WaitForLoad.make()),
     });
   }
 );
@@ -284,7 +286,8 @@ const CredentialsPageNoDeps = Definition.make({
  *
  * `AdmittedUser` says that the user is signed in: show the next page under this one. `FinishedOpening` says that
  * this page is out of sight, and `LostLink` that the token of the link does not work any more.
- * `ReturnedToAssistant` says that the user signed in for an assistant, which waits at the address `href`.
+ * `ReturnedToAssistant` says that the user signed in, and that the browser has to load `href`, for example the
+ * consent for an assistant. If this page still shows after ten seconds, the user can send the form again.
  */
 export const CredentialsPage = CredentialsPageNoDeps.pipe(
   Component.provide(

@@ -146,6 +146,40 @@ test.describe("the assistants of a user", () => {
     expect(await assistant.call(await allow(page, assistant))).toBe(ok);
   });
 
+  test("a user signs in again if the consent does not open", async ({
+    assistant,
+    page,
+    shop: _shop,
+  }) => {
+    await page.context().clearCookies();
+
+    await page.goto(assistant.signIn);
+
+    await page.clock.install();
+
+    await page.route(
+      "**/consent?*",
+      async (route) => {
+        await route.fulfill({ status: HttpStatus.fromLiteral("NoContent") });
+      },
+      { times: 1 }
+    );
+
+    const isLoading = page.waitForRequest("**/consent?*");
+
+    await enterPassword(page);
+
+    await isLoading;
+
+    await page.clock.fastForward("00:11");
+
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(
+      page.getByRole("heading", { name: "Allow access?" })
+    ).toBeVisible();
+  });
+
   test("a token leaves no trace in the page, and gives access until the user deletes it", async ({
     assistant,
     page,
