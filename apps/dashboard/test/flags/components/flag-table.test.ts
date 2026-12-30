@@ -1,4 +1,5 @@
 import { expect, layer } from "@effect/vitest";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -14,7 +15,6 @@ import {
   savedPage,
 } from "../../setup/browser.ts";
 import { kiosk } from "../../setup/kiosk.ts";
-import { flagOf, serves } from "../../setup/overview.ts";
 
 const { role } = HtmlLocator;
 

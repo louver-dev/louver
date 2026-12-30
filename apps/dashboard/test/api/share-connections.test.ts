@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { flagOf } from "@louver/contracts/test-overview";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -20,7 +21,6 @@ import {
   project,
   setVisible,
 } from "../setup/live-page.ts";
-import { flagOf } from "../setup/overview.ts";
 
 const listOf = (number: number) =>
   LiveFlagsSchema.cases.Snapshot.make({

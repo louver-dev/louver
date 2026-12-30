@@ -1,5 +1,3 @@
-import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import type { EnvironmentId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
@@ -7,7 +5,9 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { wholeWeight } from "./share.ts";
+import type { EnvironmentId } from "../id.ts";
+import { wholeWeight } from "../ruleset/serve.ts";
+import type { FlagOverviewSchema } from "./overview.ts";
 import { tonedVariants } from "./variants.ts";
 
 export type Flag = typeof FlagOverviewSchema.Type;
@@ -72,26 +72,6 @@ const stateOf = (
 
   return isOff ? ("off" as const) : ("on" as const);
 };
-
-/** The revision of the configuration of a flag or a segment in an environment. It is 0 until somebody configures it there. */
-export const revisionIn = (
-  {
-    environments,
-  }: {
-    readonly environments: readonly {
-      readonly environmentId: EnvironmentId;
-      readonly revision: number;
-    }[];
-  },
-  environmentId: EnvironmentId
-) =>
-  Arr.findFirst(
-    environments,
-    (environment) => environment.environmentId === environmentId
-  ).pipe(
-    Option.map(({ revision }) => revision),
-    Option.getOrElse(() => 0)
-  );
 
 /**
  * What a flag serves in an environment. `shares` is what people get when no rule and no target fits

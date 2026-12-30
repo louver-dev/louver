@@ -1,5 +1,6 @@
 import { expect, layer } from "@effect/vitest";
 import { nobody } from "@louver/contracts/flag/maintainer";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Effect from "effect/Effect";
@@ -9,7 +10,6 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
 import { staging } from "../../setup/kiosk.ts";
-import { flagOf, serves } from "../../setup/overview.ts";
 
 const flags = [
   flagOf(1, {

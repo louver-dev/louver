@@ -1,10 +1,10 @@
+import { servingIn } from "@louver/contracts/flag/serving";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
 import type { Flags } from "../../domain/live-flags.ts";
-import { servingIn } from "../../domain/serving.ts";
 import { StateIcon } from "../../flags/components/state-icon.ts";
 import { AppRoute, flagRoute } from "../../routes.ts";
 import type { Translator } from "../../texts/i18n.ts";

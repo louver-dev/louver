@@ -1,10 +1,10 @@
+import { tonedVariants } from "@louver/contracts/flag/variants";
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import { PercentInput } from "@louver/ui/percent-input";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
-import { wholeWeight } from "../../domain/share.ts";
-import { tonedVariants } from "../../domain/variants.ts";
 import { ConfigEdit } from "../../flag-config/config-edit.ts";
 import { serveFields } from "../../flag-config/editable/broken-fields.ts";
 import { gapOfServe } from "../../flag-config/editable/serve.ts";

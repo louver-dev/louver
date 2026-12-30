@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
@@ -15,7 +16,6 @@ import {
 } from "../../setup/browser.ts";
 import { jonas, production } from "../../setup/kiosk.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagOf } from "../../setup/overview.ts";
 import {
   goToBeta,
   goToSegments,

@@ -12,7 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { liveItems } from "../../api/known-items.ts";
 import { inBrowser } from "../../components/page-state/in-browser.ts";
 import { loadAgain } from "../../components/page-state/load.ts";
-import { revisionIn } from "../../domain/serving.ts";
+import { revisionIn } from "../../domain/revision-in.ts";
 import {
   DraftSection,
   versionToLoad,

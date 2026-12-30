@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -18,7 +19,6 @@ import {
   replaceNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
-import { flagOf } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
 

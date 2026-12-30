@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -12,7 +13,6 @@ import { mira, staging } from "../../setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagOf } from "../../setup/overview.ts";
 import {
   goToBeta,
   renameBeta,

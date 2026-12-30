@@ -1,3 +1,4 @@
+import { isMatch, isSearch } from "@louver/contracts/flag/search";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
@@ -14,7 +15,6 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { Page } from "../../components/page.ts";
-import { isMatch, isSearch } from "../../domain/search.ts";
 import { Drafts, hasDraft } from "../../flag-config/drafts/drafts.ts";
 import { RightsSchema } from "../../projects/can-edit.ts";
 import { EnvironmentLinks } from "../../projects/environment-links.ts";

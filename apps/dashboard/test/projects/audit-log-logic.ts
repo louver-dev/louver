@@ -1,4 +1,5 @@
 import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -14,7 +15,6 @@ import { AppRoute } from "../../src/routes.ts";
 import { translator } from "../../src/texts/i18n.ts";
 import { kiosk, lena, production } from "../setup/kiosk.ts";
 import { entryOf } from "../setup/louver/audit-log.ts";
-import { flagOf } from "../setup/overview.ts";
 import { english } from "../setup/translators.ts";
 
 const at = (text: string) => DateTime.toDateUtc(DateTime.makeUnsafe(text));

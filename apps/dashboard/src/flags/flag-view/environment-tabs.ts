@@ -1,11 +1,11 @@
+import { servingIn } from "@louver/contracts/flag/serving";
+import type { Flag } from "@louver/contracts/flag/serving";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { CardLinks } from "@louver/ui/card-links";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { servingIn } from "../../domain/serving.ts";
-import type { Flag } from "../../domain/serving.ts";
 import type { AllDraftsSchema } from "../../flag-config/drafts/all-drafts.ts";
 import { DraftTag } from "../../flag-config/drafts/draft-marks.ts";
 import type { Translator } from "../../texts/i18n.ts";

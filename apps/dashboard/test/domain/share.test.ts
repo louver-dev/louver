@@ -1,10 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { percent, readShare, wholeWeight } from "../../src/domain/share.ts";
+import { percent, readShare } from "../../src/domain/share.ts";
 
 describe(readShare, () => {
   it.each([

@@ -1,4 +1,5 @@
 import { Forbidden } from "@louver/contracts/project/access";
+import { flagOf } from "@louver/contracts/test-overview";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
@@ -29,7 +30,6 @@ import { arrivedList } from "../../src/pages/projects/arrived-list.ts";
 import { kiosk, lena, production, staging } from "./kiosk.ts";
 import { untouched } from "./louver/flag-configs.ts";
 import { beta } from "./louver/segments.ts";
-import { flagOf } from "./overview.ts";
 
 const flag = flagOf(1);
 

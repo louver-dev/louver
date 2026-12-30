@@ -1,3 +1,4 @@
+import { isSearch } from "@louver/contracts/flag/search";
 import { Button } from "@louver/ui/button";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
@@ -7,7 +8,6 @@ import { Page } from "../../components/page.ts";
 import { Empty } from "../../components/placeholder/empty.ts";
 import { withoutFilters } from "../../domain/filters.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
-import { isSearch } from "../../domain/search.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 export interface NoHitsOptions<M> {

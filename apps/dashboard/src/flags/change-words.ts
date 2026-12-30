@@ -1,9 +1,9 @@
+import type { WithVariants } from "@louver/contracts/flag/variants";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
-import type { WithVariants } from "../domain/variants.ts";
 import { ConfigChange } from "../flag-config/config-changes.ts";
 import { wordsOf } from "../flag-config/drafts/owner.ts";
 import type { Owner } from "../flag-config/drafts/owner.ts";

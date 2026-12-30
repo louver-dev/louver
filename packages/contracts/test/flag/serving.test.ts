@@ -1,12 +1,24 @@
 import { describe, expect, it } from "@effect/vitest";
+import { evaluate } from "@louver/core/evaluate";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { servingIn } from "../../src/domain/serving.ts";
-import { PersonSchema, VariantSchema, answerTo } from "../setup/flag-config.ts";
-import { production, staging } from "../setup/kiosk.ts";
-import { flagOf, serves } from "../setup/overview.ts";
+import { servingIn } from "../../src/flag/serving.ts";
+import { EnvironmentIdSchema } from "../../src/id.ts";
+import { flagOf, kioskIds, serves } from "../setup/overview.ts";
+
+const { environment: production } = kioskIds;
+
+const elsewhere = EnvironmentIdSchema.make(
+  "019c0000-0000-7000-8000-000000000202"
+);
+
+const variants = [
+  { id: "off", value: "#888" },
+  { id: "on", value: "#0f0" },
+  { id: "blue", value: "#00f" },
+] as const;
 
 const half = {
   kind: "user",
@@ -35,14 +47,14 @@ describe("the state of a flag", () => {
     {
       environment: Schema.Struct({
         kind: Schema.Literals(["organization", "user"]),
-        offVariant: VariantSchema,
+        offVariant: Schema.Literals(["off", "on", "blue"]),
         on: Schema.Boolean,
         share: Schema.Literals([0, 50_000, 100_000]),
       }),
-      person: PersonSchema,
+      organization: Schema.Option(Schema.Literals(["ann", "bob", "cem"])),
       user: Schema.Literals(["ann", "bob", "cem", "dan"]),
     },
-    ({ environment: { kind, offVariant, on, share }, person, user }) =>
+    ({ environment: { kind, offVariant, on, share }, organization, user }) =>
       Effect.sync(() => {
         const fallthrough = {
           kind,
@@ -56,24 +68,47 @@ describe("the state of a flag", () => {
         const { shares, state } = servingIn(
           flagOf(1, {
             environments: [serves({ fallthrough, offVariant, on })],
-            variants: [
-              { id: "off", value: "#888" },
-              { id: "on", value: "#0f0" },
-              { id: "blue", value: "#00f" },
-            ],
+            variants,
           }),
-          production.id
+          production
         );
 
-        const answer = answerTo(
-          { fallthrough, offVariant, on, rules: [], targets: [] },
-          { ...person, user: Option.some(user) }
+        const answer = evaluate(
+          {
+            flags: {
+              flag: {
+                clientSide: true,
+                rules: [],
+                salt: "salt",
+                targets: [],
+                fallthrough,
+                offVariant,
+                on,
+                variants,
+              },
+            },
+            segments: {},
+            version: 1,
+          },
+          "flag",
+          {
+            user: { key: user },
+            ...Option.match(organization, {
+              onNone: () => ({}),
+              onSome: (key) => ({ organization: { key } }),
+            }),
+          }
         );
 
-        expect(state === "partial" || answer === shares[0]?.variant).toBe(true);
+        const variant =
+          answer.type === "served" ? answer.variant : answer.error;
+
+        expect(state === "partial" || variant === shares[0]?.variant).toBe(
+          true
+        );
 
         expect(state === "off").toBe(
-          state !== "partial" && answer === offVariant
+          state !== "partial" && variant === offVariant
         );
       }),
     { arbitrary: { runs: 500 } }
@@ -82,7 +117,7 @@ describe("the state of a flag", () => {
   it.each([
     { environments: [], state: "new" },
     { environments: [serves({ revision: 0 })], state: "new" },
-    { environments: [serves({ environmentId: staging.id })], state: "new" },
+    { environments: [serves({ environmentId: elsewhere })], state: "new" },
     { environments: [serves({ on: false, rules: 1 })], state: "off" },
     {
       environments: [
@@ -115,7 +150,7 @@ describe("the state of a flag", () => {
     { environments: [serves({ rules: 1 })], state: "partial" },
     { environments: [serves({ targets: 1 })], state: "partial" },
   ])("is $state for $environments", ({ environments, state }) => {
-    expect(servingIn(flagOf(1, { environments }), production.id).state).toBe(
+    expect(servingIn(flagOf(1, { environments }), production).state).toBe(
       state
     );
   });
@@ -139,7 +174,7 @@ describe("the state of a flag", () => {
       ],
     });
 
-    expect(servingIn(flag, production.id).shares).toStrictEqual([
+    expect(servingIn(flag, production).shares).toStrictEqual([
       { share: 0.1, tone: "sky", variant: "red" },
       { share: 0.9, tone: "stone", variant: "gray" },
     ]);

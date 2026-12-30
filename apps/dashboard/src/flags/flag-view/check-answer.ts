@@ -1,4 +1,6 @@
 import type { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
+import { isOnAndOff, tonedVariants } from "@louver/contracts/flag/variants";
+import type { WithVariants } from "@louver/contracts/flag/variants";
 import type { EvaluationContext } from "@louver/core/ruleset/context";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Ruleset } from "@louver/core/ruleset/ruleset";
@@ -10,8 +12,6 @@ import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import type * as Html from "effect/ui/html/Html";
 
-import { isOnAndOff, tonedVariants } from "../../domain/variants.ts";
-import type { WithVariants } from "../../domain/variants.ts";
 import { editable } from "../../flag-config/editable/config.ts";
 import { passedOver } from "../../flag-config/passed-over.ts";
 import {

@@ -1,8 +1,9 @@
+import { reasonsOf } from "@louver/contracts/flag/rank";
+import type { Searchable } from "@louver/contracts/flag/rank";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { highlight, reasonsOf } from "../../domain/search.ts";
-import type { Searchable } from "../../domain/search.ts";
+import { highlight } from "../../domain/highlight.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 /** A text in which the words of the search are marked. */

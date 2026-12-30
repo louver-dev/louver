@@ -1,7 +1,7 @@
+import type { WithVariants } from "@louver/contracts/flag/variants";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import type { WithVariants } from "../../domain/variants.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";
 import { hasOnlyFallthrough } from "../../flag-config/rows.ts";
 import { isKind } from "../../flag-config/targets/targets.ts";

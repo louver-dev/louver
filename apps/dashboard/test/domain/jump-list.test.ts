@@ -1,4 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
+import {
+  FlagsDraftSchema,
+  flagOf,
+  flagsOf,
+} from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -7,7 +12,6 @@ import * as Str from "effect/String";
 
 import { jumpList } from "../../src/domain/jump-list.ts";
 import { production } from "../setup/kiosk.ts";
-import { FlagsDraftSchema, flagOf, flagsOf } from "../setup/overview.ts";
 
 const first = flagOf(1);
 const second = flagOf(2);

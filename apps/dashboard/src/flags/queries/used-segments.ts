@@ -5,7 +5,7 @@ import type {
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import * as Arr from "effect/Array";
 
-import { revisionIn } from "../../domain/serving.ts";
+import { revisionIn } from "../../domain/revision-in.ts";
 import { segmentsIn } from "../../flag-config/check-fields.ts";
 import { GetSegmentConfigs } from "../../projects/queries/get-segment-configs.ts";
 

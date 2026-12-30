@@ -1,3 +1,4 @@
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
@@ -5,7 +6,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
-import { readShare, wholeWeight } from "../../domain/share.ts";
+import { readShare } from "../../domain/share.ts";
 import type { Split } from "../shares.ts";
 import { isKind } from "../targets/targets.ts";
 

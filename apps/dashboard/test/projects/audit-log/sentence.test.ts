@@ -3,6 +3,7 @@ import { AuditEventSchema } from "@louver/contracts/audit-event";
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { flagOf } from "@louver/contracts/test-overview";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -21,7 +22,6 @@ import {
 } from "../../setup/kiosk.ts";
 import { releaseToken } from "../../setup/louver/access.ts";
 import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
-import { flagOf } from "../../setup/overview.ts";
 
 const { role } = HtmlLocator;
 const { cases } = AuditEventSchema;

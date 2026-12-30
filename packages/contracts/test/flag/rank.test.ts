@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
@@ -8,7 +7,8 @@ import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { highlight, rankOf, reasonsOf } from "../../src/domain/search.ts";
+import { rankOf, reasonsOf } from "../../src/flag/rank.ts";
+import { DescriptionSchema, NameSchema } from "../../src/text.ts";
 import { flagOf } from "../setup/overview.ts";
 
 const flagNamed = (
@@ -110,44 +110,4 @@ describe(reasonsOf, () => {
       { kind: "description", text: "One page instead of four" },
     ]);
   });
-});
-
-describe(highlight, () => {
-  it("marks the hits as they are written in the text", () => {
-    expect(highlight("Größte Straße", "strasse gro")).toStrictEqual([
-      { isHit: true, text: "Grö" },
-      { isHit: false, text: "ßte " },
-      { isHit: true, text: "Straße" },
-    ]);
-  });
-
-  it.effect.prop(
-    "marks the word that was searched, whatever stands around it",
-    { after: Schema.String, before: Schema.String, word: WordSchema },
-    ({ after, before, word }) =>
-      Effect.sync(() => {
-        const hits = Arr.filter(
-          highlight(`${before} 🚩 ${word} ${after}`, word),
-          ({ isHit }) => isHit
-        );
-
-        expect(Arr.map(hits, ({ text }) => text)).toContain(word);
-      })
-  );
-
-  it.effect.prop(
-    "keeps the text",
-    { query: Schema.String, text: Schema.String },
-    ({ query, text }) =>
-      Effect.sync(() => {
-        const parts = highlight(text, query);
-
-        expect(
-          Arr.join(
-            Arr.map(parts, (part) => part.text),
-            ""
-          )
-        ).toBe(text);
-      })
-  );
 });

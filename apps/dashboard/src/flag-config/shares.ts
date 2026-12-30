@@ -1,3 +1,4 @@
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -5,7 +6,7 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 
-import { percent, wholeWeight } from "../domain/share.ts";
+import { percent } from "../domain/share.ts";
 
 /** The weight of every variant in a distribution. */
 export type Split = Extract<Serve, { readonly type: "rollout" }>["split"];

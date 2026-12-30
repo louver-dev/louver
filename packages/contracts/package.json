@@ -20,7 +20,8 @@
     "./server-address": "./src/server-address.ts",
     "./new-text": "./src/new-text.ts",
     "./text": "./src/text.ts",
-    "./test-arbitraries": "./test/setup/arbitraries.ts"
+    "./test-arbitraries": "./test/setup/arbitraries.ts",
+    "./test-overview": "./test/setup/overview.ts"
   },
   "dependencies": {
     "@louver/core": "workspace:*",

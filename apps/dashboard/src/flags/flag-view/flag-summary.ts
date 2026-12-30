@@ -1,3 +1,4 @@
+import type { Flag } from "@louver/contracts/flag/serving";
 import type { EnvironmentId } from "@louver/contracts/id";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { CopyText } from "@louver/ui/copy-text";
@@ -6,7 +7,6 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import type * as Html from "effect/ui/html/Html";
 
-import type { Flag } from "../../domain/serving.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 /** Who changed a flag last in an environment. It is missing until somebody configures the flag there. */

@@ -1,4 +1,5 @@
 import { expect, layer } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -15,7 +16,6 @@ import { kiosk } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import { withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagOf } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
 

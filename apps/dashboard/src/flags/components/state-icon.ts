@@ -1,6 +1,5 @@
+import type { FlagState } from "@louver/contracts/flag/serving";
 import type * as Html from "effect/ui/html/Html";
-
-import type { FlagState } from "../../domain/serving.ts";
 
 const ring = "M14.25 8a6.25 6.25 0 1 1-12.5 0 6.25 6.25 0 0 1 12.5 0Z";
 
