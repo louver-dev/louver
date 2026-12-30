@@ -1,9 +1,11 @@
-import type { InvalidFlag } from "@louver/contracts/invalid-input";
+import { VariantInUse } from "@louver/contracts/flag/flag";
+import { InvalidFlag } from "@louver/contracts/invalid-input";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+import * as UiSchema from "effect/ui/UiSchema";
 
 import type { Translator } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
@@ -66,11 +68,49 @@ export const refusalText = (
   });
 };
 
-/** The form with what the server found wrong beside its fields, and the text that says so. */
+/** Why the server did not save the details of a flag. */
+export const FlagProblem = UiSchema.TaggedEnum({
+  Invalid: { issues: InvalidFlag.fields.issues },
+  KeyTaken: {},
+  Refused: { refusal: RefusalSchema },
+  UsedVariants: { uses: VariantInUse.fields.uses },
+});
+
+/** What an error means for the form of a flag. */
+export const flagProblemOf = (error: { readonly _tag: string }) => {
+  if (Schema.is(InvalidFlag)(error)) {
+    return FlagProblem.Invalid({ issues: error.issues });
+  }
+
+  if (Schema.is(VariantInUse)(error)) {
+    return FlagProblem.UsedVariants({ uses: error.uses });
+  }
+
+  if (Predicate.isTagged(error, "KeyTaken")) {
+    return FlagProblem.KeyTaken();
+  }
+
+  return FlagProblem.Refused({
+    refusal: Predicate.isTagged(error, "RevisionConflict")
+      ? "details.conflict"
+      : refusalOf(error, "details.adminsOnly"),
+  });
+};
+
+/** The form with what the server found wrong beside its fields, and the text for what belongs to no field. */
 export const refuseForm = (
   form: FlagFormState,
-  issues: InvalidFlag["issues"]
-) => ({
-  form: FlagForm.refuse(form, issues),
-  refusal: Option.some<typeof RefusalSchema.Type>("createFlag.invalid"),
-});
+  problem: typeof FlagProblem.Type
+) =>
+  FlagProblem.match(problem, {
+    Invalid: ({ issues }) => ({
+      form: FlagForm.refuse(form, issues),
+      refusal: Option.some<typeof RefusalSchema.Type>("createFlag.invalid"),
+    }),
+    KeyTaken: () => ({
+      form: FlagForm.refuseKey(form),
+      refusal: Option.none(),
+    }),
+    Refused: ({ refusal }) => ({ form, refusal: Option.some(refusal) }),
+    UsedVariants: () => ({ form, refusal: Option.none() }),
+  });

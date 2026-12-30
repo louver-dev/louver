@@ -3,8 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
+import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "../../setup/browser.ts";
+import { lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import {
@@ -88,6 +90,24 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
           );
 
         yield* app.expect(description).toHaveValue("Typed after that");
+      })
+    );
+
+    it.effect("say nothing when the answer gets lost after that", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* saveNewName(app, "mumbling");
+
+        yield* app.expect(dialog).toBeAbsent();
+
+        yield* lateAnswer;
+
+        yield* app.expect(title).toExist();
+
+        yield* app
+          .expect(Locator.text(/^Louver did not confirm/u))
+          .toBeAbsent();
       })
     );
 

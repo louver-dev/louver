@@ -10,6 +10,7 @@ import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
 import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, mira } from "../../setup/kiosk.ts";
 import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
 
@@ -28,6 +29,8 @@ const secondName = HtmlLocator.label("Name of variant 2");
 const secondValue = HtmlLocator.label("Value of variant 2");
 
 const notJson = "This is not JSON. Put a text in quotes.";
+
+const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 
 const url = "/projects/kiosk/flags";
 
@@ -243,6 +246,31 @@ layer(signedIn, { buildPerTest: true })("CreateFlag", (it) => {
       yield* app.click(submit);
 
       yield* app.expect(dialog).toBeAbsent();
+    })
+  );
+
+  it.effect.each([
+    { isLost: true, text: "Gift cards", why: "gets lost" },
+    { isLost: false, text: takenKey, why: "has a key that is taken" },
+  ])("says after the form closed that a flag $why", ({ isLost, text }) =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+
+      yield* app.click(open);
+
+      yield* app.type(name, text);
+
+      yield* closeEarly(app, submit, { isLost });
+
+      yield* lateAnswer;
+
+      yield* app.expect(unsaved).toExist();
+
+      yield* app.click(open);
+
+      yield* app.expect(name).toHaveValue("");
+
+      yield* app.expect(submit).toHaveAttribute("aria-disabled", false);
     })
   );
 

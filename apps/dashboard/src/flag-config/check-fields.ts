@@ -5,8 +5,6 @@ import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 
-export { segmentsIn } from "@louver/contracts/ruleset/flag";
-
 /** The attribute that every kind of context has. It says who or what is asking. */
 export const keyAttribute = "key";
 

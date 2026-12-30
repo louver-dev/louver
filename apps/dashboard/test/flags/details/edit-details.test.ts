@@ -10,8 +10,9 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
-import { alert, browserAt, openApp } from "../../setup/browser.ts";
+import { browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, mira, tom } from "../../setup/kiosk.ts";
+import { closeEarly, lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
   describeNewCheckout,
@@ -19,22 +20,16 @@ import {
   replaceNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
+import { detailsForm } from "../../setup/pages/details-form.ts";
 
 const { label, role } = HtmlLocator;
 
-const description = label("Description", { exact: false });
-const dialog = role("dialog", { name: "Edit details" });
+const { description, dialog, error, name, news, open, save } = detailsForm;
+
 const maintainer = label("Maintainer");
-const name = label("Name");
-const open = role("button", { name: "Edit details" });
-
-const news = role("status").pipe(
-  Locator.inside(dialog),
-  Locator.and(Locator.not(Locator.className("sr-only")))
-);
-
-const save = role("button", { name: "Save details" });
 const tags = label("Tags");
+
+const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 
 const start = {
   ...withNewCheckout,
@@ -109,6 +104,50 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
           yield* app.expect(description).toHaveValue("Changed meanwhile");
         })
+    );
+
+    it.effect("that got lost after the form closed are not kept", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(open);
+
+        yield* app.type(name, "One-page checkout");
+
+        yield* closeEarly(app, save, { isLost: true });
+
+        yield* lateAnswer;
+
+        yield* app.expect(unsaved).toExist();
+
+        yield* app.click(open);
+
+        yield* app.expect(name).toHaveValue("New checkout");
+
+        yield* app.expect(save).toHaveAttribute("aria-disabled", false);
+      })
+    );
+
+    it.effect("that got lost say so in the form if it is open again", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(open);
+
+        yield* app.type(name, "One-page checkout");
+
+        yield* closeEarly(app, save, { isLost: true });
+
+        yield* app.click(open);
+
+        yield* lateAnswer;
+
+        yield* app.expect(error).toExist();
+
+        yield* app.expect(name).toHaveValue("One-page checkout");
+
+        yield* app.expect(unsaved).toBeAbsent();
+      })
     );
 
     it.effect("do not go to another flag that got the same key", () =>
@@ -226,7 +265,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
         yield* app.click(save);
 
         yield* app
-          .expect(alert.pipe(Locator.inside(dialog)))
+          .expect(error)
           .toHaveText(
             "The variant off is still in use in Production. Take it out there first."
           );
@@ -318,7 +357,7 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
 
         yield* app.expect(description).toHaveValue("Pay on one page.");
 
-        yield* app.expect(alert.pipe(Locator.inside(dialog))).toBeAbsent();
+        yield* app.expect(error).toBeAbsent();
 
         yield* app.expect(name).toHaveValue("One-page checkout");
 
@@ -352,7 +391,7 @@ layer(browserAt(flagPage, { ...start, isForAdmins: true, user: jonas }))(
         yield* app.click(save);
 
         yield* app
-          .expect(alert.pipe(Locator.inside(dialog)))
+          .expect(error)
           .toHaveText(
             "Only admins can change flags in Production. You can still change the name, the description, the tags and the maintainer."
           );

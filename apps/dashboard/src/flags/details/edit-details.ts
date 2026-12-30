@@ -1,12 +1,10 @@
 import { ProjectFlagSchema, VariantInUse } from "@louver/contracts/flag/flag";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { Button } from "@louver/ui/button";
 import { Dialog } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
-import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -16,6 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { DialogButtons } from "../../components/form/dialog-buttons.ts";
 import { WhenChanged } from "../../components/page-state/when-changed.ts";
+import { SayUnsaved } from "../../session/take-back.ts";
 import { Texts } from "../../texts/i18n.ts";
 import { FlagForm } from "../flag-form.ts";
 import { DetailsFields, showNotes } from "./details-fields.ts";
@@ -28,8 +27,9 @@ import {
 } from "./project-tags.ts";
 import { FormPartSchema, catchUp } from "./rebase-form.ts";
 import {
+  FlagProblem,
   RefusalSchema,
-  refusalOf,
+  flagProblemOf,
   refusalText,
   refuseForm,
 } from "./refusal.ts";
@@ -40,17 +40,12 @@ const { uses } = VariantInUse.fields;
 const Message = UiSchema.TaggedEnum({
   ArrivedRevision: {},
   EditedForm: { edit: FlagForm.Edit },
-  FailedRunUpdateFlag: { refusal: RefusalSchema },
-  FoundInvalidFlag: { issues: InvalidFlag.fields.issues },
-  FoundUses: { uses },
+  FailedRunUpdateFlag: { problem: FlagProblem },
   SubmittedForm: {},
   SucceededRunUpdateFlag: { flag: ProjectFlagSchema },
   Toggled: { isOpen: Schema.Boolean },
   WaitedLong: {},
 });
-
-const failed = (refusal: typeof RefusalSchema.Type) =>
-  Message.FailedRunUpdateFlag({ refusal });
 
 const FormElement = Html.ref("EditDetailsForm", "form");
 
@@ -126,23 +121,31 @@ const EditDetailsNoDeps = Html.component({
       state
         .evolve({ form: FlagForm.edit(edit) })
         .run(...focusAfter(state, edit)),
-    FailedRunUpdateFlag: (state, { refusal }) => {
-      const isLost = refusal === "form.unanswered";
+    FailedRunUpdateFlag: (state, { problem }) => {
+      const { base, form, isOpen, sent } = state.model;
 
-      return state
-        .evolve({
-          isSaving: false,
-          refusal: Option.some(refusal),
-          sent: isLost ? state.model.sent : Option.none(),
-        })
-        .run(showNotes);
+      if (!isOpen) {
+        const { isSaved } = catchUp(state.model, state.props.flag);
+        const closed = state.set({ ...start(base), isOpen });
+
+        return isSaved ? closed : closed.run(SayUnsaved.make());
+      }
+
+      const refused = refuseForm(form, problem);
+
+      const next = state.evolve({
+        ...refused,
+        isSaving: false,
+        sent: Option.filter(sent, () =>
+          Option.contains(refused.refusal, "form.unanswered")
+        ),
+        uses: FlagProblem.is("UsedVariants")(problem) ? problem.uses : [],
+      });
+
+      return FlagProblem.is("Invalid")(problem)
+        ? next.run(focusInvalid(FormElement))
+        : next.run(showNotes);
     },
-    FoundInvalidFlag: (state, { issues }) =>
-      state
-        .evolve({ ...refuseForm(state.model.form, issues), ...done })
-        .run(focusInvalid(FormElement)),
-    FoundUses: (state, found) =>
-      state.evolve({ ...done, uses: found.uses }).run(showNotes),
     SubmittedForm: (state) => {
       const { base } = state.model;
       const form = FlagForm.submit(state.model.form);
@@ -168,20 +171,9 @@ const EditDetailsNoDeps = Html.component({
               }).pipe(
                 Command.match({
                   onFailure: (error) =>
-                    Match.value(error).pipe(
-                      Match.tag("InvalidFlag", ({ issues }) =>
-                        Message.FoundInvalidFlag({ issues })
-                      ),
-                      Match.tag("VariantInUse", (found) =>
-                        Message.FoundUses({ uses: found.uses })
-                      ),
-                      Match.tag("RevisionConflict", () =>
-                        failed("details.conflict")
-                      ),
-                      Match.orElse((other) =>
-                        failed(refusalOf(other, "details.adminsOnly"))
-                      )
-                    ),
+                    Message.FailedRunUpdateFlag({
+                      problem: flagProblemOf(error),
+                    }),
                   onSuccess: (flag) => Message.SucceededRunUpdateFlag({ flag }),
                 })
               )
