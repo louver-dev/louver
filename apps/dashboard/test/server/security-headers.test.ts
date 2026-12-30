@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import {
   DescriptionSchema,
   NameSchema,
@@ -14,7 +15,6 @@ import * as Str from "effect/String";
 import { kiosk, lena } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
 import { withNewCheckout } from "../setup/new-checkout.ts";
-import { flagOf, serves } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 
 const HostileSchema = Schema.Array(

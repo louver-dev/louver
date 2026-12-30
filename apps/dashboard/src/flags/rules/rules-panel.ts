@@ -1,3 +1,4 @@
+import type { WithVariants } from "@louver/contracts/flag/variants";
 import type { Serve } from "@louver/core/ruleset/serve";
 import { Icon } from "@louver/ui/icon";
 import { ShareSign } from "@louver/ui/share-bar";
@@ -5,7 +6,6 @@ import * as Arr from "effect/Array";
 import type * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 
-import type { WithVariants } from "../../domain/variants.ts";
 import { wordsOf } from "../../flag-config/drafts/owner.ts";
 import type { Owner } from "../../flag-config/drafts/owner.ts";
 import type { EditableConfig } from "../../flag-config/editable/config.ts";

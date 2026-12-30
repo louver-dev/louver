@@ -1,3 +1,4 @@
+import { isSearch } from "@louver/contracts/flag/search";
 import { SelectField } from "@louver/ui/field";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -10,7 +11,6 @@ import { FilterSheet } from "../../components/filters/filter-sheet.ts";
 import type { FilterName } from "../../domain/filters.ts";
 import { arrangementOf } from "../../domain/list-search.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
-import { isSearch } from "../../domain/search.ts";
 
 const orders = [
   { group: "state", sort: ["-", "changed"], value: "group" },

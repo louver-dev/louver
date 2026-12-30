@@ -1,12 +1,12 @@
+import { isOnAndOff } from "@louver/contracts/flag/variants";
+import type { WithVariants } from "@louver/contracts/flag/variants";
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { wholeWeight } from "../domain/share.ts";
-import { isOnAndOff } from "../domain/variants.ts";
-import type { WithVariants } from "../domain/variants.ts";
 import type { Translator } from "../texts/i18n.ts";
 
 const encodeJson = Schema.encodeOption(

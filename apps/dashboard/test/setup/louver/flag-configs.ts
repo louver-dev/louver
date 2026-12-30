@@ -3,6 +3,7 @@ import {
   FlagRevisionSchema,
   RevisionConflict,
 } from "@louver/contracts/flag/config";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import { evaluate } from "@louver/core/evaluate";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import * as Arr from "effect/Array";
@@ -14,7 +15,6 @@ import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, lena, production } from "../kiosk.ts";
-import { flagOf, serves } from "../overview.ts";
 import type { HandlersOf } from "./calls.ts";
 import { listHandlers, liveRoute } from "./flags.ts";
 import type { Flags, ListStart } from "./flags.ts";

@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -15,7 +16,6 @@ import * as Str from "effect/String";
 import { lena } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
 import { flagPage, withNewCheckout } from "../setup/new-checkout.ts";
-import { flagOf } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 
 const encodeUser = Schema.encodeEffect(Schema.fromJsonString(UserSchema));

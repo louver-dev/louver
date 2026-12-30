@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import { flagOf } from "@louver/contracts/test-overview";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -17,7 +18,6 @@ import {
   snapshots,
   unchanged,
 } from "../setup/louver/live-server.ts";
-import { flagOf } from "../setup/overview.ts";
 
 const flags = { ...project, part: "flags" } as const;
 const segments = { ...project, part: "segments" } as const;

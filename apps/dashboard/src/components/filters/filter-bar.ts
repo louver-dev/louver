@@ -1,3 +1,4 @@
+import { isMatch } from "@louver/contracts/flag/search";
 import { Button } from "@louver/ui/button";
 import type { Choice } from "@louver/ui/choices";
 import { FilterMenu } from "@louver/ui/filter-menu";
@@ -6,7 +7,6 @@ import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { isMatch } from "../../domain/search.ts";
 import type { Translator } from "../../texts/i18n.ts";
 
 const manyOptions = 8;

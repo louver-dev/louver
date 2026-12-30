@@ -1,4 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -18,7 +19,6 @@ import {
 } from "../../setup/browser.ts";
 import { bakery, kiosk, staging } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagOf, serves } from "../../setup/overview.ts";
 
 const flags = Arr.append(
   Arr.makeBy(8, (index) => flagOf(index + 1)),

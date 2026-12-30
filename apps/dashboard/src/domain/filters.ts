@@ -1,8 +1,8 @@
+import { FlagStateSchema } from "@louver/contracts/flag/serving";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 
 import type { ListSearch } from "./list-search.ts";
-import { FlagStateSchema } from "./serving.ts";
 
 /** The filters of the flag list, in their order on the page. */
 export const FilterNameSchema = Schema.Literals(["state", "tag", "maintainer"]);

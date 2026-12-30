@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 
 import { variantName } from "../../src/flags/variant-words.ts";
-import { flagOf } from "../setup/overview.ts";
 import { english } from "../setup/translators.ts";
 
 describe(variantName, () => {

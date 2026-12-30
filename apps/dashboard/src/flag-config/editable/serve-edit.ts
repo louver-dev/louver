@@ -1,8 +1,9 @@
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 
-import { readShare, wholeWeight } from "../../domain/share.ts";
+import { readShare } from "../../domain/share.ts";
 import { weightsOf, withWeight } from "../shares.ts";
 import type { EditableServe } from "./serve.ts";
 

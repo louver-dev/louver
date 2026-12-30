@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -16,7 +17,6 @@ import {
   saveNewCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
-import { flagOf, serves } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
 

@@ -1,6 +1,7 @@
 import { expect, layer } from "@effect/vitest";
 import { FlagIdSchema } from "@louver/contracts/id";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -15,7 +16,6 @@ import {
   createNightCheckout,
   withNewCheckout,
 } from "../../setup/new-checkout.ts";
-import { flagOf, serves } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
 

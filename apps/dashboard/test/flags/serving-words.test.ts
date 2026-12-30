@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
+import { servingIn } from "@louver/contracts/flag/serving";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 
-import { servingIn } from "../../src/domain/serving.ts";
 import { servingWords } from "../../src/flags/serving-words.ts";
 import { production } from "../setup/kiosk.ts";
-import { flagOf, serves } from "../setup/overview.ts";
 import { english, german } from "../setup/translators.ts";
 
 const flag = flagOf(1, {

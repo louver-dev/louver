@@ -1,9 +1,9 @@
+import { tonedVariants } from "@louver/contracts/flag/variants";
+import type { WithVariants } from "@louver/contracts/flag/variants";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { tonedVariants } from "../../domain/variants.ts";
-import type { WithVariants } from "../../domain/variants.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { valueText, variantName } from "../variant-words.ts";
 

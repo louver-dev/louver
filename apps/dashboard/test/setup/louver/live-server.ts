@@ -1,13 +1,12 @@
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import type { LivePartsSchema } from "@louver/contracts/flag/live-parts";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Num from "effect/Number";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-
-import { flagOf } from "../overview.ts";
 
 type Parts = typeof LivePartsSchema.Type;
 

@@ -1,10 +1,10 @@
+import { isSearch } from "@louver/contracts/flag/search";
+import { FlagStateSchema } from "@louver/contracts/flag/serving";
 import { EntityKeySchema } from "@louver/contracts/key";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { TextSchema, severalOf } from "./search-fields.ts";
-import { isSearch } from "./search.ts";
-import { FlagStateSchema } from "./serving.ts";
 
 const SortColumnSchema = Schema.Literals([
   "auto",

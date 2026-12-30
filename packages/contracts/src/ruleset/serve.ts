@@ -7,7 +7,8 @@ import { modelSchema } from "../internal/model-schema.ts";
 import { findRepeats } from "../internal/repeats.ts";
 import { KeySchema } from "../key.ts";
 
-const totalWeight = 100_000;
+/** The weights of a rollout add up to this, so a percent has three decimals. */
+export const wholeWeight = 100_000;
 
 const isCompleteSplit = Schema.makeFilter<
   Extract<Serve, { readonly type: "rollout" }>["split"]
@@ -22,9 +23,9 @@ const isCompleteSplit = Schema.makeFilter<
     }))
   );
 
-  return total === totalWeight
+  return total === wholeWeight
     ? repeats
-    : [`weights add up to ${total}, not ${totalWeight}`, ...repeats];
+    : [`weights add up to ${total}, not ${wholeWeight}`, ...repeats];
 });
 
 export const ServeSchema = modelSchema<Serve>()(

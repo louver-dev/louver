@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpStatus from "effect/http/HttpStatus";
@@ -11,7 +12,6 @@ import { AppRoute } from "../../src/routes.ts";
 import { mira } from "../setup/kiosk.ts";
 import { louverRoutes, sessionCookie } from "../setup/louver.ts";
 import { signedQuery } from "../setup/louver/consent.ts";
-import { flagOf } from "../setup/overview.ts";
 import { startServer } from "../setup/server.ts";
 
 const signedIn = { cookie: sessionCookie };

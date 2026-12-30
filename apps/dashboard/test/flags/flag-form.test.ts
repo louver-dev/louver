@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { nobody } from "@louver/contracts/flag/maintainer";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
@@ -11,7 +12,6 @@ import type {
   FlagFormField,
   FlagFormState,
 } from "../../src/flags/flag-form.ts";
-import { flagOf } from "../setup/overview.ts";
 
 const { Edit } = FlagForm;
 

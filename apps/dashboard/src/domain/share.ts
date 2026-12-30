@@ -1,10 +1,8 @@
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Str from "effect/String";
-
-/** The weights of a distribution add up to this, so a percent has three decimals. */
-export const wholeWeight = 100_000;
 
 /** The weight of one percent. */
 export const percent = 1000;

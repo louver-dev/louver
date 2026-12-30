@@ -1,3 +1,4 @@
+import { isSearch } from "@louver/contracts/flag/search";
 import { Button } from "@louver/ui/button";
 import { Icon } from "@louver/ui/icon";
 import * as Command from "effect/ui/Command";
@@ -12,7 +13,6 @@ import { isFiltered } from "../../domain/filters.ts";
 import type { FilterName } from "../../domain/filters.ts";
 import { regrouped } from "../../domain/list-search.ts";
 import type { ListSearch } from "../../domain/list-search.ts";
-import { isSearch } from "../../domain/search.ts";
 
 const Count = Html.ref("FlagCount", "p");
 

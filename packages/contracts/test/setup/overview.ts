@@ -1,14 +1,31 @@
-import { nobody } from "@louver/contracts/flag/maintainer";
-import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { FlagIdSchema } from "@louver/contracts/id";
-import { EntityKeySchema } from "@louver/contracts/key";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { jonas, kiosk, lena, production } from "./kiosk.ts";
+import { nobody } from "../../src/flag/maintainer.ts";
+import { FlagOverviewSchema } from "../../src/flag/overview.ts";
+import {
+  EnvironmentIdSchema,
+  FlagIdSchema,
+  ProjectIdSchema,
+} from "../../src/id.ts";
+import { EntityKeySchema } from "../../src/key.ts";
+import { DescriptionSchema, NameSchema } from "../../src/text.ts";
+import { UserIdSchema } from "../../src/user/user.ts";
+
+/** The time when everything in Kiosk was created. */
+export const createdAt = DateTime.toDateUtc(
+  DateTime.makeUnsafe("2026-01-01T00:00:00Z")
+);
+
+/** The ids of the project Kiosk, of two people who look after its flags, and of the environment in which they serve something. */
+export const kioskIds = {
+  environment: EnvironmentIdSchema.make("019c0000-0000-7000-8000-000000000201"),
+  jonas: UserIdSchema.make("jonas"),
+  lena: UserIdSchema.make("lena"),
+  project: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
+};
 
 const idLength = 12;
 
@@ -25,14 +42,14 @@ export const flagOf = (
   FlagOverviewSchema.make({
     id: idOf(number),
     clientSide: false,
-    createdAt: kiosk.createdAt,
+    createdAt,
     defaultVariants: { off: "off", on: "on" },
     description: DescriptionSchema.make(""),
     environments: [],
     key: EntityKeySchema.make(`flag-${number}`),
-    maintainerId: lena.id,
+    maintainerId: kioskIds.lena,
     name: NameSchema.make(`Flag ${number}`),
-    projectId: kiosk.id,
+    projectId: kioskIds.project,
     revision: 1,
     tags: [],
     variants: [
@@ -49,7 +66,7 @@ export const serves = (
   > = {}
 ) => {
   const served: (typeof FlagOverviewSchema.Type)["environments"][number] = {
-    environmentId: production.id,
+    environmentId: kioskIds.environment,
     fallthrough: { type: "variant", variant: "on" },
     offVariant: "off",
     on: true,
@@ -85,7 +102,7 @@ export const flagsOf = (drafts: typeof FlagsDraftSchema.Type) =>
           : [
               serves({
                 lastChange: {
-                  actorId: lena.id,
+                  actorId: kioskIds.lena,
                   createdAt: DateTime.toDateUtc(
                     DateTime.makeUnsafe(`2026-02-0${day}T00:00:00Z`)
                   ),
@@ -94,7 +111,9 @@ export const flagsOf = (drafts: typeof FlagsDraftSchema.Type) =>
                 rules: state === "partial" ? 1 : 0,
               }),
             ],
-      maintainerId: { jonas: jonas.id, lena: lena.id, nobody }[maintainer],
+      maintainerId: { jonas: kioskIds.jonas, lena: kioskIds.lena, nobody }[
+        maintainer
+      ],
       name: NameSchema.make(name),
       tags: Arr.filter(Str.split(tags, " "), (tag) => Str.isNonEmpty(tag)),
     })

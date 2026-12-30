@@ -3,16 +3,12 @@ import { EntityKeySchema } from "@louver/contracts/key";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { MemberSchema } from "@louver/contracts/project/member";
 import { ProjectSchema } from "@louver/contracts/project/project";
+import { createdAt, kioskIds } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
-import * as DateTime from "effect/DateTime";
-
-const createdAt = DateTime.toDateUtc(
-  DateTime.makeUnsafe("2026-01-01T00:00:00Z")
-);
 
 export const lena = UserSchema.make({
-  id: UserIdSchema.make("lena"),
+  id: kioskIds.lena,
   name: "Lena Hofmann",
   email: "lena@kiosk.example",
   owner: true,
@@ -21,7 +17,7 @@ export const lena = UserSchema.make({
 });
 
 export const jonas = UserSchema.make({
-  id: UserIdSchema.make("jonas"),
+  id: kioskIds.jonas,
   name: "Jonas Öztürk",
   email: "jonas@kiosk.example",
   owner: false,
@@ -49,7 +45,7 @@ export const tom = UserSchema.make({
 });
 
 export const kiosk = ProjectSchema.make({
-  id: ProjectIdSchema.make("019c0000-0000-7000-8000-000000000001"),
+  id: kioskIds.project,
   key: EntityKeySchema.make("kiosk"),
   name: NameSchema.make("Kiosk"),
   createdAt,

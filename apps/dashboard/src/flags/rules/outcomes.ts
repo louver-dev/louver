@@ -1,11 +1,11 @@
+import { tonedVariants } from "@louver/contracts/flag/variants";
+import type { WithVariants } from "@louver/contracts/flag/variants";
+import { wholeWeight } from "@louver/contracts/ruleset/serve";
 import type { Serve } from "@louver/core/ruleset/serve";
 import { ShareSign } from "@louver/ui/share-bar";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 
-import { wholeWeight } from "../../domain/share.ts";
-import { tonedVariants } from "../../domain/variants.ts";
-import type { WithVariants } from "../../domain/variants.ts";
 import { weightsOf } from "../../flag-config/shares.ts";
 import type { Translator } from "../../texts/i18n.ts";
 import { variantName } from "../variant-words.ts";

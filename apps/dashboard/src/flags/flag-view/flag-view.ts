@@ -8,7 +8,7 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { SubPage } from "../../components/page/sub-page.ts";
-import { revisionIn } from "../../domain/serving.ts";
+import { revisionIn } from "../../domain/revision-in.ts";
 import { Drafts } from "../../flag-config/drafts/drafts.ts";
 import { canDelete, canEdit, peopleIn } from "../../projects/can-edit.ts";
 import { nameOf } from "../../projects/name-of.ts";

@@ -1,3 +1,4 @@
+import { isSearch } from "@louver/contracts/flag/search";
 import type { EntityKey } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
@@ -6,7 +7,6 @@ import * as Option from "effect/Option";
 import { withoutFilters } from "./filters.ts";
 import { listFlags } from "./flag-list.ts";
 import type { ListedFlag } from "./flag-list.ts";
-import { isSearch } from "./search.ts";
 
 const mostHits = 7;
 const mostOpened = 3;

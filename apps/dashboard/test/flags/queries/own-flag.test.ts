@@ -1,4 +1,5 @@
 import { expect, layer } from "@effect/vitest";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -17,7 +18,6 @@ import { kiosk } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "../../setup/new-checkout.ts";
-import { flagOf } from "../../setup/overview.ts";
 import { asSomebodyElse } from "../../setup/segment-config.ts";
 
 const { role } = HtmlLocator;

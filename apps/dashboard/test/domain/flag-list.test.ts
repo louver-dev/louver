@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { nobody } from "@louver/contracts/flag/maintainer";
+import {
+  FlagsDraftSchema,
+  flagOf,
+  flagsOf,
+  serves,
+} from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -19,12 +25,6 @@ import {
 import type { ListSearch } from "../../src/domain/list-search.ts";
 import type { Flags } from "../../src/domain/live-flags.ts";
 import { jonas, lena, production } from "../setup/kiosk.ts";
-import {
-  FlagsDraftSchema,
-  flagOf,
-  flagsOf,
-  serves,
-} from "../setup/overview.ts";
 
 const changedOn = (day: number) => ({
   lastChange: {

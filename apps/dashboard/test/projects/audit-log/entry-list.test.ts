@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -14,7 +15,6 @@ import { bakery, kiosk } from "../../setup/kiosk.ts";
 import { entryOf, logOf } from "../../setup/louver/audit-log.ts";
 import type { Entry } from "../../setup/louver/audit-log.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
-import { flagOf } from "../../setup/overview.ts";
 
 const { role } = HtmlLocator;
 
