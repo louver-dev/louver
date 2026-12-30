@@ -1,4 +1,5 @@
 import type { UserSchema } from "@louver/contracts/user/user";
+import { Panel } from "@louver/ui/panel";
 import * as Arr from "effect/Array";
 import * as Url from "effect/http/Url";
 import * as Option from "effect/Option";
@@ -73,16 +74,18 @@ export const Applicant = <M>(
       .class("text-4xl font-bold tracking-tight text-balance")
       .children(texts.text("title")),
     html.p.class("mt-3.5 text-soft").children(texts.text("lead")),
-    html.dl
-      .class("mt-5 divide-y divide-line rounded-lg border border-line bg-panel")
+    Panel(html)
+      .class("mt-5")
       .children(
-        row(texts.text("website"), applicant.website),
-        row(texts.text("name"), applicant.name),
-        ...Option.match(destinationOf(texts, request.redirect_uri), {
-          onNone: () => [],
-          onSome: (place) => [row(texts.text("destination"), place)],
-        }),
-        row(texts.text("account"), user.email)
+        html.dl.class("divide-y divide-line").children(
+          row(texts.text("website"), applicant.website),
+          row(texts.text("name"), applicant.name),
+          ...Option.match(destinationOf(texts, request.redirect_uri), {
+            onNone: () => [],
+            onSome: (place) => [row(texts.text("destination"), place)],
+          }),
+          row(texts.text("account"), user.email)
+        )
       ),
     html.p.class("mt-2.5 text-sm text-soft").children(texts.text("unverified")),
     html.div

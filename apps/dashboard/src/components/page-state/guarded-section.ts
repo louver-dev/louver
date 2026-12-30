@@ -1,4 +1,5 @@
 import { Button } from "@louver/ui/button";
+import { Panel } from "@louver/ui/panel";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
@@ -24,10 +25,8 @@ const SectionProblem = Html.component({
   view: (html) => {
     const { i18n } = html.reads;
 
-    return html.div
-      .class(
-        "my-4 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-panel p-4"
-      )
+    return Panel(html)
+      .class("my-4 flex flex-wrap items-center gap-3 p-4")
       .children(
         html.p
           .attr("role", "alert")

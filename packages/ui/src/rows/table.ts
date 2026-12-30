@@ -3,6 +3,8 @@ import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
+import { TextLink } from "../links/text-link.ts";
+import { Panel } from "../panel.ts";
 import { Tag } from "../tag.ts";
 
 /** What stands in a cell: a text, or something else, such as a `Switch`, a `SelectField` or a list of links. */
@@ -82,8 +84,8 @@ export const Table = <M, R = never>(
   const { actionColumn, columns, labelledBy, rows } = options;
   const [titleColumn, ...cellColumns] = columns;
 
-  return html.div
-    .class("@container rounded-lg border border-line bg-panel")
+  return Panel(html)
+    .class("@container")
     .children(
       html.table
         .attr("aria-labelledby", labelledBy)
@@ -126,12 +128,9 @@ export const Table = <M, R = never>(
                         .children(
                           row.href === undefined
                             ? row.title
-                            : html.a
-                                .attr("href", row.href)
-                                .class(
-                                  "relative underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
-                                )
-                                .children(row.title),
+                            : TextLink(html, { href: row.href }).children(
+                                row.title
+                              ),
                           row.tag !== undefined &&
                             html.span
                               .class("ms-1.5")

@@ -8,11 +8,10 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, kiosk, lena } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
-const alert = HtmlLocator.role("alert");
 const checkbox = (name: string) => HtmlLocator.role("checkbox", { name });
 const heading = (name: string) => HtmlLocator.role("heading", { name });
 const key = HtmlLocator.label("Key", { exact: false });

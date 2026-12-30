@@ -7,12 +7,11 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, mira } from "../../setup/kiosk.ts";
 import { refusedKey, takenKey } from "../../setup/louver/flags.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 
-const alert = HtmlLocator.role("alert");
 const dialog = HtmlLocator.role("dialog", { name: "New flag" });
 const key = HtmlLocator.label("Key", { exact: false });
 const name = HtmlLocator.label("Name");

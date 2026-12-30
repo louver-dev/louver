@@ -1,4 +1,5 @@
 import { Button } from "@louver/ui/button";
+import { ErrorText } from "@louver/ui/error-text";
 import { Tag } from "@louver/ui/tag";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -87,13 +88,12 @@ export const DraftBar = <M>(
     .children(
       BusyStatus(html, { i18n, isBusy: isSaving }),
       Tag(html).children(i18n.text("draft.name")),
-      html.div.class("min-w-52 flex-1 text-pretty").children(
-        html.p.class("line-clamp-2 wrap-anywhere").children(line),
-        html.p
-          .attr("role", "alert")
-          .class("text-danger not-empty:mt-1")
-          .children(Option.getOrElse(problem, () => ""))
-      ),
+      html.div
+        .class("min-w-52 flex-1 text-pretty")
+        .children(
+          html.p.class("line-clamp-2 wrap-anywhere").children(line),
+          ErrorText(html).class("mt-1").children(Option.getOrUndefined(problem))
+        ),
       html.div.class("flex flex-wrap gap-1.5 max-tablet:w-full").children(
         Button(html, {
           busy: isSaving,

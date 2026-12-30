@@ -1,5 +1,6 @@
 import { Button } from "@louver/ui/button";
 import { Dialog } from "@louver/ui/dialog";
+import { ErrorText } from "@louver/ui/error-text";
 import { SelectField, TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
@@ -139,13 +140,10 @@ const CreateTokenNoDeps = Definition.make({
         onChange: (change) => NewTokenMessage.ChangedLimits({ change }),
         projects: AsyncResult.getOrElse(html.queries.projects, () => []),
       }),
-      html.p
-        .attr("role", "alert")
-        .class("text-danger empty:hidden")
-        .children(
-          hasFailed && i18n.text("form.unanswered"),
-          form.lifetime === "latest" && texts.text("createToken.limited")
-        ),
+      ErrorText(html).children(
+        hasFailed && i18n.text("form.unanswered"),
+        form.lifetime === "latest" && texts.text("createToken.limited")
+      ),
     ];
 
     return Dialog(html, {

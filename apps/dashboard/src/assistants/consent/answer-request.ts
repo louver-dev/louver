@@ -1,3 +1,4 @@
+import { ErrorText } from "@louver/ui/error-text";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -140,10 +141,13 @@ const AnswerRequestNoDeps = Html.component({
               },
               props: { isSending: isRunning },
             }),
-            html.p
-              .attr("role", "alert")
-              .class("min-h-7.5 pt-2.5 text-sm text-danger")
-              .children(hasFailed && i18n.text("form.unanswered")),
+            html.div
+              .class("min-h-7.5 pt-2.5 text-sm")
+              .children(
+                ErrorText(html).children(
+                  hasFailed && i18n.text("form.unanswered")
+                )
+              ),
           ],
           stage: isRunning ? "checking" : "rest",
         });

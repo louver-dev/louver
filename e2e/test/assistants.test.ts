@@ -42,8 +42,11 @@ const allowChanges = async (page: Page) => {
     });
 
   const dialog = page.getByRole("dialog");
+  const errors = dialog.getByRole("alert");
 
   await access("Read only").click();
+
+  await expect(errors).toHaveText(["", ""]);
 
   await dialog.getByLabel("Read and change").check();
 
@@ -51,9 +54,7 @@ const allowChanges = async (page: Page) => {
 
   await dialog.getByRole("button", { name: "Save" }).click();
 
-  await expect(dialog.getByRole("alert")).toHaveText(
-    "Choose at least one project."
-  );
+  await expect(errors).toHaveText(["Choose at least one project.", ""]);
 
   await dialog.getByLabel("Kiosk").check();
 

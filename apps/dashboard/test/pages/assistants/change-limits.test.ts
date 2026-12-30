@@ -8,7 +8,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openAssistants } from "../../setup/browser.ts";
+import { alert, browserAt, openAssistants } from "../../setup/browser.ts";
 import { bakery, kiosk } from "../../setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
@@ -78,7 +78,7 @@ layer(connected, { buildPerTest: true })("the access of an assistant", (it) => {
       yield* app.click(save);
 
       yield* app
-        .expect(inDialog(HtmlLocator.role("alert")))
+        .expect(inDialog(alert))
         .toHaveText(/^Louver did not answer\./u);
 
       yield* app.expect(Locator.text(/^Louver did not confirm/u)).toBeAbsent();

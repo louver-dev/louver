@@ -1,5 +1,6 @@
 import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import { Dialog } from "@louver/ui/dialog";
+import { ErrorText } from "@louver/ui/error-text";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -80,9 +81,8 @@ const CreateLinkNoDeps = Html.component({
       children: (close) =>
         Option.match(link, {
           onNone: () => [
-            html.p
-              .attr("role", "alert")
-              .class("text-danger not-empty:mt-3")
+            ErrorText(html)
+              .class("mt-3")
               .children(
                 Option.map(problem, (reason) =>
                   texts.text(`problem.${reason}`)

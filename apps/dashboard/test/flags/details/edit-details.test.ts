@@ -9,7 +9,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving, returnMuchLater } from "../../setup/away.ts";
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { bakery, jonas, kiosk, mira, tom } from "../../setup/kiosk.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import {
@@ -22,7 +22,6 @@ import { flagOf } from "../../setup/overview.ts";
 
 const { label, role } = HtmlLocator;
 
-const alert = role("alert");
 const description = label("Description", { exact: false });
 const dialog = role("dialog", { name: "Edit details" });
 const maintainer = label("Maintainer");

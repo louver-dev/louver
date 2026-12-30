@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "../../setup/browser.ts";
+import { alert, browserAt, openApp } from "../../setup/browser.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import type { Mood } from "../../setup/louver/server-mood.ts";
 import {
@@ -19,7 +19,7 @@ const { label, role } = HtmlLocator;
 const cancel = role("button", { name: "Cancel" });
 const description = label("Description", { exact: false });
 const dialog = role("dialog", { name: "Edit details" });
-const error = role("alert").pipe(Locator.inside(dialog));
+const error = alert.pipe(Locator.inside(dialog));
 const name = label("Name");
 
 const news = role("status").pipe(

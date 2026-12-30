@@ -1,3 +1,4 @@
+import { Panel } from "@louver/ui/panel";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
@@ -28,32 +29,33 @@ export const StepsFrame = <
 ) => {
   const { foot, gets, i18n, label, lead, rows, sign, title } = options;
 
-  return html.section
-    .attr("aria-label", label)
-    .class(
-      "@container/rules rounded-lg border border-line bg-panel [&>:is(ol,ul):last-child>li:last-child]:border-b-0"
-    )
-    .children(
-      html.div
-        .class("flex items-start gap-3 px-4 py-3.5")
-        .children(
-          sign,
-          html.div.children(
-            html.h2.class("font-bold").children(title),
-            html.p.class("text-pretty text-soft").children(lead)
+  return html.section.attr("aria-label", label).children(
+    Panel(html)
+      .class(
+        "@container/rules [&>:is(ol,ul):last-child>li:last-child]:border-b-0"
+      )
+      .children(
+        html.div
+          .class("flex items-start gap-3 px-4 py-3.5")
+          .children(
+            sign,
+            html.div.children(
+              html.h2.class("font-bold").children(title),
+              html.p.class("text-pretty text-soft").children(lead)
+            )
+          ),
+        html.div
+          .attr("aria-hidden", "true")
+          .class(
+            stepColumns,
+            "border-y border-line bg-sunk py-2 text-sm text-soft"
           )
-        ),
-      html.div
-        .attr("aria-hidden", "true")
-        .class(
-          stepColumns,
-          "border-y border-line bg-sunk py-2 text-sm text-soft"
-        )
-        .children(
-          html.span.class("col-start-2").children(i18n.text("rules.who")),
-          html.span.class("ps-7 @max-2xl/rules:hidden").children(gets)
-        ),
-      rows,
-      foot
-    );
+          .children(
+            html.span.class("col-start-2").children(i18n.text("rules.who")),
+            html.span.class("ps-7 @max-2xl/rules:hidden").children(gets)
+          ),
+        rows,
+        foot
+      )
+  );
 };

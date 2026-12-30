@@ -1,6 +1,7 @@
 import type { VariantInUse } from "@louver/contracts/flag/flag";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
+import { ErrorText } from "@louver/ui/error-text";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Command from "effect/ui/Command";
@@ -90,11 +91,7 @@ export const DetailsFields = <M>(
             })
           ),
         Arr.isReadonlyArrayNonEmpty(uses) && UsesNote(html, options),
-        Option.match(refusal, {
-          onNone: () => false,
-          onSome: (text) =>
-            html.p.attr("role", "alert").class("text-danger").children(text),
-        })
+        ErrorText(html).children(Option.getOrUndefined(refusal))
       ),
   ];
 };

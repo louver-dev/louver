@@ -1,4 +1,5 @@
 import { Dialog } from "@louver/ui/dialog";
+import { ErrorText } from "@louver/ui/error-text";
 import type * as Html from "effect/ui/html/Html";
 
 import type { Translator } from "../texts/i18n.ts";
@@ -30,10 +31,7 @@ export const Question = <M>(
 
   return Dialog(html, {
     children: (close) => [
-      html.p
-        .attr("role", "alert")
-        .class("text-danger not-empty:mt-3")
-        .children(options.problem),
+      ErrorText(html).class("mt-3").children(options.problem),
       DialogButtons(html, {
         close,
         i18n,

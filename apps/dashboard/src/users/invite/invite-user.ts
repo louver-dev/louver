@@ -2,6 +2,7 @@ import { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import { Button } from "@louver/ui/button";
 import { Check } from "@louver/ui/choices";
 import { Dialog } from "@louver/ui/dialog";
+import { ErrorText } from "@louver/ui/error-text";
 import { TextField } from "@louver/ui/field";
 import { Form, focusInvalid } from "@louver/ui/form";
 import { Icon } from "@louver/ui/icon";
@@ -129,15 +130,12 @@ const fields = Definition.fragment(
         label: texts.text("owner"),
         onPick: Message.ToggledOwner(),
       }),
-      html.p
-        .attr("role", "alert")
-        .class("text-danger empty:hidden")
-        .children(
-          failure.pipe(
-            Option.map((reason) => texts.text(`problem.${reason}`)),
-            Option.getOrUndefined
-          )
-        ),
+      ErrorText(html).children(
+        failure.pipe(
+          Option.map((reason) => texts.text(`problem.${reason}`)),
+          Option.getOrUndefined
+        )
+      ),
     ];
   }
 );

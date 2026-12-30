@@ -1,5 +1,6 @@
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { Dialog } from "@louver/ui/dialog";
+import { ErrorText } from "@louver/ui/error-text";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
@@ -47,10 +48,9 @@ export const ReviewDialog = <M, C extends View.Children<M>>(
               { environment: name }
             )
           ),
-      html.p
-        .attr("role", "alert")
-        .class("text-pretty text-danger not-empty:mt-4")
-        .children(Option.getOrElse(problem, () => "")),
+      ErrorText(html)
+        .class("mt-3 text-pretty")
+        .children(Option.getOrUndefined(problem)),
       DialogButtons(html, {
         close,
         i18n,

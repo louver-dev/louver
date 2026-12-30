@@ -5,14 +5,18 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveFor } from "../../setup/away.ts";
-import { browserAt, goToAuditLog, openApp } from "../../setup/browser.ts";
+import {
+  alert,
+  browserAt,
+  goToAuditLog,
+  openApp,
+} from "../../setup/browser.ts";
 import { kiosk } from "../../setup/kiosk.ts";
 import { claudeTwice, releaseToken } from "../../setup/louver/access.ts";
 import { lateAnswer } from "../../setup/louver/late-answer.ts";
 import { ServerMood } from "../../setup/louver/server-mood.ts";
 import { passphrase } from "../../setup/louver/session.ts";
 
-const alert = HtmlLocator.role("alert");
 const button = (name: string) => HtmlLocator.role("button", { name });
 const current = HtmlLocator.label("Current password");
 const next = HtmlLocator.label("New password", { exact: false });

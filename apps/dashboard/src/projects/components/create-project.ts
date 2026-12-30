@@ -1,5 +1,6 @@
 import { EntityKeySchema } from "@louver/contracts/key";
 import { Button } from "@louver/ui/button";
+import { ErrorText } from "@louver/ui/error-text";
 import { Form, focusInvalid } from "@louver/ui/form";
 import * as Fn from "effect/Function";
 import * as Match from "effect/Match";
@@ -181,14 +182,12 @@ const CreateProjectNoDeps = Html.component({
           onPick: (names) => Message.PickedEnvironments({ names }),
           picked: environments,
         }),
-        Option.match(refusal, {
-          onNone: () => false,
-          onSome: (why) =>
-            html.p
-              .attr("role", "alert")
-              .class("text-danger")
-              .children(texts.text(why)),
-        }),
+        ErrorText(html).children(
+          Option.match(refusal, {
+            onNone: () => false,
+            onSome: (why) => texts.text(why),
+          })
+        ),
         BusyStatus(html, { i18n, isBusy: isSaving }),
         Button(html, {
           busy: isSaving,

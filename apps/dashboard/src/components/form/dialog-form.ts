@@ -1,4 +1,5 @@
 import type { Button } from "@louver/ui/button";
+import { ErrorText } from "@louver/ui/error-text";
 import { Form } from "@louver/ui/form";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
@@ -33,10 +34,7 @@ export const DialogForm = <M, C extends View.Children<M>>(
   return Form(html, {
     children: [
       html.div.class("grid gap-4").children(options.children),
-      html.p
-        .attr("role", "alert")
-        .class("text-danger empty:hidden")
-        .children(problem),
+      ErrorText(html).children(problem),
       DialogButtons(html, {
         i18n,
         isDanger,

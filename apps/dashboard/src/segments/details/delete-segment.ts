@@ -1,11 +1,11 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { SegmentInUse } from "@louver/contracts/segment/segment";
 import { Button } from "@louver/ui/button";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
+import { ErrorText } from "@louver/ui/error-text";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -31,7 +31,7 @@ import { RunDeleteSegment } from "./run-delete-segment.ts";
 
 const UsesSchema = SegmentInUse.fields.uses;
 
-const about = { segmentId: SegmentIdSchema };
+const about = { segmentId: SegmentOverviewSchema.fields.id };
 
 const Events = UiSchema.TaggedEnum({
   DeletedSegment: about,
@@ -57,7 +57,7 @@ const PropsSchema = Schema.Struct({
 
 const isAsking = (
   { isOpen, segment }: typeof PropsSchema.Type,
-  segmentId: typeof SegmentIdSchema.Type
+  segmentId: (typeof SegmentOverviewSchema.Type)["id"]
 ) => isOpen && segment.id === segmentId;
 
 const DeleteSegmentNoDeps = Html.component({
@@ -156,12 +156,11 @@ const DeleteSegmentNoDeps = Html.component({
               )
             )
           ),
-        html.p
-          .attr("role", "alert")
-          .class("text-danger not-empty:mt-3")
+        ErrorText(html)
+          .class("mt-3")
           .children(
             Option.match(refusal, {
-              onNone: () => "",
+              onNone: () => false,
               onSome: (why) => refusalText(i18n, why, environments),
             })
           ),

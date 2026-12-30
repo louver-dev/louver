@@ -7,7 +7,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestGlobalEvents from "effect/ui/html/testing/TestGlobalEvents";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { PageLoads, browserAt, openApp } from "../../setup/browser.ts";
+import { PageLoads, alert, browserAt, openApp } from "../../setup/browser.ts";
 import { kiosk, lena } from "../../setup/kiosk.ts";
 import {
   brokenQuery,
@@ -144,7 +144,7 @@ layer(visit(brokenQuery), { buildPerTest: true })(
         yield* app.click(allow);
 
         yield* app
-          .expect(HtmlLocator.role("alert"))
+          .expect(alert)
           .toHaveText(/^Louver did not answer\. It may have worked anyway/u);
 
         yield* app.expect(allow).toBeEnabled();

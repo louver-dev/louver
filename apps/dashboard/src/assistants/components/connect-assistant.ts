@@ -1,4 +1,5 @@
 import { CopyLine } from "@louver/ui/copy-line";
+import { Panel } from "@louver/ui/panel";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
 import * as Mount from "effect/ui/Mount";
@@ -52,8 +53,8 @@ export const ConnectAssistant = Html.component({
           .id("connect-assistant")
           .class("mb-2.5 font-bold")
           .children(texts.text("connect")),
-        html.div
-          .class("grid gap-4 rounded-lg border border-line bg-panel p-4")
+        Panel(html)
+          .class("grid gap-4 p-4")
           .onMount(
             FindAddress({ path: "/louver/mcp" }).pipe(
               Mount.map((found) =>

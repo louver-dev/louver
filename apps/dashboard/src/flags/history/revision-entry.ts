@@ -1,6 +1,7 @@
 import type { FlagRevisionSchema } from "@louver/contracts/flag/config";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import { Button } from "@louver/ui/button";
+import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import type * as Renderer from "effect/ui/Renderer";
@@ -62,11 +63,8 @@ export const RevisionEntry = <M>(
             "scroll-mt-20 scroll-mb-40 text-base font-semibold text-ink outline-none"
           )
           .children(
-            html.a
-              .attrs({ "aria-current": isLinked ? "true" : undefined, href })
-              .class(
-                "underline decoration-edge underline-offset-3 hover:decoration-ink pointer-coarse:inline-block pointer-coarse:py-2.5"
-              )
+            TextLink(html, { href })
+              .attr("aria-current", isLinked ? "true" : undefined)
               .children(
                 i18n.text("history.revision", { revision: `${number}` })
               )
