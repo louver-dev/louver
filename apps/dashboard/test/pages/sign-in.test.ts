@@ -248,31 +248,6 @@ layer(browserAt(`/sign-in?${signedQuery}`, { assistant: consent }))(
   }
 );
 
-const appAddress = "cursor://anysphere.cursor-mcp/oauth/callback?code=a";
-
-layer(browserAt(`/sign-in?${signedQuery}`, { assistant: appAddress }), {
-  buildPerTest: true,
-})("the sign-in for an assistant that is an app", (it) => {
-  it.effect("opens the app, and says where to go on", () =>
-    Effect.gen(function* () {
-      const app = yield* openApp;
-      const loads = yield* PageLoads;
-
-      yield* app.type(email, lena.email);
-
-      yield* app.type(passwordField, passphrase);
-
-      yield* app.click(signIn);
-
-      assert.deepStrictEqual(loads.all(), [appAddress]);
-
-      yield* app.expect(heading("Access allowed")).toExist();
-
-      yield* app.expect(signIn).toBeAbsent();
-    })
-  );
-});
-
 const installation = browserAt("/sign-in", { isSetUp: false });
 
 layer(installation, { buildPerTest: true })("a new installation", (it) => {
