@@ -1,6 +1,7 @@
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equivalence from "effect/Equivalence";
 import * as Fiber from "effect/Fiber";
@@ -105,11 +106,16 @@ const canGoOn = <E>(current: Followers<E>, connected: Followers<E>) =>
 
 const isLost = Schema.is(UiRpc.UiRpcError);
 
-/** Waits about a second at first, and later about 30 seconds each time. Each page waits a little longer or shorter, so that not all come back in the same moment. */
+/** Waits about a second at first, and later about 30 seconds each time. Each page waits a little longer or shorter, so that not all come back in the same moment. The waits are whole milliseconds, like the timers of a browser. */
 export const growingWaits = Schedule.min([
   Schedule.exponential("1 second"),
   Schedule.spaced("30 seconds"),
-]).pipe(Schedule.jittered);
+]).pipe(
+  Schedule.jittered,
+  Schedule.modifyDelay(({ duration }) =>
+    Effect.succeed(Duration.millis(Math.round(Duration.toMillis(duration))))
+  )
+);
 
 /** Tries again after `growingWaits` as long as the connection is lost. */
 export const whileLost = growingWaits.pipe(
