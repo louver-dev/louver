@@ -28,16 +28,21 @@ part(X) :- part(E), ts:argument(E, _, X), !picks(E).
 part(X) :- part(E), ts:property(E, _, X).
 part(X) :- part(E), ts:spread(E, X).
 part(X) :- part(E), ts:names(E, B), ts:binding_init(B, X).
-part(X) :- part(E), ts:operand(E, _, X), !of_field(E, _, _), !item(E).
+part(X) :- part(E), ts:operand(E, _, X), !member(E).
+member(E) :- ts:expr(E, _, member, _, _, _).
+% `UserSchema.pipe(…)`, but not `UserSchema.mapFields(…)`, which can leave fields out.
+part(X) :-
+  part(E), ts:expr(E, _, call, _, _, _), ts:operand(E, 0, M),
+  ts:expr(M, _, member, Name, _, _), Name != "mapFields", ts:operand(M, 0, X).
+part(X) :- part(E), fields(E, X).
 % `Schema.Union([…])`.
 part(X) :-
   part(E), ts:expr(E, _, array, _, _, _), ts:expr_node(E, N), ts:parent(M, N), ts:expr_node(X, M).
-% `names.value` is the schema of one entry of the list.
-item(E) :- ts:expr(E, _, member, Name, _, _), matchesRegex(Name, "^(value|key)$").
 % `UserSchema.fields.id` is only the field, not the whole schema.
 of_field(E, Name, Whole) :-
-  ts:expr(E, _, member, Name, _, _), ts:operand(E, 0, F),
-  ts:expr(F, _, member, "fields", _, _), ts:operand(F, 0, Whole).
+  ts:expr(E, _, member, Name, _, _), ts:operand(E, 0, F), fields(F, Whole).
+fields(F, Whole) :- ts:expr(F, _, member, "fields", _, _), ts:operand(F, 0, Whole).
+fields(F, Whole) :- ts:names(F, B), ts:binding_init(B, From), fields(From, Whole).
 part(X) :-
   part(E), of_field(E, Name, Whole), ts:names(Whole, B), ts:binding_init(B, Struct),
   ts:argument(Struct, _, Fields), ts:property(Fields, Name, X).
