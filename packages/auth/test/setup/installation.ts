@@ -40,9 +40,11 @@ export const Routes = Layer.merge(
 export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
   client.pipe(Layer.provideMerge(servicesWith(Mails.off)));
 
-const newAddress = Effect.sync(
-  () => `2001:db8:${Str.slice(SecureRandom.uuidV7Unsafe(), -4)}::1`
-);
+const newAddress = Effect.sync(() => {
+  const id = SecureRandom.uuidV7Unsafe();
+
+  return `2001:db8:${Str.slice(id, -8, -4)}:${Str.slice(id, -4)}::1`;
+});
 
 export const openBrowser = Effect.fnUntraced(function* (
   headers: Readonly<Record<string, string>> = {}
