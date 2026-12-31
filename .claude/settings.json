@@ -1,4 +1,14 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(git *--no-verify*)",
+      "Bash(git *core.hooksPath*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(git * commit -n*)",
+      "Bash(git * commit * -n*)"
+    ]
+  },
   "hooks": {
     "Stop": [
       {
