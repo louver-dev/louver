@@ -3,6 +3,7 @@ import * as Record from "effect/Record";
 import reactDoctor from "oxlint-plugin-react-doctor";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
+import drizzle from "ultracite/oxlint/drizzle/js-plugins";
 import { jsPluginSettings, selectJsPlugins } from "ultracite/oxlint/js-plugins";
 import landmines from "ultracite/oxlint/landmines";
 import react from "ultracite/oxlint/react";
@@ -67,6 +68,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     plugins,
     antiSlop,
     landmines,
+    drizzle,
     { ...shadcn, jsPlugins: [] },
   ],
   jsPlugins: [

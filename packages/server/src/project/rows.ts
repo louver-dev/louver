@@ -73,12 +73,13 @@ export class ProjectRows extends Context.Service<
     this,
     Effect.gen(function* () {
       const { announce } = yield* ChangeSignal;
-      const { select, tables, transaction, update } = yield* Database;
-      const { environments, projects } = tables;
+      const db = yield* Database;
+      const { environments, projects } = db.tables;
       const { uuidV4 } = yield* SecureRandom.SecureRandom;
 
       const lockProject = Effect.fnUntraced(function* (projectId: ProjectId) {
-        const [project] = yield* update(projects)
+        const [project] = yield* db
+          .update(projects)
           .set({ versionId: yield* uuidV4() })
           .where(eq(projects.id, projectId))
           .returning();
@@ -91,7 +92,7 @@ export class ProjectRows extends Context.Service<
         needs: ProjectRole,
         change: Effect.Effect<A, E, R>
       ) =>
-        transaction(
+        db.transaction(
           lockProject(projectId).pipe(
             Effect.tap(() => requireRole(projectId, needs)),
             Effect.andThen(change),
@@ -115,7 +116,8 @@ export class ProjectRows extends Context.Service<
           return rows;
         }
 
-        const found = yield* select({ id: projects.id })
+        const found = yield* db
+          .select({ id: projects.id })
           .from(projects)
           .where(eq(projects.id, projectId))
           .pipe(Effect.orDie);
@@ -129,7 +131,8 @@ export class ProjectRows extends Context.Service<
         projectId: ProjectId,
         environmentId?: EnvironmentId
       ) {
-        const changed = yield* update(environments)
+        const changed = yield* db
+          .update(environments)
           .set({
             version: sql`${environments.version} + 1`,
             versionId: yield* uuidV4(),
