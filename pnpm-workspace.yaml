@@ -21,7 +21,7 @@ allowBuilds:
 catalog:
   "@antithesishq/bombadil": 0.9.0
   "@cloudflare/vite-plugin": 2.2.3
-  "@cloudflare/workers-types": 5.20261217.1
+  "@cloudflare/workers-types": 5.20261227.1
   "@effect/platform-node": 4.2.2
   "@effect/sql-sqlite-do": 4.2.2
   "@effect/ui-devtools": 4.2.2
@@ -36,7 +36,9 @@ catalog:
   vitest-spock: 0.20.0
 
 overrides:
+  "@cloudflare/vite-plugin>ws@8.23.1": 8.23.4
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.77.0
+  miniflare>ws@8.23.1: 8.23.4
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
 
 skills:
