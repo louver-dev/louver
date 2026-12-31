@@ -4,7 +4,7 @@ import * as Struct from "effect/Struct";
 import { ProjectFlagSchema } from "#contracts/flag/flag.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
-import { ListPageSchema } from "#contracts/list/answer.ts";
+import { ProjectPageSchema } from "#contracts/list/answer.ts";
 
 import { SortSchema } from "./question.ts";
 
@@ -69,7 +69,7 @@ const { literals: states } = FlagStateSchema;
  * flags that nobody looks after.
  */
 export const FlagPageSchema = Schema.TaggedStruct("Page", {
-  ...ListPageSchema.fields,
+  ...ProjectPageSchema.fields,
   beyond: Schema.Natural,
   best: Schema.OptionFromOptionalKey(EntityKeySchema),
   groups: Schema.Array(

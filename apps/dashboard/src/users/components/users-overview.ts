@@ -1,4 +1,4 @@
-import { UserIdSchema, UserSchema } from "@louver/contracts/user/user";
+import { UserSchema } from "@louver/contracts/user/user";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -6,13 +6,13 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Mount from "effect/ui/Mount";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { ListSection } from "#dashboard/components/list-section.ts";
-import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
+import { SectionAround } from "#dashboard/components/list-section.ts";
 import { Question } from "#dashboard/components/question.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import { AppRoute } from "#dashboard/routes.ts";
 import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import { ChangeUser } from "#dashboard/users/changes/change-user.ts";
@@ -31,10 +31,11 @@ import { CreateLink } from "#dashboard/users/password-link/create-link.ts";
 import { findPasswordPage } from "#dashboard/users/password-link/find-password-page.ts";
 
 import { NextStep } from "./next-step.ts";
-import { rightsOf, rightsQueries } from "./rights.ts";
-import { UserTable } from "./user-table.ts";
+import { KeptUsers, pagedUsers } from "./paged-users.ts";
+import { UserList } from "./user-list.ts";
 
 const Message = UiSchema.TaggedEnum({
+  ArrivedUsers: {},
   AskedChange: { change: Change },
   AskedLink: { person: PersonSchema },
   ClosedNextStep: {},
@@ -47,11 +48,10 @@ const Message = UiSchema.TaggedEnum({
   InvitedUser: InvitedSchema.fields,
   LostPerson: {},
   PressedRetry: {},
-  ToggledMenu: { isOpen: Schema.Boolean, userId: UserIdSchema },
   ToggledQuestion: { isOpen: Schema.Boolean },
+  WantedMore: {},
 });
 
-const RetryPeople = loadAgain("users/RetryPeople", ListPeople);
 const Title = Html.ref("UsersTitle", "h2");
 const focusTitle = HtmlCommand.focus(Title, () => Component.noop);
 
@@ -64,6 +64,7 @@ const isSame = Schema.toEquivalence(Change);
 const Definition = Html.component({
   message: Message,
   model: Schema.Struct({
+    ...pagedUsers.model,
     address: Schema.String,
     asked: Schema.Option(Change),
     invited: Schema.Option(InvitedSchema),
@@ -78,37 +79,40 @@ const Definition = Html.component({
         problem: Schema.Option(ChangeProblemSchema),
       })
     ),
-    openMenu: Schema.Option(UserIdSchema),
     problem: Schema.Option(ChangeProblemSchema),
   }),
   name: "UsersOverview",
-  props: Schema.Struct({ user: UserSchema }),
+  props: Schema.Struct({
+    route: AppRoute.subset(["Users"]),
+    user: UserSchema,
+  }),
   queries: {
-    ...rightsQueries,
-    people: { args: () => ({}), query: ListPeople },
+    ...pagedUsers.queries(() => Message.ArrivedUsers()),
+    projects: { args: () => ({}), query: ListProjects },
   },
   reads: { i18n: Texts },
   restore: (model) => ({
-    ...model,
+    ...pagedUsers.restore(model),
     isAsking: false,
     link: { ...model.link, person: Option.none() },
     news: Option.none(),
-    openMenu: Option.none(),
   }),
 });
 
 const UsersOverviewNoDeps = Definition.make({
   init: () => ({
+    ...pagedUsers.init,
     address: "",
     asked: Option.none(),
     invited: Option.none(),
     isAsking: false,
     link: { number: 0, person: Option.none() },
     news: Option.none(),
-    openMenu: Option.none(),
     problem: Option.none(),
   }),
+  subscriptions: (page) => [pagedUsers.isReturning(page) && Router.unsettled],
   update: {
+    ArrivedUsers: (state) => state.evolve(pagedUsers.heard(state)),
     AskedChange: (state, { change }) =>
       state.evolve({
         asked: Option.some(change),
@@ -166,11 +170,7 @@ const UsersOverviewNoDeps = Definition.make({
     InvitedUser: (state, invited) =>
       state.evolve({ invited: Option.some(invited), news: Option.none() }),
     LostPerson: (state) => state.run(focusTitle),
-    PressedRetry: (state) => state.run(RetryPeople.make()),
-    ToggledMenu: (state, { isOpen, userId }) =>
-      state.evolve({
-        openMenu: oneOpen(userId, isOpen),
-      }),
+    PressedRetry: (state) => state.run(pagedUsers.retry(state)),
     ToggledQuestion: (state, { isOpen }) => {
       const next = state.evolve({ isAsking: isOpen });
 
@@ -178,13 +178,15 @@ const UsersOverviewNoDeps = Definition.make({
         ? next.run(focusTitle)
         : next;
     },
+    WantedMore: (state) => state.evolve(pagedUsers.more(state)),
   },
   view: (html, model) => {
     const { address, asked, invited, isAsking, link, news } = model;
-    const { user } = html.props;
+    const { route, user } = html.props;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
-    const { members, people, projects } = html.queries;
+    const { current, projects } = html.queries;
+    const shown = pagedUsers.read(html);
 
     const isOwn = ({ person }: typeof Change.Type) => person.id === user.id;
 
@@ -207,7 +209,7 @@ const UsersOverviewNoDeps = Definition.make({
               }),
           })
         ),
-        ListSection(html, {
+        SectionAround(html, {
           i18n,
           action: [
             InviteUser(html, {
@@ -217,34 +219,46 @@ const UsersOverviewNoDeps = Definition.make({
               props: { address },
             }),
           ],
-          empty: texts.text("none"),
-          hasCount: true,
-          id: "all-users",
-          list: ({ items }) =>
-            UserTable(html, {
-              i18n,
-              items,
-              labelledBy: "all-users",
-              onPick: (action, { id, name }) => {
-                const person = { id, name };
+          content: Option.fromUndefinedOr(shown.page).pipe(
+            Option.map((page) =>
+              UserList(html, {
+                onEmit: {
+                  PickedAction: ({ action, user: { id, name } }) => {
+                    const person = { id, name };
 
-                return action === "Link"
-                  ? Message.AskedLink({ person })
-                  : Message.AskedChange({ change: Change[action]({ person }) });
-              },
-              onToggle: (userId, isOpen) =>
-                Message.ToggledMenu({ isOpen, userId }),
-              openId: Option.getOrUndefined(model.openMenu),
-              ownId: user.id,
-              rightsOf: rightsOf(i18n, { members, projects }),
-            }),
+                    return action === "Link"
+                      ? Message.AskedLink({ person })
+                      : Message.AskedChange({
+                          change: Change[action]({ person }),
+                        });
+                  },
+                  WantedMore: () => Message.WantedMore(),
+                },
+                props: {
+                  answer: shown.answer,
+                  labelledBy: "all-users",
+                  ownId: user.id,
+                  page,
+                  route,
+                },
+              })
+            )
+          ),
+          count: shown.page?.total,
+          id: "all-users",
           news: Option.map(news, ({ change, problem }) =>
             changeNews(i18n, change, { isOwn: isOwn(change), problem })
           ).pipe(Option.getOrUndefined),
           onRetry: Message.PressedRetry(),
-          result: people,
+          result: current,
           title: texts.text("all"),
           titleRef: Title,
+        }),
+        ...KeptUsers(html, {
+          i18n,
+          shown,
+          onFailed: Message.PressedRetry(),
+          result: current,
         }),
         Option.match(link.person, {
           onNone: () => false,

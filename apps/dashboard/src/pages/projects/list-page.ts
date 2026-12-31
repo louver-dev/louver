@@ -30,7 +30,6 @@ import type {
 import type { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
 import { shownPlace } from "#dashboard/projects/environment-at.ts";
 import { pagedList } from "#dashboard/projects/queries/paged-list.ts";
-import type { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
 import { RefreshEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
@@ -53,7 +52,7 @@ interface ListAnswer<Question> extends KeptAnswer {
 }
 
 interface ListProps<Route, Answer> {
-  readonly answer: typeof AnswerSchema.Type;
+  readonly answer: "answered" | "failed" | "waiting";
   /** The environment that the rows are from. Until the rows of another one are there, it is not the one of the address. */
   readonly environment: typeof EnvironmentSchema.Type;
   readonly environments: readonly (typeof EnvironmentSchema.Type)[];

@@ -8,7 +8,7 @@ import type { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import {
   askForRows,
   pagedQuery,
-} from "#dashboard/projects/queries/paged-answer.ts";
+} from "#dashboard/projects/queries/paged/answer.ts";
 
 const { error } = UiRpc.schemas({
   group: ManagementRpcs,

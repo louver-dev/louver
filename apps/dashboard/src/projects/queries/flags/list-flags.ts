@@ -8,7 +8,7 @@ import type { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import {
   askForRows,
   pagedQuery,
-} from "#dashboard/projects/queries/paged-answer.ts";
+} from "#dashboard/projects/queries/paged/answer.ts";
 import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { GetSegment } from "#dashboard/projects/queries/segments/get-segment.ts";
 import { ListSegments } from "#dashboard/projects/queries/segments/list-segments.ts";

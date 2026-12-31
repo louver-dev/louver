@@ -20,7 +20,7 @@ import * as Layer from "effect/Layer";
 import { Audit, events } from "#server/audit/audit.ts";
 
 import type { ProjectRoles } from "./access.ts";
-import { requireOwner, requireVisible } from "./access.ts";
+import { requireVisible } from "./access.ts";
 import { ProjectRows } from "./rows.ts";
 
 /** Makes sure that a user exists and stays until the transaction ends. By default, Louver accepts every id, because apps can have their own users. */
@@ -39,11 +39,6 @@ export class Members extends Context.Service<
     readonly list: (
       projectId: ProjectId
     ) => Effect.Effect<readonly (typeof MemberSchema.Type)[], ProjectNotFound>;
-    /** The members of all projects. Only owners can read them. */
-    readonly listAll: Effect.Effect<
-      readonly (typeof MemberSchema.Type)[],
-      Forbidden
-    >;
     /** Adds a member with their first role. It fails with `AlreadyMember` and changes nothing if they have one, and with `UserNotFound` only if Louver manages the users. */
     readonly add: (
       member: typeof MemberSchema.Type
@@ -82,17 +77,6 @@ export class Members extends Context.Service<
             .orderBy(members.userId)
             .pipe(Effect.orDie);
         }),
-
-        listAll: requireOwner.pipe(
-          Effect.andThen(
-            db
-              .select()
-              .from(members)
-              .orderBy(members.projectId, members.userId)
-              .pipe(Effect.orDie)
-          ),
-          Effect.withSpan("Members.listAll")
-        ),
 
         add: Effect.fn("Members.add")((member) =>
           writeProject(

@@ -7,13 +7,11 @@ export const usersTextsEn = {
   lead: "Everyone who can sign in to this installation. Only owners see this page.",
   moreRoles: "{{count}} more",
   noProject: "No project yet",
-  none: "Nobody can sign in yet.",
   off: "Off",
   on: "On",
   onlyOwner:
     "{{name}} is the only owner who can sign in. To remove this account or the owner rights, make somebody else an owner first. An invited person counts as soon as they set a password.",
   owner: "Owner",
-  perProject: "Set in each project",
   person: "Person",
   rights: "Rights",
   since: "Since",
@@ -56,6 +54,16 @@ export const usersTextsEn = {
       "The old password works until {{name}} sets a new one with the link. Then all sessions and access tokens of {{name}} end, and all assistants are disconnected.",
     ready: "Give this link to {{name}}",
     title: "Create a link for {{name}}?",
+  },
+  list: {
+    countOf_one: "{{shown}} of {{count}} user",
+    countOf_other: "{{shown}} of {{count}} users",
+    more: "Show more users",
+    mostShown:
+      "This list ends after {{rows}} users. Search to find the others.",
+    noHits: "“{{query}}” is not in a name or email.",
+    noHitsTitle: "No user found",
+    search: "Search users",
   },
   problem: {
     forbidden: "Only an owner can do this.",

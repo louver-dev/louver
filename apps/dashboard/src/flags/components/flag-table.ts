@@ -222,25 +222,17 @@ const Table = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
  */
 export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
   const { i18n, page } = options;
-  const { asked, question } = page;
   const count = page.rows.length;
 
   return [
     Table(html, options),
     MoreRows(html, {
-      onEmit: {
-        FocusedRow: ({ place }) => options.onFocus(place),
-        WantedMore: () => options.onMore,
-      },
-      props: {
-        asked,
-        count,
-        question,
-        end: i18n.text("flags.mostShown", { rows: i18n.number(count) }),
-        found: page.count,
-        more: i18n.text("flags.more"),
-        rowLook: "text-[2.5625rem] max-tablet:text-[4.4375rem]",
-      },
+      page,
+      end: i18n.text("flags.mostShown", { rows: i18n.number(count) }),
+      more: i18n.text("flags.more"),
+      onFocus: options.onFocus,
+      onMore: options.onMore,
+      rowLook: "text-[2.5625rem] max-tablet:text-[4.4375rem]",
     }),
   ];
 };

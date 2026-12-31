@@ -1,8 +1,25 @@
 import { SearchField } from "@louver/ui/search-field";
+import * as Str from "effect/String";
+import * as Command from "effect/ui/Command";
 import type * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import type * as Renderer from "effect/ui/Renderer";
+import * as Router from "effect/ui/Router";
 
+import { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
+
+/** For `state.run(...)` after an update of `ListSearch`: writes the text into the address of the page at `route`. After the button cleared the text, it moves the focus to `input`, because the button goes away. */
+export const typeSearch = (
+  route: ReturnType<typeof AppRoute.Segments | typeof AppRoute.Users>,
+  query: string,
+  input: Renderer.Ref<HTMLInputElement>
+) => [
+  Router.patchSearch(AppRoute, route, { query }).pipe(Command.asNoop),
+  ...(Str.isEmpty(query)
+    ? [HtmlCommand.Focus.make({ ref: input }).pipe(Command.asNoop)]
+    : []),
+];
 
 /** The search of a list, whose text is in the address. Its button to clear the text also sends `onUpdate`, with an empty text: move the focus to `ref` then, because the button goes away. */
 export const ListSearch = <M>(

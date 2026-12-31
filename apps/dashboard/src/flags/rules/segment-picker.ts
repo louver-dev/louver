@@ -17,7 +17,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
-import { firstRows, moreRows } from "#dashboard/projects/queries/paged-list.ts";
+import { firstRows, moreRows } from "#dashboard/projects/queries/paged/rows.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { ListSegments } from "#dashboard/projects/queries/segments/list-segments.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";

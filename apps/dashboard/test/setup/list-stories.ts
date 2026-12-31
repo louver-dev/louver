@@ -1,10 +1,12 @@
 import { pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestion } from "@louver/contracts/flag/list/question";
 import { mostRows } from "@louver/contracts/list/answer";
+import { userRowOf } from "@louver/contracts/list/users/page";
 import { segmentPageOf } from "@louver/contracts/segment/list/page";
-import { createdAt, flagOf } from "@louver/contracts/test-overview";
+import { createdAt, flagOf, kioskIds } from "@louver/contracts/test-overview";
 import { SaveCookie } from "@louver/i18n/save-cookie";
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -19,8 +21,9 @@ import { FlagTable } from "#dashboard/flags/components/flag-table.ts";
 import { preferencesAddress } from "#dashboard/routes.ts";
 import { SegmentTable } from "#dashboard/segments/list/segment-table.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
+import { UserTable } from "#dashboard/users/components/user-table.ts";
 
-import { kiosk, production } from "./kiosk.ts";
+import { kiosk, personOf, production } from "./kiosk.ts";
 import { segmentOf } from "./louver/segments/known.ts";
 
 const question: FlagQuestion = {
@@ -68,13 +71,25 @@ const longestSegments = {
   version: "",
 };
 
+const longestUsers = {
+  asked: mostRows,
+  count: 7000,
+  digest: "",
+  lastOwner: Option.none(),
+  question: { language: "en" as const, query: "" },
+  rows: Arr.makeBy(50, (index) =>
+    userRowOf({ ...personOf(index + 1), canSignIn: true }, [])
+  ),
+  total: 7000,
+};
+
 const LongestList = Html.component({
   message: Pressed,
   model: Schema.Struct({}),
   name: "EndOfList",
   props: Schema.Struct({
     language: Schema.Literals(["de", "en"]),
-    of: Schema.Literals(["flags", "segments"]),
+    of: Schema.Literals(["flags", "segments", "users"]),
   }),
   reads: { i18n: Texts },
 }).make({
@@ -92,6 +107,18 @@ const LongestList = Html.component({
       onMore: pressed,
     };
 
+    if (html.props.of === "users") {
+      return UserTable(html, {
+        ...shared,
+        labelledBy: "",
+        onPick: () => pressed,
+        onToggle: () => pressed,
+        openId: kioskIds.lena,
+        ownId: kioskIds.lena,
+        page: longestUsers,
+      });
+    }
+
     return html.div.children(
       html.props.of === "flags"
         ? FlagTable(html, {
@@ -104,7 +131,7 @@ const LongestList = Html.component({
   },
 });
 
-/** A table whose list has more flags or segments than a page can get. */
+/** A table whose list has more flags, segments or users than a page can get. */
 export const EndOfList = Component.provide(LongestList, [
   {
     props: ({ language }) => ({ language, timeZone: "UTC" }),

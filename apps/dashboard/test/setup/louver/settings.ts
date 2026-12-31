@@ -199,7 +199,6 @@ export const startSettings = Effect.fnUntraced(function* (
       ).pipe(
         Effect.map(Arr.filter((member) => member.projectId === projectId))
       ),
-    "members.listAll": () => Ref.get(members),
     "members.remove": Effect.fnUntraced(function* (ref) {
       yield* allowed;
 
@@ -288,6 +287,7 @@ export const startSettings = Effect.fnUntraced(function* (
 
   return {
     environments: Ref.get(environments),
+    members: Ref.get(members),
     allowed,
     environmentsOf,
     handlers,

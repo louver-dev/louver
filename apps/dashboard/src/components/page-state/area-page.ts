@@ -18,12 +18,13 @@ const Message = UiSchema.TaggedEnum({ PressedRetry: {} });
  * A page with a title, a sentence below it, and one section. If the section fails, the page stays
  * and offers to try again.
  */
-export const areaPage = <R>(options: {
+export const areaPage = <Route, R>(options: {
   readonly name: string;
-  /** `user` is signed in. */
+  readonly route: Schema.Codec<Route, unknown>;
+  /** `route` is the address of the page, and `user` is signed in. */
   readonly section: <M>(
     html: Html.H<M>,
-    user: typeof UserSchema.Type
+    place: { readonly route: Route; readonly user: typeof UserSchema.Type }
   ) => View.Child<M, R>;
   readonly texts: (i18n: Translator) => {
     readonly text: (key: "lead" | "title") => string;
@@ -33,7 +34,7 @@ export const areaPage = <R>(options: {
     message: Message,
     model: Schema.Struct({ attempt: Schema.Natural }),
     name: options.name,
-    props: Schema.Struct({ user: UserSchema }),
+    props: Schema.Struct({ route: options.route, user: UserSchema }),
     reads: { i18n: Texts },
   }).make({
     head: ({ reads }) => [Head.title(options.texts(reads.i18n).text("title"))],
@@ -49,7 +50,7 @@ export const areaPage = <R>(options: {
           html.p
             .class("max-w-[68ch] text-pretty text-soft")
             .children(texts.text("lead")),
-          guardedSection(html, options.section(html, html.props.user), {
+          guardedSection(html, options.section(html, html.props), {
             attempt,
             onRetry: Message.PressedRetry(),
           }),

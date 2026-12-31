@@ -136,6 +136,16 @@
   );
 }
 
+/* Keeps a long list as high as before a reload, until all of its rows are there. */
+@utility kept-height {
+  display: flex;
+  flex-direction: column;
+
+  &:has(> div > svg) {
+    min-height: var(--kept-height);
+  }
+}
+
 /* Keeps content below the banner of the sign-in pages. */
 @utility pt-below-banner {
   padding-top: calc(var(--banner) + 2.125rem);

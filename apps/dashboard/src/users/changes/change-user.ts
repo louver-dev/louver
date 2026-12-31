@@ -7,10 +7,10 @@ import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
-import { ListAllMembers } from "#dashboard/projects/queries/project/list-all-members.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
@@ -31,7 +31,7 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
     args: { change: Change, isOwn: Schema.Boolean },
     group: ["change"],
     invalidates: ({ isOwn }) => [
-      ListAllMembers,
+      ListUsers,
       ListMembers,
       ListPeople,
       ...staleFlags(),

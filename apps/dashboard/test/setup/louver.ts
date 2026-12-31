@@ -18,7 +18,7 @@ import { dashboardCalls } from "#test/setup/louver/calls.ts";
 import { consentRoutes } from "#test/setup/louver/consent.ts";
 import { startFlags } from "#test/setup/louver/flag-configs.ts";
 import type { FlagsStart } from "#test/setup/louver/flag-configs.ts";
-import { startPeople } from "#test/setup/louver/people.ts";
+import { startPeople, userListHandlers } from "#test/setup/louver/people.ts";
 import type { PeopleStart } from "#test/setup/louver/people.ts";
 import { startProjects } from "#test/setup/louver/projects.ts";
 import { sessionRoutes } from "#test/setup/louver/session.ts";
@@ -90,6 +90,11 @@ export const louverRoutes = (start: Start = {}) =>
       ...people.handlers,
       ...projects,
       ...settings.handlers,
+      ...userListHandlers({
+        everybody: people.everybody,
+        members: settings.members,
+        projects: projects["projects.list"](),
+      }),
       "environments.create": Fn.flow(
         settings.handlers["environments.create"],
         Effect.tap(flags.raiseVersion)

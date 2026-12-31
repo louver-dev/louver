@@ -146,7 +146,8 @@ const membersOf = ({
  * Fills a new installation with its first user and the project of the shop Kiosk with its
  * environments, people, segments and flags. The flags show every state, and some of them have no
  * maintainer, no tag, or a long name. One segment is empty, and no flag uses it. For a big project,
- * `moreFlags` adds that many flags without a configuration: "Part 1", "Part 2" and so on.
+ * `moreFlags` adds that many flags without a configuration. Their long names begin with "Part 1",
+ * "Part 2" and so on, and every second one has the tag "Basket".
  */
 export const addExample = Effect.fnUntraced(function* (
   app: Parameters<typeof setUpOwner>[0],
@@ -212,9 +213,11 @@ export const addExample = Effect.fnUntraced(function* (
     const part: (typeof flags)[number] = {
       description: DescriptionSchema.make(""),
       key: EntityKeySchema.make(`part-${index + 1}`),
-      name: NameSchema.make(`Part ${index + 1}`),
+      name: NameSchema.make(
+        `Part ${index + 1} of the new checkout that keeps the basket of a customer for the next visit`
+      ),
       serves: {},
-      tags: [],
+      tags: index % 2 === 0 ? ["Basket"] : [],
     };
 
     return part;

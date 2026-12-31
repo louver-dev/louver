@@ -26,7 +26,7 @@ import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
 import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
 import { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
-import { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
+import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -193,6 +193,7 @@ export const FlagList = Html.component({
             html.div
               .attr("aria-busy", answer === "answered" ? undefined : "true")
               .class(
+                "kept-height",
                 answer !== "answered" &&
                   "opacity-60 transition-opacity delay-300 duration-200"
               )

@@ -17,10 +17,15 @@ export const queryOf = (typed: string) =>
     Str.trim
   );
 
-/** What a list needs to know when it shows something of a project in one environment, and has a search. The `language` decides how names are sorted. */
-export const ListQuestionSchema = Schema.Struct({
-  environmentId: EnvironmentIdSchema,
-  projectId: ProjectIdSchema,
+/** What every list needs to know for a search. The `language` decides how names are sorted. */
+export const SearchQuestionSchema = Schema.Struct({
   language: Schema.Literals(["de", "en"]),
   query: Schema.String.check(isStorable, Schema.isMaxLength(longestQuery)),
+});
+
+/** What a list needs to know when it shows something of a project in one environment, and has a search. */
+export const ListQuestionSchema = Schema.Struct({
+  ...SearchQuestionSchema.fields,
+  environmentId: EnvironmentIdSchema,
+  projectId: ProjectIdSchema,
 });

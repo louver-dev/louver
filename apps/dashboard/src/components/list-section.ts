@@ -72,10 +72,86 @@ export const focusAfterClose = (
   { canManage }: { readonly canManage: boolean }
 ) => (canManage ? [] : focusAfter(title, dialog));
 
+/** What every part of a page with a list has around it. */
+export interface SectionOptions<M, B> {
+  /** Stands at the end of the title, such as the button that adds something to the list. */
+  readonly action?: B | undefined;
+  readonly i18n: Translator;
+  /** The id of the title. Give it to the table as `labelledBy`. */
+  readonly id: string;
+  readonly lead?: string | undefined;
+  readonly news: string | undefined;
+  readonly onRetry: M;
+  readonly title: string;
+  /** Focus the title after the row with the focus is gone. */
+  readonly titleRef: Renderer.Ref<HTMLHeadingElement>;
+}
+
 /**
- * A part of a page with one list: the title, news about the last change, and the list from
- * `result`. While there is no list, it says that the list loads, or that the server does not
- * answer, with a button that sends `onRetry`.
+ * The part of a page around one list: the title with the number of things in the list, news about the
+ * last change, and the `content`. While there is no `content`, it says that the list loads, or that the
+ * server does not answer, with a button that sends `onRetry`. `result` is the request for the list.
+ */
+export const SectionAround = <
+  M,
+  R,
+  B extends View.Children<M> = [],
+  C extends View.Content<M, R> = View.Content<M, R>,
+>(
+  html: Html.H<M>,
+  options: SectionOptions<M, B> & {
+    readonly content: Option.Option<C>;
+    readonly count?: number | undefined;
+    readonly result: AsyncResult.AsyncResult<unknown, unknown>;
+  }
+) => {
+  const { action, content, count, i18n, id, lead, news, result } = options;
+
+  const number =
+    count !== undefined &&
+    html.span
+      .class("ml-0.5 font-normal text-soft tabular-nums")
+      .children(i18n.number(count));
+
+  return html.section
+    .attr("aria-labelledby", id)
+    .class("mt-8 max-w-230")
+    .children(
+      html.div
+        .class(
+          "mb-2.5 flex items-end justify-between gap-4 max-tablet:items-start"
+        )
+        .children(
+          html.div.children(
+            html.div
+              .class("flex flex-wrap items-baseline gap-x-3")
+              .children(
+                html.h2
+                  .ref(options.titleRef)
+                  .id(id)
+                  .attr("tabindex", "-1")
+                  .class("font-bold outline-none")
+                  .children(options.title, " ", number),
+                html.p
+                  .attr("role", "status")
+                  .class("text-soft wrap-anywhere")
+                  .children(news)
+              ),
+            lead !== undefined &&
+              html.p.class("text-pretty text-soft").children(lead)
+          ),
+          ...(action ?? [])
+        ),
+      Option.getOrElse(content, () =>
+        AsyncResult.isFailure(result)
+          ? failure(html, { ...options, isLoading: result.waiting })
+          : note(html, i18n.text("unavailable.loading"))
+      )
+    );
+};
+
+/**
+ * `SectionAround` with the list from `result`.
  *
  * `list` draws the items, usually with `Table`. `now` is the time at which they arrived. Compare
  * the times in the list with it, so that the server and the browser render the same text.
@@ -89,81 +165,32 @@ export const ListSection = <
   F extends View.Children<M> = [],
 >(
   html: Html.H<M>,
-  options: {
-    /** Stands at the end of the title, such as the button that adds something to the list. */
-    readonly action?: B | undefined;
+  options: SectionOptions<M, B> & {
     /** What the section says when the list has no items. */
     readonly empty: string;
     /** Stands below `empty`, such as the button that adds the first item. */
     readonly emptyAction?: F | undefined;
     /** Shows the number of items beside the title. */
     readonly hasCount?: boolean;
-    readonly i18n: Translator;
-    /** The id of the title. Give it to the table as `labelledBy`. */
-    readonly id: string;
-    readonly lead?: string | undefined;
     readonly list: (loaded: {
       readonly items: Arr.NonEmptyReadonlyArray<A>;
       readonly now: Date;
     }) => View.Content<M, R>;
-    readonly news: string | undefined;
-    readonly onRetry: M;
     readonly result: AsyncResult.AsyncResult<readonly A[], E>;
-    readonly title: string;
-    /** Focus the title after the row with the focus is gone. */
-    readonly titleRef: Renderer.Ref<HTMLHeadingElement>;
   }
 ) => {
-  const { action, empty, hasCount, i18n, id, lead, news, result } = options;
-  const loaded = loadedList(result);
+  const loaded = loadedList(options.result);
 
-  return html.section
-    .attr("aria-labelledby", id)
-    .class("mt-8 max-w-230")
-    .children(
-      html.div
-        .class(
-          "mb-2.5 flex items-end justify-between gap-4 max-tablet:items-start"
-        )
-        .children(
-          html.div.children(
-            html.div.class("flex flex-wrap items-baseline gap-x-3").children(
-              html.h2
-                .ref(options.titleRef)
-                .id(id)
-                .attr("tabindex", "-1")
-                .class("font-bold outline-none")
-                .children(
-                  options.title,
-                  " ",
-                  hasCount === true &&
-                    Option.match(loaded, {
-                      onNone: () => false,
-                      onSome: ({ items }) =>
-                        html.span
-                          .class("ml-0.5 font-normal text-soft tabular-nums")
-                          .children(i18n.number(items.length)),
-                    })
-                ),
-              html.p
-                .attr("role", "status")
-                .class("text-soft wrap-anywhere")
-                .children(news)
-            ),
-            lead !== undefined &&
-              html.p.class("text-pretty text-soft").children(lead)
-          ),
-          ...(action ?? [])
-        ),
-      Option.match(loaded, {
-        onNone: () =>
-          AsyncResult.isFailure(result)
-            ? failure(html, { ...options, isLoading: result.waiting })
-            : note(html, i18n.text("unavailable.loading")),
-        onSome: ({ items, now }) =>
-          Arr.isReadonlyArrayNonEmpty(items)
-            ? options.list({ items, now })
-            : note(html, empty, options.emptyAction),
-      })
-    );
+  return SectionAround(html, {
+    ...options,
+    content: Option.map(loaded, ({ items, now }) =>
+      Arr.isReadonlyArrayNonEmpty(items)
+        ? options.list({ items, now })
+        : note(html, options.empty, options.emptyAction)
+    ),
+    count:
+      options.hasCount === true
+        ? Option.getOrUndefined(loaded)?.items.length
+        : undefined,
+  });
 };

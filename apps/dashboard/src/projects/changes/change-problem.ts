@@ -4,12 +4,12 @@ import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { ListAllMembers } from "#dashboard/projects/queries/project/list-all-members.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { ListSdkKeys } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
+import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /**
@@ -48,7 +48,7 @@ export const answer = <A, P, S>(options: {
 /** What a change of the settings makes stale, for the `invalidates` of its command: the settings, and who may change them. */
 export const staleSettings = () => [
   GetCurrentUser,
-  ListAllMembers,
+  ListUsers,
   ListEnvironments,
   ListMembers,
   ListPeople,
