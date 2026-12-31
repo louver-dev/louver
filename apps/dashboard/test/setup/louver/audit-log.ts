@@ -10,6 +10,7 @@ import {
   newestFirst,
 } from "@louver/contracts/audit-filter";
 import type { ProjectId } from "@louver/contracts/id";
+import { namedRecord } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -91,10 +92,26 @@ const pageOf = (
     Effect.map(Arr.take(auditPageSize))
   );
 
-/** The handlers for the audit log, which read `log` at every request. */
-export const logHandlers = (log: Ref.Ref<readonly Entry[]>) =>
-  ({
-    "auditLog.ofInstallation": (page) => pageOf(log, page),
-    "auditLog.ofProject": ({ projectId, ...page }) =>
-      pageOf(log, page, projectId),
-  }) satisfies HandlersOf<"auditLog">;
+/** The environments, flags and segments that exist. */
+export type Existing = Effect.Effect<Parameters<typeof namedRecord>[1]>;
+
+/** The handlers for the audit log, which read `log` at every request. Its entries have the names of what is `existing`. */
+export const logHandlers = (
+  log: Ref.Ref<readonly Entry[]>,
+  existing: Existing
+) => {
+  const named = Effect.fnUntraced(function* (
+    page: typeof PageSchema.Type,
+    projectId?: ProjectId
+  ) {
+    const now = yield* existing;
+    const entries = yield* pageOf(log, page, projectId);
+
+    return Arr.map(entries, (entry) => namedRecord(entry, now));
+  });
+
+  return {
+    "auditLog.ofInstallation": (page) => named(page),
+    "auditLog.ofProject": ({ projectId, ...page }) => named(page, projectId),
+  } satisfies HandlersOf<"auditLog">;
+};

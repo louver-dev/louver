@@ -79,7 +79,14 @@ export const louverRoutes = (start: Start = {}) =>
     const handlers = dashboardCalls.toLayer({
       ...access.handlers,
       ...flags.handlers,
-      ...logHandlers(start.log ?? logOf([])),
+      ...logHandlers(
+        start.log ?? logOf([]),
+        Effect.zipWith(
+          flags.existing,
+          settings.environments,
+          (existing, environment) => ({ ...existing, environment })
+        )
+      ),
       ...people.handlers,
       ...projects,
       ...settings.handlers,

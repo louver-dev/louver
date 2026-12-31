@@ -26,16 +26,8 @@ import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { ListEntries } from "./list-entries.ts";
-import { ListNames } from "./list-names.ts";
 import { itemsOf, moreOf, newestOf } from "./loaded-entries.ts";
-import {
-  isIncomplete,
-  isWithoutHit,
-  knownIn,
-  namesIn,
-  pickedIn,
-  projectsIn,
-} from "./log-data.ts";
+import { isIncomplete, isWithoutHit, knownIn, pickedIn } from "./log-data.ts";
 import { EntryDays, LogEnd, LogStart, NoEntries } from "./log-view.ts";
 
 const Events = UiSchema.TaggedEnum({ RequestedReset: {} });
@@ -59,16 +51,10 @@ const RetryEntries = loadAgain(
   "projects/RetryEntries",
   ListEntries,
   ListEnvironments,
-  ListNames,
   ListPeople
 );
 
-const LoadNames = loadAgain(
-  "projects/LoadNames",
-  ListNames,
-  ListPeople,
-  ListProjects
-);
+const LoadNames = loadAgain("projects/LoadNames", ListPeople, ListProjects);
 
 const EntryIdSchema = Schema.Option(AuditRecordIdSchema);
 
@@ -128,10 +114,6 @@ const Definition = Html.component({
     environments: {
       args: ({ props: { project } }) => project && { projectId: project.id },
       query: ListEnvironments,
-    },
-    names: {
-      args: ({ props, queries }) => projectsIn(props.project, queries),
-      queryMany: ListNames,
     },
     people: { args: () => ({}), query: ListPeople },
     projects: { args: () => ({}), query: ListProjects },
@@ -285,10 +267,7 @@ export const EntryList = Definition.make({
     const { entries, environments, people } = html.queries;
     const isImpossible = isWithoutHit(search, environments);
 
-    const ofProject =
-      project === undefined
-        ? []
-        : [environments, namesIn(html.queries.names, project.id)];
+    const ofProject = project === undefined ? [] : [environments];
 
     const status = isImpossible
       ? "ready"

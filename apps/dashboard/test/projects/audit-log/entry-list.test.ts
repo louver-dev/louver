@@ -15,6 +15,7 @@ import { bakery, kiosk } from "#test/setup/kiosk.ts";
 import { entryOf, logOf } from "#test/setup/louver/audit-log.ts";
 import type { Entry } from "#test/setup/louver/audit-log.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { describeNewCheckout } from "#test/setup/new-checkout.ts";
 
 const { role } = HtmlLocator;
 
@@ -103,6 +104,39 @@ layer(long.page, { buildPerTest: true })("a long log", (it) => {
     })
   );
 });
+
+const renamed = pageWith([
+  ...changes,
+  entryOf(
+    71,
+    AuditEventSchema.cases["flag.updated"].make({
+      flagId: flagOf(1).id,
+      key: flagOf(1).key,
+      projectId: kiosk.id,
+    })
+  ),
+]);
+
+layer(renamed.page)(
+  "a flag that somebody renames while a log is open",
+  (it) => {
+    it.effect("has its new name in all entries once older ones are there", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.expect(changeOf("Flag 1")).toExist();
+
+        yield* describeNewCheckout("The new way to pay.");
+
+        yield* app.click(showOlder);
+
+        yield* app.expect(status("71 changes shown")).toExist();
+
+        yield* app.expect(changeOf("Flag 1")).toBeAbsent();
+      })
+    );
+  }
+);
 
 const live = pageWith(Arr.take(changes, 2));
 

@@ -11,13 +11,14 @@ import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { AuditLog } from "#server/project/audit-log.ts";
 import { Environments } from "#server/project/environments.ts";
 import { Members } from "#server/project/members.ts";
+import { NamedAuditLog } from "#server/project/named-audit-log.ts";
 import { Projects } from "#server/project/projects.ts";
 import { SdkKeys } from "#server/sdk/keys.ts";
 import { Segments } from "#server/segment/segments.ts";
 
 export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {
-    const auditLog = yield* AuditLog;
+    const auditLog = yield* NamedAuditLog;
     const environments = yield* Environments;
     const flags = yield* Flags;
     const lists = yield* FlagLists;
@@ -78,7 +79,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
   })
 ).pipe(
   Layer.provide([
-    AuditLog.layer,
+    NamedAuditLog.layer.pipe(Layer.provide(AuditLog.layer)),
     Environments.layer,
     FlagLists.layer,
     FlagLookup.layer,
