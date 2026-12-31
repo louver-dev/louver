@@ -11,7 +11,7 @@ import { everybodyRow } from "#dashboard/flag-config/rows.ts";
 import { everybodyText } from "#dashboard/flags/condition-words.ts";
 import { RulesFrame } from "#dashboard/flags/rules/rules-frame.ts";
 import { Step, decides } from "#dashboard/flags/rules/step.ts";
-import { variantName } from "#dashboard/flags/variant-words.ts";
+import { variantItems } from "#dashboard/flags/variant-words.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 
 import { AddRows, exceptionForm } from "./add-rows.ts";
@@ -115,10 +115,7 @@ export const EditorPanel = (html: EditorHtml, view: EditorView) => {
         html.div.class("w-full max-w-56").children(
           SelectField(html, {
             isLabelHidden: true,
-            items: Arr.map(flag.variants, ({ id }) => ({
-              label: variantName(i18n, flag, id),
-              value: id,
-            })),
+            items: variantItems(i18n, flag),
             key: "off-variant",
             label: i18n.text("rules.whenOff"),
             onPick: (variant) =>

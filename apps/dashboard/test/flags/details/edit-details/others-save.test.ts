@@ -24,30 +24,45 @@ const browsers = HtmlLocator.label("Also for browsers", { exact: false });
 
 const tags = HtmlLocator.label("Tags");
 
+const hiddenSave = Effect.fnUntraced(function* (
+  answers: "behind" | "mumbling"
+) {
+  const app = yield* openDetails;
+  const mood = yield* ServerMood;
+
+  yield* app.type(name, "One-page checkout");
+
+  yield* TestHost.setVisible(false);
+
+  yield* Ref.set(mood, answers);
+
+  yield* app.click(save);
+
+  return app;
+});
+
+const overtakenSave = Effect.gen(function* () {
+  const app = yield* hiddenSave("behind");
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "well");
+
+  yield* renameNewCheckout(
+    { description: "Changed meanwhile", name: "Fast checkout" },
+    2
+  );
+
+  yield* TestHost.setVisible(true);
+
+  return app;
+});
+
 layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
   "the details of a flag that others save during the save",
   (it) => {
     it.effect("are done when the page only sees what came after them", () =>
       Effect.gen(function* () {
-        const app = yield* openDetails;
-        const mood = yield* ServerMood;
-
-        yield* app.type(name, "One-page checkout");
-
-        yield* TestHost.setVisible(false);
-
-        yield* Ref.set(mood, "behind");
-
-        yield* app.click(save);
-
-        yield* Ref.set(mood, "well");
-
-        yield* renameNewCheckout(
-          { description: "Changed meanwhile", name: "Fast checkout" },
-          2
-        );
-
-        yield* TestHost.setVisible(true);
+        const app = yield* overtakenSave;
 
         yield* app.expect(heading("Fast checkout")).toExist();
 
@@ -59,25 +74,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
     it.effect("keep what the person changed back before a late answer", () =>
       Effect.gen(function* () {
-        const app = yield* openDetails;
-        const mood = yield* ServerMood;
-
-        yield* app.type(name, "One-page checkout");
-
-        yield* TestHost.setVisible(false);
-
-        yield* Ref.set(mood, "behind");
-
-        yield* app.click(save);
-
-        yield* Ref.set(mood, "well");
-
-        yield* renameNewCheckout(
-          { description: "Changed meanwhile", name: "Fast checkout" },
-          2
-        );
-
-        yield* TestHost.setVisible(true);
+        const app = yield* overtakenSave;
 
         yield* app.expect(description).toHaveValue("Changed meanwhile");
 
@@ -127,16 +124,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
     it.effect("are not called a change by others when they are saved", () =>
       Effect.gen(function* () {
-        const app = yield* openDetails;
-        const mood = yield* ServerMood;
-
-        yield* app.type(name, "One-page checkout");
-
-        yield* TestHost.setVisible(false);
-
-        yield* Ref.set(mood, "behind");
-
-        yield* app.click(save);
+        const app = yield* hiddenSave("behind");
 
         yield* app.type(name, "New checkout");
 
@@ -175,16 +163,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
     it.effect("are not called unsaved when others go on after them", () =>
       Effect.gen(function* () {
-        const app = yield* openDetails;
-        const mood = yield* ServerMood;
-
-        yield* app.type(name, "One-page checkout");
-
-        yield* TestHost.setVisible(false);
-
-        yield* Ref.set(mood, "mumbling");
-
-        yield* app.click(save);
+        const app = yield* hiddenSave("mumbling");
 
         yield* app.type(tags, "shop");
 

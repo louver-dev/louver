@@ -35,6 +35,13 @@ export const variantName = (
   return i18n.text(value === true ? "flags.variant.on" : "flags.variant.off");
 };
 
+/** The variants of a flag to pick from, each with its name. */
+export const variantItems = (i18n: Translator, flag: WithVariants) =>
+  Arr.map(flag.variants, ({ id }) => ({
+    label: variantName(i18n, flag, id),
+    value: id,
+  }));
+
 /**
  * What a rule serves, such as `25% On, 75% Off`. `showsKind` also says that the shares are for
  * people, which goes without saying elsewhere.
