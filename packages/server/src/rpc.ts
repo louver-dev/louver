@@ -5,7 +5,6 @@ import * as Layer from "effect/Layer";
 
 import { Flags } from "#server/flag/flags.ts";
 import { FlagLists } from "#server/flag/lists.ts";
-import { LiveFlags } from "#server/flag/live.ts";
 import { FlagLookup } from "#server/flag/lookup.ts";
 import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { AuditLog } from "#server/project/audit-log.ts";
@@ -16,6 +15,7 @@ import { Projects } from "#server/project/projects.ts";
 import { SdkKeys } from "#server/sdk/keys.ts";
 import { SegmentLists } from "#server/segment/lists.ts";
 import { Segments } from "#server/segment/segments.ts";
+import { LiveVersions } from "#server/watch/live-versions.ts";
 
 export const ManagementHandlers = ManagementRpcs.toLayer(
   Effect.gen(function* () {
@@ -95,7 +95,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
 );
 
 export const LiveHandlers = LiveRpcs.toLayer(
-  Effect.map(LiveFlags, ({ snapshot, watch }) =>
-    LiveRpcs.of({ "live.snapshot": snapshot, "live.watch": watch })
+  Effect.map(LiveVersions, ({ follow }) =>
+    LiveRpcs.of({ "live.watch": follow })
   )
-).pipe(Layer.provide(LiveFlags.layer));
+).pipe(Layer.provide(LiveVersions.layer));

@@ -1,157 +1,109 @@
-import { keepEqual } from "@louver/contracts/flag/live";
 import type { ProjectId } from "@louver/contracts/id";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Cache from "effect/Cache";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
+import * as Equal from "effect/Equal";
+import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
-import * as Schema from "effect/Schema";
 
-import { digestMaker } from "./digest.ts";
 import { projectVersionReader } from "./project-version.ts";
 import { shareReads } from "./share-reads.ts";
 
-/** Everything of one kind in a project. As long as nothing changes, it is the same object. */
-export interface Overview<Item> {
-  readonly items: readonly Item[];
-  /** Names the items. The same items always have the same version, also after a restart. */
-  readonly version: Effect.Effect<string>;
-}
-
 /** What is in the projects that somebody looks at. */
 export interface ItemMemory<Item, E> {
-  /** Reads what is in the project now, and the version of the project. The items are never older than this version. Callers at the same time share one read. */
+  /** Reads what is in the project now, and the version of the project. The items are never older than this version. As long as nothing in them changes, they are the same array, and an item that did not change is the same object. Callers at the same time share one read. */
   readonly latest: (
     projectId: ProjectId
   ) => Effect.Effect<
-    { readonly overview: Overview<Item>; readonly version: string },
+    { readonly items: readonly Item[]; readonly version: string },
     E | EffectDrizzleQueryError
   >;
-  /** The overview with this `version`, if it is one of the last. */
-  readonly withVersion: (
-    projectId: ProjectId,
-    version: string
-  ) => Effect.Effect<Option.Option<Overview<Item>>>;
 }
 
 interface Remembered<Item, Revisions> {
-  readonly overviews: readonly Overview<Item>[];
-  readonly projectVersion?: string;
-  readonly revisions?: Revisions;
+  readonly items: readonly Item[];
+  readonly revisions: Revisions;
+  readonly version: string;
 }
 
 const rememberedProjects = 32;
-const rememberedVersions = 32;
 
-const isSameList = <Item>(left: readonly Item[], right: readonly Item[]) =>
-  left.length === right.length &&
-  Arr.every(left, (item, index) => item === right[index]);
+const keepEqual = <Item extends { readonly id: string }>(
+  known: readonly Item[],
+  found: readonly Item[]
+) => {
+  const knownById = HashMap.fromIterable(
+    Arr.map(known, (item) => [item.id, item] as const)
+  );
 
-/** Reads what is in a project, such as its flags, and remembers it until somebody changes the project. */
+  const items = Arr.map(found, (item) =>
+    HashMap.get(knownById, item.id).pipe(
+      Option.filter(Equal.equals(item)),
+      Option.getOrElse(() => item)
+    )
+  );
+
+  return known.length === items.length &&
+    Arr.every(known, (item, index) => item === items[index])
+    ? known
+    : items;
+};
+
+/** Reads what is in a project, such as its flags, and remembers it until somebody changes the project. `read` also gets the `revisions` that it returned last for the project. */
 export const rememberItems = Effect.fnUntraced(function* <
   Item extends { readonly id: string },
-  Encoded,
   Revisions,
   E extends { readonly _tag: string },
->({
-  item,
-  read,
-}: {
-  readonly item: Schema.Codec<Item, Encoded>;
-  /** Also gets the `revisions` that it returned last for the project. */
-  readonly read: (
+>(
+  read: (
     projectId: ProjectId,
     revisions: Revisions | undefined
   ) => Effect.Effect<
     { readonly items: readonly Item[]; readonly revisions: Revisions },
     E | EffectDrizzleQueryError
-  >;
-}) {
-  const digestOf = yield* digestMaker;
+  >
+) {
   const projectVersion = yield* projectVersionReader;
-  const versionOf = digestOf(Schema.Array(item));
-
-  const nextOverview = Effect.fnUntraced(function* (
-    last: Option.Option<Overview<Item>>,
-    found: readonly Item[]
-  ) {
-    const items = keepEqual(Option.isSome(last) ? last.value.items : [], found);
-
-    return Option.isSome(last) && isSameList(last.value.items, items)
-      ? last.value
-      : {
-          items,
-          version: yield* versionOf(items).pipe(
-            Effect.cachedWithTTL((exit) =>
-              Exit.isSuccess(exit) ? Duration.infinity : Duration.zero
-            )
-          ),
-        };
-  });
 
   const readLatest = Effect.fnUntraced(function* (
     projectId: ProjectId,
-    memory: Ref.Ref<Remembered<Item, Revisions>>
+    memory: Ref.Ref<Option.Option<Remembered<Item, Revisions>>>
   ) {
     const version = yield* projectVersion(projectId);
-    const known = yield* Ref.get(memory);
-    const last = Arr.last(known.overviews);
+    const last = yield* Ref.get(memory);
 
-    if (Option.isSome(last) && known.projectVersion === version) {
-      return { overview: last.value, version };
+    if (Option.isSome(last) && last.value.version === version) {
+      return { items: last.value.items, version };
     }
 
-    const { items, revisions } = yield* read(projectId, known.revisions);
-    const overview = yield* nextOverview(last, items);
+    const known = Option.getOrUndefined(last);
+    const found = yield* read(projectId, known?.revisions);
+    const items = keepEqual(known?.items ?? [], found.items);
 
-    yield* Ref.set(memory, {
-      overviews:
-        Option.getOrUndefined(last) === overview
-          ? known.overviews
-          : Arr.takeRight([...known.overviews, overview], rememberedVersions),
-      projectVersion: version,
-      revisions,
-    });
+    yield* Ref.set(
+      memory,
+      Option.some({ items, version, revisions: found.revisions })
+    );
 
-    return { overview, version };
+    return { items, version };
   });
 
   const remembered = yield* Cache.make({
     capacity: rememberedProjects,
-    lookup: Effect.fnUntraced(function* (projectId: ProjectId) {
-      const memory = yield* Ref.make<Remembered<Item, Revisions>>({
-        overviews: [],
-      });
-
-      const { latest } = yield* shareReads(readLatest(projectId, memory));
-
-      return { latest, memory };
-    }),
+    lookup: (projectId: ProjectId) =>
+      Ref.make(Option.none<Remembered<Item, Revisions>>()).pipe(
+        Effect.flatMap((memory) => shareReads(readLatest(projectId, memory)))
+      ),
   });
 
-  const items: ItemMemory<Item, E | ProjectNotFound> = {
+  return {
     latest: (projectId) =>
       remembered.pipe(
         Cache.get(projectId),
         Effect.flatMap(({ latest }) => latest)
       ),
-
-    withVersion: Effect.fnUntraced(function* (
-      projectId: ProjectId,
-      version: string
-    ) {
-      const { memory } = yield* Cache.get(remembered, projectId);
-      const { overviews } = yield* Ref.get(memory);
-
-      return yield* Effect.findFirst(Arr.reverse(overviews), (overview) =>
-        Effect.map(overview.version, (known) => known === version)
-      );
-    }),
-  };
-
-  return items;
+  } satisfies ItemMemory<Item, E | ProjectNotFound>;
 });

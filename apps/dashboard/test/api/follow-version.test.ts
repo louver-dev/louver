@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { ProjectNewsSchema } from "@louver/contracts/project/live";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import * as Effect from "effect/Effect";
 import * as Num from "effect/Number";
@@ -21,7 +21,7 @@ import {
   shownVersion,
 } from "#test/setup/live-page.ts";
 
-const { ProjectChanged, SignOfLife } = LiveFlagsSchema.cases;
+const { ProjectChanged, SignOfLife } = ProjectNewsSchema.cases;
 
 const connectionWith = (
   after: Stream.Stream<never, Unauthorized | UiRpc.UiRpcError>,

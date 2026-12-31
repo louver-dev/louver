@@ -77,8 +77,8 @@ export class SegmentUses extends Context.Service<
 
         return ofSegments.version === version && ofFlags.version === version
           ? {
-              flags: ofFlags.overview.items,
-              segments: ofSegments.overview.items,
+              flags: ofFlags.items,
+              segments: ofSegments.items,
               version,
             }
           : yield* readTogether(projectId);

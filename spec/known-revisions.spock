@@ -4,7 +4,7 @@
 // stand for another configuration. Therefore the reader also compares when it was saved.
 //
 // `read` is one step, as for the rules of an SDK. The lists of a page read the id first and
-// the rest after it. A test of `watchItems` shows that a change in between is not lost.
+// the rest after it. A test of `rememberItems` shows that a change in between is not lost.
 //
 // The clock can stand still or go back, so `save` takes any time. The model assumes only
 // this: after somebody restored a backup, two different saves with the same revision number

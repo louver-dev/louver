@@ -1,5 +1,4 @@
-import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import type { ForgottenSchema } from "@louver/contracts/flag/live-parts";
+import { ProjectNewsSchema } from "@louver/contracts/project/live";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
@@ -14,7 +13,7 @@ import { untilHidden, untilVisible } from "./visibility.ts";
 
 const isLost = Schema.is(UiRpc.UiRpcError);
 
-const isVersion = Schema.is(LiveFlagsSchema.cases.ProjectChanged);
+const isVersion = Schema.is(ProjectNewsSchema.cases.ProjectChanged);
 
 const endAfterFirst = <A, E, R>(connection: Stream.Stream<A, E, R>) =>
   Ref.make(false).pipe(
@@ -35,10 +34,7 @@ const endAfterFirst = <A, E, R>(connection: Stream.Stream<A, E, R>) =>
   );
 
 const keepConnected = <E>(
-  connection: Stream.Stream<
-    typeof ForgottenSchema.Type | typeof LiveFlagsSchema.Type,
-    E | UiRpc.UiRpcError
-  >
+  connection: Stream.Stream<typeof ProjectNewsSchema.Type, E | UiRpc.UiRpcError>
 ) =>
   connection.pipe(
     endAfterFirst,
