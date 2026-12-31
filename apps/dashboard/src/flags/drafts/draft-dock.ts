@@ -18,7 +18,7 @@ import {
 import { DraftStep } from "#dashboard/flag-config/drafts/draft-step.ts";
 import { Drafts, DraftsMessage } from "#dashboard/flag-config/drafts/drafts.ts";
 import {
-  VersionPropsSchema,
+  DraftPropsSchema,
   refusalText,
   wordsOf,
 } from "#dashboard/flag-config/drafts/owner.ts";
@@ -49,7 +49,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const PropsSchema = Schema.Struct({
-  ...VersionPropsSchema.fields,
+  ...DraftPropsSchema.fields,
   entry: DraftEntrySchema,
   environment: EnvironmentSchema,
 });

@@ -103,8 +103,19 @@ export const findVariantUses = (config: FlagConfig) => [
   ...variantsServed(config.fallthrough, ["fallthrough"]),
 ];
 
-/** The keys of the segments that the rules ask for, each once. */
-export const segmentsIn = ({ rules }: Pick<FlagConfig, "rules">) =>
+/** The keys of the segments that the rules ask for, each once. The rules can also be unfinished. */
+export const segmentsIn = ({
+  rules,
+}:
+  | Pick<FlagConfig, "rules">
+  | {
+      readonly rules: readonly {
+        readonly conditions: readonly (
+          | { readonly segment: string; readonly type: "segment" }
+          | { readonly type: "attribute" }
+        )[];
+      }[];
+    }) =>
   Arr.dedupe(
     Arr.flatMap(rules, ({ conditions }) =>
       Arr.flatMap(conditions, (condition) =>

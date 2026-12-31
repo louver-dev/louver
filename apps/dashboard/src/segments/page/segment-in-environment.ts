@@ -1,3 +1,4 @@
+import { revisionIn } from "@louver/contracts/ruleset/revision-in";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -7,7 +8,6 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { revisionIn } from "#dashboard/domain/revision-in.ts";
 import {
   DraftSection,
   lookedAt,
@@ -105,7 +105,6 @@ export const SegmentInEnvironment = Html.component({
         place,
         loaded: config,
         onNews: Message.ArrivedConfig(),
-        onRepeat: Message.PressedRetry(),
         onRetry: Message.PressedRetry(),
       },
       (loaded) =>

@@ -24,17 +24,12 @@ export const emptyCondition: EditableCondition = {
   type: "attribute",
 };
 
-/** The first condition for a rule or a condition about a segment, if the project has one. */
-export const segmentCondition = ({ segments }: Pick<EditorView, "segments">) =>
-  Option.map(Arr.head(segments), ({ key }) => {
-    const condition: EditableCondition = {
-      negate: false,
-      segment: key,
-      type: "segment",
-    };
-
-    return condition;
-  });
+/** A condition on a segment before anybody picked one. */
+export const emptySegmentCondition: EditableCondition = {
+  negate: false,
+  segment: "",
+  type: "segment",
+};
 
 /** The button that deletes a rule. */
 export const RemoveRule = (
@@ -112,14 +107,11 @@ export const ConditionsPart = (
         element: nextButton(html, view, buttonNames.addCondition(id)),
         onPress: add(emptyCondition),
       }).children(Icon(html, "plus"), editorTexts(i18n).text("addCondition")),
-      Option.match(segmentCondition(view), {
-        onNone: () => false,
-        onSome: (condition) =>
-          Button(html, { onPress: add(condition) }).children(
-            Icon(html, "plus"),
-            editorTexts(i18n).text("addSegment")
-          ),
-      })
+      view.segmentScope?.hasSegments === true &&
+        Button(html, { onPress: add(emptySegmentCondition) }).children(
+          Icon(html, "plus"),
+          editorTexts(i18n).text("addSegment")
+        )
     )
   );
 };

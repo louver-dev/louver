@@ -22,7 +22,10 @@ export const nameOf =
 
 /** Finds the name of a segment. One that is not there has only its key. */
 export const segmentNameOf =
-  (segments: readonly (typeof ProjectSegmentSchema.Type)[]) => (key: string) =>
+  (
+    segments: readonly Pick<typeof ProjectSegmentSchema.Type, "key" | "name">[]
+  ) =>
+  (key: string) =>
     Arr.findFirst(segments, (segment) => segment.key === key).pipe(
       Option.map(({ name }) => name),
       Option.getOrElse(() => key)

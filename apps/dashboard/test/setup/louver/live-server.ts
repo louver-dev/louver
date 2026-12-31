@@ -1,53 +1,26 @@
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
-import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
-import type {
-  LiveListSchema,
-  LivePartSchema,
-  LivePartsSchema,
-} from "@louver/contracts/flag/live-parts";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
-import { EntityKeySchema } from "@louver/contracts/key";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
-import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import { createdAt, kioskIds } from "@louver/contracts/test-overview";
-import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
+import { kioskIds } from "@louver/contracts/test-overview";
 import type { Segment } from "@louver/core/ruleset/segment";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
-import * as Ref from "effect/Ref";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-type Parts = typeof LivePartsSchema.Type;
-
-type List = typeof LiveListSchema.Type;
-
-const { ProjectChanged, SegmentsChanged, SegmentsSnapshot } =
-  LiveFlagsSchema.cases;
-
-/** A segment that nobody has configured. `number` makes its id and its name. */
-export const listedSegment = (number: number) =>
-  ListedSegmentSchema.make({
-    createdAt,
-    description: DescriptionSchema.make(""),
-    environments: [],
-    id: SegmentIdSchema.make(`019c0000-0000-7000-8000-00000000040${number}`),
-    key: EntityKeySchema.make(`segment-${number}`),
-    name: NameSchema.make(`Segment ${number}`),
-    projectId: kioskIds.project,
-    revision: 1,
-  });
+const { ProjectChanged } = LiveFlagsSchema.cases;
 
 /** A segment with everything that somebody saved for it in production, the oldest first. */
 export interface KnownSegment {
@@ -86,57 +59,6 @@ export const listedOf = (
   })),
 });
 
-/** All segments that `recordingServer` has. */
-export const allSegments = SegmentsSnapshot.make({
-  segments: [listedSegment(1)],
-  version: "first segments",
-});
-
-/** What `recordingServer` sends for the version that it knows. */
-export const unchanged = SegmentsChanged.make({
-  deleted: [],
-  segments: [],
-  version: allSegments.version,
-});
-
-const answer = ({ part, version }: Parts[number]) => {
-  if (part === "project") {
-    return ProjectChanged.make({ version: "first" });
-  }
-
-  if (version === allSegments.version) {
-    return unchanged;
-  }
-
-  return version === undefined ? allSegments : ForgottenSchema.make({ part });
-};
-
-/** A server that never ends a connection. It knows only the version of `allSegments`. `loads` has the parts that somebody loaded, `requests` the parts that each connection asked for, and `connected` how many connections are open. */
-export const recordingServer = () => {
-  const connected = Ref.makeUnsafe(0);
-  const loads = Ref.makeUnsafe(Arr.empty<List>());
-  const requests = Ref.makeUnsafe(Arr.empty<Parts>());
-
-  const server = {
-    load: ({ part }: { readonly part: List }) =>
-      Ref.update(loads, Arr.append(part)).pipe(Effect.as(allSegments)),
-    watch: ({ parts }: { readonly parts: Parts }) =>
-      Stream.fromIterable(parts).pipe(
-        Stream.map(answer),
-        Stream.concat(Stream.never),
-        Stream.onStart(
-          Effect.andThen(
-            Ref.update(requests, Arr.append(parts)),
-            Ref.update(connected, Num.increment)
-          )
-        ),
-        Stream.ensuring(Ref.update(connected, Num.decrement))
-      ),
-  };
-
-  return { connected, loads, requests, server };
-};
-
 /** The flags of Kiosk, each with its state in every environment. */
 export type Flags = readonly (typeof FlagOverviewSchema.Type)[];
 
@@ -149,32 +71,26 @@ export type ProjectVersions = Stream.Stream<
   ProjectNotFound
 >;
 
-/** Sends the version of all flags and all segments to a page that asks for them, at the start and after every change. */
+/** Sends the version of all flags to a page that asks for it, at the start and, after `newsDelay`, for every change. */
 export const liveRoute = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  segments: Stream.Stream<readonly (typeof ListedSegmentSchema.Type)[]>,
   {
-    version,
+    newsDelay = 0,
+    version = flags.pipe(
+      SubscriptionRef.changes,
+      Stream.zipWithIndex,
+      Stream.mapEffect(([all, index]) =>
+        Effect.succeed(ProjectChanged.make({ version: versionOf(all) })).pipe(
+          Effect.delay(index === 0 ? 0 : newsDelay)
+        )
+      )
+    ),
   }: {
+    readonly newsDelay?: Duration.Input | undefined;
     readonly version?: ProjectVersions | undefined;
   }
-) => {
-  const lists = Stream.map(segments, (all) =>
-    SegmentsSnapshot.make({ segments: all, version: "segments" })
-  );
-
-  const events: Readonly<Record<typeof LivePartSchema.Type, ProjectVersions>> =
-    {
-      project:
-        version ??
-        flags.pipe(
-          SubscriptionRef.changes,
-          Stream.map((all) => ProjectChanged.make({ version: versionOf(all) }))
-        ),
-      segments: lists,
-    };
-
-  return RpcServer.layerHttp({
+) =>
+  RpcServer.layerHttp({
     disableFatalDefects: true,
     group: LiveRpcs,
     path: "/louver/live",
@@ -182,19 +98,8 @@ export const liveRoute = (
   }).pipe(
     Layer.provide([
       LiveRpcs.toLayer({
-        "live.snapshot": () =>
-          lists.pipe(
-            Stream.runHead,
-            Effect.flatMap(Effect.fromOption),
-            Effect.orDie
-          ),
-        "live.watch": ({ parts }) =>
-          Stream.fromIterable(parts).pipe(
-            Stream.flatMap(({ part }) => events[part], {
-              concurrency: "unbounded",
-            })
-          ),
+        "live.snapshot": () => Effect.die("No page asks for a snapshot"),
+        "live.watch": () => version,
       }),
     ])
   );
-};

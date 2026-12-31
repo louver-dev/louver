@@ -4,9 +4,10 @@ import * as Predicate from "effect/Predicate";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { phraseOf, reasonsOf } from "#contracts/flag/rank.ts";
+import { reasonsOf } from "#contracts/flag/rank.ts";
 import { isOnAndOff } from "#contracts/flag/variants.ts";
 import { environmentIdsOf } from "#contracts/list/known.ts";
+import { phraseOf } from "#contracts/list/phrase.ts";
 import { isMatch, isSearch } from "#contracts/list/search.ts";
 
 import type {

@@ -11,7 +11,6 @@ import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
-import * as UiStruct from "effect/ui/UiStruct";
 
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
 import {
@@ -21,8 +20,9 @@ import {
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
 import { startConfig } from "#dashboard/flag-config/start-config.ts";
+import { revisionNames } from "#dashboard/flags/history/revision-names.ts";
 import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
-import { nameOf, segmentNameOf } from "#dashboard/projects/name-of.ts";
+import { nameOf } from "#dashboard/projects/name-of.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { HistoryRoute, historyHref } from "./linked-revision.ts";
@@ -34,8 +34,10 @@ const Events = UiSchema.TaggedEnum({
 });
 
 const Message = UiSchema.TaggedEnum({
+  ArrivedSegments: {},
   BlurredMore: {},
   FocusedMore: {},
+  FoundOutdated: {},
   LoadedMore: {},
   PressedMore: {},
   PressedRestore: { config: FlagConfigSchema },
@@ -83,7 +85,7 @@ export const historyOf = (options: {
     message: Message,
     model: Schema.Struct({
       firstOlder: Schema.optional(Schema.Natural),
-
+      held: revisionNames.model,
       isOnMore: Schema.Boolean,
     }),
     name: options.name,
@@ -94,6 +96,7 @@ export const historyOf = (options: {
       route: HistoryRoute,
     }),
     queries: {
+      ...revisionNames.queries(() => Message.ArrivedSegments()),
       revisions: {
         args: ({ props: { current, place, route } }) => {
           const { revision = current.revision } = route.search;
@@ -107,12 +110,14 @@ export const historyOf = (options: {
       },
     },
     reads: { i18n: Texts },
-    restore: (model) => UiStruct.evolve(model, { isOnMore: false }),
+    restore: (model) => ({ ...model, isOnMore: false }),
   }).make({
     init: () => ({ isOnMore: false }),
     update: {
+      ArrivedSegments: (state) => state.evolve(revisionNames.heard(state)),
       BlurredMore: (state) => state.evolve({ isOnMore: false }),
       FocusedMore: (state) => state.evolve({ isOnMore: true }),
+      FoundOutdated: (state) => state.run(revisionNames.refresh(state)),
       LoadedMore: (state) => {
         const isComplete = AsyncResult.value(state.queries.revisions).pipe(
           Option.exists(({ more }) => Predicate.isTagged(more, "End"))
@@ -146,7 +151,7 @@ export const historyOf = (options: {
     },
     view: (html, { firstOlder }) => {
       const { canEdit, current, environment, flag, people } = html.props;
-      const { route, segments } = html.props;
+      const { route } = html.props;
       const { revision: linked } = route.search;
       const { revisions } = html.queries;
       const { i18n } = html.reads;
@@ -206,7 +211,7 @@ export const historyOf = (options: {
                   revision: version,
                   titleRef:
                     version.revision === firstOlder ? FirstOlder : undefined,
-                  segmentName: segmentNameOf(segments),
+                  segmentName: revisionNames.nameIn(html.queries),
                 })
               )
             ),
@@ -226,11 +231,14 @@ export const historyOf = (options: {
         Option.getOrUndefined
       );
 
-      return PageState(html, {
-        onEmit: { Retried: () => Message.PressedRetry() },
-        props: { size: "page", status: loadStatus(revisions) },
-        slots: { page },
-      });
+      return html.div.children(
+        PageState(html, {
+          onEmit: { Retried: () => Message.PressedRetry() },
+          props: { size: "page", status: loadStatus(revisions) },
+          slots: { page },
+        }),
+        revisionNames.Kept(html, html.queries, Message.FoundOutdated())
+      );
     },
   });
 

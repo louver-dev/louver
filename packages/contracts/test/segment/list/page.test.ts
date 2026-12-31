@@ -27,7 +27,16 @@ const DraftSchema = Schema.Struct({
   changedBy: Schema.Literals(["", jonas, lena]),
   description: Schema.Literals(["", "Everybody in the staff"]),
   included: Schema.Int.check(Schema.isBetween({ maximum: 9, minimum: 0 })),
-  name: Schema.Literals(["Beta 10", "beta 9", "Night owls", "Ämter"]),
+  name: Schema.Literals([
+    "Alte beta 9",
+    "Alte beta - Tester",
+    "Beta 10",
+    "beta 9",
+    "beta 9 neu",
+    "beta - Tester",
+    "Night owls",
+    "Ämter",
+  ]),
   uses: Schema.Array(Schema.Literals([environment, staging])).check(
     Schema.isMaxLength(5)
   ),
@@ -78,12 +87,19 @@ const queries = {
   "": () => true,
   " ": () => true,
   amter: ({ name }: Draft) => name === "Ämter",
+  "beta 9": ({ name }: Draft) => /beta 9/u.test(name),
+  "beta - tester": ({ name }: Draft) => /tester/iu.test(name),
   "beta staff": ({ description, name }: Draft) =>
     /beta/iu.test(name) && description !== "",
   "key-2": (_: Draft, index: number) => index === 2,
   staff: ({ description }: Draft) => description !== "",
   ta: () => false,
 };
+
+const ranks = new Map<string, readonly string[]>([
+  ["beta 9", ["beta 9", "beta 9 neu", "Alte beta 9"]],
+  ["beta - tester", ["beta - Tester", "Alte beta - Tester"]],
+]);
 
 const people = {
   "": Option.none(),
@@ -96,6 +112,12 @@ const { compare } = new Intl.Collator("de", {
   sensitivity: "base",
 });
 
+const rankFor = (query: string, { name }: Draft) =>
+  Option.fromUndefinedOr(ranks.get(query)).pipe(
+    Option.flatMap(Arr.findFirstIndex((known) => known === name)),
+    Option.getOrElse(() => 0)
+  );
+
 const byName = Order.combine(
   Order.make<{ readonly draft: Draft; readonly key: string }>((one, other) =>
     Num.sign(compare(one.draft.name, other.draft.name))
@@ -103,9 +125,15 @@ const byName = Order.combine(
   Order.mapInput(Order.String, ({ key }: { readonly key: string }) => key)
 );
 
+const named = (name: Draft["name"], index: number) =>
+  segmentOf(
+    { name, changedBy: "", description: "", included: 0, uses: [] },
+    index
+  );
+
 describe(segmentPageOf, () => {
   it.effect.prop(
-    "has the first rows of all segments that fit, sorted by name",
+    "has the first rows of all segments that fit: the exact name, then those that start with it, then the rest, each by name",
     {
       drafts: Schema.Array(DraftSchema).check(Schema.isMaxLength(12)),
       isStaging: Schema.Boolean,
@@ -113,6 +141,8 @@ describe(segmentPageOf, () => {
         "",
         " ",
         "amter",
+        "beta 9",
+        "beta - tester",
         "beta staff",
         "key-2",
         "staff",
@@ -139,7 +169,13 @@ describe(segmentPageOf, () => {
             Arr.filter(drafts, (draft, index) => queries[query](draft, index)),
             (draft) => ({ draft, key: `key-${drafts.indexOf(draft)}` })
           ),
-          byName
+          Order.combine(
+            Order.mapInput(
+              Order.Number,
+              ({ draft }: { readonly draft: Draft }) => rankFor(query, draft)
+            ),
+            byName
+          )
         );
 
         const expected = Arr.map(fitting, ({ draft, key }) => ({
@@ -166,6 +202,32 @@ describe(segmentPageOf, () => {
       })
   );
 
+  it("puts the exact key first", () => {
+    const { rows } = segmentPageOf(
+      {
+        items: [
+          named("Beta 10", 11),
+          named("beta 9", 12),
+          named("Night owls", 1),
+        ],
+        names,
+      },
+      {
+        environmentId: environment,
+        language: "de",
+        projectId: project,
+        query: "KEY 1",
+        rows: 50,
+      }
+    );
+
+    expect(Arr.map(rows, ({ key }) => key)).toStrictEqual([
+      "key-1",
+      "key-12",
+      "key-11",
+    ]);
+  });
+
   it("names the environments of the project, unless it has no segment", () => {
     const question = {
       environmentId: environment,
@@ -175,18 +237,10 @@ describe(segmentPageOf, () => {
       rows: 50,
     } as const;
 
-    const draft = {
-      changedBy: "",
-      description: "",
-      included: 0,
-      name: "Beta 10",
-      uses: [],
-    } as const;
-
     const idsWith = (items: Parameters<typeof segmentPageOf>[0]["items"]) =>
       segmentPageOf({ items, names }, question).environmentIds;
 
-    expect([idsWith([segmentOf(draft, 0)]), idsWith([])]).toStrictEqual([
+    expect([idsWith([named("Beta 10", 0)]), idsWith([])]).toStrictEqual([
       Option.some([environment, staging]),
       Option.none(),
     ]);

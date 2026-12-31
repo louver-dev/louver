@@ -87,9 +87,8 @@ const RevisionNews = Html.component({
  * server draws it with the saved version, because it does not know the drafts. Where the browser has
  * kept one, the script in `index.html` hides the section until the draft is there, for at most
  * 5 seconds. `onNews` has to tell the drafts what the page has loaded. It comes only in the browser,
- * for every new revision, so that the first HTML has that only once. `onRetry` has to load everything
- * again that the section needs, because the person tries again. `onRepeat` has to load only `loaded`
- * again. It comes from time to time while there is nothing to show.
+ * for every new revision, so that the first HTML has that only once. `onRetry` has to load the page's
+ * part again. It comes when the person tries again, and from time to time while there is nothing to show.
  */
 export const DraftSection = <M, R, A extends { readonly revision: number }>(
   html: Html.H<M>,
@@ -97,12 +96,11 @@ export const DraftSection = <M, R, A extends { readonly revision: number }>(
     readonly drafts: typeof AllDraftsSchema.Type;
     readonly loaded: AsyncResult.AsyncResult<A, { readonly _tag: string }>;
     readonly onNews: M;
-    readonly onRepeat: M;
     readonly place: DraftPlace;
   },
   section: (loaded: A) => View.Child<M, R>
 ) => {
-  const { attempt, drafts, loaded, onNews, onRepeat, onRetry, place } = options;
+  const { attempt, drafts, loaded, onNews, onRetry, place } = options;
   const known = AsyncResult.value(loaded);
   const { isRestored } = drafts;
   const isAsking = isRestored && Option.isNone(entryAt(drafts, place).newest);
@@ -127,7 +125,7 @@ export const DraftSection = <M, R, A extends { readonly revision: number }>(
         },
       }),
       RetriedSearch(html, {
-        onRetry: onRepeat,
+        onRetry,
         results: Option.isSome(known) ? [] : [loaded],
       }),
       LoadedSection(html, Option.map(known, section), {

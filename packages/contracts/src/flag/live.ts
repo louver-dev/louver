@@ -1,14 +1,11 @@
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
-import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { SegmentIdSchema } from "#contracts/segment/id.ts";
 import { ListedSegmentSchema } from "#contracts/segment/listed.ts";
-
-import type { ForgottenSchema } from "./live-parts.ts";
 
 const segments = Schema.Array(ListedSegmentSchema);
 
@@ -42,29 +39,4 @@ export const keepEqual = <Item extends { readonly id: string }>(
       Option.getOrElse(() => item)
     )
   );
-};
-
-/** The segments of a project after an event of its live stream. A segment that did not change stays the same object, also in a new snapshot, and an event without a change returns `known` itself. */
-export const applySegmentsEvent = (
-  known: typeof segments.Type,
-  event: typeof ForgottenSchema.Type | typeof LiveFlagsSchema.Type
-) => {
-  if (!("segments" in event)) {
-    return known;
-  }
-
-  const { segments: sent } = event;
-
-  if (!("deleted" in event)) {
-    return keepEqual(known, sent);
-  }
-
-  const replaced = HashSet.fromIterable<string>([
-    ...event.deleted,
-    ...Arr.map(sent, ({ id }) => id),
-  ]);
-
-  return HashSet.isEmpty(replaced)
-    ? known
-    : [...Arr.filter(known, ({ id }) => !HashSet.has(replaced, id)), ...sent];
 };

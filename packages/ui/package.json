@@ -8,6 +8,7 @@
     "**/*.css"
   ],
   "imports": {
+    "#test/*": "./test/*",
     "#ui/*": "./src/*"
   },
   "exports": {
@@ -31,6 +32,7 @@
     "./menu": "./src/popup/menu.ts",
     "./panel": "./src/panel.ts",
     "./paste-list": "./src/fields/paste-list.ts",
+    "./pick-field": "./src/popup/pick-field.ts",
     "./percent-input": "./src/fields/percent-input.ts",
     "./qr-code": "./src/qr-code.ts",
     "./radio-list": "./src/choices/radio-list.ts",

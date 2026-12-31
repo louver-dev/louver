@@ -22,6 +22,8 @@ import { ProjectNotFound } from "@louver/contracts/project/project";
 import {
   FoundSegmentSchema,
   NoSegmentSchema,
+  SegmentsByKeySchema,
+  SegmentsQuestionSchema,
 } from "@louver/contracts/segment/by-key";
 import {
   CurrentSegmentConfigSchema,
@@ -73,6 +75,11 @@ export const segments = RpcGroup.make(
       NoSegmentSchema,
       SamePageSchema,
     ]),
+  }),
+  Rpc.make("byKeys", {
+    error: ProjectNotFound,
+    payload: SegmentsQuestionSchema,
+    success: SegmentsByKeySchema,
   }),
   Rpc.make("get", {
     error: Schema.Union(segmentMissing),

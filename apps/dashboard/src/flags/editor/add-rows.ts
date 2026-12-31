@@ -19,7 +19,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 import { EditorMessage } from "./editor-message.ts";
 import type { EditorHtml, EditorView } from "./editor-view.ts";
 import { buttonNames, nextButton, nextField } from "./next-focus.ts";
-import { emptyCondition, segmentCondition } from "./rule-fields.ts";
+import { emptyCondition, emptySegmentCondition } from "./rule-fields.ts";
 
 /** The name of the field for the key of a new exception. */
 export const targetField = "new-target";
@@ -183,22 +183,21 @@ export const AddRows = (
             }),
             variant: "quiet",
           }).children(Icon(html, "plus"), editorTexts(i18n).text("addRule")),
-          Option.match(segmentCondition(view), {
-            onNone: () =>
-              view.segmentLinks !== undefined &&
-              LinkButton(html, {
-                href: view.segmentLinks.list,
-                variant: "quiet",
-              }).children(editorTexts(i18n).text("newSegment")),
-            onSome: (condition) =>
-              Button(html, {
-                onPress: EditorMessage.PressedAddRule({ condition }),
-                variant: "quiet",
-              }).children(
-                Icon(html, "plus"),
-                editorTexts(i18n).text("addSegmentRule")
-              ),
-          }),
+          view.segmentScope !== undefined &&
+            (view.segmentScope.hasSegments
+              ? Button(html, {
+                  onPress: EditorMessage.PressedAddRule({
+                    condition: emptySegmentCondition,
+                  }),
+                  variant: "quiet",
+                }).children(
+                  Icon(html, "plus"),
+                  editorTexts(i18n).text("addSegmentRule")
+                )
+              : LinkButton(html, {
+                  href: view.segmentScope.list,
+                  variant: "quiet",
+                }).children(editorTexts(i18n).text("newSegment"))),
           Button(html, {
             element: nextButton(html, view, buttonNames.addTarget),
             onPress: EditorMessage.ToggledTarget(),

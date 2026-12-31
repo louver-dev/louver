@@ -1,6 +1,5 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
-import * as Predicate from "effect/Predicate";
 import type * as Html from "effect/ui/html/Html";
 import * as KitCombobox from "effect/ui/kit/Combobox";
 import type * as Input from "effect/ui/kit/Input";
@@ -10,7 +9,7 @@ import { Form } from "#ui/fields/form.ts";
 import { SearchFrame } from "#ui/fields/search-field.ts";
 import type { SearchOptions } from "#ui/fields/search-field.ts";
 
-const nextResult = "\0next";
+import { earlyEnter } from "./early-enter.ts";
 
 /**
  * A search that shows its results in a list below the input and leads to the one that a person
@@ -50,26 +49,25 @@ export const SearchMenu = <M, R = never>(
     readonly onUpdate: (value: string) => M;
   }
 ) => {
-  const { onEarlyEnter } = options;
   const items = Arr.flatMap(options.groups, (group) => group.items);
 
-  const choices =
-    onEarlyEnter === undefined || Arr.isReadonlyArrayEmpty(items)
-      ? items
-      : [{ label: options.value, value: nextResult }, ...items];
+  const onEarlyEnter = Arr.isReadonlyArrayEmpty(items)
+    ? undefined
+    : options.onEarlyEnter;
+
+  const { choices, pick } = earlyEnter({
+    items,
+    onEarlyEnter,
+    onPick: options.onPick,
+    typed: options.value,
+  });
 
   const input: Input.InputElement<M, R> = options.element ?? html.input;
 
   return KitCombobox.Combobox(html, {
     onEmit: {
       Highlighted: Fn.constUndefined,
-      Picked: ({ value }) => {
-        if (value === nextResult) {
-          return onEarlyEnter;
-        }
-
-        return Predicate.isString(value) ? options.onPick(value) : undefined;
-      },
+      Picked: ({ value }) => pick(value),
       RequestedClose: ({ reason }) =>
         reason === "item-press" || reason === "none"
           ? undefined

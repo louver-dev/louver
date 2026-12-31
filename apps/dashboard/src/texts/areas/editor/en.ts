@@ -1,5 +1,6 @@
 /** The texts of the editor for the rules of a flag, and of the draft that comes from it. */
 export const editorTextsEn = {
+  chooseSegment: "Choose a segment",
   draft: {
     bringBack: "Bring it back",
     change: "Review change",

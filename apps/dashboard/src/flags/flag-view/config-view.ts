@@ -68,7 +68,8 @@ export const ConfigView = Html.component({
       }),
   },
   view: (html, { decidingRow, question, retries }) => {
-    const { current, flag, people, place, route, segments } = html.props;
+    const { current, flag, people, place, route } = html.props;
+    const { segments, segmentsFailed } = html.props;
     const { drafts, i18n } = html.reads;
 
     return ConfigParts(html, {
@@ -108,6 +109,7 @@ export const ConfigView = Html.component({
                     place,
                     question,
                     segments,
+                    segmentsFailed,
                     hasDraft: hasDraft(drafts, place),
                   },
                 }),

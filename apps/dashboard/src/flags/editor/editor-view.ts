@@ -1,3 +1,4 @@
+import type { EnvironmentId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import * as Option from "effect/Option";
@@ -32,8 +33,11 @@ export interface EditorView {
   readonly markOf: ReturnType<typeof ruleMarks>;
   readonly model: typeof EditorModelSchema.Type;
   readonly open: readonly string[];
-  /** The addresses of the pages about segments, for a flag. */
-  readonly segmentLinks?: {
+  /** Where a flag finds segments for its rules, with the addresses of the pages about them. */
+  readonly segmentScope?: {
+    readonly environmentId: EnvironmentId;
+    readonly goneSegments: readonly string[];
+    readonly hasSegments: boolean;
     readonly list: string;
     readonly page: (segmentKey: EntityKey) => string;
   };
@@ -56,18 +60,24 @@ export const configIn = ({
     Option.getOrElse(() => editable(current.config))
   );
 
-const linksIn = ({
+const scopeOf = ({
   env,
+  environmentId,
+  goneSegments,
+  hasSegments,
   projectKey,
 }: NonNullable<(typeof EditorPropsSchema.Type)["scope"]>) =>
   ({
+    environmentId,
+    goneSegments,
+    hasSegments,
     list: AppRoute.Segments.href({ params: { projectKey }, search: { env } }),
     page: (segmentKey) =>
       AppRoute.Segment.href({
         params: { projectKey, segmentKey },
         search: { env },
       }),
-  }) satisfies EditorView["segmentLinks"];
+  }) satisfies EditorView["segmentScope"];
 
 /** What the panel of an editor draws. */
 export const viewOf = (options: {
@@ -95,6 +105,6 @@ export const viewOf = (options: {
       onSome: ruleMarks,
     }),
     segmentName: segmentNameOf(segments),
-    ...(scope && { segmentLinks: linksIn(scope) }),
+    ...(scope && { segmentScope: scopeOf(scope) }),
   } satisfies EditorView;
 };

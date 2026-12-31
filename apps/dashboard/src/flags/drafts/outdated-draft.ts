@@ -12,7 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
 import { changesBetween } from "#dashboard/flag-config/config-changes.ts";
-import { VersionPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
+import { DraftPropsSchema } from "#dashboard/flag-config/drafts/owner.ts";
 import { changeWords } from "#dashboard/flags/change-words.ts";
 import { ChangeList } from "#dashboard/flags/history/change-list.ts";
 import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
@@ -47,7 +47,7 @@ export const OutdatedDraft = Html.component({
   model: Schema.Struct({}),
   name: "OutdatedDraft",
   props: Schema.Struct({
-    ...VersionPropsSchema.fields,
+    ...DraftPropsSchema.fields,
     base: CurrentConfigSchema,
     isSaving: Schema.Boolean,
   }),

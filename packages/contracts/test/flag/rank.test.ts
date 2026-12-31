@@ -134,6 +134,12 @@ describe(rankOf, () => {
     expect(rankOf(" new  checkout ")(checkout)).toStrictEqual(Option.some(0));
   });
 
+  it("knows the exact name again with a hyphen between its words", () => {
+    expect(rankOf("Team - Berlin")(flagNamed("Team - Berlin"))).toStrictEqual(
+      Option.some(0)
+    );
+  });
+
   it("puts the maintainer before the description", () => {
     const names = [
       flagNamed("Shop"),

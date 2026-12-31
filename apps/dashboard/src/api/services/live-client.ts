@@ -1,3 +1,4 @@
+import type { ProjectId } from "@louver/contracts/id";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -8,19 +9,22 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { LimitSilence } from "#dashboard/api/answer-limit.ts";
 import { FollowSession } from "#dashboard/api/follow-session.ts";
-import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
+import { followVersion } from "#dashboard/api/follow-version.ts";
 import { ReadServerErrors, serverAt } from "#dashboard/api/server-errors.ts";
 
 const make = Effect.gen(function* () {
   const client = yield* RpcClient.make(LiveRpcs);
 
-  return yield* loadAndFollow({
-    load: (question) => UiRpc.wrap(client["live.snapshot"](question)),
-    watch: (project) => UiRpc.wrapStream(client["live.watch"](project)),
-  });
+  return {
+    followVersion: (project: { readonly projectId: ProjectId }) =>
+      client["live.watch"]({ ...project, parts: [{ part: "project" }] }).pipe(
+        UiRpc.wrapStream,
+        followVersion
+      ),
+  };
 });
 
-/** Follows changes at `/louver/live`, over one connection for each project. */
+/** Follows the versions of projects at `/louver/live`, over one connection for each project. */
 export class LiveClient extends Context.Service<
   LiveClient,
   Effect.Success<typeof make>

@@ -13,13 +13,13 @@ const { error, success } = UiRpc.schemas({
   tag: "segments.getConfig",
 });
 
-/** Segments, each with the `revision` that `WatchSegments` knows in an environment. */
+/** Segments, each with the `revision` that `SegmentsByKey` knows in an environment. */
 export const SegmentVersionsSchema = Schema.Array(
   Schema.Struct({ revision: Schema.Natural, segmentId: SegmentIdSchema })
 );
 
 /**
- * Who belongs to each of these segments in an environment. Pass the `revision` that `WatchSegments`
+ * Who belongs to each of these segments in an environment. Pass the `revision` that `SegmentsByKey`
  * knows, so that a change of somebody else loads by itself.
  */
 export class GetSegmentConfigs extends Query.Service<GetSegmentConfigs>()(

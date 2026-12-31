@@ -1,3 +1,4 @@
+import { revisionIn } from "@louver/contracts/ruleset/revision-in";
 import { TabLinks } from "@louver/ui/tab-links";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
@@ -6,7 +7,6 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 
 import { SubPage } from "#dashboard/components/page/sub-page.ts";
-import { revisionIn } from "#dashboard/domain/revision-in.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { EditDetails } from "#dashboard/flags/details/edit-details.ts";
 import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";

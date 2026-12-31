@@ -8,8 +8,9 @@ import type { EnvironmentId } from "#contracts/id.ts";
 import { environmentIdsOf } from "#contracts/list/known.ts";
 import type { KnownItems } from "#contracts/list/known.ts";
 import { nameOrder } from "#contracts/list/name-order.ts";
+import { phraseRankOf } from "#contracts/list/phrase.ts";
 import type { ListQuestionSchema } from "#contracts/list/question.ts";
-import { findersOf, plain } from "#contracts/list/search.ts";
+import { findersOf, isSearch, plain } from "#contracts/list/search.ts";
 import type { SegmentOverviewSchema } from "#contracts/segment/overview.ts";
 import { unknownPerson } from "#contracts/user/unknown-person.ts";
 
@@ -32,9 +33,11 @@ const sortIn = (language: Question["language"]) => {
 
 const sorted = { de: sortIn("de"), en: sortIn("en") };
 
-const plainTextsOf = Fn.memoize(({ description, key, name }: Segment) =>
-  Arr.map([name, key, description], (text) => plain(text))
-);
+const plainTextsOf = Fn.memoize(({ description, key, name }: Segment) => {
+  const names = [plain(name), plain(key)];
+
+  return { all: [...names, plain(description)], names };
+});
 
 const nothing = { excluded: 0, included: 0, rules: 0 };
 
@@ -73,7 +76,29 @@ const rowIn =
     };
   };
 
-/** The first `rows` of the segments that fit a search, sorted by name. The search looks at the name, the key and the description. */
+const bestFirst = (segments: readonly Segment[], query: string) => {
+  if (!isSearch(query)) {
+    return segments;
+  }
+
+  const rankOf = phraseRankOf(query);
+
+  const ranked = Arr.map(segments, (segment) => ({
+    rank: rankOf(plainTextsOf(segment).names),
+    segment,
+  }));
+
+  return Arr.map(
+    Arr.sortWith(ranked, ({ rank }) => rank, Order.Number),
+    ({ segment }) => segment
+  );
+};
+
+/**
+ * The first `rows` of the segments that fit a search, sorted by name. The search looks at the name,
+ * the key and the description. The segment with exactly this name or key comes first, and then the
+ * ones whose name or key starts with it.
+ */
 export const segmentPageOf = (
   { items: segments, names }: KnownItems<Segment>,
   { environmentId, language, query, rows }: Question & { readonly rows: number }
@@ -83,14 +108,16 @@ export const segmentPageOf = (
 
   const found = Arr.filter(sorted[language](segments), (segment) =>
     Arr.every(finders, ({ isIn }) =>
-      Arr.some(plainTextsOf(segment), (text) => isIn(text))
+      Arr.some(plainTextsOf(segment).all, (text) => isIn(text))
     )
   );
 
   return {
     count: found.length,
     environmentIds: environmentIdsOf(segments),
-    rows: Arr.map(Arr.take(found, rows), (segment) => rowOf(segment)),
+    rows: Arr.map(Arr.take(bestFirst(found, query), rows), (segment) =>
+      rowOf(segment)
+    ),
     total: segments.length,
   } satisfies Omit<
     typeof SegmentPageSchema.Type,

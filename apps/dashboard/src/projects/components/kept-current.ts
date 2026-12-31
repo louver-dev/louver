@@ -11,9 +11,9 @@ import * as Query from "effect/ui/Query";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { growingWaits } from "#dashboard/api/growing-waits.ts";
 import { everyVersion } from "#dashboard/api/known-items.ts";
-import { growingWaits } from "#dashboard/api/share-connections.ts";
-import { untilVisible } from "#dashboard/api/while-visible.ts";
+import { untilVisible } from "#dashboard/api/visibility.ts";
 import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 
@@ -212,6 +212,7 @@ export const RetriedSearch = <M>(
   );
 
   return Watcher(html, {
+    key: "searches",
     onEmit: () => options.onRetry,
     props: {
       isFailed: Arr.isReadonlyArrayNonEmpty(failed),

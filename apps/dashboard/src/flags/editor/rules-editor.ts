@@ -10,6 +10,7 @@ import {
   brokenFields,
   conditionField,
 } from "#dashboard/flag-config/editable/broken-fields.ts";
+import type { EditableCondition } from "#dashboard/flag-config/editable/condition.ts";
 import { rowsOf, ruleRow, targetNames } from "#dashboard/flag-config/rows.ts";
 import {
   keyBeside,
@@ -42,6 +43,9 @@ const emitEdit = (edit: typeof ConfigEdit.Type) =>
 
 const fieldsToFill = (props: typeof EditorPropsSchema.Type) =>
   brokenFields(configIn(props), props.asked.row);
+
+const firstPartOf = ({ type }: EditableCondition) =>
+  type === "segment" ? "segment" : "attribute";
 
 const isIn = (row: string) => Str.startsWith(`${row}/`);
 
@@ -86,7 +90,9 @@ export const EditorLogic = Component.define({
 
     CompletedCreateRule: (state, { condition, id }) =>
       state
-        .evolve({ next: conditionField({ index: 0, rule: id }, "attribute") })
+        .evolve({
+          next: conditionField({ index: 0, rule: id }, firstPartOf(condition)),
+        })
         .emit(emitEdit(ConfigEdit.AddedRule({ condition, id })))
         .emit(
           EditorEvents.ChangedOpenRows({
@@ -110,7 +116,9 @@ export const EditorLogic = Component.define({
 
     PressedAddCondition: (state, { condition, index, rule }) =>
       state
-        .evolve({ next: conditionField({ index, rule }, "attribute") })
+        .evolve({
+          next: conditionField({ index, rule }, firstPartOf(condition)),
+        })
         .emit(emitEdit(ConfigEdit.AddedCondition({ condition, rule }))),
 
     PressedAddRule: (state, { condition }) =>

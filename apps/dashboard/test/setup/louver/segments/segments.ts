@@ -15,7 +15,6 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
-import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
@@ -65,18 +64,17 @@ export interface SegmentsStart {
   readonly segmentUses?: Uses;
   /** What the project has at the start besides the first segment. Nobody has configured these. */
   readonly moreSegments?: readonly (typeof ProjectSegmentSchema.Type)[];
-  /** How long an open page waits until it hears of a change of a segment. */
+  /** How long an open page waits until it hears of a change in the project. */
   readonly newsDelay?: Duration.Input;
   /** Whether the project starts without the first segment. */
   readonly withoutSegments?: boolean;
 }
 
-/** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change of the project, and `first` who is in the first one in production. */
+/** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `first` is who is in the first one in production. */
 export const startSegments = Effect.fnUntraced(function* (
   {
     isForAdmins = false,
     moreSegments = [],
-    newsDelay,
     segmentKeys = ["ben"],
     segmentRival,
     newUses = [],
@@ -160,15 +158,6 @@ export const startSegments = Effect.fnUntraced(function* (
   });
 
   return {
-    changes:
-      newsDelay === undefined
-        ? reads.changes
-        : reads.changes.pipe(
-            Stream.zipWithIndex,
-            Stream.mapEffect(([all, index]) =>
-              Effect.delay(Effect.succeed(all), index === 0 ? 0 : newsDelay)
-            )
-          ),
     first: known(beta.id).pipe(
       Effect.map(({ revisions }) =>
         Arr.last(revisions).pipe(

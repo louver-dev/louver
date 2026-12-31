@@ -13,7 +13,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
 import { onPostgres, onSqlite } from "#test/setup/databases.ts";
-import { loseSignals } from "#test/setup/lost-signals.ts";
+import { loseSignals } from "#test/setup/live/lost-signals.ts";
 import {
   Services,
   checkout,

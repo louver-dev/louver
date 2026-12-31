@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
+import { otherRank, phraseRankOf } from "#contracts/list/phrase.ts";
 import { findersOf, plain } from "#contracts/list/search.ts";
 
 import type { Flag } from "./serving.ts";
@@ -14,9 +15,6 @@ export interface Searchable {
   readonly flag: Flag;
   readonly maintainer: string;
 }
-
-/** A text in its `plain` form, with one space between its words. */
-export const phraseOf = Fn.flow(plain, Str.trim, Str.replaceAll(/\s+/gu, " "));
 
 const begins = (text: string, word: string) =>
   Str.startsWith(word)(text) || Str.includes(` ${word}`)(text);
@@ -64,8 +62,6 @@ const wordRank = (
   );
 };
 
-const firstWordRank = 2;
-
 const worstRank = (
   row: Searchable,
   finders: readonly Parameters<typeof wordRank>[1][]
@@ -84,21 +80,15 @@ const worstRank = (
  * then tags, variants and the maintainer, and the description comes last.
  */
 export const rankOf = (query: string) => {
-  const phrase = phraseOf(query);
+  const phraseRank = phraseRankOf(query);
   const finders = findersOf(query);
 
   return (row: Searchable) => {
-    const { title } = placesIn(row.flag);
+    const whole = phraseRank(placesIn(row.flag).title);
 
-    if (Arr.contains(title, phrase)) {
-      return Option.some(0);
-    }
-
-    if (Arr.some(title, Str.startsWith(phrase))) {
-      return Option.some(1);
-    }
-
-    return Option.map(worstRank(row, finders), (rank) => rank + firstWordRank);
+    return whole < otherRank
+      ? Option.some(whole)
+      : Option.map(worstRank(row, finders), (rank) => rank + otherRank);
   };
 };
 

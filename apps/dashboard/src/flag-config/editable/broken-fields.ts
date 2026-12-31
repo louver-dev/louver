@@ -11,7 +11,7 @@ import { gapOfServe } from "./serve.ts";
 import type { EditableServe } from "./serve.ts";
 
 /** A field of a condition. */
-export type ConditionPart = "attribute" | "kind" | "value";
+export type ConditionPart = "attribute" | "kind" | "segment" | "value";
 
 /** The name of a field in a condition, unique in the editor. */
 export const conditionField = (
@@ -25,11 +25,11 @@ export const serveFields = (row: string) => ({
   shareOf: (variant: string) => `${row}/share/${variant}`,
 });
 
-/** The field that a condition needs next. A person can only pick a segment, so it has no field to complete. */
+/** The field that a condition needs next. */
 export const partOfGap = Match.type<ConditionGap>().pipe(
-  Match.withReturnType<ConditionPart | undefined>(),
-  Match.whenOr("attribute", "kind", (part) => part),
-  Match.orElse((gap) => (gap === "segment" ? undefined : "value"))
+  Match.withReturnType<ConditionPart>(),
+  Match.whenOr("attribute", "kind", "segment", (part) => part),
+  Match.orElse(() => "value")
 );
 
 const brokenInServe = (row: string, serve: EditableServe) =>
@@ -57,13 +57,9 @@ export const brokenFields = (
           ...Arr.flatMap(conditions, (condition, index) =>
             gapOf(condition).pipe(
               Option.toArray,
-              Arr.flatMap((gap) => {
-                const part = partOfGap(gap);
-
-                return part === undefined
-                  ? []
-                  : [conditionField({ index, rule: id }, part)];
-              })
+              Arr.map((gap) =>
+                conditionField({ index, rule: id }, partOfGap(gap))
+              )
             )
           ),
           ...brokenInServe(row, serve),
