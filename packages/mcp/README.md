@@ -42,7 +42,7 @@ If you run the [Louver server](../../infra/README.md), you do not need this pack
    NodeRuntime.runMain(Layer.launch(Server));
    ```
 
-   `NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.2/ai-docs/src/01_effect/06_running/20_layer-launch.ts). If your app has routes already, merge them: `HttpRouter.serve(Layer.merge(routes, Mcp))`.
+   `NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.3/ai-docs/src/01_effect/06_running/20_layer-launch.ts). If your app has routes already, merge them: `HttpRouter.serve(Layer.merge(routes, Mcp))`.
 
 3. Start the app, and connect your assistant. If your app does not use port 3000, change the port in the address. For Claude Code:
 

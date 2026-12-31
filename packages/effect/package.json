@@ -73,9 +73,9 @@
     "effect": "catalog:"
   },
   "peerDependencies": {
-    "@effect/sql-pg": "^4.2.1",
+    "@effect/sql-pg": "^4.2.2",
     "@effect/sql-sqlite-bun": "^4.2.1",
-    "@effect/sql-sqlite-do": "^4.2.1",
+    "@effect/sql-sqlite-do": "^4.2.3",
     "@effect/sql-sqlite-node": "^4.2.1",
     "effect": "^4.2.1"
   },
