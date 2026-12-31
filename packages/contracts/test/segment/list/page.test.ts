@@ -7,6 +7,7 @@ import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { DescriptionSchema, NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
@@ -87,7 +88,8 @@ const queries = {
   "": () => true,
   " ": () => true,
   amter: ({ name }: Draft) => name === "Ämter",
-  "beta 9": ({ name }: Draft) => /beta 9/u.test(name),
+  "beta 9": ({ name }: Draft, index: number) =>
+    /beta 9/u.test(name) || (index === 9 && /beta/iu.test(name)),
   "beta - tester": ({ name }: Draft) => /tester/iu.test(name),
   "beta staff": ({ description, name }: Draft) =>
     /beta/iu.test(name) && description !== "",
@@ -97,8 +99,8 @@ const queries = {
 };
 
 const ranks = new Map<string, readonly string[]>([
-  ["beta 9", ["beta 9", "beta 9 neu", "Alte beta 9"]],
-  ["beta - tester", ["beta - Tester", "Alte beta - Tester"]],
+  ["beta 9", ["beta 9", "beta 9 neu"]],
+  ["beta - tester", ["beta - Tester"]],
 ]);
 
 const people = {
@@ -114,7 +116,9 @@ const { compare } = new Intl.Collator("de", {
 
 const rankFor = (query: string, { name }: Draft) =>
   Option.fromUndefinedOr(ranks.get(query)).pipe(
-    Option.flatMap(Arr.findFirstIndex((known) => known === name)),
+    Option.map((known) =>
+      Option.getOrElse(Arr.findFirstIndex(known, Equal.equals(name)), () => 2)
+    ),
     Option.getOrElse(() => 0)
   );
 
@@ -225,6 +229,35 @@ describe(segmentPageOf, () => {
       "key-1",
       "key-12",
       "key-11",
+    ]);
+  });
+
+  it("puts a name that starts with the search before the other hits", () => {
+    const { rows } = segmentPageOf(
+      {
+        items: [
+          {
+            ...named("Night owls", 1),
+            description: DescriptionSchema.make("Beta 9"),
+          },
+          named("Beta 10", 9),
+          named("beta 9 neu", 2),
+        ],
+        names,
+      },
+      {
+        environmentId: environment,
+        language: "de",
+        projectId: project,
+        query: "beta 9",
+        rows: 50,
+      }
+    );
+
+    expect(Arr.map(rows, ({ key }) => key)).toStrictEqual([
+      "key-2",
+      "key-9",
+      "key-1",
     ]);
   });
 
