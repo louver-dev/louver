@@ -13,8 +13,8 @@ import { CurrentTime } from "#dashboard/api/current-time.ts";
 import {
   loadAgain,
   loadStatus,
+  withoutValue,
 } from "#dashboard/components/page-state/load.ts";
-import type { QueryResult } from "#dashboard/components/page-state/load.ts";
 import { environmentAt } from "#dashboard/projects/environment-at.ts";
 
 import { ListEnvironments, ofProject } from "./project/list-environments.ts";
@@ -62,11 +62,6 @@ const shownIn = <Answer extends Placed>({
     )
   );
 };
-
-const withoutValue = (result: QueryResult) =>
-  AsyncResult.isFailure(result)
-    ? AsyncResult.failure(result.cause, { waiting: result.waiting })
-    : AsyncResult.initial(true);
 
 const openAnswer = (hasFailed: boolean) => (hasFailed ? "failed" : "waiting");
 
