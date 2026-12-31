@@ -24,12 +24,13 @@ const ofProject = UiRpc.schemas({
   tag: "auditLog.ofProject",
 });
 
-/** The changes that fit the filters, the newest first, in a project or in the whole installation without a `projectId`. */
+/** The changes that fit the filters, the newest first, in a project or in the whole installation without a `projectId`. They begin at the entry `from`, if there is one. If the log does not have it, the list is empty. */
 export class ListEntries extends Query.InfiniteService<ListEntries>()(
   "audit-log/ListEntries",
   {
     args: {
       ...AuditFilterSchema.fields,
+      from: Schema.optional(AuditRecordIdSchema),
       projectId: Schema.optionalKey(ProjectIdSchema),
     },
     cursor: AuditRecordIdSchema,
@@ -49,11 +50,11 @@ export class ListEntries extends Query.InfiniteService<ListEntries>()(
     Effect.map(
       LouverClient,
       (client) =>
-        ({ projectId, ...filters }, cursor) => {
+        ({ from, projectId, ...filters }, cursor) => {
           const page = {
             ...filters,
             ...Option.match(cursor, {
-              onNone: () => ({}),
+              onNone: () => (from === undefined ? {} : { from }),
               onSome: (before) => ({ before }),
             }),
           };

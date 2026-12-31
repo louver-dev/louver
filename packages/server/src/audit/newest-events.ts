@@ -68,11 +68,13 @@ export const newestEventsReader = Effect.gen(function* () {
   return Effect.fnUntraced(function* (
     page: typeof AuditFilterSchema.Type & {
       readonly before?: (typeof AuditRecordSchema.Type)["id"];
+      readonly from?: (typeof AuditRecordSchema.Type)["id"];
       readonly projectId?: ProjectId;
     }
   ) {
     const { actorIds = [], environmentIds = [], flagIds = [] } = page;
-    const { before = afterEveryId, projectId: project } = page;
+    const { from = "", projectId: project } = page;
+    const { before = `${from}${afterEveryId}` } = page;
     const subjects = subjectsOf(page);
     const ofSubjects = { column: subject, values: subjects };
 

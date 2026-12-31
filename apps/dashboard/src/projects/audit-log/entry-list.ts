@@ -11,15 +11,10 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import {
-  loadAgain,
-  loadStatus,
-} from "#dashboard/components/page-state/load.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
-import {
-  LogSearchSchema,
-  isLogFiltered,
-} from "#dashboard/domain/log-search.ts";
+import { FocusIfLost } from "#dashboard/components/page/focus-next.ts";
+import { LogSearchSchema } from "#dashboard/domain/log-search.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
@@ -27,7 +22,14 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { ListEntries } from "./list-entries.ts";
 import { itemsOf, moreOf, newestOf } from "./loaded-entries.ts";
-import { isIncomplete, isWithoutHit, knownIn, pickedIn } from "./log-data.ts";
+import { logAddress } from "./log-address.ts";
+import {
+  isIncomplete,
+  isWithoutEntry,
+  knownIn,
+  logStatus,
+  pickedIn,
+} from "./log-data.ts";
 import { EntryDays, LogEnd, LogStart, NoEntries } from "./log-view.ts";
 
 const Events = UiSchema.TaggedEnum({ RequestedReset: {} });
@@ -95,6 +97,7 @@ const Definition = Html.component({
         const filters = {
           environmentIds,
           actorIds: search.person,
+          from: search.entry,
           subjects: search.about,
         };
 
@@ -176,7 +179,8 @@ const showArrived = Definition.update("ArrivedEntries", (state) => {
 
 const list = Definition.fragment(
   (html, { marked, newestShown }: typeof ModelSchema.Type, now: Date) => {
-    const { isOwner, search } = html.props;
+    const { isOwner, project, search } = html.props;
+    const address = logAddress({ project, scope: search.scope });
     const { i18n } = html.reads;
     const { entries } = html.queries;
     const items = itemsOf(entries);
@@ -194,23 +198,25 @@ const list = Definition.fragment(
       LogStart(html, {
         i18n,
         newer: items.length - shown.length,
+        newestHref: search.entry === undefined ? undefined : address.newest,
         onNewer: Message.PressedNewer(),
         shown: shown.length,
       }),
       EntryDays(html, {
+        address,
         i18n,
         isOwner,
         marked,
         now,
+        search,
         directory: knownIn(html.queries),
         entries: shown,
         markedRef: Marked,
-        scope: search.scope,
       }),
       LogEnd(html, {
         i18n,
+        search,
         endRef: End,
-        isFiltered: isLogFiltered(search),
         more: moreOf(entries),
         moreRef: MoreButton,
         onBlur: Message.BlurredMore(),
@@ -221,15 +227,25 @@ const list = Definition.fragment(
   }
 );
 
-const nothing = Definition.fragment((html) =>
-  NoEntries(html, {
-    i18n: html.reads.i18n,
-    onReset: Message.PressedReset(),
-    search: html.props.search,
+const dated = Definition.fragment((html, model: typeof ModelSchema.Type) =>
+  Option.match(html.props.now, {
+    onNone: () => false as const,
+    onSome: (now) => list(html, model, now),
   })
 );
 
-/** The entries of the audit log that fit the `search`, in groups by day. `RequestedReset` asks for the log without filters. */
+const nothing = Definition.fragment((html) => {
+  const { project, search } = html.props;
+
+  return NoEntries(html, {
+    address: logAddress({ project, scope: search.scope }),
+    i18n: html.reads.i18n,
+    onReset: Message.PressedReset(),
+    search,
+  });
+});
+
+/** The entries of the audit log that fit the `search`, in groups by day. With an `entry` in the `search`, they begin there. `RequestedReset` asks for the log without filters. */
 export const EntryList = Definition.make({
   init: () => start,
   onPropsChange: (props, previous) =>
@@ -263,25 +279,10 @@ export const EntryList = Definition.make({
     PressedRetry: (state) => state.run(RetryEntries.make()),
   },
   view: (html, model) => {
-    const { now, project, search } = html.props;
-    const { entries, environments, people } = html.queries;
-    const isImpossible = isWithoutHit(search, environments);
-
-    const ofProject = project === undefined ? [] : [environments];
-
-    const status = isImpossible
-      ? "ready"
-      : loadStatus(...ofProject, people, entries);
-
-    const isBusy = model.isChanging && entries.waiting;
-
-    const log =
-      isImpossible || Fn.pipe(entries, itemsOf, Arr.isReadonlyArrayEmpty)
-        ? [nothing(html)]
-        : Fn.pipe(
-            Option.map(now, (at) => list(html, model, at)),
-            Option.toArray
-          );
+    const { project, search } = html.props;
+    const isEmpty = isWithoutEntry(search, html.queries);
+    const isBusy = model.isChanging && html.queries.entries.waiting;
+    const status = logStatus(html.queries, { isBusy, project, search });
 
     return PageState(html, {
       onEmit: { Retried: () => Message.PressedRetry() },
@@ -289,10 +290,13 @@ export const EntryList = Definition.make({
       slots: {
         page:
           status === "ready" &&
-          html.div
-            .attr("aria-busy", isBusy ? "true" : undefined)
-            .class(isBusy && "opacity-60")
-            .children(log),
+          (search.entry === undefined && !isBusy
+            ? html.div.onMount(FocusIfLost())
+            : html.div
+          )
+            .attrs({ "aria-busy": isBusy ? "true" : undefined, tabindex: "-1" })
+            .class("outline-none", isBusy && "opacity-60")
+            .children(isEmpty ? nothing(html) : dated(html, model)),
       },
     });
   },

@@ -1,6 +1,25 @@
 import { expect } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+import * as Str from "effect/String";
 
-import { shopTest as test } from "#test/setup/shop.ts";
+import {
+  callOf,
+  calls,
+  enterPassword,
+  shopTest as test,
+} from "#test/setup/shop.ts";
+
+type Tab = Pick<Page, "evaluate" | "getByRole">;
+
+const changeIn = (tab: Tab) =>
+  tab
+    .getByRole("listitem")
+    .filter({ hasText: "First Owner created the segment Press." });
+
+const focusedRegion = (tab: Tab) =>
+  tab.evaluate(
+    () => document.activeElement?.closest("section")?.ariaLabel ?? ""
+  );
 
 test.describe("the audit log", () => {
   test("a user finds who changed a flag, and opens the change", async ({
@@ -42,5 +61,93 @@ test.describe("the audit log", () => {
     await expect(
       page.getByRole("heading", { name: "Version 1" })
     ).toBeFocused();
+  });
+
+  test("a copied link to an old change leads there after the sign-in, a reload and Back", async ({
+    page,
+    shop: _shop,
+    visitor,
+  }) => {
+    await page.goto("/projects/kiosk/audit-log");
+
+    await page.getByRole("button", { name: "Show older" }).click();
+
+    await changeIn(page).getByRole("link", { name: /:\d\d/u }).click();
+
+    await page.waitForURL(/\/audit-log\?entry=/u);
+
+    await expect(changeIn(page)).toBeFocused();
+
+    const address = page.url();
+
+    await page.reload();
+
+    await page.goBack();
+
+    await expect.poll(() => focusedRegion(page)).toBe("Changes");
+
+    await visitor.goto(address);
+
+    await enterPassword(visitor);
+
+    await expect(changeIn(visitor)).toBeFocused();
+
+    await visitor
+      .getByRole("link", { name: "Show the newest changes" })
+      .press("Enter");
+
+    await expect.poll(() => focusedRegion(visitor)).toBe("Changes");
+
+    await visitor.goBack();
+
+    await expect(changeIn(visitor)).toBeFocused();
+  });
+
+  test.describe("on a tablet", () => {
+    test.use({ hasTouch: true });
+
+    test("a filter stays open when the linked change arrives", async ({
+      page,
+      shop: _shop,
+    }) => {
+      const arrival = Promise.withResolvers<Route>();
+      const filter = page.getByRole("dialog", { name: "About" });
+
+      await page.goto("/projects/kiosk/audit-log");
+
+      await page.getByRole("button", { name: "Show older" }).click();
+
+      await changeIn(page).getByRole("link", { name: /:\d\d/u }).click();
+
+      await page
+        .getByRole("link", { name: "Show the newest changes" })
+        .press("Enter");
+
+      await focusedRegion(page);
+
+      await page.reload();
+
+      await page.route(calls, async (route) => {
+        if (Str.includes('"from"')(callOf(route))) {
+          arrival.resolve(route);
+        } else {
+          await route.continue();
+        }
+      });
+
+      await page.goBack();
+
+      await page.getByRole("button", { name: "About" }).tap();
+
+      await expect(filter).toBeFocused();
+
+      const route = await arrival.promise;
+
+      await route.continue();
+
+      await expect(changeIn(page)).toBeVisible();
+
+      await expect(filter).toBeFocused();
+    });
   });
 });

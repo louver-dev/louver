@@ -7,6 +7,8 @@ const started = new WeakSet<typeof Router.Router.Service>();
 
 const openMenu = '[aria-haspopup="menu"][aria-expanded="true"]';
 
+const inUse = 'input, textarea, [role="dialog"], [role="dialog"] *';
+
 const hasOpenMenu = ({ ownerDocument }: HTMLElement) =>
   ownerDocument.querySelector(openMenu) !== null;
 
@@ -37,7 +39,7 @@ export const FocusNext = Mount.make("FocusNext", {}, (element: HTMLElement) =>
 /**
  * Gives an element the focus because the address leads to it, also on the first page of the browser.
  * It scrolls there, but not after Back or Forward, where the page returns to its old place. A field
- * that somebody uses in the meantime keeps the focus.
+ * or an open filter that somebody uses in the meantime keeps the focus.
  */
 export const FocusLinked = Mount.make(
   "FocusLinked",
@@ -45,9 +47,9 @@ export const FocusLinked = Mount.make(
   (element: HTMLElement) =>
     Effect.map(Router.Router, (router) => {
       const { activeElement } = element.ownerDocument;
-      const isInField = activeElement?.matches("input, textarea") === true;
+      const isInUse = activeElement?.matches(inUse) === true;
 
-      if (!isInField && !hasOpenMenu(element)) {
+      if (!isInUse && !hasOpenMenu(element)) {
         element.focus({ preventScroll: router.location().action === "pop" });
       }
 

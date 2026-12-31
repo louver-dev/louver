@@ -5,16 +5,25 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Struct from "effect/Struct";
+import * as Command from "effect/ui/Command";
 import type * as Query from "effect/ui/Query";
+import * as Router from "effect/ui/Router";
 
 import type { Facet } from "#dashboard/components/filters/filter-bar.ts";
-import { LogFilterSchema } from "#dashboard/domain/log-search.ts";
+import {
+  LogFilterSchema,
+  withoutLogFilters,
+} from "#dashboard/domain/log-search.ts";
 import type { LogFilter, LogSearch } from "#dashboard/domain/log-search.ts";
 import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import type { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
+
+/** The pages that show the audit log. */
+export const LogRoute = AppRoute.subset(["AuditLog", "InstallationLog"]);
 
 const outsideProjects = ["user", "accessToken", "assistant"] as const;
 
@@ -63,22 +72,51 @@ export const isFull = (search: LogSearch) =>
 
 /**
  * What the page at `route` shows. A filter keeps as many values as the server takes. The log of the
- * installation has no filter for environments, because each one belongs to a project.
+ * installation has no filter for environments, because each one belongs to a project. A link to one
+ * entry shows the log without filters, so none of them can hide the entry.
  */
-export const logSearchOf = (
-  route: ReturnType<typeof AppRoute.AuditLog | typeof AppRoute.InstallationLog>
-) => {
-  const { about, person } = route.search;
+export const logSearchOf = (route: typeof LogRoute.Type) => {
+  const { about, entry, person } = route.search;
   const isProject = AppRoute.guards.AuditLog(route);
+  const scope = isProject ? "project" : "installation";
+
+  if (entry !== undefined) {
+    const linked: LogSearch = { ...withoutLogFilters, entry, scope };
+
+    return linked;
+  }
 
   const search: LogSearch = {
     about: Arr.take(about, maxFilterValues),
     env: isProject ? Arr.take(route.search.env, maxFilterValues) : [],
     person: Arr.take(person, maxFilterValues),
-    scope: isProject ? "project" : "installation",
+    scope,
   };
 
   return search;
+};
+
+/** Writes the filters into the address of the page at `route`. A log that began at one entry begins at the newest one again. */
+export const arrangeLog = (route: typeof LogRoute.Type, search: LogSearch) => {
+  const { about, entry, env, person }: LogSearch = Struct.omit(search, [
+    "entry",
+  ]);
+
+  return (
+    AppRoute.guards.AuditLog(route)
+      ? Router.patchSearch(
+          AppRoute,
+          route,
+          { about, entry, env, person },
+          { history: "push" }
+        )
+      : Router.patchSearch(
+          AppRoute,
+          route,
+          { about, entry, person },
+          { history: "push" }
+        )
+  ).pipe(Command.asNoop);
 };
 
 /** The filters of the log with the options that have loaded. `pick` gives the search after a press on an option. A picked value that nobody knows stays in the list, so the person can take it back. */

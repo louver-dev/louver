@@ -27,6 +27,7 @@ export type Entry = typeof AuditRecordSchema.Type;
 const PageSchema = Schema.Struct({
   ...AuditFilterSchema.fields,
   before: Schema.optionalKey(AuditRecordIdSchema),
+  from: Schema.optionalKey(AuditRecordIdSchema),
 });
 
 const idLength = 12;
@@ -65,7 +66,7 @@ const isOf = ({ event }: Entry, projectId: ProjectId | undefined) =>
 
 const pageOf = (
   log: Ref.Ref<readonly Entry[]>,
-  { actorIds, before, environmentIds, subjects }: typeof PageSchema.Type,
+  { actorIds, before, environmentIds, from, subjects }: typeof PageSchema.Type,
   projectId?: ProjectId
 ) =>
   Ref.get(log).pipe(
@@ -79,6 +80,7 @@ const pageOf = (
         return Arr.every(
           [
             before === undefined || id < before,
+            from === undefined || id <= from,
             isOf(entry, projectId),
             isPicked<string | null>(actorIds, actorId),
             isPicked(environmentIds, environmentId),
@@ -89,7 +91,10 @@ const pageOf = (
       })
     ),
     Effect.map((entries) => Arr.sort(entries, newestFirst)),
-    Effect.map(Arr.take(auditPageSize))
+    Effect.map(Arr.take(auditPageSize)),
+    Effect.map((entries) =>
+      from === undefined || entries[0]?.id === from ? entries : []
+    )
   );
 
 /** The environments, flags and segments that exist. */

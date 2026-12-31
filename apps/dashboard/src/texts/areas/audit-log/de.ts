@@ -6,6 +6,7 @@ import type { auditLogTextsEn } from "./en.ts";
 export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
   allEntries: "Das sind alle Änderungen.",
   allHits: "Das sind alle Änderungen, die zu den Filtern passen.",
+  allOlder: "Ältere Änderungen gibt es nicht.",
   anywhere: {
     accessToken: {
       created: "{{person}} hat einen Token erstellt.",
@@ -115,11 +116,16 @@ export const auditLogTextsDe: Translation<typeof auditLogTextsEn> = {
     },
   },
   lead: "Hier steht, wer wann was geändert hat. Was ein Assistent oder ein Token ändert, steht unter dem Namen der Person dahinter.",
+  missing: {
+    lead: "In diesem Protokoll gibt es unter dieser Adresse keine Änderung.",
+    title: "Änderung nicht gefunden",
+  },
   more: "Ältere zeigen",
   newer_one: "{{count}} neue Änderung zeigen",
   newer_other: "{{count}} neue Änderungen zeigen",
   newerShort_one: "{{count}} neue",
   newerShort_other: "{{count}} neue",
+  newest: "Die neuesten Änderungen zeigen",
   noHits: {
     lead: "Keine Änderung passt zu diesen Filtern.",
     reset: "Filter entfernen",
