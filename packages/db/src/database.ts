@@ -80,7 +80,7 @@ export class Database extends Context.Service<
     readonly addTables: <Sqlite, Postgres>(
       added: AddedTables<Sqlite, Postgres>
     ) => Effect.Effect<Sqlite, Migrator.MigrationError | SqlError.SqlError>;
-    /** Runs the body in a transaction, or in the outer transaction if there is one. A failed query is a defect. */
+    /** Runs the body in a transaction, or in the outer transaction if there is one. A failed query is a defect. On Postgres, a `timeLimit` of more than one minute has no effect. */
     readonly transaction: <A, E, R>(
       body: Effect.Effect<A, E, R>,
       options?: { readonly timeLimit?: Duration.Input }
