@@ -207,6 +207,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
         assert.sameDeepMembers(events, [
           ["user.created", owner.name, null, null, null],
+          ["user.signedIn", owner.name, owner.id, owner.name, null],
           ["user.created", user.name, owner.id, owner.name, null],
           ["user.passwordLinkCreated", user.name, owner.id, owner.name, null],
           ["user.ownerSet", user.name, owner.id, owner.name, null],

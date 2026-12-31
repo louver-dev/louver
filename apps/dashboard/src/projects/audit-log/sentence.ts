@@ -46,7 +46,9 @@ const sentenceKey = (
       "project.renamed",
       "user.backupCodesRenewed",
       "user.created",
+      "user.passwordChanged",
       "user.passwordLinkCreated",
+      "user.passwordLinkUsed",
       "user.removed",
       ({ _tag }) => `anywhere.${_tag}` as const
     ),
@@ -65,6 +67,10 @@ const sentenceKey = (
       "user.ownerSet",
       ({ owner }) =>
         `anywhere.user.ownerSet.${owner ? "given" : "taken"}` as const
+    ),
+    Match.tag(
+      "user.signedIn",
+      ({ method }) => `anywhere.user.signedIn.${method}` as const
     ),
     Match.tag("user.twoFactorSet", ({ enabled }) => {
       const change = enabled ? "on" : "off";
@@ -136,6 +142,7 @@ const hrefOf = (event: AuditEvent, things: Things, isOwner: boolean) => {
         Option.all({ projectKey: project.key, segmentKey: segment.key }),
         (params) => AppRoute.Segment.href({ params, search })
       ),
+    signIn: Option.none,
     user: () =>
       isOwner && user.state === "here"
         ? Option.some(AppRoute.Users.href())
@@ -154,6 +161,7 @@ const linkedThing = {
   project: "project",
   sdkKey: "environment",
   segment: "segment",
+  signIn: "user",
   user: "user",
 } as const satisfies Record<AuditSubject, Thing>;
 

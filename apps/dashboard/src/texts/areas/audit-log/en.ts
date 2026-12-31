@@ -33,11 +33,19 @@ export const auditLogTextsEn = {
         given: "{{person}} made <user/> an owner.",
         taken: "{{person}} took the owner role from <user/>.",
       },
+      passwordChanged: "{{person}} changed their own password.",
       passwordLinkCreated:
         "{{person}} created a link for a new password for <user/>.",
+      passwordLinkUsed: "{{person}} set a new password with a link.",
       removed: "{{person}} removed <theUser/> from this installation.",
       renamed: "{{person}} changed the name of <user/>.",
       renamedSelf: "{{person}} changed their own name.",
+      signedIn: {
+        appCode:
+          "{{person}} signed in with the password and a code from the authenticator app.",
+        backupCode: "{{person}} signed in with the password and a backup code.",
+        password: "{{person}} signed in with the password.",
+      },
       twoFactorSet: {
         off: "{{person}} turned off two-factor authentication for their own account.",
         on: "{{person}} turned on two-factor authentication for their own account.",
@@ -233,6 +241,7 @@ export const auditLogTextsEn = {
     project: "Project",
     sdkKey: "SDK keys",
     segment: "Segments",
+    signIn: "Sign-ins",
     user: "Users",
   },
   title: "Audit log",

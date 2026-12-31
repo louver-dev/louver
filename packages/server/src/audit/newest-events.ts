@@ -11,7 +11,10 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 const afterEveryId = "z";
-const isFrequent = Schema.is(AuditSubjectSchema.pick(["flag", "segment"]));
+
+const isFrequent = Schema.is(
+  AuditSubjectSchema.pick(["flag", "segment", "signIn"])
+);
 
 const comma = sql`, `;
 

@@ -1,7 +1,11 @@
+import { UserIdSchema } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
+import { Actor } from "@louver/server/actor";
+import { Audit, events } from "@louver/server/audit";
 import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
@@ -26,12 +30,15 @@ const verifiedNow = () => verified.get(currentCall()) ?? "";
  * - `checkSignIn` runs after a sign-in stored something. If the password changed, it deletes that
  *   again and fails.
  * - `checkChange` runs in the transaction that saves another password. It locks the old one until the
- *   end of the transaction, or fails if it changed.
+ *   end of the transaction and records the change, or fails if the old one changed.
+ * - `recordLink` runs in the transaction that uses up a link and saves the new password. Better Auth
+ *   also deletes everything that expired while it looks for a link, and that is not recorded.
  */
 export const betterAuthPasswords = Effect.gen(function* () {
   const db = yield* Database;
   const { accounts, sessions, verifications } = yield* AuthTables;
   const { hash, verify } = yield* passwords;
+  const audit = yield* Audit;
   const runPromise = yield* requestRunner();
 
   const isStillStored = (stored: string) =>
@@ -70,26 +77,50 @@ export const betterAuthPasswords = Effect.gen(function* () {
       .update(accounts)
       .set({ password: stored })
       .where(eq(accounts.password, stored))
-      .returning({ id: accounts.id })
+      .returning({ userId: accounts.userId })
       .pipe(
         Effect.orDie,
-        Effect.flatMap((locked) =>
-          Arr.isReadonlyArrayNonEmpty(locked)
-            ? Effect.void
-            : Effect.fail(
+        Effect.flatMap(
+          Arr.match({
+            onEmpty: () =>
+              Effect.fail(
                 new APIError("BAD_REQUEST", {
                   code: "INVALID_PASSWORD",
                   message: "The password changed in the meantime",
                 })
-              )
+              ),
+            onNonEmpty: ([{ userId }]) =>
+              audit
+                .record(events["user.passwordChanged"].make({ userId }))
+                .pipe(Effect.provideService(Actor, userId)),
+          })
         ),
         runPromise
       );
   };
 
+  const recordLink = (link: {
+    readonly expiresAt: Date;
+    readonly value: string;
+  }) =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.nowAsDate;
+
+      if (link.expiresAt < now) {
+        return;
+      }
+
+      const userId = UserIdSchema.make(link.value);
+
+      yield* audit
+        .record(events["user.passwordLinkUsed"].make({ userId }))
+        .pipe(Effect.provideService(Actor, userId));
+    }).pipe(runPromise);
+
   return {
     checkChange,
     checkSignIn,
+    recordLink,
     hash: (password: string) =>
       hash(Redacted.make(password)).pipe(untilClientLeaves, runPromise),
 

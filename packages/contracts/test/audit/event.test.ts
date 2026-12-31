@@ -29,7 +29,9 @@ describe("an entry of the audit log", () => {
         const subject = subjectOf(event);
 
         expect(event).toHaveProperty(
-          subject === "member" ? "userId" : `${subject}Id`
+          subject === "member" || subject === "signIn"
+            ? "userId"
+            : `${subject}Id`
         );
       })
   );

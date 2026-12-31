@@ -1,7 +1,7 @@
 import { assert } from "@effect/vitest";
 import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -73,7 +73,12 @@ onEachDatabase(Services, (it) => {
       const recorded = yield* db
         .select()
         .from(db.tables.auditEvents)
-        .where(eq(db.tables.auditEvents.actorId, user.id));
+        .where(
+          and(
+            eq(db.tables.auditEvents.actorId, user.id),
+            eq(db.tables.auditEvents.subject, "assistant")
+          )
+        );
 
       assert.lengthOf(recorded, 2);
     })
@@ -224,7 +229,12 @@ onEachDatabase(Services, (it) => {
       const recorded = yield* db
         .select()
         .from(auditEvents)
-        .where(eq(auditEvents.actorId, user.id));
+        .where(
+          and(
+            eq(auditEvents.actorId, user.id),
+            eq(auditEvents.subject, "assistant")
+          )
+        );
 
       assert.strictEqual(status, badRequest);
 

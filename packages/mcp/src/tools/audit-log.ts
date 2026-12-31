@@ -169,7 +169,7 @@ const toolkit = Toolkit.make(
       }),
       subjects: AuditFilterSchema.fields.subjects.annotateKey({
         description:
-          'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment".',
+          'Returns only changes of these things. The configuration of a flag counts as "flag", and who is in a segment as "segment". "user", "signIn", "accessToken" and "assistant" belong to no project, so they find nothing here.',
       }),
       project,
     }),

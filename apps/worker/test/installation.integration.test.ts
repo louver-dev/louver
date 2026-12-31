@@ -230,7 +230,7 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
 
         assert.isTrue(isDone);
 
-        assert.deepStrictEqual(recorded, ["user.created"]);
+        assert.deepStrictEqual(recorded, ["user.created", "user.signedIn"]);
       })
     );
 

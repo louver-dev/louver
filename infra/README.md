@@ -12,7 +12,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 - Add environments to a project, and limit the changes in one of them to admins
 - Create and delete the SDK keys of your apps
 - Invite users, and give them a role in each project
-- Read who changed what and when, in the audit log and in the history of each flag and segment. The audit log keeps the names of people after you remove them
+- Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them
 - Connect assistants, and create access tokens for scripts
 
 It works on a phone too, in English and German, with a light and a dark look.

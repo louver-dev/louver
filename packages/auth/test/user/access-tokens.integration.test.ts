@@ -7,7 +7,7 @@ import { Audit } from "@louver/server/audit";
 import { Secrets } from "@louver/server/secrets";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
@@ -212,7 +212,12 @@ onEachDatabase(Services, (it) => {
       const events = yield* db
         .select({ event: db.tables.auditEvents.event })
         .from(db.tables.auditEvents)
-        .where(eq(db.tables.auditEvents.actorId, userId))
+        .where(
+          and(
+            eq(db.tables.auditEvents.actorId, userId),
+            eq(db.tables.auditEvents.subject, "accessToken")
+          )
+        )
         .orderBy(db.tables.auditEvents.id);
 
       assert.deepStrictEqual(limited, [{ ...token, limits: readOnly }]);
