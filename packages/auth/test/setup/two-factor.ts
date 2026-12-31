@@ -42,11 +42,12 @@ export const turnOff = ({ post }: Browser) =>
 
 /** What the audit log says about the second factor of a user: who changed it, and whether it is on. */
 export const codeEvents = Effect.fnUntraced(function* (userId: string) {
-  const { select, tables } = yield* Database;
+  const db = yield* Database;
 
-  const rows = yield* select()
-    .from(tables.auditEvents)
-    .orderBy(tables.auditEvents.id);
+  const rows = yield* db
+    .select()
+    .from(db.tables.auditEvents)
+    .orderBy(db.tables.auditEvents.id);
 
   return Arr.flatMap(rows, ({ actorId, event }) =>
     isAboutCodes(event) && event.userId === userId

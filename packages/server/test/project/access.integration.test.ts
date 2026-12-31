@@ -57,10 +57,10 @@ const actAs = Effect.fnUntraced(function* (
 const undoing = <A, E extends { readonly _tag: string }, R>(
   write: Effect.Effect<A, E, R>
 ) =>
-  Effect.flatMap(Database, ({ transaction }) =>
+  Effect.flatMap(Database, (db) =>
     outcomeOf(write).pipe(
       Effect.flatMap((outcome) => Effect.fail(outcome)),
-      transaction,
+      db.transaction,
       Effect.flip
     )
   );

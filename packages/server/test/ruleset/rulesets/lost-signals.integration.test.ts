@@ -3,7 +3,7 @@ import { Database } from "@louver/db/database";
 import { PostgresDatabase } from "@louver/db/test-postgres";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -40,7 +40,7 @@ onPostgres(Services, (it) => {
   it.effect("a change without a connection follows the model", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { select } = yield* Database;
+      const db = yield* Database;
       const { first, inProduction, versions } = yield* startReader;
 
       const save = (expectedRevision: number) =>
@@ -55,7 +55,8 @@ onPostgres(Services, (it) => {
         Effect.map((version) => version - first)
       );
 
-      const disconnect = select({ pid: sql`pg_terminate_backend(pid)` })
+      const disconnect = db
+        .select({ pid: sql`pg_terminate_backend(pid)` })
         .from(sql`pg_stat_activity`)
         .where(sql`datname = current_database() AND query LIKE 'LISTEN%'`)
         .pipe(Effect.repeat({ until: ({ length }) => length > 0 }));
@@ -114,23 +115,32 @@ onSqlite(Services, (it) => {
     "a reader waits as long as it takes for a row that it can read",
     () =>
       Effect.gen(function* () {
-        const { tables, update } = yield* Database;
+        const db = yield* Database;
+        const { environments, flags } = db.tables;
         const { inProduction } = yield* createShop;
+        const isFlag = eq(flags.id, inProduction.flagId);
 
         yield* serveFirst(inProduction, "beta");
 
         const versions = yield* versionsOf(inProduction.environmentId);
         const first = yield* Queue.take(versions);
 
-        yield* update(tables.environments).set({ versionId: "newer" });
+        yield* db
+          .update(environments)
+          .set({ versionId: "newer" })
+          .where(eq(environments.id, inProduction.environmentId));
 
-        yield* update(tables.flags).set({
-          variants: sql`'"a newer format"'`,
-        });
+        yield* db
+          .update(flags)
+          .set({ variants: sql`'"a newer format"'` })
+          .where(isFlag);
 
         yield* TestClock.adjust("2 minutes");
 
-        yield* update(tables.flags).set({ variants: checkout.variants });
+        yield* db
+          .update(flags)
+          .set({ variants: checkout.variants })
+          .where(isFlag);
 
         yield* TestClock.adjust("1 second");
 
@@ -160,14 +170,19 @@ onSqlite(Services, (it) => {
     "other rules arrive even if a restored backup counts the same",
     () =>
       Effect.gen(function* () {
-        const { tables, update } = yield* Database;
-        const { first, versions } = yield* startReader;
+        const db = yield* Database;
+        const { environments, flags } = db.tables;
+        const { first, inProduction, versions } = yield* startReader;
 
-        yield* update(tables.flags).set({ salt: "of the backup" });
+        yield* db
+          .update(flags)
+          .set({ salt: "of the backup" })
+          .where(eq(flags.id, inProduction.flagId));
 
-        yield* update(tables.environments).set({
-          versionId: "of the backup",
-        });
+        yield* db
+          .update(environments)
+          .set({ versionId: "of the backup" })
+          .where(eq(environments.id, inProduction.environmentId));
 
         yield* TestClock.adjust("30 seconds");
 
@@ -181,10 +196,14 @@ onSqlite(Services, (it) => {
     "a change arrives from a server that does not know version ids yet",
     () =>
       Effect.gen(function* () {
-        const { tables, update } = yield* Database;
-        const { first, versions } = yield* startReader;
+        const db = yield* Database;
+        const { environments } = db.tables;
+        const { first, inProduction, versions } = yield* startReader;
 
-        yield* update(tables.environments).set({ version: first + 1 });
+        yield* db
+          .update(environments)
+          .set({ version: first + 1 })
+          .where(eq(environments.id, inProduction.environmentId));
 
         yield* TestClock.adjust("30 seconds");
 

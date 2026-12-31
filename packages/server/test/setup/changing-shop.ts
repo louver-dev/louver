@@ -14,7 +14,8 @@ export const readChangingShop = Effect.fnUntraced(function* <A, E, R>(
     projectId: Effect.Success<typeof createShop>["projectId"]
   ) => Effect.Effect<A, E, R>
 ) {
-  const { tables, update } = yield* Database;
+  const db = yield* Database;
+  const { environments, flagRevisions } = db.tables;
   const flags = yield* Flags;
   const { inProduction, projectId } = yield* createShop;
 
@@ -25,13 +26,20 @@ export const readChangingShop = Effect.fnUntraced(function* <A, E, R>(
     Effect.fnUntraced(function* (count) {
       const next = String(count);
 
-      yield* update(tables.flags).set({ tags: [next] });
+      yield* db
+        .update(db.tables.flags)
+        .set({ tags: [next] })
+        .where(eq(db.tables.flags.id, inProduction.flagId));
 
-      yield* update(tables.flagRevisions).set({ actorId: next });
+      yield* db
+        .update(flagRevisions)
+        .set({ actorId: next })
+        .where(eq(flagRevisions.environmentId, inProduction.environmentId));
 
-      yield* update(tables.environments)
+      yield* db
+        .update(environments)
         .set({ key: EntityKeySchema.make(next) })
-        .where(eq(tables.environments.id, inProduction.environmentId));
+        .where(eq(environments.id, inProduction.environmentId));
     })
   );
 });

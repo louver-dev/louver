@@ -165,12 +165,12 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
     "a transaction ends after 10 seconds without a limit of its own",
     () =>
       Effect.gen(function* () {
-        const { transaction } = yield* Database;
+        const db = yield* Database;
         const isRunning = yield* Deferred.make();
 
         const fiber = yield* Deferred.succeed(isRunning, undefined).pipe(
           Effect.andThen(Effect.never),
-          transaction,
+          db.transaction,
           Effect.exit,
           Effect.forkChild
         );
@@ -187,16 +187,18 @@ withLayer(EmbeddedDatabase, { excludeTestServices: true })("Node", (it) => {
 
   it.effect("a nested transaction may run as long as the outer one", () =>
     Effect.gen(function* () {
-      const { transaction } = yield* Database;
+      const db = yield* Database;
       const isRunning = yield* Deferred.make();
 
       const work = Deferred.succeed(isRunning, undefined).pipe(
         Effect.andThen(Effect.sleep("11 seconds"))
       );
 
-      const fiber = yield* transaction(transaction(work), {
-        timeLimit: "15 seconds",
-      }).pipe(Effect.forkChild);
+      const fiber = yield* db
+        .transaction(db.transaction(work), {
+          timeLimit: "15 seconds",
+        })
+        .pipe(Effect.forkChild);
 
       yield* Deferred.await(isRunning);
 

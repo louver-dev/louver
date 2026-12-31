@@ -14,15 +14,16 @@ import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 
 export const changeScenarios = {
   "concurrent changes of one row wait for each other": Effect.gen(function* () {
-    const { afterCommit, tables, transaction, update } = yield* Database;
+    const db = yield* Database;
     const flag = yield* createFlag;
     const signals = yield* Ref.make<readonly number[]>([]);
 
-    const holdRow = update(tables.environments)
+    const holdRow = db
+      .update(db.tables.environments)
       .set({ projectId: flag.project })
-      .where(eq(tables.environments.id, flag.environment));
+      .where(eq(db.tables.environments.id, flag.environment));
 
-    const raise = transaction(
+    const raise = db.transaction(
       Effect.gen(function* () {
         yield* holdRow;
 
@@ -33,7 +34,7 @@ export const changeScenarios = {
 
         yield* bumpVersion(flag, next);
 
-        yield* afterCommit(Ref.update(signals, (sent) => [...sent, next]));
+        yield* db.afterCommit(Ref.update(signals, (sent) => [...sent, next]));
       })
     );
 
@@ -50,7 +51,7 @@ export const changeScenarios = {
   "a listener that reads after a signal sees the change": Effect.gen(
     function* () {
       const { announce, changes } = yield* ChangeSignal;
-      const { transaction } = yield* Database;
+      const db = yield* Database;
       const flag = yield* createFlag;
       const isListening = yield* Deferred.make();
 
@@ -66,7 +67,7 @@ export const changeScenarios = {
 
       yield* Deferred.await(isListening);
 
-      yield* transaction(
+      yield* db.transaction(
         announce([flag.environment]).pipe(
           Effect.andThen(bumpVersion(flag, 2)),
           Effect.andThen(Effect.sleep("50 millis"))

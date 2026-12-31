@@ -196,9 +196,9 @@ it.effect("an app follows its environment again after a gap in a restore", () =>
   Effect.gen(function* () {
     const flags = yield* Flags;
     const { environments } = yield* Management;
-    const { insert, select, tables } = yield* Database;
+    const db = yield* Database;
     const ref = yield* createColor({ clientSide: false });
-    const rows = yield* select().from(tables.environments);
+    const rows = yield* db.select().from(db.tables.environments);
 
     yield* awaitValue(flags.changes(color), "red");
 
@@ -208,7 +208,7 @@ it.effect("an app follows its environment again after a gap in a restore", () =>
 
     const inTheGap = yield* flags.get(color);
 
-    yield* insert(tables.environments).values(rows);
+    yield* db.insert(db.tables.environments).values(rows);
 
     yield* turnOnExceptForAda(ref);
 

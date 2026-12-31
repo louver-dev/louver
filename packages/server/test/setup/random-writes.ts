@@ -60,7 +60,7 @@ export const writerOf = Effect.fnUntraced(function* (projectId: ProjectId) {
   const environments = yield* Environments;
   const flags = yield* Flags;
   const segments = yield* Segments;
-  const { transaction } = yield* Database;
+  const db = yield* Database;
   const backup = yield* Effect.flatMap(backUp(projectId), Ref.make);
 
   const flagRef = Effect.map(
@@ -130,7 +130,7 @@ export const writerOf = Effect.fnUntraced(function* (projectId: ProjectId) {
         Effect.andThen(flags.overview(projectId)),
         Effect.andThen(segments.overview(projectId)),
         Effect.andThen(Effect.fail(new Cause.NoSuchElementError())),
-        transaction
+        db.transaction
       ),
       deleteEnvironment: Effect.flatMap(environmentRef, environments.delete),
       deleteFlag: Effect.flatMap(flagRef, flags.delete),

@@ -1,12 +1,8 @@
 import type { AuditRecordSchema } from "@louver/contracts/audit/event";
 import { Database } from "@louver/db/database";
 import { namedRecord, thingsIn } from "@louver/rpc/named-record";
-import type {
-  ExistingThing,
-  NamedRecordSchema,
-} from "@louver/rpc/named-record";
+import type { NamedRecordSchema } from "@louver/rpc/named-record";
 import { inArray } from "drizzle-orm";
-import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -22,15 +18,6 @@ type NamedRecord = typeof NamedRecordSchema.Type;
 type Reads = AuditLog["Service"];
 
 const shown = ["id", "key", "name", "projectId"] as const;
-
-const read = <Id>(
-  ids: readonly (Id | undefined)[],
-  rowsOf: (ids: Id[]) => Effect.Effect<readonly ExistingThing[], QueryFailed>
-) => {
-  const some = Arr.dedupe(Arr.filter(ids, (id) => id !== undefined));
-
-  return Arr.isReadonlyArrayEmpty(some) ? Effect.succeed([]) : rowsOf(some);
-};
 
 /** The `AuditLog` for a page that shows it: each entry has the current names of what it is about. */
 export class NamedAuditLog extends Context.Service<
@@ -48,8 +35,24 @@ export class NamedAuditLog extends Context.Service<
     this,
     Effect.gen(function* () {
       const log = yield* AuditLog;
-      const { select, tables } = yield* Database;
-      const { environments, flags, segments } = tables;
+      const db = yield* Database;
+      const { environments, flags, segments } = db.tables;
+
+      const read = <
+        Named extends typeof environments | typeof flags | typeof segments,
+      >(
+        table: Named,
+        ids: readonly (Named["$inferSelect"]["id"] | undefined)[]
+      ) => {
+        const some = Arr.dedupe(Arr.filter(ids, (id) => id !== undefined));
+
+        return Arr.isReadonlyArrayEmpty(some)
+          ? Effect.succeed([])
+          : db
+              .select(Struct.pick(table, shown))
+              .from(table)
+              .where(inArray(table.id, some));
+      };
 
       const withNames = Effect.fnUntraced(function* (
         records: readonly AuditRecord[]
@@ -59,25 +62,16 @@ export class NamedAuditLog extends Context.Service<
         const existing = yield* Effect.all(
           {
             environment: read(
-              Arr.map(ids, ({ environment }) => environment),
-              (some) =>
-                select(Struct.pick(environments, shown))
-                  .from(environments)
-                  .where(inArray(environments.id, some))
+              environments,
+              Arr.map(ids, ({ environment }) => environment)
             ),
             flag: read(
-              Arr.map(ids, ({ flag }) => flag),
-              (some) =>
-                select(Struct.pick(flags, shown))
-                  .from(flags)
-                  .where(inArray(flags.id, some))
+              flags,
+              Arr.map(ids, ({ flag }) => flag)
             ),
             segment: read(
-              Arr.map(ids, ({ segment }) => segment),
-              (some) =>
-                select(Struct.pick(segments, shown))
-                  .from(segments)
-                  .where(inArray(segments.id, some))
+              segments,
+              Arr.map(ids, ({ segment }) => segment)
             ),
           },
           { concurrency: "unbounded" }

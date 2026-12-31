@@ -69,24 +69,25 @@ export class SegmentConfigs extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { insert, select, tables } = yield* Database;
+      const db = yield* Database;
       const audit = yield* Audit;
       const { changeServed, writeProject } = yield* ProjectRows;
 
       const { environments, segmentConfigs, segmentRevisions, segments } =
-        tables;
+        db.tables;
 
       const read = Effect.fnUntraced(function* ({
         environmentId,
         projectId,
         segmentId,
       }: ConfigRef) {
-        const [row] = yield* select({
-          config: segmentRevisions.config,
-          environmentKey: environments.key,
-          key: segments.key,
-          revision: segmentRevisions.revision,
-        })
+        const [row] = yield* db
+          .select({
+            config: segmentRevisions.config,
+            environmentKey: environments.key,
+            key: segments.key,
+            revision: segmentRevisions.revision,
+          })
           .from(segments)
           .leftJoin(
             environments,
@@ -102,7 +103,7 @@ export class SegmentConfigs extends Context.Service<
               eq(segmentConfigs.environmentId, environments.id)
             )
           )
-          .leftJoin(segmentRevisions, isCurrentSegmentRevision(tables))
+          .leftJoin(segmentRevisions, isCurrentSegmentRevision(db.tables))
           .where(
             and(eq(segments.id, segmentId), eq(segments.projectId, projectId))
           );
@@ -129,7 +130,7 @@ export class SegmentConfigs extends Context.Service<
       }: ConfigRef & { readonly before?: number }) {
         yield* read(ref);
 
-        return yield* revisionPage(select, segmentRevisions, {
+        return yield* revisionPage(db.select, segmentRevisions, {
           before,
           saved: and(
             eq(segmentRevisions.segmentId, ref.segmentId),
@@ -158,7 +159,7 @@ export class SegmentConfigs extends Context.Service<
 
         const { environmentId, projectId, segmentId } = ref;
 
-        yield* insert(segmentRevisions).values({
+        yield* db.insert(segmentRevisions).values({
           actorId: yield* Actor,
           config: valid,
           createdAt: yield* DateTime.nowAsDate,
@@ -167,7 +168,8 @@ export class SegmentConfigs extends Context.Service<
           segmentId,
         });
 
-        yield* insert(segmentConfigs)
+        yield* db
+          .insert(segmentConfigs)
           .values({ environmentId, revision, segmentId })
           .onConflictDoUpdate({
             set: { revision },

@@ -57,7 +57,7 @@ export class SegmentUses extends Context.Service<
       const digestOfPlaces = digestOf(PlacesSchema);
       const flags = yield* FlagOverviews;
       const segments = yield* SegmentOverviews;
-      const { snapshot } = yield* Database;
+      const db = yield* Database;
       const readFlags = yield* flagOverviewReader;
       const readSegments = yield* segmentOverviewReader;
       const versionOf = yield* projectVersionReader;
@@ -68,7 +68,7 @@ export class SegmentUses extends Context.Service<
         const ofFlags = yield* readFlags(projectId);
 
         return { flags: ofFlags.items, segments: ofSegments.items, version };
-      }, snapshot);
+      }, db.snapshot);
 
       const readBoth = Effect.fnUntraced(function* (projectId: ProjectId) {
         const ofSegments = yield* segments.latest(projectId);

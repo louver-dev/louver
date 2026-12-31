@@ -15,23 +15,25 @@ import { bumpVersion, createFlag, readVersion } from "./flag.ts";
 const keepsNothing = Effect.fnUntraced(function* <E>(
   end: Effect.Effect<unknown, E>
 ) {
-  const { afterCommit, transaction } = yield* Database;
+  const db = yield* Database;
   const flag = yield* createFlag;
   const signals = yield* Ref.make(0);
-  const signal = afterCommit(Ref.update(signals, Num.increment));
+  const signal = db.afterCommit(Ref.update(signals, Num.increment));
 
-  const exit = yield* transaction(
-    Effect.gen(function* () {
-      yield* bumpVersion(flag, 2);
+  const exit = yield* db
+    .transaction(
+      Effect.gen(function* () {
+        yield* bumpVersion(flag, 2);
 
-      yield* signal;
+        yield* signal;
 
-      yield* transaction(Effect.andThen(bumpVersion(flag, 3), signal));
+        yield* db.transaction(Effect.andThen(bumpVersion(flag, 3), signal));
 
-      yield* end;
-    }),
-    { timeLimit: "200 millis" }
-  ).pipe(Effect.exit);
+        yield* end;
+      }),
+      { timeLimit: "200 millis" }
+    )
+    .pipe(Effect.exit);
 
   assert.ok(Exit.isFailure(exit));
 
@@ -43,7 +45,7 @@ const keepsNothing = Effect.fnUntraced(function* <E>(
 
   assert.equal(signalsAfterRollback, 0);
 
-  yield* transaction(bumpVersion(flag, 4));
+  yield* db.transaction(bumpVersion(flag, 4));
 
   const versionAfterRetry = yield* readVersion(flag);
 
@@ -66,16 +68,18 @@ export const transactionScenarios = {
   }),
 
   "an interruption from outside rolls back": Effect.gen(function* () {
-    const { transaction } = yield* Database;
+    const db = yield* Database;
     const flag = yield* createFlag;
     const written = yield* Deferred.make();
 
-    const fiber = yield* transaction(
-      bumpVersion(flag, 2).pipe(
-        Effect.andThen(Deferred.succeed(written, undefined)),
-        Effect.andThen(Effect.never)
+    const fiber = yield* db
+      .transaction(
+        bumpVersion(flag, 2).pipe(
+          Effect.andThen(Deferred.succeed(written, undefined)),
+          Effect.andThen(Effect.never)
+        )
       )
-    ).pipe(Effect.forkChild);
+      .pipe(Effect.forkChild);
 
     yield* Deferred.await(written);
 
@@ -87,7 +91,7 @@ export const transactionScenarios = {
   }),
 
   "all queries of a snapshot see the same state": Effect.gen(function* () {
-    const { snapshot } = yield* Database;
+    const db = yield* Database;
     const flag = yield* createFlag;
     const hasRead = yield* Deferred.make();
 
@@ -96,7 +100,7 @@ export const transactionScenarios = {
       Effect.forkChild
     );
 
-    const versions = yield* snapshot(
+    const versions = yield* db.snapshot(
       Effect.all(
         [
           Effect.tap(readVersion(flag), () =>
@@ -119,25 +123,27 @@ export const transactionScenarios = {
 
   "a caught nested failure undoes only the nested part": Effect.gen(
     function* () {
-      const { afterCommit, transaction } = yield* Database;
+      const db = yield* Database;
       const flag = yield* createFlag;
       const signals = yield* Ref.make<readonly string[]>([]);
 
       const signal = (name: string) =>
-        afterCommit(Ref.update(signals, (sent) => [...sent, name]));
+        db.afterCommit(Ref.update(signals, (sent) => [...sent, name]));
 
-      yield* transaction(
+      yield* db.transaction(
         Effect.gen(function* () {
           yield* bumpVersion(flag, 2);
 
           yield* signal("outer");
 
-          yield* transaction(
-            bumpVersion(flag, 3).pipe(
-              Effect.andThen(signal("nested")),
-              Effect.andThen(Effect.fail("failed"))
+          yield* db
+            .transaction(
+              bumpVersion(flag, 3).pipe(
+                Effect.andThen(signal("nested")),
+                Effect.andThen(Effect.fail("failed"))
+              )
             )
-          ).pipe(Effect.ignore);
+            .pipe(Effect.ignore);
 
           const signalsBeforeCommit = yield* Ref.get(signals);
 

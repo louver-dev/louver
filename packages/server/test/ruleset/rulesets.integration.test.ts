@@ -7,6 +7,7 @@ import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { Segments } from "@louver/server/segments";
+import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -173,7 +174,8 @@ onPostgres(Services, (it) => {
   it.effect("the version always belongs to the rules next to it", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
-      const { tables, update } = yield* Database;
+      const db = yield* Database;
+      const { environments, flagRevisions, segmentRevisions } = db.tables;
       const { inProduction, segmentInProduction } = yield* createTesters;
       const { environmentId } = inProduction;
 
@@ -202,18 +204,27 @@ onPostgres(Services, (it) => {
         Effect.fnUntraced(function* (version) {
           const keys = [String(version)];
 
-          yield* update(tables.environments).set({ version });
+          yield* db
+            .update(environments)
+            .set({ version })
+            .where(eq(environments.id, environmentId));
 
-          yield* update(tables.flagRevisions).set({
-            config: {
-              ...serving("on"),
-              targets: [{ kind: "user", variant: "beta", keys }],
-            },
-          });
+          yield* db
+            .update(flagRevisions)
+            .set({
+              config: {
+                ...serving("on"),
+                targets: [{ kind: "user", variant: "beta", keys }],
+              },
+            })
+            .where(eq(flagRevisions.environmentId, environmentId));
 
-          yield* update(tables.segmentRevisions).set({
-            config: withMembers(...keys),
-          });
+          yield* db
+            .update(segmentRevisions)
+            .set({
+              config: withMembers(...keys),
+            })
+            .where(eq(segmentRevisions.environmentId, environmentId));
         })
       );
     })

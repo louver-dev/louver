@@ -62,8 +62,10 @@ const auditEvents = Effect.fnUntraced(function* (folder: string) {
     (name) => Str.endsWith(name, ".sqlite") && name !== "metadata.sqlite"
   ).pipe(Effect.fromOption);
 
-  const read = Effect.flatMap(Database, ({ select, tables }) =>
-    select({ event: tables.auditEvents.event }).from(tables.auditEvents)
+  const read = Effect.flatMap(Database, (db) =>
+    db
+      .select({ event: db.tables.auditEvents.event })
+      .from(db.tables.auditEvents)
   );
 
   const events = yield* Effect.provide(

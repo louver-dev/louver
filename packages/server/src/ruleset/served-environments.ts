@@ -21,15 +21,16 @@ export const rulesIdOf = ({
 
 /** Reads the environments of a project in the order of their ids. */
 export const environmentsReader = Effect.gen(function* () {
-  const { select, tables } = yield* Database;
-  const { environments, projects } = tables;
+  const db = yield* Database;
+  const { environments, projects } = db.tables;
 
   return Effect.fnUntraced(function* (projectId: ProjectId) {
-    const rows = yield* select({
-      id: environments.id,
-      version: environments.version,
-      versionId: environments.versionId,
-    })
+    const rows = yield* db
+      .select({
+        id: environments.id,
+        version: environments.version,
+        versionId: environments.versionId,
+      })
       .from(projects)
       .leftJoin(environments, eq(environments.projectId, projects.id))
       .where(eq(projects.id, projectId))

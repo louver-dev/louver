@@ -89,10 +89,10 @@ onEachDatabase(Services, (it) => {
 
   it.effect("a reader that starts in a transaction outlives it", () =>
     Effect.gen(function* () {
-      const { transaction } = yield* Database;
+      const db = yield* Database;
       const { inProduction } = yield* createShop;
 
-      const versions = yield* transaction(
+      const versions = yield* db.transaction(
         versionsOf(inProduction.environmentId)
       );
 

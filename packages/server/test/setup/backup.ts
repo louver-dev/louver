@@ -9,13 +9,7 @@ import * as Effect from "effect/Effect";
 export const backUp = Effect.fnUntraced(function* (projectId: ProjectId) {
   const { announce } = yield* ChangeSignal;
 
-  const {
-    delete: remove,
-    insert,
-    select,
-    tables,
-    transaction,
-  } = yield* Database;
+  const db = yield* Database;
 
   const {
     environments,
@@ -26,9 +20,10 @@ export const backUp = Effect.fnUntraced(function* (projectId: ProjectId) {
     segmentConfigs,
     segmentRevisions,
     segments,
-  } = tables;
+  } = db.tables;
 
-  const ofProject = select({ id: environments.id })
+  const ofProject = db
+    .select({ id: environments.id })
     .from(environments)
     .where(eq(environments.projectId, projectId));
 
@@ -46,7 +41,7 @@ export const backUp = Effect.fnUntraced(function* (projectId: ProjectId) {
   const copies = yield* Effect.forEach(
     inOrder,
     ([table, where]) =>
-      Effect.map(select().from(table).where(where), (rows) => ({
+      Effect.map(db.select().from(table).where(where), (rows) => ({
         rows,
         table,
       })),
@@ -56,17 +51,17 @@ export const backUp = Effect.fnUntraced(function* (projectId: ProjectId) {
   const ids = yield* ofProject;
 
   const restore = Effect.gen(function* () {
-    yield* remove(projects).where(eq(projects.id, projectId));
+    yield* db.delete(projects).where(eq(projects.id, projectId));
 
     yield* Effect.forEach(
       copies,
       ({ rows, table }) =>
-        rows.length === 0 ? Effect.void : insert(table).values([...rows]),
+        rows.length === 0 ? Effect.void : db.insert(table).values([...rows]),
       { concurrency: 1, discard: true }
     );
 
     yield* announce([projectId, ...Arr.map(ids, ({ id }) => id)]);
-  }).pipe(transaction, Effect.andThen(Effect.sleep("2 millis")));
+  }).pipe(db.transaction, Effect.andThen(Effect.sleep("2 millis")));
 
   return { restore };
 });

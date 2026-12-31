@@ -41,11 +41,11 @@ onSqlite(Services.pipe(Layer.provideMerge(WatchedTurns.layer)), (it) => {
 
   it.effect("a request that nobody waits for leaves the queue", () =>
     Effect.gen(function* () {
-      const { $count } = yield* Database;
+      const db = yield* Database;
       const { verifications } = yield* AuthTables;
       const queue = yield* WatchedTurns;
       const { post, rpc } = yield* joinWithAuthenticator;
-      const claims = yield* $count(verifications);
+      const claims = yield* db.$count(verifications);
 
       const turnOff = post("/two-factor/disable", {
         password: Redacted.value(password),
@@ -61,9 +61,9 @@ onSqlite(Services.pipe(Layer.provideMerge(WatchedTurns.layer)), (it) => {
 
       const left = yield* queue.nextStep;
 
-      yield* $count(verifications).pipe(
-        Effect.repeat({ until: (count) => count === claims })
-      );
+      yield* db
+        .$count(verifications)
+        .pipe(Effect.repeat({ until: (count) => count === claims }));
 
       const again = yield* Effect.forkChild(turnOff);
       const cameAgain = yield* queue.nextStep;

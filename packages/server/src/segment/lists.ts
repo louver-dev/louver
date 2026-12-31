@@ -25,9 +25,9 @@ export class SegmentLists extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const { select, tables } = yield* Database;
+      const db = yield* Database;
       const { listOfProject } = yield* ProjectRows;
-      const { environments, segments } = tables;
+      const { environments, segments } = db.tables;
 
       return SegmentLists.of({
         existing: Effect.fn("SegmentLists.existing")(function* ({
@@ -37,13 +37,13 @@ export class SegmentLists extends Context.Service<
           const inProject = yield* listOfProject(
             projectId,
             segments,
-            select({ id: segments.id }).from(segments)
+            db.select({ id: segments.id }).from(segments)
           );
 
           const around = yield* listOfProject(
             projectId,
             environments,
-            select({ id: environments.id }).from(environments)
+            db.select({ id: environments.id }).from(environments)
           );
 
           const segmentIds = HashSet.fromIterable(

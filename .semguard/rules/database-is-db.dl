@@ -1,0 +1,35 @@
+% The database has the name `db`, and nobody takes it apart: `const db = yield* Database`, then `db.select()` and `db.tables`.
+%
+% The linter reports `db.update(flags).set(…)` and `db.delete(flags)` without a `where`, because
+% they change every row. It checks only the names `db` and `tx`. A bare `update(flags)` or a
+% `database.delete(flags)` gets past it.
+% semguard-ignore: reason
+hands_on("andThen"). hands_on("flatMap"). hands_on("map"). hands_on("tap").
+uses("use"). uses("useSync").
+changes("delete"). changes("update").
+service(N) :- ts:names(N, Name), endsWith(Name, "#Database").
+method(C, N, Name) :-
+  service(N), ts:operand(M, 0, N), ts:expr(M, _, member, Name, _, _), ts:operand(C, 0, M).
+yields(Y) :- ts:expr(Y, _, yield, _, _, _), ts:operand(Y, 0, N), service(N).
+takes(N, F) :-
+  service(N), ts:argument(C, 0, N), ts:expr(C, _, call, Name, _, _), hands_on(Name),
+  ts:argument(C, 1, F).
+takes(N, F) :- method(C, N, Name), uses(Name), ts:argument(C, 0, F).
+takes(N, F) :- first(N, Step), ts:expr(Step, _, call, Name, _, _), hands_on(Name), ts:argument(Step, 0, F).
+takes(N, F) :- takes(N, W), ts:expr(W, _, call, "fnUntraced", _, _), ts:argument(W, 0, F).
+first(N, Step) :- method(C, N, "pipe"), ts:argument(C, 0, Step).
+first(N, Step) :-
+  service(N), ts:argument(C, 0, N), ts:expr(C, _, call, "pipe", _, _), ts:argument(C, 1, Step).
+gets(Y, B) :- yields(Y), ts:binding_init(B, Y).
+gets(N, B) :- takes(N, F), ts:param(F, 0, B).
+gets(N, B) :-
+  service(N), ts:argument(C, I, N), ts:expr(C, _, call, "zipWith", _, _),
+  ts:argument(C, 2, F), ts:param(F, I, B).
+is_db(E) :- ts:names(E, B), gets(_, B).
+wrong(E) :- gets(E, B), notMatchesRegex(B, "~db$").
+wrong(E) :- ts:destructures(_, E), yields(E).
+wrong(E) :- ts:destructures(_, E), is_db(E).
+wrong(E) :- ts:binding_init(_, E), is_db(E).
+wrong(E) :- ts:binding_init(_, E), ts:expr(E, _, member, Name, _, _), changes(Name), ts:operand(E, 0, N), is_db(N).
+found(File, Line) :- wrong(E), ts:expr(E, _, _, _, File, Line).
+found(File, Line)

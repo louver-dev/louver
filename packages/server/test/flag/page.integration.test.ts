@@ -42,14 +42,14 @@ onEachDatabase(Services, (it) => {
   it.effect("the pages of a search show every match once, sorted by key", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { insert, tables } = yield* Database;
+      const db = yield* Database;
       const { createdAt, id: projectId } = yield* createProject;
 
       const keys = Arr.makeBy(51, (index) =>
         EntityKeySchema.make(`flag-${Str.padStart(2, "0")(String(index))}`)
       );
 
-      yield* insert(tables.flags).values(
+      yield* db.insert(db.tables.flags).values(
         Arr.map(
           [EntityKeySchema.make("search"), ...Arr.reverse(keys)],
           (key) => ({
@@ -130,7 +130,7 @@ onEachDatabase(Services, (it) => {
   it.effect("a flag tells when it was created and last configured", () =>
     Effect.gen(function* () {
       const flags = yield* Flags;
-      const { tables, update } = yield* Database;
+      const db = yield* Database;
 
       const { flag, inProduction, inStaging, projectId } = yield* createShop;
 
@@ -147,9 +147,10 @@ onEachDatabase(Services, (it) => {
           expectedRevision,
         });
 
-        yield* update(tables.flagRevisions)
+        yield* db
+          .update(db.tables.flagRevisions)
           .set({ createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(time)) })
-          .where(eq(tables.flagRevisions.environmentId, ref.environmentId));
+          .where(eq(db.tables.flagRevisions.environmentId, ref.environmentId));
       });
 
       const readTimes = Effect.map(flags.page({ projectId }), (page) =>

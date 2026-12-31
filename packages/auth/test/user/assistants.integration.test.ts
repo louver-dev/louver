@@ -74,10 +74,15 @@ onEachDatabase(Services, (it) => {
     "an assistant with an invisible name has the name of its website (%#)",
     (invisible) =>
       Effect.gen(function* () {
-        const { update } = yield* Database;
+        const db = yield* Database;
         const { oauthClients } = yield* AuthTables;
         const { rpc } = yield* connectUser();
-        const rename = (name: string) => update(oauthClients).set({ name });
+
+        const rename = (name: string) =>
+          db
+            .update(oauthClients)
+            .set({ name })
+            .where(eq(oauthClients.clientId, authorizeParameters.client_id));
 
         yield* rename(invisible);
 
@@ -126,8 +131,8 @@ onEachDatabase(Services, (it) => {
     "the audit log has each connection, its new limits and its end after %s",
     (end) =>
       Effect.gen(function* () {
-        const { select, tables } = yield* Database;
-        const { auditEvents } = tables;
+        const db = yield* Database;
+        const { auditEvents } = db.tables;
         const { changePassword, rpc, user } = yield* connectUser();
         const [connected] = yield* rpc("assistants.list", undefined);
 
@@ -144,7 +149,8 @@ onEachDatabase(Services, (it) => {
           ? rpc("assistants.disconnect", { assistantId })
           : changePassword();
 
-        const recorded = yield* select({ event: auditEvents.event })
+        const recorded = yield* db
+          .select({ event: auditEvents.event })
           .from(auditEvents)
           .where(eq(auditEvents.actorId, user.id))
           .orderBy(auditEvents.id);

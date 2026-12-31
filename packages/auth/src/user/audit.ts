@@ -14,7 +14,7 @@ const mostIdsInQuery = 100;
 const userNames = Layer.effect(
   UserNames,
   Effect.gen(function* () {
-    const { select } = yield* Database;
+    const db = yield* Database;
     const { users } = yield* AuthTables;
 
     return (ids: readonly string[]) =>
@@ -25,7 +25,8 @@ const userNames = Layer.effect(
           Arr.chunksOf(mostIdsInQuery)
         ),
         (some) =>
-          select({ id: users.id, name: users.name })
+          db
+            .select({ id: users.id, name: users.name })
             .from(users)
             .where(inArray(users.id, some)),
         { concurrency: 4 }

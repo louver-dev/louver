@@ -64,6 +64,43 @@ export const dataFixtures = {
       "packages/server/src/handlers/rpc.ts:1",
     ],
   },
+  "database-is-db": {
+    files: {
+      "packages/server/src/database/taken-apart.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst program = Effect.gen(function* () {\n  const { select, update: change } = yield* Database;\n  yield* change(flags).set(name);\n});\n',
+      "packages/server/src/database/taken-apart-later.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst program = Effect.gen(function* () {\n  const db = yield* Database;\n  const { update } = db;\n  yield* update(flags).set(name);\n});\n',
+      "packages/server/src/database/other-name.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst program = Effect.gen(function* () {\n  const database = yield* Database;\n  yield* database.delete(flags);\n});\n',
+      "packages/server/src/database/in-callback.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst rename = Effect.flatMap(Database, ({ update }) => update(flags).set(name));\nconst remove = Database.pipe(Effect.flatMap((database) => database.delete(flags)));\n',
+      "packages/server/src/database/in-pair.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst first = Effect.zipWith(Database, Table, (store, table) => store.delete(table));\nconst second = Effect.zipWith(Table, Database, (table, store) => store.delete(table));\n',
+      "packages/server/src/database/in-steps.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst remove = Effect.flatMap(Database, Effect.fnUntraced(function* (database) {\n  yield* database.delete(flags);\n}));\n',
+      "packages/server/src/database/in-use.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nimport * as Fn from "effect/Function";\nconst remove = Database.use((database) => database.delete(flags));\nconst rename = Database.useSync(({ update }) => update(flags));\nconst clear = Fn.pipe(Database, Effect.flatMap((database) => database.delete(flags)));\n',
+      "packages/server/src/database/second-name.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst program = Effect.gen(function* () {\n  const db = yield* Database;\n  const second = db;\n  const remove = db.delete;\n});\n',
+      "packages/server/test/database/is-db.ts":
+        'import { Database } from "@louver/db/database";\nimport * as Effect from "effect/Effect";\nconst program = Effect.gen(function* () {\n  const db = yield* Database;\n  const { flags } = db.tables;\n  const [flag] = yield* db.select().from(flags);\n});\nconst count = Effect.flatMap(Database, (db) => db.$count(db.tables.flags));\nconst both = Effect.zipWith(Key, Database, (key, db) => db.$count(key));\nconst used = Database.use((db) => db.$count(flags));\n',
+    },
+    findings: [
+      "packages/server/src/database/in-callback.ts:3",
+      "packages/server/src/database/in-callback.ts:4",
+      "packages/server/src/database/in-pair.ts:3",
+      "packages/server/src/database/in-pair.ts:4",
+      "packages/server/src/database/in-steps.ts:3",
+      "packages/server/src/database/in-use.ts:4",
+      "packages/server/src/database/in-use.ts:5",
+      "packages/server/src/database/in-use.ts:6",
+      "packages/server/src/database/other-name.ts:4",
+      "packages/server/src/database/second-name.ts:5",
+      "packages/server/src/database/second-name.ts:6",
+      "packages/server/src/database/taken-apart-later.ts:5",
+      "packages/server/src/database/taken-apart.ts:4",
+    ],
+  },
   "query-runs-on-both-databases": {
     files: {
       "packages/server/src/queries/run-by-method.ts":
@@ -72,8 +109,6 @@ export const dataFixtures = {
         "const { update } = db;\nconst renamed = update(flags).set(name).limit(1);\nconst gone = db.delete(flags).orderBy(flags.id);\n",
       "packages/server/src/queries/kept-query.ts":
         "const query = db.select().from(flags);\nconst first = query.get();\n",
-      "packages/server/src/queries/renamed.ts":
-        'import { Database } from "@louver/db/database";\nconst program = Effect.gen(function* () {\n  const { select: read, update: change } = yield* Database;\n  const first = yield* read().from(flags).get();\n  const all = yield* read().from(flags).all();\n  yield* change(flags).set(name);\n  return yield* read().from(flags).orderBy(flags.id);\n});\n',
       "packages/server/src/queries/on-both.ts":
         "const added = db.insert(flags).values({ key });\nconst newest = db.select().from(flags).orderBy(flags.id).limit(1);\nconst known = new Map().get(key);\nconst every = known.values();\n",
     },
@@ -81,8 +116,6 @@ export const dataFixtures = {
       "packages/server/src/queries/kept-query.ts:2",
       "packages/server/src/queries/limited-write.ts:2",
       "packages/server/src/queries/limited-write.ts:3",
-      "packages/server/src/queries/renamed.ts:4",
-      "packages/server/src/queries/renamed.ts:5",
       "packages/server/src/queries/run-by-method.ts:1",
       "packages/server/src/queries/run-by-method.ts:2",
       "packages/server/src/queries/run-by-method.ts:3",

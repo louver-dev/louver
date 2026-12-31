@@ -11,8 +11,8 @@ const mostKeysInQuery = 50;
 
 /** Reads the segments of a project with the given keys as an environment serves them. SQLite on Cloudflare takes only 100 parameters, so many keys lead to all segments of the project. */
 export const segmentReader = Effect.gen(function* () {
-  const { select, tables } = yield* Database;
-  const { segmentConfigs, segmentRevisions, segments } = tables;
+  const db = yield* Database;
+  const { segmentConfigs, segmentRevisions, segments } = db.tables;
 
   return Effect.fnUntraced(function* ({
     environmentId,
@@ -23,10 +23,11 @@ export const segmentReader = Effect.gen(function* () {
     readonly keys: readonly EntityKey[];
     readonly projectId: ProjectId;
   }) {
-    const rows = yield* select({
-      key: segments.key,
-      config: segmentRevisions.config,
-    })
+    const rows = yield* db
+      .select({
+        key: segments.key,
+        config: segmentRevisions.config,
+      })
       .from(segments)
       .leftJoin(
         segmentConfigs,
@@ -35,7 +36,7 @@ export const segmentReader = Effect.gen(function* () {
           eq(segmentConfigs.environmentId, environmentId)
         )
       )
-      .leftJoin(segmentRevisions, isCurrentSegmentRevision(tables))
+      .leftJoin(segmentRevisions, isCurrentSegmentRevision(db.tables))
       .where(
         and(
           eq(segments.projectId, projectId),

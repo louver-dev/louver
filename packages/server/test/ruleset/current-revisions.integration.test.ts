@@ -7,7 +7,7 @@ import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { Segments } from "@louver/server/segments";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -214,7 +214,7 @@ onSqlite(Watching, (it) => {
     Effect.gen(function* () {
       const flags = yield* Flags;
       const segments = yield* Segments;
-      const { tables, update } = yield* Database;
+      const db = yield* Database;
       const { changes } = yield* Rulesets;
 
       const { inProduction, projectId, segmentInProduction } =
@@ -254,9 +254,17 @@ onSqlite(Watching, (it) => {
 
       const unreadable = { config: sql`'{"on":"unreadable"}'` };
 
-      yield* update(tables.flagRevisions).set(unreadable);
+      const { flagRevisions, segmentRevisions } = db.tables;
 
-      yield* update(tables.segmentRevisions).set(unreadable);
+      yield* db
+        .update(flagRevisions)
+        .set(unreadable)
+        .where(eq(flagRevisions.environmentId, inProduction.environmentId));
+
+      yield* db
+        .update(segmentRevisions)
+        .set(unreadable)
+        .where(eq(segmentRevisions.environmentId, inProduction.environmentId));
 
       yield* segments.saveConfig({
         ...segmentInProduction,

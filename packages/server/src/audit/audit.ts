@@ -34,7 +34,7 @@ export const UserNames = Context.Reference<
 export const databaseAudit = Layer.effect(
   Audit,
   Effect.gen(function* () {
-    const { insert, tables } = yield* Database;
+    const db = yield* Database;
     const { uuidV7 } = yield* SecureRandom.SecureRandom;
     const namesOf = yield* UserNames;
 
@@ -52,7 +52,7 @@ export const databaseAudit = Layer.effect(
 
       const userName = nameOf(userId);
 
-      yield* insert(tables.auditEvents).values({
+      yield* db.insert(db.tables.auditEvents).values({
         createdAt: yield* DateTime.nowAsDate,
         environmentId:
           "environmentId" in event ? event.environmentId : undefined,

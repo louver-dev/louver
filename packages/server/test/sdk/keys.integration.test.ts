@@ -22,10 +22,10 @@ const runMigration = Effect.fnUntraced(function* (
   migration: string,
   statement: string
 ) {
-  const { addTables } = yield* Database;
+  const db = yield* Database;
   const added = { migrations: { [migration]: statement }, tables: {} };
 
-  yield* addTables({ postgres: added, sqlite: added });
+  yield* db.addTables({ postgres: added, sqlite: added });
 });
 
 onEachDatabase(Services, (it) => {
@@ -112,7 +112,7 @@ onEachDatabase(Services, (it) => {
       Effect.gen(function* () {
         const { create } = yield* SdkKeys;
         const { hash } = yield* Secrets;
-        const { select, tables } = yield* Database;
+        const db = yield* Database;
         const { inProduction, projectId } = yield* createShop;
         const { environmentId } = inProduction;
 
@@ -123,9 +123,10 @@ onEachDatabase(Services, (it) => {
           projectId,
         });
 
-        const [stored] = yield* select()
-          .from(tables.sdkKeys)
-          .where(eq(tables.sdkKeys.id, key.id));
+        const [stored] = yield* db
+          .select()
+          .from(db.tables.sdkKeys)
+          .where(eq(db.tables.sdkKeys.id, key.id));
 
         const plain = Redacted.value(secret);
         const [, random = ""] = Str.split(plain, `louver_${kind}_`);

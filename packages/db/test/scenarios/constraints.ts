@@ -32,18 +32,18 @@ const isTaken = <A, R>(write: Effect.Effect<A, UniqueViolation, R>) =>
 export const constraintScenarios = {
   "a taken key is a unique violation and leaves the transaction usable":
     Effect.gen(function* () {
-      const { expectUnique, insert, tables, transaction } = yield* Database;
+      const db = yield* Database;
       const flag = yield* createFlag;
 
       const id = yield* Effect.map(newId, (uuid) =>
         EnvironmentIdSchema.make(uuid)
       );
 
-      const isKeyTaken = yield* transaction(
+      const isKeyTaken = yield* db.transaction(
         Effect.gen(function* () {
           const taken = yield* isTaken(
-            expectUnique(
-              insert(tables.environments).values({
+            db.expectUnique(
+              db.insert(db.tables.environments).values({
                 createdAt: epoch,
                 ...production,
                 projectId: flag.project,
@@ -67,12 +67,12 @@ export const constraintScenarios = {
     }),
 
   "a taken primary key is a unique violation": Effect.gen(function* () {
-    const { expectUnique, insert, tables } = yield* Database;
+    const db = yield* Database;
     const { environment, flag } = yield* createFlag;
 
     const isRevisionTaken = yield* isTaken(
-      expectUnique(
-        insert(tables.flagRevisions).values({
+      db.expectUnique(
+        db.insert(db.tables.flagRevisions).values({
           createdAt: epoch,
           environmentId: environment,
           flagId: flag,
@@ -87,13 +87,13 @@ export const constraintScenarios = {
 
   "a missing parent is a defect that does not repeat the values": Effect.gen(
     function* () {
-      const { expectUnique, insert, tables, transaction } = yield* Database;
+      const db = yield* Database;
 
       const id = yield* Effect.map(newId, (uuid) =>
         EnvironmentIdSchema.make(uuid)
       );
 
-      const write = insert(tables.environments).values({
+      const write = db.insert(db.tables.environments).values({
         createdAt: epoch,
         ...production,
         projectId: ProjectIdSchema.make(id),
@@ -102,7 +102,10 @@ export const constraintScenarios = {
       });
 
       const exits = yield* Effect.all(
-        [Effect.exit(expectUnique(write)), Effect.exit(transaction(write))],
+        [
+          Effect.exit(db.expectUnique(write)),
+          Effect.exit(db.transaction(write)),
+        ],
         { concurrency: 1 }
       );
 

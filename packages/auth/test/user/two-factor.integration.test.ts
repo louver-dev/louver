@@ -333,12 +333,13 @@ onEachDatabase(Services, (it) => {
 
   it.effect("the database keeps no readable key or backup code", () =>
     Effect.gen(function* () {
-      const { select } = yield* Database;
+      const db = yield* Database;
       const { twoFactors } = yield* AuthTables;
       const { authenticator, user } = yield* joinWithAuthenticator;
       const { address, backupCode } = authenticator;
 
-      const [stored] = yield* select()
+      const [stored] = yield* db
+        .select()
         .from(twoFactors)
         .where(eq(twoFactors.userId, user.id));
 
