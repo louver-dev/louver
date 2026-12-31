@@ -165,19 +165,23 @@ onPostgres(Services, (it) => {
         Effect.fnUntraced(function* (count) {
           const isUsed = count % 2 === 0;
 
-          yield* db
+          const ofSegment = yield* db
             .update(segmentRevisions)
             .set({
               config: isUsed ? withMembers("ada") : withMembers(),
             })
-            .where(eq(segmentRevisions.environmentId, environmentId));
+            .where(eq(segmentRevisions.environmentId, environmentId))
+            .returning();
 
-          yield* db
+          const ofFlag = yield* db
             .update(flagRevisions)
             .set({
               config: isUsed ? servingSegment("testers") : serving("on"),
             })
-            .where(eq(flagRevisions.environmentId, environmentId));
+            .where(eq(flagRevisions.environmentId, environmentId))
+            .returning();
+
+          assert.deepStrictEqual([ofSegment.length, ofFlag.length], [1, 1]);
         })
       );
     })

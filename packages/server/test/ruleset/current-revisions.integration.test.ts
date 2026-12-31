@@ -25,6 +25,7 @@ import {
   checkout,
   createShop,
   createTesters,
+  isDefect,
   named,
   serving,
   servingSegment,
@@ -265,6 +266,16 @@ onSqlite(Watching, (it) => {
         .update(segmentRevisions)
         .set(unreadable)
         .where(eq(segmentRevisions.environmentId, inProduction.environmentId));
+
+      const areUnreadable = yield* Effect.all(
+        [
+          isDefect(flags.getConfig(inProduction)),
+          isDefect(segments.getConfig(segmentInProduction)),
+        ],
+        { concurrency: 1 }
+      );
+
+      assert.deepStrictEqual(areUnreadable, [true, true]);
 
       yield* segments.saveConfig({
         ...segmentInProduction,
