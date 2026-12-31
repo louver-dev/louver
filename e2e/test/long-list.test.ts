@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 
+import { nextKey } from "#test/setup/next-key.ts";
 import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 
 const atOnce = 1;
@@ -55,9 +56,6 @@ const reloadWholeList = async (page: Page) => {
 
   return height;
 };
-
-const nextLinkKey = (browserName: string) =>
-  browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 
 test.describe("a long list of flags", () => {
   test.use({ moreFlags: 150 });
@@ -168,7 +166,7 @@ test.describe("a long list of flags", () => {
     await expect(linkTo(page, "Part 120")).toBeVisible();
 
     await expect(async () => {
-      await page.keyboard.press(nextLinkKey(browserName));
+      await page.keyboard.press(nextKey(browserName));
 
       await expect(linkTo(page, "Part 120")).toBeFocused({ timeout: atOnce });
     }).toPass({ intervals: [0], timeout: longEnough });

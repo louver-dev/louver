@@ -10,9 +10,8 @@ import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
 import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
-import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
+import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
@@ -33,12 +32,11 @@ export class ChangeUser extends Command.Service<ChangeUser>()(
     args: { change: Change, isOwn: Schema.Boolean },
     group: ["change"],
     invalidates: ({ isOwn }) => [
-      ListUsers,
       ListEntries,
       ListMembers,
-      ListPeople,
       ListRevisions,
       ...staleFlags(),
+      ...stalePeople(),
       ...(isOwn ? [GetCurrentUser, ListProjects] : []),
     ],
     success: Schema.Option(ChangeProblemSchema),

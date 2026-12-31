@@ -155,8 +155,10 @@ layer(browserAt(`${flagPage}?view=history`, byLena))(
   }
 );
 
-const askedForEverybody = Effect.flatMap(ServerCalls, Ref.get).pipe(
-  Effect.map(Arr.filter((call) => call === "users.list"))
+const askedForPeople = Effect.flatMap(ServerCalls, Ref.get).pipe(
+  Effect.map(
+    Arr.filter((call) => Arr.contains(["users.find", "users.list"], call))
+  )
 );
 
 layer(browserAt(flagPage, withNewCheckout))("the people of a flag", (it) => {
@@ -170,7 +172,7 @@ layer(browserAt(flagPage, withNewCheckout))("the people of a flag", (it) => {
 
       yield* app.expect(button("Person")).toExist();
 
-      const before = yield* askedForEverybody;
+      const before = yield* askedForPeople;
 
       yield* app.click(button("Person"));
 
@@ -178,9 +180,9 @@ layer(browserAt(flagPage, withNewCheckout))("the people of a flag", (it) => {
         .expect(HtmlLocator.role("checkbox", { name: jonas.name }))
         .toExist();
 
-      const after = yield* askedForEverybody;
+      const after = yield* askedForPeople;
 
-      assert.deepStrictEqual([before.length, after.length], [0, 1]);
+      assert.deepStrictEqual([before, after], [[], ["users.find"]]);
     })
   );
 });

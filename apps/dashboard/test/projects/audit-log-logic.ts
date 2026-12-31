@@ -9,6 +9,7 @@ import {
   isFull,
   logFilters,
   logSearchOf,
+  toggleOption,
 } from "#dashboard/projects/audit-log/log-filters.ts";
 import type { LogRoute } from "#dashboard/projects/audit-log/log-filters.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -44,17 +45,26 @@ export const daysIn = (
 const filtersAt = (route: typeof LogRoute.Type) => {
   const search = logSearchOf(route);
 
-  const filters = logFilters({
+  const facets = logFilters({
     search,
+    chosen: [],
     environments: AsyncResult.initial(true),
     i18n: english,
-    people: AsyncResult.success([{ ...lena, canSignIn: true }]),
+    insiders: AsyncResult.initial(true),
+    names: AsyncResult.success([lena]),
+    people: AsyncResult.initial(true),
+    typed: "",
   });
 
-  return { ...filters, isFull: isFull(search), search };
+  return {
+    facets,
+    search,
+    isFull: isFull(search),
+    pick: (person: string) => toggleOption(search, "person", person),
+  };
 };
 
-/** The filters after an address with this many people. The list of people has only Lena. */
+/** The filters after an address with this many people. Only Lena has a name. */
 export const filtersFor = (people: number) =>
   filtersAt(
     AppRoute.InstallationLog({

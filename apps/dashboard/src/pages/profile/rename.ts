@@ -18,8 +18,7 @@ import { NameForm } from "#dashboard/components/form/name-form.ts";
 import { ListRevisions } from "#dashboard/flags/queries/list-revisions.ts";
 import { ListEntries } from "#dashboard/projects/audit-log/list-entries.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
-import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
+import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
@@ -31,10 +30,9 @@ class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
   invalidates: () => [
     GetCurrentUser,
     ListEntries,
-    ListPeople,
     ListRevisions,
-    ListUsers,
     ...staleFlags(),
+    ...stalePeople(),
   ],
   tag: "users.rename",
 }) {}

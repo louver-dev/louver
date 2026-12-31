@@ -75,6 +75,7 @@ const Fruits = Html.component({
 
 const { role } = HtmlLocator;
 const pear = role("checkbox", { name: "Pear 3" });
+const status = role("status");
 const search = role("searchbox", { name: "Search fruits" });
 
 layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
@@ -105,14 +106,14 @@ layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
   );
 
   it.effect(
-    "says how many options are missing, and when none fits the search",
+    "tells screen readers how many options are missing, and when none fits",
     () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(Fruits, {});
 
         yield* play.click(role("button", { name: "Fruit" }));
 
-        yield* play.expect(Locator.text("2 more")).toExist();
+        yield* play.expect(status).toHaveText("2 more");
 
         yield* play.type(search, "Pe");
 
@@ -122,7 +123,7 @@ layer(TestHost.layer(), { buildPerTest: true })("FilterMenu", (it) => {
 
         yield* play.type(search, "Plum");
 
-        yield* play.expect(Locator.text("Nothing found")).toExist();
+        yield* play.expect(status).toHaveText("Nothing found");
       })
   );
 

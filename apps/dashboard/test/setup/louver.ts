@@ -20,8 +20,9 @@ import { consentRoutes } from "#test/setup/louver/consent.ts";
 import { startFlags } from "#test/setup/louver/flag-configs.ts";
 import type { FlagsStart } from "#test/setup/louver/flag-configs.ts";
 import { mentioned } from "#test/setup/louver/live-server.ts";
-import { startPeople, userListHandlers } from "#test/setup/louver/people.ts";
-import type { PeopleStart } from "#test/setup/louver/people.ts";
+import { startPeople } from "#test/setup/louver/people/people.ts";
+import type { PeopleStart } from "#test/setup/louver/people/people.ts";
+import { userListHandlers } from "#test/setup/louver/people/user-list.ts";
 import { startProjects } from "#test/setup/louver/projects.ts";
 import { sessionRoutes } from "#test/setup/louver/session.ts";
 import { startSettings } from "#test/setup/louver/settings.ts";
@@ -97,6 +98,7 @@ export const louverRoutes = (start: Start = {}) =>
       ...projects,
       ...settings.handlers,
       ...userListHandlers({
+        start,
         everybody: people.everybody,
         members: settings.members,
         projects: projects["projects.list"](),

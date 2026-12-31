@@ -1,6 +1,7 @@
 import { ProjectRoleSchema } from "@louver/contracts/project/access";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { UserSchema } from "@louver/contracts/user/user";
+import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -253,12 +254,11 @@ const MembersPartNoDeps = Definition.make({
           RequestedClose: () => Message.RequestedCloseDialog(),
         },
         props: {
+          isEverybodyHere: AsyncResult.value(everybody).pipe(
+            Option.exists(({ others }) => Arr.isReadonlyArrayEmpty(others))
+          ),
           isOpen: dialog === "add",
           isOwner: user.owner,
-          people: AsyncResult.value(everybody).pipe(
-            Option.map(({ others }) => others),
-            Option.getOrElse(() => [])
-          ),
           projectId: project.id,
         },
       }),

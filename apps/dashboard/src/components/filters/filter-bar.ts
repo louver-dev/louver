@@ -1,4 +1,3 @@
-import { isMatch } from "@louver/contracts/list/search";
 import { Button } from "@louver/ui/button";
 import type { Choice } from "@louver/ui/choices";
 import { FilterMenu } from "@louver/ui/filter-menu";
@@ -9,6 +8,9 @@ import type * as View from "effect/ui/View";
 
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
+import { shownOptions } from "./shown-options.ts";
+import type { MoreOptions } from "./shown-options.ts";
+
 const manyOptions = 8;
 const longText = 20;
 
@@ -17,14 +19,7 @@ export interface Facet<F extends string, S = never> {
   readonly filter: F;
   readonly items: readonly Choice<S>[];
   /** For a filter whose `items` can be without some of its options, because the page still loads them or searches for them. */
-  readonly more?:
-    | {
-        /** What to say when no option fits the search. */
-        readonly none: string;
-        /** How many options are missing, or why they are. */
-        readonly note?: string | undefined;
-      }
-    | undefined;
+  readonly more?: MoreOptions | undefined;
   readonly name: string;
   /** The labels of the options that the person picked. */
   readonly picked: readonly string[];
@@ -72,9 +67,10 @@ export const FilterBar = <
   const { facets, i18n, looks, onClear, onClosed, onPick, onReset } = options;
   const { onSearch, onToggle, open } = options;
 
-  const FacetMenu = ({ filter, items, more, name, picked }: Facet<F, S>) => {
+  const FacetMenu = (facet: Facet<F, S>) => {
+    const { filter, items, more, name, picked } = facet;
     const query = looks[filter] ?? "";
-    const fits = isMatch(query);
+    const shown = shownOptions(facet, { i18n, query });
 
     return FilterMenu(html, {
       clear: {
@@ -82,10 +78,10 @@ export const FilterBar = <
         onPress: onClear(filter),
       },
       isOpen: Option.contains(open, filter),
-      items: Arr.filter(items, ({ label }) => fits(label)),
+      items: shown.items,
       key: filter,
       label: name,
-      note: more?.note,
+      note: shown.note,
       onClosed: onClosed(filter),
       onPick: (value) => onPick(filter, value),
       onToggle: (isOpen) => onToggle(filter, isOpen),
@@ -94,7 +90,7 @@ export const FilterBar = <
         items.length > manyOptions || more !== undefined || query !== ""
           ? {
               label: i18n.text("flags.filter.search", { name }),
-              none: more?.none ?? i18n.text("flags.filter.none"),
+              none: shown.none,
               onUpdate: (typed) => onSearch(filter, typed),
               value: query,
             }

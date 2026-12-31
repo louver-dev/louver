@@ -11,57 +11,109 @@ import { plain } from "#contracts/list/search.ts";
 import { ProjectRoleSchema } from "#contracts/project/access.ts";
 
 import type { RoleInProjectSchema, UserRowSchema } from "./answer.ts";
+import { PeoplePurposeSchema } from "./people.ts";
+import type { PeopleQuestionSchema } from "./people.ts";
 
 /** A user in the list, before anybody knows their roles. */
 export type Person = Omit<typeof UserRowSchema.Type, "moreRoles" | "roles">;
 
-const textsOf = Fn.memoize(({ email, name }: Person) => {
+type Named = Pick<Person, "id" | "name">;
+
+/** A search for the first `rows` of a list. */
+export type FirstRows = typeof SearchQuestionSchema.Type & {
+  readonly rows: number;
+};
+
+const textsOf = Fn.memoize(({ email, name }: Named & Pick<Person, "email">) => {
   const names = [plain(name), plain(email)];
 
   return { all: names, names };
 });
 
-const orderIn = (language: (typeof SearchQuestionSchema.Type)["language"]) =>
+const nameOnly = Fn.memoize(({ name }: Named) => {
+  const names = [plain(name)];
+
+  return { all: names, names };
+});
+
+const orderIn = (language: FirstRows["language"]) =>
   Order.combine(
-    Order.mapInput(nameOrder(language), ({ name }: Person) => name),
-    Order.mapInput(Order.String, ({ id }: Person) => id)
+    Order.mapInput(nameOrder(language), ({ name }: Named) => name),
+    Order.mapInput(Order.String, ({ id }: Named) => id)
   );
 
 const orders = { de: orderIn("de"), en: orderIn("en") };
+
+const firstOf = <Someone extends Named>(
+  people: readonly Someone[],
+  { language, query, rows }: FirstRows,
+  texts: Parameters<typeof itemSearch<Someone>>[1]
+) => {
+  const { bestFirst, fits } = itemSearch(query, texts);
+
+  const found = Arr.sort(
+    Arr.filter(people, (person) => fits(person)),
+    orders[language]
+  );
+
+  return {
+    count: found.length,
+    people: Arr.take(bestFirst(found), rows),
+    total: people.length,
+  };
+};
 
 /**
  * The first `rows` of the users that fit a search, sorted by name. The search looks at the name and the
  * email. The user with exactly this name or email comes first, and then the ones whose name or email
  * starts with it. `lastOwner` comes from all users.
  */
-export const usersFor = (
-  everybody: readonly Person[],
-  {
-    language,
-    query,
-    rows,
-  }: typeof SearchQuestionSchema.Type & { readonly rows: number }
-) => {
-  const { bestFirst, fits } = itemSearch(query, textsOf);
-
+export const usersFor = (everybody: readonly Person[], question: FirstRows) => {
   const owners = Arr.filter(
     everybody,
     ({ canSignIn, owner }) => canSignIn && owner
   );
 
-  const found = Arr.sort(
-    Arr.filter(everybody, (person) => fits(person)),
-    orders[language]
-  );
-
   return {
-    count: found.length,
+    ...firstOf(everybody, question, textsOf),
     lastOwner: Arr.head(owners).pipe(
       Option.filter(() => owners.length === 1),
       Option.map(Struct.pick(["id", "name"]))
     ),
-    people: Arr.take(bestFirst(found), rows),
-    total: everybody.length,
+  };
+};
+
+const { LogOfInstallation, NewMember } = PeoplePurposeSchema.guards;
+
+/** Whether a search with this `purpose` can find somebody. `inProject` has the ids of the people who belong to its project. */
+export const canBeFound =
+  (purpose: typeof PeoplePurposeSchema.Type, inProject: ReadonlySet<string>) =>
+  ({ id, owner }: Pick<Person, "id" | "owner">) =>
+    LogOfInstallation(purpose) ||
+    (owner || inProject.has(id)) !== NewMember(purpose);
+
+/**
+ * The first `rows` of the people that fit the purpose and the text of a search, in the order of
+ * `usersFor`. `inProject` has the ids of the people who belong to the project of the purpose.
+ */
+export const peopleFor = (
+  everybody: readonly Pick<Person, "email" | "id" | "name" | "owner">[],
+  inProject: ReadonlySet<string>,
+  { purpose, ...question }: FirstRows & typeof PeopleQuestionSchema.Type
+) => {
+  const isNew = NewMember(purpose);
+
+  const { people, ...about } = firstOf(
+    Arr.filter(everybody, canBeFound(purpose, inProject)),
+    question,
+    isNew ? textsOf : nameOnly
+  );
+
+  return {
+    ...about,
+    rows: Arr.map(people, ({ email, id, name }) =>
+      isNew ? { email, id, name } : { id, name }
+    ),
   };
 };
 

@@ -4,8 +4,7 @@ import * as Layer from "effect/Layer";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
-import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
+import { stalePeople } from "#dashboard/projects/queries/project/stale-people.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 
 import { tellUnseenLink } from "./tell-unseen-link.ts";
@@ -16,7 +15,7 @@ export class RunCreateLink extends UiRpc.CommandService<RunCreateLink>()(
   {
     client: LouverClient,
     group: UserRpcs,
-    invalidates: () => [ListPeople, ListUsers],
+    invalidates: stalePeople,
     tag: "users.createPasswordLink",
   }
 ) {

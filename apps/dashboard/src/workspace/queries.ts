@@ -9,6 +9,8 @@ import { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
 import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
 import { GetFlag } from "#dashboard/projects/queries/flags/get-flag.ts";
 import { ListFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
+import { FindNames } from "#dashboard/projects/queries/project/find-names.ts";
+import { FindPeople } from "#dashboard/projects/queries/project/find-people.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
@@ -26,7 +28,9 @@ import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 /** Every query that a page for signed-in people can use. All pages share their results. */
 export const Queries = Layer.mergeAll(
   FindFlags.layer,
+  FindNames.layer,
   FindOptions.layer,
+  FindPeople.layer,
   FindUses.layer,
   FlagQueries,
   GetConfig.layer,

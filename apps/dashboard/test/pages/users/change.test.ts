@@ -13,7 +13,7 @@ import { leaveWhileSaving, visitProfile } from "#test/setup/away.ts";
 import { browserAt, openUsers } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, lena, mira, tom } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
-import { linkToken } from "#test/setup/louver/people.ts";
+import { linkToken } from "#test/setup/louver/people/people.ts";
 import { button, heading, menuItem } from "#test/setup/pages/by-name.ts";
 
 const actions = ({ name }: { readonly name: string }) =>

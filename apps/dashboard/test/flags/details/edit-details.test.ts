@@ -10,7 +10,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving, returnMuchLater } from "#test/setup/away.ts";
-import { browserAt, openApp } from "#test/setup/browser.ts";
+import { browserAt } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, mira, tom } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
@@ -21,12 +21,19 @@ import {
 } from "#test/setup/new-checkout.ts";
 import { button, heading } from "#test/setup/pages/by-name.ts";
 import { detailsForm, openDetails } from "#test/setup/pages/details-form.ts";
+import {
+  openPeople,
+  personField,
+  personIn,
+  personSearch,
+  pickPerson,
+} from "#test/setup/pages/person-field.ts";
 
 const { label, role } = HtmlLocator;
 
 const { description, dialog, error, name, news, open, save } = detailsForm;
 
-const maintainer = label("Maintainer");
+const maintainer = personField("Maintainer");
 const tags = label("Tags");
 
 const start = {
@@ -126,7 +133,11 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.expect(tags).toBeFocused();
 
-        yield* app.change(maintainer, "");
+        yield* openPeople(app, "Maintainer");
+
+        yield* app.click(personIn("Maintainer", "Nobody"));
+
+        yield* app.expect(maintainer).toHaveText("Nobody");
 
         yield* app.click(save);
 
@@ -208,9 +219,6 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
   }
 );
 
-const choice = (person: string) =>
-  role("option", { name: person }).pipe(Locator.inside(maintainer));
-
 layer(
   browserAt(flagPage, {
     ...withNewCheckout,
@@ -226,13 +234,29 @@ layer(
     Effect.gen(function* () {
       const app = yield* openDetails;
 
-      yield* app.expect(maintainer).toHaveValue(tom.id);
+      yield* app.expect(maintainer).toHaveText("Tom Keller");
 
-      yield* app.expect(choice("Jonas Öztürk")).toExist();
+      yield* openPeople(app, "Maintainer");
 
-      yield* app.change(maintainer, jonas.id);
+      yield* app
+        .expect(role("listbox", { name: "Maintainer" }))
+        .toHaveText("NobodyTom KellerJonas ÖztürkLena HofmannMira Baumann");
 
-      yield* app.expect(choice("Tom Keller")).toExist();
+      yield* app.type(personSearch, "o");
+
+      yield* app
+        .expect(role("listbox", { name: "Maintainer" }))
+        .toHaveText("Jonas Öztürk");
+
+      yield* app.keydown(personSearch, "Enter");
+
+      yield* openPeople(app, "Maintainer");
+
+      yield* app.type(personSearch, "");
+
+      yield* app.expect(personIn("Maintainer", "Tom Keller")).toExist();
+
+      yield* app.keydown(personSearch, "Escape");
 
       yield* app.click(save);
 
@@ -240,32 +264,90 @@ layer(
 
       yield* app.click(open);
 
-      yield* app.expect(choice("Lena Hofmann")).toExist();
+      yield* openPeople(app, "Maintainer");
 
-      yield* app.expect(choice("Tom Keller")).toBeAbsent();
+      yield* app.expect(personIn("Maintainer", "Jonas Öztürk")).toExist();
+
+      yield* app.expect(personIn("Maintainer", "Tom Keller")).toBeAbsent();
     })
   );
 
   it.effect("has a name also before the others load", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
+      const app = yield* openDetails;
       const server = yield* ServerMood;
-
-      yield* app.expect(open).toExist();
 
       yield* Ref.set(server, "gone");
 
-      yield* app.click(open);
+      yield* openPeople(app, "Maintainer");
 
-      yield* app.expect(choice("Tom Keller")).toExist();
+      yield* app.expect(personIn("Maintainer", "Tom Keller")).toExist();
 
-      yield* app.expect(choice("Jonas Öztürk")).toBeAbsent();
+      yield* app.expect(personIn("Maintainer", "Jonas Öztürk")).toBeAbsent();
+
+      yield* app
+        .expect(Locator.text("Louver does not answer. Check your connection."))
+        .toExist();
+
+      yield* app
+        .expect(role("dialog", { name: "Maintainer" }))
+        .toHaveAttribute("data-arriving", false);
 
       yield* Ref.set(server, "well");
 
       yield* TestClock.adjust("2 seconds");
 
-      yield* app.expect(choice("Jonas Öztürk")).toExist();
+      yield* app.expect(personIn("Maintainer", "Jonas Öztürk")).toExist();
+    })
+  );
+
+  it.effect("has a name after a save, also before the flag loads again", () =>
+    Effect.gen(function* () {
+      const app = yield* openDetails;
+      const server = yield* ServerMood;
+
+      yield* pickPerson(app, "Maintainer", "Lena");
+
+      yield* Ref.set(server, "flagless");
+
+      yield* app.click(save);
+
+      yield* app.expect(dialog).toBeAbsent();
+
+      yield* app.click(open);
+
+      yield* app.expect(maintainer).toHaveText("Lena Hofmann");
+
+      yield* openPeople(app, "Maintainer");
+
+      yield* app.expect(personIn("Maintainer", "Unknown person")).toBeAbsent();
+    })
+  );
+
+  it.effect("gets the name in the open list as soon as it is known", () =>
+    Effect.gen(function* () {
+      const app = yield* openDetails;
+      const server = yield* ServerMood;
+
+      yield* pickPerson(app, "Maintainer", "Lena");
+
+      yield* Ref.set(server, "flagless");
+
+      yield* app.click(save);
+
+      yield* app.expect(dialog).toBeAbsent();
+
+      yield* Ref.set(server, "late");
+
+      yield* app.click(open);
+
+      yield* openPeople(app, "Maintainer");
+
+      yield* app.expect(personIn("Maintainer", "Loading")).toExist();
+
+      yield* TestClock.adjust("11 seconds");
+
+      yield* app.expect(personIn("Maintainer", "Lena Hofmann")).toExist();
     })
   );
 
@@ -274,9 +356,7 @@ layer(
       const app = yield* openDetails;
       const refused = "This person cannot see the project. Choose another one.";
 
-      yield* app.expect(choice("Mira Baumann")).toExist();
-
-      yield* app.change(maintainer, mira.id);
+      yield* pickPerson(app, "Maintainer", "Mira");
 
       yield* app.click(save);
 
@@ -284,7 +364,7 @@ layer(
 
       yield* app.expect(maintainer).toHaveAttribute("aria-invalid", "true");
 
-      yield* app.change(maintainer, jonas.id);
+      yield* pickPerson(app, "Maintainer", "Jonas");
 
       yield* app.expect(Locator.text(refused)).toBeAbsent();
 

@@ -14,9 +14,9 @@ describe("a full filter", () => {
 
     expect(search.person).toHaveLength(limit);
 
-    expect(pick("person", lena.id)).toStrictEqual(search);
+    expect(pick(lena.id)).toStrictEqual(search);
 
-    expect(pick("person", "person-3").person).toHaveLength(limit - 1);
+    expect(pick("person-3").person).toHaveLength(limit - 1);
   });
 });
 

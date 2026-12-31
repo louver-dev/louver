@@ -11,14 +11,10 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { CurrentTime } from "#dashboard/api/current-time.ts";
 import {
-  FilterMenusSchema,
   MenuChangeSchema,
-  changedMenus,
-  closedMenus,
   menuHandlers,
 } from "#dashboard/components/filters/filter-menus.ts";
 import { FilterSheet } from "#dashboard/components/filters/filter-sheet.ts";
-import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { Page } from "#dashboard/components/page.ts";
 import {
   LogSearchSchema,
@@ -32,12 +28,15 @@ import {
   isFull,
   logFilters,
   logSearchOf,
-  needsPeople,
+  toggleOption,
 } from "#dashboard/projects/audit-log/log-filters.ts";
+import {
+  RefreshPeople,
+  logMenus,
+} from "#dashboard/projects/audit-log/log-menus.ts";
 import { LogToolbar } from "#dashboard/projects/audit-log/log-toolbar.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
-import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
@@ -54,16 +53,13 @@ const focusEntries = HtmlCommand.Focus.make({ ref: Entries }).pipe(
   Command.asNoop
 );
 
-const RefreshPeople = loadAgain("audit-log/RefreshPeople", ListPeople);
-
-const { onClosed, onSearch, onToggle, onToggleSheet } = menuHandlers((change) =>
-  Message.ChangedMenus({ change })
-);
+const { onClosed, onClosedSheet, onSearch, onToggle, onToggleSheet } =
+  menuHandlers((change) => Message.ChangedMenus({ change }));
 
 /** Who changed what in the project, or in the whole installation. A new installation has no `project` yet. */
 export const AuditLogPage = Html.component({
   message: Message,
-  model: FilterMenusSchema,
+  model: logMenus.model,
   name: "AuditLogPage",
   props: Schema.Struct({
     project: Schema.UndefinedOr(ProjectSchema),
@@ -76,44 +72,47 @@ export const AuditLogPage = Html.component({
       query: ListEnvironments,
     },
     now: { args: () => ({}), query: CurrentTime },
-    people: {
-      args: ({ model, props: { route } }) =>
-        needsPeople(model, logSearchOf(route)) ? {} : undefined,
-      query: ListPeople,
-    },
+    ...logMenus.queries,
   },
   reads: { i18n: Texts },
 }).make({
   head: ({ reads }) => [Head.title(auditLogTexts(reads.i18n).text("title"))],
-  init: () => closedMenus,
+  init: () => logMenus.init,
   update: {
     ArrangedLog: (state, { isReset, search }) => {
       const arranged = state.run(arrangeLog(state.props.route, search));
 
       return isReset ? arranged.run(focusEntries) : arranged;
     },
-    ChangedMenus: (state, { change }) => changedMenus(state.model, change),
+    ChangedMenus: (state, { change }) => logMenus.change(state, change),
     WaitedLong: (state) => state.run(RefreshPeople.make()),
   },
-  view: (html, { isSheetOpen, looks, open }) => {
+  view: (html, { chosen, isSheetOpen, looks, open }) => {
     const { project, route, user } = html.props;
-    const { environments, now, people } = html.queries;
+    const { environments, insiders, names, now, people } = html.queries;
     const { i18n } = html.reads;
     const texts = auditLogTexts(i18n);
     const search = logSearchOf(route);
 
-    const { facets, pick } = logFilters({
+    const facets = logFilters({
       i18n,
       search,
+      chosen,
       environments,
+      insiders,
+      names,
       people,
+      typed: looks["person"],
     });
 
     const shared = {
       facets,
       i18n,
       onPick: (filter: LogFilter, value: string) =>
-        Message.ArrangedLog({ isReset: false, search: pick(filter, value) }),
+        Message.ArrangedLog({
+          isReset: false,
+          search: toggleOption(search, filter, value),
+        }),
       onReset: Message.ArrangedLog({
         isReset: true,
         search: { ...search, ...withoutLogFilters },
@@ -151,6 +150,7 @@ export const AuditLogPage = Html.component({
           done: texts.text("filter.show"),
           isOpen: isSheetOpen,
           onToggle: onToggleSheet,
+          search: { looks, onSearch, onClosed: onClosedSheet },
           title: texts.text("filter.title"),
         }),
       ],
@@ -181,7 +181,7 @@ export const AuditLogPage = Html.component({
             }),
             RetriedSearch(html, {
               onRetry: Message.WaitedLong(),
-              results: [people],
+              results: [names, people],
             }),
             html.section
               .ref(Entries)

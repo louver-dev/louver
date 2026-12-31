@@ -83,15 +83,22 @@ const countIn = (
     : words.all(total);
 };
 
-/** What a picker that searches for `query` has to show. `rowOf` makes a row of the list. */
+const withTop = (
+  top: readonly (typeof PickerRowSchema.Type)[],
+  rows: readonly (typeof PickerRowSchema.Type)[]
+) =>
+  Arr.dedupeWith([...top, ...rows], (one, other) => one.value === other.value);
+
+/** What a picker that searches for `query` has to show. `rowOf` makes a row of the list. The rows in `top` stand above the others while the person looks for nothing. */
 export const foundRows = <Row>(options: {
   readonly i18n: Translator;
   readonly loaded: LoadedRows<PickerPage<Row>>;
   readonly query: string;
   readonly rowOf: (row: Row) => typeof PickerRowSchema.Type;
+  readonly top?: readonly (typeof PickerRowSchema.Type)[];
   readonly words: PickerWords;
 }) => {
-  const { i18n, loaded, query, rowOf, words } = options;
+  const { i18n, loaded, query, rowOf, top = [], words } = options;
   const { current } = loaded;
   const isFailed = AsyncResult.isFailure(current);
   const last = shownIn(loaded);
@@ -113,6 +120,16 @@ export const foundRows = <Row>(options: {
 
   const shown = Option.filter(last, () => isAnswered || !isFailed);
 
+  const rows = shown.pipe(
+    Option.map((page) => Arr.map(page.rows, (row) => rowOf(row))),
+    Option.getOrElse(Arr.empty)
+  );
+
+  const answered = Option.match(shown, {
+    onNone: () => query,
+    onSome: ({ question }) => question.query,
+  });
+
   const found: typeof FoundRowsSchema.Type = {
     ...about,
     hasMore: Option.exists(
@@ -123,10 +140,7 @@ export const foundRows = <Row>(options: {
     isFailed,
     isWaiting: !isAnswered && (!isFailed || current.waiting),
     problem: unavailableText(i18n, current),
-    rows: shown.pipe(
-      Option.map((page) => Arr.map(page.rows, (row) => rowOf(row))),
-      Option.getOrElse(Arr.empty)
-    ),
+    rows: isSearch(answered) ? rows : withTop(top, rows),
   };
 
   return found;

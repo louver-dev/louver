@@ -17,14 +17,17 @@ import {
   many,
   openList,
   openRule,
+  option,
   search,
 } from "#test/setup/pages/segment-field.ts";
 import { english, german } from "#test/setup/translators.ts";
 
 const { role } = HtmlLocator;
 
+const list = role("dialog", { name: "Segment" });
+
 const loading = Locator.text(english.text("unavailable.loading")).pipe(
-  Locator.inside(role("dialog", { name: "Segment" }))
+  Locator.inside(list)
 );
 
 layer(browserAt(flagPage, many), { buildPerTest: true })(
@@ -99,9 +102,13 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
 
         yield* app.expect(loading).toBeAbsent();
 
+        yield* app.expect(list).toHaveAttribute("data-arriving", "");
+
         yield* TestClock.adjust("1 second");
 
         yield* app.expect(loading).toExist();
+
+        yield* app.expect(list).toHaveAttribute("data-arriving", false);
       })
     );
   }
@@ -130,6 +137,23 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
         yield* app.expect(problem).toExist();
 
         yield* app.expect(Locator.text("120 segments")).toBeAbsent();
+      })
+    );
+
+    it.effect("does not show the segments of the search before", () =>
+      Effect.gen(function* () {
+        const app = yield* openList;
+        const mood = yield* ServerMood;
+
+        yield* app.expect(option).toHaveCount(50);
+
+        yield* Ref.set(mood, "gone");
+
+        yield* app.type(search, "117");
+
+        yield* app.expect(problem).toExist();
+
+        yield* app.expect(option).toBeAbsent();
       })
     );
 

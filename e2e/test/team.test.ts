@@ -55,9 +55,11 @@ const addToKiosk = async (page: Page) => {
 
   await page.getByRole("button", { name: "Add member" }).click();
 
-  await dialog
-    .getByLabel("Person")
-    .selectOption({ label: `Nora Lind (${email})` });
+  await dialog.getByRole("combobox", { name: "Person" }).click();
+
+  await page.getByRole("combobox", { name: "Search people" }).fill(email);
+
+  await page.getByRole("option", { name: "Nora Lind" }).click();
 
   await dialog.getByRole("radio", { name: "Editor" }).check();
 

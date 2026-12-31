@@ -3,6 +3,7 @@ import type { Page, Route } from "@playwright/test";
 import * as Str from "effect/String";
 
 import { reload } from "#test/setup/late-code.ts";
+import { nextKey } from "#test/setup/next-key.ts";
 import {
   callOf,
   calls,
@@ -108,6 +109,88 @@ test.describe("the audit log", () => {
     await visitor.goBack();
 
     await expect(changeIn(visitor)).toBeFocused();
+  });
+
+  test("a user picks two people with the keyboard, one after the other", async ({
+    browserName,
+    page,
+    shop: _shop,
+  }) => {
+    const menu = page.getByRole("dialog", { name: "Person" });
+    const search = menu.getByRole("searchbox");
+
+    await page.goto("/projects/kiosk/audit-log");
+
+    await page.getByRole("button", { name: "Person" }).click();
+
+    const pickFirst = async (name: string) => {
+      await search.fill(name);
+
+      await expect(menu.getByRole("list")).toHaveText(
+        new RegExp(`^${name}`, "u")
+      );
+
+      await search.press(nextKey(browserName));
+
+      await page.keyboard.press("Space");
+
+      await expect(menu.getByRole("checkbox", { name })).toBeChecked();
+    };
+
+    await pickFirst("Lena Hartwig");
+
+    await pickFirst("First Owner");
+
+    await search.fill("");
+
+    await expect(menu.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  });
+
+  test.describe("in a small window", () => {
+    test.use({ viewport: { height: 800, width: 640 } });
+
+    test("a user who presses Tab before the server has answered sets no other filter", async ({
+      browserName,
+      page,
+      shop: _shop,
+    }) => {
+      const answer = Promise.withResolvers<undefined>();
+      const sheet = page.getByRole("dialog", { name: "Filter" });
+      const owner = sheet.getByRole("checkbox", { name: "First Owner" });
+      const search = sheet.getByRole("searchbox", { name: "Search Person" });
+
+      await page.goto("/projects/kiosk/audit-log");
+
+      await page.getByRole("button", { name: "Filter" }).click();
+
+      await expect(owner).toBeVisible();
+
+      await page.route(calls, async (route) => {
+        if (Str.includes("users.find")(callOf(route))) {
+          await answer.promise;
+        }
+
+        await route.continue();
+      });
+
+      await search.fill("zebra");
+
+      await expect(sheet.getByText("Loading")).toBeVisible();
+
+      await search.press(nextKey(browserName));
+
+      await page.keyboard.press("Space");
+
+      await expect(sheet.getByRole("checkbox", { checked: true })).toHaveCount(
+        0
+      );
+
+      await expect(sheet.getByText("Loading")).toBeFocused();
+
+      answer.resolve(undefined);
+
+      await expect(sheet.getByText("Nothing found")).toBeFocused();
+    });
   });
 
   test.describe("on a tablet", () => {

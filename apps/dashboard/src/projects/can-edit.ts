@@ -1,6 +1,5 @@
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { MemberSchema } from "@louver/contracts/project/member";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -28,29 +27,6 @@ export const canEdit = (user: typeof UserSchema.Type, members: Members) =>
         ({ role, userId }) => userId === user.id && role !== "viewer"
       ),
   });
-
-/**
- * The people who can see a project, so that a flag of it can be theirs: its members and the owners.
- * If the members cannot be read, it is everybody, because then the server decides.
- */
-export const peopleIn = (
-  people: readonly (typeof OtherUserSchema.Type)[],
-  members: Members
-) => {
-  if (AsyncResult.isFailure(members)) {
-    return people;
-  }
-
-  const known = members.pipe(
-    AsyncResult.value,
-    Option.getOrElse(() => [])
-  );
-
-  return Arr.filter(
-    people,
-    ({ id, owner }) => owner || Arr.some(known, ({ userId }) => userId === id)
-  );
-};
 
 /** What `rightsIn` can answer. */
 export const RightsSchema = Schema.Literals([

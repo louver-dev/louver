@@ -19,7 +19,7 @@ const Events = UiSchema.TaggedEnum({
   Closed: {},
   LeftField: {},
   Opened: {},
-  Picked: { label: Schema.String, value: Schema.String },
+  Picked: PickerRowSchema.fields,
   Searched: { query: Schema.String },
   WantedMore: {},
 });
@@ -68,14 +68,19 @@ const Definition = Html.component({
   restore: false,
 });
 
+const isArriving = (
+  { count, isFailed }: typeof FoundRowsSchema.Type,
+  isSlow: boolean
+) => count === "" && !isSlow && !isFailed;
+
 const pick = Definition.update("Picked", (state, { value }) =>
   Arr.findFirst(state.props.found.rows, (row) => row.value === value).pipe(
     Option.match({
       onNone: () => state.model,
-      onSome: ({ label }) =>
+      onSome: ({ label, note }) =>
         state
           .evolve({ isOpen: false, isSubmitted: false })
-          .emit(Events.Picked({ label, value })),
+          .emit(Events.Picked({ label, note, value })),
     })
   )
 );
@@ -171,6 +176,7 @@ export const SearchPicker = Definition.make({
         placeholder,
         closeLabel: html.reads.i18n.text("jump.close"),
         element: html.button.ref(Field).on("blur", Message.BlurredField()),
+        isArriving: isArriving(found, isSlow),
         items: found.rows,
         key: "picker",
         none: isMissing ? problem : none,

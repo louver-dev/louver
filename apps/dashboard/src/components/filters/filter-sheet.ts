@@ -1,4 +1,3 @@
-import { isMatch } from "@louver/contracts/list/search";
 import { Button } from "@louver/ui/button";
 import { Choices } from "@louver/ui/choices";
 import { Dialog, DialogActions } from "@louver/ui/dialog";
@@ -11,6 +10,7 @@ import type * as View from "effect/ui/View";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import type { Facet, FilterBarOptions } from "./filter-bar.ts";
+import { shownOptions } from "./shown-options.ts";
 
 export interface SheetSearch<M, F extends string> extends Pick<
   FilterBarOptions<M, F>,
@@ -40,15 +40,6 @@ const FacetSearch = <M, F extends string>(
     })
   );
 
-const itemsFor = <Item extends { readonly label: string }>(
-  items: readonly Item[],
-  query = ""
-) => {
-  const fits = isMatch(query);
-
-  return Arr.filter(items, ({ label }) => fits(label));
-};
-
 const SheetFacet = <M, F extends string, S extends View.Content<M> = never>(
   html: Html.H<M>,
   facet: Facet<F, S>,
@@ -57,25 +48,29 @@ const SheetFacet = <M, F extends string, S extends View.Content<M> = never>(
   const { filter, more, name } = facet;
   const query = options.search?.looks[filter];
   const hasSearch = more !== undefined || query !== undefined;
-  const none = more?.none ?? options.i18n.text("flags.filter.none");
 
-  const items = itemsFor(facet.items, query);
+  const { items, none, note } = shownOptions(facet, {
+    i18n: options.i18n,
+    query: query ?? "",
+  });
 
-  return html.div
-    .key(filter)
-    .class("grid gap-2")
-    .children(
-      Choices(html, {
-        items,
-        children: [hasSearch && FacetSearch(html, facet, options)],
-        label: name,
-        onPick: (value) => options.onPick(filter, value),
-      }),
-      hasSearch &&
-        html.p
-          .class("text-sm text-soft empty:hidden")
-          .children(items.length === 0 ? none : more?.note)
-    );
+  const isEmpty = Arr.isReadonlyArrayEmpty(items);
+
+  const status =
+    hasSearch &&
+    html.p
+      .attrs({ role: "status", tabindex: isEmpty ? "0" : "-1" })
+      .class("rounded-sm text-sm text-soft empty:sr-only not-empty:mb-2")
+      .children(isEmpty ? none : note);
+
+  return html.div.key(filter).children(
+    Choices(html, {
+      items,
+      children: [hasSearch && FacetSearch(html, facet, options), status],
+      label: name,
+      onPick: (value) => options.onPick(filter, value),
+    })
+  );
 };
 
 /** The filters of a list in a sheet, for a phone. The button that opens it says how many filters are active. */

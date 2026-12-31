@@ -72,14 +72,14 @@ export const DetailsFields = <M>(
       existing: [
         TagsField(html, options),
         MaintainerField(html, {
-          onEmit: (picked) => onEdit(FlagForm.Edit.PickedMaintainer(picked)),
-          props: {
-            people,
-            projectId,
-            isRefused: FlagForm.isMaintainerRefused(form),
-            now: now.maintainerId,
-            value: form.maintainerId,
-          },
+          i18n,
+          people,
+          projectId,
+          isRefused: FlagForm.isMaintainerRefused(form),
+          now: now.maintainerId,
+          onPick: (maintainerId) =>
+            onEdit(FlagForm.Edit.PickedMaintainer({ maintainerId })),
+          value: form.maintainerId,
         }),
       ],
       form,

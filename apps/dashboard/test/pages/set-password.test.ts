@@ -4,7 +4,7 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
-import { linkToken } from "#test/setup/louver/people.ts";
+import { linkToken } from "#test/setup/louver/people/people.ts";
 import { passphrase } from "#test/setup/louver/session.ts";
 import { heading } from "#test/setup/pages/by-name.ts";
 

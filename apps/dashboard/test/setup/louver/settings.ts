@@ -44,7 +44,7 @@ export interface SettingsStart {
   readonly isForAdmins?: boolean;
   /** Whether the server refuses every change of the settings, because all admins became viewers a moment ago. */
   readonly isRefusing?: boolean;
-  /** Becomes a member after the page has loaded the list. */
+  /** Becomes a member a moment before the page adds somebody. */
   readonly latecomer?: typeof MemberSchema.Type;
   readonly members?: readonly (typeof MemberSchema.Type)[];
 }
@@ -176,7 +176,14 @@ export const startSettings = Effect.fnUntraced(function* (
     "members.add": Effect.fnUntraced(function* (member) {
       yield* allowed;
 
-      const team = yield* Ref.get(members);
+      const team = yield* Ref.updateAndGet(
+        members,
+        Arr.unionWith(
+          Arr.fromNullishOr(start.latecomer),
+          ({ projectId, userId }, other) =>
+            projectId === other.projectId && userId === other.userId
+        )
+      );
 
       const known = Arr.findFirst(team, Predicate.not(isOther(member)));
 
@@ -189,14 +196,8 @@ export const startSettings = Effect.fnUntraced(function* (
       return member;
     }),
     "members.list": ({ projectId }) =>
-      Ref.getAndUpdate(members, (all) =>
-        Arr.unionWith(
-          all,
-          Arr.fromNullishOr(start.latecomer),
-          ({ projectId: at, userId }, other) =>
-            at === other.projectId && userId === other.userId
-        )
-      ).pipe(
+      members.pipe(
+        Ref.get,
         Effect.map(Arr.filter((member) => member.projectId === projectId))
       ),
     "members.remove": Effect.fnUntraced(function* (ref) {
