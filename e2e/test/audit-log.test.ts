@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 import * as Str from "effect/String";
 
+import { reload } from "#test/setup/late-code.ts";
 import {
   callOf,
   calls,
@@ -80,7 +81,7 @@ test.describe("the audit log", () => {
 
     const address = page.url();
 
-    await page.reload();
+    await reload(page);
 
     await page.goBack();
 
@@ -125,7 +126,7 @@ test.describe("the audit log", () => {
 
       await focusedRegion(page);
 
-      await page.reload();
+      await reload(page);
 
       await page.route(calls, async (route) => {
         if (Str.includes('"from"')(callOf(route))) {

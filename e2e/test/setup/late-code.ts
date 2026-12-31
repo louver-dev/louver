@@ -39,6 +39,19 @@ export const markStart = async (page: Pick<Page, "addInitScript">) => {
   await page.addInitScript(noteStart);
 };
 
+const hasStarted = () => document.documentElement.matches(".started");
+
+/** Loads the page again, and waits until its code works. Back does not give the focus before that. */
+export const reload = async (
+  page: Pick<Page, "addInitScript" | "reload" | "waitForFunction">
+) => {
+  await markStart(page);
+
+  await page.reload();
+
+  await page.waitForFunction(hasStarted);
+};
+
 /** Opens the flags of the kiosk while the `files` with code hang, until the caller calls the result. The document gets the class `started` as soon as the code of the page works. */
 export const openWithoutCode = async (
   page: Pick<Page, "addInitScript" | "goto" | "route">,
