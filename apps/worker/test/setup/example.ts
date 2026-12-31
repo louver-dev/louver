@@ -170,7 +170,11 @@ export const addExample = Effect.fnUntraced(function* (
   const users = yield* Effect.forEach(
     people,
     Effect.fnUntraced(function* ({ role, ...person }) {
-      const { user } = yield* rpc("users.create", { ...person, owner: false });
+      const { user } = yield* rpc("users.create", {
+        ...person,
+        language: "en",
+        owner: false,
+      });
 
       yield* rpc("members.set", { projectId, role, userId: user.id });
 

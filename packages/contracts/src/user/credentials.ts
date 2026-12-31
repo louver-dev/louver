@@ -21,3 +21,6 @@ export const PasswordLinkSchema = Schema.Struct({
   expiresAt: Schema.Date,
   token: Schema.Redacted(Schema.String),
 });
+
+/** The page of the dashboard where people set a password. The token stands behind `#`, so that browsers do not send it. */
+export const setPasswordPath = "/set-password";

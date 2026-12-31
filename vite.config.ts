@@ -8,6 +8,8 @@ const buildWorker = "vp run worker";
 
 const inEveryProject = { allowOnly: false, maxWorkers: "50%" };
 
+const readsStyles = { css: { include: /styles\.css\?raw$/u } };
+
 export default defineConfig({
   lint,
   fmt: {
@@ -139,6 +141,7 @@ export default defineConfig({
           ],
           include: ["{apps,packages}/**/*.test.{ts,tsx}", "test/**/*.test.ts"],
           isolate: false,
+          ...readsStyles,
           name: "unit",
         },
       },
@@ -168,6 +171,7 @@ export default defineConfig({
             "test/**/*.integration.test.ts",
           ],
           isolate: false,
+          ...readsStyles,
           name: "integration",
         },
       },

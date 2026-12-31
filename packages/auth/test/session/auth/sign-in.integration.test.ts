@@ -13,16 +13,16 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-import { Owner, baseUrl, openBrowser } from "#test/setup/installation.ts";
+import { Owner, openBrowser } from "#test/setup/installation.ts";
 import { Log } from "#test/setup/log.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
+import { baseUrl } from "#test/setup/services.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
 const unauthorized = HttpStatus.fromLiteral("Unauthorized");
 const tooLarge = HttpStatus.fromLiteral("PayloadTooLarge");
 const tooManyRequests = HttpStatus.fromLiteral("TooManyRequests");
 
-const secret = Redacted.make(Str.repeat("x", 32));
 const newPassword = Redacted.make("another good password");
 
 const handleDirectly = Effect.fnUntraced(function* (
@@ -131,7 +131,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
       Effect.provide(
         Layer.merge(
           Log.layer,
-          Auth.layer({ baseUrl, secret, clientIpHeader: "x-forwarded-for" })
+          Auth.layer({ baseUrl, clientIpHeader: "x-forwarded-for" })
         )
       )
     )

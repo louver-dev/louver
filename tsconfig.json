@@ -17,6 +17,7 @@
     { "path": "packages/effect" },
     { "path": "packages/i18n" },
     { "path": "packages/js" },
+    { "path": "packages/mail" },
     { "path": "packages/mcp" },
     { "path": "packages/react" },
     { "path": "packages/rpc" },

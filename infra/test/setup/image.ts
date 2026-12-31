@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Str from "effect/String";
-import type { TestContainer } from "testcontainers";
+import type { StartedTestContainer, TestContainer } from "testcontainers";
 
 import { Platform, repository } from "./repository.ts";
 
@@ -55,3 +55,23 @@ export const startContainer = (container: TestContainer) =>
     Effect.promise(() => container.start()),
     (running) => Effect.promise(() => running.stop())
   );
+
+/** Creates a certificate that signs itself, and its key. The answer has both. */
+export const createCertificate = (
+  container: Pick<StartedTestContainer, "exec">,
+  domain: string
+) =>
+  Effect.promise(() =>
+    container.exec([
+      "openssl",
+      "req",
+      "-x509",
+      "-newkey=ec",
+      "-pkeyopt=ec_paramgen_curve:P-256",
+      "-nodes",
+      `-subj=/CN=${domain}`,
+      `-addext=subjectAltName=DNS:${domain}`,
+      "-keyout=-",
+      "-out=-",
+    ])
+  ).pipe(Effect.map(({ stdout }) => stdout));

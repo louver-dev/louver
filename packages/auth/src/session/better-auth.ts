@@ -1,8 +1,5 @@
 import { cookiePrefixOf } from "@louver/contracts/server-address";
-import {
-  AuthSecretSchema,
-  passwordLength,
-} from "@louver/contracts/user/credentials";
+import { passwordLength } from "@louver/contracts/user/credentials";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
@@ -15,8 +12,8 @@ import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
 
+import { AuthSecret } from "#auth/auth-secret.ts";
 import type { AuthTables } from "#auth/auth-tables.ts";
 
 import { betterAuthDatabase } from "./adapter.ts";
@@ -37,8 +34,6 @@ export interface AuthConfig {
   readonly baseUrl: string;
   /** The request header that contains the IP address of the client, for example `cf-connecting-ip`. Your proxy must set it on every request, to one address. Without this option, Louver uses the address of the connection. Cloudflare Workers do not have that address, so set the header there. Louver allows three sign-ins in ten seconds for each address. */
   readonly clientIpHeader?: string;
-  /** Signs the session cookies. It must have at least 32 random characters, or the app does not start. A new secret signs out all users, and the codes from their authenticator apps stop working. */
-  readonly secret: Redacted.Redacted;
 }
 
 const passwordSignIn = "/sign-in/email";
@@ -50,15 +45,11 @@ const logLevels = {
   warn: "Warn",
 } as const;
 
-const checkSecret = Schema.decodeUnknownEffect(AuthSecretSchema);
-
 /** Better Auth with the database and the logs of Louver. */
 export const betterAuthFor = Effect.fnUntraced(function* ({
   baseUrl,
-  secret,
 }: AuthConfig) {
-  yield* secret.pipe(checkSecret, Effect.orDie);
-
+  const { value: secret } = yield* AuthSecret;
   const { checkSwap, passwordChanged, run: followUp } = yield* FollowUps;
   const { hostname, origin } = new URL(baseUrl);
   const secrets = yield* Secrets;

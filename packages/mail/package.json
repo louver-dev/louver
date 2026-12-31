@@ -1,0 +1,29 @@
+{
+  "name": "@louver/mail",
+  "version": "0.0.0",
+  "private": true,
+  "license": "ISC",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#mail/*": "./src/*",
+    "#test/*": "./test/*"
+  },
+  "exports": {
+    "./cloudflare": "./src/cloudflare.ts",
+    "./letter": "./src/letter.ts",
+    "./mail-failed": "./src/mail-failed.ts",
+    "./mailer": "./src/mailer.ts",
+    "./smtp": "./src/smtp/smtp.ts",
+    "./smtp-url": "./src/smtp/smtp-url.ts"
+  },
+  "dependencies": {
+    "@louver/ui": "workspace:*",
+    "effect": "catalog:",
+    "nodemailer": "11.4.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@effect/vitest": "catalog:"
+  }
+}

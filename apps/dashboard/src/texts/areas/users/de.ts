@@ -38,7 +38,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     emailTaken: "Mit dieser E-Mail gibt es schon ein Konto.",
     invited: "{{name}} ist eingeladen.",
     invitedOwner: "{{name}} ist eingeladen und sieht alle Projekte.",
-    lead: "Du bekommst einen Link für die Person. Louver verschickt keine E-Mails.",
+    lead: "Du bekommst einen Link, mit dem die Person ein Passwort festlegt.",
     members: "Mitglieder von {{project}}",
     nameMissing: "Gib einen Namen ein.",
     nameTooLong: "Höchstens 100 Zeichen.",
@@ -51,9 +51,12 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   },
   link: {
     action: "Link für ein neues Passwort",
+    alsoMailed:
+      "Louver schickt den Link an {{email}}. Kommt dort nichts an, gib ihn selbst weiter. Du siehst ihn nur jetzt. Er gilt einmal, bis {{date}}.",
     label: "Link",
+    mailed: "Einladung für {{name}}",
     onlyNow:
-      "Schick ihn selbst weiter, denn Louver verschickt keine E-Mails. Du siehst ihn nur jetzt. Er gilt einmal, bis {{date}}.",
+      "Schick ihn selbst weiter. Du siehst ihn nur jetzt. Er gilt einmal, bis {{date}}.",
     question:
       "Das alte Passwort gilt, bis {{name}} mit dem Link ein neues setzt. Dann enden alle Sitzungen und Tokens von {{name}}, und alle Assistenten werden getrennt.",
     ready: "Gib {{name}} diesen Link",

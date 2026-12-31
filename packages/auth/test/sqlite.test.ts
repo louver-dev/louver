@@ -11,7 +11,7 @@ describe("SQLite tables", () => {
   it("have the same keys and indexes as those of Postgres", () => {
     const tables = describeSqliteTables(sqlite.tables);
 
-    assert.lengthOf(tables, 15);
+    assert.lengthOf(tables, 16);
 
     assert.deepStrictEqual(describePostgresTables(postgres.tables), tables);
   });

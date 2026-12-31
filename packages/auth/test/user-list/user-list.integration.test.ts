@@ -84,7 +84,13 @@ onEachDatabase(InstallationWithOwner, (it) => {
         Arr.range(1, 101),
         Effect.fnUntraced(function* () {
           const one = yield* newUser;
-          const { user } = yield* rpc("users.create", { ...one, owner: false });
+
+          const { user } = yield* rpc("users.create", {
+            ...one,
+            language: "en",
+            owner: false,
+          });
+
           const userId = user.id;
 
           yield* rpc("members.add", { projectId, userId, role: "viewer" });

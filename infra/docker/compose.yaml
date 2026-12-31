@@ -15,7 +15,9 @@ services:
     environment:
       APP_URL: https://${DOMAIN:?Set it to the domain of your server, for example flags.example.com}
       CLIENT_IP_HEADER: x-real-ip
+      MAIL_FROM:
       MAX_TOKEN_DAYS:
+      SMTP_URL:
     volumes:
       - louver:/data
 

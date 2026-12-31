@@ -154,7 +154,7 @@ onEachDatabase(SlowSetup, (it) => {
         step(
           "invite",
           [name, owner],
-          outcomeOf(users.create({ ...accountOf(name), owner }))
+          outcomeOf(users.create({ ...accountOf(name), language: "en", owner }))
         );
 
       const setOwner = (name: string, owner: boolean) =>

@@ -5,6 +5,7 @@ const config :Workerd.Config = (
     (name = "louver", worker = .louver),
     (name = "data", disk = (path = "/data", writable = true)),
     (name = "internet", network = .internet),
+    (name = "mail", network = .mail),
   ],
   sockets = [(name = "http", address = "*:8080", http = (), service = "louver")],
 );
@@ -18,7 +19,10 @@ const louver :Workerd.Worker = (
     (name = "APP_URL", fromEnvironment = "APP_URL"),
     (name = "AUTH_SECRET", fromEnvironment = "AUTH_SECRET"),
     (name = "CLIENT_IP_HEADER", fromEnvironment = "CLIENT_IP_HEADER"),
+    (name = "MAIL_FROM", fromEnvironment = "MAIL_FROM"),
+    (name = "MAIL_NETWORK", service = "mail"),
     (name = "MAX_TOKEN_DAYS", fromEnvironment = "MAX_TOKEN_DAYS"),
+    (name = "SMTP_URL", fromEnvironment = "SMTP_URL"),
   ],
   durableObjectNamespaces = [
     (
@@ -54,5 +58,11 @@ const internet :Workerd.Network = (
     "2002::/16",
     "3fff::/20",
   ],
+  tlsOptions = (trustBrowserCas = true),
+);
+
+# Only the settings name the mail server, so it can have a private address.
+const mail :Workerd.Network = (
+  allow = ["public", "private"],
   tlsOptions = (trustBrowserCas = true),
 );

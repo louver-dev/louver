@@ -43,10 +43,13 @@ export const startApp = Effect.fnUntraced(function* (
   bindings: Readonly<Record<string, string>> & {
     readonly APP_URL?: string;
   } = settings,
-  options: {
-    readonly port?: number;
-    readonly resourcePersistencePath?: string;
-  } = {}
+  options: Pick<
+    Extract<
+      Parameters<typeof convertV4MiniflareOptions>[0],
+      { readonly modules: readonly unknown[] }
+    >,
+    "email" | "log" | "port" | "resourcePersistencePath" | "serviceBindings"
+  > = {}
 ) {
   const logs = yield* Queue.unbounded<string>();
   const setupCodes = yield* Queue.unbounded<Redacted.Redacted>();

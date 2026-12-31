@@ -19,6 +19,7 @@ import {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/user/credentials";
+import { LanguageSchema } from "@louver/contracts/user/language";
 import { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import { LastOwner } from "@louver/contracts/user/owner";
 import {
@@ -71,8 +72,12 @@ const users = RpcGroup.make(
   }),
   Rpc.make("create", {
     error: Schema.Union([EmailTaken, Forbidden]),
-    payload: { ...newUser, owner },
-    success: Schema.Struct({ link: PasswordLinkSchema, user: UserSchema }),
+    payload: { ...newUser, language: LanguageSchema, owner },
+    success: Schema.Struct({
+      isMailed: Schema.Boolean,
+      link: PasswordLinkSchema,
+      user: UserSchema,
+    }),
   }),
   Rpc.make("rename", {
     error: UserNotFound,

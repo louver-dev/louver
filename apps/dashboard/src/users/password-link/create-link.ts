@@ -98,7 +98,13 @@ const CreateLinkNoDeps = Html.component({
             }),
           ],
           onSome: (shown) => [
-            LinkShown(html, { address, close, i18n, link: shown }),
+            LinkShown(html, {
+              address,
+              close,
+              i18n,
+              link: shown,
+              mailedTo: Option.none(),
+            }),
           ],
         }),
       description: isReady ? undefined : texts.text("link.question", { name }),

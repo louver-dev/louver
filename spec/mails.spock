@@ -1,0 +1,365 @@
+// A mail waits in the database until a mail server took it, or until it cannot arrive any
+// more. One alarm wakes Louver when the first mail is due. Whoever changes the mails reads
+// the first due time and then sets the alarm. Louver can stop at any moment, and people can
+// add and revoke links while it sends.
+type Mail;
+
+type Planner;
+
+const PLANS_IN_TURN: Bool;
+const PLANS_AT_START: Bool;
+const PAUSE: Nat;
+const LAST: Nat;
+
+type Pause = 1..=PAUSE;
+
+// A mail is `Refused` when the server never takes it with these settings, and `Over` when a server
+// took it or when its link is gone.
+type Stage =
+    | New
+    | Waiting
+    | Refused
+    | Over
+
+type Answer =
+    | Taken
+    | RefusedForGood
+    | TryLater
+
+struct State {
+    now: Nat,
+    stages: Map<Mail, Stage>,
+    due: Map<Mail, Nat>,
+    alarm: Option<Nat>,
+    running: Bool,
+    // The alarm went off, and Louver sends one due mail after another.
+    awake: Bool,
+    sending: Option<Mail>,
+    // Who has to read the first due time, and who read it and has not set the alarm yet.
+    asked: Map<Planner, Bool>,
+    found: Map<Planner, Option<Nat>>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            now: 0,
+            stages: {mail -> New for mail: Mail},
+            due: {mail -> 0 for mail: Mail},
+            alarm: None,
+            running: true,
+            awake: false,
+            sending: None,
+            asked: {planner -> false for planner: Planner},
+            found: {planner -> None for planner: Planner},
+        }
+    }
+
+    action invite(self, mail: Mail, planner: Planner) -> State {
+        require self.running && self.stages[mail] == New && self.is_idle(planner);
+        Self {
+            ..self,
+            stages: self.stages.update(mail, Waiting),
+            due: self.due.update(mail, self.now),
+            asked: self.asked.update(planner, true),
+        }
+    }
+
+    action revoke(self, mail: Mail) -> State {
+        require self.running && self.waits(mail);
+        Self {
+            ..self,
+            stages: self.stages.update(mail, Over),
+        }
+    }
+
+    action find(self, planner: Planner, mail: Mail) -> State {
+        require self.may_read(planner) && self.stages[mail] == Waiting;
+        require all other: Mail {
+            self.stages[other] == Waiting ==> self.due[mail] <= self.due[other]
+        };
+        Self {
+            ..self,
+            asked: self.asked.update(planner, false),
+            found: self.found.update(planner, Some(self.due[mail])),
+        }
+    }
+
+    action find_nothing(self, planner: Planner) -> State {
+        require self.may_read(planner);
+        require all mail: Mail {
+            self.stages[mail] != Waiting
+        };
+        Self {
+            ..self,
+            asked: self.asked.update(planner, false),
+        }
+    }
+
+    action set_alarm(self, planner: Planner) -> State {
+        require self.found[planner] != None;
+        Self {
+            ..self,
+            alarm: self.found[planner],
+            found: self.found.update(planner, None),
+        }
+    }
+
+    action wake(self) -> State {
+        require self.running && !self.awake;
+        require is_by(self.alarm, self.now);
+        Self {
+            ..self,
+            alarm: None,
+            awake: true,
+        }
+    }
+
+    action take(self, mail: Mail, pause: Pause) -> State {
+        require self.awake && self.sending == None;
+        require self.stages[mail] == Waiting && self.due[mail] <= self.now;
+        Self {
+            ..self,
+            due: self.due.update(mail, self.now + pause),
+            sending: Some(mail),
+        }
+    }
+
+    // The link can be gone by now. Then the answer changes nothing.
+    action answer(self, mail: Mail, answer: Answer) -> State {
+        require self.sending == Some(mail);
+        Self {
+            ..self,
+            stages:
+                match answer {
+                    Taken => self.stages.update(mail, Over),
+                    RefusedForGood => if self.stages[mail] == Waiting {
+                        self.stages.update(mail, Refused)
+                    } else {
+                        self.stages
+                    },
+                    TryLater => self.stages,
+                },
+            sending: None,
+        }
+    }
+
+    // Louver sends only some mails at once, so others can still be due.
+    action sleep(self, planner: Planner) -> State {
+        require self.awake && self.sending == None && self.is_idle(planner);
+        Self {
+            ..self,
+            awake: false,
+            asked: self.asked.update(planner, true),
+        }
+    }
+
+    action stop(self) -> State {
+        require self.running;
+        Self {
+            ..self,
+            running: false,
+            awake: false,
+            sending: None,
+            asked: {planner -> false for planner: Planner},
+            found: {planner -> None for planner: Planner},
+        }
+    }
+
+    // `corrected` says that the settings for the mail server are new.
+    action start(self, planner: Planner, corrected: Bool) -> State {
+        require !self.running;
+        Self {
+            ..self,
+            stages: if corrected { self.stages_with_other_settings() } else { self.stages },
+            due: if corrected { {mail -> self.now for mail: Mail} } else { self.due },
+            running: true,
+            asked: self.asked.update(planner, PLANS_AT_START),
+        }
+    }
+
+    // Only a mail server can take longer than a minute.
+    action pass_time(self) -> State {
+        require !self.awake || self.sending != None;
+        require all planner: Planner {
+            self.is_idle(planner)
+        };
+        Self {
+            ..self,
+            now: self.now + 1,
+        }
+    }
+
+    fn waits(self, mail: Mail) -> Bool {
+        self.stages[mail] == Waiting || self.stages[mail] == Refused
+    }
+
+    fn stages_with_other_settings(self) -> Map<Mail, Stage> {
+        {mail -> if self.waits(mail) { Waiting } else { self.stages[mail] } for mail: Mail}
+    }
+
+    fn is_idle(self, planner: Planner) -> Bool {
+        !self.asked[planner] && self.found[planner] == None
+    }
+
+    fn may_read(self, planner: Planner) -> Bool {
+        self.asked[planner]
+        && (
+            !PLANS_IN_TURN
+            || all other: Planner {
+                self.found[other] == None
+            }
+        )
+    }
+
+    action next(self) -> State {
+        any {
+            self.stop(),
+            self.wake(),
+            self.pass_time(),
+            any planner: Planner {
+                any corrected: Bool { self.start(planner, corrected), },
+                self.sleep(planner),
+                self.find_nothing(planner),
+                self.set_alarm(planner),
+                any mail: Mail { self.invite(mail, planner), self.find(planner, mail), },
+            },
+            any mail: Mail {
+                self.revoke(mail),
+                any pause: Pause { self.take(mail, pause), },
+                any answer: Answer { self.answer(mail, answer), },
+            },
+        }
+    }
+
+    // Without such an alarm, nobody sends the mail until somebody changes something.
+    fn wakes_in_time(self) -> Bool {
+        self.running
+        && !self.awake
+        && (
+            all planner: Planner {
+                self.is_idle(planner)
+            }
+        )
+        ==> all mail: Mail {
+            self.stages[mail] == Waiting ==> is_by(self.alarm, self.due[mail])
+        }
+    }
+
+    fn finished_mails_stay_finished(self, after: State) -> Bool {
+        all mail: Mail {
+            self.stages[mail] == Over
+            ==> after.stages[mail] == Over
+            && (after.sending == Some(mail) ==> self.sending == Some(mail))
+        }
+    }
+
+    fn somebody_will_read(self) -> Bool {
+        exists planner: Planner {
+            self.asked[planner]
+        }
+    }
+
+    fn alarm_comes_in_time(self) -> Bool {
+        self.running
+        && !self.awake
+        && !self.somebody_will_read()
+        ==> all mail: Mail {
+            self.stages[mail] == Waiting
+            ==> is_by(self.alarm, self.due[mail])
+            || exists planner: Planner {
+                is_by(self.found[planner], self.due[mail])
+            }
+        }
+    }
+
+    fn found_times_are_early_enough(self) -> Bool {
+        self.somebody_will_read()
+        || all planner: Planner {
+            all mail: Mail {
+                self.found[planner] != None
+                && self.stages[mail] == Waiting
+                ==> is_by(self.found[planner], self.due[mail])
+            }
+        }
+    }
+
+    fn one_sets_the_alarm(self) -> Bool {
+        all one: Planner {
+            all other: Planner {
+                self.found[one] != None && self.found[other] != None ==> one == other
+            }
+        }
+    }
+
+    fn rests_while_stopped(self) -> Bool {
+        !self.running
+        ==> !self.awake
+        && all planner: Planner {
+            self.is_idle(planner)
+        }
+    }
+
+    fn is_small(self) -> Bool {
+        self.now <= LAST
+    }
+}
+
+fn is_by(time: Option<Nat>, limit: Nat) -> Bool {
+    match time {
+        None => false,
+        Some(time) => time <= limit,
+    }
+}
+
+// Proved for any number of mails and any time.
+model any_number {
+    const PLANS_IN_TURN = true;
+    const PLANS_AT_START = true;
+    init = State::init;
+    next = State::next;
+    deadlock = false;
+    invariants = [State::wakes_in_time];
+    inductive = [
+        State::wakes_in_time,
+        State::alarm_comes_in_time,
+        State::found_times_are_early_enough,
+        State::one_sets_the_alarm,
+        State::rests_while_stopped,
+    ];
+    step_properties = [State::finished_mails_stay_finished];
+}
+
+model in_turn {
+    ..any_number;
+    type Mail = {ada, bob};
+    type Planner = {people, louver};
+    const PAUSE = 4;
+    const LAST = 5;
+    hidden = [
+        State::find,
+        State::find_nothing,
+        State::set_alarm,
+        State::wake,
+        State::sleep,
+    ];
+    constraints = [State::is_small];
+    symmetry = [
+        Mail,
+        Planner,
+    ];
+}
+
+model at_the_same_time {
+    ..in_turn;
+    const PLANS_IN_TURN = false;
+    inductive = [];
+    expect = invariant(State::wakes_in_time);
+}
+
+model sleeps_after_the_start {
+    ..in_turn;
+    const PLANS_AT_START = false;
+    inductive = [];
+    expect = invariant(State::wakes_in_time);
+}

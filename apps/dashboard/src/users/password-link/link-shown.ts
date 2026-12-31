@@ -29,7 +29,7 @@ export const forget = (link: typeof ShownLinkSchema.Type) => ({
   token: Option.none(),
 });
 
-/** The link in a dialog, with the button that copies it. `address` is the page where people set a password. */
+/** The link in a dialog, with the button that copies it. `address` is the page where people set a password. `mailedTo` is the email that Louver sends the link to. */
 export const LinkShown = <M>(
   html: Html.H<M>,
   options: {
@@ -37,15 +37,20 @@ export const LinkShown = <M>(
     readonly close: Parameters<typeof ShownOnce<M>>[1]["close"];
     readonly i18n: Translator;
     readonly link: typeof ShownLinkSchema.Type;
+    readonly mailedTo: Option.Option<string>;
   }
 ) => {
-  const { address, close, i18n, link } = options;
+  const { address, close, i18n, link, mailedTo } = options;
   const texts = usersTexts(i18n);
+  const date = i18n.dateTime(link.expiresAt);
 
   return ShownOnce(html, {
     close,
     i18n,
-    hint: texts.text("link.onlyNow", { date: i18n.dateTime(link.expiresAt) }),
+    hint: Option.match(mailedTo, {
+      onNone: () => texts.text("link.onlyNow", { date }),
+      onSome: (email) => texts.text("link.alsoMailed", { date, email }),
+    }),
     id: "password-link",
     label: texts.text("link.label"),
     secret: Option.map(link.token, (token) =>

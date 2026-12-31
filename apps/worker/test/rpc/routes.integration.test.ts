@@ -32,6 +32,7 @@ const inviteColleague = Effect.fnUntraced(function* (
 ) {
   const { link, user } = yield* rpc("users.create", {
     email: EmailSchema.make("colleague@example.com"),
+    language: "en",
     name: NameSchema.make("Colleague"),
     owner: true,
   });

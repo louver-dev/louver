@@ -4,6 +4,7 @@ import type {
   PasswordLinkSchema,
   PasswordSchema,
 } from "@louver/contracts/user/credentials";
+import type { LanguageSchema } from "@louver/contracts/user/language";
 import type { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import type { LastOwner } from "@louver/contracts/user/owner";
 import { AlreadySetUp } from "@louver/contracts/user/setup";
@@ -33,8 +34,9 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { Mails } from "#auth/mails/mails.ts";
+import { PasswordLinks } from "#auth/password-links.ts";
 
-import { PasswordLinks } from "./password-links.ts";
 import { passwords } from "./passwords.ts";
 import { UserWrites, userColumns } from "./writes.ts";
 
@@ -67,11 +69,16 @@ export class Users extends Context.Service<
       userId: UserId,
       name: Name
     ) => Effect.Effect<User, UserNotFound>;
-    /** Creates a user. Louver does not send mail, so give the link to the user. The user sets a password with it. */
+    /** Creates a user, and a link with which they set a password. Louver sends the link to them in this language. If `isMailed` is `false`, it sends no mails, so give them the link yourself. */
     readonly create: (
-      user: NewUser & Pick<User, "owner">
+      user: NewUser &
+        Pick<User, "owner"> & { readonly language: typeof LanguageSchema.Type }
     ) => Effect.Effect<
-      { readonly link: typeof PasswordLinkSchema.Type; readonly user: User },
+      {
+        readonly isMailed: boolean;
+        readonly link: typeof PasswordLinkSchema.Type;
+        readonly user: User;
+      },
       EmailTaken | Forbidden
     >;
     /** Creates a link to set a new password. The old password works until the user opens the link and sets a new one. Then all sessions of the user end, and Louver deletes their access tokens. */
@@ -96,6 +103,7 @@ export class Users extends Context.Service<
       const db = yield* Database;
       const audit = yield* Audit;
       const links = yield* PasswordLinks;
+      const mails = yield* Mails;
       const members = yield* Members;
       const { accounts, users } = yield* AuthTables;
       const { hash } = yield* passwords;
@@ -208,7 +216,7 @@ export class Users extends Context.Service<
           )
         ),
 
-        create: Effect.fn("Users.create")((user) =>
+        create: Effect.fn("Users.create")(({ language, ...user }) =>
           write(
             Effect.gen(function* () {
               const uuid = yield* uuidV7();
@@ -221,7 +229,11 @@ export class Users extends Context.Service<
                 twoFactorEnabled: false,
               });
 
-              return { link: yield* links.replace(id), user: created };
+              const link = yield* links.replace(id);
+
+              yield* mails.add({ language, linkId: link.id, userId: id });
+
+              return { user: created, isMailed: mails.isOn, link };
             })
           ).pipe(Effect.catchTag("UniqueViolation", () => new EmailTaken()))
         ),
