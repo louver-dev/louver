@@ -22,26 +22,26 @@
     "@vitest/browser-playwright": "catalog:",
     "effect": "catalog:",
     "eslint-plugin-github": "6.1.2",
-    "eslint-plugin-jsdoc": "65.10.1",
+    "eslint-plugin-jsdoc": "65.11.0",
     "eslint-plugin-playwright": "2.12.3",
     "eslint-plugin-sonarjs": "4.2.3",
     "eslint-plugin-tsdoc": "0.5.4",
-    "fallow": "4.0.1",
+    "fallow": "4.1.0",
     "modern-web-guidance": "1.0.5",
     "oxlint-plugin-react-doctor": "0.9.23",
     "semguard": "0.11.0",
-    "spock-cli": "0.20.0",
+    "spock-cli": "0.21.0",
     "stylelint": "18.3.0",
     "stylelint-config-standard": "41.1.0",
     "stylelint-order": "9.0.0",
-    "ultracite": "8.4.1",
+    "ultracite": "8.4.3",
     "vite-plus": "catalog:",
     "vitest-spock": "catalog:"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.30.1",
+      "version": "12.31.0",
       "onFail": "download"
     }
   },

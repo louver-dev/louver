@@ -9,7 +9,6 @@ import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
-import { SegmentUses } from "@louver/server/segment-uses";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -17,6 +16,7 @@ import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
+import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,

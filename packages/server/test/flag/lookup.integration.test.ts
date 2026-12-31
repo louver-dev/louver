@@ -1,6 +1,5 @@
 import { assert } from "@effect/vitest";
 import { Access } from "@louver/server/access";
-import { FlagLookup } from "@louver/server/flag-lookup";
 import { Flags } from "@louver/server/flags";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -8,6 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
+import { FlagLookup } from "#server/flag/lookup.ts";
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,

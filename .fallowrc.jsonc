@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "minimumVersion": "4.0.1",
+  "minimumVersion": "4.1.0",
   "includeEntryExports": true,
   "failOnParseError": true,
   "publicPackages": [
@@ -200,9 +200,27 @@
     },
   ],
   "security": { "candidates": ["security-sinks", "server-leaks"] },
+  "lowSignalTests": {
+    "categories": [
+      "smoke",
+      "mock-call-mirror",
+      "real-timer-wait",
+      "wall-clock-perf",
+      "duplicate-table-case",
+      "empty-test-body",
+      "discarded-test-result",
+      "no-production-reach",
+      "unguarded-assertion-loop",
+    ],
+  },
   "rules": {
     "private-type-leak": "error",
     "deprecated-export-in-use": "error",
+    "unused-file": "error",
+    "test-only-file": "error",
+    "unused-package-import": "error",
+    "missing-package-target": "error",
+    "unconsumed-workspace-export": "error",
     "unused-dev-dependency": "error",
     "unused-optional-dependency": "error",
     "unused-namespace-member": "error",

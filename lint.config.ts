@@ -300,8 +300,5 @@ export const lint: NonNullable<UserConfig["lint"]> = {
     "unicorn/no-useless-iterator-to-array": "error",
     "vite-plus/prefer-vite-plus-imports": "error",
     "vite-plus/vitest-matcher-types": "error",
-    ...disable({
-      "Tests mirror the src folder": ["landmines/colocated-tests"],
-    }),
   },
 };

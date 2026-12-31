@@ -5,11 +5,11 @@ import { Audit, databaseAudit, events } from "@louver/server/audit";
 import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
-import { NamedAuditLog } from "@louver/server/named-audit-log";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { NamedAuditLog } from "#server/project/named-audit-log.ts";
 import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,

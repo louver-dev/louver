@@ -1,5 +1,4 @@
 import { assert } from "@effect/vitest";
-import { AccessTokens } from "@louver/auth/access-tokens";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
 import { onEachDatabase } from "@louver/server/test-databases";
@@ -9,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 
+import { AccessTokens } from "#auth/user/access-tokens.ts";
 import {
   Services,
   authenticateWith,

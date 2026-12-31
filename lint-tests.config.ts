@@ -65,6 +65,10 @@ export const testRules: Rules = {
       "no-magic-numbers",
       "unicorn/no-null",
     ],
+    "Tests mirror the src folder": [
+      "landmines/colocated-tests",
+      "landmines/test-dir-only-cross-functional",
+    ],
   }),
 };
 

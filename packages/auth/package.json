@@ -10,7 +10,6 @@
     "#test/*": "./test/*"
   },
   "exports": {
-    "./access-tokens": "./src/user/access-tokens.ts",
     "./audit": "./src/user/audit.ts",
     "./auth": "./src/session/auth.ts",
     "./authentication": "./src/user/authentication.ts",

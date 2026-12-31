@@ -1,5 +1,4 @@
 import { assert } from "@effect/vitest";
-import { AccessTokens } from "@louver/auth/access-tokens";
 import { MaxTokenLifetime } from "@louver/auth/max-token-lifetime";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
@@ -13,6 +12,7 @@ import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
 import * as TestClock from "effect/testing/TestClock";
 
+import { AccessTokens } from "#auth/user/access-tokens.ts";
 import {
   Services,
   TokenServices,
