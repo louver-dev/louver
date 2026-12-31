@@ -1,5 +1,4 @@
 import { assert } from "@effect/vitest";
-import { AccessTokens } from "@louver/auth/access-tokens";
 import { Authentication } from "@louver/auth/authentication";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
@@ -20,6 +19,7 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { AccessTokens } from "#auth/user/access-tokens.ts";
 import {
   Services,
   authenticateWith,

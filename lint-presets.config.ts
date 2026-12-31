@@ -16,7 +16,6 @@ const offInPresets: Readonly<Record<string, readonly string[]>> = {
     "init-declarations",
     "jsdoc/require-param-type",
     "jsdoc/require-returns-type",
-    "landmines/test-dir-only-cross-functional",
     "no-undefined",
     "react/react-in-jsx-scope",
     "sonarjs/file-header",

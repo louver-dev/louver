@@ -1,12 +1,12 @@
 import { assert } from "@effect/vitest";
 import { Environments } from "@louver/server/environments";
-import { FlagLists } from "@louver/server/flag-lists";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 
+import { FlagLists } from "#server/flag/lists.ts";
 import { onEachDatabase } from "#test/setup/databases.ts";
 import { Services, createShop, named } from "#test/setup/shop.ts";
 

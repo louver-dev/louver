@@ -8,7 +8,6 @@ import { NameSchema } from "@louver/contracts/text";
 import { Access } from "@louver/server/access";
 import { Actor } from "@louver/server/actor";
 import { UserNames } from "@louver/server/audit";
-import { FlagLists } from "@louver/server/flag-lists";
 import { Flags } from "@louver/server/flags";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
@@ -19,6 +18,7 @@ import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
+import { FlagLists } from "#server/flag/lists.ts";
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import {
   Services,

@@ -1,4 +1,3 @@
-import { AccessTokens } from "@louver/auth/access-tokens";
 import { Authentication } from "@louver/auth/authentication";
 import { outcomeOf } from "@louver/server/test-shop";
 import * as Effect from "effect/Effect";
@@ -8,6 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { AccessTokens } from "#auth/user/access-tokens.ts";
 
 import type { Consent, Tokens } from "./assistant.ts";
 import { connect, requestTokens } from "./assistant.ts";

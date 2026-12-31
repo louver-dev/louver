@@ -2,11 +2,11 @@ import { assert } from "@effect/vitest";
 import { EnvironmentIdSchema } from "@louver/contracts/id";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { Access } from "@louver/server/access";
-import { SegmentLists } from "@louver/server/segment-lists";
 import { Segments } from "@louver/server/segments";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { SegmentLists } from "#server/segment/lists.ts";
 import { onEachDatabase } from "#test/setup/databases.ts";
 import {
   Services,

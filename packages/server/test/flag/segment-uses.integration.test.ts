@@ -3,7 +3,6 @@ import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { Access } from "@louver/server/access";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
-import { SegmentUses } from "@louver/server/segment-uses";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -11,6 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Struct from "effect/Struct";
 
+import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
 import { readWhileWriting } from "#test/setup/read-while-writing.ts";
 import {
