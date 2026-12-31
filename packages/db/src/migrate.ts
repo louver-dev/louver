@@ -8,7 +8,7 @@ import * as Migrator from "effect/sql/Migrator";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Str from "effect/String";
 
-import { beginWith } from "./begin.ts";
+import { beginWith } from "./transaction/begin.ts";
 
 export type Migrations = Readonly<Record<string, string>>;
 

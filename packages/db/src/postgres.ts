@@ -27,13 +27,14 @@ import {
   segments,
 } from "#db/schema/postgres/segments.ts";
 
-import { beginWith } from "./begin.ts";
 import { ChangeSignal, signalsInProcess } from "./change-signal.ts";
 import type { AddedTables, Queries, Tables } from "./database.ts";
 import { Database } from "./database.ts";
 import { inReadCommitted, migratePostgres } from "./migrate.ts";
 import type { SameRows } from "./same-rows.ts";
 import { databaseOf } from "./service.ts";
+import { beginWith } from "./transaction/begin.ts";
+import { withLimitedQueries, withTimeLimit } from "./transaction/time-limit.ts";
 
 const postgresTables = {
   auditEvents,
@@ -52,8 +53,13 @@ const postgresTables = {
 const databaseLayer = Layer.effect(
   Database,
   Effect.gen(function* () {
-    const drizzle = yield* makeWithDefaults({ paramsInErrors: false });
-    const { $client } = drizzle;
+    const $client = yield* PgClient.PgClient;
+
+    const drizzle = yield* makeWithDefaults({ paramsInErrors: false }).pipe(
+      Effect.provideService(PgClient.PgClient, withLimitedQueries($client))
+    );
+
+    const limited = withTimeLimit($client);
 
     yield* migratePostgres($client, migrations);
 
@@ -79,11 +85,11 @@ const databaseLayer = Layer.effect(
       client: {
         afterCommit: $client.afterCommit,
         transactionService: $client.transactionService,
-        withSnapshot: beginWith(
-          $client,
-          "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"
+        withSnapshot: Fn.flow(
+          beginWith($client, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY"),
+          limited
         ),
-        withTransaction: inReadCommitted($client),
+        withTransaction: Fn.flow(inReadCommitted($client), limited),
       },
     });
   })
