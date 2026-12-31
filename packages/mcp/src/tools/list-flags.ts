@@ -1,5 +1,6 @@
 import { ProjectFlagSchema } from "@louver/contracts/flag/flag";
 import { wordsOf } from "@louver/contracts/flag/search";
+import { ListQuestionSchema } from "@louver/contracts/list/question";
 import { UserId } from "@louver/effect/id";
 import { Management } from "@louver/effect/management";
 import { Key } from "@louver/effect/text";
@@ -77,9 +78,9 @@ const toolkit = Toolkit.make(
         description:
           "Returns only flags that come later in the list. Pass nextAfter from the last answer, with the same search.",
       }),
-      search: Schema.optionalKey(Schema.String).annotateKey({
+      search: Schema.optionalKey(ListQuestionSchema.fields.query).annotateKey({
         description:
-          'Returns only flags that have all of these words in their key, name or tags, for example "checkout payment". A part of a word is enough. It does not search descriptions.',
+          'Returns only flags that have all of these words in their key, name or tags, for example "checkout payment". A part of a word is enough, and only the first 10 different words count. It does not search descriptions.',
       }),
       project,
     }),

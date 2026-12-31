@@ -74,6 +74,7 @@ export const FilterBar = <
 
   const FacetMenu = ({ filter, items, more, name, picked }: Facet<F, S>) => {
     const query = looks[filter] ?? "";
+    const fits = isMatch(query);
 
     return FilterMenu(html, {
       clear: {
@@ -81,7 +82,7 @@ export const FilterBar = <
         onPress: onClear(filter),
       },
       isOpen: Option.contains(open, filter),
-      items: Arr.filter(items, ({ label }) => isMatch(label, query)),
+      items: Arr.filter(items, ({ label }) => fits(label)),
       key: filter,
       label: name,
       note: more?.note,

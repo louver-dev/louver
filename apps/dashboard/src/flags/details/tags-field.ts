@@ -29,13 +29,11 @@ const suggestTags = (text: string, tags: readonly string[]) => {
   const words = readTexts(text);
   const last = begunTag(text);
   const begun = Arr.contains(tags, last) ? "" : last;
+  const fits = isMatch(begun);
   const finished = Str.isEmpty(begun) ? words : Arr.dropRight(words, 1);
 
   return Fn.pipe(
-    Arr.filter(
-      tags,
-      (tag) => !Arr.contains(finished, tag) && isMatch(tag, begun)
-    ),
+    Arr.filter(tags, (tag) => !Arr.contains(finished, tag) && fits(tag)),
     Arr.take(mostSuggestions),
     Arr.map((tag) => ({ tag, text: writeTexts([...finished, tag]) }))
   );
