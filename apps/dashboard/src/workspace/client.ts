@@ -20,6 +20,7 @@ import { AppRoute } from "#dashboard/routes.ts";
 import { RightAddress } from "#dashboard/session/right-address.ts";
 
 import { App, loadFirstPage } from "./app.ts";
+import { thisPage } from "./this-page.ts";
 
 const StateSchema = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Unknown)
@@ -28,13 +29,13 @@ const StateSchema = Schema.fromJsonString(
 const elementOf = (selector: string) =>
   Effect.fromOption(Option.fromNullishOr(document.querySelector(selector)));
 
-const reportBroken = Effect.sync(() => {
-  globalThis.dispatchEvent(new Event("louver:broken"));
-});
+const report = (name: "louver:broken" | "louver:ready") =>
+  Effect.sync(() => {
+    thisPage()?.dispatchEvent(new Event(name));
+  });
 
-const reportReady = Effect.sync(() => {
-  globalThis.dispatchEvent(new Event("louver:ready"));
-});
+const reportBroken = report("louver:broken");
+const reportReady = report("louver:ready");
 
 const rightAddress = (appOrigin: string) =>
   Effect.sync(() => {
@@ -59,6 +60,10 @@ const Dashboard = Effect.gen(function* () {
   const props = yield* HtmlHydrate.decodeProps(App, state);
 
   yield* loadFirstPage(props.route).pipe(Effect.timeoutOption("1 second"));
+
+  if (thisPage() === null) {
+    return yield* Effect.never;
+  }
 
   return HtmlHydrate.hydrateEffect(App, props, container, state, {
     fallback: (failure, html) => brokenFallback(html)(failure),
