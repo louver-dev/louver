@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { createTrace } from "vitest-spock";
 
@@ -137,6 +138,10 @@ onSqlite(Services, (it) => {
 
         yield* TestClock.adjust("2 minutes");
 
+        const whileUnreadable = yield* Queue.size(versions);
+
+        assert.strictEqual(whileUnreadable, 0);
+
         yield* db
           .update(flags)
           .set({ variants: checkout.variants })
@@ -172,7 +177,15 @@ onSqlite(Services, (it) => {
       Effect.gen(function* () {
         const db = yield* Database;
         const { environments, flags } = db.tables;
-        const { first, inProduction, versions } = yield* startReader;
+        const { changes } = yield* Rulesets;
+        const { flag, inProduction } = yield* createShop;
+
+        const rules = yield* Stream.toQueue(
+          changes(inProduction.environmentId),
+          { capacity: "unbounded" }
+        );
+
+        const { version } = yield* Queue.take(rules);
 
         yield* db
           .update(flags)
@@ -186,9 +199,12 @@ onSqlite(Services, (it) => {
 
         yield* TestClock.adjust("30 seconds");
 
-        const restored = yield* Queue.take(versions);
+        const restored = yield* Queue.take(rules);
 
-        assert.strictEqual(restored, first);
+        assert.deepStrictEqual(
+          [restored.version, restored.flags[flag.key]?.salt],
+          [version, "of the backup"]
+        );
       }).pipe(withoutSignals)
   );
 
