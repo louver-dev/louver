@@ -26,20 +26,33 @@ const decodePlan = Schema.decodeUnknownEffect(
   Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
 );
 
-const manyActors = Arr.makeBy(2000, () => "ann");
+const manyActors = Arr.makeBy(1000, () => "ann");
+const someActors = Arr.take(manyActors, 50);
 
 const pagesOfBigLog = Effect.gen(function* () {
   const { ofInstallation, ofProject } = yield* AuditLog;
   const projectId = yield* Effect.map(newId, (id) => ProjectIdSchema.make(id));
 
-  const environmentId = yield* Effect.map(newId, (id) =>
+  const newEnvironmentId = Effect.map(newId, (id) =>
     EnvironmentIdSchema.make(id)
   );
 
-  yield* storeEntries(projectId, manyActors);
+  const olderEnvironmentId = yield* newEnvironmentId;
+  const environmentId = yield* newEnvironmentId;
 
   const projectWithNewerEntries = yield* Effect.map(newId, (id) =>
     ProjectIdSchema.make(id)
+  );
+
+  yield* Effect.forEach(
+    Arr.range(1, 20),
+    () =>
+      storeEntries(projectId, someActors, environmentId).pipe(
+        Effect.andThen(
+          storeEntries(projectWithNewerEntries, someActors, olderEnvironmentId)
+        )
+      ),
+    { concurrency: 1, discard: true }
   );
 
   yield* storeEntries(projectWithNewerEntries, manyActors);
@@ -55,34 +68,31 @@ const pagesOfBigLog = Effect.gen(function* () {
     readonly filter: typeof AuditFilterSchema.Type;
     readonly index: string;
     readonly isWhole?: boolean;
-    readonly others?: readonly string[];
     readonly place: readonly string[];
   }[] = [
     { filter: {}, index: "project", place: [projectId] },
     { filter: actor, index: "project_actor", place: [projectId, "bob"] },
     { filter: subject, index: "project_subject", place: [projectId, "member"] },
+    { filter: environment, index: "environment", place: [environmentId] },
     {
-      filter: environment,
+      filter: { ...environment, subjects: ["flag"] },
       index: "environment",
-      others: [projectId],
+      place: [environmentId],
+    },
+    {
+      filter: { ...environment, ...flag },
+      index: "environment",
       place: [environmentId],
     },
     {
       filter: { ...actor, ...subject },
       index: "project_subject",
-      others: ["bob"],
       place: [projectId, "member"],
     },
-    {
-      filter: flag,
-      index: "project_subject",
-      others: [flagId],
-      place: [projectId, "flag"],
-    },
+    { filter: flag, index: "project_subject", place: [projectId, "flag"] },
     {
       filter: { ...actor, ...flag },
       index: "project_actor",
-      others: ["flag", flagId],
       place: [projectId, "bob"],
     },
     { filter: actor, index: "actor", isWhole: true, place: ["bob"] },
@@ -96,7 +106,7 @@ const pagesOfBigLog = Effect.gen(function* () {
 
   return yield* Effect.forEach(
     pages,
-    ({ index, isWhole = false, others = [], page, place, start }) => {
+    ({ index, isWhole = false, page, place, start }) => {
       const read: Effect.Effect<unknown, Forbidden | ProjectNotFound> = isWhole
         ? ofInstallation(page)
         : ofProject({ ...page, projectId });
@@ -105,10 +115,14 @@ const pagesOfBigLog = Effect.gen(function* () {
         Effect.map(Arr.join(";")),
         Effect.map((statement) => ({
           index: `louver_audit_log_${index}_idx`,
-          statement: Arr.reduce(
-            [...place, ...place, start, ...others],
-            Str.replace(statement, /(?:\?|\$\d+)$/u, "50"),
-            (text, value) => Str.replace(text, /\?|\$\d+/u, `'${value}'`)
+          statement: Str.replaceAll(
+            Arr.reduce(
+              [...place, ...place, start],
+              Str.replace(statement, /(?:\?|\$\d+)$/u, "50"),
+              (text, value) => Str.replace(text, /\?|\$\d+/u, `'${value}'`)
+            ),
+            /\?|\$\d+/gu,
+            "'other'"
           ),
         }))
       );

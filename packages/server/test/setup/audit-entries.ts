@@ -1,6 +1,6 @@
 import { AuditRecordIdSchema, subjectOf } from "@louver/contracts/audit/event";
 import type { AuditFilterSchema } from "@louver/contracts/audit/filter";
-import type { ProjectId } from "@louver/contracts/id";
+import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";
 import { AuditLog } from "@louver/server/audit-log";
@@ -10,10 +10,11 @@ import * as Effect from "effect/Effect";
 
 import { named, newId } from "./shop.ts";
 
-/** Stores one new entry of the audit log for each actor, in this order. */
+/** Stores one new entry of the audit log for each actor, in this order, for the environment if there is one. */
 export const storeEntries = Effect.fnUntraced(function* (
   projectId: ProjectId,
-  actorIds: readonly string[]
+  actorIds: readonly string[],
+  environmentId?: EnvironmentId
 ) {
   const db = yield* Database;
   const createdAt = yield* DateTime.nowAsDate;
@@ -28,6 +29,7 @@ export const storeEntries = Effect.fnUntraced(function* (
         subject: subjectOf(event),
         actorId,
         createdAt,
+        environmentId,
         event,
         projectId,
       })),

@@ -20,6 +20,9 @@ const tupleOf = (parts: readonly SQLWrapper[]) =>
 
 const withoutIndex = (column: AnyColumn) => sql`(${column} || '')`;
 
+const expectingMany = (condition: SQL | undefined) =>
+  condition === undefined ? undefined : sql`COALESCE(${condition}, false)`;
+
 const subjectsOf = ({
   flagIds = [],
   subjects = [],
@@ -28,7 +31,7 @@ const subjectsOf = ({
     ? (["flag"] as const)
     : subjects;
 
-/** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. The filter by flags has no index: it reads all events of flags in the project, until the page is full. */
+/** Reads one page of the stored events that match every filter, newest first. It reads with an index of one filter, so it does not read the whole log to find a few events. The filter by flags has no index: it reads all events of flags in the project, until the page is full. For an environment, Postgres expects that only a few events fit the other filters, and would sort all events of the environment first. `COALESCE` hides these filters from its estimate. */
 export const newestEventsReader = Effect.gen(function* () {
   const db = yield* Database;
   const { auditEvents } = db.tables;
@@ -113,7 +116,7 @@ export const newestEventsReader = Effect.gen(function* () {
     ];
 
     const fitsProject =
-      project === undefined ? undefined : eq(withoutIndex(projectId), project);
+      project === undefined ? undefined : eq(projectId, project);
 
     const pages = yield* Effect.forEach(
       Arr.dedupe(first.values),
@@ -121,7 +124,7 @@ export const newestEventsReader = Effect.gen(function* () {
         first.column === environmentId
           ? readWhere(
               [[environmentId, value]],
-              [fitsProject, ...fitsOthers],
+              [expectingMany(and(fitsProject, ...fitsOthers))],
               before
             )
           : readWhere(
