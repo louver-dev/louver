@@ -1,4 +1,5 @@
 import { owner, password } from "@louver/worker/test-app";
+import { expect } from "@playwright/test";
 import type { Locator, Page, Route } from "@playwright/test";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
@@ -44,6 +45,20 @@ export const enterPassword = async (
   await page.getByLabel("Password", { exact: true }).fill(typed);
 
   await page.getByRole("button", { name: "Sign in" }).click();
+};
+
+/** Presses an `item` of a `menu` that asks a question, and leaves the question with Escape. */
+export const escapeQuestion = async (
+  page: Pick<Page, "getByRole" | "keyboard">,
+  { item, menu }: { readonly item: string; readonly menu: Locator }
+) => {
+  await menu.click();
+
+  await page.getByRole("menuitem", { name: item }).click();
+
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+
+  await page.keyboard.press("Escape");
 };
 
 /** Lets the transitions of `selector` take a minute, so that a test can look at the page meanwhile. */

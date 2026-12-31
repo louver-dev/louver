@@ -9,7 +9,6 @@ import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
 import { addKeys, browserAt, openApp } from "#test/setup/browser.ts";
-import { lena } from "#test/setup/kiosk.ts";
 import { ServerCalls } from "#test/setup/louver/server-mood.ts";
 import {
   deleteNewCheckout,
@@ -17,23 +16,12 @@ import {
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { lossOfDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 import { deleteBeta } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
-
-const question = role("alertdialog", {
-  name: "Sign out with unsaved changes?",
-});
-
-const signOut = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(button(lena.name));
-
-  yield* app.click(role("menuitem", { name: "Sign out" }));
-});
 
 const countChecks = ServerCalls.pipe(
   Effect.flatMap((calls) => Ref.get(calls)),
@@ -70,68 +58,59 @@ describe.each(places)(
       Layer.build
     );
 
+    const countLateChecks = Effect.fnUntraced(function* (
+      meanwhile: typeof remove | typeof Effect.void
+    ) {
+      const other = yield* lateTab;
+      const app = yield* openApp;
+      const late = yield* openApp.pipe(Effect.provide(other));
+
+      yield* change(app);
+
+      yield* TestHost.settle;
+
+      yield* meanwhile;
+
+      yield* TestHost.settle;
+
+      const before = yield* countChecks;
+
+      yield* changeMore(late).pipe(
+        Effect.andThen(TestHost.settle),
+        Effect.provide(other)
+      );
+
+      yield* TestHost.settle;
+
+      const after = yield* countChecks;
+
+      return { app, checks: after - before };
+    });
+
     layer(Layer.mergeAll(browserAt(page, withNewCheckout), browserStorage()), {
       buildPerTest: true,
     })((it) => {
       it.effect("is checked once more in a tab that called it gone", () =>
         Effect.gen(function* () {
-          const other = yield* lateTab;
-          const app = yield* openApp;
-          const late = yield* openApp.pipe(Effect.provide(other));
+          const { app, checks } = yield* countLateChecks(remove);
 
-          yield* change(app);
-
-          yield* TestHost.settle;
-
-          yield* remove;
-
-          yield* TestHost.settle;
-
-          const before = yield* countChecks;
-
-          yield* changeMore(late).pipe(
-            Effect.andThen(TestHost.settle),
-            Effect.provide(other)
-          );
-
-          yield* TestHost.settle;
-
-          const after = yield* countChecks;
-
-          assert.strictEqual(after - before, 1);
+          assert.strictEqual(checks, 1);
 
           yield* signOut(app);
 
-          yield* app.expect(question).toBeAbsent();
+          yield* app.expect(lossOfDrafts).toBeAbsent();
         })
       );
 
       it.effect("costs no request while the server has it", () =>
         Effect.gen(function* () {
-          const other = yield* lateTab;
-          const app = yield* openApp;
-          const late = yield* openApp.pipe(Effect.provide(other));
+          const { app, checks } = yield* countLateChecks(Effect.void);
 
-          yield* change(app);
-
-          yield* TestHost.settle;
-
-          const before = yield* countChecks;
-
-          yield* changeMore(late).pipe(
-            Effect.andThen(TestHost.settle),
-            Effect.provide(other)
-          );
-
-          yield* TestHost.settle;
-
-          const after = yield* countChecks;
-
-          assert.strictEqual(after, before);
+          assert.strictEqual(checks, 0);
 
           yield* signOut(app);
 
-          yield* app.expect(question).toExist();
+          yield* app.expect(lossOfDrafts).toExist();
         })
       );
     });

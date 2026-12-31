@@ -7,19 +7,18 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
-import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import {
+  loseDrafts,
+  lossOfDrafts,
+  signOut,
+} from "#test/setup/pages/signing-out.ts";
 
 const { role } = HtmlLocator;
 
-const account = role("button", { name: lena.name });
-const signOut = role("button", { name: "Sign out" });
-
-const lossOfDrafts = role("alertdialog", {
-  name: "Sign out with unsaved changes?",
-});
+const button = role("button", { name: "Sign out" });
 
 const failure = role("alertdialog", { name: "You are still signed in" });
 
@@ -46,13 +45,13 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
         const app = yield* openProfileWithDraft;
         const loads = yield* PageLoads;
 
-        yield* app.click(signOut);
+        yield* app.click(button);
 
         yield* app.expect(lossOfDrafts).toExist();
 
         assert.deepStrictEqual(loads.all(), []);
 
-        yield* app.click(role("button", { name: "Sign out and lose drafts" }));
+        yield* app.click(loseDrafts);
 
         assert.deepStrictEqual(loads.all(), ["/sign-in"]);
       })
@@ -71,9 +70,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(role("button", { name: "Save in Production" }));
 
-        yield* app.click(account);
-
-        yield* app.click(role("menuitem", { name: "Sign out" }));
+        yield* signOut(app);
 
         yield* app.expect(lossOfDrafts).toExist();
 
@@ -93,9 +90,9 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* Ref.set(mood, "gone");
 
-        yield* app.click(signOut);
+        yield* app.click(button);
 
-        yield* app.click(role("button", { name: "Sign out and lose drafts" }));
+        yield* app.click(loseDrafts);
 
         yield* app
           .expect(role("alert").pipe(Locator.inside(lossOfDrafts)))
@@ -113,9 +110,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* Ref.set(mood, "mute");
 
-        yield* app.click(account);
-
-        yield* app.click(role("menuitem", { name: "Sign out" }));
+        yield* signOut(app);
 
         yield* app.expect(failure).toBeAbsent();
 
@@ -133,9 +128,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
           yield* Ref.set(mood, state);
 
-          yield* app.click(account);
-
-          yield* app.click(role("menuitem", { name: "Sign out" }));
+          yield* signOut(app);
 
           yield* TestClock.adjust("36 seconds");
 
@@ -145,7 +138,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
           yield* Ref.set(mood, "well");
 
-          yield* app.click(signOut.pipe(Locator.inside(doubt)));
+          yield* app.click(button.pipe(Locator.inside(doubt)));
 
           assert.deepStrictEqual(loads.all(), ["/sign-in"]);
         })
@@ -158,9 +151,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* Ref.set(mood, "fading");
 
-        yield* app.click(account);
-
-        yield* app.click(role("menuitem", { name: "Sign out" }));
+        yield* signOut(app);
 
         yield* app.expect(flagSwitch).toBeAbsent();
 
@@ -174,9 +165,7 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
 
         yield* app.click(flagSwitch);
 
-        yield* app.click(account);
-
-        yield* app.click(role("menuitem", { name: "Sign out" }));
+        yield* signOut(app);
 
         yield* app.expect(lossOfDrafts).toExist();
       })

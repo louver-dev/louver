@@ -6,33 +6,21 @@ import * as TestHost from "effect/ui/testing/TestHost";
 
 import { changeElsewhere, leaveFor } from "#test/setup/away.ts";
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
-import { kiosk, lena, production } from "#test/setup/kiosk.ts";
+import { kiosk, production } from "#test/setup/kiosk.ts";
 import {
+  deleteEnvironment,
   deleteNewCheckout,
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
-import { asSomebodyElse } from "#test/setup/segment-config.ts";
+import { signOut } from "#test/setup/pages/signing-out.ts";
 
 const { role } = HtmlLocator;
 
-const signOut = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(role("button", { name: lena.name }));
-
-  yield* app.click(role("menuitem", { name: "Sign out" }));
-});
-
 const deletions = [
   {
-    remove: asSomebodyElse((louver) =>
-      louver["environments.delete"]({
-        environmentId: production.id,
-        projectId: kiosk.id,
-      })
-    ),
+    remove: deleteEnvironment(production.id),
     what: "environment",
   },
   { remove: deleteNewCheckout, what: "flag" },

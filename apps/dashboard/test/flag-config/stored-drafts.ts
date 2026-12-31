@@ -1,10 +1,28 @@
 import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
+import type { openApp } from "#test/setup/browser.ts";
+
 import { openStorage } from "./browser-storage.ts";
+
+const isChange = Predicate.or(
+  Predicate.isTagged("SubscriptionStarted"),
+  Predicate.isTagged("SubscriptionStopped")
+);
+
+/** Says when the page `app` started and stopped to warn a person who leaves it. */
+export const warningsOf = (app: Effect.Success<typeof openApp>) =>
+  Arr.map(
+    Arr.filter(
+      app.root.log(),
+      (entry) => isChange(entry) && entry.name === "WarnBeforeLeaving"
+    ),
+    ({ _tag }) => _tag
+  );
 
 const RecordSchema = Schema.fromJsonString(
   Schema.Record(Schema.String, Schema.Json)

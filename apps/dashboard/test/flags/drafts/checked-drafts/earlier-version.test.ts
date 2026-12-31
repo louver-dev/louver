@@ -9,30 +9,18 @@ import * as TestHost from "effect/ui/testing/TestHost";
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
 import { callGone, storedDrafts } from "#test/flag-config/stored-drafts.ts";
 import { addKeys, browserAt, openApp } from "#test/setup/browser.ts";
-import { lena } from "#test/setup/kiosk.ts";
 import {
   deleteNewCheckout,
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
+import { lossOfDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 import { deleteBeta } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
-
-const question = role("alertdialog", {
-  name: "Sign out with unsaved changes?",
-});
-
-const signOut = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(button(lena.name));
-
-  yield* app.click(role("menuitem", { name: "Sign out" }));
-});
 
 const places = [
   {
@@ -86,7 +74,7 @@ describe.each(places)(
 
           yield* signOut(app);
 
-          yield* app.expect(question).toExist();
+          yield* app.expect(lossOfDrafts).toExist();
         })
       );
 
@@ -122,7 +110,7 @@ describe.each(places)(
 
           yield* signOut(app);
 
-          yield* app.expect(question).toBeAbsent();
+          yield* app.expect(lossOfDrafts).toBeAbsent();
         })
       );
     });

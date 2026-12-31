@@ -4,7 +4,7 @@ import * as Arr from "effect/Array";
 import * as Str from "effect/String";
 
 import { holdCode } from "#test/setup/late-code.ts";
-import { shopTest as test } from "#test/setup/shop.ts";
+import { escapeQuestion, shopTest as test } from "#test/setup/shop.ts";
 
 const flag = "/projects/kiosk/flags/new-checkout?env=production";
 
@@ -164,13 +164,7 @@ test.describe("the drafts of a user", () => {
 
     const account = page.getByRole("button", { name: "First Owner" });
 
-    await account.click();
-
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
-
-    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-
-    await page.keyboard.press("Escape");
+    await escapeQuestion(page, { item: "Sign out", menu: account });
 
     await expect(account).toBeFocused();
   });
@@ -187,13 +181,7 @@ test.describe("the drafts of a user", () => {
 
     const account = page.getByRole("button", { name: "First Owner" });
 
-    await account.click();
-
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
-
-    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
-
-    await page.keyboard.press("Escape");
+    await escapeQuestion(page, { item: "Sign out", menu: account });
 
     await expect(account).toBeFocused();
   });
