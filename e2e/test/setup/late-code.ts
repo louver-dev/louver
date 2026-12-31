@@ -24,6 +24,22 @@ export const holdCode = async (
   };
 };
 
+/** Lets the `files` with code fail right after the person leaves the page. Safari still runs the code that waits for them, when the next page is there already. That needs an `import()` that fails, because an error alone comes too early, and a `page` that has not loaded the `files` before, such as `colleague`. */
+export const failAfterLeaving = async (
+  page: Pick<Page, "route">,
+  files: string
+) => {
+  await page.route(files, async (route) => {
+    await route.fulfill({
+      body: `
+        await new Promise((leave) => { addEventListener("pagehide", leave); });
+        await import("/assets/removed.js");
+      `,
+      contentType: "text/javascript",
+    });
+  });
+};
+
 const noteStart = () => {
   addEventListener("louver:ready", () => {
     requestAnimationFrame(() => {
