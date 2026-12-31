@@ -8,7 +8,7 @@ import { LiveClient } from "#dashboard/api/services/live-client.ts";
 
 const { args, error } = UiRpc.schemas({
   group: LiveRpcs,
-  tag: "flags.watch",
+  tag: "live.watch",
 });
 
 /**

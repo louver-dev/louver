@@ -1,0 +1,227 @@
+import { assert } from "@effect/vitest";
+import { SegmentIdSchema } from "@louver/contracts/segment/id";
+import { Access } from "@louver/server/access";
+import { Environments } from "@louver/server/environments";
+import { Flags } from "@louver/server/flags";
+import { SegmentUses } from "@louver/server/segment-uses";
+import { Segments } from "@louver/server/segments";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as Struct from "effect/Struct";
+
+import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
+import { readWhileWriting } from "#test/setup/read-while-writing.ts";
+import {
+  Services,
+  checkout,
+  createTesters,
+  named,
+  newId,
+  outcomeOf,
+  serving,
+  servingSegment,
+} from "#test/setup/shop.ts";
+
+const foundPlaces = Effect.fnUntraced(function* (
+  question: Parameters<SegmentUses["Service"]["find"]>[0]
+) {
+  const { find } = yield* SegmentUses;
+
+  const answer = yield* find(question);
+
+  return yield* Predicate.isTagged(answer, "Uses")
+    ? Effect.succeed(answer)
+    : Effect.die("The uses are still the same");
+});
+
+const createUses = Effect.gen(function* () {
+  const flags = yield* Flags;
+  const testers = yield* createTesters;
+  const { flag, inProduction, inStaging, projectId, segment } = testers;
+  const search = { ...checkout, ...named("search"), projectId };
+  const second = yield* flags.create(search);
+  const config = servingSegment(segment.key);
+
+  yield* Effect.forEach(
+    [
+      { ...inProduction, config },
+      { ...inStaging, config },
+      { ...inProduction, config: { ...config, on: false }, flagId: second.id },
+    ],
+    (input) => flags.saveConfig({ ...input, expectedRevision: 0 }),
+    { concurrency: 1 }
+  );
+
+  return {
+    ...testers,
+    first: { ...Struct.pick(flag, ["id", "key", "name"]), state: "partial" },
+    question: { projectId, onlyOn: false, rows: 50, segmentId: segment.id },
+    second: { ...Struct.pick(second, ["id", "key", "name"]), state: "off" },
+  };
+});
+
+const WithUses = SegmentUses.layer.pipe(Layer.provideMerge(Services));
+
+onEachDatabase(WithUses, (it) => {
+  it.effect("finds the flags in each environment and counts them all", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { find } = yield* SegmentUses;
+
+      const { first, inProduction, inStaging, question, second } =
+        yield* createUses;
+
+      const { environmentId } = inProduction;
+      const { environmentId: stagingId } = inStaging;
+      const all = yield* foundPlaces(question);
+
+      assert.deepStrictEqual<unknown>(all.places, [
+        { environmentId, count: 2, flags: [first, second] },
+        { count: 1, environmentId: stagingId, flags: [first] },
+      ]);
+
+      const part = yield* foundPlaces({ ...question, environmentId, rows: 1 });
+
+      assert.deepStrictEqual<unknown>(part.places, [
+        { environmentId, count: 2, flags: [first] },
+      ]);
+
+      const active = yield* foundPlaces({
+        ...question,
+        environmentId,
+        onlyOn: true,
+      });
+
+      assert.deepStrictEqual<unknown>(active.places, [
+        { environmentId, count: 1, flags: [first] },
+      ]);
+
+      yield* flags.create({ ...checkout, ...named("new"), ...inProduction });
+
+      const same = yield* find({ ...question, known: all.digest });
+
+      assert.strictEqual(same._tag, "Same");
+
+      assert.notStrictEqual(same.version, all.version);
+
+      yield* flags.saveConfig({
+        ...inProduction,
+        config: serving("on"),
+        expectedRevision: 1,
+      });
+
+      const saved = yield* foundPlaces({ ...question, known: all.digest });
+
+      assert.deepStrictEqual<unknown>(saved.places, [
+        { environmentId, count: 1, flags: [second] },
+        { count: 1, environmentId: stagingId, flags: [first] },
+      ]);
+    })
+  );
+
+  it.effect("a save between two reads never mixes the old and the new", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const { inProduction, question, segment } = yield* createUses;
+      const { environmentId } = inProduction;
+      const used = { ...servingSegment(segment.key), on: false };
+
+      const read = Effect.gen(function* () {
+        const { places } = yield* foundPlaces({
+          ...question,
+          environmentId,
+          onlyOn: true,
+        });
+
+        assert.deepStrictEqual(places, []);
+      });
+
+      yield* readWhileWriting(read, (expectedRevision) =>
+        flags.saveConfig({
+          ...inProduction,
+          config: expectedRevision % 2 === 1 ? used : serving("on"),
+          expectedRevision,
+        })
+      );
+    })
+  );
+});
+
+onSqlite(WithUses, (it) => {
+  it.effect("a refused deletion counts all uses and names the first ones", () =>
+    Effect.gen(function* () {
+      const flags = yield* Flags;
+      const segments = yield* Segments;
+      const { inProduction, projectId, segment } = yield* createTesters;
+
+      yield* Effect.forEach(
+        Arr.range(1, 101),
+        Effect.fnUntraced(function* (number) {
+          const details = { ...checkout, ...named(`flag-${number}`) };
+          const { id: flagId } = yield* flags.create({ ...details, projectId });
+
+          yield* flags.saveConfig({
+            ...inProduction,
+            flagId,
+            config: servingSegment(segment.key),
+            expectedRevision: 0,
+          });
+        }),
+        { concurrency: 1 }
+      );
+
+      const refused = yield* segments
+        .delete({ projectId, segmentId: segment.id })
+        .pipe(
+          Effect.as([]),
+          Effect.catchTag("SegmentInUse", ({ total, uses }) =>
+            Effect.succeed([total, uses.length])
+          )
+        );
+
+      assert.deepStrictEqual(refused, [101, 100]);
+    })
+  );
+
+  it.effect("everybody with a role sees the uses, and nobody else", () =>
+    Effect.gen(function* () {
+      const environments = yield* Environments;
+      const { find } = yield* SegmentUses;
+      const { inProduction, projectId, question } = yield* createUses;
+
+      yield* environments.setAdminsOnly({
+        ...Struct.pick(inProduction, ["environmentId", "projectId"]),
+        adminsOnly: true,
+      });
+
+      const { digest, places } = yield* foundPlaces(question).pipe(
+        Effect.provideService(Access, {
+          roles: Effect.succeed(new Map([[projectId, "viewer" as const]])),
+        })
+      );
+
+      assert.deepStrictEqual(
+        Arr.map(places, ({ count }) => count),
+        [2, 1]
+      );
+
+      const id = yield* newId;
+      const unknownId = SegmentIdSchema.make(id);
+
+      const refused = yield* Effect.all(
+        [
+          outcomeOf(find(question)),
+          outcomeOf(find({ ...question, known: digest })),
+          outcomeOf(find({ ...question, segmentId: unknownId })),
+        ],
+        { concurrency: 1 }
+      ).pipe(
+        Effect.provideService(Access, { roles: Effect.succeed(new Map()) })
+      );
+
+      assert.deepStrictEqual(refused, Arr.replicate("ProjectNotFound", 3));
+    })
+  );
+});

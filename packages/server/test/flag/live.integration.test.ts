@@ -32,9 +32,11 @@ import {
   checkout,
   createProject,
   createShop,
+  createTesters,
   editFlag,
   named,
-  testers,
+  serving,
+  servingSegment,
 } from "#test/setup/shop.ts";
 
 type Overview = typeof FlagOverviewSchema.Type;
@@ -44,10 +46,7 @@ type Element = Stream.Success<ReturnType<LiveFlags["Service"]["watch"]>>;
 const isLiveEvent = (element: Element) =>
   !Predicate.isTagged(element, "Forgotten");
 
-const signOfLife = LiveFlagsSchema.cases.Changed.make({
-  deleted: [],
-  flags: [],
-});
+const signOfLife = LiveFlagsSchema.cases.SignOfLife.make({});
 
 const revisionsOf = (flags: readonly Pick<Overview, "key" | "revision">[]) =>
   Arr.map(["checkout", "search"], (name) => [
@@ -156,9 +155,9 @@ const watchFlags = Effect.fnUntraced(function* (
       const receive = Effect.gen(function* () {
         const element = yield* Queue.take(elements);
 
-        yield* Ref.update(page, ({ flags: known }) => ({
+        yield* Ref.update(page, ({ flags: known, version: before }) => ({
           flags: applyLiveEvent(known, element),
-          version: element.version,
+          version: "version" in element ? element.version : before,
         }));
       }).pipe(Effect.orDie);
 
@@ -326,39 +325,46 @@ onSqlite(WithLive, (it) => {
       }).pipe(Effect.provide(TestClock.layer()))
   );
 
-  it.effect("sends the changes of segments on the same connection", () =>
+  it.effect("sends the changes of segments and how many flags use them", () =>
     Effect.gen(function* () {
       const { watch } = yield* LiveFlags;
+      const flags = yield* Flags;
       const segments = yield* Segments;
-      const { projectId } = yield* createShop;
+      const { inProduction, projectId, segment } = yield* createTesters;
 
       const elements = yield* watch({
-        parts: [{ part: "flags" }, { part: "segments" }],
+        parts: [{ part: "segments" }],
         projectId,
       }).pipe(Stream.toQueue({ capacity: "unbounded" }));
 
-      const first = yield* Queue.takeN(elements, 2);
+      const save = (
+        expectedRevision: number,
+        config: Parameters<(typeof flags)["saveConfig"]>[0]["config"]
+      ) => flags.saveConfig({ ...inProduction, config, expectedRevision });
 
-      const { id } = yield* segments.create({ ...testers, projectId });
-      const created = yield* Queue.take(elements);
+      const next = Queue.take(elements);
 
-      yield* segments.delete({ projectId, segmentId: id });
-
-      const deleted = yield* Queue.take(elements);
-
-      const known = Arr.scan([created, deleted], [], applySegmentsEvent);
-
-      assert.sameMembers(
-        Arr.map(first, ({ _tag }) => _tag),
-        ["Snapshot", "SegmentsSnapshot"]
+      const events = yield* Effect.all(
+        [
+          next,
+          Effect.andThen(save(0, servingSegment(segment.key)), next),
+          Effect.andThen(save(1, serving("on")), next),
+          Effect.andThen(
+            segments.delete({ projectId, segmentId: segment.id }),
+            next
+          ),
+        ],
+        { concurrency: 1 }
       );
 
       assert.deepStrictEqual(
         Arr.map(
-          known,
-          Arr.map(({ key }) => key)
+          Arr.scan(events, [], applySegmentsEvent),
+          Arr.map(({ environments }) =>
+            Arr.map(environments, ({ uses }) => uses)
+          )
         ),
-        [[], ["testers"], []]
+        [[], [[0, 0]], [[1, 0]], [[0, 0]], []]
       );
     })
   );

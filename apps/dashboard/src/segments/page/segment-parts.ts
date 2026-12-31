@@ -22,12 +22,8 @@ import { RightsNote } from "#dashboard/flags/flag-view/rights-note.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { MembersPart } from "#dashboard/segments/members/members-part.ts";
 import { segmentOwner } from "#dashboard/segments/members/segment-owner.ts";
-import { knownWith } from "#dashboard/segments/uses/known-uses.ts";
-import {
-  AffectedFlags,
-  UsesPart,
-  flagsUsing,
-} from "#dashboard/segments/uses/uses-part.ts";
+import { AffectedFlags } from "#dashboard/segments/uses/affected-flags.ts";
+import { UsesPart } from "#dashboard/segments/uses/uses-part.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -54,8 +50,6 @@ export const SegmentParts = Html.component({
     ...Struct.pick(VersionPropsSchema.fields, ["current", "people", "place"]),
     ...Struct.pick(SegmentPropsSchema.fields, [
       "environment",
-      "flags",
-      "knownUses",
       "rights",
       "route",
       "segment",
@@ -104,8 +98,8 @@ export const SegmentParts = Html.component({
     PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
   },
   view: (html, { attempt, rows }) => {
-    const { current, environment, flags, people, place } = html.props;
-    const { knownUses, rights, route, segment } = html.props;
+    const { current, environment, people, place } = html.props;
+    const { rights, route, segment } = html.props;
     const { drafts, i18n } = html.reads;
     const { rich } = segmentsTexts(i18n);
     const entry = entryAt(drafts, place);
@@ -119,10 +113,8 @@ export const SegmentParts = Html.component({
 
     const uses = {
       environment,
-      i18n,
-      flags: flagsUsing(segment.uses, { environment, flags }),
-      known: knownWith(knownUses, segment.uses, flags),
       projectKey: route.params.projectKey,
+      segmentId: segment.id,
     };
 
     const inBold = { environment: (name: string) => html.bdi.children(name) };
@@ -165,7 +157,7 @@ export const SegmentParts = Html.component({
           onEdit: (edit) => Message.EditedConfig({ edit }),
           onOpen: (open) => Message.ChangedOpenRows({ open }),
         }),
-      uses: () => UsesPart(html, uses),
+      uses: () => UsesPart(html, { props: uses }),
     };
 
     const part = route.search.view ?? "members";
@@ -188,7 +180,7 @@ export const SegmentParts = Html.component({
           PressedComplete: ({ row }) => Message.PressedComplete({ row }),
         },
         props: { ...shared, entry, environment, people, place },
-        slots: { review: AffectedFlags(html, uses) },
+        slots: { review: AffectedFlags(html, { props: uses }) },
       })
     );
   },

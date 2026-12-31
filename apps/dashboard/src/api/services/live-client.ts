@@ -15,8 +15,8 @@ const make = Effect.gen(function* () {
   const client = yield* RpcClient.make(LiveRpcs);
 
   return yield* loadAndFollow({
-    load: (question) => UiRpc.wrap(client["flags.snapshot"](question)),
-    watch: (project) => UiRpc.wrapStream(client["flags.watch"](project)),
+    load: (question) => UiRpc.wrap(client["live.snapshot"](question)),
+    watch: (project) => UiRpc.wrapStream(client["live.watch"](project)),
   });
 });
 

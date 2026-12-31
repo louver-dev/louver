@@ -6,13 +6,12 @@ import {
 import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
+import { askAgain } from "#dashboard/api/ask-again.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
 import { FindFlags } from "./find-flags.ts";
@@ -41,29 +40,18 @@ export class ListFlags extends Query.Service<ListFlags>()("flags/ListFlags", {
   success: ShownFlagsSchema,
 }) {
   static readonly layer = this.toLayer(
-    Effect.fnUntraced(function* (args) {
-      const client = yield* LouverClient;
-      const held = yield* Effect.map(ListFlags.peek(args), AsyncResult.value);
+    Effect.map(LouverClient, (client) => ({ rows, ...question }) => {
+      const args = { ...question, rows };
 
-      const answer = yield* UiRpc.wrap(
-        client["flags.page"]({
-          ...args,
-          ...Option.match(held, {
-            onNone: () => ({}),
-            onSome: ({ digest }) => ({ known: digest }),
-          }),
-        })
+      return askAgain(ListFlags.peek(args), (known) =>
+        UiRpc.wrap(client["flags.page"]({ ...args, ...known })).pipe(
+          Effect.map((answer) =>
+            isSame(answer)
+              ? answer
+              : Struct.assign(answer, { asked: rows, question })
+          )
+        )
       );
-
-      if (isSame(answer)) {
-        const shown = yield* held.pipe(Effect.fromOption, Effect.orDie);
-
-        return { ...shown, version: answer.version };
-      }
-
-      const { rows, ...question } = args;
-
-      return { ...answer, asked: rows, question };
     })
   );
 }

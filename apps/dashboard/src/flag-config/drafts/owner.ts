@@ -1,6 +1,6 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { ProjectIdSchema } from "@louver/contracts/id";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Schema from "effect/Schema";
 
@@ -50,7 +50,7 @@ export const VersionPropsSchema = Schema.Struct({
   flag: OwnerSchema,
   people: Schema.Array(OtherUserSchema),
   place: DraftPlaceSchema,
-  segments: Schema.Array(SegmentOverviewSchema),
+  segments: Schema.Array(ListedSegmentSchema),
 });
 
 /** The words for a draft of `owner`: for keys that have a variant of their own, for the review, and for why the server refused it. */

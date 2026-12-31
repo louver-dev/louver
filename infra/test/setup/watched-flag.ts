@@ -71,7 +71,7 @@ export const watchFlag = Effect.fnUntraced(function* (project: string) {
     name: NameSchema.make("Mail service"),
   });
 
-  const dashboard = owner.live("flags.watch", { projectId }).pipe(
+  const dashboard = owner.live("live.watch", { projectId }).pipe(
     Stream.map((event) => applyLiveEvent([], event)),
     Stream.filter(Arr.isReadonlyArrayNonEmpty),
     Stream.map(([{ environments }]) => environments[0]?.on)

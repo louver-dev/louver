@@ -1,6 +1,6 @@
 import { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
@@ -91,7 +91,7 @@ export const EditorPropsSchema = Schema.Struct({
   scope: Schema.optionalKey(
     Schema.Struct({ env: EntityKeySchema, projectKey: EntityKeySchema })
   ),
-  segments: Schema.Array(SegmentOverviewSchema),
+  segments: Schema.Array(ListedSegmentSchema),
   /** What the saved flag and its segments depend on, to suggest it beside what the draft has. */
   used: Schema.Array(CheckFieldSchema),
 });

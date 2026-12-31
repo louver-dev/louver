@@ -17,6 +17,8 @@ export const DialogButtons = <M>(
     readonly close: Parameters<typeof Button<M>>[1]["element"];
     readonly confirm: string;
     readonly i18n: Translator;
+    /** Whether the person cannot go on yet, because the dialog still waits for something. The dialog says why. */
+    readonly isBlocked?: boolean | undefined;
     readonly isBusy: boolean;
     /** Marks a change that takes something away. */
     readonly isDanger?: boolean | undefined;
@@ -26,6 +28,7 @@ export const DialogButtons = <M>(
 ) => {
   const {
     i18n,
+    isBlocked = false,
     isBusy,
     isDanger,
     onPress,
@@ -41,7 +44,7 @@ export const DialogButtons = <M>(
       isDanger,
       onPress,
       variant,
-      busy: isBusy,
+      busy: isBusy || isBlocked,
       type: onPress === undefined ? "submit" : "button",
     }).children(options.confirm)
   );

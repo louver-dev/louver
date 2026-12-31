@@ -1,4 +1,9 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
+import { SamePageSchema } from "@louver/contracts/flag/list/answer";
+import {
+  SegmentUsesSchema,
+  UsesCallSchema,
+} from "@louver/contracts/flag/list/segment-uses";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
@@ -96,5 +101,10 @@ export const segments = RpcGroup.make(
       before: Schema.optionalKey(Schema.Natural),
     },
     success: Schema.Array(SegmentRevisionSchema),
+  }),
+  Rpc.make("uses", {
+    error: Schema.Union(segmentMissing),
+    payload: UsesCallSchema,
+    success: Schema.Union([SegmentUsesSchema, SamePageSchema]),
   })
 ).prefix("segments.");

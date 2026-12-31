@@ -5,6 +5,7 @@ import type { LouverDatabase } from "@louver/db/louver-database";
 import { Workerd } from "@louver/db/test-workerd";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
+import { LiveFlags } from "@louver/server/live-flags";
 import { Rulesets } from "@louver/server/rulesets";
 import { Segments } from "@louver/server/segments";
 import { sql } from "drizzle-orm";
@@ -35,15 +36,10 @@ import { Watching, firstOf, watchedLists } from "#test/setup/watched-lists.ts";
 
 const entry = `${import.meta.dirname}/../setup/durable-object.ts`;
 
-const newLists = Effect.fnUntraced(function* (projectId: ProjectId) {
-  const flags = yield* Flags;
-  const segments = yield* Segments;
-
-  return {
-    flags: yield* flags.overview(projectId),
-    segments: yield* segments.overview(projectId),
-  };
-});
+const newLists = (projectId: ProjectId) =>
+  watchedLists(projectId).pipe(
+    Effect.provide(LiveFlags.layer, { local: true })
+  );
 
 const watchedRules = Effect.fnUntraced(function* (
   environmentId: EnvironmentId

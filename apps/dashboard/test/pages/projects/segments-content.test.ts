@@ -1,7 +1,5 @@
 import { expect, layer } from "@effect/vitest";
-import { FlagIdSchema } from "@louver/contracts/id";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
-import { flagOf, serves } from "@louver/contracts/test-overview";
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -11,9 +9,10 @@ import * as Locator from "effect/ui/testing/Locator";
 import { returnMuchLater } from "#test/setup/away.ts";
 import { browserAt, openApp, savedPage } from "#test/setup/browser.ts";
 import { bakery, kiosk, production } from "#test/setup/kiosk.ts";
+import type { Uses } from "#test/setup/louver/flags.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
-  createNightCheckout,
+  describeNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
 
@@ -22,35 +21,33 @@ const { label, role } = HtmlLocator;
 const button = (name: string) => role("button", { name });
 const review = role("dialog", { name: "Save in Production?" });
 
-type Uses = (typeof SegmentOverviewSchema.Type)["uses"];
-
 const usedBy = (number: number) => [
   { environmentId: production.id, flagId: flagOf(number).id },
 ];
 
-const usesNow = Ref.makeUnsafe<Uses>(usedBy(1));
+const failed = Locator.text(
+  "Louver could not load which flags use the segment."
+);
 
-const openSegment = Ref.set(usesNow, usedBy(1)).pipe(Effect.andThen(openApp));
+const loading = Locator.text(/still loading/u);
+const none = Locator.text(/No (?:active )?flag uses/u);
+const retry = button("Try again");
+const newCheckout = role("link", { name: "New checkout" });
+const uses = "/projects/kiosk/segments/beta?view=uses";
 
-const withLateFlags = {
+const inUse = {
   ...withNewCheckout,
-  usesNow,
-  flags: [
-    ...(withNewCheckout.flags ?? []),
-    flagOf(2, { environments: [serves()] }),
-  ],
-  flagsDelay: "20 seconds",
   projects: [kiosk, bakery],
-} as const;
+  segmentUses: usedBy(1),
+};
 
-layer(browserAt("/projects/kiosk/segments/beta", withLateFlags), {
+layer(browserAt("/projects/kiosk/segments/beta", inUse), {
   buildPerTest: true,
-})("a segment that a person comes back to before its flags are there", (it) => {
+})("a segment whose flags are on their way", (it) => {
   it.effect("says that the flags still load, not that there are none", () =>
     Effect.gen(function* () {
-      const app = yield* openSegment;
-
-      yield* TestClock.adjust("20 seconds");
+      const app = yield* openApp;
+      const server = yield* ServerMood;
 
       yield* app.click(button("Add keys"));
 
@@ -58,27 +55,23 @@ layer(browserAt("/projects/kiosk/segments/beta", withLateFlags), {
 
       yield* app.submit(label("Keys"));
 
-      yield* Ref.set(usesNow, usedBy(2));
-
-      yield* returnMuchLater(app, "well");
+      yield* Ref.set(server, "late");
 
       yield* app.click(button("Review change"));
 
-      yield* app
-        .expect(review)
-        .toHaveText(/The flags that use the segment are still loading/u);
+      yield* app.expect(loading.pipe(Locator.inside(review))).toExist();
 
-      yield* TestClock.adjust("20 seconds");
+      yield* app.expect(none).toBeAbsent();
 
-      yield* app
-        .expect(role("link", { name: "Flag 2" }).pipe(Locator.inside(review)))
-        .toExist();
+      yield* TestClock.adjust("10 seconds");
+
+      yield* app.expect(newCheckout.pipe(Locator.inside(review))).toExist();
     })
   );
 
   it.effect("keeps what the person typed, and no flags in the history", () =>
     Effect.gen(function* () {
-      const app = yield* openSegment;
+      const app = yield* openApp;
       const server = yield* ServerMood;
       const name = label("Name");
 
@@ -114,7 +107,7 @@ layer(browserAt("/projects/kiosk/segments/beta", withLateFlags), {
 
   it.effect("keeps the flags in sight while the tab connects again", () =>
     Effect.gen(function* () {
-      const app = yield* openSegment;
+      const app = yield* openApp;
       const server = yield* ServerMood;
       const usedByOne = role("link", { name: "Used by 1" });
 
@@ -134,22 +127,6 @@ layer(browserAt("/projects/kiosk/segments/beta", withLateFlags), {
     })
   );
 });
-
-const failed = Locator.text(
-  "Louver could not load which flags use the segment."
-);
-
-const loading = Locator.text(/still loading/u);
-const none = Locator.text(/No (?:active )?flag uses/u);
-const retry = button("Try again");
-const newCheckout = role("link", { name: "New checkout" });
-const uses = "/projects/kiosk/segments/beta?view=uses";
-
-const inUse = {
-  ...withNewCheckout,
-  projects: [kiosk, bakery],
-  segmentUses: usedBy(1),
-};
 
 const saysThatTheyDidNotLoad = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>,
@@ -205,7 +182,7 @@ layer(browserAt(uses, inUse), { buildPerTest: true })(
 
         yield* Ref.set(server, "late");
 
-        yield* TestClock.adjust("65 seconds");
+        yield* TestClock.adjust("2 seconds");
 
         yield* app.expect(retry).toHaveAttribute("aria-disabled", "true");
 
@@ -330,33 +307,34 @@ layer(browserAt(uses, { ...inUse, segmentUses: [] }), { buildPerTest: true })(
   }
 );
 
-const newFlag = "019c0000-0000-7000-8000-000000000101";
+const laterUsed = Ref.makeUnsafe<Uses>([]);
 
-const usedByNew = {
-  ...withNewCheckout,
-  segmentUses: [
-    { environmentId: production.id, flagId: FlagIdSchema.make(newFlag) },
-  ],
-};
-
-layer(browserAt(uses, usedByNew))(
-  "a segment whose new use arrives before its flag",
+layer(browserAt(uses, { ...inUse, usesNow: laterUsed }))(
+  "the question of a delete that a person asks again",
   (it) => {
-    it.effect("does not say that no flag uses it", () =>
+    it.effect("does not say what was true the last time", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
+        const mood = yield* ServerMood;
+        const unused = Locator.text(/No flag uses it/u);
 
-        yield* app.expect(loading).toExist();
+        yield* app.click(button("Delete"));
 
-        yield* app.expect(none).toBeAbsent();
+        yield* app.expect(unused).toExist();
 
-        yield* app.expect(role("link", { name: "Used by" })).toExist();
+        yield* app.click(button("Cancel"));
 
-        yield* createNightCheckout;
+        yield* Ref.set(laterUsed, usedBy(1));
 
-        yield* app.expect(role("link", { name: "Night checkout" })).toExist();
+        yield* describeNewCheckout("Uses the segment now.");
 
-        yield* app.expect(loading).toBeAbsent();
+        yield* TestClock.adjust("1 second");
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.click(button("Delete"));
+
+        yield* app.expect(unused).toBeAbsent();
       })
     );
   }

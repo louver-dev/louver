@@ -57,6 +57,8 @@ export const usesBySegment = (
     );
 };
 
+const usesInError = 100;
+
 /** Creates a check that fails with `SegmentInUse` if the current rules of a flag use a segment. Run it in the transaction that deletes the segment. */
 export const unusedSegmentCheck = Effect.gen(function* () {
   const readEnvironments = yield* environmentsReader;
@@ -67,6 +69,11 @@ export const unusedSegmentCheck = Effect.gen(function* () {
     const revisions = yield* readUses({ environments, projectId });
     const uses = usesBySegment(revisions)(key);
 
-    return yield* uses.length === 0 ? Effect.void : new SegmentInUse({ uses });
+    return yield* uses.length === 0
+      ? Effect.void
+      : new SegmentInUse({
+          total: uses.length,
+          uses: Arr.take(uses, usesInError),
+        });
   });
 });

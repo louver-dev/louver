@@ -1,3 +1,4 @@
+import { LiveFlagsSchema } from "@louver/contracts/flag/live";
 import { ForgottenSchema } from "@louver/contracts/flag/live-parts";
 import type { ProjectId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
@@ -17,7 +18,10 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import type { Forgotten, LiveEvent, Parts, Question } from "./live-server.ts";
 
-type News = LiveEvent | UiRpc.UiRpcError;
+/** An event that says something new. A sign of life says only that the connection is there. */
+export type LiveNews = Exclude<LiveEvent, { readonly _tag: "SignOfLife" }>;
+
+type News = LiveNews | UiRpc.UiRpcError;
 
 interface Follower<E> extends Question {
   readonly news: Queue.Queue<News, E>;
@@ -64,9 +68,7 @@ const partOf = {
   SegmentsChanged: "segments",
   SegmentsSnapshot: "segments",
   Snapshot: "flags",
-} satisfies Record<LiveEvent["_tag"], Question["part"]>;
-
-const isSignOfLife = ({ version }: LiveEvent) => version === undefined;
+} satisfies Record<LiveNews["_tag"], Question["part"]>;
 
 export const isForgotten = Schema.is(ForgottenSchema);
 
@@ -78,15 +80,19 @@ const forget = <E>(
     part === forgotten.part ? Queue.fail(news, forgotten) : Effect.void
   );
 
+const isSignOfLife = Schema.is(LiveFlagsSchema.cases.SignOfLife);
+
 const deliver = <E>(followers: Effect.Effect<Followers<E>>, event: LiveEvent) =>
-  tellEach(followers, ({ news, part, version }) =>
-    part === partOf[event._tag] && !isSignOfLife(event)
-      ? Queue.offer(news, event).pipe(
-          Effect.andThen(Ref.set(version, event.version)),
-          Effect.uninterruptible
-        )
-      : Effect.void
-  );
+  isSignOfLife(event)
+    ? Effect.void
+    : tellEach(followers, ({ news, part, version }) =>
+        part === partOf[event._tag]
+          ? Queue.offer(news, event).pipe(
+              Effect.andThen(Ref.set(version, event.version)),
+              Effect.uninterruptible
+            )
+          : Effect.void
+      );
 
 const tellLost = <E>(
   followers: Effect.Effect<Followers<E>>,

@@ -1,4 +1,4 @@
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 
 import type { Owner } from "#dashboard/flag-config/drafts/owner.ts";
 import { membership } from "#dashboard/flag-config/targets/membership.ts";
@@ -8,10 +8,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 /** A segment as the owner of a draft. Its two variants say whether somebody is in it. */
 export const segmentOwner = (
   i18n: Translator,
-  {
-    key,
-    projectId,
-  }: Pick<typeof SegmentOverviewSchema.Type, "key" | "projectId">
+  { key, projectId }: Pick<typeof ListedSegmentSchema.Type, "key" | "projectId">
 ) => {
   const { text } = segmentsTexts(i18n);
 

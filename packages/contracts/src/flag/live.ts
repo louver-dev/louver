@@ -7,20 +7,20 @@ import * as Schema from "effect/Schema";
 
 import { FlagIdSchema } from "#contracts/id.ts";
 import { SegmentIdSchema } from "#contracts/segment/id.ts";
-import { SegmentOverviewSchema } from "#contracts/segment/overview.ts";
+import { ListedSegmentSchema } from "#contracts/segment/listed.ts";
 
 import type { ForgottenSchema } from "./live-parts.ts";
 import { FlagOverviewSchema } from "./overview.ts";
 
 const flags = Schema.Array(FlagOverviewSchema);
-const segments = Schema.Array(SegmentOverviewSchema);
+const segments = Schema.Array(ListedSegmentSchema);
 
-/** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `ProjectChanged` comes at the start and whenever something in the project changed, and has only the new version of the project. `version` names what you know after the event. Every 15 seconds comes a `Changed` without flags and without a version: if you get nothing for longer, connect again. */
+/** What the live stream of a project sends. `Snapshot` has all flags: forget the ones that you know. `Changed` has the flags that are new or different, in full, and the ids of the deleted flags. `SegmentsSnapshot` and `SegmentsChanged` do the same for segments. `ProjectChanged` comes at the start and whenever something in the project changed, and has only the new version of the project. `version` names what you know after the event. `SignOfLife` comes every 15 seconds: if you get nothing for longer, connect again. */
 export const LiveFlagsSchema = Schema.TaggedUnion({
   Changed: {
     flags,
     deleted: Schema.Array(FlagIdSchema),
-    version: Schema.optionalKey(Schema.String),
+    version: Schema.String,
   },
   ProjectChanged: { version: Schema.String },
   SegmentsChanged: {
@@ -29,6 +29,7 @@ export const LiveFlagsSchema = Schema.TaggedUnion({
     version: Schema.String,
   },
   SegmentsSnapshot: { segments, version: Schema.String },
+  SignOfLife: {},
   Snapshot: { flags, version: Schema.String },
 });
 

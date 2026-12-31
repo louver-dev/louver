@@ -153,7 +153,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       const { rpc } = yield* setUpOwner(installation);
       const { id: projectId } = yield* rpc("projects.create", named("shop"));
       const other = yield* openBrowser(href);
-      const watch = other.live("flags.watch", { projectId });
+      const watch = other.live("live.watch", { projectId });
 
       const { id: environmentId } = yield* rpc("environments.create", {
         ...named("production"),
@@ -207,7 +207,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
       assert.match(
         entry,
-        /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"flags.watch"\}\]/u
+        /"rpcs":\[\{"outcome":"streaming","durationMs":\d+,"name":"live.watch"\}\]/u
       );
     })
   );
@@ -233,7 +233,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
       ).pipe(Effect.flip);
 
       const watched = yield* live(
-        "flags.watch",
+        "live.watch",
         { projectId },
         { headers }
       ).pipe(Stream.runDrain, Effect.flip);
@@ -264,7 +264,7 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
 
         const elements = yield* Queue.unbounded<string>();
 
-        const watching = yield* browser.live("flags.watch", { projectId }).pipe(
+        const watching = yield* browser.live("live.watch", { projectId }).pipe(
           Stream.runForEach(({ _tag }) => Queue.offer(elements, _tag)),
           Effect.flip,
           Effect.forkScoped

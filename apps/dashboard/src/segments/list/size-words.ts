@@ -1,5 +1,5 @@
 import type { EnvironmentId } from "@louver/contracts/id";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 
@@ -8,7 +8,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** What the list knows about a segment in an environment, or nothing if nobody has configured it there. */
 export const segmentIn = (
-  { environments }: typeof SegmentOverviewSchema.Type,
+  { environments }: typeof ListedSegmentSchema.Type,
   environment: EnvironmentId
 ) =>
   Arr.findFirst(
@@ -17,10 +17,20 @@ export const segmentIn = (
       environmentId === environment && revision > 0
   );
 
+/** How many flags use a segment in an environment. */
+export const usesIn = (
+  { environments }: Pick<typeof ListedSegmentSchema.Type, "environments">,
+  environment: EnvironmentId
+) =>
+  Arr.findFirst(
+    environments,
+    ({ environmentId }) => environmentId === environment
+  ).pipe(Option.match({ onNone: () => 0, onSome: ({ uses }) => uses }));
+
 /** Who is in a segment in an environment, such as "12 included, 2 rules". Keys that are only excluded leave it empty. */
 export const sizeWords = (
   i18n: Translator,
-  segment: typeof SegmentOverviewSchema.Type,
+  segment: typeof ListedSegmentSchema.Type,
   environment: EnvironmentId
 ) => {
   const { text } = segmentsTexts(i18n);

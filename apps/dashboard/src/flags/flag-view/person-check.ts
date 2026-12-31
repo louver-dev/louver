@@ -5,7 +5,7 @@ import {
 import { ServedVariantSchema } from "@louver/contracts/flag/evaluation";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EvaluationContextSchema } from "@louver/contracts/ruleset/context";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Form } from "@louver/ui/form";
@@ -65,7 +65,7 @@ const PropsSchema = Schema.Struct({
   hasDraft: Schema.Boolean,
   place: FlagConfigRefSchema,
   question: Schema.Option(QuestionSchema),
-  segments: Schema.Array(SegmentOverviewSchema),
+  segments: Schema.Array(ListedSegmentSchema),
 });
 
 const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
@@ -79,7 +79,7 @@ const labelOf = (i18n: Translator, { attribute, kind }: CheckField) => {
 };
 
 const segmentsByKey = (
-  segments: readonly (typeof SegmentOverviewSchema.Type)[],
+  segments: readonly (typeof ListedSegmentSchema.Type)[],
   known: typeof GetSegmentConfigs.success.Type
 ) =>
   Rec.fromEntries(

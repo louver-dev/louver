@@ -98,6 +98,8 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
     activeNone: "Kein aktives Flag nutzt das Segment hier.",
     failed: "Die Flags, die das Segment nutzen, konnten nicht geladen werden.",
     lead: "Die Regeln dieser Flags fragen nach dem Segment.",
+    left_one: "und {{count}} weiteres Flag",
+    left_other: "und {{count}} weitere Flags",
     loading: "Die Flags, die das Segment nutzen, laden noch.",
     none: "Kein Flag nutzt dieses Segment. Nimm es als Bedingung in die Regeln eines Flags auf.",
   },

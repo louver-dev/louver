@@ -6,8 +6,10 @@ import {
   SamePageSchema,
 } from "@louver/contracts/flag/list/answer";
 import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
+import { findUses } from "@louver/contracts/flag/list/find-uses";
 import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
+import { SegmentUsesSchema } from "@louver/contracts/flag/list/segment-uses";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { FlagIdSchema } from "@louver/contracts/id";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
@@ -15,16 +17,14 @@ import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import { kioskIds, serves } from "@louver/contracts/test-overview";
 import type { UserId } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Hash from "effect/Hash";
 import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
-
-import { production } from "#test/setup/kiosk.ts";
 
 import type { HandlersOf } from "./calls.ts";
 import { versionOf } from "./live-server.ts";
@@ -49,6 +49,21 @@ const isRivalNeeded = (
   expectedRevision: number
 ) => flag.revision === 1 && expectedRevision === 1;
 
+const inEach = (
+  environments: readonly { readonly id: EnvironmentId }[],
+  flag: typeof FlagOverviewSchema.Type
+) => ({
+  ...flag,
+  environments: Arr.map(environments, ({ id: environmentId }) =>
+    Arr.findFirst(
+      flag.environments,
+      (known) => known.environmentId === environmentId
+    ).pipe(
+      Option.getOrElse(() => serves({ environmentId, on: false, revision: 0 }))
+    )
+  ),
+});
+
 export interface ListStart {
   /** Answers the calls for a page of the list and for the version of the project in place of this server. */
   readonly answers?: {
@@ -60,8 +75,6 @@ export interface ListStart {
     >;
     readonly version: ProjectVersions;
   };
-  /** How long the flags take to arrive on each live connection. */
-  readonly flagsDelay?: Duration.Input;
   /** Whether only admins can change flags in production. The server takes nobody for an admin. */
   readonly isForAdmins?: boolean;
   /** Who lost the role in the project a moment ago, so the list of members still has them. */
@@ -97,22 +110,29 @@ export const listHandlers = (
     });
 
   return {
-    "flags.byKey": ({ key, known: before, projectId }) =>
-      Effect.map(everythingIn(projectId), ({ known, version }) =>
-        Option.match(
-          Arr.findFirst(known.flags, (flag) => flag.key === key),
-          {
-            onNone: () => NoFlagSchema.make({ version }),
-            onSome: (flag) => {
-              const digest = String(Hash.hash(flag));
+    "flags.byKey": Effect.fnUntraced(function* ({
+      key,
+      known: before,
+      projectId,
+    }) {
+      const { known, version } = yield* everythingIn(projectId);
+      const places = yield* environmentsOf(projectId);
 
-              return digest === before
-                ? SamePageSchema.make({ version })
-                : FoundFlagSchema.make({ digest, flag, version });
-            },
-          }
-        )
-      ),
+      return Option.match(
+        Arr.findFirst(known.flags, (other) => other.key === key),
+        {
+          onNone: () => NoFlagSchema.make({ version }),
+          onSome: (found) => {
+            const flag = inEach(places, found);
+            const digest = String(Hash.hash(flag));
+
+            return digest === before
+              ? SamePageSchema.make({ version })
+              : FoundFlagSchema.make({ digest, flag, version });
+          },
+        }
+      );
+    }),
     "flags.count": ({ projectId }) =>
       Effect.map(everythingIn(projectId), ({ known, version }) => ({
         total: known.flags.length,
@@ -246,7 +266,7 @@ export const listHandlers = (
       if (Arr.isReadonlyArrayNonEmpty(missing)) {
         return yield* new VariantInUse({
           uses: Arr.map(missing, ({ id }) => ({
-            environmentId: production.id,
+            environmentId: kioskIds.environment,
             variant: id,
           })),
         });
@@ -267,4 +287,34 @@ export const listHandlers = (
     | "flags.page"
     | "flags.update"
   >;
+};
+
+/** The flags that use a segment. */
+export type Uses = Parameters<typeof findUses>[0]["uses"];
+
+/** Answers which of the `flags` use a segment that has these `uses`. The project has the `environments`. */
+export const usesAnswer = (
+  {
+    environments,
+    uses,
+  }: {
+    readonly environments: readonly { readonly id: EnvironmentId }[];
+    readonly uses: Uses;
+  },
+  flags: Flags,
+  {
+    known,
+    ...question
+  }: Parameters<typeof findUses>[2] & {
+    readonly known?: string | undefined;
+  }
+) => {
+  const places = Arr.map(environments, ({ id }) => ({ environmentId: id }));
+  const used = findUses({ uses, environments: places }, flags, question);
+  const digest = String(Hash.hash(used));
+  const answer = { digest, places: used, version: versionOf(flags) };
+
+  return digest === known
+    ? SamePageSchema.make(answer)
+    : SegmentUsesSchema.make(answer);
 };

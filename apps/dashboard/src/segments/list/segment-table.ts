@@ -1,6 +1,6 @@
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { Button } from "@louver/ui/button";
 import { Table } from "@louver/ui/table";
 import * as Arr from "effect/Array";
@@ -14,10 +14,10 @@ import { Empty } from "#dashboard/components/placeholder/empty.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-import { segmentIn, sizeWords } from "./size-words.ts";
+import { segmentIn, sizeWords, usesIn } from "./size-words.ts";
 
 /** A segment as the list has it. */
-export type Segment = typeof SegmentOverviewSchema.Type;
+export type Segment = typeof ListedSegmentSchema.Type;
 
 export interface SegmentTableOptions {
   readonly environment: typeof EnvironmentSchema.Type;
@@ -102,9 +102,6 @@ export const SegmentTable = <M>(
   const { environment, hasDraft, hrefOf, i18n, segments } = options;
   const { text } = segmentsTexts(i18n);
 
-  const usersOf = ({ uses }: Segment) =>
-    Arr.countBy(uses, ({ environmentId }) => environmentId === environment.id);
-
   return html.div.children(
     html.h2
       .id("segments-heading")
@@ -120,7 +117,7 @@ export const SegmentTable = <M>(
       labelledBy: "segments-heading",
       rows: Arr.map(segments, (segment) => {
         const { id, key, name } = segment;
-        const users = usersOf(segment);
+        const users = usesIn(segment, environment.id);
 
         return {
           cells: [

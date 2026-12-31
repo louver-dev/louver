@@ -32,12 +32,12 @@ it.layer(NodeHttpClient.layerUndici)((test) => {
         );
 
       const list = yield* encodingOf(
-        "flags.snapshot",
+        "live.snapshot",
         `{"part":"flags","projectId":"${projectId}"}`
       );
 
       const stream = yield* encodingOf(
-        "flags.watch",
+        "live.watch",
         `{"projectId":"${projectId}"}`
       );
 

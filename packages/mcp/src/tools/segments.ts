@@ -141,7 +141,7 @@ const handlers = toolkit.toLayer(
 
     const refuseUsed = Effect.fnUntraced(function* (
       ref: { readonly project: string; readonly projectId: ProjectId },
-      { uses }: SegmentInUse
+      { total, uses }: SegmentInUse
     ) {
       const [ofEnvironments, ofFlags] = yield* Effect.all(
         [environments.list(ref.projectId), flags.list(ref.projectId)],
@@ -158,8 +158,11 @@ const handlers = toolkit.toLayer(
           `"${keys.get(flagId) ?? flagId}" in the environment "${keys.get(environmentId) ?? environmentId}"`
       );
 
+      const left = total - uses.length;
+      const others = left > 0 ? `, and ${left} more` : "";
+
       return yield* new Refused({
-        message: `Flags still use the segment, so nothing was deleted: ${Arr.join(places, ", ")}. Remove it from their rules with save_flag_config first, then call this tool again.`,
+        message: `Flags still use the segment, so nothing was deleted: ${Arr.join(places, ", ")}${others}. Remove it from their rules with save_flag_config first, then call this tool again.`,
       });
     });
 

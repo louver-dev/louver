@@ -10,11 +10,12 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LiveClient } from "#dashboard/api/services/live-client.ts";
 
 import type { Known } from "./known-items.ts";
-import type { ListQuestion, LiveEvent } from "./live-server.ts";
+import type { ListQuestion } from "./live-server.ts";
+import type { LiveNews } from "./share-connections.ts";
 
 const { args, error } = UiRpc.schemas({
   group: LiveRpcs,
-  tag: "flags.snapshot",
+  tag: "live.snapshot",
 });
 
 /** The options of a `Query.StreamService` that `followPart` keeps current. Read its result with `liveItems`. */
@@ -33,7 +34,7 @@ export const followPart = <Item, E>({
   part,
   peek,
 }: {
-  readonly apply: (known: readonly Item[], event: LiveEvent) => readonly Item[];
+  readonly apply: (known: readonly Item[], event: LiveNews) => readonly Item[];
   readonly part: ListQuestion["part"];
   readonly peek: (project: {
     readonly projectId: ProjectId;
@@ -43,8 +44,8 @@ export const followPart = <Item, E>({
     Query.Cache
   >;
 }) => {
-  const next = (known: Known<Item>, event: LiveEvent) => {
-    const { version = known.version } = event;
+  const next = (known: Known<Item>, event: LiveNews) => {
+    const { version } = event;
     const now = { items: apply(known.items, event), version };
 
     return [now, [now]] as const;
