@@ -10,6 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { nextAttempt } from "#dashboard/components/page-state/guarded-page.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { CreateFlag } from "#dashboard/flags/details/create-flag.ts";
+import { RefreshEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -19,6 +20,7 @@ import { RefreshFlags, pagedFlags } from "./loaded-flags.ts";
 const Message = UiSchema.TaggedEnum({
   ArrivedAnswer: {},
   CrashedPage: { key: Schema.String },
+  FoundOtherEnvironments: {},
   FoundOutdated: {},
   PressedRetry: {},
   WantedMore: {},
@@ -71,6 +73,7 @@ export const FlagsPage = Definition.make({
   update: {
     ArrivedAnswer: hearAnswer,
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
+    FoundOtherEnvironments: (state) => state.run(RefreshEnvironments.make()),
     FoundOutdated: (state) => state.run(RefreshFlags.make()),
     PressedRetry: (state) =>
       state
@@ -92,6 +95,7 @@ export const FlagsPage = Definition.make({
       guard: { hasCrashed, key, onCrash: Message.CrashedPage({ key }) },
       i18n: html.reads.i18n,
       onMore: Message.WantedMore(),
+      onOtherEnvironments: Message.FoundOtherEnvironments(),
       onOutdated: Message.FoundOutdated(),
       loaded: html.queries,
       project,

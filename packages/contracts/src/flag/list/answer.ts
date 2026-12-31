@@ -3,6 +3,7 @@ import * as Struct from "effect/Struct";
 
 import { ProjectFlagSchema } from "#contracts/flag/flag.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
+import { EnvironmentIdSchema } from "#contracts/id.ts";
 import { EntityKeySchema } from "#contracts/key.ts";
 
 import { SortSchema } from "./question.ts";
@@ -68,6 +69,8 @@ const { literals: states } = FlagStateSchema;
  * options of the filters. The last two have only the first options, the picked ones and the one for
  * flags that nobody looks after.
  *
+ * `environmentIds` has all environments of the project. It is missing for a project without flags.
+ *
  * `version` names the state of the project. The `digest` names what the page shows, so it stays the
  * same when something else changes.
  */
@@ -76,6 +79,9 @@ export const FlagPageSchema = Schema.TaggedStruct("Page", {
   best: Schema.OptionFromOptionalKey(EntityKeySchema),
   count: Schema.Natural,
   digest: Schema.String,
+  environmentIds: Schema.Array(EnvironmentIdSchema).pipe(
+    Schema.OptionFromOptionalKey
+  ),
   groups: Schema.Array(
     Schema.Struct({
       count: Schema.Natural,

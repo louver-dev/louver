@@ -99,6 +99,9 @@ export const pageOf = (
     best: isSearch(question.query)
       ? Option.map(Arr.head(list.rows), ({ flag }) => flag.key)
       : Option.none(),
+    environmentIds: Option.map(Arr.head(known.flags), ({ environments }) =>
+      Arr.map(environments, ({ environmentId }) => environmentId)
+    ),
     groups: Arr.map(list.groups, (group) => ({
       count: group.rows.length,
       state: group.state,

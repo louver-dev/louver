@@ -152,11 +152,12 @@ const joinedIds = (ids: readonly EnvironmentId[]) =>
 
 /**
  * Keeps the environments of a page current, and draws nothing. `places` come from something else in
- * the project that has one for each environment, such as a segment, or there are none while the page
- * has no such thing. Load the environments again on every `onOutdated`, with `Query.invalidate`.
+ * the project that has a place for each environment, such as a segment. If the page has nothing like
+ * that, give it the `version` of the project instead. Leave both out while an answer with places is on
+ * its way. Load the environments again on every `onOutdated`, with `Query.invalidate`.
  *
- * It asks once for every change of the environments in `places`, and again from time to time after a
- * failure.
+ * It asks once for every change of the environments in `places`, or else for every `version`, and
+ * again from time to time after a failure.
  */
 export const KeptEnvironments = <M>(
   html: Html.H<M>,
@@ -166,12 +167,15 @@ export const KeptEnvironments = <M>(
     readonly places:
       | readonly { readonly environmentId: EnvironmentId }[]
       | undefined;
+    readonly version?: string | undefined;
   }
 ) => {
-  const { environments, onOutdated, places } = options;
+  const { environments, onOutdated, places, version } = options;
 
   const newest =
-    places && joinedIds(Arr.map(places, ({ environmentId }) => environmentId));
+    places === undefined
+      ? version
+      : joinedIds(Arr.map(places, ({ environmentId }) => environmentId));
 
   return Watcher(html, {
     key: `environments ${newest}`,
