@@ -1,0 +1,191 @@
+import { isSearch } from "@louver/contracts/list/search";
+import { PickField } from "@louver/ui/pick-field";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as Command from "effect/ui/Command";
+import * as Html from "effect/ui/html/Html";
+import * as HtmlCommand from "effect/ui/html/HtmlCommand";
+import * as Subscription from "effect/ui/Subscription";
+import * as UiSchema from "effect/ui/UiSchema";
+
+import { Texts } from "#dashboard/texts/i18n.ts";
+
+import { FoundRowsSchema, PickerRowSchema } from "./found-rows.ts";
+
+const Events = UiSchema.TaggedEnum({
+  Closed: {},
+  LeftField: {},
+  Opened: {},
+  Picked: { label: Schema.String, value: Schema.String },
+  Searched: { query: Schema.String },
+  WantedMore: {},
+});
+
+const Message = UiSchema.TaggedEnum({
+  AskedFocus: {},
+  BlurredField: {},
+  Closed: {},
+  PassedTime: {},
+  Picked: { value: Schema.String },
+  PressedEarlyEnter: {},
+  ReachedAnswer: {},
+  Toggled: { isOpen: Schema.Boolean },
+  TypedQuery: { query: Schema.String },
+  WantedMore: {},
+});
+
+const Field = Html.ref("SearchPicker", "button");
+
+const focusField = HtmlCommand.Focus.make({ ref: Field }).pipe(Command.asNoop);
+
+const longWait = "300 millis";
+
+const Definition = Html.component({
+  events: Events,
+  message: Message,
+  model: Schema.Struct({
+    isOpen: Schema.Boolean,
+    isSlow: Schema.Boolean,
+    isSubmitted: Schema.Boolean,
+  }),
+  name: "SearchPicker",
+  props: Schema.Struct({
+    error: Schema.optional(Schema.String),
+    found: FoundRowsSchema,
+    isLabelHidden: Schema.Boolean,
+    isNext: Schema.Boolean,
+    isShown: Schema.Boolean,
+    label: Schema.String,
+    picked: Schema.optional(PickerRowSchema),
+    placeholder: Schema.String,
+    query: Schema.String,
+    searchLabel: Schema.String,
+  }),
+  reads: { i18n: Texts },
+  restore: false,
+});
+
+const pick = Definition.update("Picked", (state, { value }) =>
+  Arr.findFirst(state.props.found.rows, (row) => row.value === value).pipe(
+    Option.match({
+      onNone: () => state.model,
+      onSome: ({ label }) =>
+        state
+          .evolve({ isOpen: false, isSubmitted: false })
+          .emit(Events.Picked({ label, value })),
+    })
+  )
+);
+
+const submit = Definition.update("ReachedAnswer", (state) => {
+  const { isAnswered, isWaiting, rows } = state.props.found;
+
+  return Arr.head(rows).pipe(
+    Option.filter(() => isAnswered),
+    Option.match({
+      onNone: () => state.evolve({ isSubmitted: isWaiting }),
+      onSome: ({ value }) => pick(state, Message.Picked({ value })),
+    })
+  );
+});
+
+/**
+ * A field that opens a list with a search. The caller keeps the `query`, asks the server for the rows
+ * that fit, and gives them as `found`. The list says that they load only if it takes long, and Enter
+ * waits for the answer to what the person typed. The field gets the focus when it appears with
+ * `isNext`, or when that turns true.
+ *
+ * Load the first rows on `Opened`, and more of them on `WantedMore`. `LeftField` says that the person
+ * left the field or closed the list without a choice. Keep the rows and the `query` until `Closed`.
+ */
+export const SearchPicker = Definition.make({
+  init: (state) => {
+    const start = state.set({
+      isOpen: false,
+      isSlow: false,
+      isSubmitted: false,
+    });
+
+    return state.props.isNext ? start.run(focusField) : start;
+  },
+  onPropsChange: ({ isNext }, previous) =>
+    isNext && !previous.isNext ? Message.AskedFocus() : undefined,
+  subscriptions: ({ model: { isSubmitted }, props: { found, isShown } }) => [
+    isShown &&
+      found.isWaiting &&
+      Subscription.make(
+        "LongWait",
+        Stream.as(
+          Stream.fromEffect(Effect.sleep(longWait)),
+          Message.PassedTime()
+        )
+      ),
+    isSubmitted &&
+      !found.isWaiting &&
+      Subscription.make("Answer", Stream.succeed(Message.ReachedAnswer())),
+  ],
+  update: {
+    AskedFocus: (state) => state.run(focusField),
+    BlurredField: (state) =>
+      state.model.isOpen ? state.model : state.emit(Events.LeftField()),
+    Closed: (state) =>
+      state.model.isOpen
+        ? state.model
+        : state.evolve({ isSlow: false }).emit(Events.Closed()),
+    PassedTime: (state) => state.evolve({ isSlow: true }),
+    Picked: pick,
+    PressedEarlyEnter: (state) =>
+      isSearch(state.props.query)
+        ? submit(state, Message.ReachedAnswer())
+        : state.model,
+    ReachedAnswer: submit,
+    Toggled: (state, { isOpen }) =>
+      isOpen
+        ? state.evolve({ isOpen }).emit(Events.Opened())
+        : state.evolve({ isOpen, isSubmitted: false }).emit(Events.LeftField()),
+    TypedQuery: (state, { query }) =>
+      state
+        .evolve({
+          isSlow: (isSlow) => isSlow && state.props.found.isWaiting,
+          isSubmitted: false,
+        })
+        .emit(Events.Searched({ query })),
+    WantedMore: (state) => state.emit(Events.WantedMore()),
+  },
+  view: (html, { isOpen, isSlow }) => {
+    const { error, found, isLabelHidden, label, picked } = html.props;
+    const { placeholder, query, searchLabel } = html.props;
+    const { count, hasMore, isAnswered, isFailed, none, problem } = found;
+    const isMissing = !isAnswered && (isSlow || isFailed);
+
+    return html.div.class("contents").children(
+      PickField(html, {
+        error,
+        isLabelHidden,
+        isOpen,
+        label,
+        picked,
+        placeholder,
+        closeLabel: html.reads.i18n.text("jump.close"),
+        element: html.button.ref(Field).on("blur", Message.BlurredField()),
+        items: found.rows,
+        key: "picker",
+        none: isMissing ? problem : none,
+        onClosed: Message.Closed(),
+        onEarlyEnter: isAnswered ? undefined : Message.PressedEarlyEnter(),
+        onMore: hasMore ? Message.WantedMore() : undefined,
+        onPick: (value) => Message.Picked({ value }),
+        onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
+        search: {
+          label: searchLabel,
+          onUpdate: (text) => Message.TypedQuery({ query: text }),
+          value: query,
+        },
+        status: isMissing || isFailed ? problem : count,
+      })
+    );
+  },
+});

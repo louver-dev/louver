@@ -71,11 +71,10 @@ const nextFrame = Effect.callback<number>((resume) => {
 
 const someFrames = Effect.repeat(nextFrame, { times: 20 });
 
-const openChoice = Effect.fnUntraced(function* (
+const openChoiceIn = Effect.fnUntraced(function* (
+  container: HTMLElement,
   items: typeof ItemsSchema.Type
 ) {
-  const container = yield* styledPlace;
-
   yield* BrowserHost.mountEffect(Choice, { items }, container);
 
   yield* Effect.promise(() =>
@@ -84,6 +83,9 @@ const openChoice = Effect.fnUntraced(function* (
 
   yield* someFrames;
 });
+
+const openChoice = (items: typeof ItemsSchema.Type) =>
+  Effect.flatMap(styledPlace, (container) => openChoiceIn(container, items));
 
 const openNumbers = openChoice(
   Arr.makeBy(1000, (index) => ({
@@ -139,6 +141,27 @@ it.live("leads from the search to the next control with Tab", () =>
     yield* Effect.promise(() => userEvent.tab());
 
     expect(document.activeElement?.textContent).toBe("Next");
+  }).pipe(Effect.scoped)
+);
+
+it.live("does not send the form around it with Enter when nothing fits", () =>
+  Effect.gen(function* () {
+    const container = yield* styledPlace;
+    const form = document.createElement("form");
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      form.title = "sent";
+    });
+
+    container.append(form);
+
+    yield* openChoiceIn(form, []);
+
+    yield* Effect.promise(() => userEvent.keyboard("{Enter}"));
+
+    expect(form.title).toBe("");
   }).pipe(Effect.scoped)
 );
 

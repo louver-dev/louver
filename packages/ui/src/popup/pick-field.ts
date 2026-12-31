@@ -148,7 +148,11 @@ const PickMenu = <M>(
               )
               .children(
                 popupContent(html, combobox, () => [
-                  SearchFrame(html, combobox.input(html.input), search),
+                  SearchFrame(
+                    html,
+                    combobox.input(html.input.attr("form", "")),
+                    search
+                  ),
                   html.div
                     .attr("tabindex", "-1")
                     .class("min-h-0 overflow-y-auto overscroll-contain")
