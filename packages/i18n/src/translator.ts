@@ -30,7 +30,7 @@ const guarded = Record.map((value: number | string) =>
 );
 
 const emptyElement = /<(?<name>\w+)\/>/gu;
-const element = /<(?<name>\w+)>(?<inside>[^<]*)<\/\k<name>>/u;
+const element = /<(?<name>\w+)>(?<inside>[^<]*)<\/\w+>/u;
 const partsPerElement = 3;
 
 /** What draws the elements of a text, by their names. */
