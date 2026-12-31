@@ -116,7 +116,7 @@ NodeRuntime.runMain(Layer.launch(Server));
 
 1. Allow browsers to read the flag: `Management.allowBrowsers(newCheckout)`.
 2. Create a key: `Management.createSdkKey("client")`. To run this call and print the key, use `create-key.ts` from the [next section](#read-flags-in-another-service), but with `"client"`. A `client` key is public.
-3. Pass the key to [`@louver/react`](../react/README.md) or [`@louver/client`](../client/README.md).
+3. Pass the key to [`@louver/react`](../react/README.md) or [`@louver/js`](../js/README.md).
 
 Browsers get only the values of these flags for one user. They never get the percentages or the names of other users.
 

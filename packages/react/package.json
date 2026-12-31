@@ -23,7 +23,7 @@
     }
   },
   "dependencies": {
-    "@louver/client": "workspace:*"
+    "@louver/js": "workspace:*"
   },
   "devDependencies": {
     "@louver/core": "workspace:*",

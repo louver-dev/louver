@@ -35,7 +35,7 @@ export const ignorePatterns = [
 const magicNumbers = "no-magic-numbers";
 
 const plugins = selectJsPlugins(["github", "react-doctor", "sonarjs", "tsdoc"]);
-const withoutEffect = ["packages/{core,client,react}/**"];
+const withoutEffect = ["packages/{core,js,react}/**"];
 
 const restrictedImports = (message: string, regex: string) =>
   ({
@@ -117,7 +117,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       }),
     },
     {
-      files: ["packages/{client,effect,react}/src/**"],
+      files: ["packages/{effect,js,react}/src/**"],
       plugins: ["effecttsgo"],
       rules: {
         "effecttsgo/api-stability-leak": "error",

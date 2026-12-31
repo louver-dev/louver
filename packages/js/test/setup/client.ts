@@ -1,4 +1,4 @@
-import type { createClient } from "@louver/client";
+import type { createClient } from "@louver/js";
 import { onTestFinished, vi } from "vite-plus/test";
 
 import { startClient } from "./any-client.ts";

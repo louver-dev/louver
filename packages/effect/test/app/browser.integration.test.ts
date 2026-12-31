@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import * as Client from "@louver/client";
 import { Flags } from "@louver/effect";
+import * as Client from "@louver/js";
 import * as Effect from "effect/Effect";
 import * as HttpServer from "effect/http/HttpServer";
 import * as Queue from "effect/Queue";

@@ -27,7 +27,7 @@ export default defineConfig({
     fixedExtension: false,
     platform: "neutral",
     sourcemap: true,
-    workspace: ["packages/{client,effect,react}"],
+    workspace: ["packages/{effect,js,react}"],
   },
   run: {
     tasks: {
@@ -125,7 +125,7 @@ export default defineConfig({
       "**/apps/dashboard/{client-files.ts,index.html}",
       "**/apps/{dashboard,worker}/{src/**,.env.schema}",
       "**/infra/docker/**",
-      "**/packages/client/test/setup/{browser.config,server}.ts",
+      "**/packages/js/test/setup/{browser.config,server}.ts",
       "**/packages/{i18n,ui}/src/**",
       "**/semguard.toml",
       "**/spec/**",
@@ -152,7 +152,7 @@ export default defineConfig({
         },
       },
       {
-        extends: "packages/client/test/setup/browser.config.ts",
+        extends: "packages/js/test/setup/browser.config.ts",
         test: {
           ...inEveryProject,
           include: ["{apps,packages}/**/*.browser.test.{ts,tsx}"],

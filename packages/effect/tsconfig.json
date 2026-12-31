@@ -6,9 +6,6 @@
       "path": "../api"
     },
     {
-      "path": "../client"
-    },
-    {
       "path": "../contracts"
     },
     {
@@ -16,6 +13,9 @@
     },
     {
       "path": "../db"
+    },
+    {
+      "path": "../js"
     },
     {
       "path": "../server"

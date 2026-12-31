@@ -67,7 +67,7 @@ export const effectFixtures = {
         "load(id).then(show);\nconst saved = save(id).catch(() => id);\nclose().finally(done);\nconst row = await load(id);\n",
       "packages/server/src/promises/effect.ts":
         'import * as Effect from "effect/Effect";\nimport * as Stream from "effect/Stream";\nimport * as Fx from "effect";\nconst row = load.pipe(Effect.catch(() => Effect.void));\nconst rows = changes.pipe(Stream.catch(() => Stream.empty));\nconst safe = Fx.Effect.catch(load, () => Fx.Effect.void);\n',
-      "packages/client/src/promises/plain.ts": "void load(id).then(show);\n",
+      "packages/js/src/promises/plain.ts": "void load(id).then(show);\n",
     },
     findings: [
       "packages/server/src/promises/chains.ts:1",
@@ -130,7 +130,7 @@ export const effectFixtures = {
         'import { make } from "effect/ManagedRuntime";\nexport const runtime = make(AppLayer);\n',
       "packages/server/src/runs/fiber-set.ts":
         'import * as Effect from "effect/Effect"; import * as FiberSet from "effect/FiberSet";\nexport const listen = Effect.gen(function* () {\n  const runPromise = yield* FiberSet.makeRuntimePromise();\n  client.onChange(() => runPromise(reload));\n});\n',
-      "packages/client/src/runs/other.ts":
+      "packages/js/src/runs/other.ts":
         'import { Effect } from "./own.ts";\nexport const load = () => Effect.runPromise(program);\n',
       "packages/core/src/runs/effect.ts":
         'import * as Effect from "effect/Effect";\nexport const load = () => Effect.runPromise(program);\n',

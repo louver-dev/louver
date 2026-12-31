@@ -1,4 +1,4 @@
-import type { Store } from "@louver/client/store";
+import type { Store } from "@louver/js/store";
 import { createContext } from "react";
 
 /** The part of the store that components read flags from. */

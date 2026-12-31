@@ -1,7 +1,7 @@
 "use client";
 
-import type { ClientOptions } from "@louver/client";
-import { createStore } from "@louver/client/store";
+import type { ClientOptions } from "@louver/js";
+import { createStore } from "@louver/js/store";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 

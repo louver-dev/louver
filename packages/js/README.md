@@ -1,16 +1,16 @@
-# @louver/client
+# @louver/js
 
-Read [Louver](../../README.md) flags in browsers and in Node. For React, use [`@louver/react`](../react/README.md).
+Read [Louver](../../README.md) flags in browsers and in Node. For React, use [`@louver/react`](../react/README.md). For Effect, use [`@louver/effect`](../effect/README.md).
 
 Louver is not on npm yet.
 
 ## Quick start
 
-You need the address of an app that serves [`Louver.routes`](../effect/README.md#read-flags-in-a-browser) and an SDK key of the kind `client`. This key is public.
+You need the address of an app that serves [`Louver.routes`](../effect/README.md#read-flags-in-a-browser) and an SDK key of the kind `client`, also in Node. This key is public. Never use a key of the kind `server` here, because it is secret.
 
 ```ts
 // browser.ts
-import { Flag, createClient } from "@louver/client";
+import { Flag, createClient } from "@louver/js";
 
 const newCheckout = Flag.boolean("new-checkout");
 

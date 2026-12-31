@@ -1,4 +1,4 @@
-import { Flag, createClient } from "@louver/client";
+import { Flag, createClient } from "@louver/js";
 import {
   describe,
   expect,
