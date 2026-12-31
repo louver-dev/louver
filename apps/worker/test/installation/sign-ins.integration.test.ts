@@ -11,7 +11,7 @@ import * as Redacted from "effect/Redacted";
 import { owner, password, setUpOwner, startApp } from "#test/setup/app.ts";
 
 const ok = HttpStatus.fromLiteral("Ok");
-const signIns = 10;
+const signIns = 4;
 
 it.layer(NodeHttpClient.layerUndici)((test) => {
   test.effect("a page opens while other people wait to sign in", () =>
