@@ -200,8 +200,12 @@ export const listHandlers = (
     "flags.page":
       answers?.page ??
       (({ known: before, ...question }) =>
-        Effect.map(everythingIn(question.projectId), ({ known, version }) => {
-          const page = pageOf(known, question);
+        Effect.gen(function* () {
+          const { projectId } = question;
+          const { known, version } = yield* everythingIn(projectId);
+          const places = yield* environmentsOf(projectId);
+          const placed = Arr.map(known.flags, (flag) => inEach(places, flag));
+          const page = pageOf({ ...known, flags: placed }, question);
           const digest = String(Hash.hash(page));
 
           return digest === before

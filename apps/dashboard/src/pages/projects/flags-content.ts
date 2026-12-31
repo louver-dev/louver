@@ -4,14 +4,13 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 import type * as View from "effect/ui/View";
 
-import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
 import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
 import type { GuardOptions } from "#dashboard/components/page-state/guarded-page.ts";
 import { FlagList } from "#dashboard/flags/components/flag-list.ts";
 import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
 import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
-import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
+import { KeptList } from "#dashboard/projects/components/kept-list.ts";
 import type { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
 import type { LoadedList } from "#dashboard/projects/queries/paged-list.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -31,6 +30,8 @@ export const FlagsContent = <M, C extends View.Children<M>>(
     readonly onMore: M;
     /** The project has changed since the last answer. */
     readonly onOutdated: M;
+    /** Somebody created or deleted an environment since they loaded. */
+    readonly onOtherEnvironments: M;
     readonly project: typeof ProjectSchema.Type;
     readonly route: ReturnType<typeof AppRoute.Flags>;
     readonly shown: ReturnType<
@@ -38,11 +39,10 @@ export const FlagsContent = <M, C extends View.Children<M>>(
     >;
   }
 ) => {
-  const { create, guard, i18n, loaded, onMore, onOutdated, project, route } =
+  const { create, guard, i18n, loaded, onMore, project, route, shown } =
     options;
 
   const { params, search } = route;
-  const { current, version } = loaded;
 
   return Option.all({
     environments: AsyncResult.value(loaded.environments),
@@ -55,47 +55,35 @@ export const FlagsContent = <M, C extends View.Children<M>>(
         hrefOf: (env) =>
           AppRoute.Flags.href({ params, search: { ...search, env } }),
         none: () => NoEnvironment(html, { i18n, project }),
-        page: (environment) => {
-          const { answer, isOld, page } = options.shown;
-
-          return html.div.children(
-            guardedPage(
-              html,
-              FlagList(html, {
-                onEmit: { WantedMore: () => onMore },
-                props: {
-                  answer,
-                  environment,
-                  environments,
-                  now,
-                  page,
-                  route,
-                },
-                slots: { create: html.div.children(create) },
-              }),
-              guard
-            ),
-            page !== undefined &&
-              ConnectionNotice(html, {
-                i18n,
-                isLost: isOld,
-                text:
-                  answer === "failed"
-                    ? i18n.text("connection.cannotSearch")
-                    : undefined,
-              }),
-            KeptCurrent(html, {
-              onOutdated,
-              newest: version,
-              shown: current,
-            })
-          );
-        },
+        page: (environment) =>
+          guardedPage(
+            html,
+            FlagList(html, {
+              onEmit: { WantedMore: () => onMore },
+              props: {
+                environment,
+                environments,
+                now,
+                route,
+                answer: shown.answer,
+                page: shown.page,
+              },
+              slots: { create: html.div.children(create) },
+            }),
+            guard
+          ),
+      }),
+      ...KeptList(html, {
+        i18n,
+        loaded,
+        shown,
+        onOtherEnvironments: options.onOtherEnvironments,
+        onOutdated: options.onOutdated,
       }),
       CheckedDrafts(html, {
         props: {
           projectId: project.id,
-          version: AsyncResult.value(version).pipe(Option.getOrUndefined)
+          version: AsyncResult.value(loaded.version).pipe(Option.getOrUndefined)
             ?.version,
         },
       }),

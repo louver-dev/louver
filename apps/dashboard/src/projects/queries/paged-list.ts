@@ -1,7 +1,8 @@
-import type { ProjectId } from "@louver/contracts/id";
+import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
 import { mostRows } from "@louver/contracts/list/answer";
 import type { ListQuestionSchema } from "@louver/contracts/list/question";
+import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -13,6 +14,7 @@ import {
   loadAgain,
   loadStatus,
 } from "#dashboard/components/page-state/load.ts";
+import type { QueryResult } from "#dashboard/components/page-state/load.ts";
 import { environmentAt } from "#dashboard/projects/environment-at.ts";
 
 import { ListEnvironments, ofProject } from "./project/list-environments.ts";
@@ -35,14 +37,36 @@ export interface LoadedList<Answer> {
   readonly version: Query.Result<typeof WatchVersion>;
 }
 
-const shownIn = <Answer>({
+interface Placed {
+  readonly environmentIds: Option.Option<readonly EnvironmentId[]>;
+  readonly question: { readonly environmentId: EnvironmentId };
+}
+
+const shownIn = <Answer extends Placed>({
   current,
+  environments,
   held,
-}: Pick<LoadedList<Answer>, "current" | "held">) =>
-  current.pipe(
+}: Pick<LoadedList<Answer>, "current" | "environments" | "held">) => {
+  const known = AsyncResult.getOrElse(environments, Arr.empty);
+
+  return current.pipe(
     AsyncResult.value,
-    Option.orElse(() => AsyncResult.value(held))
+    Option.orElse(() => AsyncResult.value(held)),
+    Option.filter(
+      ({ environmentIds, question: { environmentId } }) =>
+        Arr.some(known, ({ id }) => id === environmentId) &&
+        Option.match(environmentIds, {
+          onNone: () => true,
+          onSome: Arr.contains(environmentId),
+        })
+    )
   );
+};
+
+const withoutValue = (result: QueryResult) =>
+  AsyncResult.isFailure(result)
+    ? AsyncResult.failure(result.cause, { waiting: result.waiting })
+    : AsyncResult.initial(true);
 
 const openAnswer = (hasFailed: boolean) => (hasFailed ? "failed" : "waiting");
 
@@ -60,7 +84,8 @@ const openAnswer = (hasFailed: boolean) => (hasFailed ? "failed" : "waiting");
  * - `isReturning` for as long as those rows load again. Hold `Router.unsettled` meanwhile, or the page is too short to go back to the same place.
  *
  * `read` says what to draw: the `page` with the rows, how far it is with the question of its address,
- * and whether the rows can be old. With another `status` than `ready` there are no rows to show.
+ * and whether the rows can be old. With another `status` than `ready` there are no rows to show. The
+ * rows of an environment that is gone never count, so nobody sees them under the name of another one.
  */
 export const pagedList = <
   Self,
@@ -68,7 +93,10 @@ export const pagedList = <
   Args extends Schema.Top,
   Answer extends Schema.Top,
   Failure extends Schema.Top,
-  Question extends { readonly query: string },
+  Question extends Pick<
+    typeof ListQuestionSchema.Type,
+    "environmentId" | "query"
+  >,
   Route extends { readonly search: { readonly env?: EntityKey } },
 >({
   query,
@@ -100,6 +128,7 @@ export const pagedList = <
 
   interface Answered {
     readonly asked: number;
+    readonly environmentIds: Option.Option<readonly EnvironmentId[]>;
     readonly question: Question;
     readonly rows: readonly unknown[];
   }
@@ -132,7 +161,11 @@ export const pagedList = <
       return loadStatus(environments, now);
     }
 
-    return loadStatus(environments, now, current);
+    return loadStatus(
+      environments,
+      now,
+      withoutValue(AsyncResult.isSuccess(current) ? environments : current)
+    );
   };
 
   return {
@@ -172,7 +205,7 @@ export const pagedList = <
       queries,
     }: {
       readonly model: RowsModel;
-      readonly queries: Pick<Loaded, "current" | "held">;
+      readonly queries: Pick<Loaded, "current" | "environments" | "held">;
     }) =>
       Option.match(shownIn(queries), {
         onNone: () => ({ rows: model.rows }),

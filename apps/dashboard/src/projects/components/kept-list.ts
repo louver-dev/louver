@@ -1,0 +1,71 @@
+import type { EnvironmentId } from "@louver/contracts/id";
+import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Html from "effect/ui/html/Html";
+
+import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
+import type { LoadedList } from "#dashboard/projects/queries/paged-list.ts";
+import type { Translator } from "#dashboard/texts/i18n.ts";
+
+import { KeptCurrent, KeptEnvironments } from "./kept-current.ts";
+
+/**
+ * Stands on the page of a list, also while the page has no environment to show. It says when the rows
+ * can be old, or when a search does not get through, and keeps the rows and the environments of the
+ * page current. `shown` is what `read` of `pagedList` said.
+ *
+ * Load the rows again on `onOutdated`, and the environments on `onOtherEnvironments`.
+ */
+export const KeptList = <
+  M,
+  Answer extends {
+    readonly environmentIds: Option.Option<readonly EnvironmentId[]>;
+    readonly version: string;
+  },
+>(
+  html: Html.H<M>,
+  options: {
+    readonly i18n: Translator;
+    readonly loaded: LoadedList<Answer>;
+    readonly onOtherEnvironments: M;
+    readonly onOutdated: M;
+    readonly shown: {
+      readonly answer: "answered" | "failed" | "waiting";
+      readonly isOld: boolean;
+      readonly page: Answer | undefined;
+    };
+  }
+) => {
+  const { i18n, loaded, onOtherEnvironments, onOutdated, shown } = options;
+  const { current, environments, version } = loaded;
+
+  const places = AsyncResult.value(current).pipe(
+    Option.flatMap(({ environmentIds }) => environmentIds),
+    Option.map(Arr.map((environmentId) => ({ environmentId }))),
+    Option.getOrUndefined
+  );
+
+  const isSettled = !current.waiting && !AsyncResult.isFailure(current);
+
+  return [
+    shown.page !== undefined &&
+      ConnectionNotice(html, {
+        i18n,
+        isLost: shown.isOld,
+        text:
+          shown.answer === "failed"
+            ? i18n.text("connection.cannotSearch")
+            : undefined,
+      }),
+    KeptCurrent(html, { onOutdated, newest: version, shown: current }),
+    KeptEnvironments(html, {
+      environments,
+      places,
+      onOutdated: onOtherEnvironments,
+      version: isSettled
+        ? AsyncResult.value(version).pipe(Option.getOrUndefined)?.version
+        : undefined,
+    }),
+  ] as const;
+};
