@@ -12,7 +12,6 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -20,6 +19,7 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
 import type { HandlersOf } from "#test/setup/louver/calls.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
+import { historyPage } from "#test/setup/louver/live-server.ts";
 import type { Flags, KnownSegment } from "#test/setup/louver/live-server.ts";
 
 import { beta, segmentOf } from "./known.ts";
@@ -223,12 +223,9 @@ export const startSegments = Effect.fnUntraced(function* (
         segmentId,
       }) {
         const { revisions } = yield* known(segmentId);
+        const names = yield* around.names;
 
-        return Fn.pipe(
-          Arr.filter(revisions, ({ revision }) => revision < before),
-          Arr.reverse,
-          Arr.take(pageSize)
-        );
+        return historyPage(names, revisions, { before, size: pageSize });
       }),
       "segments.saveConfig": Effect.fnUntraced(function* ({
         config,

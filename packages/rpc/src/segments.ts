@@ -133,7 +133,12 @@ export const segments = RpcGroup.make(
       ...SegmentConfigRefSchema.fields,
       before: Schema.optionalKey(Schema.Natural),
     },
-    success: Schema.Array(SegmentRevisionSchema),
+    success: Schema.Array(
+      Schema.Struct({
+        ...SegmentRevisionSchema.fields,
+        actorName: Schema.optionalKey(Schema.String),
+      })
+    ),
   }),
   Rpc.make("uses", {
     error: Schema.Union(segmentMissing),

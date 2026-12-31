@@ -156,7 +156,12 @@ export const flags = RpcGroup.make(
       ...FlagConfigRefSchema.fields,
       before: Schema.optionalKey(Schema.Natural),
     },
-    success: Schema.Array(FlagRevisionSchema),
+    success: Schema.Array(
+      Schema.Struct({
+        ...FlagRevisionSchema.fields,
+        actorName: Schema.optionalKey(Schema.String),
+      })
+    ),
   }),
   Rpc.make("evaluate", {
     error: Schema.Union(configMissing),

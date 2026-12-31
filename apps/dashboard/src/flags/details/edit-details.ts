@@ -1,7 +1,7 @@
 import { ProjectFlagSchema, VariantInUse } from "@louver/contracts/flag/flag";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { OtherUserSchema } from "@louver/contracts/user/listed-user";
+import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import { Button } from "@louver/ui/button";
 import { Dialog } from "@louver/ui/dialog";
 import { Form, focusInvalid } from "@louver/ui/form";
@@ -97,8 +97,7 @@ const EditDetailsNoDeps = Html.component({
   props: Schema.Struct({
     environments: Schema.Array(EnvironmentSchema),
     flag: FlagOverviewSchema,
-    maintainers: Schema.Array(OtherUserSchema),
-    people: Schema.Array(OtherUserSchema),
+    people: MentionedPeopleSchema,
   }),
   queries: tagQueries,
   reads: { i18n: Texts },
@@ -248,7 +247,7 @@ const EditDetailsNoDeps = Html.component({
   },
   view: (html, { uses: found, ...model }) => {
     const { base, form, isOpen, isPartlySaved, refusal } = model;
-    const { environments, flag, maintainers, people } = html.props;
+    const { environments, flag, people } = html.props;
     const { i18n } = html.reads;
 
     return html.div.class("contents").children(
@@ -266,9 +265,9 @@ const EditDetailsNoDeps = Html.component({
                 environments,
                 form,
                 i18n,
-                maintainers,
-                people,
                 isPartlySaved,
+                people,
+                projectId: flag.projectId,
                 refusal: Option.map(refusal, (text) =>
                   refusalText(i18n, text, environments)
                 ),
@@ -306,7 +305,7 @@ const EditDetailsNoDeps = Html.component({
  * the variants and so on. When somebody else saves meanwhile, the form keeps what the person
  * changed, takes over the rest, and says so. A person who closes the form gives up what they
  * typed. Only while the server still saves is what they sent there again.
- * `maintainers` are the people who can look after the flag.
+ * `people` are the ones that the flag mentions.
  */
 export const EditDetails = EditDetailsNoDeps.pipe(
   Component.provide(RunUpdateFlag.live)

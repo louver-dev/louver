@@ -11,7 +11,7 @@ import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { EditDetails } from "#dashboard/flags/details/edit-details.ts";
 import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
 import { Visits, listHref } from "#dashboard/flags/visits.ts";
-import { canDelete, canEdit, peopleIn } from "#dashboard/projects/can-edit.ts";
+import { canDelete, canEdit } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { AppRoute } from "#dashboard/routes.ts";
@@ -74,12 +74,7 @@ export const FlagView = Html.component({
         ? [
             EditDetails(html, {
               key: flag.id,
-              props: {
-                environments,
-                flag,
-                people,
-                maintainers: peopleIn(people, html.queries.members),
-              },
+              props: { environments, flag, people },
             }),
             canDelete(environments, user, html.queries.members) &&
               html.slots.deletion,

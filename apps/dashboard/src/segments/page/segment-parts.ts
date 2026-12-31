@@ -47,7 +47,7 @@ export const SegmentParts = Html.component({
   }),
   name: "SegmentParts",
   props: Schema.Struct({
-    ...Struct.pick(VersionPropsSchema.fields, ["current", "people", "place"]),
+    ...Struct.pick(VersionPropsSchema.fields, ["current", "place"]),
     ...SegmentPartSchema.fields,
   }),
   reads: { drafts: Drafts, i18n: Texts },
@@ -93,7 +93,7 @@ export const SegmentParts = Html.component({
     PressedRetry: (state) => state.evolve({ attempt: Num.increment }),
   },
   view: (html, { attempt, rows }) => {
-    const { current, environment, people, place } = html.props;
+    const { current, environment, place } = html.props;
     const { rights, route, segment } = html.props;
     const { drafts, i18n } = html.reads;
     const { rich } = segmentsTexts(i18n);
@@ -135,7 +135,6 @@ export const SegmentParts = Html.component({
                   ...shared,
                   canEdit,
                   environment,
-                  people,
                   place,
                   route,
                 },
@@ -174,7 +173,7 @@ export const SegmentParts = Html.component({
         onEmit: {
           PressedComplete: ({ row }) => Message.PressedComplete({ row }),
         },
-        props: { ...shared, entry, environment, people, place },
+        props: { ...shared, entry, environment, place },
         slots: { review: AffectedFlags(html, { props: uses }) },
       })
     );

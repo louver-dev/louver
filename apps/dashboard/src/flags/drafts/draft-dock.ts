@@ -123,8 +123,7 @@ export const DraftDock = Html.component({
     ToggledReview: (state, { isOpen }) => state.evolve({ isReviewing: isOpen }),
   },
   view: (html, { isReviewing }) => {
-    const { current, entry, environment, flag, people, place, segments } =
-      html.props;
+    const { current, entry, environment, flag, place, segments } = html.props;
 
     const { i18n } = html.reads;
     const { draft, outcome } = entry;
@@ -196,7 +195,6 @@ export const DraftDock = Html.component({
                 current,
                 flag,
                 isSaving,
-                people,
                 place,
                 segments,
               },

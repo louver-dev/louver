@@ -4,7 +4,6 @@ import {
 } from "@louver/contracts/flag/config";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/ui/Command";
@@ -50,7 +49,6 @@ export const ConfigPropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   flag: FlagOverviewSchema,
-  people: Schema.Array(OtherUserSchema),
   place: FlagConfigRefSchema,
   rights: RightsSchema,
   route: AppRoute.subset(["Flag"]),
@@ -117,8 +115,7 @@ export const ConfigParts = Html.component({
     PressedRetry: (state) => state.evolve({ attempt: state.model.attempt + 1 }),
   },
   view: (html, { asked, attempt, open }) => {
-    const { current, environment, flag, people, place, rights, route } =
-      html.props;
+    const { current, environment, flag, place, rights, route } = html.props;
 
     const { decidingRow, environments, goneSegments, hasSegments } = html.props;
     const { segments, used } = html.props;
@@ -143,7 +140,6 @@ export const ConfigParts = Html.component({
               current,
               environment,
               flag,
-              people,
               place,
               route,
             },
@@ -216,7 +212,7 @@ export const ConfigParts = Html.component({
         onEmit: {
           PressedComplete: ({ row }) => Message.PressedComplete({ row }),
         },
-        props: { current, entry, environment, flag, people, place, segments },
+        props: { current, entry, environment, flag, place, segments },
       })
     );
   },

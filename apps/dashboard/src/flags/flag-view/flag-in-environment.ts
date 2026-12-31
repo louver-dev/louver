@@ -1,7 +1,7 @@
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { revisionIn } from "@louver/contracts/ruleset/revision-in";
-import { OtherUserSchema } from "@louver/contracts/user/listed-user";
+import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import { UserSchema } from "@louver/contracts/user/user";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -52,7 +52,7 @@ export const InEnvironmentPropsSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   flag: FlagOverviewSchema,
-  people: Schema.Array(OtherUserSchema),
+  people: MentionedPeopleSchema,
   route: AppRoute.subset(["Flag"]),
   user: UserSchema,
 });

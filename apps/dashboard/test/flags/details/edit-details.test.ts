@@ -10,7 +10,7 @@ import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving, returnMuchLater } from "#test/setup/away.ts";
-import { browserAt } from "#test/setup/browser.ts";
+import { browserAt, openApp } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, mira, tom } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
@@ -243,6 +243,29 @@ layer(
       yield* app.expect(choice("Lena Hofmann")).toExist();
 
       yield* app.expect(choice("Tom Keller")).toBeAbsent();
+    })
+  );
+
+  it.effect("has a name also before the others load", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const server = yield* ServerMood;
+
+      yield* app.expect(open).toExist();
+
+      yield* Ref.set(server, "gone");
+
+      yield* app.click(open);
+
+      yield* app.expect(choice("Tom Keller")).toExist();
+
+      yield* app.expect(choice("Jonas Öztürk")).toBeAbsent();
+
+      yield* Ref.set(server, "well");
+
+      yield* TestClock.adjust("2 seconds");
+
+      yield* app.expect(choice("Jonas Öztürk")).toExist();
     })
   );
 

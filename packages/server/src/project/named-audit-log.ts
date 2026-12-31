@@ -1,6 +1,10 @@
 import type { AuditRecordSchema } from "@louver/contracts/audit/event";
 import { Database } from "@louver/db/database";
-import { namedRecord, thingsIn } from "@louver/rpc/named-record";
+import {
+  namedRecord,
+  peopleInRecord,
+  thingsIn,
+} from "@louver/rpc/named-record";
 import type { NamedRecordSchema } from "@louver/rpc/named-record";
 import { inArray } from "drizzle-orm";
 import * as Arr from "effect/Array";
@@ -8,6 +12,8 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
+
+import { mentionedPeople } from "#server/audit/mentioned-people.ts";
 
 import { AuditLog } from "./audit-log.ts";
 
@@ -37,6 +43,15 @@ export class NamedAuditLog extends Context.Service<
       const log = yield* AuditLog;
       const db = yield* Database;
       const { environments, flags, segments } = db.tables;
+
+      const peopleIn = yield* mentionedPeople(
+        (records: readonly AuditRecord[]) =>
+          Arr.flatMap(records, (record) => {
+            const { actor, user } = peopleInRecord(record);
+
+            return [actor, user];
+          })
+      );
 
       const read = <
         Named extends typeof environments | typeof flags | typeof segments,
@@ -69,6 +84,7 @@ export class NamedAuditLog extends Context.Service<
               flags,
               Arr.map(ids, ({ flag }) => flag)
             ),
+            people: peopleIn(records),
             segment: read(
               segments,
               Arr.map(ids, ({ segment }) => segment)

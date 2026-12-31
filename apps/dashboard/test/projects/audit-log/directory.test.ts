@@ -5,7 +5,6 @@ import { flagOf } from "@louver/contracts/test-overview";
 import { namedRecord } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { directoryOf } from "#dashboard/projects/audit-log/directory.ts";
 import { bakery, kiosk } from "#test/setup/kiosk.ts";
@@ -17,6 +16,7 @@ const { id: flagId, key, name } = flagOf(1);
 const existing = {
   environment: [],
   flag: [{ key, name, id: flagId, projectId: kiosk.id }],
+  people: [],
   segment: [],
 };
 
@@ -36,7 +36,6 @@ const thingsOf = (events: readonly (typeof AuditEventSchema.Type)[]) => {
 
   const thingsIn = directoryOf({
     entries,
-    people: AsyncResult.success([]),
     projects: [kiosk, bakery],
   });
 

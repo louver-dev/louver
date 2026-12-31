@@ -11,6 +11,8 @@ import type * as Query from "effect/ui/Query";
 import * as Router from "effect/ui/Router";
 
 import type { Facet } from "#dashboard/components/filters/filter-bar.ts";
+import type { FilterMenusSchema } from "#dashboard/components/filters/filter-menus.ts";
+import { loadStatus } from "#dashboard/components/page-state/load.ts";
 import {
   LogFilterSchema,
   withoutLogFilters,
@@ -119,6 +121,18 @@ export const arrangeLog = (route: typeof LogRoute.Type, search: LogSearch) => {
   ).pipe(Command.asNoop);
 };
 
+/** Whether the page needs the names of all people: the person looks for somebody in the filter, or has picked somebody. */
+export const needsPeople = (
+  {
+    isSheetOpen,
+    looks: { person: typed },
+  }: Omit<typeof FilterMenusSchema.Type, "open">,
+  search: LogSearch
+) =>
+  isSheetOpen ||
+  typed !== undefined ||
+  Arr.isReadonlyArrayNonEmpty(search.person);
+
 /** The filters of the log with the options that have loaded. `pick` gives the search after a press on an option. A picked value that nobody knows stays in the list, so the person can take it back. */
 export const logFilters = (options: {
   readonly environments: Query.Result<typeof ListEnvironments>;
@@ -160,8 +174,18 @@ export const logFilters = (options: {
       (key) => key
     ),
     person: withPicked(persons, search.person, () =>
-      texts.text("removedPerson")
+      AsyncResult.isSuccess(people)
+        ? texts.text("removedPerson")
+        : i18n.text("unavailable.loading")
     ),
+  };
+
+  const noPerson = () => {
+    const status = loadStatus(people);
+
+    return i18n.text(
+      status === "ready" ? "flags.filter.none" : `unavailable.${status}`
+    );
   };
 
   const facetOf = (filter: LogFilter) => {
@@ -174,6 +198,7 @@ export const logFilters = (options: {
     const facet: Facet<LogFilter> = {
       filter,
       items,
+      more: filter === "person" ? { none: noPerson() } : undefined,
       name: texts.text(`filter.${filter}`),
       picked: Arr.flatMap(items, ({ isPicked, label }) =>
         isPicked ? [label] : []

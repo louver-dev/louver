@@ -1,6 +1,7 @@
 import type { VariantInUse } from "@louver/contracts/flag/flag";
+import type { ProjectId } from "@louver/contracts/id";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
+import type { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import { ErrorText } from "@louver/ui/error-text";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -9,7 +10,8 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
 import { OthersNote } from "#dashboard/components/form/others-note.ts";
-import type { FlagForm, FlagFormState } from "#dashboard/flags/flag-form.ts";
+import { FlagForm } from "#dashboard/flags/flag-form.ts";
+import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -38,11 +40,11 @@ export const DetailsFields = <M>(
     readonly i18n: Translator;
     /** Whether the person has changed something since the save that just ended. */
     readonly isPartlySaved: boolean;
-    /** The people who can look after the flag. */
-    readonly maintainers: readonly (typeof OtherUserSchema.Type)[];
     readonly now: FlagFormState;
     readonly onEdit: (edit: typeof FlagForm.Edit.Type) => M;
-    readonly people: readonly (typeof OtherUserSchema.Type)[];
+    /** The people that the flag mentions. */
+    readonly people: typeof MentionedPeopleSchema.Type;
+    readonly projectId: ProjectId;
     /** Why the server did not save. */
     readonly refusal: Option.Option<string>;
     readonly tags: readonly string[];
@@ -50,7 +52,7 @@ export const DetailsFields = <M>(
   }
 ) => {
   const { contested, form, i18n, isPartlySaved, now } = options;
-  const { people, refusal, uses } = options;
+  const { onEdit, people, projectId, refusal, uses } = options;
 
   const valueNow = (part: typeof FormPartSchema.Type) => {
     if (part === "clientSide" || part === "variants") {
@@ -67,7 +69,19 @@ export const DetailsFields = <M>(
   return [
     ...FlagFields(html, {
       ...options,
-      existing: [TagsField(html, options), MaintainerField(html, options)],
+      existing: [
+        TagsField(html, options),
+        MaintainerField(html, {
+          onEmit: (picked) => onEdit(FlagForm.Edit.PickedMaintainer(picked)),
+          props: {
+            people,
+            projectId,
+            isRefused: FlagForm.isMaintainerRefused(form),
+            now: now.maintainerId,
+            value: form.maintainerId,
+          },
+        }),
+      ],
       form,
     }),
     html.div

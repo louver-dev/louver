@@ -1,5 +1,5 @@
 import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
-import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
+import type { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Str from "effect/String";
@@ -8,7 +8,7 @@ import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** Finds the name of a person. Someone who left is an unknown person, and nobody has an empty name. */
 export const nameOf =
-  (people: readonly (typeof OtherUserSchema.Type)[], i18n: Translator) =>
+  (people: typeof MentionedPeopleSchema.Type, i18n: Translator) =>
   (userId: string | null) =>
     Option.fromNullOr(userId).pipe(
       Option.map((wanted) =>

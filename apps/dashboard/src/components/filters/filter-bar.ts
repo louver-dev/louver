@@ -16,13 +16,13 @@ const longText = 20;
 export interface Facet<F extends string, S = never> {
   readonly filter: F;
   readonly items: readonly Choice<S>[];
-  /** For a filter with more options than its `items`. The page then searches in all of them. */
+  /** For a filter whose `items` can be without some of its options, because the page still loads them or searches for them. */
   readonly more?:
     | {
         /** What to say when no option fits the search. */
         readonly none: string;
         /** How many options are missing, or why they are. */
-        readonly note: string | undefined;
+        readonly note?: string | undefined;
       }
     | undefined;
   readonly name: string;

@@ -21,7 +21,11 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import type { HandlersOf } from "#test/setup/louver/calls.ts";
 import { usesAnswer } from "#test/setup/louver/flags.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
-import { listedOf, versionOf } from "#test/setup/louver/live-server.ts";
+import {
+  listedOf,
+  mentionedIn,
+  versionOf,
+} from "#test/setup/louver/live-server.ts";
 import type { Flags, KnownSegment } from "#test/setup/louver/live-server.ts";
 
 import { beta } from "./known.ts";
@@ -105,6 +109,7 @@ export const segmentReads = ({
         const uses = yield* Ref.get(usesNow);
         const flagsNow = yield* SubscriptionRef.get(flags);
         const version = versionOf(flagsNow);
+        const everybody = yield* names;
 
         return Arr.findFirst(
           all,
@@ -115,11 +120,14 @@ export const segmentReads = ({
             onNone: () => NoSegmentSchema.make({ version }),
             onSome: (found) => {
               const segment = listedOf(found, places, usesOf(found, uses));
-              const digest = String(Hash.hash(segment));
+
+              const people = mentionedIn(everybody, segment);
+
+              const digest = String(Hash.hash({ people, segment }));
 
               return digest === before
                 ? SamePageSchema.make({ version })
-                : FoundSegmentSchema.make({ digest, segment, version });
+                : FoundSegmentSchema.make({ digest, people, segment, version });
             },
           })
         );

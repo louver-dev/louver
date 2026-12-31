@@ -2,7 +2,7 @@ import { FlagIdSchema } from "@louver/contracts/id";
 import type { ProjectId } from "@louver/contracts/id";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import { OtherUserSchema } from "@louver/contracts/user/listed-user";
+import { MentionedPeopleSchema } from "@louver/contracts/user/person-name";
 import { UserSchema } from "@louver/contracts/user/user";
 import { Button } from "@louver/ui/button";
 import * as Num from "effect/Number";
@@ -29,7 +29,7 @@ const AroundSchema = Schema.Struct({
   environment: EnvironmentSchema,
   environments: Schema.Array(EnvironmentSchema),
   now: Schema.Date,
-  people: Schema.Array(OtherUserSchema),
+  people: MentionedPeopleSchema,
   user: UserSchema,
 });
 

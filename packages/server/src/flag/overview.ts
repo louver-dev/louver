@@ -27,6 +27,12 @@ const summaryOf = ({ rules, targets, ...config }: FlagConfig) => ({
   targets: Arr.countBy(targets, ({ keys }) => keys.length > 0),
 });
 
+/** The ids of the people that the overview of a flag mentions: its maintainer and the last person who changed it in each environment. */
+export const peopleInFlag = ({ environments, maintainerId }: FlagOverview) => [
+  maintainerId,
+  ...Arr.map(environments, ({ lastChange }) => lastChange?.actorId),
+];
+
 /** Reads all flags of a project with an overview of each environment. Pass the `revisions` that it returned last, and it loads only the configurations that somebody saved since then. It does not check the role of the caller. */
 export const flagOverviewReader = Effect.gen(function* () {
   const db = yield* Database;

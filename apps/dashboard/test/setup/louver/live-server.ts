@@ -18,6 +18,7 @@ import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 const { ProjectChanged } = ProjectNewsSchema.cases;
@@ -101,4 +102,56 @@ export const liveRoute = (
         "live.watch": () => version,
       }),
     ])
+  );
+
+/** The people with these `ids`, as an answer names them. */
+export const mentioned = (
+  names: ReadonlyMap<string, string>,
+  ids: readonly (string | null | undefined)[]
+) =>
+  Arr.flatMap(Arr.fromIterable(names), ([id, name]) =>
+    Arr.contains(ids, id) ? [{ id, name }] : []
+  );
+
+/** The people that the overview of a flag or a segment names. */
+export const mentionedIn = (
+  names: ReadonlyMap<string, string>,
+  {
+    environments,
+    maintainerId,
+  }: {
+    readonly environments: readonly {
+      readonly environmentId: string;
+      readonly lastChange?: { readonly actorId: string | null } | undefined;
+    }[];
+    readonly maintainerId?: string | null;
+  }
+) =>
+  mentioned(names, [
+    maintainerId,
+    ...Arr.map(environments, ({ lastChange }) => lastChange?.actorId),
+  ]);
+
+/** The newest `size` revisions that came `before` a number, with the names of the people who saved them. `revisions` has the oldest first. */
+export const historyPage = <
+  Revision extends {
+    readonly actorId: string | null;
+    readonly revision: number;
+  },
+>(
+  names: ReadonlyMap<string, string>,
+  revisions: readonly Revision[],
+  { before, size }: { readonly before: number; readonly size: number }
+) =>
+  Fn.pipe(
+    Arr.filter(revisions, ({ revision }) => revision < before),
+    Arr.reverse,
+    Arr.take(size),
+    Arr.map((revision) => {
+      const [actor] = mentioned(names, [revision.actorId]);
+
+      return actor === undefined
+        ? revision
+        : Struct.assign(revision, { actorName: actor.name });
+    })
   );
