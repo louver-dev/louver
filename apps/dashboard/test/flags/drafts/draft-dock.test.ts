@@ -17,12 +17,12 @@ import {
   turnOffNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
 import { signOut } from "#test/setup/pages/signing-out.ts";
 
 const { role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const dialog = role("dialog", { name: "Save in Production?" });
 
 const signedIn = browserAt(flagPage, withNewCheckout);

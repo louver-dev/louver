@@ -8,8 +8,8 @@ import { browserAt, openAssistants } from "#test/setup/browser.ts";
 import { newSecret } from "#test/setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const dialog = HtmlLocator.role("dialog");
 const create = Locator.inside(dialog, button("Create token"));
 const lifetime = HtmlLocator.label("Expires");

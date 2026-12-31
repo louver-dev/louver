@@ -4,7 +4,6 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as HtmlMount from "effect/ui/html/HtmlMount";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as Router from "effect/ui/Router";
@@ -22,9 +21,11 @@ import { EndOfList } from "#test/setup/list-stories.ts";
 import { segmentOf } from "#test/setup/louver/segments/known.ts";
 import { ServerCalls, ServerMood } from "#test/setup/louver/server-mood.ts";
 import { createCanary } from "#test/setup/new-checkout.ts";
+import { createItem } from "#test/setup/pages/details-form.ts";
+import { askTwiceForMore, scrollThrough } from "#test/setup/pages/long-list.ts";
 import { english, german } from "#test/setup/translators.ts";
 
-const { label, role } = HtmlLocator;
+const { role } = HtmlLocator;
 
 const list = "/projects/kiosk/segments";
 const segment = (number: number) => role("link", { name: `Segment ${number}` });
@@ -65,21 +66,7 @@ layer(browserAt(list, many), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.expect(segment(50)).toExist();
-
-        yield* app.expect(segment(51)).toBeAbsent();
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(segment(100)).toExist();
-
-        yield* app.expect(segment(101)).toBeAbsent();
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(segment(120)).toExist();
-
-        yield* app.expect(more).toBeAbsent();
+        yield* scrollThrough(app, { more, ends: [50, 100, 120], row: segment });
       })
     );
 
@@ -99,13 +86,7 @@ layer(browserAt(list, many), { buildPerTest: true })(
         Effect.gen(function* () {
           const app = yield* openApp;
 
-          yield* app.click(more);
-
-          yield* app.expect(segment(51)).toBeFocused();
-
-          yield* app.click(more);
-
-          yield* app.expect(segment(101)).toBeFocused();
+          yield* askTwiceForMore(app, { more, row: segment });
         })
     );
 
@@ -153,11 +134,7 @@ layer(browserAt(list, many), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(role("button", { name: "New segment" }));
-
-        yield* app.type(label("Name"), "Zebras");
-
-        yield* app.submit(label("Name"));
+        yield* createItem(app, "segment", "Zebras");
 
         yield* app.expect(role("heading", { name: "Zebras" })).toExist();
       })

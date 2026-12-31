@@ -21,6 +21,11 @@ import {
 import { kiosk } from "#test/setup/kiosk.ts";
 import { EndOfList } from "#test/setup/list-stories.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import {
+  askTwiceForMore,
+  expectEnd,
+  scrollThrough,
+} from "#test/setup/pages/long-list.ts";
 
 const { role } = HtmlLocator;
 
@@ -60,6 +65,35 @@ layer(browserAt("/"))("the end of a list that is too long", (it) => {
   );
 });
 
+const openAndAsk = Effect.gen(function* () {
+  const app = yield* openApp;
+  const server = yield* ServerMood;
+
+  yield* app.expect(flag(50)).toExist();
+
+  yield* Ref.set(server, "late");
+
+  yield* app.click(more);
+
+  return app;
+});
+
+const loadMore = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const server = yield* ServerMood;
+
+  yield* TestClock.adjust("30 seconds");
+
+  yield* Ref.set(server, "well");
+
+  yield* app.expect(moment).toBeAbsent();
+
+  yield* app.mounted(HtmlMount.OnScreen, true);
+
+  yield* app.expect(flag(100)).toExist();
+});
+
 const longList = browserAt("/projects/kiosk/flags", {
   flags,
   isSignedIn: true,
@@ -72,27 +106,11 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.expect(flag(50)).toExist();
-
-        yield* app.expect(flag(51)).toBeAbsent();
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(flag(100)).toExist();
-
-        yield* app.expect(flag(101)).toBeAbsent();
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(flag(200)).toExist();
-
-        yield* app.expect(flag(201)).toBeAbsent();
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(flag(240)).toExist();
-
-        yield* app.expect(more).toBeAbsent();
+        yield* scrollThrough(app, {
+          more,
+          ends: [50, 100, 200, 240],
+          row: flag,
+        });
       })
   );
 
@@ -122,26 +140,13 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(more);
-
-        yield* app.expect(flag(51)).toBeFocused();
-
-        yield* app.click(more);
-
-        yield* app.expect(flag(101)).toBeFocused();
+        yield* askTwiceForMore(app, { more, row: flag });
       })
   );
 
   it.effect("says that it loads more flags, until they are there", () =>
     Effect.gen(function* () {
-      const app = yield* openApp;
-      const server = yield* ServerMood;
-
-      yield* app.expect(flag(50)).toExist();
-
-      yield* Ref.set(server, "late");
-
-      yield* app.click(more);
+      const app = yield* openAndAsk;
 
       yield* app.expect(more).toBeFocused();
 
@@ -161,26 +166,13 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
     "leaves the keyboard alone when a person asks for more flags and then searches",
     () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-        const server = yield* ServerMood;
-
-        yield* app.expect(flag(50)).toExist();
-
-        yield* Ref.set(server, "late");
-
-        yield* app.click(more);
+        const app = yield* openAndAsk;
 
         yield* app.focus(search);
 
         yield* app.type(search, "flag");
 
-        yield* TestClock.adjust("30 seconds");
-
-        yield* Ref.set(server, "well");
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(flag(100)).toExist();
+        yield* loadMore(app);
 
         yield* app.expect(search).toBeFocused();
       })
@@ -190,14 +182,7 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
     "leaves the keyboard alone when a person asks for more flags and goes to another place",
     () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-        const server = yield* ServerMood;
-
-        yield* app.expect(flag(50)).toExist();
-
-        yield* Ref.set(server, "late");
-
-        yield* app.click(more);
+        const app = yield* openAndAsk;
 
         yield* app.focus(search);
 
@@ -213,26 +198,11 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
     "forgets who asked for more flags when another list comes instead",
     () =>
       Effect.gen(function* () {
-        const app = yield* openApp;
-        const server = yield* ServerMood;
-
-        yield* app.expect(flag(50)).toExist();
-
-        yield* Ref.set(server, "late");
-
-        yield* app.click(more);
+        const app = yield* openAndAsk;
 
         yield* leaveFor("/projects/kiosk/flags?sort=name");
 
-        yield* TestClock.adjust("30 seconds");
-
-        yield* Ref.set(server, "well");
-
-        yield* app.expect(moment).toBeAbsent();
-
-        yield* app.mounted(HtmlMount.OnScreen, true);
-
-        yield* app.expect(flag(100)).toExist();
+        yield* loadMore(app);
 
         yield* app.expect(more).toBeFocused();
       })
@@ -250,9 +220,7 @@ layer(longList, { buildPerTest: true })("a long list of flags", (it) => {
 
       yield* app.type(search, "flag");
 
-      yield* app.expect(flag(50)).toExist();
-
-      yield* app.expect(flag(51)).toBeAbsent();
+      yield* expectEnd(app, flag, 50);
     })
   );
 

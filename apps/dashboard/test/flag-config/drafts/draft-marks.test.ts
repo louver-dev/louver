@@ -9,11 +9,11 @@ import { addKeys, browserAt, openApp, saveDraft } from "#test/setup/browser.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const review = button("Review change");
 const ann = button("Person is ann");
 

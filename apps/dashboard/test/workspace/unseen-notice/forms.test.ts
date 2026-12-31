@@ -7,9 +7,9 @@ import { browserAt, openApp } from "#test/setup/browser.ts";
 import { takenKey } from "#test/setup/louver/flags.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { detailsForm, openDetails } from "#test/setup/pages/details-form.ts";
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const name = HtmlLocator.label("Name", { exact: false });
 const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 

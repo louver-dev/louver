@@ -20,6 +20,7 @@ import {
   describeNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 import {
   deleteBeta,
   goToBeta,
@@ -32,10 +33,8 @@ import {
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const ruleButton = role("button", { name: /plan is beta/u });
 const draft = role("region", { name: "Your draft" });
-const heading = (name: string) => role("heading", { name });
 const review = role("dialog", { name: "Save in Production?" });
 const page = "/projects/kiosk/segments/beta";
 

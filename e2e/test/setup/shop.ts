@@ -47,7 +47,7 @@ export const enterPassword = async (
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 
-/** Presses an `item` of a `menu` that asks a question, and leaves the question with Escape. */
+/** Presses an `item` of a `menu` that asks a question, waits until the focus is on "Cancel", and leaves the question with Escape. */
 export const escapeQuestion = async (
   page: Pick<Page, "getByRole" | "keyboard">,
   { item, menu }: { readonly item: string; readonly menu: Locator }

@@ -4,7 +4,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Str from "effect/String";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
@@ -15,13 +14,10 @@ import {
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 import { lossOfDrafts, signOut } from "#test/setup/pages/signing-out.ts";
 import { deleteBeta } from "#test/setup/segment-config.ts";
-
-const { role } = HtmlLocator;
-
-const button = (name: string) => role("button", { name });
 
 const countChecks = ServerCalls.pipe(
   Effect.flatMap((calls) => Ref.get(calls)),

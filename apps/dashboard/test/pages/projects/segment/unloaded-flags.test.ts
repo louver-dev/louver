@@ -1,5 +1,4 @@
 import { expect, layer } from "@effect/vitest";
-import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -7,23 +6,17 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Locator from "effect/ui/testing/Locator";
 
 import { returnMuchLater } from "#test/setup/away.ts";
-import { browserAt, openApp, savedPage } from "#test/setup/browser.ts";
+import { addKeys, browserAt, openApp, savedPage } from "#test/setup/browser.ts";
 import { bakery, kiosk, production } from "#test/setup/kiosk.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import {
-  describeNewCheckout,
-  withNewCheckout,
-} from "#test/setup/new-checkout.ts";
+import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
+import { changeUses, uses, usesIn } from "#test/setup/pages/uses-part.ts";
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const review = role("dialog", { name: "Save in Production?" });
-
-const usedBy = (number: number) => [
-  { environmentId: production.id, flagId: flagOf(number).id },
-];
 
 const failed = Locator.text(
   "Louver could not load which flags use the segment."
@@ -33,12 +26,11 @@ const loading = Locator.text(/still loading/u);
 const none = Locator.text(/No (?:active )?flag uses/u);
 const retry = button("Try again");
 const newCheckout = role("link", { name: "New checkout" });
-const uses = "/projects/kiosk/segments/beta?view=uses";
 
 const inUse = {
   ...withNewCheckout,
   projects: [kiosk, bakery],
-  segmentUses: usedBy(1),
+  segmentUses: usesIn(production, [1]),
 };
 
 layer(browserAt("/projects/kiosk/segments/beta", inUse), {
@@ -49,11 +41,7 @@ layer(browserAt("/projects/kiosk/segments/beta", inUse), {
       const app = yield* openApp;
       const server = yield* ServerMood;
 
-      yield* app.click(button("Add keys"));
-
-      yield* app.type(label("Keys"), "ann");
-
-      yield* app.submit(label("Keys"));
+      yield* addKeys(app, "ann");
 
       yield* Ref.set(server, "late");
 
@@ -141,6 +129,17 @@ const saysThatTheyDidNotLoad = Effect.fnUntraced(function* (
   yield* app.expect(none).toBeAbsent();
 });
 
+const retryIn = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>,
+  place: Locator.Locator
+) {
+  const server = yield* ServerMood;
+
+  yield* Ref.set(server, "well");
+
+  yield* app.click(retry.pipe(Locator.inside(place)));
+});
+
 const openWithoutFlags = Effect.gen(function* () {
   const server = yield* ServerMood;
 
@@ -197,16 +196,13 @@ layer(browserAt(uses, inUse), { buildPerTest: true })(
     it.effect("does not call it unused in the question of its delete", () =>
       Effect.gen(function* () {
         const app = yield* openWithoutFlags;
-        const server = yield* ServerMood;
         const question = role("alertdialog");
 
         yield* app.click(button("Delete"));
 
         yield* saysThatTheyDidNotLoad(app, question);
 
-        yield* Ref.set(server, "well");
-
-        yield* app.click(retry.pipe(Locator.inside(question)));
+        yield* retryIn(app, question);
 
         yield* app.expect(newCheckout.pipe(Locator.inside(question))).toExist();
 
@@ -230,14 +226,9 @@ layer(browserAt("/projects/kiosk/segments/beta", inUse), {
     it.effect("keeps the review open and what the person typed", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const server = yield* ServerMood;
         const keys = label("Keys");
 
-        yield* app.click(button("Add keys"));
-
-        yield* app.type(keys, "ann");
-
-        yield* app.submit(keys);
+        yield* addKeys(app, "ann");
 
         yield* app.click(button("Add keys"));
 
@@ -249,9 +240,7 @@ layer(browserAt("/projects/kiosk/segments/beta", inUse), {
 
         yield* saysThatTheyDidNotLoad(app, review);
 
-        yield* Ref.set(server, "well");
-
-        yield* app.click(retry.pipe(Locator.inside(review)));
+        yield* retryIn(app, review);
 
         yield* app.expect(newCheckout.pipe(Locator.inside(review))).toExist();
 
@@ -289,17 +278,13 @@ layer(browserAt(uses, { ...inUse, segmentUses: [] }), { buildPerTest: true })(
     it.effect("says in the question of its delete how a retry ended", () =>
       Effect.gen(function* () {
         const app = yield* openWithoutFlags;
-        const server = yield* ServerMood;
-        const question = role("alertdialog");
         const result = Locator.text("No flag uses it.");
 
         yield* app.click(button("Delete"));
 
         yield* app.expect(result).toBeAbsent();
 
-        yield* Ref.set(server, "well");
-
-        yield* app.click(retry.pipe(Locator.inside(question)));
+        yield* retryIn(app, role("alertdialog"));
 
         yield* app.expect(result).toBeFocused();
       })
@@ -324,9 +309,7 @@ layer(browserAt(uses, { ...inUse, usesNow: laterUsed }))(
 
         yield* app.click(button("Cancel"));
 
-        yield* Ref.set(laterUsed, usedBy(1));
-
-        yield* describeNewCheckout("Uses the segment now.");
+        yield* changeUses(laterUsed, usesIn(production, [1]));
 
         yield* TestClock.adjust("1 second");
 

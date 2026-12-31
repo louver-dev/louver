@@ -18,11 +18,10 @@ import { setupCode } from "#test/setup/louver.ts";
 import { callback, signedQuery } from "#test/setup/louver/consent.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { assistant, passphrase } from "#test/setup/louver/session.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 import { signInAs } from "#test/setup/pages/sign-in.ts";
 
 const alert = HtmlLocator.role("alert");
-const button = (name: string) => HtmlLocator.role("button", { name });
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const code = HtmlLocator.label("Code from the server log");
 const email = HtmlLocator.label("Email");
 const newPassword = HtmlLocator.label("New password", { exact: false });

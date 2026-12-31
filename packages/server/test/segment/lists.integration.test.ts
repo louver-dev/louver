@@ -11,8 +11,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
-import * as Ref from "effect/Ref";
-import * as Struct from "effect/Struct";
 
 import { SegmentLists } from "#server/segment/lists.ts";
 import { onEachDatabase } from "#test/setup/databases.ts";
@@ -22,9 +20,9 @@ import {
   createShop,
   createTesters,
   named,
+  namesOnPage,
   newId,
   newUser,
-  oneName,
   outcomeOf,
   serving,
   servingSegment,
@@ -111,7 +109,6 @@ onEachDatabase(WithLists, (it) => {
 
       const question = everythingIn(inProduction, projectId);
       const userId = yield* newUser;
-      const name = yield* Ref.make("Lena");
 
       yield* segments
         .saveConfig({
@@ -121,20 +118,8 @@ onEachDatabase(WithLists, (it) => {
         })
         .pipe(Effect.provideService(Actor, userId));
 
-      const changedBy = yield* Effect.gen(function* () {
-        const first = yield* askFor(question);
-
-        yield* Ref.set(name, "Lena Hofmann");
-
-        const second = yield* askFor({ ...question, known: first.digest });
-
-        return Arr.map([first, second], ({ rows }) =>
-          Arr.map(rows, Struct.get("changedBy"))
-        );
-      }).pipe(
-        Effect.provide(SegmentLists.layer.pipe(Layer.provide(oneName(name))), {
-          local: true,
-        })
+      const changedBy = yield* namesOnPage(SegmentLists.layer, (known) =>
+        askFor({ ...question, ...known })
       );
 
       assert.deepStrictEqual(changedBy, [

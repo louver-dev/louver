@@ -10,9 +10,13 @@ import * as Router from "effect/ui/Router";
 import { goToAuditLog } from "#test/setup/browser.ts";
 import type { openApp } from "#test/setup/browser.ts";
 import { kiosk, production, staging } from "#test/setup/kiosk.ts";
+import type { Uses } from "#test/setup/louver/flags.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import type { Mood } from "#test/setup/louver/server-mood.ts";
-import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import {
+  describeNewCheckout,
+  withNewCheckout,
+} from "#test/setup/new-checkout.ts";
 
 const { label, role } = HtmlLocator;
 
@@ -70,3 +74,11 @@ export const goBackLater = Effect.fnUntraced(function* (
     Effect.forkChild
   );
 });
+
+/** Changes which flags use the first segment on the server, and changes "New checkout" as well, so that open pages hear of it. */
+export const changeUses = (now: Ref.Ref<Uses>, next: Uses) =>
+  Ref.set(now, next).pipe(
+    Effect.andThen(
+      describeNewCheckout(`Flags that use the segment now: ${next.length}.`)
+    )
+  );

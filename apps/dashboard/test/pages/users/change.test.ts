@@ -14,10 +14,7 @@ import { browserAt, openUsers } from "#test/setup/browser.ts";
 import { bakery, jonas, kiosk, lena, mira, tom } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { linkToken } from "#test/setup/louver/people.ts";
-
-const button = (name: string) => HtmlLocator.role("button", { name });
-const heading = (name: string) => HtmlLocator.role("heading", { name });
-const item = (name: string) => HtmlLocator.role("menuitem", { name });
+import { button, heading, menuItem } from "#test/setup/pages/by-name.ts";
 
 const actions = ({ name }: { readonly name: string }) =>
   button(`Actions for ${name}`);
@@ -35,7 +32,7 @@ const choose = Effect.fnUntraced(function* (
 ) {
   yield* app.click(actions(person));
 
-  yield* app.click(item(action));
+  yield* app.click(menuItem(action));
 });
 
 const jonasAsOwner = Struct.assign(jonas, { owner: true });
@@ -301,7 +298,7 @@ layer(invitedOwner)("an owner beside one who is only invited", (it) => {
 
       yield* app.click(actions(jonas));
 
-      yield* app.expect(item("Remove")).toExist();
+      yield* app.expect(menuItem("Remove")).toExist();
     })
   );
 });

@@ -6,12 +6,11 @@ import * as Router from "effect/ui/Router";
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 import { flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
-const { label, role } = HtmlLocator;
-
-const button = (name: string) => role("button", { name });
+const { label } = HtmlLocator;
 
 layer(browserAt(`${flagPage}?env=staging`, withNewCheckout))(
   "a draft in an environment that the person deletes",

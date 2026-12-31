@@ -6,8 +6,8 @@ import * as Locator from "effect/ui/testing/Locator";
 import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const button = (name: string | RegExp) => HtmlLocator.role("button", { name });
 const attribute = HtmlLocator.label("Attribute");
 const complete = button(/^Complete rule/u);
 const mistake = Locator.text("Enter an attribute, such as country.");

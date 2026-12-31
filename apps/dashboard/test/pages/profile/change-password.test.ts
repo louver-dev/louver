@@ -16,8 +16,8 @@ import { claudeTwice, releaseToken } from "#test/setup/louver/access.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { passphrase } from "#test/setup/louver/session.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const current = HtmlLocator.label("Current password");
 const next = HtmlLocator.label("New password", { exact: false });
 const newPassphrase = "another horse battery";

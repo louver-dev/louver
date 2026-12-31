@@ -11,13 +11,13 @@ import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
 const url = "/projects/kiosk/settings";
-const button = (name: string) => role("button", { name });
 const inDialog = Locator.inside(role("dialog"));
 const row = (name: string) => role("row", { name: new RegExp(name, "u") });
 

@@ -1,5 +1,4 @@
 import { layer } from "@effect/vitest";
-import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -17,11 +16,11 @@ import {
   describeNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
+import { changeUses, usesIn } from "#test/setup/pages/uses-part.ts";
 
 const { role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
-const heading = (name: string) => role("heading", { name });
 const page = "/projects/kiosk/segments/beta";
 const question = role("alertdialog");
 const asked = heading("Delete Beta testers?");
@@ -35,10 +34,6 @@ const flag = role("link", { name: "New checkout" }).pipe(
 const failed = Locator.text(/could not load which flags/u);
 const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 const unused = Locator.text(/No flag uses it/u);
-
-const usesIn = ({ id }: typeof staging) => [
-  { environmentId: id, flagId: flagOf(1).id },
-];
 
 const expectBlocked = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
@@ -64,7 +59,35 @@ const expectOffered = Effect.fnUntraced(function* (
     .toHaveText(/^(?!.*No flag uses it.*No flag uses it).*No flag uses it/u);
 });
 
-layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }))(
+const deleteWhileLate = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const mood = yield* ServerMood;
+
+  yield* app.click(button("Delete"));
+
+  yield* Ref.set(mood, "late");
+
+  yield* app.click(confirm);
+
+  yield* TestClock.adjust("10 seconds");
+});
+
+const waitForLateNews = Effect.fnUntraced(function* (
+  change: typeof createNightCheckout | ReturnType<typeof describeNewCheckout>
+) {
+  const mood = yield* ServerMood;
+
+  yield* Ref.set(mood, "late");
+
+  yield* Effect.addFinalizer(() => TestClock.adjust("11 seconds"));
+
+  yield* Effect.forkScoped(change);
+
+  yield* TestClock.adjust("15 seconds");
+});
+
+layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging, [1]) }))(
   "a segment that a flag started to use a moment ago",
   (it) => {
     it.effect("stays, and the dialog leads to the flag", () =>
@@ -87,7 +110,7 @@ layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }))(
   }
 );
 
-layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }), {
+layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging, [1]) }), {
   buildPerTest: true,
 })(
   "a segment whose question a person asks again after a refused delete",
@@ -127,15 +150,8 @@ layer(browserAt(page, { ...withNewCheckout, newUses: usesIn(staging) }), {
     it.effect("can not go before a newer answer is there", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
-        yield* app.click(button("Delete"));
-
-        yield* Ref.set(mood, "late");
-
-        yield* app.click(confirm);
-
-        yield* TestClock.adjust("10 seconds");
+        yield* deleteWhileLate(app);
 
         yield* app.click(button("Cancel"));
 
@@ -156,7 +172,7 @@ const stillUsed = Ref.makeUnsafe<Uses>([]);
 layer(
   browserAt(page, {
     ...withNewCheckout,
-    newUses: usesIn(staging),
+    newUses: usesIn(staging, [1]),
     usesNow: stillUsed,
   })
 )("a segment that no flag uses any more after a refused delete", (it) => {
@@ -165,13 +181,7 @@ layer(
       const app = yield* openApp;
       const mood = yield* ServerMood;
 
-      yield* app.click(button("Delete"));
-
-      yield* Ref.set(mood, "late");
-
-      yield* app.click(confirm);
-
-      yield* TestClock.adjust("10 seconds");
+      yield* deleteWhileLate(app);
 
       yield* expectBlocked(app);
 
@@ -181,60 +191,42 @@ layer(
 
       yield* Ref.set(mood, "well");
 
-      yield* Ref.set(stillUsed, []);
-
-      yield* describeNewCheckout("Does not use the segment any more.");
+      yield* changeUses(stillUsed, []);
 
       yield* TestClock.adjust("10 seconds");
 
       yield* expectOffered(app);
 
-      yield* Ref.set(mood, "late");
-
-      yield* Effect.addFinalizer(() => TestClock.adjust("11 seconds"));
-
-      yield* Effect.forkScoped(createNightCheckout);
-
-      yield* TestClock.adjust("15 seconds");
+      yield* waitForLateNews(createNightCheckout);
 
       yield* expectOffered(app);
     })
   );
 });
 
-layer(browserAt(page, { ...withNewCheckout, segmentUses: usesIn(production) }))(
-  "the open question of a segment in a project that others change",
-  (it) => {
-    it.effect("keeps its flags and the focus on them", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const mood = yield* ServerMood;
+layer(
+  browserAt(page, { ...withNewCheckout, segmentUses: usesIn(production, [1]) })
+)("the open question of a segment in a project that others change", (it) => {
+  it.effect("keeps its flags and the focus on them", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
 
-        yield* app.click(button("Delete"));
+      yield* app.click(button("Delete"));
 
-        yield* app.focus(flag);
+      yield* app.focus(flag);
 
-        yield* createNightCheckout;
+      yield* createNightCheckout;
 
-        yield* Ref.set(mood, "late");
+      yield* waitForLateNews(describeNewCheckout("Changed after that."));
 
-        yield* Effect.addFinalizer(() => TestClock.adjust("11 seconds"));
+      yield* app.expect(stillInUse).toExist();
 
-        yield* describeNewCheckout("Changed after that.").pipe(
-          Effect.forkScoped
-        );
+      yield* app.expect(flag).toBeFocused();
+    })
+  );
+});
 
-        yield* TestClock.adjust("15 seconds");
-
-        yield* app.expect(stillInUse).toExist();
-
-        yield* app.expect(flag).toBeFocused();
-      })
-    );
-  }
-);
-
-const dropped = Ref.makeUnsafe<Uses>(usesIn(production));
+const dropped = Ref.makeUnsafe<Uses>(usesIn(production, [1]));
 
 layer(browserAt(`${page}?view=uses`, { ...withNewCheckout, usesNow: dropped }))(
   "a segment that its last flag stops to use",
@@ -251,9 +243,7 @@ layer(browserAt(`${page}?view=uses`, { ...withNewCheckout, usesNow: dropped }))(
 
           yield* app.expect(stillInUse).toExist();
 
-          yield* Ref.set(dropped, []);
-
-          yield* describeNewCheckout("Does not use the segment any more.");
+          yield* changeUses(dropped, []);
 
           yield* expectOffered(app);
 
@@ -273,7 +263,6 @@ layer(browserAt(page, withNewCheckout))(
     it.effect("can go while a newer answer is on its way", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const mood = yield* ServerMood;
 
         yield* app.click(button("Delete"));
 
@@ -281,15 +270,7 @@ layer(browserAt(page, withNewCheckout))(
 
         yield* createNightCheckout;
 
-        yield* Ref.set(mood, "late");
-
-        yield* Effect.addFinalizer(() => TestClock.adjust("11 seconds"));
-
-        yield* describeNewCheckout("Changed after that.").pipe(
-          Effect.forkScoped
-        );
-
-        yield* TestClock.adjust("15 seconds");
+        yield* waitForLateNews(describeNewCheckout("Changed after that."));
 
         yield* expectOffered(app);
       })
@@ -313,9 +294,7 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: started }))(
 
         yield* Ref.set(mood, "pondering");
 
-        yield* Ref.set(started, usesIn(production));
-
-        yield* describeNewCheckout("Uses the segment now.");
+        yield* changeUses(started, usesIn(production, [1]));
 
         yield* app.expect(role("link", { name: "Used by 1" })).toExist();
 
@@ -329,7 +308,7 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: started }))(
   }
 );
 
-const unsure = Ref.makeUnsafe<Uses>(usesIn(production));
+const unsure = Ref.makeUnsafe<Uses>(usesIn(production, [1]));
 
 layer(browserAt(page, { ...withNewCheckout, usesNow: unsure }))(
   "a segment whose newest flags do not load",
@@ -343,11 +322,9 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: unsure }))(
 
         yield* app.expect(stillInUse).toExist();
 
-        yield* Ref.set(unsure, []);
-
         yield* Ref.set(mood, "flagless");
 
-        yield* describeNewCheckout("Does not use the segment any more.");
+        yield* changeUses(unsure, []);
 
         yield* app.expect(failed).toExist();
 
@@ -359,7 +336,7 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: unsure }))(
 
         yield* Ref.set(mood, "flagless");
 
-        yield* Ref.set(unsure, usesIn(production));
+        yield* Ref.set(unsure, usesIn(production, [1]));
 
         yield* createNightCheckout;
 

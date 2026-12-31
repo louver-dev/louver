@@ -13,12 +13,12 @@ import { jonas, kiosk } from "#test/setup/kiosk.ts";
 import { lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { createNightCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { label, role } = HtmlLocator;
 
 const url = "/projects/kiosk/settings?view=project";
-const button = (name: string) => role("button", { name });
 const name = role("textbox", { name: "Name" });
 const projectKey = label("Enter kiosk to delete it");
 

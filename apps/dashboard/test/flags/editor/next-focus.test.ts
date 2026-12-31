@@ -5,10 +5,9 @@ import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { savedByJonas, untouched } from "#test/setup/louver/flag-configs.ts";
 import { flagPage, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const { label, role } = HtmlLocator;
-
-const button = (name: string) => role("button", { name });
+const { label } = HtmlLocator;
 
 const ruleFor = (segment: string) => ({
   conditions: [{ segment, negate: false, type: "segment" as const }],

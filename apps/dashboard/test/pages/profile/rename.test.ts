@@ -11,15 +11,16 @@ import { changeElsewhere } from "#test/setup/away.ts";
 import { alert, browserAt, openApp, openUsers } from "#test/setup/browser.ts";
 import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
-const account = (name: string) => HtmlLocator.role("button", { name });
 const name = HtmlLocator.label("Name");
-const save = HtmlLocator.role("button", { name: "Save name" });
+const save = button("Save name");
 
 const row = (person: string) =>
   HtmlLocator.role("row", { name: new RegExp(person, "u") });
 
 const newName = "Lena Hartwig";
+const renamedMenu = button(newName);
 
 const saveLate = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
@@ -54,7 +55,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(Locator.text("Name saved.")).toExist();
 
-        yield* app.expect(account(newName)).toExist();
+        yield* app.expect(renamedMenu).toExist();
       })
     );
 
@@ -66,7 +67,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
           louver["users.rename"]({ name: NameSchema.make(newName) })
         );
 
-        yield* app.expect(account(newName)).toExist();
+        yield* app.expect(renamedMenu).toExist();
 
         yield* app.expect(name).toHaveValue(newName);
       })
@@ -82,7 +83,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* TestClock.adjust("30 seconds");
 
-        yield* app.expect(account(newName)).toExist();
+        yield* app.expect(renamedMenu).toExist();
 
         yield* app.expect(name).toHaveValue(lena.name);
       })
@@ -98,7 +99,7 @@ layer(browserAt("/profile", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* TestClock.adjust("30 seconds");
 
-        yield* app.expect(account(newName)).toExist();
+        yield* app.expect(renamedMenu).toExist();
 
         yield* app.expect(Locator.text("Name saved.")).toBeAbsent();
       })

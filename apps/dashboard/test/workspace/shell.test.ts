@@ -6,10 +6,9 @@ import * as Router from "effect/ui/Router";
 import { AppRoute } from "#dashboard/routes.ts";
 import { PageLoads, browserAt, openApp } from "#test/setup/browser.ts";
 import { kiosk } from "#test/setup/kiosk.ts";
+import { heading, link } from "#test/setup/pages/by-name.ts";
 import { signOut } from "#test/setup/pages/signing-out.ts";
 
-const link = (name: string) => HtmlLocator.role("link", { name });
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const menu = HtmlLocator.role("button", { name: "Menu" });
 
 const params = { projectKey: kiosk.key };

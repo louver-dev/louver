@@ -15,8 +15,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
-import * as Ref from "effect/Ref";
-import * as Struct from "effect/Struct";
 
 import { FlagLists } from "#server/flag/lists.ts";
 import { onEachDatabase, onSqlite } from "#test/setup/databases.ts";
@@ -26,9 +24,9 @@ import {
   createShop,
   editFlag,
   named,
+  namesOnPage,
   newId,
   newUser,
-  oneName,
   outcomeOf,
   serving,
   testers,
@@ -281,7 +279,6 @@ onSqlite(WithLists, (it) => {
       const { inProduction } = yield* createShop;
       const question = everythingIn(inProduction);
       const userId = yield* newUser;
-      const name = yield* Ref.make("Lena");
 
       yield* flags
         .saveConfig({
@@ -291,20 +288,8 @@ onSqlite(WithLists, (it) => {
         })
         .pipe(Effect.provideService(Actor, userId));
 
-      const names = yield* Effect.gen(function* () {
-        const first = yield* askFor(question);
-
-        yield* Ref.set(name, "Lena Hofmann");
-
-        const second = yield* askFor({ ...question, known: first.digest });
-
-        return Arr.map([first, second], ({ rows }) =>
-          Arr.map(rows, Struct.get("changedBy"))
-        );
-      }).pipe(
-        Effect.provide(FlagLists.layer.pipe(Layer.provide(oneName(name))), {
-          local: true,
-        })
+      const names = yield* namesOnPage(FlagLists.layer, (known) =>
+        askFor({ ...question, ...known })
       );
 
       assert.deepStrictEqual(names, [

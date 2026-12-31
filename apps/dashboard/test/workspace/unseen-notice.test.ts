@@ -18,10 +18,11 @@ import { releaseToken } from "#test/setup/louver/access.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { passphrase } from "#test/setup/louver/session.ts";
+import { button } from "#test/setup/pages/by-name.ts";
+import { nameNewKey } from "#test/setup/pages/sdk-keys.ts";
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const inDialog = Locator.inside(role("dialog"));
 const name = label("Name", { exact: false });
 
@@ -30,9 +31,7 @@ const sdkKeys = "/projects/kiosk/settings?view=sdk-keys";
 const leaveBeforeTheKey = Effect.gen(function* () {
   const app = yield* openApp;
 
-  yield* app.click(button("New SDK key"));
-
-  yield* app.type(name, "Checkout");
+  yield* nameNewKey(app, "Checkout");
 
   yield* closeEarly(app, button("Create key"));
 

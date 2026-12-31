@@ -20,8 +20,7 @@ import {
   lockingCode,
   uselessCode,
 } from "#test/setup/louver/two-factor.ts";
-
-const button = (name: string) => HtmlLocator.role("button", { name });
+import { button } from "#test/setup/pages/by-name.ts";
 
 const inDialog = (name: string, inside: ReturnType<typeof button>) =>
   Locator.inside(HtmlLocator.role("dialog", { name }), inside);

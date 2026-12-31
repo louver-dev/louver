@@ -15,13 +15,13 @@ import {
   flagPage,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { heading } from "#test/setup/pages/by-name.ts";
 import { currentDraft, flagSwitch } from "#test/setup/pages/flag-editor.ts";
 
 const { label, role } = HtmlLocator;
 
 const flagsUrl = "/projects/kiosk/flags";
 
-const heading = (name: string) => role("heading", { name });
 const lostPage = heading("This page cannot load");
 const missingPage = heading("This page does not exist");
 const retry = role("button", { name: "Try again" });

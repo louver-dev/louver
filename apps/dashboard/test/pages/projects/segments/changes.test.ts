@@ -1,24 +1,25 @@
 import { expect, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
-import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
 
-import { browserAt, openApp } from "#test/setup/browser.ts";
+import { addKeys, browserAt, openApp } from "#test/setup/browser.ts";
 import { lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button, cell } from "#test/setup/pages/by-name.ts";
+import { createItem } from "#test/setup/pages/details-form.ts";
+import {
+  arriveInStaging,
+  goToStagingOffline,
+} from "#test/setup/pages/environment-links.ts";
 import { goToBeta, saveBeta } from "#test/setup/segment-config.ts";
-import { english } from "#test/setup/translators.ts";
 
 const { label, role } = HtmlLocator;
 
 const list = "/projects/kiosk/segments";
 const beta = role("link", { name: "Beta testers" });
-const button = (name: string) => role("button", { name });
-const cell = (name: RegExp | string) => role("cell", { name });
-const cannotSearch = Locator.text(english.text("connection.cannotSearch"));
 
 layer(browserAt(list, { isSignedIn: true }), { buildPerTest: true })(
   "the list of segments after a change",
@@ -26,8 +27,6 @@ layer(browserAt(list, { isSignedIn: true }), { buildPerTest: true })(
     it.effect("names the environment of the segments that it shows", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
-        const router = yield* Router.Router;
-        const server = yield* ServerMood;
 
         const waiting = Locator.className("opacity-60");
 
@@ -35,35 +34,19 @@ layer(browserAt(list, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.expect(waiting).toBeAbsent();
 
-        yield* Ref.set(server, "gone");
-
-        yield* router.navigate(`${list}?env=staging`);
-
-        yield* app.expect(cannotSearch).toExist();
+        yield* goToStagingOffline(app, list);
 
         yield* app.expect(cell("1 included, 1 rule")).toExist();
 
         yield* app.expect(waiting).toHaveAttribute("aria-busy", "true");
 
-        yield* app.expect(role("table", { name: /in Production/u })).toExist();
-
-        yield* app
-          .expect(role("link", { name: "Production" }))
-          .toHaveAttribute("aria-current", "true");
-
         yield* app
           .expect(beta)
           .toHaveAttribute("href", `${list}/beta?env=production`);
 
-        yield* Ref.set(server, "well");
-
-        yield* TestClock.adjust("1 minute");
+        yield* arriveInStaging(app);
 
         yield* app.expect(cell("empty")).toExist();
-
-        yield* app
-          .expect(role("link", { name: "Staging" }))
-          .toHaveAttribute("aria-current", "true");
       })
     );
 
@@ -82,11 +65,7 @@ layer(browserAt(list, { isSignedIn: true }), { buildPerTest: true })(
 
           yield* app.expect(beta).toExist();
 
-          yield* app.click(button("New segment"));
-
-          yield* app.type(label("Name"), "Staff");
-
-          yield* app.submit(label("Name"));
+          yield* createItem(app, "segment", "Staff");
 
           yield* app.expect(role("table")).toBeAbsent();
 
@@ -109,11 +88,7 @@ layer(browserAt(list, { isSignedIn: true }), { buildPerTest: true })(
 
         yield* goToBeta();
 
-        yield* app.click(button("Add keys"));
-
-        yield* app.type(label("Keys"), "ann");
-
-        yield* app.submit(label("Keys"));
+        yield* addKeys(app, "ann");
 
         yield* router.navigate(list);
 
@@ -166,11 +141,7 @@ layer(browserAt(`${list}/beta`, { isSignedIn: true, newsDelay: "1 minute" }))(
 
         yield* router.navigate(list);
 
-        yield* app.click(button("New segment"));
-
-        yield* app.type(label("Name"), "Staff");
-
-        yield* app.submit(label("Name"));
+        yield* createItem(app, "segment", "Staff");
 
         yield* app.expect(role("heading", { name: "Staff" })).toExist();
       })

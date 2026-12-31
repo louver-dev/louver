@@ -11,8 +11,8 @@ import { browserAt, goToSignIn, openApp } from "#test/setup/browser.ts";
 import { SwitchedSection, switchTo } from "#test/setup/component-stories.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import type { Mood } from "#test/setup/louver/server-mood.ts";
+import { heading } from "#test/setup/pages/by-name.ts";
 
-const heading = (name: string) => HtmlLocator.role("heading", { name });
 const problem = heading("This page cannot load");
 const flags = heading("Flags");
 const retry = HtmlLocator.role("button", { name: "Try again" });
@@ -31,20 +31,28 @@ const openWith = Effect.fnUntraced(function* (mood: Mood) {
   return { app: yield* openApp, server };
 });
 
+const retryWithAnswer = Effect.fnUntraced(function* (
+  app: Effect.Success<typeof openApp>
+) {
+  const server = yield* ServerMood;
+
+  yield* app
+    .expect(message)
+    .toHaveText("Louver does not answer. Check your connection.");
+
+  yield* Ref.set(server, "well");
+
+  yield* app.click(retry);
+
+  yield* app.expect(flags).toExist();
+});
+
 layer(signedIn, { buildPerTest: true })("PageState", (it) => {
   it.effect("shows the page after a retry that works", () =>
     Effect.gen(function* () {
-      const { app, server } = yield* openWith("gone");
+      const { app } = yield* openWith("gone");
 
-      yield* app
-        .expect(message)
-        .toHaveText("Louver does not answer. Check your connection.");
-
-      yield* Ref.set(server, "well");
-
-      yield* app.click(retry);
-
-      yield* app.expect(flags).toExist();
+      yield* retryWithAnswer(app);
 
       yield* app.expect(problem).toBeAbsent();
     })
@@ -52,21 +60,13 @@ layer(signedIn, { buildPerTest: true })("PageState", (it) => {
 
   it.effect("offers a retry when the server never answers", () =>
     Effect.gen(function* () {
-      const { app, server } = yield* openWith("silent");
+      const { app } = yield* openWith("silent");
 
       yield* app.expect(retry).toBeAbsent();
 
       yield* TestClock.adjust("31 seconds");
 
-      yield* app
-        .expect(message)
-        .toHaveText("Louver does not answer. Check your connection.");
-
-      yield* Ref.set(server, "well");
-
-      yield* app.click(retry);
-
-      yield* app.expect(flags).toExist();
+      yield* retryWithAnswer(app);
     })
   );
 

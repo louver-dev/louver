@@ -101,6 +101,10 @@ test.describe("the users of an installation", () => {
 
     await page.getByRole("link", { name: "Users" }).click();
 
+    await expect(
+      page.getByRole("heading", { name: "Users", exact: true })
+    ).toBeVisible();
+
     await escapeQuestion(page, { item: "Remove", menu });
 
     await expect(menu).toBeFocused();

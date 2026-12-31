@@ -9,8 +9,8 @@ import { mira } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { linkToken } from "#test/setup/louver/people.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
+import { button, menuItem } from "#test/setup/pages/by-name.ts";
 
-const button = (name: string) => HtmlLocator.role("button", { name });
 const email = HtmlLocator.label("Email", { exact: false });
 const invite = button("Invite user");
 const link = HtmlLocator.label("Link");
@@ -19,7 +19,6 @@ const submit = button("Create link");
 const text = (part: string) => Locator.text(part, { exact: false });
 
 const actions = button("Actions for Nora Lind");
-const item = (label: string) => HtmlLocator.role("menuitem", { name: label });
 
 const answerIn = (label: string) =>
   button(label).pipe(Locator.inside(HtmlLocator.role("alertdialog")));
@@ -72,7 +71,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
           yield* app.click(actions);
 
-          yield* app.click(item("Remove"));
+          yield* app.click(menuItem("Remove"));
 
           yield* app.click(answerIn("Cancel"));
 
@@ -94,7 +93,7 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
 
         yield* app.click(actions);
 
-        yield* app.click(item("Remove"));
+        yield* app.click(menuItem("Remove"));
 
         yield* app.click(answerIn("Remove"));
 

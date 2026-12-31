@@ -6,10 +6,10 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { withNewCheckout } from "#test/setup/new-checkout.ts";
+import { button } from "#test/setup/pages/by-name.ts";
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
 const page = "/projects/kiosk/segments/beta";
 const review = role("dialog", { name: "Save in Production?" });
 const search = label("Search keys");

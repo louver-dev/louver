@@ -5,12 +5,12 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { jonas, kiosk, lena } from "#test/setup/kiosk.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 import { chooseAction } from "#test/setup/pages/environment-menu.ts";
+import { nameNewKey } from "#test/setup/pages/sdk-keys.ts";
 
 const { label, role } = HtmlLocator;
 
-const button = (name: string) => role("button", { name });
-const title = (name: string) => role("heading", { name });
 const inDialog = Locator.inside(role("dialog"));
 
 const demotedAt = (view: string) =>
@@ -41,7 +41,7 @@ layer(demotedAt(""), { buildPerTest: true })(
 
         yield* app.expect(button("Actions for Staging")).toBeAbsent();
 
-        yield* app.expect(title("Environments")).toBeFocused();
+        yield* app.expect(heading("Environments")).toBeFocused();
       })
     );
 
@@ -51,7 +51,7 @@ layer(demotedAt(""), { buildPerTest: true })(
 
         yield* app.click(role("switch", { name: /in Production$/u }));
 
-        yield* app.expect(title("Environments")).toBeFocused();
+        yield* app.expect(heading("Environments")).toBeFocused();
       })
     );
   }
@@ -64,15 +64,13 @@ layer(demotedAt("?view=sdk-keys"), { buildPerTest: true })(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.click(button("New SDK key"));
-
-        yield* app.type(label("Name", { exact: false }), "Till");
+        yield* nameNewKey(app, "Till");
 
         yield* app.click(button("Create key"));
 
         yield* app.click(button("Cancel"));
 
-        yield* app.expect(title("SDK keys")).toBeFocused();
+        yield* app.expect(heading("SDK keys")).toBeFocused();
       })
     );
   }
@@ -91,7 +89,7 @@ layer(demotedAt("?view=members"), { buildPerTest: true })(
 
         yield* app.click(button("Cancel"));
 
-        yield* app.expect(title("Members")).toBeFocused();
+        yield* app.expect(heading("Members")).toBeFocused();
       })
     );
   }
@@ -112,7 +110,7 @@ layer(demotedAt("?view=project"), { buildPerTest: true })(
 
         yield* app.expect(button("Delete project")).toBeAbsent();
 
-        yield* app.expect(title("Name")).toBeFocused();
+        yield* app.expect(heading("Name")).toBeFocused();
       })
     );
   }
