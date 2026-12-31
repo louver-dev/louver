@@ -235,7 +235,6 @@ const handlers = toolkit.toLayer(
   })
 );
 
-/** @stability unstable */
 export const segmentTools = McpServer.toolkit(toolkit).pipe(
   Layer.provide(handlers)
 );

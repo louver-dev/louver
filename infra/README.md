@@ -58,6 +58,44 @@ Then ask Claude: "Create a flag new-checkout and turn it on for 10 percent of th
 
 The page "Assistants" of the dashboard shows these commands with the address of your server, and how to connect other assistants.
 
+### What an assistant can do
+
+An assistant uses these tools with the [rights of its user](#users-and-roles):
+
+| Tool                 | What it does                              | Role     |
+| -------------------- | ----------------------------------------- | -------- |
+| `list_projects`      | Lists projects and their environments     | `viewer` |
+| `list_flags`         | Finds flags by key, name, or tag          | `viewer` |
+| `get_flag`           | Shows a flag in each environment          | `viewer` |
+| `flag_history`       | Shows who configured a flag, and when     | `viewer` |
+| `explain_flag`       | Shows what a user gets, and why           | `viewer` |
+| `list_segments`      | Lists the segments of a project           | `viewer` |
+| `get_segment`        | Shows who is in a segment                 | `viewer` |
+| `segment_history`    | Shows who changed a segment, and when     | `viewer` |
+| `audit_log`          | Lists who changed what in a project       | `viewer` |
+| `list_members`       | Lists who can see a project, with roles   | `viewer` |
+| `create_flag`        | Creates a flag, which is off everywhere   | `editor` |
+| `update_flag`        | Changes the name, tags, or variants       | `editor` |
+| `delete_flag`        | Deletes a flag in all environments        | `editor` |
+| `turn_flag`          | Turns a flag on or off in one environment | `editor` |
+| `save_flag_config`   | Saves targets, rules, and percentages     | `editor` |
+| `create_segment`     | Creates a segment, which is empty         | `editor` |
+| `update_segment`     | Changes the name or the description       | `editor` |
+| `save_segment`       | Saves who is in a segment                 | `editor` |
+| `delete_segment`     | Deletes a segment that no flag uses       | `editor` |
+| `create_environment` | Creates an environment                    | `admin`  |
+| `create_project`     | Creates a project with its environments   | owner    |
+
+In an environment that only admins can change, `turn_flag`, `save_flag_config`, and `save_segment` need the role `admin`. In a project with such an environment, an `editor` also cannot delete flags and segments. For a flag, an `editor` cannot change the variants, the default variants, or whether browsers can read it.
+
+If someone else saved a change after the assistant read it, `update_flag`, `save_flag_config`, and `save_segment` save nothing. The assistant then reads it again.
+
+`audit_log` can select changes by flag, by user, by environment, and by what changed. It finds the changes of one flag only while the flag exists.
+
+An assistant cannot change roles, and it cannot create or see SDK keys.
+
+If your assistant uses an MCP version before `2026-07-28`, it must connect again after a restart of the server.
+
 ## Read the flags in your app
 
 1. Create an SDK key for the environment of your app. In the dashboard, open "Settings" and then "SDK keys".
@@ -181,7 +219,7 @@ An assistant or an access token never has more rights than its user. The user ca
 - It can only read, or also change.
 - It can use all projects of the user, or only some of them.
 
-Nobody can connect an assistant without an account, and each connection needs the consent of its user in the browser. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](../packages/mcp/README.md#tools) shows what an assistant can do.
+Nobody can connect an assistant without an account, and each connection needs the consent of its user in the browser. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](#what-an-assistant-can-do) shows what an assistant can do.
 
 ### Two-factor authentication
 

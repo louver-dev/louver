@@ -117,7 +117,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
       }),
     },
     {
-      files: ["packages/{client,effect,mcp,react}/src/**"],
+      files: ["packages/{client,effect,react}/src/**"],
       plugins: ["effecttsgo"],
       rules: {
         "effecttsgo/api-stability-leak": "error",

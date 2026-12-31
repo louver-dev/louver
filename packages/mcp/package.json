@@ -3,36 +3,22 @@
   "version": "0.0.0",
   "private": true,
   "license": "ISC",
-  "files": [
-    "dist"
-  ],
   "type": "module",
   "sideEffects": false,
   "imports": {
     "#mcp/*": "./src/*",
-    "#package.json": "./package.json",
     "#test/*": "./test/*"
   },
   "exports": {
     ".": "./src/index.ts"
   },
-  "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
-    }
-  },
-  "devDependencies": {
-    "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:",
+  "dependencies": {
     "@louver/contracts": "workspace:*",
     "@louver/effect": "workspace:*",
     "effect": "catalog:"
   },
-  "peerDependencies": {
-    "@louver/effect": "workspace:^",
-    "effect": "^4.2.1"
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:"
   }
 }

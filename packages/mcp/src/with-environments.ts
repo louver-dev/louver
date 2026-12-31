@@ -8,7 +8,7 @@ import { refuse } from "./refused.ts";
 /**
  * Adds what each environment of a project has for a flag or a segment.
  *
- * @param environments - The environments of the app.
+ * @param environments - The environments of `Management`.
  * @returns A function that takes the key of the project, the flag or segment, and an effect that reads one environment.
  */
 export const withEnvironmentsIn =

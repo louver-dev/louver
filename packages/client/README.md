@@ -28,7 +28,7 @@ client.subscribe(newCheckout, (isOn) => {
 });
 ```
 
-If you always get `false`, make sure that browsers can read the flag. For this, call `Management.allowBrowsers` once, or ask your assistant to allow it.
+If you always get `false`, make sure that browsers can read the flag. In the dashboard of a Louver server, edit the flag and check "Also for browsers and mobile apps". If your own Effect app serves the flags, call `Management.allowBrowsers` once there.
 
 | Call | What it does |
 | --- | --- |

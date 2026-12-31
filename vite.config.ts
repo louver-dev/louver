@@ -27,7 +27,7 @@ export default defineConfig({
     fixedExtension: false,
     platform: "neutral",
     sourcemap: true,
-    workspace: ["packages/{client,effect,mcp,react}"],
+    workspace: ["packages/{client,effect,react}"],
   },
   run: {
     tasks: {

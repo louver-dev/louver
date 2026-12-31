@@ -21,10 +21,6 @@ const decodeOutcome = Schema.decodeUnknownEffect(
   })
 );
 
-const decodeTools = Schema.decodeUnknownEffect(
-  Schema.Struct({ tools: Schema.Array(Schema.Struct({ name: Schema.String })) })
-);
-
 const decodeVersions = Schema.decodeUnknownEffect(
   Schema.Struct({
     result: Schema.Struct({
@@ -35,8 +31,8 @@ const decodeVersions = Schema.decodeUnknownEffect(
 );
 
 /** Sends a message of the MCP protocol as JSON over HTTP. */
-export const post = (path: string, message: Schema.Json) =>
-  HttpClientRequest.post(path).pipe(
+export const post = (message: Schema.Json) =>
+  HttpClientRequest.post("/louver/mcp").pipe(
     HttpClientRequest.accept("application/json, text/event-stream"),
     HttpClientRequest.bodyJsonUnsafe(message)
   );
@@ -44,10 +40,7 @@ export const post = (path: string, message: Schema.Json) =>
 /** Connects as a user, like an AI assistant does. */
 export const connect = Effect.fnUntraced(function* (
   user: User,
-  {
-    path = "/louver/mcp",
-    version = latest,
-  }: { readonly path?: string; readonly version?: string } = {}
+  { version = latest }: { readonly version?: string } = {}
 ) {
   const client = yield* HttpClient.HttpClient;
   const hasSessions = version !== latest;
@@ -67,7 +60,7 @@ export const connect = Effect.fnUntraced(function* (
     params: Readonly<Record<string, Schema.Json>>,
     headers: Readonly<Record<string, string>> = {}
   ) =>
-    post(path, {
+    post({
       method,
       id: 1,
       jsonrpc: "2.0",
@@ -140,9 +133,5 @@ export const connect = Effect.fnUntraced(function* (
           flag: result.version,
         }))
       ),
-    toolNames: request("tools/list", {}).pipe(
-      Effect.flatMap(decodeTools),
-      Effect.map(({ tools }) => Arr.map(tools, ({ name }) => name))
-    ),
   };
 });

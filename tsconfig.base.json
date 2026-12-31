@@ -41,7 +41,6 @@
           "@effect/sql-sqlite-node",
           "@effect/vitest",
           "@louver/effect",
-          "@louver/mcp",
           "effect/Arbitrary",
           "effect/ByteSize",
           "effect/FileSystem",

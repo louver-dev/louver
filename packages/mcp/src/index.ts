@@ -1,11 +1,6 @@
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpServer from "effect/ai/McpServer";
-import type * as Config from "effect/Config";
-import * as Digest from "effect/crypto/Digest";
-import * as Effect from "effect/Effect";
-import type * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import type * as Redacted from "effect/Redacted";
 
 import { auditLogTools } from "#mcp/tools/audit-log.ts";
 import { configTools } from "#mcp/tools/configs.ts";
@@ -15,19 +10,9 @@ import type { MembersOf } from "#mcp/tools/members.ts";
 import { memberTools } from "#mcp/tools/members.ts";
 import { projectTools } from "#mcp/tools/projects.ts";
 import { segmentTools } from "#mcp/tools/segments.ts";
-import manifest from "#package.json" with { type: "json" };
 
 import type { Authenticate } from "./current-caller.ts";
 import { asCaller, requireCaller } from "./current-caller.ts";
-import { ownerOfToken } from "./token.ts";
-
-export type { Caller } from "./current-caller.ts";
-
-export type { InvalidToken } from "./token.ts";
-
-export type { Member } from "#mcp/tools/members.ts";
-
-const defaultPath = "/louver/mcp";
 
 const instructions = `Louver manages feature flags. A project has flags and environments, such as "production" and "staging". A flag has the same variants in all environments, but each environment has its own configuration: on or off, targets, rules and a fallthrough.
 
@@ -39,76 +24,41 @@ A segment is a group of users that many flags can use. Create it with create_seg
 
 Changes reach running apps within seconds.`;
 
-/**
- * An MCP server that lets an AI assistant manage feature flags, with the rights of its user. Add it to the `HttpRouter` of your app.
- *
- * @returns A layer that adds the endpoint to the router.
- * @stability unstable
- */
-export const layer = <R = never>({
+/** The MCP server at `/louver/mcp`. It lets an AI assistant manage feature flags, with the rights of its user. */
+export const layer = ({
   authenticate,
   membersOf,
-  path = defaultPath,
   resourceMetadataUrl,
 }: {
-  /** Finds the user who sent a request. Louver calls it for every request. Return `Option.none()` to refuse the request with the status 401. */
-  readonly authenticate: Authenticate<R>;
-  /** Finds the users who can see a project, so the assistant can tell its user whom to ask. Louver calls it only for projects that the user can see. Without it, the assistant has no tool `list_members`. */
-  readonly membersOf?: MembersOf;
-  /** The path of the endpoint. Defaults to `/louver/mcp`. */
-  readonly path?: HttpRouter.PathInput;
-  /** The address of the OAuth protected resource metadata (RFC 9728) for this endpoint. Louver sends it with the status 401, so an assistant finds out where its user can sign in. */
-  readonly resourceMetadataUrl?: string;
+  /** Finds the user who sent a request. It runs for every request. `Option.none()` refuses the request with the status 401. */
+  readonly authenticate: Authenticate;
+  /** Finds the users who can see a project, so the assistant can tell its user whom to ask. It runs only for projects that the user can see. */
+  readonly membersOf: MembersOf;
+  /** The address of the OAuth protected resource metadata (RFC 9728) for this endpoint. The status 401 names it, so an assistant finds out where its user can sign in. */
+  readonly resourceMetadataUrl: string;
 }) =>
-  Layer.empty.pipe(
-    Layer.provide(
-      McpServer.layerHttp({
-        instructions,
-        path,
-        allowSubscriptions: false,
-        name: "louver",
-        protocols: [
-          McpProtocol.v2026_07_28,
-          McpProtocol.v2025_11_25,
-          McpProtocol.v2025_06_18,
-          McpProtocol.v2025_03_26,
-        ],
-        registrations: Layer.mergeAll(
-          projectTools,
-          listFlagsTools,
-          flagTools,
-          configTools,
-          segmentTools,
-          auditLogTools,
-          membersOf === undefined ? Layer.empty : memberTools(membersOf)
-        ).pipe(Layer.provide(asCaller)),
-        version: manifest.version,
-      }).pipe(Layer.fresh, Layer.orDie)
-    ),
+  McpServer.layerHttp({
+    instructions,
+    allowSubscriptions: false,
+    name: "louver",
+    path: "/louver/mcp",
+    protocols: [
+      McpProtocol.v2026_07_28,
+      McpProtocol.v2025_11_25,
+      McpProtocol.v2025_06_18,
+      McpProtocol.v2025_03_26,
+    ],
+    registrations: Layer.mergeAll(
+      projectTools,
+      listFlagsTools,
+      flagTools,
+      configTools,
+      segmentTools,
+      auditLogTools,
+      memberTools(membersOf)
+    ).pipe(Layer.provide(asCaller)),
+    version: "0.0.0",
+  }).pipe(
+    Layer.orDie,
     Layer.provide(requireCaller(authenticate, resourceMetadataUrl))
-  );
-
-/**
- * An MCP server for one token. Whoever has the token can do everything.
- *
- * @returns A layer that adds the endpoint to the router.
- * @stability unstable
- */
-export const layerToken = ({
-  token,
-  path = defaultPath,
-  user = "assistant",
-}: {
-  /** The secret token, for example `Config.Redacted("LOUVER_MCP_TOKEN")`. It needs at least 32 characters and no spaces. */
-  readonly token: Config.Config<Redacted.Redacted>;
-  /** The path of the endpoint. Defaults to `/louver/mcp`. */
-  readonly path?: HttpRouter.PathInput;
-  /** The name that appears in the history of a flag. Defaults to `assistant`. */
-  readonly user?: string;
-}) =>
-  token.pipe(
-    Effect.flatMap((secret) => ownerOfToken(secret, user)),
-    Effect.map((authenticate) => layer({ authenticate, path })),
-    Layer.unwrap,
-    Layer.provide(Digest.layerWebCrypto)
   );

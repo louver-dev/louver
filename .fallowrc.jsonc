@@ -3,12 +3,7 @@
   "minimumVersion": "4.1.0",
   "includeEntryExports": true,
   "failOnParseError": true,
-  "publicPackages": [
-    "@louver/effect",
-    "@louver/client",
-    "@louver/mcp",
-    "@louver/react",
-  ],
+  "publicPackages": ["@louver/effect", "@louver/client", "@louver/react"],
   "testOnlyExports": { "includeTypes": true },
   "framework": [
     {
@@ -75,7 +70,7 @@
         },
         // The public API. Apps import it from npm.
         {
-          "pattern": "packages/{client,effect,mcp,react}/src/{index,store,id,management,postgres,text}.ts",
+          "pattern": "packages/{client,effect,react}/src/{index,store,id,management,postgres,text}.ts",
           "exports": ["*"],
         },
         { "pattern": "packages/effect/src/sqlite/*.ts", "exports": ["*"] },
@@ -159,6 +154,17 @@
       { "from": "e2e", "allow": ["worker"] },
       { "from": "fuzz", "allow": ["worker"] },
     ],
+  },
+  // Our internal packages are not on npm. As dev dependencies they are bundled into the public packages.
+  "bannedDependencies": {
+    "@louver/*": {
+      "reason": "Nobody can install a public package that depends on an internal one. Move it to devDependencies",
+      "workspaces": ["packages/{client,effect,react}"],
+      "sections": ["dependencies", "optionalDependencies", "peerDependencies"],
+      "exclude": ["**/*.{ts,tsx}"],
+    },
+    "@louver/client": { "severity": "off" },
+    "@louver/effect": { "severity": "off" },
   },
   // Drizzle needs one schema per database, so both schemas have the same columns.
   "duplication": {

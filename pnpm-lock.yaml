@@ -696,13 +696,7 @@ importers:
         version: 1.12.0(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.66.1)(typescript@6.0.3)(yaml@2.9.1)
 
   packages/mcp:
-    devDependencies:
-      '@effect/platform-node':
-        specifier: 'catalog:'
-        version: 4.2.3(effect@4.2.3)(redis@6.4.0)
-      '@effect/vitest':
-        specifier: 'catalog:'
-        version: 4.2.3(effect@4.2.3)(vitest@5.1.2)
+    dependencies:
       '@louver/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -712,6 +706,13 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.3
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.3(effect@4.2.3)(redis@6.4.0)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.3(effect@4.2.3)(vitest@5.1.2)
 
   packages/react:
     dependencies:

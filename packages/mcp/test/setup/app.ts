@@ -33,30 +33,44 @@ const usersOf = Effect.gen(function* () {
 
 export type User = keyof Effect.Success<typeof usersOf>;
 
-export const authenticate = Effect.fnUntraced(function* (
-  headers: Headers.Headers
-) {
+const authenticate = Effect.fnUntraced(function* (headers: Headers.Headers) {
   const rolesByUser = yield* usersOf;
   const users = Record.toEntries(rolesByUser);
 
   return Arr.findFirst(
     users,
     ([id]) => headers["authorization"] === `Bearer ${id}`
-  ).pipe(Option.map(([id, roles]) => ({ id, roles })));
+  ).pipe(Option.map(([id, roles]) => ({ id, roles: Effect.succeed(roles) })));
 });
 
-export const Mcp = LouverMcp.layer({ authenticate });
+export const Mcp = Layer.unwrap(
+  Effect.gen(function* () {
+    const management = yield* Management;
 
-export const serve = <E, R>(
-  routes: Layer.Layer<never, E, R>,
-  { audit = true }: { readonly audit?: boolean } = {}
-) =>
+    return LouverMcp.layer({
+      authenticate: (headers) =>
+        authenticate(headers).pipe(
+          Effect.provideService(Management, management)
+        ),
+      membersOf: () =>
+        Effect.succeed([
+          { id: "ada", name: "Ada", role: "owner" },
+          { id: "bob", name: "Bob", role: "viewer" },
+        ]),
+      resourceMetadataUrl: "https://louver.example/metadata",
+    });
+  })
+);
+
+export const serve = <E, R>(routes: Layer.Layer<never, E, R>) =>
   HttpRouter.serve(routes, {
     disableListenLog: true,
     disableLogger: true,
   }).pipe(
     Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(Louver.layer({ ...production, audit, file: ":memory:" }))
+    Layer.provideMerge(
+      Louver.layer({ ...production, audit: true, file: ":memory:" })
+    )
   );
 
 export const App = serve(Mcp);

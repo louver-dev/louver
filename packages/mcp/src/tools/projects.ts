@@ -124,7 +124,6 @@ const handlers = toolkit.toLayer(
   })
 );
 
-/** @stability unstable */
 export const projectTools = McpServer.toolkit(toolkit).pipe(
   Layer.provide(handlers)
 );

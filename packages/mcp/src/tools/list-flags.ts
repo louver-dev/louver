@@ -179,7 +179,6 @@ const handlers = toolkit.toLayer(
   })
 );
 
-/** @stability unstable */
 export const listFlagsTools = McpServer.toolkit(toolkit).pipe(
   Layer.provide(handlers)
 );

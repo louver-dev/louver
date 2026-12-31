@@ -215,7 +215,6 @@ const handlers = toolkit.toLayer(
   })
 );
 
-/** @stability unstable */
 export const flagTools = McpServer.toolkit(toolkit).pipe(
   Layer.provide(handlers)
 );
