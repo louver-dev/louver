@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

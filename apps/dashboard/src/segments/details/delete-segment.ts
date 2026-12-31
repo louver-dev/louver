@@ -21,8 +21,8 @@ import {
   refusalOf,
   refusalText,
 } from "#dashboard/flags/details/refusal.ts";
-import { RefreshEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { RefreshEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { FindUses } from "#dashboard/segments/uses/find-uses.ts";
 import {
   UsesEverywhere,

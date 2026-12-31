@@ -2,9 +2,9 @@ import {
   AuditRecordIdSchema,
   AuditRecordSchema,
   subjectOf,
-} from "@louver/contracts/audit-event";
-import type { AuditEventSchema } from "@louver/contracts/audit-event";
-import { AuditFilterSchema } from "@louver/contracts/audit-filter";
+} from "@louver/contracts/audit/event";
+import type { AuditEventSchema } from "@louver/contracts/audit/event";
+import { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import { EnvironmentIdSchema, FlagIdSchema } from "@louver/contracts/id";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";

@@ -31,7 +31,7 @@ import {
   Change,
   ChangeQuestion,
 } from "#dashboard/projects/changes/change-question.ts";
-import { ListSdkKeys } from "#dashboard/projects/queries/list-sdk-keys.ts";
+import { ListSdkKeys } from "#dashboard/projects/queries/project/list-sdk-keys.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

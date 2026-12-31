@@ -1,12 +1,10 @@
-import {
-  FlagPageSchema,
-  SamePageSchema,
-} from "@louver/contracts/flag/list/answer";
+import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import { pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestion } from "@louver/contracts/flag/list/question";
 import { LiveFlagsSchema } from "@louver/contracts/flag/live";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import { ProjectNotFound } from "@louver/contracts/project/project";
-import { flagOf } from "@louver/contracts/test-overview";
+import { flagOf, serves } from "@louver/contracts/test-overview";
 import { NameSchema } from "@louver/contracts/text";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
@@ -22,8 +20,8 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { firstRows } from "#dashboard/domain/flag-question.ts";
-import { kiosk } from "#test/setup/kiosk.ts";
+import { firstRows } from "#dashboard/projects/queries/paged-list.ts";
+import { kiosk, production } from "#test/setup/kiosk.ts";
 import type { ListStart } from "#test/setup/louver/flags.ts";
 import { textOf } from "#test/setup/louver/server-mood.ts";
 
@@ -64,6 +62,7 @@ const names = [
 const flagsIn = (version: number) =>
   Arr.map(names, (name, index) =>
     flagOf(index + 1, {
+      environments: [serves({ environmentId: production.id })],
       name: NameSchema.make(`${name} in version ${version}`),
     })
   );

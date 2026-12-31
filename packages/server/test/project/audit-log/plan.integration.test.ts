@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
-import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import { AuditRecordIdSchema } from "@louver/contracts/audit/event";
+import type { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import {
   EnvironmentIdSchema,
   FlagIdSchema,

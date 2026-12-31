@@ -4,7 +4,7 @@ import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { GetApplicant } from "#dashboard/assistants/queries/get-applicant.ts";
 import { Consent } from "#dashboard/assistants/services/consent.ts";
 import { ReloadPage } from "#dashboard/components/reload-page.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 import { SendAnswer } from "./send-answer.ts";

@@ -19,12 +19,12 @@ import {
 } from "#dashboard/flag-config/drafts/draft-marks.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { rightsIn } from "#dashboard/projects/can-edit.ts";
-import { GetConfig } from "#dashboard/projects/queries/get-config.ts";
+import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
 import {
   ListMembers,
   roleArgs,
-} from "#dashboard/projects/queries/list-members.ts";
-import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+} from "#dashboard/projects/queries/project/list-members.ts";
+import { WatchSegments } from "#dashboard/projects/queries/segments/watch-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 
 import { ConfigView } from "./config-view.ts";

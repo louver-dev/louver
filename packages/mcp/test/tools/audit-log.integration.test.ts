@@ -2,7 +2,7 @@ import { assert, it } from "@effect/vitest";
 import {
   AuditEventSchema,
   AuditRecordSchema,
-} from "@louver/contracts/audit-event";
+} from "@louver/contracts/audit/event";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { UserIdSchema } from "@louver/contracts/user/user";
 import { Management } from "@louver/effect/management";

@@ -1,21 +1,15 @@
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
 
 import { EntityKeySchema } from "#contracts/key.ts";
+import { ListQuestionSchema } from "#contracts/list/question.ts";
 
 import { ListedFlagSchema } from "./answer.ts";
-import { FlagQuestionSchema } from "./question.ts";
 
 const mostOpened = 100;
 
 /** A search for a flag in one environment, from any page. `current` is the flag on the page, and `opened` are the keys of the flags that the person opened, the last one first. */
 export const HitsQuestionSchema = Schema.Struct({
-  ...Struct.pick(FlagQuestionSchema.fields, [
-    "environmentId",
-    "language",
-    "projectId",
-    "query",
-  ]),
+  ...ListQuestionSchema.fields,
   current: Schema.optionalKey(EntityKeySchema),
   opened: Schema.Array(EntityKeySchema).check(Schema.isMaxLength(mostOpened)),
 });

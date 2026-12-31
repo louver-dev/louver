@@ -9,7 +9,7 @@ import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 
 import { answerState } from "#dashboard/projects/components/kept-current.ts";
-import type { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 

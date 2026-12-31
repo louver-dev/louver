@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";

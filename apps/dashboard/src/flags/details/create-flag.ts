@@ -18,7 +18,7 @@ import { canEdit } from "#dashboard/projects/can-edit.ts";
 import {
   ListMembers,
   roleArgs,
-} from "#dashboard/projects/queries/list-members.ts";
+} from "#dashboard/projects/queries/project/list-members.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

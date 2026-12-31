@@ -1,7 +1,7 @@
-import { queryOf } from "@louver/contracts/flag/list/question";
 import { isSearch } from "@louver/contracts/flag/search";
 import { EntityKeySchema } from "@louver/contracts/key";
 import type { EntityKey } from "@louver/contracts/key";
+import { queryOf } from "@louver/contracts/list/question";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import * as Arr from "effect/Array";
@@ -12,8 +12,8 @@ import type * as Query from "effect/ui/Query";
 
 import { withoutFilters } from "#dashboard/domain/filters.ts";
 import { environmentAt } from "#dashboard/projects/environment-at.ts";
-import type { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
-import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import type { FindFlags } from "#dashboard/projects/queries/flags/find-flags.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import type { WorkspaceRoute } from "#dashboard/routes.ts";
 

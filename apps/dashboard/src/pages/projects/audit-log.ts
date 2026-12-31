@@ -10,6 +10,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { CurrentTime } from "#dashboard/api/current-time.ts";
 import {
   FilterMenusSchema,
   MenuChangeSchema,
@@ -24,7 +25,6 @@ import {
   withoutLogFilters,
 } from "#dashboard/domain/log-search.ts";
 import type { LogFilter, LogSearch } from "#dashboard/domain/log-search.ts";
-import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
 import { EntryList } from "#dashboard/projects/audit-log/entry-list.ts";
 import {
   isFull,
@@ -32,8 +32,8 @@ import {
   logSearchOf,
 } from "#dashboard/projects/audit-log/log-filters.ts";
 import { LogToolbar } from "#dashboard/projects/audit-log/log-toolbar.ts";
-import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

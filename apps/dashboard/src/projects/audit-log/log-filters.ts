@@ -1,5 +1,5 @@
-import { AuditSubjectSchema } from "@louver/contracts/audit-event";
-import { maxFilterValues } from "@louver/contracts/audit-filter";
+import { AuditSubjectSchema } from "@louver/contracts/audit/event";
+import { maxFilterValues } from "@louver/contracts/audit/filter";
 import { nameOrder } from "@louver/contracts/flag/list/name-order";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -10,8 +10,8 @@ import type * as Query from "effect/ui/Query";
 import type { Facet } from "#dashboard/components/filters/filter-bar.ts";
 import { LogFilterSchema } from "#dashboard/domain/log-search.ts";
 import type { LogFilter, LogSearch } from "#dashboard/domain/log-search.ts";
-import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import type { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import type { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { auditLogTexts } from "#dashboard/texts/areas/audit-log/audit-log-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";

@@ -39,7 +39,7 @@ import {
   usedSegments,
 } from "#dashboard/flags/queries/used-segments.ts";
 import { segmentNameOf } from "#dashboard/projects/name-of.ts";
-import type { GetSegmentConfigs } from "#dashboard/projects/queries/get-segment-configs.ts";
+import type { GetSegmentConfigs } from "#dashboard/projects/queries/segments/get-segment-configs.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 

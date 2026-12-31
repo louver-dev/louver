@@ -2,7 +2,7 @@ import {
   AuditEventSchema,
   AuditRecordIdSchema,
   subjectOf,
-} from "@louver/contracts/audit-event";
+} from "@louver/contracts/audit/event";
 import { Database } from "@louver/db/database";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";

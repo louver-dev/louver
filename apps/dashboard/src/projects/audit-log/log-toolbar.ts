@@ -1,4 +1,4 @@
-import { maxFilterValues } from "@louver/contracts/audit-filter";
+import { maxFilterValues } from "@louver/contracts/audit/filter";
 import type * as Html from "effect/ui/html/Html";
 
 import { FilterBar } from "#dashboard/components/filters/filter-bar.ts";

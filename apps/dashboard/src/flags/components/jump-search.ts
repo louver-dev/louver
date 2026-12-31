@@ -14,9 +14,9 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
 import { Visits } from "#dashboard/flags/visits.ts";
 import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
-import { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
-import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { FindFlags } from "#dashboard/projects/queries/flags/find-flags.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

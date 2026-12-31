@@ -16,7 +16,7 @@ import { ShownOnce } from "#dashboard/components/copy/shown-once.ts";
 import { DialogButtons } from "#dashboard/components/form/dialog-buttons.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 import { SecretSchema } from "#dashboard/domain/session/secret.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { assistantsTexts } from "#dashboard/texts/areas/assistants/assistants-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

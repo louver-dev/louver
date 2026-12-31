@@ -1,7 +1,7 @@
-import { AuditSubjectSchema } from "@louver/contracts/audit-event";
-import type { AuditRecordSchema } from "@louver/contracts/audit-event";
-import { auditPageSize, newestFirst } from "@louver/contracts/audit-filter";
-import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import { AuditSubjectSchema } from "@louver/contracts/audit/event";
+import type { AuditRecordSchema } from "@louver/contracts/audit/event";
+import { auditPageSize, newestFirst } from "@louver/contracts/audit/filter";
+import type { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import type { ProjectId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import type { AnyColumn, SQL, SQLWrapper } from "drizzle-orm";

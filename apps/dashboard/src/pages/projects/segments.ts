@@ -7,6 +7,7 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { CurrentTime } from "#dashboard/api/current-time.ts";
 import { liveItems } from "#dashboard/api/known-items.ts";
 import {
   loadAgain,
@@ -14,19 +15,18 @@ import {
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
-import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
 import { KeptEnvironments } from "#dashboard/projects/components/kept-current.ts";
 import {
   ListEnvironments,
   RefreshEnvironments,
   ofProject,
-} from "#dashboard/projects/queries/list-environments.ts";
+} from "#dashboard/projects/queries/project/list-environments.ts";
 import {
   ListMembers,
   roleArgs,
-} from "#dashboard/projects/queries/list-members.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
-import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+} from "#dashboard/projects/queries/project/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { WatchSegments } from "#dashboard/projects/queries/segments/watch-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

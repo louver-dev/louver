@@ -1,4 +1,4 @@
-import { AuditSubjectSchema } from "@louver/contracts/audit-event";
+import { AuditSubjectSchema } from "@louver/contracts/audit/event";
 import { EntityKeySchema } from "@louver/contracts/key";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";

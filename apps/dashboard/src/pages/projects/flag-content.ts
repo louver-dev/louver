@@ -6,6 +6,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 
+import type { CurrentTime } from "#dashboard/api/current-time.ts";
 import { ConnectionNotice } from "#dashboard/components/connection-notice.ts";
 import { guardedPage } from "#dashboard/components/page-state/guarded-page.ts";
 import type { GuardOptions } from "#dashboard/components/page-state/guarded-page.ts";
@@ -14,7 +15,6 @@ import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
 import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { FlagAt } from "#dashboard/flags/flag-view/flag-at.ts";
 import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
-import type { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
 import { flagStatus, knownFlag } from "#dashboard/flags/queries/own-flag.ts";
 import type { LoadedFlag } from "#dashboard/flags/queries/own-flag.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
@@ -22,9 +22,9 @@ import {
   KeptCurrent,
   KeptEnvironments,
 } from "#dashboard/projects/components/kept-current.ts";
-import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import type { ListPeople } from "#dashboard/projects/queries/list-people.ts";
-import type { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import type { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 

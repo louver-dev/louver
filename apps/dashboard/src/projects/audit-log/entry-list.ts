@@ -1,4 +1,4 @@
-import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
+import { AuditRecordIdSchema } from "@louver/contracts/audit/event";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
@@ -20,9 +20,9 @@ import {
   LogSearchSchema,
   isLogFiltered,
 } from "#dashboard/domain/log-search.ts";
-import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { ListEntries } from "./list-entries.ts";

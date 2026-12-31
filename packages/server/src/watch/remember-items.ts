@@ -4,7 +4,9 @@ import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import * as Arr from "effect/Array";
 import * as Cache from "effect/Cache";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
@@ -83,7 +85,11 @@ export const rememberItems = Effect.fnUntraced(function* <
       ? last.value
       : {
           items,
-          version: yield* Effect.cached(versionOf(items)),
+          version: yield* versionOf(items).pipe(
+            Effect.cachedWithTTL((exit) =>
+              Exit.isSuccess(exit) ? Duration.infinity : Duration.zero
+            )
+          ),
         };
   });
 

@@ -16,8 +16,6 @@ import {
 import {
   FilterOptionsSchema,
   FlagPageSchema,
-  RowCountSchema,
-  SamePageSchema,
 } from "@louver/contracts/flag/list/answer";
 import { FlagCountSchema } from "@louver/contracts/flag/list/count";
 import {
@@ -32,6 +30,7 @@ import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig, InvalidFlag } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
+import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
 import {
   NewDescriptionSchema,
   NewNameSchema,

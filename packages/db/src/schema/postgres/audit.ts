@@ -1,7 +1,7 @@
 import type {
   AuditRecordIdSchema,
   AuditSubject,
-} from "@louver/contracts/audit-event";
+} from "@louver/contracts/audit/event";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { index, snakeCase, text } from "drizzle-orm/pg-core";
 import * as Schema from "effect/Schema";

@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import type { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import { NameSchema } from "@louver/contracts/text";
 import { Actor } from "@louver/server/actor";
 import { databaseAudit } from "@louver/server/audit";

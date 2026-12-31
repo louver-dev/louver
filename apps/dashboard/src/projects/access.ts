@@ -12,7 +12,7 @@ import {
   ProjectAccessSchema,
   hearAccess,
 } from "#dashboard/domain/project-access.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 const CheckAccess = loadAgain(

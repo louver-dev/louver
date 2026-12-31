@@ -5,9 +5,9 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Query from "effect/ui/Query";
 
 import type { LogSearch } from "#dashboard/domain/log-search.ts";
-import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import type { ListPeople } from "#dashboard/projects/queries/list-people.ts";
-import type { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import type { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import type { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 
 import { directoryOf } from "./directory.ts";
 import { itemsOf } from "./loaded-entries.ts";

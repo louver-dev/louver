@@ -2,7 +2,7 @@ import { ManagementRpcs } from "@louver/rpc/management";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { GetSegmentConfig } from "#dashboard/projects/queries/get-segment-config.ts";
+import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
 
 import { saveLayer } from "./save-layer.ts";
 

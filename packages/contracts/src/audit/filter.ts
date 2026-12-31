@@ -1,10 +1,11 @@
 import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 
-import { AuditSubjectSchema } from "./audit-event.ts";
-import type { AuditRecordSchema } from "./audit-event.ts";
-import { EnvironmentIdSchema, FlagIdSchema } from "./id.ts";
-import { isStorable } from "./text.ts";
+import { EnvironmentIdSchema, FlagIdSchema } from "#contracts/id.ts";
+import { isStorable } from "#contracts/text.ts";
+
+import { AuditSubjectSchema } from "./event.ts";
+import type { AuditRecordSchema } from "./event.ts";
 
 /** How many values each list of an `AuditFilterSchema` can have. */
 export const maxFilterValues = 30;

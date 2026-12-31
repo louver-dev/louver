@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import { EnvironmentIdSchema, SdkKeyIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";

@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { SegmentVersionsSchema } from "#dashboard/projects/queries/get-segment-configs.ts";
+import { SegmentVersionsSchema } from "#dashboard/projects/queries/segments/get-segment-configs.ts";
 
 /** A question to a flag. A new `attempt` asks again with the same context. */
 export const QuestionSchema = Schema.Struct({

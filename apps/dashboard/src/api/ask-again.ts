@@ -1,4 +1,4 @@
-import { SamePageSchema } from "@louver/contracts/flag/list/answer";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";

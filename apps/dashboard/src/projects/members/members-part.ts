@@ -30,8 +30,8 @@ import {
   ChangeQuestion,
 } from "#dashboard/projects/changes/change-question.ts";
 import { RunSetRole } from "#dashboard/projects/changes/role.ts";
-import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

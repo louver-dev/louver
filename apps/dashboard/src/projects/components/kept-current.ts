@@ -13,8 +13,8 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { growingWaits } from "#dashboard/api/share-connections.ts";
 import { untilVisible } from "#dashboard/api/while-visible.ts";
-import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import type { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 
 const Events = UiSchema.TaggedEnum({ Outdated: {} });
 

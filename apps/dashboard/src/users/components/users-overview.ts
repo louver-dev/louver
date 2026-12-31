@@ -12,7 +12,7 @@ import { ListSection } from "#dashboard/components/list-section.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { oneOpen } from "#dashboard/components/page-state/one-open.ts";
 import { Question } from "#dashboard/components/question.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { usersTexts } from "#dashboard/texts/areas/users/users-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 import { ChangeUser } from "#dashboard/users/changes/change-user.ts";

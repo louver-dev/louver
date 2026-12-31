@@ -1,5 +1,5 @@
-import { AuditRecordIdSchema, subjectOf } from "@louver/contracts/audit-event";
-import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import { AuditRecordIdSchema, subjectOf } from "@louver/contracts/audit/event";
+import type { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import type { ProjectId } from "@louver/contracts/id";
 import { Database } from "@louver/db/database";
 import { events } from "@louver/server/audit";

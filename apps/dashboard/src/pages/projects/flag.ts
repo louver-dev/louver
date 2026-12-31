@@ -7,20 +7,20 @@ import * as Head from "effect/ui/Head";
 import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { CurrentTime } from "#dashboard/api/current-time.ts";
 import { nextAttempt } from "#dashboard/components/page-state/guarded-page.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
-import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
 import { keptFlag } from "#dashboard/flags/queries/own-flag.ts";
-import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
-import { GetFlag } from "#dashboard/projects/queries/get-flag.ts";
+import { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
+import { GetFlag } from "#dashboard/projects/queries/flags/get-flag.ts";
 import {
   ListEnvironments,
   RefreshEnvironments,
   ofProject,
-} from "#dashboard/projects/queries/list-environments.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+} from "#dashboard/projects/queries/project/list-environments.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

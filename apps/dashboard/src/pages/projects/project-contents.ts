@@ -11,8 +11,8 @@ import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
 import {
   ListEnvironments,
   ofProject,
-} from "#dashboard/projects/queries/list-environments.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+} from "#dashboard/projects/queries/project/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

@@ -1,4 +1,4 @@
-import { AuditRecordSchema } from "@louver/contracts/audit-event";
+import { AuditRecordSchema } from "@louver/contracts/audit/event";
 import type { ProjectId } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
 import { NameSchema } from "@louver/contracts/text";

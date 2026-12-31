@@ -1,9 +1,6 @@
-import {
-  FlagPageSchema,
-  RowCountSchema,
-  SamePageSchema,
-} from "@louver/contracts/flag/list/answer";
+import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
+import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
