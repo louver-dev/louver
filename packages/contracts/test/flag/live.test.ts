@@ -15,7 +15,7 @@ import * as Str from "effect/String";
 
 import { send } from "#test/setup/send.ts";
 
-const { Changed, Snapshot } = LiveFlagsSchema.cases;
+const { Changed, SignOfLife, Snapshot } = LiveFlagsSchema.cases;
 
 const flagOf = (number: number, name = `Flag ${number}`) =>
   FlagOverviewSchema.make({
@@ -61,9 +61,7 @@ describe("a live event", () => {
   it("changes nothing if it is only a sign of life", () => {
     const known = [first];
 
-    expect(
-      applyLiveEvent(known, Changed.make({ deleted: [], flags: [] }))
-    ).toBe(known);
+    expect(applyLiveEvent(known, SignOfLife.make({}))).toBe(known);
   });
 
   it("forgets everything before a snapshot, but keeps equal flags the same objects", () => {
@@ -94,6 +92,7 @@ describe("a live event", () => {
             ({ id }) => id
           ),
           flags: Arr.filter(wanted, (flag) => !Arr.contains(known, flag)),
+          version: "2",
         });
 
         expect(Arr.sort(applyLiveEvent(known, event), byId)).toStrictEqual(

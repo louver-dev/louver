@@ -7,6 +7,7 @@ import { Flags } from "#server/flag/flags.ts";
 import { FlagLists } from "#server/flag/lists.ts";
 import { LiveFlags } from "#server/flag/live.ts";
 import { FlagLookup } from "#server/flag/lookup.ts";
+import { SegmentUses } from "#server/flag/segment-uses.ts";
 import { AuditLog } from "#server/project/audit-log.ts";
 import { Environments } from "#server/project/environments.ts";
 import { Members } from "#server/project/members.ts";
@@ -25,6 +26,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     const projects = yield* Projects;
     const sdkKeys = yield* SdkKeys;
     const segments = yield* Segments;
+    const segmentUses = yield* SegmentUses;
 
     return ManagementRpcs.of({
       "auditLog.ofInstallation": auditLog.ofInstallation,
@@ -71,6 +73,7 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
       "segments.overview": ({ projectId }) => segments.overview(projectId),
       "segments.saveConfig": segments.saveConfig,
       "segments.update": segments.update,
+      "segments.uses": segmentUses.find,
     });
   })
 ).pipe(
@@ -84,11 +87,12 @@ export const ManagementHandlers = ManagementRpcs.toLayer(
     Projects.layer,
     SdkKeys.layer,
     Segments.layer,
+    SegmentUses.layer,
   ])
 );
 
 export const LiveHandlers = LiveRpcs.toLayer(
   Effect.map(LiveFlags, ({ snapshot, watch }) =>
-    LiveRpcs.of({ "flags.snapshot": snapshot, "flags.watch": watch })
+    LiveRpcs.of({ "live.snapshot": snapshot, "live.watch": watch })
   )
 ).pipe(Layer.provide(LiveFlags.layer));

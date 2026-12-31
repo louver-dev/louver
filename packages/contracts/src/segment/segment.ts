@@ -37,11 +37,12 @@ export class SegmentNotFound extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("SegmentNotFound", { segmentId: SegmentIdSchema }) {}
 
-/** Flags still use the segment, so nobody can delete it. */
+/** Flags still use the segment, so nobody can delete it. `total` says how often they use it, and `uses` has the first 100 uses. */
 export class SegmentInUse extends Schema.TaggedError<
   SegmentInUse,
   { readonly brand: unique symbol }
 >()("SegmentInUse", {
+  total: Schema.Natural,
   uses: Schema.Array(
     Schema.Struct({ environmentId: EnvironmentIdSchema, flagId: FlagIdSchema })
   ),

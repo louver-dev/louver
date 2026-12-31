@@ -9,10 +9,12 @@ import { Flags } from "@louver/server/flags";
 import { Members } from "@louver/server/members";
 import { Projects } from "@louver/server/projects";
 import { SdkKeys } from "@louver/server/sdk-keys";
+import { SegmentUses } from "@louver/server/segment-uses";
 import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
+import * as Layer from "effect/Layer";
 import * as Record from "effect/Record";
 
 import { onEachDatabase } from "#test/setup/databases.ts";
@@ -93,6 +95,7 @@ const makeOperations = Effect.gen(function* () {
   const projects = yield* Projects;
   const sdkKeys = yield* SdkKeys;
   const segments = yield* Segments;
+  const { find } = yield* SegmentUses;
   const shop = yield* createShop;
   const { flag, inProduction, inStaging, projectId } = shop;
   const member = { projectId, userId: yield* newUser };
@@ -132,6 +135,7 @@ const makeOperations = Effect.gen(function* () {
     "segments.history": segments.history(testersInProduction),
     "segments.list": segments.list(projectId),
     "segments.overview": segments.overview(projectId),
+    "segments.uses": find({ ...segment, onlyOn: false, rows: 1 }),
     "environments.list": environments.list(projectId),
     "flags.get": flags.get(ref),
     "flags.getConfig": flags.getConfig(inProduction),
@@ -260,9 +264,12 @@ const expected = {
   "segments.saveConfig in production": allowedFrom("editor"),
   "segments.saveConfig in staging": allowedFrom("editor"),
   "segments.update": allowedFrom("editor"),
+  "segments.uses": allowedFrom("viewer"),
 };
 
-onEachDatabase(Services, (it) => {
+const WithUses = SegmentUses.layer.pipe(Layer.provideMerge(Services));
+
+onEachDatabase(WithUses, (it) => {
   it.effect(
     "each role may do what it is for, and strangers see nothing",
     () =>

@@ -1,9 +1,7 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
 import { Forbidden } from "@louver/contracts/project/access";
-import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import {
   ProjectSegmentSchema,
   SegmentInUse,
@@ -16,7 +14,6 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
-import * as Num from "effect/Number";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -25,6 +22,10 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
 
 import type { HandlersOf } from "./calls.ts";
+import { usesAnswer } from "./flags.ts";
+import type { Uses } from "./flags.ts";
+import { listedOf } from "./live-server.ts";
+import type { Flags, KnownSegment } from "./live-server.ts";
 
 const pageSize = 20;
 
@@ -77,53 +78,33 @@ export interface SegmentsStart {
   readonly segmentKeys?: readonly string[];
   /** What Jonas saves for the first segment in production a moment before the user saves for the first time. */
   readonly segmentRival?: Segment;
-  /** Flags that started to use the first segment a moment ago, so only the server knows of them. */
-  readonly newUses?: (typeof SegmentOverviewSchema.Type)["uses"];
-  /** The flags that use the first segment, for a test that changes them. Only a new live connection notices the change. */
-  readonly usesNow?: Ref.Ref<(typeof SegmentOverviewSchema.Type)["uses"]>;
+  /** The flags that start to use the first segment a moment before the user deletes it. */
+  readonly newUses?: Uses;
+  /** The flags that use the first segment, for a test that changes them. The page notices it with the next change of a flag. */
+  readonly usesNow?: Ref.Ref<Uses>;
   /** The flags that use the first segment. */
-  readonly segmentUses?: (typeof SegmentOverviewSchema.Type)["uses"];
+  readonly segmentUses?: Uses;
   /** Whether the project starts without the first segment. */
   readonly withoutSegments?: boolean;
 }
 
-interface Known {
-  readonly details: typeof ProjectSegmentSchema.Type;
-  readonly revisions: readonly (typeof SegmentRevisionSchema.Type)[];
-  readonly uses: (typeof SegmentOverviewSchema.Type)["uses"];
-}
+const usesOf = ({ details }: KnownSegment, uses: Uses) =>
+  details.id === beta.id ? uses : [];
 
-const keysIn = (lists: Segment["included"]) =>
-  Num.sumAll(Arr.map(lists, ({ keys }) => keys.length));
-
-const overviewOf = ({ details, revisions, uses }: Known) => ({
-  ...details,
-  environments: Option.match(Arr.last(revisions), {
-    onNone: () => [],
-    onSome: ({ actorId, config, createdAt, revision }) => [
-      {
-        revision,
-        environmentId: production.id,
-        excluded: keysIn(config.excluded),
-        included: keysIn(config.included),
-        lastChange: { actorId, createdAt },
-        rules: config.rules.length,
-      },
-    ],
-  }),
-  uses,
-});
-
-/** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change, and `first` who is in the first one in production. */
-export const startSegments = Effect.fnUntraced(function* ({
-  isForAdmins = false,
-  segmentKeys = ["ben"],
-  segmentRival,
-  newUses = [],
-  segmentUses = [],
-  usesNow = Ref.makeUnsafe(segmentUses),
-  withoutSegments = false,
-}: SegmentsStart) {
+/** The segments of Kiosk. Only production keeps what somebody saves, every other environment is empty. `changes` has all segments at the start and after every change of the project, and `first` who is in the first one in production. */
+export const startSegments = Effect.fnUntraced(function* (
+  {
+    isForAdmins = false,
+    segmentKeys = ["ben"],
+    segmentRival,
+    newUses = [],
+    segmentUses = [],
+    usesNow = Ref.makeUnsafe(segmentUses),
+    withoutSegments = false,
+  }: SegmentsStart,
+  flags: SubscriptionRef.SubscriptionRef<Flags>,
+  environments: Effect.Effect<Parameters<typeof usesAnswer>[0]["environments"]>
+) {
   const rival = yield* Ref.make(Option.fromUndefinedOr(segmentRival));
 
   const first = {
@@ -139,10 +120,9 @@ export const startSegments = Effect.fnUntraced(function* ({
         revision: 1,
       },
     ],
-    uses: segmentUses,
   };
 
-  const segments = yield* SubscriptionRef.make<readonly Known[]>(
+  const segments = yield* SubscriptionRef.make<readonly KnownSegment[]>(
     withoutSegments ? [] : [first]
   );
 
@@ -160,7 +140,7 @@ export const startSegments = Effect.fnUntraced(function* ({
     );
   });
 
-  const change = (next: Known) =>
+  const change = (next: KnownSegment) =>
     SubscriptionRef.update(
       segments,
       Arr.map((segment) =>
@@ -170,7 +150,7 @@ export const startSegments = Effect.fnUntraced(function* ({
 
   const save = Effect.fnUntraced(function* (
     actorId: string,
-    segment: Known,
+    segment: KnownSegment,
     config: Segment
   ) {
     const saved = {
@@ -192,15 +172,11 @@ export const startSegments = Effect.fnUntraced(function* ({
 
   return {
     changes: SubscriptionRef.changes(segments).pipe(
-      Stream.mapEffect((all) =>
-        usesNow.pipe(
-          Ref.get,
-          Effect.map((uses) =>
-            Arr.map(all, (segment) =>
-              overviewOf(
-                segment.details.id === beta.id ? { ...segment, uses } : segment
-              )
-            )
+      Stream.zipLatest(SubscriptionRef.changes(flags)),
+      Stream.mapEffect(([all]) =>
+        Effect.zipWith(environments, Ref.get(usesNow), (places, uses) =>
+          Arr.map(all, (segment) =>
+            listedOf(segment, places, usesOf(segment, uses))
           )
         )
       )
@@ -229,17 +205,21 @@ export const startSegments = Effect.fnUntraced(function* ({
 
         yield* SubscriptionRef.set(
           segments,
-          Arr.append(all, { details: created, revisions: [], uses: [] })
+          Arr.append(all, { details: created, revisions: [] })
         );
 
         return created;
       }),
       "segments.delete": Effect.fnUntraced(function* ({ segmentId }) {
-        const segment = yield* known(segmentId);
-        const uses = [...segment.uses, ...newUses];
+        yield* known(segmentId);
 
-        if (Arr.isReadonlyArrayNonEmpty(uses)) {
-          return yield* new SegmentInUse({ uses });
+        const uses = yield* Ref.updateAndGet(usesNow, (before) => [
+          ...before,
+          ...newUses,
+        ]);
+
+        if (segmentId === beta.id && Arr.isReadonlyArrayNonEmpty(uses)) {
+          return yield* new SegmentInUse({ uses, total: uses.length });
         }
 
         if (isForAdmins) {
@@ -275,9 +255,8 @@ export const startSegments = Effect.fnUntraced(function* ({
         );
       }),
       "segments.list": () =>
-        Effect.map(
-          SubscriptionRef.get(segments),
-          Arr.map(({ details }) => details)
+        SubscriptionRef.get(segments).pipe(
+          Effect.map(Arr.map(({ details }) => details))
         ),
       "segments.saveConfig": Effect.fnUntraced(function* ({
         config,
@@ -321,6 +300,18 @@ export const startSegments = Effect.fnUntraced(function* ({
         yield* change({ ...segment, details: next });
 
         return next;
+      }),
+      "segments.uses": Effect.fnUntraced(function* (question) {
+        const segment = yield* known(question.segmentId);
+        const all = yield* SubscriptionRef.get(flags);
+        const uses = yield* Ref.get(usesNow);
+
+        const used = {
+          environments: yield* environments,
+          uses: usesOf(segment, uses),
+        };
+
+        return usesAnswer(used, all, question);
       }),
     } satisfies HandlersOf<"segments">,
   };

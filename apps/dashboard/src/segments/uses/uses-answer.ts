@@ -1,4 +1,6 @@
+import { UsesQuestionSchema } from "@louver/contracts/flag/list/segment-uses";
 import { Button } from "@louver/ui/button";
+import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -6,30 +8,36 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
-import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
+import {
+  KeptCurrent,
+  answerState,
+} from "#dashboard/projects/components/kept-current.ts";
+import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
-import { KnownUsesSchema } from "./known-uses.ts";
+import { FindUses } from "./find-uses.ts";
 
 const Answer = Html.ref("UsesAnswer", "p");
 
-const RetryLists = loadAgain("segments/RetryLists", WatchFlags, WatchSegments);
+const RetryUses = loadAgain("segments/RetryUses", FindUses, WatchVersion);
+const RefreshUses = loadAgain("segments/RefreshUses", FindUses);
 
 const Message = UiSchema.TaggedEnum({
   BlurredRetry: {},
   ChangedKnown: {},
   FocusedRetry: {},
+  FoundOutdated: {},
   PressedRetry: {},
 });
 
-const canRetry = Schema.is(Schema.Literals(["failed", "retrying"]));
+const canRetry = (state: ReturnType<typeof answerState>) =>
+  Arr.contains(["failed", "retrying"], state);
 
 /**
- * Says the `answer` about the flags that use a segment once `all` of them are known. Before that, it
- * says that they load, or that they did not load, and lets the person try again. A retry that the page
- * starts by itself does not change the words.
+ * Says the `answer` about the flags that use a segment once `FindUses` has them, and keeps them
+ * current. Before that, it says that they load, or that they did not load, and lets the person try
+ * again. A retry that the page starts by itself does not change the words.
  */
 export const UsesAnswer = Html.component({
   message: Message,
@@ -43,22 +51,30 @@ export const UsesAnswer = Html.component({
     answer: Schema.String,
     /** Whether the words beside it say the answer too. Then it says it only after the flags did not load, as the result of the retry. */
     isSaidBeside: Schema.optional(Schema.Boolean),
-    known: KnownUsesSchema,
+    question: UsesQuestionSchema,
   }),
+  queries: {
+    uses: {
+      args: ({ props }) => props.question,
+      onChange: () => Message.ChangedKnown(),
+      query: FindUses,
+      restore: false,
+    },
+    version: {
+      args: ({ props: { question } }) => ({ projectId: question.projectId }),
+      query: WatchVersion,
+      restore: false,
+    },
+  },
   reads: { i18n: Texts },
   restore: false,
 }).make({
-  init: ({ props: { known } }) => ({
-    hasFailed: canRetry(known),
-    hasPressed: false,
-    isOnRetry: false,
-  }),
-  onPropsChange: ({ known }, previous) =>
-    known === previous.known ? undefined : Message.ChangedKnown(),
+  init: () => ({ hasFailed: false, hasPressed: false, isOnRetry: false }),
   update: {
     BlurredRetry: (state) => state.evolve({ isOnRetry: false }),
     ChangedKnown: (state) => {
-      const { known } = state.props;
+      const { uses, version } = state.queries;
+      const known = answerState({ newest: version, shown: uses });
 
       const next = state.evolve({
         hasFailed: (hasFailed) => hasFailed || canRetry(known),
@@ -72,23 +88,32 @@ export const UsesAnswer = Html.component({
         : next;
     },
     FocusedRetry: (state) => state.evolve({ isOnRetry: true }),
+    FoundOutdated: (state) => state.run(RefreshUses.make()),
     PressedRetry: (state) =>
-      state.evolve({ hasPressed: true }).run(RetryLists.make()),
+      state.evolve({ hasPressed: true }).run(RetryUses.make()),
   },
   view: (html, { hasFailed, hasPressed }) => {
-    const { answer, isSaidBeside = false, known } = html.props;
+    const { answer, isSaidBeside = false } = html.props;
+    const { uses, version } = html.queries;
     const { i18n } = html.reads;
     const { text } = segmentsTexts(i18n);
+    const known = answerState({ newest: version, shown: uses });
+    const isKnown = Arr.contains(["current", "old"], known);
     const isLoading = !canRetry(known) || hasPressed;
     const result = isSaidBeside && !hasFailed ? "" : answer;
     const missing = text(isLoading ? "uses.loading" : "uses.failed");
 
     return html.div.children(
+      KeptCurrent(html, {
+        newest: version,
+        onOutdated: Message.FoundOutdated(),
+        shown: uses,
+      }),
       html.p
         .ref(Answer)
         .attrs({ role: "status", tabindex: "-1" })
         .class("text-pretty outline-none")
-        .children(known === "all" ? result : missing),
+        .children(isKnown ? result : missing),
       canRetry(known) &&
         Button(html, {
           busy: known === "retrying",

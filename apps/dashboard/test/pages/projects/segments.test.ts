@@ -1,5 +1,4 @@
 import { layer } from "@effect/vitest";
-import { flagOf } from "@louver/contracts/test-overview";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -9,7 +8,7 @@ import * as Locator from "effect/ui/testing/Locator";
 
 import { leaveWhileSaving } from "#test/setup/away.ts";
 import { browserAt, comeBack, openApp } from "#test/setup/browser.ts";
-import { mira, staging } from "#test/setup/kiosk.ts";
+import { mira } from "#test/setup/kiosk.ts";
 import { closeEarly, lateAnswer } from "#test/setup/louver/late-answer.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import { withNewCheckout } from "#test/setup/new-checkout.ts";
@@ -23,6 +22,7 @@ import {
 const { label, role } = HtmlLocator;
 
 const button = (name: string) => role("button", { name });
+const cell = (name: string) => role("cell", { name });
 const heading = (name: string) => role("heading", { name });
 const search = label("Search segments");
 const list = "/projects/kiosk/segments";
@@ -37,9 +37,7 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
         Effect.gen(function* () {
           const app = yield* openApp;
 
-          yield* app
-            .expect(role("cell", { name: "1 included, 1 rule" }))
-            .toExist();
+          yield* app.expect(cell("1 included, 1 rule")).toExist();
         })
     );
 
@@ -53,7 +51,7 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
 
         yield* app.expect(role("link", { name: "Night owls" })).toExist();
 
-        yield* app.expect(role("cell", { name: "empty" })).toExist();
+        yield* app.expect(cell("empty")).toExist();
       })
     );
 
@@ -85,9 +83,7 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
 
         yield* app.submit(label("Name"));
 
-        yield* app
-          .expect(Locator.text("Another segment already has this key."))
-          .toExist();
+        yield* app.expect(Locator.text(/already has this key/u)).toExist();
 
         yield* app.type(label("Name"), "Staff");
 
@@ -96,6 +92,24 @@ layer(browserAt(list, signedIn), { buildPerTest: true })(
         yield* app.expect(heading("Staff")).toExist();
 
         yield* app.expect(heading("Who belongs to the segment")).toExist();
+      })
+    );
+
+    it.effect("has a free form after a person left it during a save", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("New segment"));
+
+        yield* app.type(label("Name"), "Night owls");
+
+        yield* leaveWhileSaving(app, ["Create segment", "Cancel"]);
+
+        yield* app.click(button("New segment"));
+
+        yield* app
+          .expect(button("Create segment"))
+          .toHaveAttribute("aria-disabled", false);
       })
     );
   }
@@ -108,7 +122,7 @@ layer(browserAt(`${list}?env=staging`, signedIn))(
       Effect.gen(function* () {
         const app = yield* openApp;
 
-        yield* app.expect(role("cell", { name: "empty" })).toExist();
+        yield* app.expect(cell("empty")).toExist();
       })
     );
   }
@@ -146,15 +160,13 @@ layer(browserAt(list, reader))("a project without segments", (it) => {
 
       yield* app.expect(button("New segment")).toBeAbsent();
 
-      yield* app
-        .expect(Locator.text("You can only read", { exact: false }))
-        .toExist();
+      yield* app.expect(Locator.text(/You can only read/u)).toExist();
     })
   );
 });
 
 const connectionLost = Locator.text("Connection lost.", { exact: false });
-const members = role("heading", { name: "Who belongs to the segment" });
+const members = heading("Who belongs to the segment");
 
 const createStaff = Effect.fnUntraced(function* (
   app: Effect.Success<typeof openApp>
@@ -209,9 +221,9 @@ layer(browserAt(list, empty), { buildPerTest: true })(
 );
 
 const page = `${list}/beta`;
-const forAdmins = { ...withNewCheckout, isForAdmins: true };
+const problem = role("alert").pipe(Locator.inside(role("alertdialog")));
 
-layer(browserAt(page, forAdmins))(
+layer(browserAt(page, { ...withNewCheckout, isForAdmins: true }))(
   "a segment that somebody deletes just after they lost their role",
   (it) => {
     it.effect("stays, and the dialog says why", () =>
@@ -223,7 +235,7 @@ layer(browserAt(page, forAdmins))(
         yield* app.click(button("Delete segment"));
 
         yield* app
-          .expect(role("alert").pipe(Locator.inside(role("alertdialog"))))
+          .expect(problem)
           .toHaveText(/Only admins can delete .* in Production\./u);
       })
     );
@@ -330,62 +342,7 @@ layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
 
         yield* lateAnswer;
 
-        yield* app
-          .expect(role("alert").pipe(Locator.inside(role("alertdialog"))))
-          .toHaveText("");
-      })
-    );
-  }
-);
-
-const newUses = [{ environmentId: staging.id, flagId: flagOf(1).id }];
-
-layer(browserAt(page, { ...withNewCheckout, newUses }))(
-  "a segment that a flag started to use a moment ago",
-  (it) => {
-    it.effect("stays, and the dialog leads to the flag", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-
-        yield* app.click(button("Delete"));
-
-        yield* app.click(button("Delete segment"));
-
-        yield* app.expect(heading("Beta testers is still in use")).toExist();
-
-        yield* app
-          .expect(
-            role("link", { name: "New checkout" }).pipe(
-              Locator.inside(role("alertdialog"))
-            )
-          )
-          .toHaveAttribute("href", "/projects/kiosk/flags/flag-1?env=staging");
-
-        yield* app.expect(button("Delete segment")).toBeAbsent();
-      })
-    );
-  }
-);
-
-layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }))(
-  "the form for a new segment",
-  (it) => {
-    it.effect("is free again after a person left the page during a save", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const open = role("button", { name: "New segment" });
-
-        yield* app.click(open);
-
-        yield* app.type(label("Name"), "Night owls");
-
-        yield* leaveWhileSaving(app, ["Create segment", "Cancel"]);
-
-        yield* app.click(open);
-
-        yield* app
-          .expect(role("button", { name: "Create segment" }))
-          .toHaveAttribute("aria-disabled", false);
+        yield* app.expect(problem).toHaveText("");
       })
     );
   }

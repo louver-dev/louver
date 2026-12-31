@@ -15,9 +15,10 @@ import {
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
-import { WatchFlags } from "#dashboard/flags/queries/watch-flags.ts";
+import { KeptEnvironments } from "#dashboard/projects/components/kept-current.ts";
 import {
   ListEnvironments,
+  RefreshEnvironments,
   ofProject,
 } from "#dashboard/projects/queries/list-environments.ts";
 import {
@@ -27,7 +28,6 @@ import {
 import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
 import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
-import { knownUses } from "#dashboard/segments/uses/known-uses.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -39,27 +39,21 @@ const SegmentsRoute = AppRoute.subset(["Segments", "Segment"]);
 const Message = UiSchema.TaggedEnum({
   ArrivedList: {},
   CrashedPage: { key: Schema.String },
-  PassedMinute: {},
+  FoundOtherEnvironments: {},
   PressedRetry: {},
 });
 
 const RetrySegments = loadAgain(
   "segments/RetrySegments",
   ListEnvironments,
-  WatchSegments,
-  WatchFlags
+  WatchSegments
 );
 
-const RetryUses = loadAgain("segments/RetryUses", WatchFlags);
-
-/** The list of all segments of a project, or the page of the one in the address. That page does not wait for the flags, so that Back shows it at once with everything that the person typed there. */
-export const SegmentsPage = Html.component({
+const Definition = Html.component({
   message: Message,
   model: Schema.Struct({
     attempt: Schema.Natural,
     crashedKey: Schema.String,
-    /** Whether the segments and the flags have been complete since the person came to the page. */
-    hasLists: Schema.Boolean,
   }),
   name: "SegmentsPage",
   props: Schema.Struct({
@@ -73,22 +67,12 @@ export const SegmentsPage = Html.component({
       onChange: () => Message.ArrivedList(),
       query: ListEnvironments,
     },
-    flags: {
-      args: ({ props }) =>
-        AppRoute.guards.Segment(props.route)
-          ? { projectId: props.project.id }
-          : undefined,
-      onChange: () => Message.ArrivedList(),
-      query: WatchFlags,
-      restore: false,
-    },
     members: {
       args: ({ props }) => roleArgs(props.user, props.project.id),
       query: ListMembers,
     },
     now: {
       args: () => ({}),
-      onChange: () => Message.PassedMinute(),
       query: CurrentTime,
     },
     people: { args: () => ({}), query: ListPeople },
@@ -99,47 +83,41 @@ export const SegmentsPage = Html.component({
     },
   },
   reads: { i18n: Texts },
-  restore: (model) => ({ ...model, hasLists: false }),
-}).make({
+});
+
+const tellDrafts = Definition.update((state) => {
+  const { environments, segments } = state.queries;
+
+  return arrivedList(
+    { projectId: state.props.project.id, shelf: "segments" },
+    { environments, items: liveItems(segments) }
+  ).pipe(
+    Option.match({
+      onNone: () => state,
+      onSome: (message) => state.send(Drafts, message),
+    })
+  );
+});
+
+/** The list of all segments of a project, or the page of the one in the address. */
+export const SegmentsPage = Definition.make({
   head: ({ props: { route }, reads: { i18n } }) => [
     Head.title(
       segmentsTexts(i18n).text(AppRoute.guards.Segment(route) ? "one" : "title")
     ),
   ],
-  init: () => ({ attempt: 0, crashedKey: "", hasLists: false }),
+  init: () => ({ attempt: 0, crashedKey: "" }),
   update: {
-    ArrivedList: (state) => {
-      const { environments, segments } = state.queries;
-      const uses = knownUses(state.queries, state.model.hasLists);
-
-      const known = state.evolve({
-        hasLists: (hasLists) => hasLists || uses === "all",
-      });
-
-      return arrivedList(
-        { projectId: state.props.project.id, shelf: "segments" },
-        { environments, items: liveItems(segments) }
-      ).pipe(
-        Option.match({
-          onNone: () => known,
-          onSome: (message) => known.send(Drafts, message),
-        })
-      );
-    },
+    ArrivedList: tellDrafts,
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
-    PassedMinute: (state) =>
-      state.queries.segments.pipe(AsyncResult.value, Option.isSome) &&
-      knownUses(state.queries, state.model.hasLists) === "failed"
-        ? state.run(RetryUses.make())
-        : state,
+    FoundOtherEnvironments: (state) => state.run(RefreshEnvironments.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: (count) => count + 1 }).run(RetrySegments.make()),
   },
-  view: (html, { attempt, crashedKey, hasLists }) => {
+  view: (html, { attempt, crashedKey }) => {
     const { i18n } = html.reads;
     const { project, route, user } = html.props;
-    const { environments, flags, members, now } = html.queries;
-    const { people, segments } = html.queries;
+    const { environments, members, now, people, segments } = html.queries;
 
     const isOne = AppRoute.guards.Segment(route);
     const pageKey = `${isOne ? route.params.segmentKey : ""}#${attempt}`;
@@ -156,7 +134,7 @@ export const SegmentsPage = Html.component({
       environments: AsyncResult.value(environments),
       now: AsyncResult.value(now),
     }).pipe(
-      Option.map((known) =>
+      Option.map((known) => [
         SegmentsContent(html, {
           ...known,
           guard,
@@ -165,16 +143,15 @@ export const SegmentsPage = Html.component({
           project,
           route,
           user,
-          flags: flags.pipe(
-            liveItems,
-            AsyncResult.value,
-            Option.getOrElse(() => [])
-          ),
           isLoading: segments.waiting,
-          knownUses: knownUses(html.queries, hasLists),
           people: AsyncResult.value(people).pipe(Option.getOrElse(() => [])),
-        })
-      ),
+        }),
+        KeptEnvironments(html, {
+          environments,
+          onOutdated: Message.FoundOtherEnvironments(),
+          places: known.segments[0]?.environments,
+        }),
+      ]),
       Option.getOrUndefined
     );
 

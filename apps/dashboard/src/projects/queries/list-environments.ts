@@ -4,6 +4,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { freshForAMinute } from "#dashboard/api/fresh-for-a-minute.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
+import { loadAgain } from "#dashboard/components/page-state/load.ts";
 
 /** The environments of a project, the oldest first. */
 export class ListEnvironments extends UiRpc.QueryService<ListEnvironments>()(
@@ -22,3 +23,9 @@ export const ofProject = ({
 }: {
   readonly props: { readonly project: { readonly id: ProjectId } };
 }) => ({ projectId: props.project.id });
+
+/** Loads the environments again, after somebody created or deleted one. */
+export const RefreshEnvironments = loadAgain(
+  "environments/RefreshEnvironments",
+  ListEnvironments
+);

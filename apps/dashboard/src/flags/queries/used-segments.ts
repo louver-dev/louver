@@ -3,7 +3,7 @@ import type {
   FlagConfigRefSchema,
 } from "@louver/contracts/flag/config";
 import { segmentsIn } from "@louver/contracts/ruleset/flag";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Arr from "effect/Array";
 
 import { revisionIn } from "#dashboard/domain/revision-in.ts";
@@ -17,7 +17,7 @@ export const usedSegments = ({
 }: {
   readonly current: typeof CurrentConfigSchema.Type;
   readonly place: typeof FlagConfigRefSchema.Type;
-  readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
+  readonly segments: readonly (typeof ListedSegmentSchema.Type)[];
 }) => {
   const used = segmentsIn(current.config);
 

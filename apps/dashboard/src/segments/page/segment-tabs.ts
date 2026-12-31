@@ -24,10 +24,10 @@ const searchOf = {
 export const SegmentTabs = <M>(
   html: Html.H<M>,
   options: {
-    /** How much each part has, if that is known. */
+    /** How much each part has. A segment that nobody has configured has no history. */
     readonly counts: {
       readonly history: number | undefined;
-      readonly uses: number | undefined;
+      readonly uses: number;
     };
     readonly current: typeof EnvironmentSchema.Type;
     readonly drafts: typeof AllDraftsSchema.Type;

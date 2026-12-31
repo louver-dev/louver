@@ -2,7 +2,7 @@ import type { CurrentConfigSchema } from "@louver/contracts/flag/config";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import type * as Html from "effect/ui/html/Html";
@@ -42,7 +42,7 @@ export const RulesPart = <M>(
       readonly env: EntityKey;
       readonly projectKey: EntityKey;
     };
-    readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
+    readonly segments: readonly (typeof ListedSegmentSchema.Type)[];
     /** What the flag and its segments depend on, to suggest it. */
     readonly used: readonly (typeof CheckFieldSchema.Type)[];
   }

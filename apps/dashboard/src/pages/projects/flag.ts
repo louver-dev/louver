@@ -16,6 +16,7 @@ import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
 import { GetFlag } from "#dashboard/projects/queries/get-flag.ts";
 import {
   ListEnvironments,
+  RefreshEnvironments,
   ofProject,
 } from "#dashboard/projects/queries/list-environments.ts";
 import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
@@ -29,6 +30,7 @@ const Message = UiSchema.TaggedEnum({
   ArrivedAnswer: {},
   CrashedPage: { key: Schema.String },
   DeletedFlag: {},
+  FoundOtherEnvironments: {},
   FoundOutdated: {},
   PressedRetry: {},
 });
@@ -44,12 +46,7 @@ const RetryFlag = loadAgain(
 
 const RefreshFlag = loadAgain("flags/RefreshFlag", FindOptions, GetFlag);
 
-/**
- * The page of the flag in the address. `LoadedFlags` says that it has the data, or an error to show.
- * The browser history keeps the flag. So Back shows it at once, with everything that the person typed
- * there, and the answer of the server may come later.
- */
-export const FlagPage = Html.component({
+const Definition = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
@@ -91,7 +88,24 @@ export const FlagPage = Html.component({
     },
   },
   reads: { i18n: Texts },
-}).make({
+});
+
+const hearAnswer = Definition.update((state) => {
+  const { environments, flag, now } = state.queries;
+  const own = keptFlag({ flag, own: state.model.own });
+  const next = state.evolve({ own });
+
+  return pageStatus({ environments, flag, now, own }) === "loading"
+    ? next
+    : next.emit(Events.LoadedFlags());
+});
+
+/**
+ * The page of the flag in the address. `LoadedFlags` says that it has the data, or an error to show.
+ * The browser history keeps the flag. So Back shows it at once, with everything that the person typed
+ * there, and the answer of the server may come later.
+ */
+export const FlagPage = Definition.make({
   head: ({ reads: { i18n } }) => [Head.title(i18n.text("flag.title"))],
   init: () => ({
     attempt: 0,
@@ -99,17 +113,10 @@ export const FlagPage = Html.component({
     own: Option.none(),
   }),
   update: {
-    ArrivedAnswer: (state) => {
-      const { environments, flag, now } = state.queries;
-      const own = keptFlag({ flag, own: state.model.own });
-      const next = state.evolve({ own });
-
-      return pageStatus({ environments, flag, now, own }) === "loading"
-        ? next
-        : next.emit(Events.LoadedFlags());
-    },
+    ArrivedAnswer: hearAnswer,
     CrashedPage: (state, { key }) => state.evolve({ crashedKey: key }),
     DeletedFlag: (state) => state.evolve({ own: Option.none() }),
+    FoundOtherEnvironments: (state) => state.run(RefreshEnvironments.make()),
     FoundOutdated: (state) => state.run(RefreshFlag.make()),
     PressedRetry: (state) =>
       state.evolve({ attempt: nextAttempt(state.model) }).run(RetryFlag.make()),
@@ -126,6 +133,7 @@ export const FlagPage = Html.component({
     const page = FlagContent(html, {
       guard: { hasCrashed, key, onCrash: Message.CrashedPage({ key }) },
       onDeleted: Message.DeletedFlag(),
+      onOtherEnvironments: Message.FoundOtherEnvironments(),
       onOutdated: Message.FoundOutdated(),
       i18n,
       loaded,

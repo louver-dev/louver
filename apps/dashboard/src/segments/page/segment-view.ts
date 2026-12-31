@@ -16,9 +16,11 @@ import {
   roleArgs,
 } from "#dashboard/projects/queries/list-members.ts";
 import { EditSegment } from "#dashboard/segments/details/edit-segment.ts";
-import { segmentIn, sizeWords } from "#dashboard/segments/list/size-words.ts";
-import { knownWith } from "#dashboard/segments/uses/known-uses.ts";
-import { flagsUsing } from "#dashboard/segments/uses/uses-part.ts";
+import {
+  segmentIn,
+  sizeWords,
+  usesIn,
+} from "#dashboard/segments/list/size-words.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -51,13 +53,12 @@ export const SegmentView = Html.component({
     PressedDelete: (state) => state.emit(Events.PressedDelete()),
   },
   view: (html) => {
-    const { environment, environments, flags, now, people } = html.props;
-    const { knownUses, rights, route, segment, user } = html.props;
+    const { environment, environments, now, people } = html.props;
+    const { rights, route, segment, user } = html.props;
     const { drafts, i18n, visits } = html.reads;
     const { params, search } = route;
     const { text } = segmentsTexts(i18n);
     const state = Option.getOrUndefined(segmentIn(segment, environment.id));
-    const known = knownWith(knownUses, segment.uses, flags);
 
     return SubPage(html, {
       actions:
@@ -88,10 +89,7 @@ export const SegmentView = Html.component({
           segment,
           counts: {
             history: state?.revision,
-            uses:
-              known === "all" || known === "last"
-                ? flagsUsing(segment.uses, { environment, flags }).length
-                : undefined,
+            uses: usesIn(segment, environment.id),
           },
           current: environment,
           sizeIn: (environmentId) => sizeWords(i18n, segment, environmentId),
@@ -100,8 +98,6 @@ export const SegmentView = Html.component({
           key: `${segment.id} ${environment.id}`,
           props: {
             environment,
-            flags,
-            knownUses,
             people,
             route,
             segment,

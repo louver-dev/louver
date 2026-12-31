@@ -19,12 +19,14 @@ import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
 import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
 import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { FindUses } from "#dashboard/segments/uses/find-uses.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
 /** Every query that a page for signed-in people can use. All pages share their results. */
 export const Queries = Layer.mergeAll(
   FindFlags.layer,
   FindOptions.layer,
+  FindUses.layer,
   FlagQueries,
   GetConfig.layer,
   GetCurrentUser.layer,

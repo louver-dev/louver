@@ -1,6 +1,6 @@
 import { isMatch, isSearch } from "@louver/contracts/flag/search";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import { SearchField } from "@louver/ui/search-field";
 import * as Arr from "effect/Array";
@@ -47,7 +47,7 @@ export const SegmentList = Html.component({
     people: Schema.Array(OtherUserSchema),
     rights: RightsSchema,
     route: AppRoute.subset(["Segments"]),
-    segments: Schema.Array(SegmentOverviewSchema),
+    segments: Schema.Array(ListedSegmentSchema),
   }),
   reads: { drafts: Drafts, i18n: Texts },
 }).make({

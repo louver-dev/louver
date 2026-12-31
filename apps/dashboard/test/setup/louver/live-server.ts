@@ -8,16 +8,20 @@ import type {
 } from "@louver/contracts/flag/live-parts";
 import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import type { SegmentRevisionSchema } from "@louver/contracts/segment/config";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
-import { flagOf } from "@louver/contracts/test-overview";
+import type { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
+import { flagOf, kioskIds } from "@louver/contracts/test-overview";
+import type { Segment } from "@louver/core/ruleset/segment";
 import { LiveRpcs } from "@louver/rpc/live";
 import * as Arr from "effect/Array";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Num from "effect/Number";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Stream from "effect/Stream";
@@ -45,6 +49,43 @@ export const unchanged = {
     version: "no segments",
   }),
 };
+
+/** A segment with everything that somebody saved for it in production, the oldest first. */
+export interface KnownSegment {
+  readonly details: typeof ProjectSegmentSchema.Type;
+  readonly revisions: readonly (typeof SegmentRevisionSchema.Type)[];
+}
+
+const keysIn = (lists: Segment["included"]) =>
+  Num.sumAll(Arr.map(lists, ({ keys }) => keys.length));
+
+/** What the live connection sends about a segment that has these `uses`. Nobody has configured it outside of production. */
+export const listedOf = (
+  { details, revisions }: KnownSegment,
+  environments: readonly {
+    readonly id: (typeof ListedSegmentSchema.Type)["environments"][number]["environmentId"];
+  }[],
+  uses: (typeof SegmentOverviewSchema.Type)["uses"]
+) => ({
+  ...details,
+  environments: Arr.map(environments, ({ id: environmentId }) => ({
+    ...Arr.last(revisions).pipe(
+      Option.filter(() => environmentId === kioskIds.environment),
+      Option.match({
+        onNone: () => ({ excluded: 0, included: 0, revision: 0, rules: 0 }),
+        onSome: ({ actorId, config, createdAt: savedAt, revision }) => ({
+          revision,
+          excluded: keysIn(config.excluded),
+          included: keysIn(config.included),
+          lastChange: { actorId, createdAt: savedAt },
+          rules: config.rules.length,
+        }),
+      })
+    ),
+    environmentId,
+    uses: Arr.countBy(uses, (use) => use.environmentId === environmentId),
+  })),
+});
 
 const answer = ({ part, version }: Parts[number]) => {
   if (part === "project") {
@@ -101,12 +142,10 @@ export type ProjectVersions = Stream.Stream<
 /** Sends the version of all flags, all flags, and all segments to a page that asks for them, at the start and after every change. */
 export const liveRoute = (
   flags: SubscriptionRef.SubscriptionRef<Flags>,
-  segments: Stream.Stream<readonly (typeof SegmentOverviewSchema.Type)[]>,
+  segments: Stream.Stream<readonly (typeof ListedSegmentSchema.Type)[]>,
   {
-    flagsDelay = 0,
     version,
   }: {
-    readonly flagsDelay?: Duration.Input | undefined;
     readonly version?: ProjectVersions | undefined;
   }
 ) => {
@@ -118,7 +157,6 @@ export const liveRoute = (
   > = {
     flags: flags.pipe(
       SubscriptionRef.changes,
-      Stream.onStart(Effect.sleep(flagsDelay)),
       Stream.map((all) =>
         LiveFlagsSchema.cases.Snapshot.make({ flags: all, version: "flags" })
       )
@@ -154,13 +192,13 @@ export const liveRoute = (
   }).pipe(
     Layer.provide([
       LiveRpcs.toLayer({
-        "flags.snapshot": ({ part }) =>
+        "live.snapshot": ({ part }) =>
           lists[part].pipe(
             Stream.runHead,
             Effect.flatMap(Effect.fromOption),
             Effect.orDie
           ),
-        "flags.watch": ({ parts = [{ part: "flags" }] }) =>
+        "live.watch": ({ parts = [{ part: "flags" }] }) =>
           Stream.fromIterable(parts).pipe(
             Stream.flatMap(({ part }) => events[part], {
               concurrency: "unbounded",

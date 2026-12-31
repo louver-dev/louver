@@ -250,6 +250,11 @@ export const asSomebodyElse = <A, E>(
 ) =>
   LouverClient.pipe(Effect.flatMap(change), Effect.provide(LouverClient.layer));
 
+/** Deletes the first segment on the server, like somebody else in another browser. */
+export const deleteBeta = asSomebodyElse((client) =>
+  client["segments.delete"]({ projectId: kiosk.id, segmentId: beta.id })
+);
+
 /** Deletes the first segment on the server and creates another one with its key, like somebody else in another browser. */
 export const replaceBeta = asSomebodyElse((client) =>
   client["segments.delete"]({ projectId: kiosk.id, segmentId: beta.id }).pipe(

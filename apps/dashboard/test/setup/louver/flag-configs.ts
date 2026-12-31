@@ -14,7 +14,7 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
-import { jonas, lena, production } from "#test/setup/kiosk.ts";
+import { jonas, kiosk, lena, production } from "#test/setup/kiosk.ts";
 
 import type { HandlersOf } from "./calls.ts";
 import { listHandlers } from "./flags.ts";
@@ -87,7 +87,12 @@ export const startFlags = Effect.fnUntraced(function* (
   const flags = yield* SubscriptionRef.make(start.flags ?? []);
   const revisions = yield* Ref.make(start.revisions ?? []);
   const rival = yield* Ref.make(Option.fromUndefinedOr(start.rival));
-  const segments = yield* startSegments(start);
+
+  const segments = yield* startSegments(
+    start,
+    flags,
+    around.environmentsOf(kiosk.id)
+  );
 
   const revisionNow = Effect.gen(function* () {
     const saved = yield* Ref.get(revisions);
@@ -192,7 +197,6 @@ export const startFlags = Effect.fnUntraced(function* (
   return {
     handlers,
     live: liveRoute(flags, segments.changes, {
-      flagsDelay: start.flagsDelay,
       version: start.answers?.version,
     }),
     raiseVersion: SubscriptionRef.update(flags, (all) => [...all]),

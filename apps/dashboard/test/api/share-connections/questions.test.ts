@@ -32,10 +32,7 @@ describe("what a page asks the server", () => {
   it.effect("does not load a part again after a sign of life", () => {
     const { loads, server } = recordingServer();
 
-    const signOfLife = LiveFlagsSchema.cases.Changed.make({
-      deleted: [],
-      flags: [],
-    });
+    const signOfLife = LiveFlagsSchema.cases.SignOfLife.make({});
 
     return Effect.gen(function* () {
       yield* open;

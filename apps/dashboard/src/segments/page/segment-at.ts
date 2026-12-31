@@ -1,5 +1,5 @@
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Arr from "effect/Array";
 import * as Num from "effect/Number";
 import * as Option from "effect/Option";
@@ -22,13 +22,13 @@ import { SegmentView } from "./segment-view.ts";
 
 const Message = UiSchema.TaggedEnum({
   DeletedSegment: { segmentId: SegmentIdSchema },
-  PressedDelete: { segment: SegmentOverviewSchema },
+  PressedDelete: { segment: ListedSegmentSchema },
   PressedRetry: {},
   RequestedCloseQuestion: {},
 });
 
 const segmentOfRoute = (
-  segments: readonly (typeof SegmentOverviewSchema.Type)[],
+  segments: readonly (typeof ListedSegmentSchema.Type)[],
   { params: { segmentKey } }: typeof SegmentPropsSchema.fields.route.Type
 ) => Arr.findFirst(segments, ({ key }) => key === segmentKey);
 
@@ -40,7 +40,7 @@ export const SegmentAt = Html.component({
   model: Schema.Struct({
     attempt: Schema.Natural,
     question: Schema.Option(
-      Schema.Struct({ isOpen: Schema.Boolean, segment: SegmentOverviewSchema })
+      Schema.Struct({ isOpen: Schema.Boolean, segment: ListedSegmentSchema })
     ),
   }),
   name: "SegmentAt",
@@ -48,7 +48,7 @@ export const SegmentAt = Html.component({
     ...Struct.omit(SegmentPropsSchema.fields, ["segment"]),
     /** Whether newer `segments` are on their way. One that is not there yet may be new. */
     isLoading: Schema.Boolean,
-    segments: Schema.Array(SegmentOverviewSchema),
+    segments: Schema.Array(ListedSegmentSchema),
   }),
   restore: false,
 }).make({
@@ -94,7 +94,7 @@ export const SegmentAt = Html.component({
   },
   view: (html, { attempt, question }) => {
     const { isLoading, segments, ...props } = html.props;
-    const { environment, environments, flags, knownUses, route } = props;
+    const { environment, environments, route } = props;
 
     return OneThing(html, {
       isAsking: Option.exists(question, ({ isOpen }) => isOpen),
@@ -114,8 +114,6 @@ export const SegmentAt = Html.component({
           },
           props: {
             environments,
-            flags,
-            knownUses,
             isOpen: asked.isOpen,
             projectKey: route.params.projectKey,
             segment: Arr.findFirst(

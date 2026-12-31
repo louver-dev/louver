@@ -2,6 +2,7 @@ import { layer } from "@effect/vitest";
 import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as Router from "effect/ui/Router";
 import * as Locator from "effect/ui/testing/Locator";
@@ -15,8 +16,12 @@ import {
   saveDraft,
 } from "#test/setup/browser.ts";
 import { jonas, production } from "#test/setup/kiosk.ts";
-import { withNewCheckout } from "#test/setup/new-checkout.ts";
 import {
+  describeNewCheckout,
+  withNewCheckout,
+} from "#test/setup/new-checkout.ts";
+import {
+  deleteBeta,
   goToBeta,
   goToSegments,
   renameBeta,
@@ -232,10 +237,46 @@ layer(browserAt(page, inUse), { buildPerTest: true })(
   }
 );
 
-layer(browserAt(page, withNewCheckout))(
-  "a segment that another one replaces while its form is open",
+layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
+  "a segment with an open dialog",
   (it) => {
-    it.effect("does not give its name to the other one", () =>
+    it.effect("has no flags that fail to load after somebody deletes it", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Delete"));
+
+        yield* deleteBeta;
+
+        yield* describeNewCheckout("Changed after that.");
+
+        yield* TestClock.adjust("10 seconds");
+
+        yield* app.expect(button("Try again")).toBeAbsent();
+
+        yield* app.expect(Locator.text(/No flag uses it/u)).toExist();
+      })
+    );
+
+    it.effect("has a free form after a person left it during a save", () =>
+      Effect.gen(function* () {
+        const app = yield* openApp;
+
+        yield* app.click(button("Edit details"));
+
+        yield* app.type(label("Name"), "Night owls");
+
+        yield* leaveWhileSaving(app, ["Save details", "Cancel"]);
+
+        yield* app.click(button("Edit details"));
+
+        yield* app
+          .expect(button("Save details"))
+          .toHaveAttribute("aria-disabled", false);
+      })
+    );
+
+    it.effect("does not give its name to one that replaces it", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
 
@@ -353,30 +394,6 @@ layer(browserAt(page, longToRead))("a long list of keys", (it) => {
     })
   );
 });
-
-layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout))(
-  "the form for the details of a segment",
-  (it) => {
-    it.effect("is free again after a person left the page during a save", () =>
-      Effect.gen(function* () {
-        const app = yield* openApp;
-        const open = role("button", { name: "Edit details" });
-
-        yield* app.click(open);
-
-        yield* app.type(label("Name"), "Night owls");
-
-        yield* leaveWhileSaving(app, ["Save details", "Cancel"]);
-
-        yield* app.click(open);
-
-        yield* app
-          .expect(role("button", { name: "Save details" }))
-          .toHaveAttribute("aria-disabled", false);
-      })
-    );
-  }
-);
 
 layer(browserAt(`${page}?env=production&view=history&revision=1`, inUse), {
   buildPerTest: true,

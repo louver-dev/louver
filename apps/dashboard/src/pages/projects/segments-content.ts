@@ -1,7 +1,6 @@
-import type { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
-import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import type { OtherUserSchema } from "@louver/contracts/user/listed-user";
 import type { UserSchema } from "@louver/contracts/user/user";
 import type * as Html from "effect/ui/html/Html";
@@ -16,7 +15,6 @@ import type { Members, RightsSchema } from "#dashboard/projects/can-edit.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { SegmentList } from "#dashboard/segments/list/segment-list.ts";
-import type { KnownUsesSchema } from "#dashboard/segments/uses/known-uses.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -29,18 +27,16 @@ export const SegmentsContent = <M>(
   html: Html.H<M>,
   options: {
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
-    readonly flags: readonly (typeof FlagOverviewSchema.Type)[];
     readonly guard: GuardOptions<M>;
     readonly i18n: Translator;
     /** Whether newer segments are on their way. */
     readonly isLoading: boolean;
-    readonly knownUses: typeof KnownUsesSchema.Type;
     readonly members: Members;
     readonly now: Date;
     readonly people: readonly (typeof OtherUserSchema.Type)[];
     readonly project: typeof ProjectSchema.Type;
     readonly route: typeof SegmentsRoute.Type;
-    readonly segments: readonly (typeof SegmentOverviewSchema.Type)[];
+    readonly segments: readonly (typeof ListedSegmentSchema.Type)[];
     readonly user: typeof UserSchema.Type;
   }
 ) => {
@@ -84,7 +80,7 @@ export const SegmentsContent = <M>(
         segments,
       };
 
-      const { flags, isLoading, knownUses } = options;
+      const { isLoading } = options;
 
       return html.div.children(
         SegmentsRoute.match(route, {
@@ -94,9 +90,7 @@ export const SegmentsContent = <M>(
               LateSegmentAt(html, {
                 props: {
                   ...shared,
-                  flags,
                   isLoading,
-                  knownUses,
                   user,
                   route: one,
                 },

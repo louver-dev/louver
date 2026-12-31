@@ -5,15 +5,16 @@ import * as Stream from "effect/Stream";
 import * as Query from "effect/ui/Query";
 import type * as UiRpc from "effect/ui/UiRpc";
 
-import type { ListQuestion, LiveEvent, LiveServer } from "./live-server.ts";
+import type { ListQuestion, LiveServer } from "./live-server.ts";
 import {
   isForgotten,
   shareConnections,
   whileLost,
 } from "./share-connections.ts";
+import type { LiveNews } from "./share-connections.ts";
 import { whileVisible } from "./while-visible.ts";
 
-type Events<E> = Stream.Stream<LiveEvent, E | UiRpc.UiRpcError>;
+type Events<E> = Stream.Stream<LiveNews, E | UiRpc.UiRpcError>;
 
 /**
  * Follows projects like `shareConnections`. `followVersion` gives the version of a project, at the
@@ -76,7 +77,6 @@ export const loadAndFollow = Effect.fnUntraced(function* <E>({
   const followVersion = (projectId: ProjectId) =>
     follow({ projectId, part: "project" }).pipe(
       Stream.catchIf(isForgotten, Stream.die),
-      Stream.filter(({ version }) => version !== undefined),
       Stream.map(({ version }) => ({ version })),
       Stream.prepend([{}])
     );

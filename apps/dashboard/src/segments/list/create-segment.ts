@@ -1,6 +1,6 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -30,7 +30,7 @@ export const CreateSegment = Html.component({
     projectId: ProjectIdSchema,
     route: AppRoute.subset(["Segments"]),
     rights: RightsSchema,
-    segments: Schema.Array(SegmentOverviewSchema),
+    segments: Schema.Array(ListedSegmentSchema),
   }),
   reads: { i18n: Texts },
 }).make({

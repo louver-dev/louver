@@ -1,6 +1,8 @@
+import type { EnvironmentId } from "@louver/contracts/id";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Order from "effect/Order";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -11,6 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { growingWaits } from "#dashboard/api/share-connections.ts";
 import { untilVisible } from "#dashboard/api/while-visible.ts";
+import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
 import type { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
 
 const Events = UiSchema.TaggedEnum({ Outdated: {} });
@@ -100,6 +103,86 @@ export const KeptCurrent = <M, A extends { readonly version: string }>(
       newest: AsyncResult.value(newest).pipe(Option.getOrUndefined)?.version,
       shown: AsyncResult.value(shown).pipe(
         Option.map(({ version }) => version),
+        Option.getOrUndefined
+      ),
+    },
+  });
+};
+
+/** The `version` of an answer that no change of the project makes old, such as the one about a segment that is gone. */
+export const everyVersion = "";
+
+/**
+ * How far an answer about a project can be trusted. `newest` and `shown` are the ones of `KeptCurrent`.
+ *
+ * - `current`: it is the newest one that the page can get. While the live connection is lost, that is the last one that arrived.
+ * - `old`: another one is on its way, or the project has changed since. It can stay in sight, but nobody should decide by it without another sign that it is still right.
+ * - `loading`: there is none yet.
+ * - `failed`: it did not load, and `KeptCurrent` tries again.
+ * - `retrying`: it loads again after that.
+ */
+export const answerState = ({
+  newest,
+  shown,
+}: {
+  readonly newest: Query.Result<typeof WatchVersion>;
+  readonly shown: AsyncResult.AsyncResult<
+    { readonly version: string },
+    unknown
+  >;
+}) => {
+  if (AsyncResult.isFailure(shown)) {
+    return shown.waiting ? "retrying" : "failed";
+  }
+
+  if (AsyncResult.isInitial(shown)) {
+    return "loading";
+  }
+
+  const { version = shown.value.version } =
+    AsyncResult.isSuccess(newest) && !newest.waiting ? newest.value : {};
+
+  const isNewest = Arr.contains([everyVersion, version], shown.value.version);
+
+  return isNewest && !shown.waiting ? "current" : "old";
+};
+
+const joinedIds = (ids: readonly EnvironmentId[]) =>
+  Arr.join(Arr.sort(ids, Order.String), " ");
+
+/**
+ * Keeps the environments of a page current, and draws nothing. `places` come from something else in
+ * the project that has one for each environment, such as a segment, or there are none while the page
+ * has no such thing. Load the environments again on every `onOutdated`, with `Query.invalidate`.
+ *
+ * It asks once for every change of the environments in `places`, and again from time to time after a
+ * failure.
+ */
+export const KeptEnvironments = <M>(
+  html: Html.H<M>,
+  options: {
+    readonly environments: Query.Result<typeof ListEnvironments>;
+    readonly onOutdated: M;
+    readonly places:
+      | readonly { readonly environmentId: EnvironmentId }[]
+      | undefined;
+  }
+) => {
+  const { environments, onOutdated, places } = options;
+
+  const newest =
+    places && joinedIds(Arr.map(places, ({ environmentId }) => environmentId));
+
+  return Watcher(html, {
+    key: `environments ${newest}`,
+    onEmit: { Outdated: () => onOutdated },
+    props: {
+      newest,
+      isFailed: AsyncResult.isFailure(environments),
+      isLost: false,
+      isWaiting: environments.waiting,
+      shown: AsyncResult.value(environments).pipe(
+        Option.map((known) => joinedIds(Arr.map(known, ({ id }) => id))),
         Option.getOrUndefined
       ),
     },

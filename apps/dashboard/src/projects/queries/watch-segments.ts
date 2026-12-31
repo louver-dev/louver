@@ -1,5 +1,5 @@
 import { applySegmentsEvent } from "@louver/contracts/flag/live";
-import { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import * as Query from "effect/ui/Query";
 
 import { followPart, liveQuery } from "#dashboard/api/live-query.ts";
@@ -10,7 +10,7 @@ import { followPart, liveQuery } from "#dashboard/api/live-query.ts";
  */
 export class WatchSegments extends Query.StreamService<WatchSegments>()(
   "segments/WatchSegments",
-  liveQuery(SegmentOverviewSchema)
+  liveQuery(ListedSegmentSchema)
 ) {
   static readonly layer = this.toLayer(
     followPart({

@@ -18,7 +18,10 @@ import type { CurrentTime } from "#dashboard/flags/queries/current-time.ts";
 import { flagStatus, knownFlag } from "#dashboard/flags/queries/own-flag.ts";
 import type { LoadedFlag } from "#dashboard/flags/queries/own-flag.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
-import { KeptCurrent } from "#dashboard/projects/components/kept-current.ts";
+import {
+  KeptCurrent,
+  KeptEnvironments,
+} from "#dashboard/projects/components/kept-current.ts";
 import type { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
 import type { ListPeople } from "#dashboard/projects/queries/list-people.ts";
 import type { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
@@ -49,6 +52,8 @@ export const FlagContent = <M>(
     };
     /** The person deleted the flag. */
     readonly onDeleted: M;
+    /** Somebody created or deleted an environment since they loaded. */
+    readonly onOtherEnvironments: M;
     /** The project has changed since the last answer. */
     readonly onOutdated: M;
     readonly project: typeof ProjectSchema.Type;
@@ -108,6 +113,13 @@ export const FlagContent = <M>(
         isLost:
           AsyncResult.isFailure(flag) ||
           (!AsyncResult.isInitial(version) && version.waiting),
+      }),
+      KeptEnvironments(html, {
+        environments: loaded.environments,
+        onOutdated: options.onOtherEnvironments,
+        places: Predicate.isTagged(answer, "Flag")
+          ? answer.flag.environments
+          : undefined,
       }),
       KeptCurrent(html, { onOutdated, newest: version, shown: flag }),
       CheckedDrafts(html, {

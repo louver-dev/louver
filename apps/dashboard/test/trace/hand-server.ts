@@ -50,9 +50,9 @@ interface Line {
   readonly news: Queue.Queue<typeof LiveFlagsSchema.Type, ProjectNotFound>;
 }
 
-const { Changed, ProjectChanged } = LiveFlagsSchema.cases;
+const { ProjectChanged, SignOfLife } = LiveFlagsSchema.cases;
 
-const signOfLife = Changed.make({ deleted: [], flags: [] });
+const signOfLife = SignOfLife.make({});
 
 const refusal = new ProjectNotFound({ projectId: kiosk.id });
 

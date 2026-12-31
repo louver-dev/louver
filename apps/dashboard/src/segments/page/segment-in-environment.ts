@@ -32,8 +32,6 @@ const RetryConfig = loadAgain("segments/RetryConfig", GetSegmentConfig);
 const PropsSchema = Schema.Struct(
   Struct.pick(SegmentPropsSchema.fields, [
     "environment",
-    "flags",
-    "knownUses",
     "people",
     "route",
     "segment",
@@ -94,8 +92,7 @@ export const SegmentInEnvironment = Html.component({
       state.evolve({ attempt: Num.increment }).run(RetryConfig.make()),
   },
   view: (html, { attempt }) => {
-    const { environment, flags, knownUses, people } = html.props;
-    const { route, segment, user } = html.props;
+    const { environment, people, route, segment, user } = html.props;
     const { config, members } = html.queries;
     const { drafts } = html.reads;
     const place = placeOf(html.props);
@@ -114,8 +111,6 @@ export const SegmentInEnvironment = Html.component({
         SegmentParts(html, {
           props: {
             environment,
-            flags,
-            knownUses,
             people,
             place,
             route,

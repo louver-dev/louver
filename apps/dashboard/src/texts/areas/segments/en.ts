@@ -90,6 +90,8 @@ export const segmentsTextsEn = {
     activeNone: "No active flag uses the segment here.",
     failed: "Louver could not load which flags use the segment.",
     lead: "The rules of these flags ask for the segment.",
+    left_one: "and {{count}} more flag",
+    left_other: "and {{count}} more flags",
     loading: "The flags that use the segment are still loading.",
     none: "No flag uses this segment. Add it as a condition in the rules of a flag.",
   },
