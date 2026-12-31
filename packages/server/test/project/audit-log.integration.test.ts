@@ -116,6 +116,21 @@ onEachDatabase(Services.pipe(Layer.provide(databaseAudit)), (it) => {
     })
   );
 
+  it.effect("shows nothing of an environment of another project", () =>
+    Effect.gen(function* () {
+      const { inProduction, projectId } = yield* createShop;
+      const { id: otherId } = yield* createProject;
+      const filter = { environmentIds: [inProduction.environmentId] };
+
+      const own = yield* selectFrom(projectId, filter);
+      const other = yield* selectFrom(otherId, filter);
+
+      assert.deepStrictEqual(own, ["environment.created"]);
+
+      assert.deepStrictEqual(other, []);
+    })
+  );
+
   it.effect("selects the changes that match every filter", () =>
     Effect.gen(function* () {
       const segments = yield* Segments;
