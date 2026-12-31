@@ -81,8 +81,10 @@ export const SegmentList = Html.component({
       return NoSegments(html, { create: [create], i18n });
     }
 
+    const fits = isMatch(search.query);
+
     const shown = Arr.filter(segments, ({ description, key, name }) =>
-      isMatch(Arr.join([name, key, description], " "), search.query)
+      fits(Arr.join([name, key, description], " "))
     );
 
     const count = isSearch(search.query)

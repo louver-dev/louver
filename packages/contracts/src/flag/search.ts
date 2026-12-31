@@ -1,6 +1,6 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
-import * as Option from "effect/Option";
+import * as Regex from "effect/RegExp";
 import * as Str from "effect/String";
 
 /** The form in which a search compares texts: without upper case and accents, and with a space for each hyphen and underscore. */
@@ -12,41 +12,62 @@ export const plain = Fn.flow(
   Str.replaceAll(/[-_]/gu, " ")
 );
 
-/** The words of a search, each in its `plain` form. */
+const maxWords = 10;
+
+/** The words of a search in their `plain` form, each of them once. Only the first ten count, because a search looks for each word in every text. */
 export const wordsOf = Fn.flow(
   plain,
   Str.split(/\s+/u),
-  Arr.filter((word) => Str.isNonEmpty(word))
+  Arr.filter((word) => Str.isNonEmpty(word)),
+  Arr.dedupe,
+  Arr.take(maxWords)
 );
 
 const shortWord = 2;
 
-const isInsideWord = (text: string, at: number) =>
-  /[\p{Letter}\p{Number}]$/u.test(Str.slice(0, at)(text));
+const patternOf = (word: string) => {
+  const exact = Regex.escape(word);
 
-/** Where a word of a search is in a `plain` text. One of one or two letters only counts at the start of a word. */
-export const placesOf = (text: string, word: string) =>
-  Arr.filter(
-    Arr.unfold(0, (from) =>
-      Option.map(
-        Str.indexOf(word)(Str.slice(from)(text)),
-        (index) => [from + index, from + index + 1] as const
-      )
-    ),
-    (at) => word.length > shortWord || !isInsideWord(text, at)
-  );
+  return word.length > shortWord
+    ? exact
+    : `${exact}(?<![\\p{Letter}\\p{Number}]${exact})`;
+};
 
-/** Whether one of these `plain` texts has a word of a search. */
-export const hasWord = (texts: readonly string[], word: string) =>
-  Arr.some(texts, (text) =>
-    word.length > shortWord
-      ? Str.includes(word)(text)
-      : Arr.isArrayNonEmpty(placesOf(text, word))
+const finderOf = (word: string) => {
+  if (word.length > shortWord) {
+    return Str.includes(word);
+  }
+
+  const pattern = new RegExp(patternOf(word), "u");
+
+  return (text: string) => pattern.test(text);
+};
+
+/** The words of a search. `isIn` finds out whether a `plain` text has the word. One of one or two letters only counts at the start of a word. */
+export const findersOf = (query: string) =>
+  Arr.map(wordsOf(query), (word) => ({ isIn: finderOf(word), word }));
+
+/** Where the words of a search are in a `plain` text, each with the place after its end. They can overlap. */
+export const placesOf = (text: string, query: string) =>
+  Arr.flatMap(wordsOf(query), (word) =>
+    Arr.map(
+      Arr.fromIterable(
+        Str.matchAll(new RegExp(`(?=${patternOf(word)})`, "gu"))(text)
+      ),
+      ({ index = 0 }) => [index, index + word.length] as const
+    )
   );
 
 /** Whether the text has a word to search for. */
 export const isSearch = (query: string) => Arr.isArrayNonEmpty(wordsOf(query));
 
-/** Whether a short text, such as an option of a filter, fits a search. */
-export const isMatch = (text: string, query: string) =>
-  Arr.every(wordsOf(query), (word) => hasWord([plain(text)], word));
+/** Finds out whether short texts, such as the options of a filter, fit a search. */
+export const isMatch = (query: string) => {
+  const finders = findersOf(query);
+
+  return (text: string) => {
+    const plainText = plain(text);
+
+    return Arr.every(finders, ({ isIn }) => isIn(plainText));
+  };
+};
