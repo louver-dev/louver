@@ -1,3 +1,4 @@
+import { languageCookie } from "@louver/contracts/user/language";
 import * as I18n from "@louver/i18n/i18n";
 import type { Translator as I18nTranslator } from "@louver/i18n/translator";
 
@@ -6,7 +7,7 @@ import { en } from "./en.ts";
 
 /** The cookies that keep the language and the time zone of a visitor. */
 export const preferenceCookies = {
-  language: "language",
+  language: languageCookie,
   timeZone: "time-zone",
 } as const;
 

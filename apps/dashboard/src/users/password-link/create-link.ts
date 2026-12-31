@@ -26,7 +26,10 @@ const Events = UiSchema.TaggedEnum({ LostPerson: {} });
 const Message = UiSchema.TaggedEnum({
   ConfirmedLink: {},
   FailedRunCreateLink: { problem: ChangeProblemSchema },
-  SucceededRunCreateLink: { link: PasswordLinkSchema },
+  SucceededRunCreateLink: {
+    isMailed: Schema.Boolean,
+    link: PasswordLinkSchema,
+  },
   Toggled: { isOpen: Schema.Boolean },
 });
 
@@ -34,6 +37,7 @@ const CreateLinkNoDeps = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
+    isMailed: Schema.Boolean,
     isOpen: Schema.Boolean,
     link: Schema.Option(ShownLinkSchema),
     problem: Schema.Option(ChangeProblemSchema),
@@ -43,15 +47,23 @@ const CreateLinkNoDeps = Html.component({
   reads: { i18n: Texts },
   restore: false,
 }).make({
-  init: () => ({ isOpen: true, link: Option.none(), problem: Option.none() }),
+  init: () => ({
+    isMailed: false,
+    isOpen: true,
+    link: Option.none(),
+    problem: Option.none(),
+  }),
   update: {
     ConfirmedLink: (state) =>
       state.evolve({ problem: Option.none() }).run(
-        RunCreateLink.make({ userId: state.props.person.id }).pipe(
+        RunCreateLink.make({
+          language: state.reads.i18n.language,
+          userId: state.props.person.id,
+        }).pipe(
           Command.match({
             onFailure: (error) =>
               Message.FailedRunCreateLink({ problem: changeProblem(error) }),
-            onSuccess: (link) => Message.SucceededRunCreateLink({ link }),
+            onSuccess: (created) => Message.SucceededRunCreateLink(created),
           })
         )
       ),
@@ -60,8 +72,12 @@ const CreateLinkNoDeps = Html.component({
 
       return state.model.isOpen ? next : next.run(SayUnsaved.make());
     },
-    SucceededRunCreateLink: (state, { link }) =>
-      state.evolve({ isOpen: true, link: Option.some(shownLink(link)) }),
+    SucceededRunCreateLink: (state, { isMailed, link }) =>
+      state.evolve({
+        isMailed,
+        isOpen: true,
+        link: Option.some(shownLink(link)),
+      }),
     Toggled: (state, { isOpen }) => {
       const next = state.evolve({ isOpen, link: Option.map(forget) });
 
@@ -70,12 +86,13 @@ const CreateLinkNoDeps = Html.component({
         : next;
     },
   },
-  view: (html, { isOpen, link, problem }) => {
+  view: (html, { isMailed, isOpen, link, problem }) => {
     const { address, person } = html.props;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
     const { name } = person;
     const isReady = Option.isSome(link);
+    const readyTitle = isMailed ? "link.sent" : "link.ready";
 
     return Dialog(html, {
       isOpen,
@@ -103,14 +120,14 @@ const CreateLinkNoDeps = Html.component({
               close,
               i18n,
               link: shown,
-              mailedTo: Option.none(),
+              mailedTo: isMailed ? Option.some(person.email) : Option.none(),
             }),
           ],
         }),
       description: isReady ? undefined : texts.text("link.question", { name }),
       isLocked: isReady,
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
-      title: texts.text(isReady ? "link.ready" : "link.title", { name }),
+      title: texts.text(isReady ? readyTitle : "link.title", { name }),
     });
   },
 });

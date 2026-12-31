@@ -84,13 +84,11 @@ onSqlite(Services.pipe(Layer.provideMerge(WatchedTurns.layer)), (it) => {
   it.effect("a password that changes meanwhile signs nobody in", () =>
     Effect.gen(function* () {
       const queue = yield* WatchedTurns;
-      const { rpc: askOwner } = yield* Owner;
+      const { createLink } = yield* Owner;
       const { setPassword, user } = yield* join();
       const stranger = yield* openBrowser();
 
-      const link = yield* askOwner("users.createPasswordLink", {
-        userId: user.id,
-      });
+      const link = yield* createLink(user.id);
 
       yield* queue.forgetSteps;
 

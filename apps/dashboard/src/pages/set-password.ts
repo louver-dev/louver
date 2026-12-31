@@ -59,6 +59,7 @@ export const SetPasswordPage = Html.component({
             page: CredentialsPage(html, {
               onEmit: {
                 AdmittedUser: Fn.constUndefined,
+                AskedForLink: Fn.constUndefined,
                 FinishedOpening: Fn.constUndefined,
                 LostLink: () => Message.LostLink(),
                 ReturnedToAssistant: Fn.constUndefined,

@@ -80,8 +80,7 @@ const management = UserRpcs.toLayer(
       "assistants.list": () =>
         Effect.flatMap(CurrentUser, ({ id }) => assistants.list(id)),
       "users.create": users.create,
-      "users.createPasswordLink": ({ userId }) =>
-        users.createPasswordLink(userId),
+      "users.createPasswordLink": users.createPasswordLink,
       "users.current": () => CurrentUser,
       "users.list": () => users.list,
       "users.page": userList.page,

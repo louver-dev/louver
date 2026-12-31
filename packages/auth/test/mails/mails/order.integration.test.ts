@@ -8,9 +8,9 @@ import * as TestClock from "effect/testing/TestClock";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
-import { MailServer } from "#test/setup/mail-server.ts";
+import { MailServer } from "#test/setup/mails/mail-server.ts";
+import { recordMails } from "#test/setup/mails/record-mails.ts";
 import { InstallationWithOwner } from "#test/setup/node.ts";
-import { recordMails } from "#test/setup/record-mails.ts";
 
 const Services = PasswordLinks.layer.pipe(
   Layer.provideMerge(

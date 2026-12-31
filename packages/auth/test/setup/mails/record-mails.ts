@@ -17,10 +17,10 @@ import { createTrace } from "vitest-spock";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 import { PasswordLinks } from "#auth/password-links.ts";
+import { invite } from "#test/setup/installation.ts";
+import { baseUrl } from "#test/setup/services.ts";
 
-import { invite } from "./installation.ts";
 import { MailServer } from "./mail-server.ts";
-import { baseUrl } from "./services.ts";
 
 /** Who gets a mail in the model. */
 export type Person = "ada" | "bob";

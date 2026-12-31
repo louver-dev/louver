@@ -5,11 +5,14 @@ import { outcomeOf } from "@louver/server/test-shop";
 import { recordSteps, step } from "@louver/server/test-trace";
 import { eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { PasswordLinks } from "#auth/password-links.ts";
 import { Owner, invite, openBrowser } from "#test/setup/installation.ts";
 import { SlowInstallation } from "#test/setup/node.ts";
 import { outcomeOfStatus } from "#test/setup/outcome.ts";
@@ -17,7 +20,9 @@ import { outcomeOfStatus } from "#test/setup/outcome.ts";
 const passwordOf = (link: number) =>
   Redacted.make(`the password of link ${link}`);
 
-const Services = Layer.merge(SlowInstallation, AuthTables.layer);
+const Services = PasswordLinks.layer.pipe(
+  Layer.provideMerge(Layer.merge(SlowInstallation, AuthTables.layer))
+);
 
 onEachDatabase(Services, (it) => {
   it.effect(
@@ -53,62 +58,36 @@ onEachDatabase(Services, (it) => {
       })
   );
 
-  it.effect("a user can be removed while a browser uses the link", () =>
+  it.effect("a link works for an hour, and one from an owner for 3 days", () =>
     Effect.gen(function* () {
-      const db = yield* Database;
-      const { accounts, verifications } = yield* AuthTables;
-      const { rpc: askOwner } = yield* Owner;
+      const { add, replace } = yield* PasswordLinks;
       const { user } = yield* invite();
-      const { createdAt, id: userId } = user;
+      const { id: userId } = user;
+      const now = yield* DateTime.now;
 
-      const useLink = db.transaction(
-        Effect.gen(function* () {
-          yield* db
-            .delete(verifications)
-            .where(eq(verifications.value, userId));
+      const links = yield* Effect.all([add(userId), replace(userId)], {
+        concurrency: 1,
+      });
 
-          yield* Effect.sleep("100 millis");
-
-          yield* db.insert(accounts).values({
-            accountId: userId,
-            id: userId,
-            providerId: "credential",
-            updatedAt: createdAt,
-            createdAt,
-            userId,
-          });
-        })
+      const hours = Arr.map(links, ({ expiresAt }) =>
+        DateTime.distance(now, DateTime.fromDateUnsafe(expiresAt)).pipe(
+          Duration.toHours,
+          Math.floor
+        )
       );
 
-      const removed = yield* Effect.all(
-        [
-          useLink,
-          outcomeOf(askOwner("users.remove", { userId })).pipe(
-            Effect.delay("30 millis")
-          ),
-        ],
-        { concurrency: "unbounded" }
-      );
-
-      const accountsLeft = yield* db.$count(
-        accounts,
-        eq(accounts.userId, userId)
-      );
-
-      assert.strictEqual(removed[1], "Success");
-
-      assert.strictEqual(accountsLeft, 0);
+      assert.deepStrictEqual(hours, [1, 72]);
     })
   );
 
   it.effect("links in two browsers follow the model", () =>
     Effect.gen(function* () {
-      const db = yield* Database;
-      const { verifications } = yield* AuthTables;
-      const { rpc: askOwner } = yield* Owner;
+      const { add: addLink } = yield* PasswordLinks;
+      const { createLink } = yield* Owner;
       const { link, user } = yield* invite();
       const { email, id: userId } = user;
       const links = [link];
+      const keep = (next: typeof link) => Effect.sync(() => links.push(next));
 
       const browsers = {
         laptop: yield* openBrowser(),
@@ -123,34 +102,24 @@ onEachDatabase(Services, (it) => {
 
       const { strictly, together, trace } = yield* recordSteps(
         Effect.all(
-          {
-            signed_in: Effect.all(
-              { laptop: isSignedIn("laptop"), phone: isSignedIn("phone") },
-              { concurrency: 1 }
-            ),
-            usable: Effect.map(
-              db.$count(verifications, eq(verifications.value, userId)),
-              (count) => count === 1
-            ),
-          },
+          { laptop: isSignedIn("laptop"), phone: isSignedIn("phone") },
           { concurrency: 1 }
-        )
+        ).pipe(Effect.map((signedIn) => ({ signed_in: signedIn })))
       );
 
-      const replace = step(
-        "replace",
-        [],
-        askOwner("users.createPasswordLink", { userId }).pipe(
-          Effect.tap((next) => Effect.sync(() => links.push(next))),
-          outcomeOf
-        )
-      );
+      const create = (
+        action: "add" | "replace",
+        created: ReturnType<typeof createLink>
+      ) => step(action, [], created.pipe(Effect.tap(keep), outcomeOf));
+
+      const add = create("add", addLink(userId));
+      const replace = create("replace", createLink(userId));
 
       const setPassword = (browser: keyof typeof browsers, number: number) =>
         step(
           "set_password",
           [browser, number],
-          Effect.fromNullishOr(links[number - 1]).pipe(
+          Effect.suspend(() => Effect.fromNullishOr(links[number - 1])).pipe(
             Effect.orDie,
             Effect.flatMap((opened) =>
               browsers[browser].setPassword(opened, passwordOf(number))
@@ -172,31 +141,30 @@ onEachDatabase(Services, (it) => {
             .pipe(outcomeOfStatus)
         );
 
-      yield* together(signIn("laptop", 1, false));
-
-      yield* together(setPassword("laptop", 1), setPassword("phone", 1));
-
-      yield* together(signIn("laptop", 1, true), signIn("phone", 1, true));
-
-      yield* together(replace);
-
-      yield* together(replace);
-
-      yield* together(setPassword("phone", 2));
-
-      yield* together(setPassword("laptop", 3), setPassword("phone", 3));
-
-      yield* together(replace, replace);
-
-      yield* together(signIn("phone", 1, false));
-
-      yield* together(signIn("phone", 3, true));
+      yield* Effect.forEach(
+        [
+          [signIn("laptop", 1, false)],
+          [setPassword("laptop", 1), setPassword("phone", 1)],
+          [signIn("laptop", 1, true), signIn("phone", 1, true)],
+          [replace],
+          [add],
+          [setPassword("laptop", 2), setPassword("phone", 3)],
+          [add],
+          [replace],
+          [setPassword("phone", 4)],
+          [setPassword("laptop", 5)],
+          [signIn("phone", 1, false)],
+          [signIn("phone", 5, true)],
+        ],
+        (steps) => together(...steps),
+        { concurrency: 1 }
+      );
 
       yield* Effect.promise(() =>
         expect(trace).toConformTo("spec/password-links.spock", {
           ...strictly,
           model: "once",
-          requireActions: ["replace", "set_password", "sign_in"],
+          requireActions: ["add", "replace", "set_password", "sign_in"],
         })
       );
     })

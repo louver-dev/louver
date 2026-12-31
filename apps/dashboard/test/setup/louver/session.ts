@@ -133,6 +133,9 @@ export const sessionRoutes = Effect.fnUntraced(function* (options: {
         return yield* done;
       })
     ),
+    route("/request-password-link", () =>
+      HttpServerResponse.json({ isMailed: people.sendsMails })
+    ),
     route("/reset-password", ({ token }) =>
       token === linkToken ? done : Effect.succeed(empty("BadRequest"))
     ),

@@ -40,8 +40,15 @@ export const OtherWays = (
       buttons("app-code", texts.text("useApp")),
       help(texts.text("lostBoth")),
     ],
+    forgotten: [
+      html.div.class("-ms-3 mt-4").children(go("sign-in", texts.text("back"))),
+    ],
     password: [],
     setup: [],
-    "sign-in": [help(i18n.text("signIn.forgotten"))],
+    "sign-in": [
+      html.div
+        .class("-ms-3 mt-4")
+        .children(go("forgotten", i18n.text("forgotten.title"))),
+    ],
   }[step];
 };

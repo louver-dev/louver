@@ -18,6 +18,11 @@ import {
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
+import {
+  AskedPage,
+  AskedSchema,
+  askedTitle,
+} from "#dashboard/session/credentials/asked-page.ts";
 import { CredentialsPage } from "#dashboard/session/credentials/credentials-page.ts";
 import { prepareNextPage } from "#dashboard/session/credentials/prepare-next-page.ts";
 import { UnopenedPage } from "#dashboard/session/credentials/unopened-page.ts";
@@ -28,7 +33,9 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
   AdmittedUser: {},
+  AskedForLink: AskedSchema.fields,
   FinishedOpening: {},
+  PressedBack: {},
   PressedRetry: {},
   ReturnedToAssistant: { href: Schema.String },
   StayedHere: { href: Schema.String },
@@ -53,6 +60,7 @@ export const SignInPage = Html.component({
   events: SignInEvents,
   message: Message,
   model: Schema.Struct({
+    asked: Schema.Option(AskedSchema),
     /** Whether this page just let the first user in. It keeps the form of the setup until it is out of sight. */
     isSettingUp: Schema.Boolean,
     unopened: Schema.Option(Schema.String),
@@ -67,8 +75,12 @@ export const SignInPage = Html.component({
     head: ({ model, reads }) =>
       Option.isSome(model.unopened)
         ? [Head.title(reads.i18n.text("unavailable.title"))]
-        : [],
+        : Option.match(model.asked, {
+            onNone: () => [],
+            onSome: (asked) => [Head.title(askedTitle(reads.i18n, asked))],
+          }),
     init: () => ({
+      asked: Option.none(),
       isSettingUp: false,
       unopened: Option.none(),
     }),
@@ -86,7 +98,10 @@ export const SignInPage = Html.component({
           ? next.evolve({ isSettingUp: true }).run(RememberSetUp.make())
           : next;
       },
+      AskedForLink: (state, asked) =>
+        state.evolve({ asked: Option.some(asked) }),
       FinishedOpening: (state) => state.emit(SignInEvents.FinishedOpening()),
+      PressedBack: (state) => state.evolve({ asked: Option.none() }),
       PressedRetry: (state) => state.run(RetrySignIn.make()),
       ReturnedToAssistant: (state, { href }) =>
         state.run(
@@ -96,13 +111,21 @@ export const SignInPage = Html.component({
       StayedHere: (state, { href }) =>
         state.evolve({ unopened: Option.some(href) }),
     },
-    view: (html, { isSettingUp, unopened }) => {
+    view: (html, { asked, isSettingUp, unopened }) => {
       const { isSetUp } = html.queries;
 
       if (Option.isSome(unopened)) {
         return UnopenedPage(html, {
           href: unopened.value,
           i18n: html.reads.i18n,
+        });
+      }
+
+      if (Option.isSome(asked)) {
+        return AskedPage(html, {
+          asked: asked.value,
+          i18n: html.reads.i18n,
+          onBack: Message.PressedBack(),
         });
       }
 
@@ -113,6 +136,7 @@ export const SignInPage = Html.component({
             key: purpose,
             onEmit: {
               AdmittedUser: () => Message.AdmittedUser(),
+              AskedForLink: (link) => Message.AskedForLink(link),
               FinishedOpening: () => Message.FinishedOpening(),
               LostLink: Fn.constUndefined,
               ReturnedToAssistant: ({ href }) =>

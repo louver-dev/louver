@@ -188,7 +188,7 @@ onEachDatabase(Services, (it) => {
     "a new password %s ends the access of assistants and scripts",
     (origin) =>
       Effect.gen(function* () {
-        const { rpc: askOwner } = yield* Owner;
+        const { createLink } = yield* Owner;
 
         const [user, other] = yield* Effect.all(
           [connectUser(), connectUser()],
@@ -200,9 +200,7 @@ onEachDatabase(Services, (it) => {
         const { secret } = yield* user.rpc("accessTokens.create", script);
         const kept = yield* other.rpc("accessTokens.create", script);
 
-        const link = yield* askOwner("users.createPasswordLink", {
-          userId: user.user.id,
-        });
+        const link = yield* createLink(user.user.id);
 
         const outcomes = Effect.forEach(
           [user.token, secret, other.token, kept.secret],

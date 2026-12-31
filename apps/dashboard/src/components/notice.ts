@@ -25,7 +25,9 @@ export const Notice = <M, C extends View.Children<M>>(
 
   return html.section.children(
     PageHeading(html).class("text-balance", look.title).children(options.title),
-    html.p.class("text-pretty text-soft", look.lead).children(options.lead),
+    html.p
+      .class("text-pretty wrap-anywhere text-soft", look.lead)
+      .children(options.lead),
     options.action
   );
 };

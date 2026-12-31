@@ -2,11 +2,12 @@ import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
 import type { UserId } from "@louver/contracts/user/user";
 import { Database } from "@louver/db/database";
 import { Secrets } from "@louver/server/secrets";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, ne, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Layer from "effect/Layer";
@@ -24,14 +25,14 @@ export class PasswordLinks extends Context.Service<
   {
     /** Creates a link that is valid for 3 days. All earlier links of the user stop working, and every browser needs a code for the next sign-in, if the user has an authenticator app. */
     readonly replace: (userId: UserId) => Effect.Effect<Link>;
-    /** Loads a link and its user, as long as the link works. */
-    readonly load: (id: string) => Effect.Effect<
-      Option.Option<
-        Link & {
-          readonly user: { readonly email: string; readonly name: string };
-        }
-      >
-    >;
+    /** Creates one more link, which is valid for 1 hour. The earlier links keep working, so nobody can end the link of somebody else with it. */
+    readonly add: (userId: UserId) => Effect.Effect<Link>;
+    /** Ends all links of the user except one. Run it in the transaction that uses up that one, so that two links never both set a password. */
+    readonly keepOnly: (
+      link: Pick<Link, "id"> & { readonly userId: UserId }
+    ) => Effect.Effect<void>;
+    /** Loads a link, as long as it works. */
+    readonly load: (id: string) => Effect.Effect<Option.Option<Link>>;
     /** Ends all links of the user, and each permission for a browser to sign in without a code. */
     readonly revoke: (userId: UserId) => Effect.Effect<void>;
   }
@@ -61,16 +62,35 @@ export class PasswordLinks extends Context.Service<
           .where(eq(verifications.value, userId))
           .pipe(Effect.orDie, Effect.asVoid);
 
-      const replace = Effect.fn("PasswordLinks.replace")(function* (
-        userId: UserId
+      const keepOnly = Effect.fn("PasswordLinks.keepOnly")(function* ({
+        id,
+        userId,
+      }: Pick<Link, "id"> & { readonly userId: UserId }) {
+        yield* db
+          .update(users)
+          .set({ owner: sql`${users.owner}` })
+          .where(eq(users.id, userId));
+
+        yield* db
+          .delete(verifications)
+          .where(
+            and(eq(verifications.value, userId), ne(verifications.id, id))
+          );
+      }, Effect.orDie);
+
+      const insert = Effect.fnUntraced(function* (
+        userId: UserId,
+        lifetime: Duration.Input
       ) {
         const id = yield* uuidV7();
         const { identifier, token } = yield* secretsOf(id);
         const now = yield* DateTime.now;
         const createdAt = DateTime.toDate(now);
-        const expiresAt = now.pipe(DateTime.add({ days: 3 }), DateTime.toDate);
 
-        yield* revoke(userId);
+        const expiresAt = now.pipe(
+          DateTime.addDuration(lifetime),
+          DateTime.toDate
+        );
 
         yield* db
           .insert(verifications)
@@ -92,13 +112,8 @@ export class PasswordLinks extends Context.Service<
         const now = yield* DateTime.nowAsDate;
 
         const found = yield* db
-          .select({
-            email: users.email,
-            expiresAt: verifications.expiresAt,
-            name: users.name,
-          })
+          .select({ expiresAt: verifications.expiresAt })
           .from(verifications)
-          .innerJoin(users, eq(users.id, verifications.value))
           .where(
             and(
               eq(verifications.id, id),
@@ -108,15 +123,24 @@ export class PasswordLinks extends Context.Service<
           )
           .pipe(Effect.orDie);
 
-        return Option.map(Arr.head(found), ({ expiresAt, ...user }) => ({
+        return Option.map(Arr.head(found), ({ expiresAt }) => ({
           expiresAt,
           id,
           token,
-          user,
         }));
       });
 
-      return { load, replace, revoke };
+      return {
+        keepOnly,
+        load,
+        revoke,
+        add: Effect.fn("PasswordLinks.add")((userId) =>
+          insert(userId, "1 hour")
+        ),
+        replace: Effect.fn("PasswordLinks.replace")((userId) =>
+          Effect.andThen(revoke(userId), insert(userId, "3 days"))
+        ),
+      };
     })
   ).pipe(Layer.provide([Secrets.layer, SecureRandom.layerWebCrypto]));
 }

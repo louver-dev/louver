@@ -18,10 +18,10 @@ onPostgres(Services, (it) => {
     Effect.gen(function* () {
       const db = yield* Database;
       const { auditEvents } = db.tables;
-      const { rpc: askOwner } = yield* Owner;
+      const { createLink } = yield* Owner;
       const { authenticator, setPassword, user } = yield* joinWithAuthenticator;
       const { email, id: userId } = user;
-      const link = yield* askOwner("users.createPasswordLink", { userId });
+      const link = yield* createLink(userId);
       const remembered = yield* openBrowser();
 
       yield* remembered.signIn(email);

@@ -30,6 +30,11 @@ const requestOf = (query: string) =>
 export class Session extends Context.Service<
   Session,
   {
+    /** Asks for a mail with a link for a new password. The answer does not say whether somebody has this email. It is `false` if this Louver sends no mails. */
+    readonly askForLink: (
+      email: typeof EmailSchema.Type
+    ) => Effect.Effect<boolean, typeof AuthFailure.Type>;
+
     /** Fails with `Rejected` if `current` is wrong. It signs out the other browsers, disconnects all assistants and deletes all tokens of the user. */
     readonly changePassword: (input: {
       readonly current: Redacted.Redacted;
@@ -72,6 +77,12 @@ export class Session extends Context.Service<
       const { get, post } = yield* AuthClient;
 
       return {
+        askForLink: (email) =>
+          post("/request-password-link", {
+            body: { email },
+            success: Schema.Struct({ isMailed: Schema.Boolean }),
+          }).pipe(Effect.map(({ isMailed }) => isMailed)),
+
         changePassword: ({ current, next }) =>
           post("/change-password", {
             body: {

@@ -4,7 +4,7 @@ import { integer, snakeCase, text } from "drizzle-orm/sqlite-core";
 
 import { users, verifications } from "./tables.ts";
 
-/** The mails that wait. */
+/** The mails that wait. A mail without a link says that the password changed. */
 export const mails = snakeCase.table("louver_mails", {
   id: text().primaryKey(),
   userId: text()

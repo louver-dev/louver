@@ -19,6 +19,7 @@ import { NoticeSchema } from "#dashboard/domain/session/notice.ts";
 import { Session } from "#dashboard/session/services/session.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
+import { AskedSchema } from "./asked-page.ts";
 import { CredentialsFields, FirstField } from "./credentials-fields.ts";
 import { PurposeSchema } from "./fields.ts";
 import { CredentialsForm } from "./form.ts";
@@ -39,6 +40,7 @@ const FormElement = Html.ref("CredentialsForm", "form");
 
 const CredentialsEvents = UiSchema.TaggedEnum({
   AdmittedUser: {},
+  AskedForLink: AskedSchema.fields,
   FinishedOpening: {},
   LostLink: {},
   ReturnedToAssistant: { href: Schema.String },
@@ -235,6 +237,8 @@ const CredentialsPageNoDeps = Definition.make({
   }),
   subscriptions: ({ model }) => [model.wait.left > 0 && everySecond],
   update: {
+    AskedForLink: (state, asked) =>
+      state.emit(CredentialsEvents.AskedForLink(asked)),
     ChangedCode: (state, { code }) =>
       state.evolve({
         form: CredentialsForm.change("code", code),
@@ -288,6 +292,7 @@ const CredentialsPageNoDeps = Definition.make({
  *
  * `AdmittedUser` says that the user is signed in: show the next page under this one. `FinishedOpening` says that
  * this page is out of sight, and `LostLink` that the token of the link does not work any more.
+ * `AskedForLink` says that a user forgot the password, and `isMailed` whether Louver sends mails.
  * `ReturnedToAssistant` says that the user signed in for an assistant. The consent is at the address `href`.
  */
 export const CredentialsPage = CredentialsPageNoDeps.pipe(

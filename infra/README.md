@@ -164,7 +164,7 @@ The compose file sets the first two for you.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `APP_URL` | `http://localhost:8080` | The address of the server in the browser, without a path. Sign-in works only there |
-| `CLIENT_IP_HEADER` | None | The header in which your proxy sends the address of the client, and nothing else. Without it, all users share one limit for sign-ins |
+| `CLIENT_IP_HEADER` | None | The header in which your proxy sends the address of the client, and nothing else. Without it, all users share one limit for sign-ins, and one for "Forgot password" |
 | `MAIL_FROM` | None | The address that Louver [sends mails](#send-mails) from. Without it, Louver sends none |
 | `SMTP_URL` | None | The mail server, with the name and the password for it |
 | `MAX_TOKEN_DAYS` | None | The number of days after which every access token expires, from 1 to 9999. It also applies to existing tokens, but not to OAuth |
@@ -174,7 +174,13 @@ If a setting is not valid, Louver does not start, and its log names the setting.
 
 ## Send mails
 
-When you invite a user, the dashboard shows you a link to pass on. With a mail server, Louver also sends it to the user. Set these two:
+With a mail server, Louver sends these mails:
+
+- The link to a user whom you invite, and the link for a new password. Without mails, you pass on these links yourself.
+- A link to a user who picks "Forgot password" on the sign-in page.
+- The news that the password of a user changed.
+
+Set these two:
 
 ```sh
 MAIL_FROM=louver@example.com
@@ -193,7 +199,7 @@ With `docker compose`, write them into the file `infra/docker/.env`. With `docke
 - The certificate of the mail server must come from a public authority and be valid for the host in the address.
 - If your server needs no name and password, leave both out: `smtp://mail.example.com`.
 
-If a mail cannot leave, the log says why, and Louver tries again until the link expires after three days. After you correct a setting and restart Louver, it tries again at once. If the mail server refuses a mail for good, Louver tries it again only after you change `MAIL_FROM` or `SMTP_URL`. You can still pass on the link yourself.
+If a mail cannot leave, the log says why, and Louver tries again until the link in it expires, or for three days. After you correct a setting and restart Louver, it tries again at once. If the mail server refuses a mail for good, Louver tries it again only after you change `MAIL_FROM` or `SMTP_URL`. You can still pass on a link yourself.
 
 ## Update and back up
 
@@ -248,27 +254,47 @@ An assistant or an access token never has more rights than its user. The user ca
 
 Nobody can connect an assistant without an account, and each connection needs the consent of its user in the browser. When a user gets a new password, all their access tokens stop working, and their assistants are disconnected. The [list of tools](#what-an-assistant-can-do) shows what an assistant can do.
 
+### A new password
+
+A user who forgot the password picks "Forgot password" on the sign-in page, and gets a link by [mail](#send-mails). The link works once, for one hour. A user gets at most one such mail in five minutes. Two-factor authentication stays on. Without mails, an owner opens the page "Users", picks "Link for a new password" for that user, and passes on the link.
+
+Whoever reads the mails of a user can set a new password for them. Louver does not check whether an address belongs to the user, so look at it closely when you invite somebody.
+
 ### Two-factor authentication
 
 Each user can turn on two-factor authentication on the page "Profile". A sign-in then needs the password and a code from an authenticator app. This includes the sign-in that connects an assistant. Access tokens and connected assistants do not ask for a code.
 
 Each code works for one sign-in. A user who lost the phone signs in with a backup code. If the backup codes are lost too, an owner opens the page "Users" and picks "Turn off two-factor authentication" for that user.
 
-If no owner can sign in any more, turn it off in the database, with the email of the owner. With Docker, stop the container, change the database in its volume, and start the container again:
+### If no owner can sign in
+
+- **The password is lost:** set up a [mail server](#send-mails), restart Louver, and pick "Forgot password" on the sign-in page.
+- **The email of the owner is wrong too:** correct it in the database first. Write it in lower case. The first statement shows the wrong one.
+
+  ```sql
+  SELECT email FROM louver_users WHERE owner;
+  UPDATE louver_users SET email = 'new@example.com' WHERE email = 'owner@example.com';
+  ```
+
+- **The phone and the backup codes are lost, or you changed `AUTH_SECRET`:** turn off two-factor authentication in the database.
+
+  ```sql
+  DELETE FROM louver_two_factors
+    WHERE user_id = (SELECT id FROM louver_users WHERE email = 'owner@example.com');
+  UPDATE louver_users SET two_factor_enabled = false WHERE email = 'owner@example.com';
+  ```
+
+With Docker, stop the container, change the database in its volume, and start the container again. Put your statements between the two `SQL`:
 
 ```sh
 docker stop louver
 docker run --rm --interactive --volume louver:/data debian:13-slim bash -c \
   'apt-get -qq update && apt-get -qq install sqlite3 >/dev/null 2>&1 && sqlite3 /data/louver/[0-9a-f]*.sqlite' <<'SQL'
-DELETE FROM louver_two_factors
-  WHERE user_id = (SELECT id FROM louver_users WHERE email = 'owner@example.com');
-UPDATE louver_users SET two_factor_enabled = false WHERE email = 'owner@example.com';
+UPDATE louver_users SET email = 'new@example.com' WHERE email = 'owner@example.com';
 SQL
 docker start louver
 ```
 
 With `docker compose`, the container is `louver-louver-1` and the volume is `louver_louver`.
 
-On Cloudflare, open "Durable Objects" in the dashboard of Cloudflare, pick the namespace of Louver, and open "Data Studio". Enter the name `louver`, and run the two SQL statements there. Your account needs the role Editor for the Worker.
-
-You also need this after you changed `AUTH_SECRET`, because the old codes stop working.
+On Cloudflare, open "Durable Objects" in the dashboard of Cloudflare, pick the namespace of Louver, and open "Data Studio". Enter the name `louver`, and run the SQL statements there. Your account needs the role Editor for the Worker.

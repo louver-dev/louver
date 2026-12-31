@@ -1,10 +1,12 @@
 import * as Schema from "effect/Schema";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { AskedSchema } from "./asked-page.ts";
 import { FieldSchema, StepSchema } from "./fields.ts";
 import { ProblemSchema } from "./problems.ts";
 
 export const CredentialsMessage = UiSchema.TaggedEnum({
+  AskedForLink: AskedSchema.fields,
   ChangedCode: { code: Schema.Redacted(Schema.String) },
   ChangedPassword: { password: Schema.Redacted(Schema.String) },
   ChangedText: {

@@ -4,6 +4,7 @@ import { AuthenticatedLayer, UserHandlers } from "@louver/auth/rpc";
 import { Users } from "@louver/auth/users";
 import { NameSchema } from "@louver/contracts/text";
 import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
+import type { UserId } from "@louver/contracts/user/user";
 import { EmailSchema } from "@louver/contracts/user/user";
 import { ManagementRpcs } from "@louver/rpc/management";
 import { SetupRpcs, UserRpcs } from "@louver/rpc/users";
@@ -39,9 +40,11 @@ export const Routes = Layer.merge(
 export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
   client.pipe(Layer.provideMerge(servicesWith(Mails.off)));
 
-const newAddress = Effect.sync(
-  () => `2001:db8:${Str.slice(SecureRandom.uuidV7Unsafe(), -4)}::1`
-);
+const newAddress = Effect.sync(() => {
+  const id = SecureRandom.uuidV7Unsafe();
+
+  return `2001:db8:${Str.slice(id, -8, -4)}:${Str.slice(id, -4)}::1`;
+});
 
 export const openBrowser = Effect.fnUntraced(function* (
   headers: Readonly<Record<string, string>> = {}
@@ -84,6 +87,11 @@ export const openBrowser = Effect.fnUntraced(function* (
     client,
     post,
     rpc,
+    createLink: (userId: UserId) =>
+      rpc("users.createPasswordLink", { language: "en", userId }).pipe(
+        Effect.map(({ link }) => link)
+      ),
+    askForLink: (email: string) => post("/request-password-link", { email }),
     get: (path: string) =>
       client
         .get(`/louver/auth${path}`)
@@ -94,7 +102,7 @@ export const openBrowser = Effect.fnUntraced(function* (
         newPassword: Redacted.value(nextPassword),
       }),
     setPassword: (
-      { token }: typeof PasswordLinkSchema.Type,
+      { token }: Pick<typeof PasswordLinkSchema.Type, "token">,
       newPassword: Redacted.Redacted = password
     ) =>
       post("/reset-password", {

@@ -167,7 +167,11 @@ export const startPeople = Effect.fnUntraced(function* (
       return { isMailed: sendsMails, link: yield* link, user: created };
     }),
     "users.createPasswordLink": (payload) =>
-      asOwner.pipe(Effect.andThen(known(payload.userId)), Effect.andThen(link)),
+      asOwner.pipe(
+        Effect.andThen(known(payload.userId)),
+        Effect.andThen(link),
+        Effect.map((created) => ({ isMailed: sendsMails, link: created }))
+      ),
     "users.current": () => CurrentUser,
     "users.list": () => listed,
     "users.remove": Effect.fnUntraced(function* (payload) {
@@ -221,6 +225,7 @@ export const startPeople = Effect.fnUntraced(function* (
 
   return {
     handlers,
+    sendsMails,
     setTwoFactor,
     signedIn,
     everybody: listed,

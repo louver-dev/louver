@@ -10,6 +10,7 @@ import * as Bool from "effect/Boolean";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Html from "effect/ui/html/Html";
@@ -190,7 +191,7 @@ const InviteUserNoDeps = Definition.make({
                     mailedTo: isMailed
                       ? Option.some(user.email)
                       : Option.none(),
-                    person: { id: user.id, name: user.name },
+                    person: Struct.pick(user, ["email", "id", "name"]),
                   }),
               })
             )

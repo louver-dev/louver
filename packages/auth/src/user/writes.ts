@@ -5,16 +5,7 @@ import { UserNotFound } from "@louver/contracts/user/user";
 import type { TransactionError } from "@louver/db/database";
 import { Database } from "@louver/db/database";
 import { requireOwner } from "@louver/server/access";
-import {
-  and,
-  eq,
-  exists,
-  getColumns,
-  inArray,
-  isNotNull,
-  ne,
-  sql,
-} from "drizzle-orm";
+import { and, eq, getColumns, inArray, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { EffectDrizzleQueryError as QueryFailed } from "drizzle-orm/effect-core/errors";
 import * as Context from "effect/Context";
@@ -24,6 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Struct from "effect/Struct";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { hasPassword } from "#auth/has-password.ts";
 
 type User = typeof UserSchema.Type;
 
@@ -68,16 +60,9 @@ export class UserWrites extends Context.Service<
     this,
     Effect.gen(function* () {
       const db = yield* Database;
-      const { accounts, users } = yield* AuthTables;
+      const { users } = yield* AuthTables;
 
-      const canSignIn = exists(
-        db
-          .select({ id: accounts.id })
-          .from(accounts)
-          .where(
-            and(eq(accounts.userId, users.id), isNotNull(accounts.password))
-          )
-      ).mapWith(Boolean);
+      const canSignIn = yield* hasPassword;
 
       const isSetUp = db
         .select({ id: users.id })

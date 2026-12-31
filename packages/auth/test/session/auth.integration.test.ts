@@ -64,10 +64,10 @@ onEachDatabase(InstallationWithOwner, (it) => {
     "a removed user is signed out at once, and links stop working",
     () =>
       Effect.gen(function* () {
-        const { rpc: askOwner } = yield* Owner;
+        const { createLink, rpc: askOwner } = yield* Owner;
         const { rpc, setPassword, signIn, user } = yield* join();
         const { id: userId } = user;
-        const link = yield* askOwner("users.createPasswordLink", { userId });
+        const link = yield* createLink(userId);
 
         yield* askOwner("users.remove", { userId });
 
@@ -154,7 +154,6 @@ onEachDatabase(InstallationWithOwner, (it) => {
       const { setPassword } = yield* openBrowser();
 
       const status = yield* setPassword({
-        expiresAt: DateTime.toDate(DateTime.makeUnsafe(0)),
         token: Redacted.make("a\u0000b"),
       });
 

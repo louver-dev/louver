@@ -54,11 +54,22 @@ export const en = {
     waitIsOver: "You can try again now.",
     working: "Checking",
   },
+  forgotten: {
+    askOwner: "Ask an owner for a link",
+    askOwnerLead:
+      "This Louver sends no mails. An owner can create a link for you on the page “Users”. If nobody else is an owner, the server needs a mail server first.",
+    lead: "You set a new password with a link.",
+    sent: "Look into your mails",
+    sentLead:
+      "If {{email}} has an account here, a link is on its way. It works for one hour. Nothing there? Look into the spam folder, or ask again after five minutes.",
+    submit: "Ask for a link",
+    title: "Forgot password",
+  },
   language: {
     label: "Language",
   },
   linkExpired: {
-    lead: "A link works once, and for three days. Ask an owner for a new link.",
+    lead: "It was used, there is a newer one, or it is too old. Pick “Forgot password” on the sign-in page, or ask an owner for a new one.",
     title: "This link does not work any more",
     toSignIn: "Go to sign-in",
   },
@@ -120,7 +131,6 @@ export const en = {
   signIn: {
     accountRemoved:
       "Your account is removed. You cannot sign in with it any more.",
-    forgotten: "Forgot your password? Ask an owner for a new link.",
     otherAddress: "Louver has another address",
     otherAddressLead: "Nobody can sign in here. Open this address instead:",
     passwordSaved: "Your password is saved. Sign in with it now.",
