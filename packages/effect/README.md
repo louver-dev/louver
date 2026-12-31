@@ -108,7 +108,7 @@ const Server = HttpRouter.serve(Layer.merge(checkout, Louver.routes)).pipe(
 NodeRuntime.runMain(Layer.launch(Server));
 ```
 
-`NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.2/ai-docs/src/01_effect/06_running/20_layer-launch.ts). The next examples expect port 3000.
+`NodeServer` is the HTTP server of your Effect app. To create one, use `NodeHttpServer.layer`, as in this [example from Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.3/ai-docs/src/01_effect/06_running/20_layer-launch.ts). The next examples expect port 3000.
 
 `Louver.routes` sends flags to browsers and to other services. If only this app reads flags, leave it out.
 
@@ -212,6 +212,8 @@ const LouverLayer = Louver.layer({ url: Config.Redacted("DATABASE_URL") });
 ```
 
 If your app already has an Effect SQL client, use `Louver.layerFromClient()`. All tables of Louver start with `louver_`.
+
+If you keep your own tables in the same Durable Object, change them with an Effect SQL client too. When a change in Louver fails, a direct call of `storage.sql.exec` that ran in between can be undone.
 
 If more than one process serves your app, use Postgres. Each process then gets a change immediately. With SQLite, another process gets it after about a second. If your own SQLite client sets `disableWAL: true`, it can take up to 30 seconds.
 

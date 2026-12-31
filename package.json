@@ -13,7 +13,7 @@
   "devDependencies": {
     "@durability/lint": "0.9.0",
     "@effect/platform-node": "catalog:",
-    "@effect/tsgo": "0.80.0",
+    "@effect/tsgo": "0.81.1",
     "@effect/vitest": "catalog:",
     "@interfere/landmines": "0.5.0",
     "@shadcn/lint": "0.2.5",

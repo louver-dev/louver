@@ -119,7 +119,7 @@ export const Menu = <
     },
     view: (menu) =>
       frame.children(
-        menu.trigger({ element: menu.finalFocus(options.trigger) }),
+        menu.trigger({ element: options.trigger }),
         menu
           .positioner(html.div)
           .class("m-0 overflow-visible border-0 bg-transparent p-0")
