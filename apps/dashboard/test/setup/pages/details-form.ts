@@ -10,7 +10,7 @@ const { label, role } = HtmlLocator;
 
 const dialog = role("dialog", { name: "Edit details" });
 
-/** The form for the name and the description of a flag or a segment. `news` says what somebody else changed meanwhile. */
+/** The form for the name and the description of a flag or a segment. `news` says what somebody else changed meanwhile, and `unsaved` that a save perhaps failed after the form was closed. */
 export const detailsForm = {
   dialog,
   description: label("Description", { exact: false }),
@@ -22,6 +22,7 @@ export const detailsForm = {
   ),
   open: role("button", { name: "Edit details" }),
   save: role("button", { name: "Save details" }),
+  unsaved: Locator.text(/^Louver did not confirm one of your changes/u),
 };
 
 /** Opens the dashboard at a flag or a segment, and the form for its details. */

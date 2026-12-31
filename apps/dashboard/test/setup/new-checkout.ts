@@ -117,16 +117,31 @@ export const goToNightCheckout = Effect.flatMap(Router.Router, (router) =>
   )
 );
 
-/** Changes the description of "New checkout" on the server, like somebody else in another browser. */
-export const describeNewCheckout = (description: string) =>
+/** Saves the name, the description and perhaps the switch for browsers of "New checkout" on the server, like somebody else in another browser. */
+export const renameNewCheckout = (
+  {
+    description,
+    clientSide = details.clientSide,
+    name,
+  }: Readonly<Record<"description" | "name", string>> & {
+    readonly clientSide?: boolean;
+  },
+  expectedRevision = revision
+) =>
   asSomebodyElse((client) =>
     client["flags.update"]({
       ...details,
-      description: DescriptionSchema.make(description),
-      expectedRevision: revision,
+      expectedRevision,
       flagId,
+      clientSide,
+      description: DescriptionSchema.make(description),
+      name: NameSchema.make(name),
     })
   );
+
+/** Changes the description of "New checkout" on the server, like somebody else in another browser. */
+export const describeNewCheckout = (description: string) =>
+  renameNewCheckout({ description, name: details.name });
 
 /** Saves what "New checkout" serves on the server, like Lena in another browser. */
 export const saveNewCheckout = (config: FlagConfig, expectedRevision: number) =>
