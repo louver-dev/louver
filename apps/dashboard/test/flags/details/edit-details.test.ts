@@ -19,6 +19,7 @@ import {
   replaceNewCheckout,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
+import { button, heading } from "#test/setup/pages/by-name.ts";
 import { detailsForm, openDetails } from "#test/setup/pages/details-form.ts";
 
 const { label, role } = HtmlLocator;
@@ -75,9 +76,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
           yield* router.forward;
 
-          yield* app
-            .expect(role("button", { name: "Project Bakery" }))
-            .toExist();
+          yield* app.expect(button("Project Bakery")).toExist();
 
           yield* router.back;
 
@@ -107,9 +106,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* replaceNewCheckout;
 
-        yield* app
-          .expect(role("heading", { name: "Night checkout" }))
-          .toExist();
+        yield* app.expect(heading("Night checkout")).toExist();
 
         yield* app.expect(dialog).toBeAbsent();
       })
@@ -123,7 +120,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.type(tags, "shop, pay");
 
-        yield* app.click(role("button", { name: "payment" }));
+        yield* app.click(button("payment"));
 
         yield* app.expect(tags).toHaveValue("shop, payment");
 
@@ -135,9 +132,7 @@ layer(browserAt(flagPage, start), { buildPerTest: true })(
 
         yield* app.expect(dialog).toBeAbsent();
 
-        yield* app
-          .expect(role("heading", { name: "One-page checkout" }))
-          .toExist();
+        yield* app.expect(heading("One-page checkout")).toExist();
 
         yield* app.expect(Locator.text("shop, payment")).toExist();
       })
@@ -302,9 +297,7 @@ layer(browserAt(flagPage, { ...start, rivalDetails }), { buildPerTest: true })(
 
         yield* app.click(save);
 
-        yield* app
-          .expect(role("heading", { name: "One-page checkout" }))
-          .toExist();
+        yield* app.expect(heading("One-page checkout")).toExist();
       })
     );
   }

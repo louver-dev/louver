@@ -26,7 +26,12 @@ import {
   loadedTags,
   tagQueries,
 } from "./project-tags.ts";
-import { FormPartSchema, catchUp } from "./rebase-form.ts";
+import {
+  FormPartSchema,
+  catchUp,
+  send,
+  stillContested,
+} from "./rebase-form.ts";
 import {
   FlagProblem,
   RefusalSchema,
@@ -71,7 +76,11 @@ const ModelSchema = Schema.Struct({
   isSaving: Schema.Boolean,
   refusal: Schema.Option(RefusalSchema),
   sent: Schema.Option(
-    Schema.Struct({ base: FlagOverviewSchema, form: FlagForm.Schema })
+    Schema.Struct({
+      base: FlagOverviewSchema,
+      form: FlagForm.Schema,
+      parts: Schema.Array(FormPartSchema),
+    })
   ),
   uses,
 });
@@ -101,7 +110,7 @@ const EditDetailsNoDeps = Html.component({
   init: ({ props }) => ({ ...start(props.flag), isOpen: false }),
   update: {
     ArrivedRevision: (state) => {
-      const { base, isOpen, sent } = state.model;
+      const { base, isOpen } = state.model;
       const { flag } = state.props;
 
       if (!isOpen || flag.revision <= base.revision) {
@@ -112,7 +121,7 @@ const EditDetailsNoDeps = Html.component({
 
       const next = state.set({
         ...model,
-        isOpen: !isSaved || Option.isNone(sent),
+        isOpen: !isSaved,
         refusal: Option.none(),
       });
 
@@ -129,17 +138,14 @@ const EditDetailsNoDeps = Html.component({
         const { isSaved } = catchUp(state.model, state.props.flag);
         const closed = state.set({ ...start(base), isOpen });
 
-        return isSaved ? closed : closed.run(SayUnsaved.make());
+        return isSaved || Option.isNone(sent)
+          ? closed
+          : closed.run(SayUnsaved.make());
       }
 
-      const refused = refuseForm(form, problem);
-
       const next = state.evolve({
-        ...refused,
+        ...refuseForm(form, problem),
         isSaving: false,
-        sent: Option.filter(sent, () =>
-          Option.contains(refused.refusal, "form.unanswered")
-        ),
         uses: FlagProblem.is("UsedVariants")(problem) ? problem.uses : [],
       });
 
@@ -162,7 +168,10 @@ const EditDetailsNoDeps = Html.component({
         onNone: () => next,
         onSome: ({ key: _, ...details }) =>
           next
-            .evolve({ isSaving: true, sent: Option.some({ base, form }) })
+            .evolve({
+              isSaving: true,
+              sent: Option.some(send(state.model, form)),
+            })
             .run(
               RunUpdateFlag.make({
                 ...details,
@@ -194,7 +203,9 @@ const EditDetailsNoDeps = Html.component({
         return state.set({ ...start(saved), isOpen });
       }
 
-      const { isSaved, model } = catchUp(state.model, saved);
+      const { isSaved, model } = catchUp(state.model, saved, {
+        isAnswered: true,
+      });
 
       const next = state.set({
         ...model,
@@ -211,7 +222,11 @@ const EditDetailsNoDeps = Html.component({
       if (!isOpen) {
         return state.set({
           ...start(base),
-          ...(isSaving && Option.getOrUndefined(sent)),
+          ...(isSaving &&
+            sent.pipe(
+              Option.map((save) => ({ base: save.base, form: save.form })),
+              Option.getOrUndefined
+            )),
           isOpen,
           isSaving,
           sent: Option.filter(sent, () => isSaving),
@@ -232,7 +247,7 @@ const EditDetailsNoDeps = Html.component({
     WaitedLong: (state) => state.run(RefreshTags.make()),
   },
   view: (html, { uses: found, ...model }) => {
-    const { base, contested, form, isOpen, isPartlySaved, refusal } = model;
+    const { base, form, isOpen, isPartlySaved, refusal } = model;
     const { environments, flag, maintainers, people } = html.props;
     const { i18n } = html.reads;
 
@@ -248,7 +263,6 @@ const EditDetailsNoDeps = Html.component({
           Form(html, {
             children: [
               ...DetailsFields(html, {
-                contested,
                 environments,
                 form,
                 i18n,
@@ -258,6 +272,7 @@ const EditDetailsNoDeps = Html.component({
                 refusal: Option.map(refusal, (text) =>
                   refusalText(i18n, text, environments)
                 ),
+                contested: stillContested(model),
                 now: FlagForm.open(base),
                 tags: loadedTags(html.queries),
                 onEdit: (edit) => Message.EditedForm({ edit }),

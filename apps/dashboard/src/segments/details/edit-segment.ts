@@ -2,6 +2,7 @@ import { ProjectSegmentSchema } from "@louver/contracts/segment/segment";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
@@ -9,7 +10,11 @@ import * as Html from "effect/ui/html/Html";
 import * as UiSchema from "effect/ui/UiSchema";
 import * as UiStruct from "effect/ui/UiStruct";
 
-import { rebaseParts } from "#dashboard/components/form/rebase-parts.ts";
+import {
+  changedParts,
+  rebaseParts,
+  sentParts,
+} from "#dashboard/components/form/rebase-parts.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -36,7 +41,9 @@ const ModelSchema = Schema.Struct({
   ...SegmentForm.ModelSchema.fields,
   base: ProjectSegmentSchema,
   contested: PartSchema.pipe(Schema.Array, Schema.Option),
-  sent: Schema.Option(Schema.Struct({ before: PartsSchema, now: PartsSchema })),
+  sent: Schema.Option(
+    Schema.Struct({ parts: Schema.Array(PartSchema), values: PartsSchema })
+  ),
 });
 
 const start = (base: typeof ProjectSegmentSchema.Type) => ({
@@ -53,38 +60,22 @@ const newest = (
 
 const pickParts = ({ description, name }: typeof PartsSchema.Type) => ({
   description,
-  name,
+  name: Str.trim(name),
 });
-
-const knownBy = ({ base, form, sent }: typeof ModelSchema.Type) => {
-  const opened = pickParts(base);
-
-  return Option.match(sent, {
-    onNone: () => [opened] as const,
-    onSome: ({ before, now }) => {
-      const waiting = Arr.filter(
-        PartSchema.literals,
-        (part) => before[part] !== now[part] && form.values[part] === now[part]
-      );
-
-      return [
-        { ...opened, ...Struct.pick(before, waiting) },
-        opened,
-        now,
-      ] as const;
-    },
-  });
-};
 
 const catchUp = (
   model: typeof ModelSchema.Type,
   now: typeof ProjectSegmentSchema.Type
 ) => {
-  const { hasNews, isSaved, ...rebased } = rebaseParts(PartSchema.literals, {
-    known: knownBy(model),
-    mine: pickParts(model.form.values),
-    now: pickParts(now),
-  });
+  const { hasArrived, hasNews, isSaved, ...rebased } = rebaseParts(
+    PartSchema.literals,
+    {
+      base: pickParts(model.base),
+      form: pickParts(model.form.values),
+      sent: model.sent,
+      server: pickParts(now),
+    }
+  );
 
   const contested = Arr.union(
     Option.getOrElse(model.contested, () => []),
@@ -102,7 +93,7 @@ const catchUp = (
       ),
       refusal: Option.none(),
       sent: Option.map(model.sent, (sent) =>
-        isSaved ? { ...sent, before: sent.now } : sent
+        hasArrived ? { ...sent, parts: [] } : sent
       ),
     },
   };
@@ -124,7 +115,7 @@ const EditSegmentNoDeps = Html.component({
   update: {
     ArrivedRevision: (state) => {
       const { segment } = state.props;
-      const { base, isOpen, isSaving, sent } = state.model;
+      const { base, isOpen, isSaving } = state.model;
 
       if (!isOpen || segment.revision <= base.revision) {
         return state.model;
@@ -134,7 +125,7 @@ const EditSegmentNoDeps = Html.component({
 
       return state.set({
         ...model,
-        isOpen: isSaving || !isSaved || Option.isNone(sent),
+        isOpen: isSaving || !isSaved,
       });
     },
     ChangedField: (state, { field, text }) =>
@@ -142,7 +133,7 @@ const EditSegmentNoDeps = Html.component({
         ? state.model
         : state.evolve({ form: SegmentForm.change(field, text) }),
     FailedRunUpdateSegment: (state, { refusal }) => {
-      const { base, isOpen, sent } = state.model;
+      const { base, isOpen } = state.model;
       const now = newest(state.props.segment, base);
       const { isSaved } = catchUp(state.model, now);
 
@@ -155,18 +146,18 @@ const EditSegmentNoDeps = Html.component({
       return state.evolve({
         isSaving: false,
         refusal: Option.some(refusal),
-        sent: refusal === "unavailable" ? sent : Option.none(),
       });
     },
     SubmittedForm: (state) => {
       const { base, sent } = state.model;
       const { details, ...submitted } = SegmentForm.submit(state.model);
+      const values = pickParts(submitted.form.values);
 
       const commands = details.pipe(
         Option.toArray,
-        Arr.map((values) =>
+        Arr.map((submittedDetails) =>
           RunUpdateSegment.make({
-            ...Struct.omit(values, ["key"]),
+            ...Struct.omit(submittedDetails, ["key"]),
             expectedRevision: base.revision,
             projectId: base.projectId,
             segmentId: base.id,
@@ -188,8 +179,12 @@ const EditSegmentNoDeps = Html.component({
           ...submitted,
           sent: Option.isSome(details)
             ? Option.some({
-                before: pickParts(base),
-                now: pickParts(submitted.form.values),
+                values,
+                parts: sentParts(PartSchema.literals, {
+                  base: pickParts(base),
+                  earlier: sent,
+                  form: values,
+                }),
               })
             : sent,
         })
@@ -208,15 +203,14 @@ const EditSegmentNoDeps = Html.component({
     },
   },
   view: (html, model) => {
-    const { base, contested } = model;
+    const { base, contested, form } = model;
     const { i18n } = html.reads;
 
     return SegmentDialog(html, {
       i18n,
       model,
-      contested: Option.map(
-        contested,
-        Arr.map((part) => ({
+      contested: Option.map(contested, (parts) =>
+        Arr.map(changedParts(parts, pickParts(form.values), base), (part) => ({
           label: i18n.text(`details.part.${part}`),
           now: Option.some(base[part]),
         }))

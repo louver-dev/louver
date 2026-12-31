@@ -3,7 +3,11 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { rebaseParts } from "#dashboard/components/form/rebase-parts.ts";
+import {
+  changedParts,
+  rebaseParts,
+  sentParts,
+} from "#dashboard/components/form/rebase-parts.ts";
 import { FlagForm } from "#dashboard/flags/flag-form.ts";
 import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
 
@@ -39,41 +43,84 @@ const take = (
   )(form);
 };
 
+const openedParts = (flag: typeof FlagOverviewSchema.Type) =>
+  FlagForm.parts(FlagForm.open(flag));
+
+/** What to remember as sent when a person saves `form`. `sent` is what they sent before. */
+export const send = (
+  {
+    base,
+    sent,
+  }: {
+    readonly base: typeof FlagOverviewSchema.Type;
+    readonly sent: Option.Option<{
+      readonly parts: readonly (typeof FormPartSchema.Type)[];
+    }>;
+  },
+  form: FlagFormState
+) => ({
+  base,
+  form,
+  parts: sentParts(FormPartSchema.literals, {
+    base: openedParts(base),
+    earlier: sent,
+    form: FlagForm.parts(form),
+  }),
+});
+
+/** The parts in `contested` that are still different in the form and on the server. */
+export const stillContested = ({
+  base,
+  contested,
+  form,
+}: {
+  readonly base: typeof FlagOverviewSchema.Type;
+  readonly contested: Option.Option<readonly (typeof FormPartSchema.Type)[]>;
+  readonly form: FlagFormState;
+}) =>
+  Option.map(contested, (parts) =>
+    changedParts(parts, FlagForm.parts(form), openedParts(base))
+  );
+
 /**
  * Brings an open form up to date after a save, which was perhaps the one of the person. Every part
  * that the person did not touch gets the value of `flag`, and the others stay. `contested` then
- * names the parts that somebody else changed too. The values that the form began with, and the ones
- * in `sent`, are no news.
+ * names the parts that somebody else changed too. With `isAnswered`, the server has saved `sent`,
+ * perhaps before `flag`. With `isSaved`, it has everything that the person sent, and they changed
+ * nothing since. `rebaseParts` has the whole rule.
  */
 export const catchUp = <
   Model extends {
     readonly base: typeof FlagOverviewSchema.Type;
     readonly contested: Option.Option<readonly (typeof FormPartSchema.Type)[]>;
     readonly form: FlagFormState;
-    readonly sent: Option.Option<{ readonly form: FlagFormState }>;
+    readonly sent: Option.Option<{
+      readonly base: typeof FlagOverviewSchema.Type;
+      readonly form: FlagFormState;
+      readonly parts: readonly (typeof FormPartSchema.Type)[];
+    }>;
   },
 >(
   model: Model,
-  flag: typeof FlagOverviewSchema.Type
+  flag: typeof FlagOverviewSchema.Type,
+  { isAnswered = false }: { readonly isAnswered?: boolean } = {}
 ) => {
   const { base, contested, form, sent } = model;
   const now = FlagForm.open(flag);
 
-  const known = [
-    FlagForm.open(base),
-    ...sent.pipe(
-      Option.map((save) => save.form),
-      Option.toArray
-    ),
-  ] as const;
-
-  const { untouched, ...rebased } = rebaseParts(FormPartSchema.literals, {
-    known: Arr.map(known, (version) => FlagForm.parts(version)),
-    mine: FlagForm.parts(form),
-    now: FlagForm.parts(now),
-  });
-
-  const { hasNews, isSaved } = rebased;
+  const { hasArrived, hasNews, isSaved, untouched, ...rebased } = rebaseParts(
+    FormPartSchema.literals,
+    {
+      isAnswered,
+      base: openedParts(base),
+      form: FlagForm.parts(form),
+      sent: Option.map(sent, (save) => ({
+        parts: save.parts,
+        values: FlagForm.parts(save.form),
+      })),
+      server: FlagForm.parts(now),
+    }
+  );
 
   return {
     hasNews,
@@ -91,6 +138,9 @@ export const catchUp = <
         : contested,
       form: Arr.reduce(untouched, form, (current, part) =>
         take(current, part, now)
+      ),
+      sent: Option.map(sent, (save) =>
+        hasArrived ? { base: flag, form: now, parts: [] } : save
       ),
     },
   };
