@@ -154,10 +154,7 @@ export const WorkspacePages = Html.component({
         .send(Access, AccessNews.PressedRetry())
         .run(RetryWorkspace.make()),
     PressedSignOut: (state) =>
-      state.send(
-        SigningOut,
-        SigningOutMessage.PressedSignOut({ place: "page" })
-      ),
+      state.send(SigningOut, SigningOutMessage.PressedSignOut()),
   },
   view: (html, { attempt, crashedKey, hasLoadedFlags, lastProjectKey }) => {
     const { isSignedIn, route } = html.props;

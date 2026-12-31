@@ -156,6 +156,48 @@ test.describe("the drafts of a user", () => {
     await expect.poll(kept).toHaveLength(0);
   });
 
+  test("a person thinks again about signing out", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await makeDraft(page);
+
+    const account = page.getByRole("button", { name: "First Owner" });
+
+    await account.click();
+
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(account).toBeFocused();
+  });
+
+  test("a person thinks again about signing out on a phone", async ({
+    page,
+    shop: _shop,
+  }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+
+    await makeDraft(page);
+
+    await page.getByRole("button", { name: "Menu" }).click();
+
+    const account = page.getByRole("button", { name: "First Owner" });
+
+    await account.click();
+
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(account).toBeFocused();
+  });
+
   test("two tabs show the same draft, and one save is enough", async ({
     page,
     shop: _shop,
