@@ -11,6 +11,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
+import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import {
@@ -18,6 +19,7 @@ import {
   KeepDrafts,
   keptDrafts,
 } from "#dashboard/flag-config/drafts/stored/draft-storage.ts";
+import { SignOutSchema } from "#dashboard/flag-config/drafts/stored/draft-text.ts";
 import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";
 import { warnBeforeLeaving } from "#dashboard/session/warn-before-leaving.ts";
 
@@ -47,7 +49,8 @@ import { loadAfter, saveDraft } from "./save-draft.ts";
  *
  * - `CompletedSaveDraft`: the server has answered to a save.
  * - `CheckedPlaces`: the server has told this tab which of the `checked` places exist. The drafts of all others among them are out of sight until it finds them again. Other tabs do not hear of it.
- * - `ForgotDrafts`: throws all drafts away.
+ * - `ForgotDrafts`: the session is over. Throws all drafts away, and opens `href` after that. With a `signOut`, the browser keeps what another tab has changed since then.
+ * - `CompletedForgetDrafts`: the browser has nothing more to throw away, so the page can leave for `href`.
  * - `CompletedKeepDrafts`: the browser keeps these places like this.
  * - `LostSubject`: throws the drafts of a flag, a segment, an environment or a project away, because the person deleted it.
  * - `SignedIn`: the server says that this person is signed in.
@@ -60,6 +63,7 @@ export const DraftsMessage = UiSchema.TaggedEnum({
     checked: Schema.Array(DraftPlaceSchema),
     existing: Schema.Array(DraftPlaceSchema),
   },
+  CompletedForgetDrafts: { href: Schema.String },
   CompletedKeepDrafts: {
     drafts: Schema.Record(
       Schema.String,
@@ -74,7 +78,7 @@ export const DraftsMessage = UiSchema.TaggedEnum({
       expectedRevision: Schema.Natural,
     }),
   },
-  ForgotDrafts: {},
+  ForgotDrafts: { href: Schema.String, signOut: Schema.Option(SignOutSchema) },
   LostSubject: {
     id: Schema.Union([
       FlagConfigRefSchema.fields.environmentId,
@@ -213,6 +217,9 @@ export const Drafts = Definition.make({
         }),
       }),
 
+    CompletedForgetDrafts: (state, { href }) =>
+      state.run(Router.Load.make({ href }).pipe(Command.asNoop)),
+
     CompletedKeepDrafts: (state, { drafts }) =>
       state.evolve({
         stored: (stored) => ({
@@ -231,13 +238,14 @@ export const Drafts = Definition.make({
         .run(...loadAfter(place, answer));
     },
 
-    ForgotDrafts: (state) =>
-      state.evolve({ entries: {}, stored: {} }).run(
-        ...state.model.userId.pipe(
-          Option.map((userId) => ForgetDrafts.make({ userId })),
-          Option.toArray
-        )
-      ),
+    ForgotDrafts: (state, { href, signOut }) =>
+      state
+        .evolve({ entries: {}, stored: {} })
+        .run(
+          ForgetDrafts.make({ signOut, userId: state.model.userId }).pipe(
+            Command.map(() => DraftsMessage.CompletedForgetDrafts({ href }))
+          )
+        ),
 
     LostSubject: (state, { id }) => {
       const entries = Rec.filter(

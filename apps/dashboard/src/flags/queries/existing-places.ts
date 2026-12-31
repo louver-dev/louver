@@ -18,6 +18,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { DraftPlaceSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
 import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.ts";
+import { entryAt } from "#dashboard/flag-config/drafts/drafts.ts";
 import { unwritten } from "#dashboard/flag-config/drafts/kept-drafts.ts";
 
 const { error } = UiRpc.schemas({
@@ -68,7 +69,7 @@ export const questionAbout = (
         projectId,
         version,
         doubts: Num.sumAll(
-          Arr.map(Rec.values(drafts.entries), ({ doubts }) => doubts)
+          Arr.map(places, (place) => entryAt(drafts, place).doubts)
         ),
       }
     : undefined;

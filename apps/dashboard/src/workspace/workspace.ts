@@ -84,9 +84,10 @@ const WorkspaceNoDeps = Html.component({
           )
         ),
       changed: () =>
-        next
-          .send(Drafts, DraftsMessage.ForgotDrafts())
-          .run(Router.Load.make({ href: address }).pipe(Command.asNoop)),
+        next.send(
+          Drafts,
+          DraftsMessage.ForgotDrafts({ href: address, signOut: Option.none() })
+        ),
       over: () =>
         next.run(
           Router.replace(

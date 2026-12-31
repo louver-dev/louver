@@ -4,16 +4,22 @@ import * as Rec from "effect/Record";
 
 import { recordWorld } from "#test/trace/record-world.ts";
 
-import {
-  emptyBrowser,
-  isMarked,
-  keptFor,
-  seenTab,
-  tabActions,
-} from "./stored-world.ts";
+import { isMarked, keptFor } from "./stored-texts.ts";
+import { emptyBrowser, tabActions } from "./stored-world.ts";
 import type { TwoTabs } from "./stored-world.ts";
+import { givenUpIn, isAsking, isGone, seenIn } from "./tab-page.ts";
+import type { TabPage } from "./tab-page.ts";
 
 const people = ["ann", "bob"];
+
+const seenTab = (world: TwoTabs, page: TabPage) => ({
+  asks: isAsking(page, `${world.changes}`),
+  behind: page.isBehind,
+  draft: seenIn(page),
+  gone: isGone(page),
+  leaving: Option.getOrNull(givenUpIn(page)),
+  person: page.person,
+});
 
 const observe = (world: TwoTabs) => ({
   deleted: world.isDeleted,

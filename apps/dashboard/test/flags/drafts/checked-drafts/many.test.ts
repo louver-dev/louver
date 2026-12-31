@@ -1,19 +1,13 @@
 import { layer } from "@effect/vitest";
 import { mostPlaces } from "@louver/contracts/flag/list/existing";
-import { flagOf } from "@louver/contracts/test-overview";
-import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
-import * as Str from "effect/String";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import {
-  browserStorage,
-  openStorage,
-} from "#test/flag-config/browser-storage.ts";
-import { storeDraft, storedDrafts } from "#test/flag-config/stored-drafts.ts";
+import { browserStorage } from "#test/flag-config/browser-storage.ts";
+import { copyDraft } from "#test/flag-config/stored-drafts.ts";
 import { leaveFor } from "#test/setup/away.ts";
 import { browserAt, openApp } from "#test/setup/browser.ts";
 import { lena } from "#test/setup/kiosk.ts";
@@ -32,20 +26,6 @@ const question = role("alertdialog", {
   name: "Sign out with unsaved changes?",
 });
 
-const addGoneFlags = Effect.gen(function* () {
-  const drafts = yield* storedDrafts;
-  const storage = yield* openStorage;
-
-  storage.clear();
-
-  yield* Effect.forEach(
-    Arr.cartesian(drafts, [...Arr.range(2, mostPlaces + 1), 1]),
-    ([{ key, record }, number]) =>
-      storeDraft(Str.replace(flagOf(1).id, flagOf(number).id)(key), record),
-    { concurrency: 1, discard: true }
-  );
-});
-
 const openWithMany = Effect.fnUntraced(function* (feeling: Mood) {
   const mood = yield* ServerMood;
 
@@ -55,7 +35,7 @@ const openWithMany = Effect.fnUntraced(function* (feeling: Mood) {
     Effect.scoped
   );
 
-  yield* addGoneFlags;
+  yield* copyDraft(mostPlaces);
 
   yield* leaveFor("/projects/kiosk/flags");
 

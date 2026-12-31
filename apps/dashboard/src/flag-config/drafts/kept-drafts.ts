@@ -5,11 +5,9 @@ import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 import { DraftSchema } from "#dashboard/flag-config/draft.ts";
-import { AppRoute } from "#dashboard/routes.ts";
 
 import { AllDraftsSchema } from "./all-drafts.ts";
 import { DraftEntrySchema, emptyEntry, isUnsaved } from "./draft-entry.ts";
@@ -91,18 +89,6 @@ const differences = (
     (place) => [place, Rec.get(now, place)]
   );
 
-/** Under which keys the browser keeps drafts in this installation. After `own` comes the name of the place. */
-export const keysOf = (owner: string) => {
-  const installation = `louver:draft:${AppRoute.Home.href()}:`;
-  const own = `${installation}${owner}:`;
-
-  return {
-    isOfOthers: (key: string) =>
-      Str.startsWith(installation)(key) && !Str.startsWith(own)(key),
-    own,
-  };
-};
-
 /**
  * What the browser has to write: a draft, or nothing where it has to remove one. Nobody hears the
  * answer to a running save on the next page, so the browser keeps it as a save without an answer. A
@@ -146,16 +132,20 @@ const heardSaves = (
   };
 };
 
-const doubted = (entry: DraftEntry, stored: StoredDraft) => {
-  const isOther = !Equal.equals(
-    Option.map(entry.draft, (draft) => draft.config),
-    Option.map(stored, (draft) => draft.config)
+/** Whether two drafts want the same, or both are missing. It does not matter on which revision they stand. */
+export const wantsSame = (
+  one: Option.Option<Pick<typeof DraftSchema.Type, "config">>,
+  other: typeof one
+) =>
+  Equal.equals(
+    Option.map(one, (draft) => draft.config),
+    Option.map(other, (draft) => draft.config)
   );
 
-  return entry.isMissing && isOther
+const doubted = (entry: DraftEntry, stored: StoredDraft) =>
+  entry.isMissing && !wantsSame(entry.draft, stored)
     ? { doubts: entry.doubts + 1, isMissing: false }
     : Struct.pick(entry, ["doubts", "isMissing"]);
-};
 
 const replaced = (entry: DraftEntry, stored: StoredDraft) =>
   Option.match(stored, {
