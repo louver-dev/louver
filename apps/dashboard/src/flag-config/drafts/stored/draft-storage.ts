@@ -11,16 +11,19 @@ import * as Command from "effect/ui/Command";
 import * as Component from "effect/ui/Component";
 import * as Subscription from "effect/ui/Subscription";
 
-import {
-  KeptDraftsSchema,
-  keysOf,
-} from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import { KeptDraftsSchema } from "#dashboard/flag-config/drafts/kept-drafts.ts";
 import {
   BrowserStorage,
   StorageBlocked,
 } from "#dashboard/session/browser-storage.ts";
 
-import { readDraft, writtenDraft } from "./draft-text.ts";
+import {
+  SignOutSchema,
+  isForgotten,
+  keysOf,
+  readDraft,
+  writtenDraft,
+} from "./draft-text.ts";
 
 const { value: StoredDraftSchema } = KeptDraftsSchema.fields.stored;
 
@@ -37,11 +40,9 @@ const use = <A>(run: (storage: Storage) => A) =>
     )
   );
 
-const findKeys = (isWanted: (key: string) => boolean) =>
-  use((storage) =>
-    Arr.flatMap(Arr.range(0, storage.length), (index) =>
-      Arr.filter(Arr.fromNullishOr(storage.key(index)), (key) => isWanted(key))
-    )
+const allKeys = (storage: Storage) =>
+  Arr.flatMap(Arr.range(0, storage.length), (index) =>
+    Arr.fromNullishOr(storage.key(index))
   );
 
 const remove = (key: string) =>
@@ -49,13 +50,18 @@ const remove = (key: string) =>
     storage.removeItem(key);
   });
 
-const removeAll = (isWanted: (key: string) => boolean) =>
-  findKeys(isWanted).pipe(
-    Effect.flatMap(
-      Effect.forEach((key) => remove(key), { concurrency: 1, discard: true })
-    ),
-    Effect.ignore
-  );
+const removeAll = (
+  isWanted: (stored: { readonly key: string; readonly text: string }) => boolean
+) =>
+  use((storage) => {
+    const wanted = Arr.filter(allKeys(storage), (key) =>
+      isWanted({ key, text: storage.getItem(key) ?? "" })
+    );
+
+    for (const key of wanted) {
+      storage.removeItem(key);
+    }
+  }).pipe(Effect.ignore);
 
 const readAt = Effect.fnUntraced(function* (key: string) {
   const now = yield* DateTime.now;
@@ -67,7 +73,10 @@ const readAt = Effect.fnUntraced(function* (key: string) {
 const readAll = Effect.fnUntraced(
   function* (userId: string) {
     const prefix = keysOf(userId).own;
-    const keys = yield* findKeys(Str.startsWith(prefix));
+
+    const keys = yield* use((storage) =>
+      Arr.filter(allKeys(storage), Str.startsWith(prefix))
+    );
 
     const drafts = yield* Effect.forEach(
       keys,
@@ -100,12 +109,19 @@ const writeAt = Effect.fnUntraced(function* (
   });
 });
 
-/** Throws away what the browser has kept for a person. */
+/** Throws away what the browser has kept for a person whose session is over. With a `signOut`, the browser keeps what another tab has changed since then. */
 export const ForgetDrafts = Command.make(
   "ForgetDrafts",
-  { args: person },
-  ({ userId }) =>
-    Effect.as(removeAll(Str.startsWith(keysOf(userId).own)), Component.noop)
+  {
+    args: {
+      signOut: Schema.Option(SignOutSchema),
+      userId: Schema.Option(person.userId),
+    },
+  },
+  ({ signOut, userId }) =>
+    removeAll((stored) =>
+      Option.exists(userId, (owner) => isForgotten(stored, { owner, signOut }))
+    ).pipe(Effect.as(Component.noop))
 );
 
 /**
@@ -159,7 +175,11 @@ export const keptDrafts = <M>(
             "pageshow"
           ).pipe(Stream.filter(({ persisted }) => persisted))
         ),
-        Stream.merge(Stream.fromEffect(removeAll(keysOf(userId).isOfOthers)))
+        Stream.merge(
+          Stream.fromEffect(
+            removeAll(({ key }) => keysOf(userId).isOfOthers(key))
+          )
+        )
       )
     ).pipe(
       Stream.unwrap,

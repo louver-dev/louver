@@ -91,7 +91,8 @@ describe("the drafts in a browser with two tabs", () => {
         "signInRightBob",
         "turnAwayLeft",
       ] as const),
-      ...(["editRightRules", "signOutRight"] as const)
+      ...(["editRightRules", "signOutRight", "stayRight"] as const),
+      ...(["signOutRight", "leaveRight"] as const)
     );
 
     return Effect.promise(() =>
@@ -101,6 +102,33 @@ describe("the drafts in a browser with two tabs", () => {
       })
     );
   });
+
+  it.effect("stay when another tab changes them during a sign-out", () => {
+    const trace = recordTabs(
+      ...(["signInLeftAnn", "openRight", "editLeftRules"] as const),
+      ...(["hearRight", "signOutLeft", "editRightSwitch"] as const),
+      ...(["leaveLeft", "signInLeftAnn"] as const)
+    );
+
+    return Effect.promise(() =>
+      expect(trace).toConformTo("spec/stored-drafts.spock", likeTheBrowser)
+    );
+  });
+
+  it.effect(
+    "go away when another tab makes them again during a sign-out",
+    () => {
+      const trace = recordTabs(
+        ...(["signInLeftAnn", "openRight", "editLeftRules"] as const),
+        ...(["hearRight", "signOutLeft", "finishRight"] as const),
+        ...(["editRightRules", "leaveLeft", "signInLeftAnn"] as const)
+      );
+
+      return Effect.promise(() =>
+        expect(trace).toConformTo("spec/stored-drafts.spock", likeTheBrowser)
+      );
+    }
+  );
 
   it.effect("count again when another tab changes one of a gone flag", () => {
     const trace = recordTabs(

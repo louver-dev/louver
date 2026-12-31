@@ -12,6 +12,11 @@
 // writes that, and it can be wrong. So only an answer that a tab got itself counts. If another tab
 // changes the draft after that, that tab may know better: the draft counts again, and the tab asks once
 // more.
+//
+// A sign-out has two steps: the person presses the button, and the tab hears that the session is over. In
+// between, the person can change something in another tab. The end only throws away the draft as it was at
+// the first step. What came later stays for the next time that the same person signs in. Each try is a
+// new sign-out: the person agrees again, to the draft of that moment.
 type Tab;
 
 type Person;
@@ -24,6 +29,8 @@ const FORGETS_OTHERS: Bool;
 const ASKS_THE_SERVER_ITSELF: Bool;
 const KEEPS_WHAT_THE_BROWSER_CALLS_GONE: Bool;
 const ASKS_ABOUT_ANOTHER_DRAFT: Bool;
+const KEEPS_WHAT_CAME_LATER: Bool;
+const REMEMBERS_WHAT_IT_GIVES_UP: Bool;
 
 struct Page {
     person: Person,
@@ -34,6 +41,8 @@ struct Page {
     gone: Bool,
     // The tab has a question for the server that has no answer yet.
     asks: Bool,
+    // The draft that the person gives up, until the tab knows whether the session is over.
+    leaving: Option<Set<Edit>>,
 }
 
 struct State {
@@ -45,8 +54,12 @@ struct State {
     tabs: Map<Tab, Option<Page>>,
     // What each person changed and did not save, discard or give up with the sign-out.
     made: Map<Person, Set<Edit>>,
+    // The draft that the person agreed to give up in each tab, whatever the tab remembers of it.
+    agreed: Map<Tab, Set<Edit>>,
     // The last sign-out has warned that a draft gets lost.
     warned: Bool,
+    // The tabs that sign out without a warning, although they could know that the flag is there.
+    silent: Set<Tab>,
 }
 
 fn only(drafts: Map<Person, Set<Edit>>, owner: Person) -> Map<Person, Set<Edit>> {
@@ -62,7 +75,9 @@ impl State {
             deleted: false,
             tabs: {tab -> None for tab: Tab},
             made: {person -> {} for person: Person},
+            agreed: {tab -> {} for tab: Tab},
             warned: false,
+            silent: {},
         }
     }
 
@@ -106,6 +121,20 @@ impl State {
         }
     }
 
+    // Throws away what the browser keeps for the person of a tab, and closes the tab.
+    fn forget(self, tab: Tab, page: Page) -> State {
+        let next = if self.stored[page.person] == {} { self } else { self.write(tab, page, {}) };
+        next.without(tab)
+    }
+
+    fn without(self, tab: Tab) -> State {
+        Self {
+            ..self,
+            tabs: self.tabs.update(tab, None),
+            agreed: self.agreed.update(tab, {}),
+        }
+    }
+
     action end_session(self) -> State {
         require self.session != None;
         Self {
@@ -127,10 +156,13 @@ impl State {
             behind: false,
             gone: false,
             asks: kept != {},
+            leaving: None,
         });
+        let agreed = self.agreed.update(tab, {});
         if FORGETS_OTHERS {
             Self {
                 ..self,
+                agreed: agreed,
                 session: Some(person),
                 stored: only(self.stored.update(person, kept), person),
                 marked: self.marked & {person},
@@ -153,6 +185,7 @@ impl State {
         } else {
             Self {
                 ..self,
+                agreed: agreed,
                 session: Some(person),
                 tabs: self.tabs.update(tab, opened),
             }
@@ -172,16 +205,13 @@ impl State {
 
     action close(self, tab: Tab) -> State {
         require self.tabs[tab] != None;
-        Self {
-            ..self,
-            tabs: self.tabs.update(tab, None),
-        }
+        self.without(tab)
     }
 
     // A person can also change something after the session has ended.
     action edit(self, tab: Tab, edit: Edit) -> State {
         require let Some(page) = self.tabs[tab];
-        require !page.behind && !page.gone && !(edit in page.draft);
+        require !page.behind && !page.gone && !(edit in page.draft) && page.leaving == None;
         require self.session == None || self.session == Some(page.person);
         Self {
             ..self.write(tab, page, page.draft | {edit}),
@@ -193,6 +223,7 @@ impl State {
     action finish(self, tab: Tab) -> State {
         require let Some(page) = self.tabs[tab];
         require !page.behind && !page.gone && page.draft != {} && self.session == Some(page.person);
+        require page.leaving == None;
         Self {
             ..self.write(tab, page, {}),
             made: self.made.update(page.person, {}),
@@ -288,20 +319,69 @@ impl State {
         }
     }
 
-    // The tab warns that the draft gets lost, unless its flag is gone. Without a warning, it is a loss if
-    // the flag is there and the tab does not ask for it.
+    // The person wants to sign out. The tab warns that the draft gets lost, unless its flag is
+    // gone. Without a warning, it is a loss if the flag is there and the tab does not ask for it.
+    // So the model accepts two losses after a restored backup brings the flag back: a sign-out while the
+    // tab still asks for the flag, and one on a page that never asks, such as the profile.
     action sign_out(self, tab: Tab) -> State {
         require let Some(page) = self.tabs[tab];
-        require self.session == Some(page.person);
-        let next = self.write(tab, page, {});
+        require self.session == Some(page.person) && page.leaving == None && !page.behind;
         let believes = page.gone || (!ASKS_THE_SERVER_ITSELF && page.person in self.marked);
-        let is_loss = page.draft != {} && believes && !self.deleted && !page.asks;
         Self {
-            ..next,
-            session: None,
-            tabs: next.tabs.update(tab, None),
-            made: if is_loss { self.made } else { self.made.update(page.person, {}) },
+            ..self,
+            tabs:
+                self.tabs.update(
+                    tab,
+                    Some(Page {
+                        ..page,
+                        leaving: Some(if REMEMBERS_WHAT_IT_GIVES_UP { page.draft } else { {} }),
+                    }),
+                ),
+            agreed: self.agreed.update(tab, page.draft),
+            silent:
+                if page.draft != {} && believes && !self.deleted && !page.asks {
+                    self.silent | {tab}
+                } else {
+                    self.silent - {tab}
+                },
             warned: page.draft != {} && !believes,
+        }
+    }
+
+    // The session is over, and the tab opens the sign-in.
+    action leave(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require let Some(leaving) = page.leaving;
+        require self.session == None || self.session == Some(page.person);
+        let stored = self.stored[page.person];
+        let is_given_up = !KEEPS_WHAT_CAME_LATER || stored == leaving;
+        Self {
+            ..(if is_given_up { self.forget(tab, page) } else { self.without(tab) }),
+            session: None,
+            made:
+                if tab in self.silent || stored != self.agreed[tab] {
+                    self.made
+                } else {
+                    self.made.update(page.person, {})
+                },
+        }
+    }
+
+    // The person changes their mind, or the server still knows the session.
+    action stay(self, tab: Tab) -> State {
+        require let Some(page) = self.tabs[tab];
+        require page.leaving != None;
+        Self {
+            ..self,
+            tabs:
+                self.tabs.update(
+                    tab,
+                    Some(Page {
+                        ..page,
+                        leaving: None,
+                    }),
+                ),
+            agreed: self.agreed.update(tab, {}),
         }
     }
 
@@ -310,10 +390,8 @@ impl State {
         require let Some(page) = self.tabs[tab];
         require let Some(person) = self.session;
         require page.person != person;
-        let next = self.write(tab, page, {});
         Self {
-            ..next,
-            tabs: next.tabs.update(tab, None),
+            ..self.forget(tab, page),
             made: self.made.update(page.person, {}),
         }
     }
@@ -333,6 +411,8 @@ impl State {
                 self.check(tab),
                 self.hear(tab),
                 self.sign_out(tab),
+                self.leave(tab),
+                self.stay(tab),
                 self.turn_away(tab),
             },
         }
@@ -396,6 +476,8 @@ model stored_drafts {
     const ASKS_THE_SERVER_ITSELF = true;
     const KEEPS_WHAT_THE_BROWSER_CALLS_GONE = true;
     const ASKS_ABOUT_ANOTHER_DRAFT = true;
+    const KEEPS_WHAT_CAME_LATER = true;
+    const REMEMBERS_WHAT_IT_GIVES_UP = true;
     init = State::init;
     next = State::next;
     invariants = [
@@ -447,4 +529,16 @@ model warns_for_ever_after_another_draft {
     ..stored_drafts;
     const ASKS_ABOUT_ANOTHER_DRAFT = false;
     expect = invariant(State::asks_until_it_knows);
+}
+
+model gives_up_what_another_tab_changed {
+    ..stored_drafts;
+    const KEEPS_WHAT_CAME_LATER = false;
+    expect = invariant(State::keeps_every_change);
+}
+
+model keeps_what_the_person_gave_up {
+    ..stored_drafts;
+    const REMEMBERS_WHAT_IT_GIVES_UP = false;
+    expect = invariant(State::brings_nothing_back);
 }

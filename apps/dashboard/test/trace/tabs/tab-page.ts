@@ -1,4 +1,5 @@
 import { UserIdSchema } from "@louver/contracts/user/user";
+import type * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Rec from "effect/Record";
 
@@ -15,19 +16,22 @@ import { hasDrafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import {
   hearChecked,
   hearStored,
+  unwritten,
 } from "#dashboard/flag-config/drafts/kept-drafts.ts";
 import type { KeptDraftsSchema } from "#dashboard/flag-config/drafts/kept-drafts.ts";
+import type { SignOutSchema } from "#dashboard/flag-config/drafts/stored/draft-text.ts";
 import { questionAbout } from "#dashboard/flags/queries/existing-places.ts";
 import { place as flagPlace } from "#test/setup/draft-stories.ts";
 import { editedFlag } from "#test/setup/flag-config.ts";
 import { begin as flagWorld, hasRuleOn } from "#test/trace/draft-world.ts";
 
-/** What a tab shows. `answered` is the last question about the flag that got an answer, and `isBehind` says that the browser has news that the tab has not heard yet. */
+/** What a tab shows. `answered` is the last question about the flag that got an answer, `signOut` what the person gives up with the sign-out that still runs, and `isBehind` says that the browser has news that the tab has not heard yet. */
 export interface TabPage {
   readonly answered: Option.Option<ReturnType<typeof questionAbout>>;
   readonly isBehind: boolean;
   readonly kept: typeof KeptDraftsSchema.Type;
   readonly person: string;
+  readonly signOut: Option.Option<typeof SignOutSchema.Type>;
 }
 
 /** The name of the only place that has a draft. */
@@ -83,6 +87,7 @@ export const newPage = (person: string) =>
       stored: {},
       userId: Option.some(UserIdSchema.make(person)),
     },
+    signOut: Option.none(),
     person,
   }) satisfies TabPage;
 
@@ -111,6 +116,24 @@ export const changed = (
     ),
   } satisfies TabPage;
 };
+
+/** The tab while it waits for the answer to a sign-out that has started at this time. */
+export const leaving = (page: TabPage, startedAt: DateTime.Utc) =>
+  ({
+    ...page,
+    signOut: Option.some({
+      drafts: Rec.getSomes(
+        unwritten({ entries: page.kept.entries, stored: {} })
+      ),
+      startedAt,
+    }),
+  }) satisfies TabPage;
+
+/** What the person gives up with the sign-out that still runs. */
+export const givenUpIn = (page: TabPage) =>
+  Option.map(page.signOut, ({ drafts }) =>
+    seenIn(hear(newPage(page.person), drafts))
+  );
 
 /** Whether the tab warns the person that the draft gets lost at the sign-out. */
 export const isWarning = (page: TabPage) => hasDrafts(page.kept);

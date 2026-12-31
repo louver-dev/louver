@@ -194,60 +194,6 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
     })
   );
 
-  it.effect("goes away at the sign-out", () =>
-    Effect.gen(function* () {
-      yield* makeDraft;
-
-      const app = yield* openApp;
-
-      yield* app.click(role("button", { name: lena.name }));
-
-      yield* app.click(role("menuitem", { name: "Sign out" }));
-
-      yield* app.click(role("button", { name: "Sign out and lose drafts" }));
-
-      const afterSignOut = yield* storedKeys;
-
-      assert.deepStrictEqual(afterSignOut, []);
-    })
-  );
-
-  it.effect("does not come back from a tab that still saves it", () =>
-    Effect.gen(function* () {
-      const left = yield* openApp;
-      const right = yield* openApp;
-      const mood = yield* ServerMood;
-
-      yield* left.click(flagSwitch);
-
-      yield* right.expect(review).toExist();
-
-      yield* left.click(review);
-
-      yield* Ref.set(mood, "fading");
-
-      yield* left.click(button("Save in Production"));
-
-      yield* TestHost.settle;
-
-      yield* Ref.set(mood, "well");
-
-      yield* right.click(button(lena.name));
-
-      yield* right.click(role("menuitem", { name: "Sign out" }));
-
-      yield* right.click(button("Sign out and lose drafts"));
-
-      yield* TestClock.adjust("31 seconds");
-
-      yield* TestHost.settle;
-
-      const afterLateSave = yield* storedKeys;
-
-      assert.deepStrictEqual(afterLateSave, []);
-    })
-  );
-
   it.effect("ends when somebody else has saved the same meanwhile", () =>
     Effect.gen(function* () {
       yield* makeDraft;
@@ -317,7 +263,7 @@ layer(atFlag, { buildPerTest: true })("a draft in the browser", (it) => {
 layer(
   Layer.mergeAll(
     browserAt(flagPage, withNewCheckout),
-    browserStorage({ isFull: true })
+    browserStorage({ writes: 0 })
   )
 )("a draft in a full browser", (it) => {
   it.effect("works, and the browser asks before the tab closes", () =>

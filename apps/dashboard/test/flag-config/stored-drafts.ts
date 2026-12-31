@@ -1,6 +1,8 @@
+import { flagOf } from "@louver/contracts/test-overview";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 
 import { openStorage } from "./browser-storage.ts";
 
@@ -35,6 +37,21 @@ export const storeDraft = Effect.fnUntraced(function* (
   const text = yield* Schema.encodeEffect(RecordSchema)(record);
 
   storage.setItem(key, text);
+});
+
+/** Keeps the draft of the first flag for the `count` flags after it too. Its own draft is the last one. */
+export const copyDraft = Effect.fnUntraced(function* (count: number) {
+  const drafts = yield* storedDrafts;
+  const storage = yield* openStorage;
+
+  storage.clear();
+
+  yield* Effect.forEach(
+    Arr.cartesian(drafts, [...Arr.range(2, count + 1), 1]),
+    ([{ key, record }, number]) =>
+      storeDraft(Str.replace(flagOf(1).id, flagOf(number).id)(key), record),
+    { concurrency: 1, discard: true }
+  );
 });
 
 /** Says in the browser that every draft is of something that is gone, as a tab of an earlier version does. */

@@ -3,8 +3,9 @@ import * as Layer from "effect/Layer";
 
 import { BrowserStorage } from "#dashboard/session/browser-storage.ts";
 
-const storageOf = (events: EventTarget, isFull: boolean) => {
+const storageOf = (events: EventTarget, writes: number) => {
   const items = new Map<string, string>();
+  let left = writes;
 
   const changed = (key: string) => {
     events.dispatchEvent(Object.assign(new Event("storage"), { key }));
@@ -25,9 +26,11 @@ const storageOf = (events: EventTarget, isFull: boolean) => {
       }
     },
     setItem: (key, value) => {
-      if (isFull) {
+      if (left === 0) {
         throw new DOMException("Full", "QuotaExceededError");
       }
+
+      left -= 1;
 
       items.set(key, value);
 
@@ -36,16 +39,16 @@ const storageOf = (events: EventTarget, isFull: boolean) => {
   } satisfies Storage;
 };
 
-/** An empty storage that all pages of a test share, like the tabs of a browser. `isFull` lets nobody write. */
+/** An empty storage that all pages of a test share, like the tabs of a browser. It is full after this number of `writes`. */
 export const browserStorage = ({
-  isFull = false,
-}: { readonly isFull?: boolean } = {}) =>
+  writes = Number.POSITIVE_INFINITY,
+}: { readonly writes?: number } = {}) =>
   Layer.effect(
     BrowserStorage,
     Effect.sync(() => {
       const events = new EventTarget();
 
-      return { events, storage: Effect.succeed(storageOf(events, isFull)) };
+      return { events, storage: Effect.succeed(storageOf(events, writes)) };
     })
   );
 
