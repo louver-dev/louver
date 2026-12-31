@@ -79,7 +79,7 @@ onPostgres(Services, (it) => {
   ] as const) {
     it.effect(`only the new password counts after ${during}`, () =>
       Effect.gen(function* () {
-        const { rpc: askOwner } = yield* Owner;
+        const { createLink } = yield* Owner;
         const member = yield* invite();
         const stranger = yield* openBrowser();
         const visitor = yield* openBrowser();
@@ -129,9 +129,7 @@ onPostgres(Services, (it) => {
           yield* together(turnOnStep);
         }
 
-        const resetLink = yield* askOwner("users.createPasswordLink", {
-          userId,
-        });
+        const resetLink = yield* createLink(userId);
 
         const change = member
           .post("/change-password", {
@@ -200,11 +198,11 @@ onPostgres(Services, (it) => {
 
   it.effect("a new password ends a sign-in that still needs its code", () =>
     Effect.gen(function* () {
-      const { rpc: askOwner } = yield* Owner;
+      const { createLink } = yield* Owner;
       const { authenticator, setPassword, user } = yield* joinWithAuthenticator;
       const { email, id: userId } = user;
       const stranger = yield* openBrowser();
-      const link = yield* askOwner("users.createPasswordLink", { userId });
+      const link = yield* createLink(userId);
 
       const { first, second } = yield* overlap({
         first: stranger.signIn(email),

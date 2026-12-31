@@ -60,6 +60,7 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
     question:
       "Das alte Passwort gilt, bis {{name}} mit dem Link ein neues setzt. Dann enden alle Sitzungen und Tokens von {{name}}, und alle Assistenten werden getrennt.",
     ready: "Gib {{name}} diesen Link",
+    sent: "Neues Passwort für {{name}}",
     title: "Link für {{name}} erstellen?",
   },
   list: {

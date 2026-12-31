@@ -81,11 +81,15 @@ export class Users extends Context.Service<
       },
       EmailTaken | Forbidden
     >;
-    /** Creates a link to set a new password. The old password works until the user opens the link and sets a new one. Then all sessions of the user end, and Louver deletes their access tokens. */
-    readonly createPasswordLink: (
-      userId: UserId
-    ) => Effect.Effect<
-      typeof PasswordLinkSchema.Type,
+    /** Creates a link to set a new password, and sends it like `create`. The old password works until the user opens the link and sets a new one. Then all sessions of the user end, and Louver deletes their access tokens. */
+    readonly createPasswordLink: (options: {
+      readonly language: typeof LanguageSchema.Type;
+      readonly userId: UserId;
+    }) => Effect.Effect<
+      {
+        readonly isMailed: boolean;
+        readonly link: typeof PasswordLinkSchema.Type;
+      },
       Forbidden | UserNotFound
     >;
     readonly setOwner: (
@@ -238,18 +242,23 @@ export class Users extends Context.Service<
           ).pipe(Effect.catchTag("UniqueViolation", () => new EmailTaken()))
         ),
 
-        createPasswordLink: Effect.fn("Users.createPasswordLink")((userId) =>
-          write(
-            Effect.gen(function* () {
-              yield* find(userId);
+        createPasswordLink: Effect.fn("Users.createPasswordLink")(
+          ({ language, userId }) =>
+            write(
+              Effect.gen(function* () {
+                yield* find(userId);
 
-              yield* audit.record(
-                events["user.passwordLinkCreated"].make({ userId })
-              );
+                yield* audit.record(
+                  events["user.passwordLinkCreated"].make({ userId })
+                );
 
-              return yield* links.replace(userId);
-            })
-          )
+                const link = yield* links.replace(userId);
+
+                yield* mails.add({ linkId: link.id, language, userId });
+
+                return { isMailed: mails.isOn, link };
+              })
+            )
         ),
 
         setOwner: Effect.fn("Users.setOwner")(({ owner, userId }) =>
@@ -275,8 +284,6 @@ export class Users extends Context.Service<
             Effect.gen(function* () {
               yield* requireOtherOwner(userId);
 
-              yield* links.revoke(userId);
-
               yield* audit.record(events["user.removed"].make({ userId }));
 
               const removed = yield* db
@@ -287,6 +294,8 @@ export class Users extends Context.Service<
               if (removed.length === 0) {
                 return yield* new UserNotFound({ userId });
               }
+
+              yield* links.revoke(userId);
 
               return yield* members.removeUser(userId);
             })

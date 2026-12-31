@@ -65,6 +65,14 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
           )
         );
 
+      const askForLink = ({ email }: Credentials) =>
+        decodeEmail(email).pipe(
+          Effect.flatMap(session.askForLink),
+          Effect.map((isMailed) =>
+            CredentialsMessage.AskedForLink({ email, isMailed })
+          )
+        );
+
       const enterCode = (
         { code, isTrusted }: Credentials,
         kind: "app" | "backup"
@@ -128,6 +136,7 @@ export class SubmitCredentials extends Command.Service<SubmitCredentials>()(
         Match.value(credentials.step).pipe(
           Match.when("app-code", () => enterCode(credentials, "app")),
           Match.when("backup-code", () => enterCode(credentials, "backup")),
+          Match.when("forgotten", () => askForLink(credentials)),
           Match.when("password", () => setPassword(credentials)),
           Match.when("setup", () => setUp(credentials)),
           Match.when("sign-in", () => signIn(credentials)),

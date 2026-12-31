@@ -223,8 +223,8 @@ const UsersOverviewNoDeps = Definition.make({
             Option.map((page) =>
               UserList(html, {
                 onEmit: {
-                  PickedAction: ({ action, user: { id, name } }) => {
-                    const person = { id, name };
+                  PickedAction: ({ action, user: { email, id, name } }) => {
+                    const person = { email, id, name };
 
                     return action === "Link"
                       ? Message.AskedLink({ person })

@@ -1,5 +1,6 @@
 import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
+import { signInPath } from "@louver/contracts/user/credentials";
 import type { LouverDatabase } from "@louver/db/louver-database";
 import { Secrets } from "@louver/server/secrets";
 import type { BetterAuthPlugin } from "better-auth";
@@ -7,10 +8,9 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import type { AuthTables } from "#auth/auth-tables.ts";
+import { cleanUp } from "#auth/session/clean-up.ts";
+import { requestRunner } from "#auth/session/request-context.ts";
 import { assistantScope } from "#auth/user/assistants.ts";
-
-import { cleanUp } from "./clean-up.ts";
-import { requestRunner } from "./request-context.ts";
 
 const mcpPath = "/louver/mcp";
 
@@ -30,7 +30,7 @@ export const oauthPlugins = Effect.fnUntraced(function* (origin: string) {
       disableJwtPlugin: true,
       dpop: { signingAlgorithms: [] },
       grantTypes: ["authorization_code", "refresh_token"],
-      loginPage: "/sign-in",
+      loginPage: signInPath,
       resource: `${origin}${mcpPath}`,
       scopes: [assistantScope, "offline_access"],
       storeTokens: { hash: (token) => runPromise(hash(token)) },

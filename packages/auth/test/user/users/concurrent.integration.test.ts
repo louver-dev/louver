@@ -181,7 +181,10 @@ onEachDatabase(SlowSetup, (it) => {
 
       yield* together(demote("ann"));
 
-      const link = yield* Effect.flatMap(idOf("bob"), users.createPasswordLink);
+      const { link } = yield* users.createPasswordLink({
+        language: "en",
+        userId: yield* idOf("bob"),
+      });
 
       yield* together(
         step(

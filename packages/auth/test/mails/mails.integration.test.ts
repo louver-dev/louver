@@ -4,8 +4,9 @@ import { Mails } from "@louver/auth/mails";
 import { Database } from "@louver/db/database";
 import { MailFailed } from "@louver/mail/mail-failed";
 import { onEachDatabase } from "@louver/server/test-databases";
-import { isNotNull, sql } from "drizzle-orm";
+import { eq, isNotNull, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import * as Layer from "effect/Layer";
@@ -14,9 +15,9 @@ import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
 import { AuthTables } from "#auth/auth-tables.ts";
-import { Owner, newUser, openBrowser } from "#test/setup/installation.ts";
+import { Owner, join, newUser, openBrowser } from "#test/setup/installation.ts";
 import { Log } from "#test/setup/log.ts";
-import { MailServer } from "#test/setup/mail-server.ts";
+import { MailServer } from "#test/setup/mails/mail-server.ts";
 import { Server } from "#test/setup/node.ts";
 import { baseUrl, servicesWith } from "#test/setup/services.ts";
 
@@ -141,6 +142,49 @@ onEachDatabase(Services, (it) => {
         Arr.some(triedWith, ({ text }) => Str.includes("my-password")(text))
       );
     }).pipe(Effect.provide(AuthTables.layer))
+  );
+
+  it.effect.each([
+    { days: 2, sent: 1 },
+    { days: 4, sent: 0 },
+  ])(
+    "news of a password that changed $days days ago: $sent",
+    ({ days, sent }) =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const { mails } = yield* AuthTables;
+        const { sendDue } = yield* Mails;
+        const { answer, received } = yield* MailServer;
+        const { changePassword, user } = yield* join();
+        const now = yield* DateTime.now;
+
+        yield* db.delete(mails).where(eq(mails.userId, user.id));
+
+        yield* changePassword();
+
+        yield* db
+          .update(mails)
+          .set({
+            createdAt: now.pipe(DateTime.subtract({ days }), DateTime.toDate),
+          })
+          .where(eq(mails.userId, user.id));
+
+        yield* Queue.clear(received);
+
+        yield* answer(Effect.void);
+
+        yield* sendDue;
+
+        const left = yield* db.$count(mails, eq(mails.userId, user.id));
+        const news = yield* Queue.clear(received);
+
+        assert.strictEqual(
+          Arr.countBy(news, ({ to }) => to === user.email),
+          sent
+        );
+
+        assert.strictEqual(left, 0);
+      }).pipe(Effect.provide(AuthTables.layer))
   );
 
   it.effect("a new AUTH_SECRET sends no link that cannot work", () =>

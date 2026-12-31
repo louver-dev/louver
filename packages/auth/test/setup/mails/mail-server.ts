@@ -9,7 +9,7 @@ import * as Redacted from "effect/Redacted";
 
 /** A mail server that a test controls. It asks the test for the answer to each mail. */
 export class MailServer extends Context.Service<MailServer>()(
-  "@louver/auth/test/setup/mail-server/MailServer",
+  "@louver/auth/test/setup/mails/mail-server/MailServer",
   {
     make: Effect.gen(function* () {
       const answers = yield* Queue.unbounded<Effect.Effect<void, MailFailed>>();

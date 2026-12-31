@@ -3,13 +3,18 @@ import { Database } from "@louver/db/database";
 import { Actor } from "@louver/server/actor";
 import { Audit, events } from "@louver/server/audit";
 import { APIError } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { hasPassword } from "#auth/has-password.ts";
+import { Mails } from "#auth/mails/mails.ts";
+import type { LocalizedRequest } from "#auth/mails/request-language.ts";
+import { requestLanguage } from "#auth/mails/request-language.ts";
+import { PasswordLinks } from "#auth/password-links.ts";
 import { passwords } from "#auth/user/passwords.ts";
 
 import {
@@ -29,16 +34,24 @@ const verifiedNow = () => verified.get(currentCall()) ?? "";
  * - `verify` reads the hash again.
  * - `checkSignIn` runs after a sign-in stored something. If the password changed, it deletes that
  *   again and fails.
- * - `checkChange` runs in the transaction that saves another password. It locks the old one until the
- *   end of the transaction and records the change, or fails if the old one changed.
- * - `recordLink` runs in the transaction that uses up a link and saves the new password. Better Auth
- *   also deletes everything that expired while it looks for a link, and that is not recorded.
+ * - `checkChange` runs in the transaction that saves another password. It locks the user and then the
+ *   old password until the end of the transaction, records the change and mails it to the user, or
+ *   fails if the old password changed. The removal of a user locks the user first too.
+ * - `recordLink` runs in the transaction that uses up a link, before Better Auth saves the password.
+ *   It ends the other links of the user, and mails the change, except for a first password. Better
+ *   Auth deletes everything that expired while it looks for a link, and that is not recorded.
  */
-export const betterAuthPasswords = Effect.gen(function* () {
+export const betterAuthPasswords = Effect.fnUntraced(function* (
+  baseUrl: string
+) {
+  const languageOf = requestLanguage(baseUrl);
   const db = yield* Database;
-  const { accounts, sessions, verifications } = yield* AuthTables;
+  const { accounts, sessions, users, verifications } = yield* AuthTables;
+  const canSignIn = yield* hasPassword;
   const { hash, verify } = yield* passwords;
   const audit = yield* Audit;
+  const links = yield* PasswordLinks;
+  const mails = yield* Mails;
   const runPromise = yield* requestRunner();
 
   const isStillStored = (stored: string) =>
@@ -70,39 +83,63 @@ export const betterAuthPasswords = Effect.gen(function* () {
     );
   };
 
-  const checkChange = () => {
+  const checkChange = (request?: LocalizedRequest) => {
     const stored = verifiedNow();
 
-    return db
-      .update(accounts)
-      .set({ password: stored })
-      .where(eq(accounts.password, stored))
-      .returning({ userId: accounts.userId })
-      .pipe(
-        Effect.orDie,
-        Effect.flatMap(
-          Arr.match({
-            onEmpty: () =>
-              Effect.fail(
-                new APIError("BAD_REQUEST", {
-                  code: "INVALID_PASSWORD",
-                  message: "The password changed in the meantime",
-                })
-              ),
-            onNonEmpty: ([{ userId }]) =>
-              audit
-                .record(events["user.passwordChanged"].make({ userId }))
-                .pipe(Effect.provideService(Actor, userId)),
-          })
-        ),
-        runPromise
+    const lockUser = db
+      .update(users)
+      .set({ owner: sql`${users.owner}` })
+      .where(
+        inArray(
+          users.id,
+          db
+            .select({ userId: accounts.userId })
+            .from(accounts)
+            .where(eq(accounts.password, stored))
+        )
       );
+
+    return lockUser.pipe(
+      Effect.andThen(
+        db
+          .update(accounts)
+          .set({ password: stored })
+          .where(eq(accounts.password, stored))
+          .returning({ userId: accounts.userId })
+      ),
+      Effect.orDie,
+      Effect.flatMap(
+        Arr.match({
+          onEmpty: () =>
+            Effect.fail(
+              new APIError("BAD_REQUEST", {
+                code: "INVALID_PASSWORD",
+                message: "The password changed in the meantime",
+              })
+            ),
+          onNonEmpty: ([{ userId }]) =>
+            audit
+              .record(events["user.passwordChanged"].make({ userId }))
+              .pipe(
+                Effect.provideService(Actor, userId),
+                Effect.andThen(
+                  mails.add({ language: languageOf(request), userId })
+                )
+              ),
+        })
+      ),
+      runPromise
+    );
   };
 
-  const recordLink = (link: {
-    readonly expiresAt: Date;
-    readonly value: string;
-  }) =>
+  const recordLink = (
+    link: {
+      readonly expiresAt: Date;
+      readonly id: string;
+      readonly value: string;
+    },
+    request?: LocalizedRequest
+  ) =>
     Effect.gen(function* () {
       const now = yield* DateTime.nowAsDate;
 
@@ -112,9 +149,19 @@ export const betterAuthPasswords = Effect.gen(function* () {
 
       const userId = UserIdSchema.make(link.value);
 
+      yield* links.keepOnly({ id: link.id, userId });
+
       yield* audit
         .record(events["user.passwordLinkUsed"].make({ userId }))
         .pipe(Effect.provideService(Actor, userId));
+
+      const hadPassword = yield* db
+        .$count(users, and(eq(users.id, userId), canSignIn))
+        .pipe(Effect.orDie);
+
+      if (hadPassword > 0) {
+        yield* mails.add({ language: languageOf(request), userId });
+      }
     }).pipe(runPromise);
 
   return {

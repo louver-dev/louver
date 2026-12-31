@@ -58,11 +58,22 @@ export const de: Translation<typeof en> = {
     waitIsOver: "Du kannst es jetzt noch einmal versuchen.",
     working: "Wird geprüft",
   },
+  forgotten: {
+    askOwner: "Bitte einen Owner um einen Link",
+    askOwnerLead:
+      "Dieses Louver verschickt keine Mails. Ein Owner kann dir auf der Seite „Nutzer“ einen Link erstellen. Gibt es keinen anderen Owner, braucht der Server zuerst einen Mailserver.",
+    lead: "Ein neues Passwort setzt du mit einem Link.",
+    sent: "Schau in deine Mails",
+    sentLead:
+      "Wenn {{email}} hier ein Konto hat, ist ein Link unterwegs. Er gilt eine Stunde. Nichts da? Schau in den Spam-Ordner, oder frag nach fünf Minuten noch einmal.",
+    submit: "Link anfordern",
+    title: "Passwort vergessen",
+  },
   language: {
     label: "Sprache",
   },
   linkExpired: {
-    lead: "Der Link gilt drei Tage und nur einmal. Bitte einen Owner um einen neuen Link.",
+    lead: "Er wurde benutzt, es gibt einen neueren, oder er ist zu alt. Wähle „Passwort vergessen“ auf der Anmeldeseite, oder bitte einen Owner um einen neuen.",
     title: "Dieser Link gilt nicht mehr",
     toSignIn: "Zur Anmeldung",
   },
@@ -126,7 +137,6 @@ export const de: Translation<typeof en> = {
   signIn: {
     accountRemoved:
       "Dein Konto ist entfernt. Du kannst dich damit nicht mehr anmelden.",
-    forgotten: "Passwort vergessen? Bitte einen Owner um einen neuen Link.",
     otherAddress: "Louver hat eine andere Adresse",
     otherAddressLead:
       "Hier kann sich niemand anmelden. Öffne stattdessen diese Adresse:",

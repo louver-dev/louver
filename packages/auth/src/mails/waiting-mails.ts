@@ -10,10 +10,10 @@ import * as Option from "effect/Option";
 
 import { AuthTables } from "#auth/auth-tables.ts";
 
-/** A mail that brings a password link to its user. */
+/** A mail that has to go out. Without a link, it says that the password changed. */
 export interface NewMail {
   readonly language: typeof LanguageSchema.Type;
-  readonly linkId: string;
+  readonly linkId?: string;
   readonly userId: UserId;
 }
 

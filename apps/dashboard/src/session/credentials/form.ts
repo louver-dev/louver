@@ -30,6 +30,7 @@ const requiredFor =
 const missingCode = {
   "app-code": "appMissing",
   "backup-code": "backupMissing",
+  forgotten: false,
   password: false,
   setup: "codeMissing",
   "sign-in": false,
@@ -98,7 +99,7 @@ const toStep = (step: Step) => (form: Form) =>
 const refusedField = (step: Step, problem: Problem) =>
   problem === "codeWrong" ? "code" : Arr.lastNonEmpty(fieldsOf[step]);
 
-const removeProblem = reject({ code: [], password: [] });
+const removeProblem = reject({ code: [], email: [], password: [] });
 
 /**
  * The content of the form and what is wrong with it. `blank` starts it, `change` and `leave`

@@ -249,11 +249,11 @@ onEachDatabase(Services, (it) => {
 onEachDatabase(Services, (it) => {
   it.effect("an owner helps others who lost the phone, not themselves", () =>
     Effect.gen(function* () {
-      const { rpc: askOwner, user: owner } = yield* Owner;
+      const { createLink, rpc: askOwner, user: owner } = yield* Owner;
       const { rpc, user } = yield* joinWithAuthenticator;
       const { id: userId } = user;
       const laptop = yield* openBrowser();
-      const link = yield* askOwner("users.createPasswordLink", { userId });
+      const link = yield* createLink(userId);
 
       const outcomeForUser = yield* outcomeOf(
         rpc("users.removeTwoFactor", { userId })

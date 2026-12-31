@@ -56,6 +56,7 @@ export const usersTextsEn = {
     question:
       "The old password works until {{name}} sets a new one with the link. Then all sessions and access tokens of {{name}} end, and all assistants are disconnected.",
     ready: "Give this link to {{name}}",
+    sent: "New password for {{name}}",
     title: "Create a link for {{name}}?",
   },
   list: {

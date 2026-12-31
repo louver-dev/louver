@@ -22,5 +22,8 @@ export const PasswordLinkSchema = Schema.Struct({
   token: Schema.Redacted(Schema.String),
 });
 
+/** The page of the dashboard where people sign in. */
+export const signInPath = "/sign-in";
+
 /** The page of the dashboard where people set a password. The token stands behind `#`, so that browsers do not send it. */
 export const setPasswordPath = "/set-password";

@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
 
-import { requestRunner } from "./request-context.ts";
+import { requestRunner } from "#auth/session/request-context.ts";
 
 const StartedSession = Schema.Struct({
   user: Schema.Struct({ id: UserIdSchema }),

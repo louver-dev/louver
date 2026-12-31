@@ -191,9 +191,9 @@ export class FollowUps extends Context.Service<
     Layer.provide([
       AccessTokens.layer,
       Connections.layer,
-      PasswordLinks.layer,
       TwoFactor.layer,
       Users.layer,
-    ])
+    ]),
+    Layer.provideMerge(PasswordLinks.layer)
   );
 }

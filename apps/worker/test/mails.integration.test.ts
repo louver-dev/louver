@@ -13,6 +13,7 @@ import { Log } from "miniflare";
 
 import {
   openBrowser,
+  owner,
   setUpOwner,
   settings,
   startApp,
@@ -50,18 +51,23 @@ class MailLog extends Log {
   }
 }
 
+const startWithCloudflare = Effect.gen(function* () {
+  const mails = yield* Queue.unbounded<string>();
+
+  const app = yield* startApp(withSender, {
+    email: { send_email: [{ name: "EMAIL" }] },
+    log: new MailLog(mails),
+  });
+
+  return { app, mails };
+});
+
 it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
   (test) => {
     test.effect("Cloudflare sends the invitation of a user", () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
-        const mails = yield* Queue.unbounded<string>();
-
-        const app = yield* startApp(withSender, {
-          email: { send_email: [{ name: "EMAIL" }] },
-          log: new MailLog(mails),
-        });
-
+        const { app, mails } = yield* startWithCloudflare;
         const { rpc } = yield* setUpOwner(app);
         const { isMailed } = yield* rpc("users.create", colleague);
         const sent = yield* Queue.take(mails);
@@ -75,6 +81,28 @@ it.layer(Layer.merge(NodeHttpClient.layerUndici, NodeServices.layer))(
         assert.include(sent, `To: ${colleague.email}`);
 
         assert.include(text, `${settings.APP_URL}/set-password#`);
+      })
+    );
+
+    test.effect("a user who forgot the password gets a mail", () =>
+      Effect.gen(function* () {
+        const { app, mails } = yield* startWithCloudflare;
+
+        yield* setUpOwner(app);
+
+        const { post } = yield* openBrowser(app.href, app.origin);
+
+        const { status } = yield* post("/louver/auth/request-password-link", {
+          email: owner.email,
+        });
+
+        const sent = yield* Queue.take(mails);
+
+        assert.strictEqual(status, HttpStatus.fromLiteral("Ok"));
+
+        assert.include(sent, `To: ${owner.email}`);
+
+        assert.include(sent, "Subject: New password for Louver");
       })
     );
 

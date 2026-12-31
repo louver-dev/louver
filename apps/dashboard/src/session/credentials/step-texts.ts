@@ -29,6 +29,11 @@ export const stepTexts = (i18n: Translator, step: Step) => {
       submit: signIn,
       title: codeTexts.text("backupTitle"),
     },
+    forgotten: {
+      lead: i18n.text("forgotten.lead"),
+      submit: i18n.text("forgotten.submit"),
+      title: i18n.text("forgotten.title"),
+    },
     password: {
       submit: i18n.text("setPassword.submit"),
       title: i18n.text("setPassword.title"),

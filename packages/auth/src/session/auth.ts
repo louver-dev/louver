@@ -24,7 +24,7 @@ import type { AuthConfig } from "./better-auth.ts";
 import { basePath, betterAuthFor, clientIpHeader } from "./better-auth.ts";
 import { queryFor } from "./consent.ts";
 import { FollowUps } from "./follow-ups.ts";
-import { resourceMetadataPath } from "./oauth.ts";
+import { resourceMetadataPath } from "./plugins/oauth.ts";
 import { callBetterAuth } from "./request-context.ts";
 
 type Path = `/${string}`;
@@ -223,6 +223,7 @@ export const AuthRoutes = Auth.pipe(
       add("POST", "/oauth2/introspect"),
       add("POST", "/oauth2/revoke"),
       add("POST", "/oauth2/token"),
+      add("POST", "/request-password-link"),
       add("POST", "/reset-password"),
       add("POST", "/revoke-other-sessions"),
       add("POST", "/revoke-session"),

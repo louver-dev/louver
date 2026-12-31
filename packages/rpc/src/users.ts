@@ -86,8 +86,11 @@ const users = RpcGroup.make(
   }),
   Rpc.make("createPasswordLink", {
     error: Schema.Union([Forbidden, UserNotFound]),
-    payload: { userId },
-    success: PasswordLinkSchema,
+    payload: { language: LanguageSchema, userId },
+    success: Schema.Struct({
+      isMailed: Schema.Boolean,
+      link: PasswordLinkSchema,
+    }),
   }),
   Rpc.make("setOwner", {
     error: Schema.Union([Forbidden, LastOwner, UserNotFound]),

@@ -134,7 +134,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("only an owner changes others, and everybody the own name", () =>
     Effect.gen(function* () {
       const { user: owner } = yield* Owner;
-      const { rpc, user } = yield* join();
+      const { createLink, rpc, user } = yield* join();
       const { id: userId } = user;
       const somebody = yield* newUser;
 
@@ -143,7 +143,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
           outcomeOf(
             rpc("users.create", { ...somebody, language: "en", owner: true })
           ),
-          outcomeOf(rpc("users.createPasswordLink", { userId: owner.id })),
+          outcomeOf(createLink(owner.id)),
           outcomeOf(rpc("users.setOwner", { owner: true, userId })),
           outcomeOf(rpc("users.remove", { userId: owner.id })),
         ],
@@ -175,11 +175,11 @@ onEachDatabase(InstallationWithOwner, (it) => {
     () =>
       Effect.gen(function* () {
         const db = yield* Database;
-        const { rpc, user: owner } = yield* Owner;
+        const { createLink, rpc, user: owner } = yield* Owner;
         const { user } = yield* invite();
         const { id: userId } = user;
 
-        yield* rpc("users.createPasswordLink", { userId });
+        yield* createLink(userId);
 
         yield* rpc("users.setOwner", { owner: true, userId });
 
@@ -245,12 +245,12 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
   it.effect("changes of a user that does not exist fail", () =>
     Effect.gen(function* () {
-      const { rpc } = yield* Owner;
+      const { createLink, rpc } = yield* Owner;
       const userId = UserIdSchema.make(SecureRandom.uuidV7Unsafe());
 
       const outcomes = yield* Effect.all(
         [
-          outcomeOf(rpc("users.createPasswordLink", { userId })),
+          outcomeOf(createLink(userId)),
           outcomeOf(rpc("users.setOwner", { owner: true, userId })),
           outcomeOf(rpc("users.remove", { userId })),
         ],
@@ -269,7 +269,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 onEachDatabase(InstallationWithOwner, (it) => {
   it.effect("an owner counts once they can sign in", () =>
     Effect.gen(function* () {
-      const { rpc, user: owner } = yield* Owner;
+      const { createLink, rpc, user: owner } = yield* Owner;
       const { user: withdrawn } = yield* invite("owner");
       const { link, setPassword, user: invited } = yield* invite("owner");
 
@@ -291,7 +291,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       assert.deepStrictEqual(forWithdrawn, ["Success", "Success"]);
 
-      yield* rpc("users.createPasswordLink", { userId: owner.id });
+      yield* createLink(owner.id);
 
       const forLastOwner = yield* outcomes(owner.id);
       const beforePassword = yield* whoCanSignIn;

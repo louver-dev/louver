@@ -5,7 +5,9 @@ import * as Struct from "effect/Struct";
 import * as UiSchema from "effect/ui/UiSchema";
 
 /** A user, as the questions and the news about them need it. */
-export const PersonSchema = UserSchema.mapFields(Struct.pick(["id", "name"]));
+export const PersonSchema = UserSchema.mapFields(
+  Struct.pick(["email", "id", "name"])
+);
 
 const about = { person: PersonSchema };
 
