@@ -12,7 +12,7 @@ import { readTexts } from "#dashboard/domain/written-values.ts";
 import { ConfigEdit } from "#dashboard/flag-config/config-edit.ts";
 import { isKind } from "#dashboard/flag-config/targets/targets.ts";
 import type { TargetSchema } from "#dashboard/flag-config/targets/targets.ts";
-import { variantName } from "#dashboard/flags/variant-words.ts";
+import { variantItems } from "#dashboard/flags/variant-words.ts";
 import { editorTexts } from "#dashboard/texts/areas/editor/editor-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -127,10 +127,7 @@ const TargetForm = (
             value: key,
           }),
           SelectField(html, {
-            items: Arr.map(flag.variants, ({ id }) => ({
-              label: variantName(i18n, flag, id),
-              value: id,
-            })),
+            items: variantItems(i18n, flag),
             key: "target-variant",
             label: form.variantLabel,
             onPick: (value) => typed({ variant: value }),
