@@ -63,7 +63,7 @@ Now 10 percent of the users get `true`, and `ada` always gets `true`. If the fla
 
 A percentage below 100 needs a user with a key. Without one, the flag is `false`. `Management.turnOn(flag)` and 100 percent also cover a user without a key. If you raise the percentage, the users in it keep `true`. With an empty list of `users` and no percentage, nobody gets `true`. An option that is `undefined`, for example from a missing setting, is an error.
 
-Each call replaces the last one, so pass `users` again if you still need them. If somebody set rules or exceptions for the flag in another way, for example with an assistant, `turnOn` fails with `RulesWouldBeLost` and changes nothing. Change the flag there, or pass `replace: true` to delete them.
+Each call replaces the last one, so pass `users` again if you still need them. If somebody set rules or exceptions for the flag in another way, for example with `saveConfig`, `turnOn` fails with `RulesWouldBeLost` and changes nothing. Change the flag with `saveConfig`, or pass `replace: true` to delete them.
 
 Running apps get a change without a restart. With SQLite, a change from another process arrives after about a second. To react to a change, use `Flags.changes(flag)`. This stream emits the current value and then each new value.
 
@@ -299,8 +299,6 @@ NodeRuntime.runMain(
 ```
 
 If someone saved another configuration after `getConfig`, `saveConfig` fails with `RevisionConflict` and saves nothing.
-
-An AI assistant can also do this for you. See [`@louver/mcp`](../mcp/README.md).
 
 ## Use one group of users in many flags
 

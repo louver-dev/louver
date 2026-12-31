@@ -34,7 +34,7 @@ it.live("a request without a login gets nothing, whatever it asks for", () =>
         messages,
         Record.toEntries,
         Arr.map(([method, params]) =>
-          post("/louver/mcp", { id: 1, jsonrpc: "2.0", method, params })
+          post({ id: 1, jsonrpc: "2.0", method, params })
         )
       ),
     ];
@@ -55,7 +55,7 @@ it.live("a request without a login gets nothing, whatever it asks for", () =>
 
     const refused = {
       body: "",
-      login: "Bearer",
+      login: 'Bearer resource_metadata="https://louver.example/metadata"',
       status: HttpStatus.fromLiteral("Unauthorized"),
     };
 

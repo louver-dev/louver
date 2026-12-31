@@ -17,12 +17,11 @@ import { reads } from "./hints.ts";
 
 const RoleSchema = Schema.Literals(["admin", "editor", "owner", "viewer"]);
 
-/** A user who can see a project. */
 export interface Member {
   /** The id of the user, the same as in `authenticate`. */
   readonly id: string;
   /** The name that people know the user by. */
-  readonly name?: string;
+  readonly name: string;
   /** The role in the project, or `owner` for a user who can do everything. */
   readonly role: typeof RoleSchema.Type;
 }
@@ -35,13 +34,13 @@ export type MembersOf = (
 const toolkit = Toolkit.make(
   Tool.make("list_members", {
     description:
-      "Lists the users who can see a project, with the role of each. A viewer only reads. An editor also changes flags and segments. An admin also manages environments, SDK keys and members. An owner can do everything in all projects. Use it to find out whom to ask, or whose id to pass as maintainerId. No tool can change a role. People do that in Louver or in the app.",
+      "Lists the users who can see a project, with the role of each. A viewer only reads. An editor also changes flags and segments. An admin also manages environments, SDK keys and members. An owner can do everything in all projects. Use it to find out whom to ask, or whose id to pass as maintainerId. No tool can change a role. People do that in the dashboard.",
     failure: Refused,
     parameters: Schema.Struct({ project }),
     success: Schema.Struct({
       members: Schema.Array(
         Schema.Struct({
-          name: Schema.optionalKey(Schema.String),
+          name: Schema.String,
           role: RoleSchema,
           userId: UserIdSchema,
         })
@@ -50,13 +49,7 @@ const toolkit = Toolkit.make(
   }).annotateMerge(reads)
 );
 
-/**
- * The tool that tells an assistant who can see a project.
- *
- * @param membersOf - Finds the users of a project.
- * @returns A layer that adds the tool to the server.
- * @stability unstable
- */
+/** The tool that tells an assistant who can see a project. */
 export const memberTools = (membersOf: MembersOf) =>
   McpServer.toolkit(toolkit).pipe(
     Layer.provide(

@@ -166,23 +166,6 @@ it.live("the assistant finds out who created one flag", () =>
   }).pipe(Effect.scoped, Effect.provide(App))
 );
 
-it.live("the assistant learns that an empty log does not prove anything", () =>
-  Effect.gen(function* () {
-    const { call } = yield* connect("editor");
-
-    yield* call("create_flag", { ...project, key: "new-checkout" });
-
-    const log = yield* call("audit_log", flag);
-
-    assert.deepStrictEqual(log, {
-      result: {
-        entries: [],
-        note: "No entry fits. This does not mean that nobody changed anything, because an app can run without this log. flag_history and segment_history still show who saved a configuration.",
-      },
-    });
-  }).pipe(Effect.scoped, Effect.provide(serve(Mcp, { audit: false })))
-);
-
 const decodeRecords = Schema.decodeUnknownEffect(
   Schema.Array(Schema.toType(AuditRecordSchema))
 );

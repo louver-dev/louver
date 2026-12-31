@@ -144,13 +144,10 @@ const entryIn = (keys: Readonly<Record<string, EntityKey>>) => {
   };
 };
 
-const withoutEntries =
-  "No entry fits. This does not mean that nobody changed anything, because an app can run without this log. flag_history and segment_history still show who saved a configuration.";
-
 const toolkit = Toolkit.make(
   Tool.make("audit_log", {
     description:
-      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time and the id of the user, and also the name if the app knows it. An entry must match all filters that you pass, and one value of a filter is enough. To find out who created or changed one flag, pass flag instead of reading page after page. To see what somebody saved, call flag_history or segment_history. If the list is empty, read note.",
+      "Lists who changed what in a project, the newest first, at most 50 per call: flags, segments, environments, members, SDK keys and the project itself, also those that are deleted by now. Each entry has the time, the id of the user and, if the log has it, the name that the user had. An entry must match all filters that you pass, and one value of a filter is enough. To find out who created or changed one flag, pass flag instead of reading page after page. To see what somebody saved, call flag_history or segment_history.",
     failure: Refused,
     parameters: Schema.Struct({
       actorIds: AuditFilterSchema.fields.actorIds.annotateKey({
@@ -176,12 +173,7 @@ const toolkit = Toolkit.make(
       }),
       project,
     }),
-    success: Schema.Struct({
-      note: Schema.optionalKey(Schema.String).annotateKey({
-        description: "What it means that no entry fits.",
-      }),
-      entries: Schema.Array(Entry),
-    }),
+    success: Schema.Struct({ entries: Schema.Array(Entry) }),
   }).annotateMerge(reads)
 );
 
@@ -243,17 +235,12 @@ const handlers = toolkit.toLayer(
           ({ id, key }) => [id, key]
         );
 
-        const entries = Arr.map(records, entryIn(keys));
-
-        return page.before === undefined && entries.length === 0
-          ? { note: withoutEntries, entries }
-          : { entries };
+        return { entries: Arr.map(records, entryIn(keys)) };
       }),
     });
   })
 );
 
-/** @stability unstable */
 export const auditLogTools = McpServer.toolkit(toolkit).pipe(
   Layer.provide(handlers)
 );
