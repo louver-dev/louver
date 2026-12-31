@@ -18,7 +18,7 @@ const isQueryError: Predicate.Refinement<unknown, EffectDrizzleQueryError> =
 export const databaseOf = ({
   addTables,
   client,
-  db,
+  db: queries,
   tables,
 }: Pick<(typeof Database)["Service"], "addTables"> & {
   readonly client: Pick<
@@ -65,9 +65,9 @@ export const databaseOf = ({
   return Database.of({
     addTables,
     tables,
-    $count: db.$count.bind(db),
+    $count: queries.$count.bind(queries),
     afterCommit: client.afterCommit,
-    delete: db.delete.bind(db),
+    delete: queries.delete.bind(queries),
     expectUnique: (write) =>
       run(write, client.withTransaction).pipe(
         Effect.catchIf(
@@ -76,10 +76,10 @@ export const databaseOf = ({
           Effect.die
         )
       ),
-    insert: db.insert.bind(db),
-    select: db.select.bind(db),
+    insert: queries.insert.bind(queries),
+    select: queries.select.bind(queries),
     snapshot: runQueries(client.withSnapshot),
     transaction: runQueries(client.withTransaction),
-    update: db.update.bind(db),
+    update: queries.update.bind(queries),
   });
 };

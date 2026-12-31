@@ -27,6 +27,7 @@
         "@durability/lint",
         "@interfere/landmines",
         "@tanstack/intent",
+        "eslint-plugin-drizzle",
         "eslint-plugin-github",
         "eslint-plugin-jsdoc",
         "eslint-plugin-playwright",

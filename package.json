@@ -21,6 +21,7 @@
     "@types/node": "26.6.12",
     "@vitest/browser-playwright": "catalog:",
     "effect": "catalog:",
+    "eslint-plugin-drizzle": "0.2.3",
     "eslint-plugin-github": "6.1.2",
     "eslint-plugin-jsdoc": "65.11.0",
     "eslint-plugin-playwright": "2.12.3",
