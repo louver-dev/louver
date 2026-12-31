@@ -13,15 +13,10 @@ const button = (name: string) => HtmlLocator.role("button", { name });
 const name = HtmlLocator.label("Name", { exact: false });
 const unsaved = Locator.text(/^Louver did not confirm one of your changes/u);
 
-const createAndClose = Effect.fnUntraced(function* ({
-  isLost,
-  typed,
-  what,
-}: {
-  readonly isLost: boolean;
-  readonly typed: string;
-  readonly what: string;
-}) {
+const expectNoticeAndEmptyForm = Effect.fnUntraced(function* (
+  what: "flag" | "segment",
+  { isLost, typed }: { readonly isLost: boolean; readonly typed: string }
+) {
   const app = yield* openApp;
   const open = button(`New ${what}`);
   const save = button(`Create ${what}`);
@@ -47,28 +42,30 @@ layer(browserAt("/projects/kiosk/flags", { isSignedIn: true }), {
   buildPerTest: true,
 })("a new flag that was not saved", (it) => {
   it.effect.each([
-    { isLost: true, typed: "Gift cards", what: "flag", why: "that got lost" },
+    { isLost: true, typed: "Gift cards", why: "that got lost" },
     {
       isLost: false,
       typed: takenKey,
-      what: "flag",
       why: "whose key was taken",
     },
-  ])("$why shows after the person closed the form", createAndClose);
+  ])("$why shows after the person closed the form", (row) =>
+    expectNoticeAndEmptyForm("flag", row)
+  );
 });
 
 layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
   buildPerTest: true,
 })("a new segment that was not saved", (it) => {
   it.effect.each([
-    { isLost: true, typed: "Staff", what: "segment", why: "that got lost" },
+    { isLost: true, typed: "Staff", why: "that got lost" },
     {
       isLost: false,
       typed: "Beta",
-      what: "segment",
       why: "whose key was taken",
     },
-  ])("$why shows after the person closed the form", createAndClose);
+  ])("$why shows after the person closed the form", (row) =>
+    expectNoticeAndEmptyForm("segment", row)
+  );
 });
 
 layer(browserAt("/projects/kiosk/segments", { isSignedIn: true }), {
@@ -121,7 +118,7 @@ const loseNewName = Effect.gen(function* () {
   return app;
 });
 
-const findsSaved = Effect.fnUntraced(function* (saved: string) {
+const expectNoticeAndName = Effect.fnUntraced(function* (saved: string) {
   const app = yield* loseNewName;
 
   yield* lateAnswer;
@@ -135,7 +132,7 @@ const findsSaved = Effect.fnUntraced(function* (saved: string) {
   yield* app.expect(detailsForm.save).toHaveAttribute("aria-disabled", false);
 });
 
-const findsError = Effect.gen(function* () {
+const expectErrorInForm = Effect.gen(function* () {
   const app = yield* loseNewName;
 
   yield* app.click(detailsForm.open);
@@ -153,12 +150,12 @@ layer(browserAt(flagPage, withNewCheckout), { buildPerTest: true })(
   "a new name of a flag that was not saved",
   (it) => {
     it.effect("shows after the person closed the form", () =>
-      findsSaved("New checkout")
+      expectNoticeAndName("New checkout")
     );
 
     it.effect(
       "shows only in the form if the person opened it again",
-      () => findsError
+      () => expectErrorInForm
     );
   }
 );
@@ -167,11 +164,11 @@ layer(browserAt("/projects/kiosk/segments/beta", withNewCheckout), {
   buildPerTest: true,
 })("a new name of a segment that was not saved", (it) => {
   it.effect("shows after the person closed the form", () =>
-    findsSaved("Beta testers")
+    expectNoticeAndName("Beta testers")
   );
 
   it.effect(
     "shows only in the form if the person opened it again",
-    () => findsError
+    () => expectErrorInForm
   );
 });

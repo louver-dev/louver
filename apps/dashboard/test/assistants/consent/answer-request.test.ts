@@ -32,7 +32,7 @@ const visit = (query: string, isSignedIn = true) =>
 
 const openReady = Effect.tap(openApp, () => TestClock.adjust("500 millis"));
 
-const allowAfter = Effect.fnUntraced(function* <A, E, R>(
+const expectIgnoredAfter = Effect.fnUntraced(function* <A, E, R>(
   comeBack: (app: Effect.Success<typeof openApp>) => Effect.Effect<A, E, R>
 ) {
   const app = yield* openApp;
@@ -129,11 +129,11 @@ layer(visit(signedQuery), { buildPerTest: true })("AnswerRequest", (it) => {
   );
 
   it.effect("ignores a press right after the window comes to the front", () =>
-    allowAfter(() => TestGlobalEvents.fire("window", "focus"))
+    expectIgnoredAfter(() => TestGlobalEvents.fire("window", "focus"))
   );
 
   it.effect("ignores a press right after the person comes back", () =>
-    allowAfter(visitProfile)
+    expectIgnoredAfter(visitProfile)
   );
 });
 
