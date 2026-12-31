@@ -70,7 +70,6 @@ export const settingsTextsEn = {
     owner: "Owner, can do everything",
     person: "Person",
     personMissing: "Choose a person.",
-    pick: "Choose",
     remove: "Remove",
     removeText:
       "This person cannot open the project any more. The flags they look after stay.",

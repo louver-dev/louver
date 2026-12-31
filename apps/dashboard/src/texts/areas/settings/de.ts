@@ -75,7 +75,6 @@ export const settingsTextsDe: Translation<typeof settingsTextsEn> = {
     owner: "Owner, darf alles",
     person: "Person",
     personMissing: "Wähle eine Person.",
-    pick: "Auswählen",
     remove: "Entfernen",
     removeText:
       "Die Person kann das Projekt nicht mehr öffnen. Die Flags, um die sie sich kümmert, bleiben.",

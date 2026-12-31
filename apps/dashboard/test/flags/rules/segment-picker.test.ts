@@ -224,6 +224,27 @@ layer(browserAt(flagPage, many), { buildPerTest: true })(
       })
     );
 
+    it.effect("picks nothing if a person types on after Enter", () =>
+      Effect.gen(function* () {
+        const app = yield* openList;
+        const mood = yield* ServerMood;
+
+        yield* Ref.set(mood, "late");
+
+        yield* app.type(search, "11");
+
+        yield* app.keydown(search, "Enter");
+
+        yield* app.type(search, "117");
+
+        yield* TestClock.adjust("21 seconds");
+
+        yield* app.expect(option).toHaveCount(1);
+
+        yield* app.expect(field).toHaveText("Choose a segment");
+      })
+    );
+
     it.effect("waits with Enter also before the first segments are there", () =>
       Effect.gen(function* () {
         const app = yield* openRule;

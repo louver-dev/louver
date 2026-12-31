@@ -14,6 +14,7 @@ import { SearchFrame } from "#ui/fields/search-field.ts";
 import { Icon } from "#ui/icon.ts";
 
 import { earlyEnter } from "./early-enter.ts";
+import { KeepHeight } from "./keep-height.ts";
 import { popupContent } from "./popup-content.ts";
 
 export interface PickFieldOptions<M> extends FrameOptions {
@@ -21,6 +22,8 @@ export interface PickFieldOptions<M> extends FrameOptions {
   readonly closeLabel: string;
   /** The button to draw, for a ref, a mount or an event: `html.button.on("blur", …)`. */
   readonly element?: KitButton.ButtonElement<M> | undefined;
+  /** The first items load. The open list stays out of sight until then, so it does not move when they arrive. Give it an end if they take long. */
+  readonly isArriving?: boolean | undefined;
   readonly isOpen: boolean;
   readonly items: readonly {
     readonly label: string;
@@ -39,9 +42,13 @@ export interface PickFieldOptions<M> extends FrameOptions {
   /** The list stays open until the caller closes it. */
   readonly onPick: (value: string) => M;
   readonly onToggle: (isOpen: boolean) => M;
-  /** What is picked now, or nothing. */
+  /** What is picked now, or nothing. The field shows its `note` behind the label. */
   readonly picked?:
-    | { readonly label: string; readonly value: string }
+    | {
+        readonly label: string;
+        readonly note?: string | undefined;
+        readonly value: string;
+      }
     | undefined;
   /** Stands in the field while nothing is picked. */
   readonly placeholder: string;
@@ -125,11 +132,21 @@ const PickMenu = <M>(
           .class(
             cn(
               controlLook(options.size),
-              "block truncate pe-9 text-start",
+              "block pe-9 text-start",
               picked === undefined && "text-soft"
             )
           )
-          .children(picked?.label ?? placeholder),
+          .children(
+            html.span
+              .class("line-clamp-1 break-all")
+              .children(
+                picked?.label ?? placeholder,
+                picked?.note !== undefined &&
+                  html.span
+                    .class("text-sm text-soft")
+                    .children(` ${picked.note}`)
+              )
+          ),
         html.span
           .class(
             "pointer-events-none absolute inset-y-0 end-2.5 grid place-items-center text-soft"
@@ -141,11 +158,15 @@ const PickMenu = <M>(
           .children(
             combobox
               .popup(html.div)
-              .attr("aria-label", options.label)
+              .attrs({
+                "aria-label": options.label,
+                "data-arriving": options.isArriving === true ? "" : undefined,
+              })
               .class(
-                "flex max-h-[min(var(--available-height),26rem)] w-(--anchor-width) max-w-(--available-width) min-w-70 origin-(--transform-origin) flex-col gap-1.5 rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
-                "transition-opacity duration-100 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0"
+                "flex max-h-[min(var(--available-height),26rem)] data-[side=top]:min-h-[min(var(--kept-height,0px),var(--available-height),26rem)] w-(--anchor-width) max-w-(--available-width) min-w-70 origin-(--transform-origin) flex-col gap-1.5 rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
+                "transition-opacity duration-100 ease-out data-ending-style:opacity-0 data-arriving:opacity-0 data-starting-style:opacity-0"
               )
+              .onMount(KeepHeight())
               .children(
                 popupContent(html, combobox, () => [
                   SearchFrame(

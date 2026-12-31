@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import * as Arr from "effect/Array";
 import type * as Html from "effect/ui/html/Html";
 import * as KitPopover from "effect/ui/kit/Popover";
 import type * as View from "effect/ui/View";
@@ -9,12 +10,49 @@ import type { Choice } from "#ui/choices/choices.ts";
 import { SearchField } from "#ui/fields/search-field.ts";
 import { Icon } from "#ui/icon.ts";
 
+const Found = <M, S extends View.Content<M>>(
+  html: Html.H<M>,
+  options: {
+    readonly items: readonly Choice<S>[];
+    readonly label: string;
+    readonly note?: string | undefined;
+    readonly onPick: (value: string) => M;
+    readonly search?: { readonly none: string } | undefined;
+  }
+) => {
+  const { items, label, note, onPick, search } = options;
+  const isEmpty = Arr.isReadonlyArrayEmpty(items);
+
+  return html.div
+    .attrs(
+      search === undefined
+        ? {}
+        : {
+            "aria-label": label,
+            role: "group",
+            tabindex: isEmpty ? "0" : "-1",
+          }
+    )
+    .class("rounded-sm")
+    .children(
+      !isEmpty && CheckList(html, { items, onPick }),
+      html.p
+        .attr("role", "status")
+        .class(
+          "text-soft not-empty:px-2 not-empty:pt-1.5 not-empty:pb-1",
+          !isEmpty && "text-sm"
+        )
+        .children(isEmpty ? search?.none : note)
+    );
+};
+
 /**
  * A button that opens the options of a filter. The caller stores `isOpen`.
  *
  * `picked` says what the filter lets through: `text` where there is room, and only `count` in a
  * container below 1180 px. A second button empties the filter. For a long list pass `search`, and
- * only the `items` that fit it.
+ * only the `items` that fit it. While there are none, Tab goes to the empty list instead of out of the
+ * menu, and from there to the first item once it is there.
  */
 export const FilterMenu = <M, S extends View.Content<M> = never>(
   html: Html.H<M>,
@@ -25,7 +63,7 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
     /** Two filters in one view need different keys. */
     readonly key: string;
     readonly label: string;
-    /** Stands below the options, for example how many more there are. */
+    /** Stands below the options, for example how many more there are. Screen readers say it when it changes. */
     readonly note?: string | undefined;
     /** Runs when the options are gone from the screen. Until then, keep `search` and the `items` as they are. */
     readonly onClosed: M;
@@ -59,7 +97,7 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
       sideOffset: 6,
     },
     view: (popover) => {
-      const { clear, items, label, note, picked, search } = options;
+      const { clear, label, picked, search } = options;
 
       return html.div.class("relative flex-none").children(
         popover
@@ -106,12 +144,7 @@ export const FilterMenu = <M, S extends View.Content<M> = never>(
                       value: search.value,
                     })
                   ),
-                items.length === 0
-                  ? html.p.class("px-2 py-1.5 text-soft").children(search?.none)
-                  : CheckList(html, { items, onPick: options.onPick }),
-                html.p
-                  .class("px-2 pt-1.5 pb-1 text-sm text-soft empty:hidden")
-                  .children(note)
+                Found(html, options)
               )
           )
         ),
