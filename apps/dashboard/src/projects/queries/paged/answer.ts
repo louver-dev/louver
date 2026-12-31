@@ -1,4 +1,4 @@
-import { RowCountSchema, SamePageSchema } from "@louver/contracts/list/answer";
+import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
 import * as Effect from "effect/Effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -7,10 +7,10 @@ import type * as Query from "effect/ui/Query";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { askAgain } from "#dashboard/api/ask-again.ts";
-import type { AgainAnswer } from "#dashboard/api/ask-again.ts";
+import type { AgainAnswer, Same } from "#dashboard/api/ask-again.ts";
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 
-const isSame = Schema.is(SamePageSchema);
+const isSame = Schema.is(SameSchema);
 
 /** What a query for the first `rows` of a list needs, besides its name. A page keeps the `answer` of the server, the `question` that it answers, and how many rows it `asked` for. */
 export const pagedQuery = <
@@ -49,7 +49,7 @@ const answerTo =
     question,
     rows,
   }: Asked<Question>) =>
-  (answer: Page | typeof SamePageSchema.Type) =>
+  (answer: Page | Same) =>
     isSame(answer) ? answer : { ...answer, asked: rows, question };
 
 /**
@@ -70,7 +70,7 @@ export const askForRows = <
   ask: (
     client: Effect.Success<typeof LouverClient>,
     request: Question & { readonly known?: string; readonly rows: number }
-  ) => Effect.Effect<Page | typeof SamePageSchema.Type, E>
+  ) => Effect.Effect<Page | Same, E>
 ) =>
   Effect.map(
     LouverClient,

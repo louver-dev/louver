@@ -17,6 +17,7 @@ import { FormEnd } from "#dashboard/components/form/form-end.ts";
 import { NameForm } from "#dashboard/components/form/name-form.ts";
 import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { profileTexts } from "#dashboard/texts/areas/profile/profile-texts.ts";
@@ -25,7 +26,7 @@ import { Texts } from "#dashboard/texts/i18n.ts";
 class RunRename extends UiRpc.CommandService<RunRename>()("session/RunRename", {
   client: LouverClient,
   group: UserRpcs,
-  invalidates: () => [GetCurrentUser, ListPeople, ...staleFlags()],
+  invalidates: () => [GetCurrentUser, ListPeople, ListUsers, ...staleFlags()],
   tag: "users.rename",
 }) {}
 

@@ -16,7 +16,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { ListSearch } from "#dashboard/components/filters/list-search.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { firstRows, moreRows } from "#dashboard/projects/queries/paged-list.ts";
+import { firstRows, moreRows } from "#dashboard/projects/queries/paged/rows.ts";
 import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";

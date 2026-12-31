@@ -80,7 +80,9 @@ export const AppRoute = Route.union({
       notice: Schema.optional(NoticeSchema),
     },
   }),
-  Users: Route.make("/users"),
+  Users: Route.make("/users", {
+    search: { query: ListSearchSchema.fields.query },
+  }),
   NotFound: Route.make("/*"),
 });
 

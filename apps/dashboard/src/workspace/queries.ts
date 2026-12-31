@@ -9,11 +9,11 @@ import { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
 import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
 import { GetFlag } from "#dashboard/projects/queries/flags/get-flag.ts";
 import { ListFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
-import { ListAllMembers } from "#dashboard/projects/queries/project/list-all-members.ts";
 import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
+import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
 import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
@@ -35,7 +35,7 @@ export const Queries = Layer.mergeAll(
   GetSegment.layer,
   GetSegmentConfig.layer,
   GetSegmentConfigs.layer,
-  ListAllMembers.layer,
+  ListUsers.layer,
   ListEntries.layer,
   ListEnvironments.layer,
   ListFlags.layer,

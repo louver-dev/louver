@@ -1,3 +1,6 @@
+import { RowCountSchema, SameSchema } from "@louver/contracts/list/answer";
+import { SearchQuestionSchema } from "@louver/contracts/list/question";
+import { UserPageSchema } from "@louver/contracts/list/users/answer";
 import { NewNameSchema } from "@louver/contracts/new-text";
 import { Forbidden } from "@louver/contracts/project/access";
 import { AccessLimitsSchema } from "@louver/contracts/user/access-limits";
@@ -57,6 +60,15 @@ export const SetupRpcs = RpcGroup.make(
 const users = RpcGroup.make(
   Rpc.make("current", { success: UserSchema }),
   Rpc.make("list", { success: Schema.Array(ListedUserSchema) }),
+  Rpc.make("page", {
+    error: Forbidden,
+    payload: {
+      ...SearchQuestionSchema.fields,
+      known: Schema.optionalKey(UserPageSchema.fields.digest),
+      rows: RowCountSchema,
+    },
+    success: Schema.Union([UserPageSchema, SameSchema]),
+  }),
   Rpc.make("create", {
     error: Schema.Union([EmailTaken, Forbidden]),
     payload: { ...newUser, owner },
@@ -126,7 +138,7 @@ const assistants = RpcGroup.make(
   })
 ).prefix("assistants.");
 
-/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.create`, `users.createPasswordLink`, `users.setOwner`, `users.removeTwoFactor`, and `users.remove` need an owner. `users.removeTwoFactor` is for a user who lost the authenticator app: they sign in with only the password again. It fails with `Forbidden` for the own account. Only an owner gets `twoFactorEnabled` from `users.list`. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. The `limit` calls change what a token or an assistant can do. */
+/** The calls that manage users, access tokens, and assistants. `users.rename` changes the name of the signed-in user. `users.page`, `users.create`, `users.createPasswordLink`, `users.setOwner`, `users.removeTwoFactor`, and `users.remove` need an owner. `users.removeTwoFactor` is for a user who lost the authenticator app: they sign in with only the password again. It fails with `Forbidden` for the own account. Only an owner gets `twoFactorEnabled` from `users.list`. `users.page` answers with the first `rows` users that fit the search, each with their strongest roles, and says how many fit. The best hits come first, and the others follow by name. If its answer is still the one with the digest `known`, it only says `Same`. The `accessTokens` and `assistants` calls manage the tokens and the connected assistants of the signed-in user. `accessTokens.list` includes expired tokens. The `limit` calls change what a token or an assistant can do. */
 export const UserRpcs = users
   .merge(accessTokens, assistants)
   .middleware(Authenticated);

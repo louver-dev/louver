@@ -116,11 +116,11 @@ export const SegmentTable = <M>(
   const { environmentName, firstNew, hasDraft, hrefOf, i18n, now, page } =
     options;
 
-  const { asked, count: found, question, rows } = page;
+  const { count: found, rows } = page;
   const { text } = segmentsTexts(i18n);
   const count = rows.length;
 
-  return html.div.class("@container").children(
+  return html.div.class("@container kept-height").children(
     html.h2
       .id("segments-heading")
       .class("sr-only")
@@ -154,19 +154,12 @@ export const SegmentTable = <M>(
       })),
     }),
     MoreRows(html, {
-      onEmit: {
-        FocusedRow: ({ place }) => options.onFocus(place),
-        WantedMore: () => options.onMore,
-      },
-      props: {
-        asked,
-        count,
-        found,
-        question,
-        end: text("list.mostShown", { rows: i18n.number(count) }),
-        more: text("list.more"),
-        rowLook: "text-[3.8125rem] @max-2xl:text-[7.6875rem]",
-      },
+      page,
+      end: text("list.mostShown", { rows: i18n.number(count) }),
+      more: text("list.more"),
+      onFocus: options.onFocus,
+      onMore: options.onMore,
+      rowLook: "text-[3.8125rem] @max-2xl:text-[7.6875rem]",
     })
   );
 };

@@ -11,13 +11,11 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
   lead: "Alle, die sich bei dieser Installation anmelden können. Diese Seite sehen nur Owner.",
   moreRoles: "{{count}} weitere",
   noProject: "Noch kein Projekt",
-  none: "Noch kann sich niemand anmelden.",
   off: "Aus",
   on: "An",
   onlyOwner:
     "Nur {{name}} kann sich als Owner anmelden. Mach zuerst jemand anderen zum Owner, wenn du dieses Konto oder die Owner-Rechte entfernen willst. Eingeladene zählen, sobald sie ein Passwort gesetzt haben.",
   owner: "Owner",
-  perProject: "Je Projekt vergeben",
   person: "Person",
   rights: "Rechte",
   since: "Seit",
@@ -60,6 +58,16 @@ export const usersTextsDe: Translation<typeof usersTextsEn> = {
       "Das alte Passwort gilt, bis {{name}} mit dem Link ein neues setzt. Dann enden alle Sitzungen und Tokens von {{name}}, und alle Assistenten werden getrennt.",
     ready: "Gib {{name}} diesen Link",
     title: "Link für {{name}} erstellen?",
+  },
+  list: {
+    countOf_one: "{{shown}} von {{count}} Nutzer",
+    countOf_other: "{{shown}} von {{count}} Nutzern",
+    more: "Mehr Nutzer zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Nutzern. Die übrigen findest du mit der Suche.",
+    noHits: "„{{query}}“ steht in keinem Namen und in keiner E-Mail.",
+    noHitsTitle: "Kein Nutzer gefunden",
+    search: "Nutzer suchen",
   },
   problem: {
     forbidden: "Das können nur Owner.",

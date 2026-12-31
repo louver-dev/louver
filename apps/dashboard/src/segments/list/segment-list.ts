@@ -1,19 +1,16 @@
 import { isSearch } from "@louver/contracts/list/search";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
-import * as Command from "effect/ui/Command";
 import * as Html from "effect/ui/html/Html";
-import * as HtmlCommand from "effect/ui/html/HtmlCommand";
-import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { ListSearch } from "#dashboard/components/filters/list-search.ts";
+import { typeSearch } from "#dashboard/components/filters/list-search.ts";
+import { SearchedRows } from "#dashboard/components/filters/searched-rows.ts";
 import { Page } from "#dashboard/components/page.ts";
 import { Drafts, hasDraft } from "#dashboard/flag-config/drafts/drafts.ts";
 import { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
 import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
-import { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
+import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { ShownSegmentsSchema } from "#dashboard/projects/queries/segments/list-segments.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
@@ -64,19 +61,8 @@ export const SegmentList = Html.component({
   update: {
     FocusedSegment: (state, { place }) =>
       state.evolve({ firstNew: place }).run(focusNextSegment),
-    TypedQuery: (state, { query }) => {
-      const next = state.run(
-        Router.patchSearch(AppRoute, state.props.route, { query }).pipe(
-          Command.asNoop
-        )
-      );
-
-      return Str.isEmpty(query)
-        ? next.run(
-            HtmlCommand.Focus.make({ ref: SearchInput }).pipe(Command.asNoop)
-          )
-        : next;
-    },
+    TypedQuery: (state, { query }) =>
+      state.run(...typeSearch(state.props.route, query, SearchInput)),
     WantedMore: (state) => state.emit(Events.WantedMore()),
   },
   view: (html, { firstNew }) => {
@@ -107,36 +93,10 @@ export const SegmentList = Html.component({
       ],
       children: [
         html.div.class("max-w-230").children(
-          html.div
-            .class("mb-4 flex flex-wrap items-center gap-x-4 gap-y-3")
-            .children(
-              ListSearch(html, {
-                i18n,
-                label: text("list.search"),
-                onUpdate: (query) => Message.TypedQuery({ query }),
-                ref: SearchInput,
-                value: search.query,
-              }),
-              html.p
-                .attr("role", "status")
-                .class("me-auto text-soft tabular-nums")
-                .children(
-                  isSearch(question.query)
-                    ? text("countOf", {
-                        count: total,
-                        shown: i18n.number(count),
-                      })
-                    : text("count", { count: total })
-                ),
-              html.slots.create
-            ),
-          html.div
-            .attr("aria-busy", answer === "answered" ? undefined : "true")
-            .class(
-              answer !== "answered" &&
-                "opacity-60 transition-opacity delay-300 duration-200"
-            )
-            .children(
+          ...SearchedRows(html, {
+            answer,
+            end: [html.slots.create],
+            rows:
               count === 0
                 ? NoSegmentFound(html, {
                     i18n,
@@ -162,8 +122,21 @@ export const SegmentList = Html.component({
                       }),
                     onFocus: (place) => Message.FocusedSegment({ place }),
                     onMore: Message.WantedMore(),
-                  })
-            )
+                  }),
+            search: {
+              i18n,
+              label: text("list.search"),
+              onUpdate: (query) => Message.TypedQuery({ query }),
+              ref: SearchInput,
+              value: search.query,
+            },
+            status: isSearch(question.query)
+              ? text("countOf", {
+                  count: total,
+                  shown: i18n.number(count),
+                })
+              : text("count", { count: total }),
+          })
         ),
       ],
       title: text("title"),

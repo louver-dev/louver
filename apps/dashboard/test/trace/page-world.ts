@@ -9,7 +9,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
-import { firstRows } from "#dashboard/projects/queries/paged-list.ts";
+import { firstRows } from "#dashboard/projects/queries/paged/rows.ts";
 import { openApp } from "#test/setup/browser.ts";
 
 import type { OpenRequest, handServer } from "./hand-server.ts";

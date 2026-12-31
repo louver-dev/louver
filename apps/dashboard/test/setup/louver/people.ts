@@ -1,4 +1,11 @@
+import { SameSchema } from "@louver/contracts/list/answer";
+import type { SearchQuestionSchema } from "@louver/contracts/list/question";
+import { UserPageSchema } from "@louver/contracts/list/users/answer";
+import { userRowOf, usersFor } from "@louver/contracts/list/users/page";
 import { Forbidden } from "@louver/contracts/project/access";
+import type { MemberSchema } from "@louver/contracts/project/member";
+import type { ProjectSchema } from "@louver/contracts/project/project";
+import type { ListedUserSchema } from "@louver/contracts/user/listed-user";
 import { LastOwner } from "@louver/contracts/user/owner";
 import { Unauthorized } from "@louver/contracts/user/unauthorized";
 import {
@@ -12,6 +19,7 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fn from "effect/Function";
+import * as Hash from "effect/Hash";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
@@ -105,6 +113,15 @@ export const startPeople = Effect.fnUntraced(function* (
     return hasOther ? undefined : yield* new LastOwner();
   });
 
+  const listed = Ref.getAndSet(outdated, Option.none()).pipe(
+    Effect.flatMap(
+      Option.match({ onNone: () => Ref.get(all), onSome: Effect.succeed })
+    ),
+    Effect.map(
+      Arr.map((person) => ({ ...person, canSignIn: canSignIn(person) }))
+    )
+  );
+
   const link = DateTime.now.pipe(
     Effect.map((now) => ({
       expiresAt: now.pipe(DateTime.add({ days: 3 }), DateTime.toDateUtc),
@@ -141,18 +158,7 @@ export const startPeople = Effect.fnUntraced(function* (
     "users.createPasswordLink": (payload) =>
       asOwner.pipe(Effect.andThen(known(payload.userId)), Effect.andThen(link)),
     "users.current": () => CurrentUser,
-    "users.list": () =>
-      Ref.getAndSet(outdated, Option.none()).pipe(
-        Effect.flatMap(
-          Option.match({ onNone: () => Ref.get(all), onSome: Effect.succeed })
-        ),
-        Effect.map(
-          Arr.map((person) => ({
-            ...person,
-            canSignIn: canSignIn(person),
-          }))
-        )
-      ),
+    "users.list": () => listed,
     "users.remove": Effect.fnUntraced(function* (payload) {
       yield* asOwner;
 
@@ -193,7 +199,7 @@ export const startPeople = Effect.fnUntraced(function* (
         Struct.assign({ owner: payload.owner })
       );
     }),
-  } satisfies HandlersOf<"users">;
+  } satisfies Omit<HandlersOf<"users">, "users.page">;
 
   const setTwoFactor = (twoFactorEnabled: boolean) =>
     currentId.pipe(
@@ -206,6 +212,7 @@ export const startPeople = Effect.fnUntraced(function* (
     handlers,
     setTwoFactor,
     signedIn,
+    everybody: listed,
     names: all.pipe(
       Ref.get,
       Effect.map(Arr.map(({ id, name }) => [id, name] as const)),
@@ -218,4 +225,61 @@ export const startPeople = Effect.fnUntraced(function* (
     ),
     signInAs: ({ id }: typeof UserSchema.Type) => Ref.set(currentId, id),
   };
+});
+
+/** Answers the list of all users, for owners. */
+export const userListHandlers = <E, R>(options: {
+  readonly everybody: Effect.Effect<readonly (typeof ListedUserSchema.Type)[]>;
+  readonly members: Effect.Effect<readonly (typeof MemberSchema.Type)[]>;
+  readonly projects: Effect.Effect<
+    readonly (typeof ProjectSchema.Type)[],
+    E,
+    R
+  >;
+}) => ({
+  "users.page": Effect.fnUntraced(function* ({
+    known,
+    ...question
+  }: typeof SearchQuestionSchema.Type & {
+    readonly known?: string | undefined;
+    readonly rows: number;
+  }) {
+    const { owner } = yield* CurrentUser;
+
+    if (!owner) {
+      return yield* new Forbidden({ needs: "owner" });
+    }
+
+    const everybody = yield* options.everybody;
+    const members = yield* options.members;
+    const projects = yield* options.projects;
+
+    const { people, ...about } = usersFor(
+      Arr.map(everybody, (person) => ({
+        ...person,
+        twoFactorEnabled: person.twoFactorEnabled === true,
+      })),
+      question
+    );
+
+    const roles = Arr.flatMap(projects, ({ id, name }) =>
+      Arr.map(
+        Arr.filter(members, ({ projectId }) => projectId === id),
+        ({ role, userId }) => ({ project: name, role, userId })
+      )
+    );
+
+    const rows = Arr.map(people, (person) =>
+      userRowOf(
+        person,
+        Arr.filter(roles, ({ userId }) => userId === person.id)
+      )
+    );
+
+    const digest = String(Hash.hash({ ...about, rows }));
+
+    return digest === known
+      ? SameSchema.make({})
+      : UserPageSchema.make({ ...about, digest, rows });
+  }),
 });

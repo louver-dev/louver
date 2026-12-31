@@ -20,7 +20,7 @@ import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { firstRows } from "#dashboard/projects/queries/paged-list.ts";
+import { firstRows } from "#dashboard/projects/queries/paged/rows.ts";
 import { kiosk, production } from "#test/setup/kiosk.ts";
 import type { ListStart } from "#test/setup/louver/flags.ts";
 import { textOf } from "#test/setup/louver/server-mood.ts";

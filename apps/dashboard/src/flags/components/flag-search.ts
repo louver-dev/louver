@@ -10,7 +10,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
-import { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
+import { AnswerSchema } from "#dashboard/projects/queries/paged/loaded.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

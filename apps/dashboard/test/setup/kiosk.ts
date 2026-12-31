@@ -44,6 +44,15 @@ export const tom = UserSchema.make({
   createdAt,
 });
 
+/** One of many people, who has no role in the project. */
+export const personOf = (number: number) =>
+  UserSchema.make({
+    ...tom,
+    id: UserIdSchema.make(`person-${number}`),
+    name: `Person ${number}`,
+    email: `person-${number}@kiosk.example`,
+  });
+
 export const kiosk = ProjectSchema.make({
   id: kioskIds.project,
   key: EntityKeySchema.make("kiosk"),

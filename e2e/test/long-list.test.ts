@@ -4,27 +4,56 @@ import type { Page, Route } from "@playwright/test";
 import { callOf, calls, shopTest as test } from "#test/setup/shop.ts";
 
 const atOnce = 1;
-const untilLastTab = 10_000;
+const longEnough = 10_000;
 
 const linkTo = (page: Page, name: string) =>
-  page.getByRole("link", { exact: true, name });
+  page.getByRole("link", { name: `${name} of` });
 
-const openList = async (page: Page) => {
-  await page.goto("/projects/kiosk/flags");
+const openList = async (page: Page, search = "") => {
+  await page.goto(`/projects/kiosk/flags${search}`);
 
-  await expect(page.getByText("175 flags", { exact: true })).toBeVisible();
+  await expect(page.getByText(/175 flags$/u)).toBeVisible();
 };
 
-const scrollDown = async (page: Page, top: number) => {
-  await page.evaluate((height) => {
-    scrollTo({ behavior: "instant", top: height });
-  }, top);
+const scrollToEnd = async (page: Page) => {
+  await expect(async () => {
+    await page.evaluate(() => {
+      scrollTo({ behavior: "instant", top: document.body.scrollHeight });
+    });
+
+    await expect(linkTo(page, "Part 1")).toBeInViewport({ timeout: atOnce });
+  }).toPass({ timeout: longEnough });
 };
 
-const placeAtPart40 = async (page: Page) => {
-  await expect(linkTo(page, "Part 40")).toBeInViewport();
+const placeAtPart25 = async (page: Page) => {
+  await expect(linkTo(page, "Part 25")).toBeInViewport();
 
   return await page.evaluate(() => Math.round(scrollY));
+};
+
+const heightOf = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight);
+
+const reloadWholeList = async (page: Page) => {
+  await openList(page, "?state=new");
+
+  await scrollToEnd(page);
+
+  await page.evaluate(() => {
+    scrollTo({ behavior: "instant", top: 0 });
+  });
+
+  const height = await heightOf(page);
+
+  await page.reload();
+
+  await expect(linkTo(page, "Part 150")).toBeVisible();
+
+  await expect(linkTo(page, "Part 1")).toBeHidden();
+
+  await expect.poll(() => heightOf(page)).toBe(height);
+
+  return height;
 };
 
 const nextLinkKey = (browserName: string) =>
@@ -41,29 +70,61 @@ test.describe("a long list of flags", () => {
 
     await expect(linkTo(page, "Part 1")).toBeHidden();
 
-    await scrollDown(page, 5000);
+    await scrollToEnd(page);
 
-    const place = await placeAtPart40(page);
+    await linkTo(page, "Part 25").scrollIntoViewIfNeeded();
 
-    await linkTo(page, "Part 40").click();
+    const place = await placeAtPart25(page);
 
-    await expect(page.getByRole("heading", { name: "Part 40" })).toBeVisible();
+    await linkTo(page, "Part 25").click();
+
+    await expect(
+      page.getByRole("heading", { name: "Part 25 of" })
+    ).toBeVisible();
 
     await page.goBack();
 
-    expect(await placeAtPart40(page)).toBe(place);
+    expect(await placeAtPart25(page)).toBe(place);
 
     await page.reload();
 
-    expect(await placeAtPart40(page)).toBe(place);
+    expect(await placeAtPart25(page)).toBe(place);
 
-    await scrollDown(page, 10_000);
+    await scrollToEnd(page);
 
     await expect(linkTo(page, "Part 1")).toBeInViewport();
   });
 
+  test("another search after a reload makes the page shorter", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const before = await reloadWholeList(page);
+
+    await page.getByRole("searchbox", { name: "Search flags" }).fill("part 1");
+
+    await expect(page.getByText("62 of 175 flags")).toBeVisible();
+
+    expect(await heightOf(page)).toBeLessThan(before / 2);
+  });
+
+  test("another filter after a reload makes the page shorter", async ({
+    page,
+    shop: _shop,
+  }) => {
+    const before = await reloadWholeList(page);
+
+    await page.getByRole("button", { exact: true, name: "Tag" }).click();
+
+    await page.getByRole("checkbox", { name: /^Basket/u }).check();
+
+    await expect(page.getByText("75 of 175 flags")).toBeVisible();
+
+    expect(await heightOf(page)).toBeLessThan(before * 0.75);
+  });
+
   test.describe("in a high window", () => {
-    test.use({ viewport: { height: 4000, width: 1280 } });
+    test.use({ viewport: { height: 8000, width: 1280 } });
 
     test("a search that starts while more flags load has all its flags", async ({
       page,
@@ -110,6 +171,6 @@ test.describe("a long list of flags", () => {
       await page.keyboard.press(nextLinkKey(browserName));
 
       await expect(linkTo(page, "Part 120")).toBeFocused({ timeout: atOnce });
-    }).toPass({ intervals: [0], timeout: untilLastTab });
+    }).toPass({ intervals: [0], timeout: longEnough });
   });
 });

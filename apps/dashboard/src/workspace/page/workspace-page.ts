@@ -61,7 +61,8 @@ export const WorkspacePage = <M>(
     });
 
   return WorkspaceRoute.match(route, {
-    Assistants: () => Late.AssistantsPage(html, { key, props: { user } }),
+    Assistants: (at) =>
+      Late.AssistantsPage(html, { key, props: { user, route: at } }),
     AuditLog: auditLog,
     Flag: (at) =>
       project === undefined
@@ -107,6 +108,6 @@ export const WorkspacePage = <M>(
             key,
             props: { project, user, route: at },
           }),
-    Users: () => Late.UsersPage(html, { key, props: { user } }),
+    Users: (at) => Late.UsersPage(html, { key, props: { user, route: at } }),
   });
 };

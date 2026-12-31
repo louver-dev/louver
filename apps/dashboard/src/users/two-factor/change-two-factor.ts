@@ -6,6 +6,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { SecretSchema } from "#dashboard/domain/session/secret.ts";
 import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
+import { ListUsers } from "#dashboard/projects/queries/project/list-users.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { TwoFactor } from "#dashboard/session/services/two-factor.ts";
 import { takeBackUnseen, tellUnsaved } from "#dashboard/session/take-back.ts";
@@ -30,7 +31,7 @@ export class ChangeTwoFactor extends Command.Service<ChangeTwoFactor>()(
   "session/ChangeTwoFactor",
   {
     args: { request: TwoFactorRequest },
-    invalidates: () => [GetCurrentUser, ListPeople],
+    invalidates: () => [GetCurrentUser, ListPeople, ListUsers],
     success: TwoFactorMessage,
   }
 ) {
