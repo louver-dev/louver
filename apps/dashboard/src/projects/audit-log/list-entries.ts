@@ -1,8 +1,8 @@
-import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
+import { AuditRecordIdSchema } from "@louver/contracts/audit/event";
 import {
   AuditFilterSchema,
   auditPageSize,
-} from "@louver/contracts/audit-filter";
+} from "@louver/contracts/audit/filter";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { ManagementRpcs } from "@louver/rpc/management";
 import * as Arr from "effect/Array";

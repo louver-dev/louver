@@ -1,5 +1,4 @@
 import { RevisionConflict } from "@louver/contracts/flag/config";
-import { SamePageSchema } from "@louver/contracts/flag/list/answer";
 import {
   SegmentUsesSchema,
   UsesCallSchema,
@@ -7,6 +6,7 @@ import {
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { InvalidConfig } from "@louver/contracts/invalid-input";
 import { KeyTaken } from "@louver/contracts/key";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import {
   NewDescriptionSchema,
   NewNameSchema,

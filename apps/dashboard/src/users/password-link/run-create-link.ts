@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
-import { ListPeople } from "#dashboard/projects/queries/list-people.ts";
+import { ListPeople } from "#dashboard/projects/queries/project/list-people.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 
 import { tellUnseenLink } from "./tell-unseen-link.ts";

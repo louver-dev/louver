@@ -1,4 +1,4 @@
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import { namedRecord } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";

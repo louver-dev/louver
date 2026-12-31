@@ -1,11 +1,8 @@
-import * as Fn from "effect/Function";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
 
 import { isSearch } from "#contracts/flag/search.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
-import { EnvironmentIdSchema, ProjectIdSchema } from "#contracts/id.ts";
-import { isStorable } from "#contracts/text.ts";
+import { ListQuestionSchema } from "#contracts/list/question.ts";
 
 import { FilterValuesSchema } from "./filter-values.ts";
 
@@ -27,30 +24,15 @@ export const SortSchema = Schema.TemplateLiteralParser([
   SortColumnSchema,
 ]);
 
-const longestQuery = 1000;
-
-/** What a list searches for when a person typed this text. */
-export const queryOf = (typed: string) =>
-  Fn.pipe(
-    typed,
-    Str.trim,
-    Str.takeLeft(longestQuery),
-    Str.replaceAll(/\p{Surrogate}/gu, ""),
-    Str.trim
-  );
-
 /**
  * Which flags of a project a person wants to see in one environment, and in which order. Inside a
  * filter one value is enough, and all filters have to fit. An empty `maintainer` stands for flags
- * that nobody looks after. The `language` decides how names are sorted.
+ * that nobody looks after.
  */
 export const FlagQuestionSchema = Schema.Struct({
-  environmentId: EnvironmentIdSchema,
-  projectId: ProjectIdSchema,
+  ...ListQuestionSchema.fields,
   group: Schema.Literals(["auto", "state"]),
-  language: Schema.Literals(["de", "en"]),
   maintainer: FilterValuesSchema,
-  query: Schema.String.check(isStorable, Schema.isMaxLength(longestQuery)),
   sort: SortSchema,
   state: Schema.Array(FlagStateSchema).check(
     Schema.isMaxLength(FlagStateSchema.literals.length)

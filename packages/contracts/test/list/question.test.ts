@@ -1,8 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  FlagQuestionSchema,
-  queryOf,
-} from "@louver/contracts/flag/list/question";
+import { ListQuestionSchema, queryOf } from "@louver/contracts/list/question";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
@@ -12,6 +9,6 @@ describe(queryOf, () => {
 
     expect(query).toHaveLength(999);
 
-    expect(Schema.is(FlagQuestionSchema.fields.query)(query)).toBe(true);
+    expect(Schema.is(ListQuestionSchema.fields.query)(query)).toBe(true);
   });
 });

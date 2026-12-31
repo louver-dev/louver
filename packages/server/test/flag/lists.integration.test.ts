@@ -224,7 +224,7 @@ onSqlite(WithLists, (it) => {
       const { inProduction } = yield* createShop;
       const question = everythingIn(inProduction);
       const first = yield* askFor(question);
-      const second = yield* askFor(question);
+      const second = yield* askFor({ ...question, known: "older" });
 
       assert.strictEqual(second.rows, first.rows);
     })

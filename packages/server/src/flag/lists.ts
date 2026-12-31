@@ -1,7 +1,4 @@
-import {
-  FlagPageSchema,
-  SamePageSchema,
-} from "@louver/contracts/flag/list/answer";
+import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import type { FilterOptionsSchema } from "@louver/contracts/flag/list/answer";
 import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
 import type { ExistingQuestionSchema } from "@louver/contracts/flag/list/existing";
@@ -13,32 +10,21 @@ import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
 import type { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
 import { hitsOf } from "@louver/contracts/flag/list/search-hits";
 import type { ProjectId } from "@louver/contracts/id";
+import type { SamePageSchema } from "@louver/contracts/list/answer";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
-import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
-import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 
-import { requireVisible } from "#server/project/access.ts";
-import { digestMaker } from "#server/watch/digest.ts";
-import { shareReads } from "#server/watch/share-reads.ts";
+import { listMemory } from "#server/watch/list-memory.ts";
 
 import { existingPlaces } from "./existing.ts";
 import { nameReader } from "./names.ts";
 import { FlagOverviews, visibleOverviewReader } from "./overviews.ts";
-
-type Question = typeof FlagQuestionSchema.Type;
-
-type PageQuestion = Question & { readonly rows: number };
-
-const rememberedProjects = 32;
-const rememberedPages = 32;
-const mostRememberedRows = 200;
 
 const ShownSchema = Schema.Struct(
   Struct.omit(FlagPageSchema.fields, ["_tag", "digest", "version"])
@@ -50,7 +36,10 @@ export class FlagLists extends Context.Service<
   {
     /** The first `rows` of the list that answers the question. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
     readonly page: (
-      question: PageQuestion & { readonly known?: string }
+      question: typeof FlagQuestionSchema.Type & {
+        readonly known?: string;
+        readonly rows: number;
+      }
     ) => Effect.Effect<
       typeof FlagPageSchema.Type | typeof SamePageSchema.Type,
       ProjectNotFound
@@ -75,78 +64,25 @@ export class FlagLists extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const digestOf = yield* digestMaker;
-      const digestOfPage = digestOf(ShownSchema);
       const { latest } = yield* FlagOverviews;
       const namesOf = yield* nameReader;
       const overviewOf = yield* visibleOverviewReader;
 
-      const answer = Effect.fnUntraced(function* (
-        known: KnownFlags,
-        question: PageQuestion
-      ) {
-        const shown = pageOf(known, question);
-
-        return { ...shown, digest: yield* digestOfPage(shown) };
-      });
-
-      const remember = Effect.fnUntraced(function* (known: KnownFlags) {
-        const pages = yield* Cache.make({
-          capacity: rememberedPages,
-          lookup: (question: PageQuestion) => answer(known, question),
-        });
-
-        const pageFor = (question: PageQuestion) =>
-          question.rows > mostRememberedRows
-            ? answer(known, question)
-            : Cache.get(pages, question);
-
-        return { known, pageFor };
-      });
-
-      const latestLists = Effect.fnUntraced(function* (
-        projectId: ProjectId,
-        memory: Ref.Ref<Effect.Success<ReturnType<typeof remember>>>
-      ) {
-        const { overview, version } = yield* latest(projectId).pipe(
-          Effect.catchTag("EffectDrizzleQueryError", Effect.die)
-        );
-
-        const { items: flags } = overview;
-        const names = yield* namesOf(flags);
-        const last = yield* Ref.get(memory);
-
-        if (
-          last.known.flags === flags &&
-          Equal.equals(last.known.names, names)
+      const lists = yield* listMemory({
+        pageOf,
+        latest: Effect.fnUntraced(function* (
+          projectId: ProjectId,
+          last: KnownFlags | undefined
         ) {
-          return { ...last, version };
-        }
+          const { overview, version } = yield* latest(projectId);
+          const { items: flags } = overview;
+          const names = yield* namesOf(flags);
 
-        const next = yield* remember({ flags, names });
-
-        yield* Ref.set(memory, next);
-
-        return { ...next, version };
-      });
-
-      const remembered = yield* Cache.make({
-        capacity: rememberedProjects,
-        lookup: (projectId: ProjectId) =>
-          remember({ flags: [], names: new Map() }).pipe(
-            Effect.flatMap(Ref.make),
-            Effect.flatMap((memory) =>
-              shareReads(latestLists(projectId, memory))
-            )
-          ),
-      });
-
-      const read = Effect.fnUntraced(function* (projectId: ProjectId) {
-        yield* requireVisible(projectId);
-
-        const { latest: lists } = yield* Cache.get(remembered, projectId);
-
-        return yield* lists;
+          return last?.flags === flags && Equal.equals(last.names, names)
+            ? { content: last, version }
+            : { version, content: { flags, names } };
+        }),
+        shown: ShownSchema,
       });
 
       return FlagLists.of({
@@ -159,25 +95,17 @@ export class FlagLists extends Context.Service<
           return existingPlaces(items, places);
         }),
         hits: Effect.fn("FlagLists.hits")(function* (question) {
-          const { known, version } = yield* read(question.projectId);
+          const { content, version } = yield* lists.read(question.projectId);
 
-          return { ...hitsOf(known, question), version };
+          return { ...hitsOf(content, question), version };
         }),
         options: Effect.fn("FlagLists.options")(function* (question) {
-          const { known } = yield* read(question.projectId);
+          const { content } = yield* lists.read(question.projectId);
 
-          return filterOptions(known, question);
+          return filterOptions(content, question);
         }),
-        page: Effect.fn("FlagLists.page")(function* ({
-          known: digest,
-          ...question
-        }) {
-          const { pageFor, version } = yield* read(question.projectId);
-          const page = yield* pageFor(question);
-
-          return page.digest === digest
-            ? SamePageSchema.make({ version })
-            : { ...page, _tag: "Page" as const, version };
+        page: Effect.fn("FlagLists.page")(function* (question) {
+          return yield* lists.page(question);
         }),
       });
     })

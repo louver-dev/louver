@@ -1,4 +1,4 @@
-import type { AuditEventSchema } from "@louver/contracts/audit-event";
+import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import type { AccessLimits } from "@louver/contracts/user/access-limits";
 import type { AccessTokenSchema } from "@louver/contracts/user/access-token";
 import {

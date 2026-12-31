@@ -4,8 +4,8 @@ import type { FilterMenusSchema } from "#dashboard/components/filters/filter-men
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
 import { optionsQuestion } from "#dashboard/domain/flag-question.ts";
 import type { ListSearch } from "#dashboard/domain/list-search.ts";
-import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
-import type { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
+import type { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 /** A filter of the list whose options can be too many for one answer. */

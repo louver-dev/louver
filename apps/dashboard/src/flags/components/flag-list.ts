@@ -25,7 +25,7 @@ import {
 } from "#dashboard/flags/queries/search-options.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
 import { EnvironmentLinks } from "#dashboard/projects/environment-links.ts";
-import { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

@@ -16,7 +16,7 @@ import {
 } from "#dashboard/components/page-state/load.ts";
 import { PageState } from "#dashboard/components/page-state/page-state.ts";
 import { ReloadPage } from "#dashboard/components/reload-page.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { onSignedOut } from "#dashboard/session/on-signed-out.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { showUser } from "#dashboard/session/show-user.ts";

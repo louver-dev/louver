@@ -2,13 +2,13 @@ import {
   AuditRecordIdSchema,
   AuditRecordSchema,
   subjectOf,
-} from "@louver/contracts/audit-event";
-import type { AuditEventSchema } from "@louver/contracts/audit-event";
+} from "@louver/contracts/audit/event";
+import type { AuditEventSchema } from "@louver/contracts/audit/event";
 import {
   AuditFilterSchema,
   auditPageSize,
   newestFirst,
-} from "@louver/contracts/audit-filter";
+} from "@louver/contracts/audit/filter";
 import type { ProjectId } from "@louver/contracts/id";
 import { namedRecord } from "@louver/rpc/named-record";
 import * as Arr from "effect/Array";

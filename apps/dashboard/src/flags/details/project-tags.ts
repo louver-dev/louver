@@ -12,7 +12,7 @@ import { tagsQuestion } from "#dashboard/domain/flag-question.ts";
 import type { FlagFormState } from "#dashboard/flags/flag-form.ts";
 import { missingIn } from "#dashboard/flags/queries/search-options.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
-import { FindOptions } from "#dashboard/projects/queries/find-options.ts";
+import { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { begunTag } from "./tags-field.ts";

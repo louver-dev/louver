@@ -10,14 +10,14 @@
     "#test/*": "./test/*"
   },
   "exports": {
+    "./audit/*": "./src/audit/*.ts",
     "./flag/*": "./src/flag/*.ts",
+    "./list/*": "./src/list/*.ts",
     "./project/*": "./src/project/*.ts",
     "./ruleset/*": "./src/ruleset/*.ts",
     "./sdk/*": "./src/sdk/*.ts",
     "./segment/*": "./src/segment/*.ts",
     "./user/*": "./src/user/*.ts",
-    "./audit-event": "./src/audit-event.ts",
-    "./audit-filter": "./src/audit-filter.ts",
     "./id": "./src/id.ts",
     "./invalid-input": "./src/invalid-input.ts",
     "./key": "./src/key.ts",

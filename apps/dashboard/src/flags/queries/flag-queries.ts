@@ -1,7 +1,8 @@
 import * as Layer from "effect/Layer";
 
+import { CurrentTime } from "#dashboard/api/current-time.ts";
+
 import { CountFlags } from "./count-flags.ts";
-import { CurrentTime } from "./current-time.ts";
 import { EvaluateFlag } from "./evaluate-flag.ts";
 import { ExistingFlags } from "./existing-flags.ts";
 import { ListRevisions } from "./list-revisions.ts";

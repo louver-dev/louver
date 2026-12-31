@@ -4,9 +4,8 @@ import * as Struct from "effect/Struct";
 import { ProjectFlagSchema } from "#contracts/flag/flag.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
 import { EnvironmentIdSchema } from "#contracts/id.ts";
+import { RowCountSchema } from "#contracts/list/answer.ts";
 import { SegmentRefSchema } from "#contracts/segment/segment.ts";
-
-import { RowCountSchema } from "./answer.ts";
 
 /** Asks which flags use a segment in their current rules. Without an `environmentId`, it asks for every environment. With `onlyOn`, it leaves out the flags that are off there. The answer has at most the first `rows` flags of each environment. */
 export const UsesQuestionSchema = Schema.Struct({

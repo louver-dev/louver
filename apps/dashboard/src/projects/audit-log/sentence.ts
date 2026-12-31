@@ -1,8 +1,8 @@
-import { subjectOf } from "@louver/contracts/audit-event";
+import { subjectOf } from "@louver/contracts/audit/event";
 import type {
   AuditEventSchema,
   AuditSubject,
-} from "@louver/contracts/audit-event";
+} from "@louver/contracts/audit/event";
 import { TextLink } from "@louver/ui/text-link";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";

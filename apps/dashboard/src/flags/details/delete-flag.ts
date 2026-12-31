@@ -14,7 +14,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { KeyQuestion } from "#dashboard/components/form/key-question.ts";
-import { staleFlags } from "#dashboard/projects/queries/list-flags.ts";
+import { staleFlags } from "#dashboard/projects/queries/flags/list-flags.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

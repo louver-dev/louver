@@ -1,5 +1,5 @@
-import { subjectOf } from "@louver/contracts/audit-event";
-import type { AuditSubject } from "@louver/contracts/audit-event";
+import { subjectOf } from "@louver/contracts/audit/event";
+import type { AuditSubject } from "@louver/contracts/audit/event";
 import { Icon } from "@louver/ui/icon";
 import type { IconName } from "@louver/ui/icon";
 import type * as Html from "effect/ui/html/Html";

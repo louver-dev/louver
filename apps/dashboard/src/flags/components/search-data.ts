@@ -10,9 +10,9 @@ import {
   loadAgain,
   loadStatus,
 } from "#dashboard/components/page-state/load.ts";
-import { FindFlags } from "#dashboard/projects/queries/find-flags.ts";
-import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { FindFlags } from "#dashboard/projects/queries/flags/find-flags.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { isFor } from "./search-target.ts";

@@ -1,6 +1,6 @@
-import { AuditEventSchema } from "@louver/contracts/audit-event";
-import type { AuditRecordSchema } from "@louver/contracts/audit-event";
-import type { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
+import type { AuditRecordSchema } from "@louver/contracts/audit/event";
+import type { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import type { ProjectId } from "@louver/contracts/id";
 import type { Forbidden } from "@louver/contracts/project/access";
 import type { ProjectNotFound } from "@louver/contracts/project/project";

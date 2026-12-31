@@ -12,7 +12,7 @@ import {
   KeptCurrent,
   answerState,
 } from "#dashboard/projects/components/kept-current.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

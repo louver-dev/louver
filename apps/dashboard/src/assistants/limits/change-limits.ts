@@ -13,7 +13,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 
 import { Subject } from "#dashboard/assistants/subject.ts";
 import { DialogForm } from "#dashboard/components/form/dialog-form.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { SayUnsaved } from "#dashboard/session/take-back.ts";
 import { limitsTexts } from "#dashboard/texts/areas/limits/limits-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

@@ -1,6 +1,5 @@
-import { mostRows } from "@louver/contracts/flag/list/answer";
-import { queryOf } from "@louver/contracts/flag/list/question";
 import type { FlagQuestion } from "@louver/contracts/flag/list/question";
+import { queryOf } from "@louver/contracts/list/question";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -67,11 +66,3 @@ export const shownPlace = (
       }),
     })
   );
-
-/** How many rows of a list a page asks for at first. */
-export const firstRows = 50;
-
-const growth = 2;
-
-/** How many rows a page asks for when these are not enough. Each answer has all rows from the start, so the page asks for twice as many: then the way to the end of a long list takes few answers. */
-export const moreRows = (shown: number) => Math.min(shown * growth, mostRows);

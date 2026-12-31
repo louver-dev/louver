@@ -1,10 +1,7 @@
 import { FoundFlagSchema, NoFlagSchema } from "@louver/contracts/flag/by-key";
 import { RevisionConflict } from "@louver/contracts/flag/config";
 import { FlagNotFound, VariantInUse } from "@louver/contracts/flag/flag";
-import {
-  FlagPageSchema,
-  SamePageSchema,
-} from "@louver/contracts/flag/list/answer";
+import { FlagPageSchema } from "@louver/contracts/flag/list/answer";
 import type { KnownFlags } from "@louver/contracts/flag/list/arrange";
 import { findUses } from "@louver/contracts/flag/list/find-uses";
 import { filterOptions, pageOf } from "@louver/contracts/flag/list/page";
@@ -15,8 +12,8 @@ import { FlagIdSchema } from "@louver/contracts/id";
 import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
 import { InvalidFlag } from "@louver/contracts/invalid-input";
 import { EntityKeySchema, KeyTaken } from "@louver/contracts/key";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import { Forbidden } from "@louver/contracts/project/access";
-import type { ProjectNotFound } from "@louver/contracts/project/project";
 import { kioskIds, serves } from "@louver/contracts/test-overview";
 import type { UserId } from "@louver/contracts/user/user";
 import * as Arr from "effect/Array";
@@ -71,7 +68,7 @@ export interface ListStart {
       ...call: Parameters<HandlersOf<"flags">["flags.page"]>
     ) => Effect.Effect<
       typeof FlagPageSchema.Type | typeof SamePageSchema.Type,
-      ProjectNotFound
+      Effect.Error<ReturnType<HandlersOf<"flags">["flags.page"]>>
     >;
     readonly version: ProjectVersions;
   };

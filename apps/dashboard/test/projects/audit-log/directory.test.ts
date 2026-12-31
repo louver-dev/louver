@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { AuditEventSchema } from "@louver/contracts/audit-event";
+import { AuditEventSchema } from "@louver/contracts/audit/event";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { flagOf } from "@louver/contracts/test-overview";
 import { namedRecord } from "@louver/rpc/named-record";

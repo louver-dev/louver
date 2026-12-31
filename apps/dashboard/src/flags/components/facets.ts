@@ -16,8 +16,8 @@ import {
   pageOptions,
 } from "#dashboard/flags/queries/search-options.ts";
 import type { LongFilter } from "#dashboard/flags/queries/search-options.ts";
-import type { FindOptions } from "#dashboard/projects/queries/find-options.ts";
-import type { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import type { FindOptions } from "#dashboard/projects/queries/flags/find-options.ts";
+import type { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
 import { StateIcon } from "./state-icon.ts";

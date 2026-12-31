@@ -1,5 +1,5 @@
-import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
-import { AuditFilterSchema } from "@louver/contracts/audit-filter";
+import { AuditRecordIdSchema } from "@louver/contracts/audit/event";
+import { AuditFilterSchema } from "@louver/contracts/audit/filter";
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { Forbidden } from "@louver/contracts/project/access";
 import { ProjectNotFound } from "@louver/contracts/project/project";

@@ -6,8 +6,8 @@ import * as Component from "effect/ui/Component";
 import * as Query from "effect/ui/Query";
 
 import { tooLarge } from "#dashboard/api/server-errors.ts";
-import { GetConfig } from "#dashboard/projects/queries/get-config.ts";
-import { GetSegmentConfig } from "#dashboard/projects/queries/get-segment-config.ts";
+import { GetConfig } from "#dashboard/projects/queries/flags/get-config.ts";
+import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
 
 import type { DraftPlace } from "./all-drafts.ts";
 import { SaveAnswer } from "./draft-step.ts";

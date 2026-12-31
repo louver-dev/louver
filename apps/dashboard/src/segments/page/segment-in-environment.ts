@@ -16,11 +16,11 @@ import {
 import { Drafts, entryAt } from "#dashboard/flag-config/drafts/drafts.ts";
 import { loadedSegment } from "#dashboard/flag-config/drafts/segment-versions.ts";
 import { rightsIn } from "#dashboard/projects/can-edit.ts";
-import { GetSegmentConfig } from "#dashboard/projects/queries/get-segment-config.ts";
 import {
   ListMembers,
   roleArgs,
-} from "#dashboard/projects/queries/list-members.ts";
+} from "#dashboard/projects/queries/project/list-members.ts";
+import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
 
 import { SegmentParts } from "./segment-parts.ts";
 import { SegmentPropsSchema } from "./segment-props.ts";

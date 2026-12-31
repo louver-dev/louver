@@ -22,7 +22,7 @@ import {
 } from "#dashboard/flag-config/drafts/signing-out.ts";
 import { Access } from "#dashboard/projects/access.ts";
 import { LeaveProject } from "#dashboard/projects/changes/leave-project.ts";
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { WorkspaceRoute } from "#dashboard/routes.ts";
 import { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 import { TabEvent, hearTab } from "#dashboard/session/tab-events.ts";

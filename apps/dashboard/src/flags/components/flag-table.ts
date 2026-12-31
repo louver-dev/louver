@@ -1,4 +1,4 @@
-import { mostRows } from "@louver/contracts/flag/list/answer";
+import { mostRows } from "@louver/contracts/list/answer";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -8,7 +8,7 @@ import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
 import type { SortColumn } from "#dashboard/domain/list-search.ts";
 import { MoreFlags } from "#dashboard/projects/components/more-flags.ts";
-import type { ShownFlagsSchema } from "#dashboard/projects/queries/list-flags.ts";
+import type { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
 
 import { FlagRow } from "./flag-row.ts";
 import type { FlagRowsOptions } from "./flag-row.ts";

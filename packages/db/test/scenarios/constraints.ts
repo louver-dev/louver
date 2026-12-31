@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AuditRecordIdSchema } from "@louver/contracts/audit-event";
+import { AuditRecordIdSchema } from "@louver/contracts/audit/event";
 import { EnvironmentIdSchema, ProjectIdSchema } from "@louver/contracts/id";
 import { count, eq } from "drizzle-orm";
 import * as Cause from "effect/Cause";

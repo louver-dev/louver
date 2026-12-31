@@ -3,7 +3,7 @@ import {
   AuditEventSchema,
   AuditRecordSchema,
   subjectOf,
-} from "@louver/contracts/audit-event";
+} from "@louver/contracts/audit/event";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 

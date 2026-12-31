@@ -1,4 +1,4 @@
-import type { AuditRecordSchema } from "@louver/contracts/audit-event";
+import type { AuditRecordSchema } from "@louver/contracts/audit/event";
 import { Database } from "@louver/db/database";
 import { namedRecord, thingsIn } from "@louver/rpc/named-record";
 import type {

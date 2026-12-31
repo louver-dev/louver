@@ -3,7 +3,7 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { changeOne } from "#dashboard/domain/change-one.ts";
-import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 
 import { staleSettings } from "./change-problem.ts";
 

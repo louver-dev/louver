@@ -14,7 +14,7 @@ import { nameOf } from "#dashboard/projects/name-of.ts";
 import {
   ListMembers,
   roleArgs,
-} from "#dashboard/projects/queries/list-members.ts";
+} from "#dashboard/projects/queries/project/list-members.ts";
 import { EditSegment } from "#dashboard/segments/details/edit-segment.ts";
 import {
   segmentIn,

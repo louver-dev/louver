@@ -10,7 +10,7 @@ export const digestMaker = Effect.map(
       const encode = Schema.encodeEffect(Schema.fromJsonString(schema));
 
       return (value: A) =>
-        encode(value).pipe(
+        Effect.suspend(() => encode(value)).pipe(
           Effect.orDie,
           Effect.flatMap((text) =>
             digestHex(Digest.sha256, new TextEncoder().encode(text))

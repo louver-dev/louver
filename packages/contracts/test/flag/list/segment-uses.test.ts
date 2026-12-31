@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { mostRows } from "@louver/contracts/flag/list/answer";
 import { UsesCallSchema } from "@louver/contracts/flag/list/segment-uses";
+import { mostRows } from "@louver/contracts/list/answer";
 import { SegmentIdSchema } from "@louver/contracts/segment/id";
 import { kioskIds } from "@louver/contracts/test-overview";
 import * as Schema from "effect/Schema";

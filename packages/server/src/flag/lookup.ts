@@ -1,9 +1,9 @@
 import { FoundFlagSchema, NoFlagSchema } from "@louver/contracts/flag/by-key";
-import { SamePageSchema } from "@louver/contracts/flag/list/answer";
 import type { FlagCountSchema } from "@louver/contracts/flag/list/count";
 import { FlagOverviewSchema } from "@louver/contracts/flag/overview";
 import type { ProjectId } from "@louver/contracts/id";
 import type { EntityKey } from "@louver/contracts/key";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";

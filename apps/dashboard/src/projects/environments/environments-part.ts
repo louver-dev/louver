@@ -29,7 +29,7 @@ import {
   ReloadSettings,
   answer,
 } from "#dashboard/projects/changes/change-problem.ts";
-import { ListEnvironments } from "#dashboard/projects/queries/list-environments.ts";
+import { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
 import { changeLayer } from "#dashboard/session/change-layer.ts";
 import { settingsTexts } from "#dashboard/texts/areas/settings/settings-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";

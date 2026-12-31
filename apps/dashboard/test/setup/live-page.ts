@@ -15,8 +15,8 @@ import type { LiveServer } from "#dashboard/api/live-server.ts";
 import { loadAndFollow } from "#dashboard/api/load-and-follow.ts";
 import { LiveClient } from "#dashboard/api/services/live-client.ts";
 import type { LiveNews } from "#dashboard/api/share-connections.ts";
-import { WatchSegments } from "#dashboard/projects/queries/watch-segments.ts";
-import { WatchVersion } from "#dashboard/projects/queries/watch-version.ts";
+import { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
+import { WatchSegments } from "#dashboard/projects/queries/segments/watch-segments.ts";
 
 import { kiosk } from "./kiosk.ts";
 

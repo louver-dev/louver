@@ -6,6 +6,7 @@ import { Segments } from "@louver/server/segments";
 import * as Arr from "effect/Array";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -15,7 +16,13 @@ import * as TestClock from "effect/testing/TestClock";
 import { rememberItems } from "#server/watch/remember-items.ts";
 import { watchItems } from "#server/watch/watch-items.ts";
 import { onSqlite } from "#test/setup/databases.ts";
-import { Services, createShop, editFlag, testers } from "#test/setup/shop.ts";
+import {
+  Services,
+  createShop,
+  editFlag,
+  isDefect,
+  testers,
+} from "#test/setup/shop.ts";
 import { spyOnDatabase } from "#test/setup/spied-database.ts";
 
 const FlagRevision = Schema.Struct({
@@ -129,6 +136,31 @@ onSqlite(Services, (it) => {
       assert.deepStrictEqual(found, Option.some(overview));
 
       assert.strictEqual(hashed.mock.calls.length, 1);
+    }).pipe(Effect.provide(Digest.layerWebCrypto))
+  );
+
+  it.effect("a version that failed once can be asked for again", () =>
+    Effect.gen(function* () {
+      const { projectId } = yield* createShop;
+      const isWell = MutableRef.make(false);
+
+      const { latest } = yield* rememberItems({
+        item: Schema.Struct({ id: Schema.String }).check(
+          Schema.makeFilter(() => MutableRef.get(isWell))
+        ),
+        read: () =>
+          Effect.succeed({ items: [{ id: "checkout" }], revisions: null }),
+      });
+
+      const { overview: atFirst } = yield* latest(projectId);
+      const isBroken = yield* isDefect(atFirst.version);
+
+      MutableRef.set(isWell, true);
+
+      const { overview } = yield* latest(projectId);
+      const isStillBroken = yield* isDefect(overview.version);
+
+      assert.deepStrictEqual([isBroken, isStillBroken], [true, false]);
     }).pipe(Effect.provide(Digest.layerWebCrypto))
   );
 });

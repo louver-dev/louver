@@ -1,8 +1,8 @@
-import { SamePageSchema } from "@louver/contracts/flag/list/answer";
 import { findUses } from "@louver/contracts/flag/list/find-uses";
 import { SegmentUsesSchema } from "@louver/contracts/flag/list/segment-uses";
 import type { UsesQuestionSchema } from "@louver/contracts/flag/list/segment-uses";
 import type { ProjectId } from "@louver/contracts/id";
+import { SamePageSchema } from "@louver/contracts/list/answer";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
 import type { SegmentOverviewSchema } from "@louver/contracts/segment/overview";
 import { SegmentNotFound } from "@louver/contracts/segment/segment";

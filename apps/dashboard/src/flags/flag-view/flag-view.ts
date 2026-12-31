@@ -15,7 +15,7 @@ import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts
 import { Visits, listHref } from "#dashboard/flags/visits.ts";
 import { canDelete, canEdit, peopleIn } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
-import { ListMembers } from "#dashboard/projects/queries/list-members.ts";
+import { ListMembers } from "#dashboard/projects/queries/project/list-members.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 

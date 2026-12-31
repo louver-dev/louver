@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Command from "effect/ui/Command";
 import * as Router from "effect/ui/Router";
 
-import { ListProjects } from "#dashboard/projects/queries/list-projects.ts";
+import { ListProjects } from "#dashboard/projects/queries/project/list-projects.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { TabEvent } from "#dashboard/session/tab-events.ts";
 

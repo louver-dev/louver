@@ -1,4 +1,4 @@
-import { mostRows } from "@louver/contracts/flag/list/answer";
+import { mostRows } from "@louver/contracts/list/answer";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
@@ -12,7 +12,7 @@ import * as UiSchema from "effect/ui/UiSchema";
 import { hasArrived } from "#dashboard/api/known-items.ts";
 import { MoreRow } from "#dashboard/components/form/more-row.ts";
 import { loadAgain } from "#dashboard/components/page-state/load.ts";
-import { firstRows, moreRows } from "#dashboard/domain/flag-question.ts";
+import { firstRows, moreRows } from "#dashboard/projects/queries/paged-list.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
