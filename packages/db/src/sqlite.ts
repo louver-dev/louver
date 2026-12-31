@@ -17,13 +17,13 @@ import {
   segments,
 } from "#db/schema/sqlite/segments.ts";
 
-import { beginWith } from "./begin.ts";
 import { layerInProcess } from "./change-signal.ts";
 import type { Queries } from "./database.ts";
 import { Database } from "./database.ts";
 import { migrateSqlite } from "./migrate.ts";
 import { onCommitOfOthers } from "./other-connections.ts";
 import { databaseOf } from "./service.ts";
+import { beginWith } from "./transaction/begin.ts";
 
 const tables = {
   auditEvents,

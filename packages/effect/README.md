@@ -489,4 +489,5 @@ Each change has a time, the `actorId` from `actAs`, and an `event`. For example,
 - Each visible browser tab keeps one connection to `Louver.routes` open. Over HTTP/1.1, a browser allows six connections to one address. Serve the routes over HTTP/2.
 - On SQLite, stop the app before you restore a backup.
 - On Postgres, restore a backup in one transaction, for example with `pg_restore --single-transaction`. Without it, connected services can stop their updates until you restart them.
+- On Postgres, a read or a save fails if it takes longer than one minute, for example because the network dropped the connection. A failed save can still have reached the database, so look at the flag before you save again. Inside a transaction of your app, your app decides how long to wait. The migrations at the start have no limit.
 - Louver turns on `PRAGMA foreign_keys` for its SQLite connection. If your app deletes rows that other rows still use, do not share your client with Louver.
