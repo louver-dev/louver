@@ -33,9 +33,11 @@ const flags = Arr.makeBy(120, (index) =>
 
 const flagsUrl = "/projects/kiosk/flags";
 
+const search = label("Search flags");
 const tagSearch = label("Search Tag");
 const lastDrawn = role("link", { name: "Flag 100" });
 const retry = role("button", { name: "Try again" });
+const connectionLost = Locator.text("Connection lost.", { exact: false });
 const auditLog = role("heading", { name: "Audit log" });
 
 const leaveAndReturn = Effect.fnUntraced(function* (
@@ -157,6 +159,53 @@ layer(browserAt(flagsUrl, { flags, isSignedIn: true }), {
       yield* TestClock.adjust("1 second");
 
       yield* isAsBefore(app);
+    })
+  );
+
+  it.effect("still has the first flags after more of them did not load", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+      const server = yield* ServerMood;
+
+      yield* Ref.set(server, "flagless");
+
+      yield* app.click(role("button", { name: "Show more flags" }));
+
+      yield* app.expect(connectionLost).toExist();
+
+      yield* goToAuditLog(kiosk);
+
+      yield* app.expect(auditLog).toExist();
+
+      yield* router.back;
+
+      yield* app.expect(role("link", { name: "Flag 50" })).toExist();
+    })
+  );
+
+  it.effect("has as many flags as before once its search is empty", () =>
+    Effect.gen(function* () {
+      const app = yield* openApp;
+      const router = yield* Router.Router;
+
+      yield* app.click(role("button", { name: "Show more flags" }));
+
+      yield* app.expect(lastDrawn).toExist();
+
+      yield* app.type(search, "Flag 7");
+
+      yield* app.expect(lastDrawn).toBeAbsent();
+
+      yield* goToAuditLog(kiosk);
+
+      yield* app.expect(auditLog).toExist();
+
+      yield* router.back;
+
+      yield* app.type(search, "");
+
+      yield* app.expect(lastDrawn).toExist();
     })
   );
 
