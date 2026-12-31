@@ -129,13 +129,7 @@ export const FlagContent = <M>(
           : undefined,
       }),
       KeptCurrent(html, { onOutdated, newest: version, shown: flag }),
-      CheckedDrafts(html, {
-        props: {
-          projectId: project.id,
-          version: AsyncResult.value(version).pipe(Option.getOrUndefined)
-            ?.version,
-        },
-      }),
+      CheckedDrafts(html, { projectId: project.id, version }),
     ]),
     Option.getOrUndefined
   );

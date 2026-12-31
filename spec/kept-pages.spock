@@ -127,6 +127,28 @@ impl State {
         }
     }
 
+    // Asks once more for the question of the page, and for nothing else.
+    fn ask_for_the_question(self) -> State {
+        Self {
+            ..self,
+            requests: self.requests.update(self.question, Sent),
+            renewals:
+                if self.requests[self.question] == Idle {
+                    self.renewals | {self.question}
+                } else {
+                    self.renewals
+                },
+            kept:
+                self.kept.update(
+                    self.question,
+                    Kept {
+                        ..self.kept[self.question],
+                        is_old: true,
+                    },
+                ),
+        }
+    }
+
     // What the page does by itself, at once.
     fn react(self) -> State {
         if self.requests[self.question] == Idle
@@ -253,7 +275,7 @@ impl State {
         && self.kept[self.question].has_failed
         && self.requests[self.question] == Idle;
         require !self.away;
-        self.ask_again()
+        self.ask_for_the_question()
     }
 
     action connect(self) -> State {
@@ -335,7 +357,7 @@ impl State {
     action retry(self) -> State {
         require !self.away && self.shown == None;
         Self {
-            ..self.ask_again(),
+            ..self.ask_for_the_question(),
             line: NEW_LINE,
         }.draw()
     }

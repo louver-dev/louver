@@ -1,4 +1,4 @@
-import { isMatch } from "@louver/contracts/flag/search";
+import { isMatch } from "@louver/contracts/list/search";
 import { Button } from "@louver/ui/button";
 import { TextField } from "@louver/ui/field";
 import { Icon } from "@louver/ui/icon";

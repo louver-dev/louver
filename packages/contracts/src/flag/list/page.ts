@@ -5,8 +5,9 @@ import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
 import { phraseOf, reasonsOf } from "#contracts/flag/rank.ts";
-import { isMatch, isSearch } from "#contracts/flag/search.ts";
 import { isOnAndOff } from "#contracts/flag/variants.ts";
+import { environmentIdsOf } from "#contracts/list/known.ts";
+import { isMatch, isSearch } from "#contracts/list/search.ts";
 
 import type {
   FilterOptionsSchema,
@@ -100,9 +101,7 @@ export const pageOf = (
     best: isSearch(question.query)
       ? Option.map(Arr.head(list.rows), ({ flag }) => flag.key)
       : Option.none(),
-    environmentIds: Option.map(Arr.head(known.flags), ({ environments }) =>
-      Arr.map(environments, ({ environmentId }) => environmentId)
-    ),
+    environmentIds: environmentIdsOf(known.items),
     groups: Arr.map(list.groups, (group) => ({
       count: group.rows.length,
       state: group.state,
@@ -125,7 +124,7 @@ export const pageOf = (
       options: labelled(firstOf(tags), (tag) => tag),
       total: tags.length,
     },
-    total: known.flags.length,
+    total: known.items.length,
   } satisfies Omit<typeof FlagPageSchema.Type, "_tag" | "digest" | "version">;
 };
 

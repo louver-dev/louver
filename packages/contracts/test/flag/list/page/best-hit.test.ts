@@ -20,7 +20,7 @@ describe(pageOf, () => {
     const flags = [flagWith(1, key, "Zulu"), flagWith(2, other, "Alpha")];
 
     const { best } = pageOf(
-      { flags, names: new Map() },
+      { items: flags, names: new Map() },
       {
         environmentId: kioskIds.environment,
         group: "auto",

@@ -1,6 +1,6 @@
 import { ProjectFlagSchema } from "@louver/contracts/flag/flag";
-import { wordsOf } from "@louver/contracts/flag/search";
 import { ListQuestionSchema } from "@louver/contracts/list/question";
+import { wordsOf } from "@louver/contracts/list/search";
 import { UserId } from "@louver/effect/id";
 import { Management } from "@louver/effect/management";
 import { Key } from "@louver/effect/text";

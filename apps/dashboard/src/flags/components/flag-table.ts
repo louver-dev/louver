@@ -1,4 +1,3 @@
-import { mostRows } from "@louver/contracts/list/answer";
 import { Icon } from "@louver/ui/icon";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -7,7 +6,7 @@ import * as Html from "effect/ui/html/Html";
 import * as HtmlCommand from "effect/ui/html/HtmlCommand";
 
 import type { SortColumn } from "#dashboard/domain/list-search.ts";
-import { MoreFlags } from "#dashboard/projects/components/more-flags.ts";
+import { MoreRows } from "#dashboard/projects/components/more-rows.ts";
 import type { ShownFlagsSchema } from "#dashboard/projects/queries/flags/list-flags.ts";
 
 import { FlagRow } from "./flag-row.ts";
@@ -228,22 +227,20 @@ export const FlagTable = <M>(html: Html.H<M>, options: FlagTableOptions<M>) => {
 
   return [
     Table(html, options),
-    MoreFlags(html, {
+    MoreRows(html, {
       onEmit: {
-        FocusedFlag: ({ place }) => options.onFocus(place),
+        FocusedRow: ({ place }) => options.onFocus(place),
         WantedMore: () => options.onMore,
       },
       props: {
         asked,
         count,
         question,
-        left: asked === mostRows ? 0 : Math.min(page.count, mostRows) - count,
+        end: i18n.text("flags.mostShown", { rows: i18n.number(count) }),
+        found: page.count,
+        more: i18n.text("flags.more"),
+        rowLook: "text-[2.5625rem] max-tablet:text-[4.4375rem]",
       },
     }),
-    asked === mostRows &&
-      page.count > count &&
-      html.p
-        .class("px-6 py-3.5 max-tablet:px-4")
-        .children(i18n.text("flags.mostShown", { rows: i18n.number(count) })),
   ];
 };

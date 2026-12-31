@@ -9,23 +9,21 @@ import * as Order from "effect/Order";
 import * as Rec from "effect/Record";
 
 import { rankOf } from "#contracts/flag/rank.ts";
-import { isSearch } from "#contracts/flag/search.ts";
 import { FlagStateSchema, servingIn } from "#contracts/flag/serving.ts";
 import type { Flag, FlagState, Serving } from "#contracts/flag/serving.ts";
 import type { EnvironmentId } from "#contracts/id.ts";
+import type { KnownItems } from "#contracts/list/known.ts";
+import { nameOrder } from "#contracts/list/name-order.ts";
+import { isSearch } from "#contracts/list/search.ts";
 import { unknownPerson } from "#contracts/user/unknown-person.ts";
 
-import { nameOrder } from "./name-order.ts";
 import { FilterNameSchema, arrangementOf } from "./question.ts";
 import type { FlagQuestion } from "./question.ts";
 
 type FilterName = typeof FilterNameSchema.Type;
 
-/** All flags of a project, and the names of the people who look after them or changed them. Pass the same object again as long as nothing in it changed, because it remembers what it sorted. */
-export interface KnownFlags {
-  readonly flags: readonly Flag[];
-  readonly names: ReadonlyMap<string, string>;
-}
+/** All flags of a project, and the names of the people who look after them or changed them. */
+export type KnownFlags = KnownItems<Flag>;
 
 /** A flag that fits a search, with what it serves in the environment. */
 export interface FoundFlag {
@@ -67,7 +65,7 @@ const placesOf = (texts: readonly string[], order: Order.Order<string>) => {
 };
 
 const sortIn = (known: KnownFlags, language: FlagQuestion["language"]) => {
-  const { flags } = known;
+  const { items: flags } = known;
   const order = nameOrder(language);
   const nameOf = nameIn(known, language);
 

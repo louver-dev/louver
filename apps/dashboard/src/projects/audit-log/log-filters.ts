@@ -1,6 +1,6 @@
 import { AuditSubjectSchema } from "@louver/contracts/audit/event";
 import { maxFilterValues } from "@louver/contracts/audit/filter";
-import { nameOrder } from "@louver/contracts/flag/list/name-order";
+import { nameOrder } from "@louver/contracts/list/name-order";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";

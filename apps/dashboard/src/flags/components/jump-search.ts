@@ -1,4 +1,4 @@
-import { isSearch } from "@louver/contracts/flag/search";
+import { isSearch } from "@louver/contracts/list/search";
 import { ProjectSchema } from "@louver/contracts/project/project";
 import { SearchMenu } from "@louver/ui/search-menu";
 import * as Arr from "effect/Array";

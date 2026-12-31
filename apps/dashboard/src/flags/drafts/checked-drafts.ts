@@ -1,8 +1,10 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
+import type { ProjectId } from "@louver/contracts/id";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
+import type * as Query from "effect/ui/Query";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { hasArrived } from "#dashboard/api/known-items.ts";
@@ -13,6 +15,7 @@ import {
   questionAbout,
 } from "#dashboard/flags/queries/existing-places.ts";
 import { RetriedSearch } from "#dashboard/projects/components/kept-current.ts";
+import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
 
 const Message = UiSchema.TaggedEnum({ ArrivedAnswer: {}, WaitedLong: {} });
 
@@ -23,12 +26,7 @@ const PropsSchema = Schema.Struct({
   version: Schema.optional(Schema.String),
 });
 
-/**
- * Draws nothing. It asks the server which flags, segments and environments with unsaved changes still
- * exist, and tells the drafts. It asks again for each new `version`, a text that is another one after a
- * change of the project, and once more when another tab changes a draft of something that it called gone.
- */
-export const CheckedDrafts = Html.component({
+const Checker = Html.component({
   message: Message,
   model: Schema.Struct({}),
   name: "CheckedDrafts",
@@ -66,3 +64,25 @@ export const CheckedDrafts = Html.component({
       results: [html.queries.existing],
     }),
 });
+
+/**
+ * Draws nothing. It asks the server which flags, segments and environments with unsaved changes still
+ * exist, and tells the drafts. It asks again for each new `version` of the project, and once more when
+ * another tab changes a draft of something that it called gone.
+ */
+export const CheckedDrafts = <M>(
+  html: Html.H<M>,
+  {
+    projectId,
+    version,
+  }: {
+    readonly projectId: ProjectId;
+    readonly version: Query.Result<typeof WatchVersion>;
+  }
+) =>
+  Checker(html, {
+    props: {
+      projectId,
+      version: AsyncResult.value(version).pipe(Option.getOrUndefined)?.version,
+    },
+  });

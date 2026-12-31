@@ -1,5 +1,5 @@
 import { arrangementOf } from "@louver/contracts/flag/list/question";
-import { isSearch } from "@louver/contracts/flag/search";
+import { isSearch } from "@louver/contracts/list/search";
 import { SelectField } from "@louver/ui/field";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";

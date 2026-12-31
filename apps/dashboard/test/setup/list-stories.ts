@@ -37,7 +37,7 @@ const pressed = Pressed.PressedAny();
 
 const longestPage = {
   ...pageOf(
-    { flags: Arr.makeBy(50, (index) => flagOf(index + 1)), names: new Map() },
+    { items: Arr.makeBy(50, (index) => flagOf(index + 1)), names: new Map() },
     { ...question, rows: 50 }
   ),
   asked: mostRows,

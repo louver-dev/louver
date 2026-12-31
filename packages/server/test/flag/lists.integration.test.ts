@@ -28,6 +28,7 @@ import {
   named,
   newId,
   newUser,
+  oneName,
   outcomeOf,
   serving,
   testers,
@@ -70,18 +71,6 @@ const askFor = Effect.fnUntraced(function* (
     ? Effect.succeed(answer)
     : Effect.die("The page is still the same");
 });
-
-const namesFrom = (name: Ref.Ref<string>) =>
-  FlagLists.layer.pipe(
-    Layer.provide(
-      Layer.succeed(UserNames, (ids) =>
-        name.pipe(
-          Ref.get,
-          Effect.map((current) => new Map(Arr.map(ids, (id) => [id, current])))
-        )
-      )
-    )
-  );
 
 const WithLists = FlagLists.layer.pipe(Layer.provideMerge(Services));
 
@@ -312,7 +301,11 @@ onSqlite(WithLists, (it) => {
         return Arr.map([first, second], ({ rows }) =>
           Arr.map(rows, Struct.get("changedBy"))
         );
-      }).pipe(Effect.provide(namesFrom(name), { local: true }));
+      }).pipe(
+        Effect.provide(FlagLists.layer.pipe(Layer.provide(oneName(name))), {
+          local: true,
+        })
+      );
 
       assert.deepStrictEqual(names, [
         [Option.some("Lena")],

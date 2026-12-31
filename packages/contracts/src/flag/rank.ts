@@ -4,7 +4,8 @@ import * as Option from "effect/Option";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 
-import { findersOf, plain } from "./search.ts";
+import { findersOf, plain } from "#contracts/list/search.ts";
+
 import type { Flag } from "./serving.ts";
 import { isOnAndOff } from "./variants.ts";
 
@@ -109,13 +110,13 @@ export const reasonsOf = (query: string) => {
     const { beside, description, title } = placesIn(row.flag);
     const [name, key] = title;
 
-    const places = [...beside, personIn(row), description];
-
     return Fn.pipe(
       finders,
       Arr.filter(({ isIn }) => !isIn(name) && !isIn(key)),
       Arr.map(({ isIn }) =>
-        Arr.findFirst(places, ({ plainText }) => isIn(plainText))
+        Arr.findFirst([...beside, personIn(row), description], (place) =>
+          isIn(place.plainText)
+        )
       ),
       Arr.getSomes,
       Arr.dedupeWith((one, other) => one.kind === other.kind),

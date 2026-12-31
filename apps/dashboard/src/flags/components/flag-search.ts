@@ -10,6 +10,7 @@ import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
 import { searchShortcuts } from "#dashboard/components/page/search-shortcuts.ts";
+import { AnswerSchema } from "#dashboard/projects/queries/paged-list.ts";
 import { AppRoute, flagRoute } from "#dashboard/routes.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
@@ -28,9 +29,6 @@ const SearchInput = Html.ref("FlagSearch", "input");
 const focusInput = HtmlCommand.Focus.make({ ref: SearchInput }).pipe(
   Command.asNoop
 );
-
-/** How far the list is with its question. With `answered` it shows the flags that the address asks for. */
-export const AnswerSchema = Schema.Literals(["answered", "failed", "waiting"]);
 
 const Definition = Html.component({
   message: Message,

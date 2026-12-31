@@ -9,6 +9,7 @@ import { UserIdSchema } from "@louver/contracts/user/user";
 import type { FlagConfig } from "@louver/core/ruleset/flag";
 import type { Segment } from "@louver/core/ruleset/segment";
 import { Actor } from "@louver/server/actor";
+import { UserNames } from "@louver/server/audit";
 import { AuditLog } from "@louver/server/audit-log";
 import { Environments } from "@louver/server/environments";
 import { Flags } from "@louver/server/flags";
@@ -22,6 +23,7 @@ import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
 
 export const Services = Layer.mergeAll(
@@ -38,6 +40,15 @@ export const Services = Layer.mergeAll(
 export const newId = Effect.sync(() => SecureRandom.uuidV7Unsafe());
 
 export const newUser = Effect.map(newId, (id) => UserIdSchema.make(id));
+
+/** Gives every person the current value of `name`. */
+export const oneName = (name: Ref.Ref<string>) =>
+  Layer.succeed(UserNames, (ids) =>
+    name.pipe(
+      Ref.get,
+      Effect.map((current) => new Map(Arr.map(ids, (id) => [id, current])))
+    )
+  );
 
 export const named = (key: string) => ({
   key: EntityKeySchema.make(key),

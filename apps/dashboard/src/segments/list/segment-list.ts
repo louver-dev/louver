@@ -1,4 +1,4 @@
-import { isMatch, isSearch } from "@louver/contracts/flag/search";
+import { isMatch, isSearch } from "@louver/contracts/list/search";
 import { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { OtherUserSchema } from "@louver/contracts/user/listed-user";

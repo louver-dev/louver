@@ -1,4 +1,4 @@
-import { isSearch } from "@louver/contracts/flag/search";
+import { isSearch } from "@louver/contracts/list/search";
 import { Button } from "@louver/ui/button";
 import { TextButton } from "@louver/ui/text-link";
 import type * as Html from "effect/ui/html/Html";

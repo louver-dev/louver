@@ -136,14 +136,7 @@ export const SegmentsPage = Definition.make({
           onOutdated: Message.FoundOtherEnvironments(),
           places: known.segments[0]?.environments,
         }),
-        CheckedDrafts(html, {
-          props: {
-            projectId: project.id,
-            version: AsyncResult.value(loaded.version).pipe(
-              Option.getOrUndefined
-            )?.version,
-          },
-        }),
+        CheckedDrafts(html, { projectId: project.id, version: loaded.version }),
       ]),
       Option.getOrUndefined
     );

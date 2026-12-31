@@ -1,4 +1,4 @@
-import { placesOf, plain, wordsOf } from "@louver/contracts/flag/search";
+import { placesOf, plain, wordsOf } from "@louver/contracts/list/search";
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 import * as HashSet from "effect/HashSet";

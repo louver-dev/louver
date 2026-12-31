@@ -1,4 +1,5 @@
-import { FlagQuestionSchema } from "@louver/contracts/flag/list/question";
+import { mostRows } from "@louver/contracts/list/answer";
+import { ListQuestionSchema } from "@louver/contracts/list/question";
 import { Button } from "@louver/ui/button";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
@@ -13,7 +14,7 @@ import { BusyStatus } from "#dashboard/components/form/busy-status.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Events = UiSchema.TaggedEnum({
-  FocusedFlag: { place: Schema.Natural },
+  FocusedRow: { place: Schema.Natural },
   WantedMore: {},
 });
 
@@ -26,30 +27,40 @@ const Message = UiSchema.TaggedEnum({
   PressedMore: {},
 });
 
-const MoreButton = Html.ref("MoreFlags", "button");
+const MoreButton = Html.ref("MoreRows", "button");
 
 /**
- * What stands below the first flags of a list that go on: room for the flags that are still to come,
- * and a button for the keyboard. `count` flags of the `question` are there, `asked` is how many the
- * page asked for, and `left` how many it can still get.
+ * What stands below the first rows of a list that goes on: room for the rows that are still to come,
+ * and a button for the keyboard. So the scroll bar and a saved place stay right. When the page can
+ * not get more rows, it says how to find the rest.
  *
- * `WantedMore` asks for more flags, and can come several times. `FocusedFlag` moves the focus to the
- * flag at this place, the first one that is new. It comes only when the person asked with the button
+ * `WantedMore` asks for more rows, and can come several times. `FocusedRow` moves the focus to the
+ * row at this place, the first one that is new. It comes only when the person asked with the button
  * and stayed there.
  */
-export const MoreFlags = Html.component({
+export const MoreRows = Html.component({
   events: Events,
   message: Message,
   model: Schema.Struct({
     isOnButton: Schema.Boolean,
     isWaiting: Schema.Boolean,
   }),
-  name: "MoreFlags",
+  name: "MoreRows",
   props: Schema.Struct({
+    /** How many rows the page asked for. */
     asked: Schema.Natural,
+    /** How many rows are there. */
     count: Schema.Natural,
-    left: Schema.Natural,
-    question: FlagQuestionSchema,
+    /** What stands below a list that is too long for the page. */
+    end: Schema.String,
+    /** How many rows the whole list has. */
+    found: Schema.Natural,
+    /** The name of the button, such as "Show more flags". */
+    more: Schema.String,
+    /** The question that the rows answer. */
+    question: ListQuestionSchema,
+    /** The usual height of a row, as a font size, such as `text-[4rem]`. */
+    rowLook: Schema.String,
   }),
   reads: { i18n: Texts },
   restore: false,
@@ -73,7 +84,7 @@ export const MoreFlags = Html.component({
       const arrived = state.evolve({ isWaiting: false });
 
       return isOnButton && isWaiting
-        ? arrived.emit(Events.FocusedFlag({ place }))
+        ? arrived.emit(Events.FocusedRow({ place }))
         : arrived;
     },
     BlurredButton: (state) => state.evolve({ isOnButton: false }),
@@ -88,7 +99,9 @@ export const MoreFlags = Html.component({
   },
   view: (html, { isWaiting }) => {
     const { i18n } = html.reads;
-    const { count, left, question } = html.props;
+    const { asked, count, end, found, more, question, rowLook } = html.props;
+    const isFull = asked === mostRows;
+    const left = isFull ? 0 : Math.min(found, mostRows) - count;
 
     return html.div.class("[overflow-anchor:none]").children(
       left > 0 && [
@@ -102,17 +115,20 @@ export const MoreFlags = Html.component({
           onPress: Message.PressedMore(),
         })
           .class("not-focus-visible:sr-only m-2")
-          .children(i18n.text("flags.more")),
+          .children(more),
         html.svg
           .key(`${count} ${question.query}`)
           .attrs({ "aria-hidden": "true", height: `${left}em` })
-          .class("block w-full empty-rows")
+          .class("block w-full empty-rows", rowLook)
           .onMount(
             HtmlMount.OnScreen({ rootMargin: "800px 0px" }).pipe(
               Mount.map((isNear) => Message.NearedEnd({ isNear }))
             )
           ),
-      ]
+      ],
+      isFull &&
+        found > count &&
+        html.p.class("px-6 py-3.5 max-tablet:px-4").children(end)
     );
   },
 });

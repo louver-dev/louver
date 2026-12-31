@@ -151,6 +151,20 @@ describe(rankOf, () => {
     ]);
   });
 
+  it("finds a flag by the new name of its maintainer, not by the old one", () => {
+    const { flag } = checkout;
+    const names = [checkout, { flag, maintainer: "Mira Klein" }];
+
+    const hits = Arr.map(["jonas", "mira"], (query) =>
+      Arr.map(names, (row) => Option.isSome(rankOf(query)(row)))
+    );
+
+    expect(hits).toStrictEqual([
+      [true, false],
+      [false, true],
+    ]);
+  });
+
   it("finds a flag by its variants, but not by the ones of on and off", () => {
     const names = [flagNamed("Shop", { variants: colours }), checkout];
 

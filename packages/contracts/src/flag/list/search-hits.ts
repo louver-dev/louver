@@ -1,7 +1,7 @@
 import * as Arr from "effect/Array";
 import * as Fn from "effect/Function";
 
-import { isSearch } from "#contracts/flag/search.ts";
+import { isSearch } from "#contracts/list/search.ts";
 
 import { arrangeFlags } from "./arrange.ts";
 import type { FoundFlag, KnownFlags } from "./arrange.ts";

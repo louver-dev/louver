@@ -1,7 +1,7 @@
-import { isSearch } from "@louver/contracts/flag/search";
 import { EntityKeySchema } from "@louver/contracts/key";
 import type { EntityKey } from "@louver/contracts/key";
 import { queryOf } from "@louver/contracts/list/question";
+import { isSearch } from "@louver/contracts/list/search";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ProjectSchema } from "@louver/contracts/project/project";
 import * as Arr from "effect/Array";

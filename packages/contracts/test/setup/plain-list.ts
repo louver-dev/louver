@@ -10,8 +10,8 @@ import type { KnownFlags } from "#contracts/flag/list/arrange.ts";
 import { arrangementOf } from "#contracts/flag/list/question.ts";
 import type { FlagQuestion } from "#contracts/flag/list/question.ts";
 import { rankOf } from "#contracts/flag/rank.ts";
-import { isSearch } from "#contracts/flag/search.ts";
 import { FlagStateSchema, servingIn } from "#contracts/flag/serving.ts";
+import { isSearch } from "#contracts/list/search.ts";
 import { unknownPerson } from "#contracts/user/unknown-person.ts";
 
 type Filters = Readonly<
@@ -31,10 +31,10 @@ const isOneOf = (wanted: readonly string[], values: readonly string[]) =>
   wanted.length === 0 || Arr.some(values, (value) => wanted.includes(value));
 
 const findRows = (
-  { flags, names }: KnownFlags,
+  { items, names }: KnownFlags,
   { environmentId, language, query }: FlagQuestion
 ) =>
-  Arr.flatMap(flags, (flag) => {
+  Arr.flatMap(items, (flag) => {
     const { maintainerId, tags } = flag;
 
     const maintainer =
@@ -150,7 +150,7 @@ export const plainList = (known: KnownFlags, question: FlagQuestion) => {
   );
 
   const tags = Arr.sort(
-    Arr.flatMap(known.flags, (flag) => flag.tags),
+    Arr.flatMap(known.items, (flag) => flag.tags),
     names
   );
 
