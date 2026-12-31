@@ -62,7 +62,8 @@ const itemLook =
   "flex min-h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 font-medium no-underline outline-none select-none data-highlighted:bg-press data-highlighted:outline-hidden pointer-coarse:min-h-11";
 
 /**
- * A button that opens a list of actions and links. The caller stores `isOpen`.
+ * A button that opens a list of actions and links. The caller stores `isOpen`. The list is only in the
+ * page while a person can see it.
  * A press of VoiceOver in Safari counts once, although Safari sends it as a mouse and as a key.
  *
  * `trigger` is the button with its look and its content, and `heading` stands above the items.
@@ -120,55 +121,64 @@ export const Menu = <
     view: (menu) =>
       frame.children(
         menu.trigger({ element: options.trigger }),
-        menu
-          .positioner(html.div)
-          .class("m-0 overflow-visible border-0 bg-transparent p-0")
-          .children(
-            menu
-              .popup(html.div)
-              .class(
-                "max-h-(--available-height) max-w-(--available-width) min-w-[max(var(--anchor-width),13rem)] origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
-                "transition-pop duration-140 ease-out data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:scale-100! motion-reduce:transition-opacity"
-              )
-              .children(
-                options.heading,
-                Arr.flatMap(options.items, (item) => {
-                  const { href, isCurrent, isDanger, label, separated, value } =
-                    item;
+        menu.mounted &&
+          menu
+            .positioner(html.div)
+            .class("m-0 overflow-visible border-0 bg-transparent p-0")
+            .children(
+              menu
+                .popup(html.div)
+                .class(
+                  "max-h-(--available-height) max-w-(--available-width) min-w-[max(var(--anchor-width),13rem)] origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-lg bg-panel p-1.5 text-ink shadow-lg ring ring-line outline-none forced-colors:border",
+                  "transition-pop duration-140 ease-out data-ending-style:scale-97 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:scale-100! motion-reduce:transition-opacity"
+                )
+                .children(
+                  options.heading,
+                  Arr.flatMap(options.items, (item) => {
+                    const {
+                      href,
+                      isCurrent,
+                      isDanger,
+                      label,
+                      separated,
+                      value,
+                    } = item;
 
-                  const element =
-                    href === undefined
-                      ? menu.item({ element: html.div, value })
-                      : menu
-                          .linkItem({
-                            closeOnClick: true,
-                            element: html.a,
-                            value,
-                          })
-                          .attr("href", href);
+                    const element =
+                      href === undefined
+                        ? menu.item({ element: html.div, value })
+                        : menu
+                            .linkItem({
+                              closeOnClick: true,
+                              element: html.a,
+                              value,
+                            })
+                            .attr("href", href);
 
-                  return [
-                    separated === true &&
-                      menu
-                        .separator(html.div.key(`${value}-line`))
-                        .class("my-1.5 border-t border-line"),
-                    element
-                      .attr(
-                        "aria-current",
-                        isCurrent === true ? "true" : undefined
-                      )
-                      .class(
-                        itemLook,
-                        isDanger === true ? "text-danger" : "text-ink"
-                      )
-                      .children(
-                        hasSigns && signPlace(signOf(item)),
-                        html.span.class("min-w-0 wrap-anywhere").children(label)
-                      ),
-                  ];
-                })
-              )
-          )
+                    return [
+                      separated === true &&
+                        menu
+                          .separator(html.div.key(`${value}-line`))
+                          .class("my-1.5 border-t border-line"),
+                      element
+                        .attr(
+                          "aria-current",
+                          isCurrent === true ? "true" : undefined
+                        )
+                        .class(
+                          itemLook,
+                          isDanger === true ? "text-danger" : "text-ink"
+                        )
+                        .children(
+                          hasSigns && signPlace(signOf(item)),
+                          html.span
+                            .class("min-w-0 wrap-anywhere")
+                            .children(label)
+                        ),
+                    ];
+                  })
+                )
+            )
       ),
   });
 };

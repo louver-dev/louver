@@ -1,8 +1,9 @@
-import { layer } from "@effect/vitest";
+import { expect, it, layer } from "@effect/vitest";
 import { Menu } from "@louver/ui/menu";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Html from "effect/ui/html/Html";
+import * as HtmlServer from "effect/ui/html/HtmlServer";
 import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as HtmlPlay from "effect/ui/html/testing/HtmlPlay";
 import * as TestHost from "effect/ui/testing/TestHost";
@@ -68,8 +69,18 @@ const trigger = HtmlLocator.role("button", { name: "Mira" });
 const profile = HtmlLocator.role("menuitem", { name: "Profile" });
 const signOut = HtmlLocator.role("menuitem", { name: "Sign out" });
 
-layer(TestHost.layer(), { buildPerTest: true })("Menu", (it) => {
-  it.effect("opens, moves and picks with the keyboard", () =>
+it.effect("is only a button in the HTML of the server", () =>
+  Effect.gen(function* () {
+    const { html } = yield* HtmlServer.renderToHtml(Account, {});
+
+    expect(html).toContain("Mira");
+
+    expect(html).not.toContain("Sign out");
+  })
+);
+
+layer(TestHost.layer(), { buildPerTest: true })("Menu", (test) => {
+  test.effect("opens, moves and picks with the keyboard", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Account, {});
 
@@ -87,7 +98,7 @@ layer(TestHost.layer(), { buildPerTest: true })("Menu", (it) => {
     })
   );
 
-  it.effect("closes on Escape without a pick", () =>
+  test.effect("closes on Escape without a pick", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Account, {});
 
@@ -103,7 +114,7 @@ layer(TestHost.layer(), { buildPerTest: true })("Menu", (it) => {
     })
   );
 
-  it.effect("says which item is in use", () =>
+  test.effect("says which item is in use", () =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Projects, {});
 
