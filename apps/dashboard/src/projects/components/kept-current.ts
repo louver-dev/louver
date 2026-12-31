@@ -11,6 +11,7 @@ import * as Query from "effect/ui/Query";
 import * as Subscription from "effect/ui/Subscription";
 import * as UiSchema from "effect/ui/UiSchema";
 
+import { everyVersion } from "#dashboard/api/known-items.ts";
 import { growingWaits } from "#dashboard/api/share-connections.ts";
 import { untilVisible } from "#dashboard/api/while-visible.ts";
 import type { ListEnvironments } from "#dashboard/projects/queries/project/list-environments.ts";
@@ -110,9 +111,6 @@ export const KeptCurrent = <M, A extends { readonly version: string }>(
     },
   });
 };
-
-/** The `version` of an answer that no change of the project makes old, such as the one about a segment that is gone. */
-export const everyVersion = "";
 
 /**
  * How far an answer about a project can be trusted. `newest` and `shown` are the ones of `KeptCurrent`.

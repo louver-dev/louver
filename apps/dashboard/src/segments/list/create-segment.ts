@@ -1,8 +1,6 @@
 import { ProjectIdSchema } from "@louver/contracts/id";
 import { EntityKeySchema } from "@louver/contracts/key";
-import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
-import * as Arr from "effect/Array";
-import * as Option from "effect/Option";
+import { UserSchema } from "@louver/contracts/user/user";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as Command from "effect/ui/Command";
@@ -10,62 +8,59 @@ import * as Html from "effect/ui/html/Html";
 import * as Router from "effect/ui/Router";
 import * as UiSchema from "effect/ui/UiSchema";
 
-import { WhenChanged } from "#dashboard/components/page-state/when-changed.ts";
-import { RightsSchema } from "#dashboard/projects/can-edit.ts";
+import { rightsIn } from "#dashboard/projects/can-edit.ts";
+import {
+  ListMembers,
+  roleArgs,
+} from "#dashboard/projects/queries/project/list-members.ts";
 import { AppRoute } from "#dashboard/routes.ts";
 import { NewSegment } from "#dashboard/segments/details/new-segment.ts";
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 const Message = UiSchema.TaggedEnum({
-  ChangedList: {},
   CreatedSegment: { key: EntityKeySchema },
 });
 
-/** The button for a new segment, whose page opens as soon as the segment is in `segments`. People who can only read the project learn why it is not there. */
+/** The button for a new segment, whose page opens after that. People who can only read the project learn why it is not there. */
 export const CreateSegment = Html.component({
   message: Message,
-  model: Schema.Struct({ created: Schema.Option(EntityKeySchema) }),
+  model: Schema.Struct({}),
   name: "CreateSegment",
   props: Schema.Struct({
     projectId: ProjectIdSchema,
     route: AppRoute.subset(["Segments"]),
-    rights: RightsSchema,
-    segments: Schema.Array(ListedSegmentSchema),
+    user: UserSchema,
   }),
+  queries: {
+    members: {
+      args: ({ props }) => roleArgs(props.user, props.projectId),
+      query: ListMembers,
+    },
+  },
   reads: { i18n: Texts },
 }).make({
-  init: () => ({ created: Option.none() }),
+  init: () => ({}),
   update: {
-    ChangedList: (state) =>
-      Option.match(state.model.created, {
-        onNone: () => state.model,
-        onSome: (segmentKey) => {
-          const { params, search } = state.props.route;
+    CreatedSegment: (state, { key }) => {
+      const { params, search } = state.props.route;
 
-          return state.evolve({ created: Option.none() }).run(
-            Router.push(
-              AppRoute,
-              AppRoute.Segment({
-                params: { ...params, segmentKey },
-                search: Struct.pick(search, ["env"]),
-              })
-            ).pipe(Command.asNoop)
-          );
-        },
-      }),
-    CreatedSegment: (state, { key }) =>
-      state.evolve({ created: Option.some(key) }),
+      return state.run(
+        Router.push(
+          AppRoute,
+          AppRoute.Segment({
+            params: { ...params, segmentKey: key },
+            search: Struct.pick(search, ["env"]),
+          })
+        ).pipe(Command.asNoop)
+      );
+    },
   },
-  view: (html, { created }) => {
-    const { projectId, rights, segments } = html.props;
+  view: (html) => {
+    const { projectId, user } = html.props;
+
+    const rights = rightsIn({ adminsOnly: false }, user, html.queries.members);
 
     return html.div.children(
-      WhenChanged(html, {
-        onEmit: { ChangedValue: () => Message.ChangedList() },
-        props: {
-          value: Arr.some(segments, ({ key }) => Option.contains(created, key)),
-        },
-      }),
       rights === "edit" &&
         NewSegment(html, {
           onEmit: {

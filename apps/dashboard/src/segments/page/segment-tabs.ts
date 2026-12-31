@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@louver/contracts/id";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
+import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { CardLinks } from "@louver/ui/card-links";
 import { TabLinks } from "@louver/ui/tab-links";
 import * as Arr from "effect/Array";
@@ -10,7 +11,6 @@ import type { AllDraftsSchema } from "#dashboard/flag-config/drafts/all-drafts.t
 import { DraftTag } from "#dashboard/flag-config/drafts/draft-marks.ts";
 import { searchInEnvironment } from "#dashboard/flags/history/linked-revision.ts";
 import { AppRoute } from "#dashboard/routes.ts";
-import type { Segment } from "#dashboard/segments/list/segment-table.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
@@ -34,7 +34,7 @@ export const SegmentTabs = <M>(
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
     readonly i18n: Translator;
     readonly route: ReturnType<typeof AppRoute.Segment>;
-    readonly segment: Pick<Segment, "id" | "projectId">;
+    readonly segment: Pick<typeof ListedSegmentSchema.Type, "id" | "projectId">;
     /** Who is in the segment in an environment. */
     readonly sizeIn: (environmentId: EnvironmentId) => string;
   }

@@ -1,47 +1,18 @@
 import { layer } from "@effect/vitest";
-import { EntityKeySchema } from "@louver/contracts/key";
-import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
-import * as HtmlLocator from "effect/ui/html/testing/HtmlLocator";
 import * as TestHost from "effect/ui/testing/TestHost";
 
 import { browserStorage } from "#test/flag-config/browser-storage.ts";
 import { leaveFor } from "#test/setup/away.ts";
 import { addKeys, browserAt, openApp, openTab } from "#test/setup/browser.ts";
-import { kiosk, lena } from "#test/setup/kiosk.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
-import { withNewCheckout } from "#test/setup/new-checkout.ts";
-import {
-  asSomebodyElse,
-  deleteBeta,
-  renameBeta,
-} from "#test/setup/segment-config.ts";
-
-const { role } = HtmlLocator;
+import { createCanary, withNewCheckout } from "#test/setup/new-checkout.ts";
+import { lossOfDrafts, signOut } from "#test/setup/pages/signing-out.ts";
+import { deleteBeta, renameBeta } from "#test/setup/segment-config.ts";
 
 const page = "/projects/kiosk/segments/beta";
-
-const question = role("alertdialog", {
-  name: "Sign out with unsaved changes?",
-});
-
-const signOut = Effect.fnUntraced(function* (
-  app: Effect.Success<typeof openApp>
-) {
-  yield* app.click(role("button", { name: lena.name }));
-
-  yield* app.click(role("menuitem", { name: "Sign out" }));
-});
-
-const createCanary = asSomebodyElse((louver) =>
-  louver["environments.create"]({
-    key: EntityKeySchema.make("canary"),
-    name: NameSchema.make("Canary"),
-    projectId: kiosk.id,
-  })
-);
 
 layer(Layer.mergeAll(browserAt(page, withNewCheckout), browserStorage()), {
   buildPerTest: true,
@@ -84,7 +55,7 @@ layer(Layer.mergeAll(browserAt(page, withNewCheckout), browserStorage()), {
 
         yield* signOut(app);
 
-        yield* app.expect(question).toExist();
+        yield* app.expect(lossOfDrafts).toExist();
       })
     );
   }
@@ -111,7 +82,7 @@ layer(browserAt(page, withNewCheckout), { buildPerTest: true })(
 
         yield* signOut(app);
 
-        yield* app.expect(question).toBeAbsent();
+        yield* app.expect(lossOfDrafts).toBeAbsent();
       })
     );
   }

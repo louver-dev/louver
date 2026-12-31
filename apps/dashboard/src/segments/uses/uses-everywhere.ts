@@ -1,4 +1,3 @@
-import type { SegmentUsesSchema } from "@louver/contracts/flag/list/segment-uses";
 import type { EntityKey } from "@louver/contracts/key";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import type { ListedSegmentSchema } from "@louver/contracts/segment/listed";
@@ -8,13 +7,11 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Html from "effect/ui/html/Html";
 import type * as Query from "effect/ui/Query";
 
-import { answerState } from "#dashboard/projects/components/kept-current.ts";
-import type { WatchVersion } from "#dashboard/projects/queries/project/watch-version.ts";
+import { rowsInDialog } from "#dashboard/projects/queries/segments/find-uses.ts";
+import type { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
 import type { Translator } from "#dashboard/texts/i18n.ts";
 
-import { rowsInDialog } from "./find-uses.ts";
-import type { FindUses } from "./find-uses.ts";
 import { FlagLinks } from "./flag-links.ts";
 import { UsesAnswer } from "./uses-answer.ts";
 
@@ -29,59 +26,32 @@ export const usesEverywhere = ({
   segmentId,
 });
 
-const hasCountsOf = (
-  { environments }: typeof ListedSegmentSchema.Type,
-  { places }: typeof SegmentUsesSchema.Type
-) => {
-  const used = Arr.filter(environments, ({ uses }) => uses > 0);
-
-  return (
-    used.length === places.length &&
-    Arr.every(places, ({ count, environmentId }) =>
-      Arr.some(
-        used,
-        (one) => one.environmentId === environmentId && one.uses === count
-      )
-    )
-  );
-};
-
 /**
  * Whether flags use a segment, by the answer to `usesEverywhere`. It is `unknown` until a person can
- * decide by the answer. After a change in the project, the last answer still counts while the
- * `segment` has the same number of uses, so the changes of others do not get in the way. If the server
- * `hasRefused` to delete the segment, only a newer answer counts.
+ * decide by the answer: after it failed, and while the page `isAsking` because the last one is from
+ * before the question or because the server refused to delete the segment. Otherwise the last answer
+ * counts until the next one is there, so the changes of others do not get in the way. Only when the
+ * `segment` itself says that flags use it, "nobody" has to wait for the next answer.
  *
  * `places` has the flags that use it, by environment. `isMissingPlace` says that flags use it in a
  * place that the `environments` do not have, so they have to load again.
  */
 export const usedAnywhere = (
-  {
-    uses,
-    version,
-  }: {
-    readonly uses: Query.Result<typeof FindUses>;
-    readonly version: Query.Result<typeof WatchVersion>;
-  },
+  uses: Query.Result<typeof FindUses>,
   {
     environments,
-    hasRefused,
+    isAsking,
     segment,
   }: {
     readonly environments: readonly (typeof EnvironmentSchema.Type)[];
-    readonly hasRefused: boolean;
+    readonly isAsking: boolean;
     readonly segment: typeof ListedSegmentSchema.Type;
   }
 ) => {
-  const state = answerState({ newest: version, shown: uses });
-
-  const answer = AsyncResult.value(uses).pipe(
-    Option.filter(
-      (last) =>
-        state === "current" ||
-        (state === "old" && !hasRefused && hasCountsOf(segment, last))
-    )
-  );
+  const answer =
+    isAsking || AsyncResult.isFailure(uses)
+      ? Option.none()
+      : AsyncResult.value(uses);
 
   const found = Option.match(answer, {
     onNone: () => [],
@@ -95,7 +65,12 @@ export const usedAnywhere = (
     )
   );
 
-  const isUnused = Option.isSome(answer) && Arr.isReadonlyArrayEmpty(found);
+  const isDoubted =
+    uses.waiting && Arr.some(segment.environments, (place) => place.uses > 0);
+
+  const isUnused =
+    Option.isSome(answer) && Arr.isReadonlyArrayEmpty(found) && !isDoubted;
+
   const unlessUsed = isUnused ? "unused" : "unknown";
 
   return {

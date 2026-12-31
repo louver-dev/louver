@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@louver/contracts/id";
+import type { ProjectId } from "@louver/contracts/id";
 import type { ListQuestionSchema } from "@louver/contracts/list/question";
 import type { EnvironmentSchema } from "@louver/contracts/project/environment";
 import { ProjectSchema } from "@louver/contracts/project/project";
@@ -23,6 +23,10 @@ import { NoEnvironment } from "#dashboard/flags/components/no-environment.ts";
 import { CheckedDrafts } from "#dashboard/flags/drafts/checked-drafts.ts";
 import { InEnvironment } from "#dashboard/projects/components/in-environment.ts";
 import { KeptList } from "#dashboard/projects/components/kept-list.ts";
+import type {
+  KeptAnswer,
+  RowKind,
+} from "#dashboard/projects/components/kept-list.ts";
 import type { LinkSearchSchema } from "#dashboard/projects/environment-at.ts";
 import { shownPlace } from "#dashboard/projects/environment-at.ts";
 import { pagedList } from "#dashboard/projects/queries/paged-list.ts";
@@ -43,12 +47,9 @@ const Message = UiSchema.TaggedEnum({
   WantedMore: {},
 });
 
-interface ListAnswer<Question> {
+interface ListAnswer<Question> extends KeptAnswer {
   readonly asked: number;
-  readonly environmentIds: Option.Option<readonly EnvironmentId[]>;
   readonly question: Question;
-  readonly rows: readonly unknown[];
-  readonly version: string;
 }
 
 interface ListProps<Route, Answer> {
@@ -104,6 +105,8 @@ export const listPage = <
     route: Route,
     env: (typeof EnvironmentSchema.Type)["key"]
   ) => string;
+  /** What a row is. */
+  readonly kind: RowKind;
   /** Draws the rows of `props.page`. Without a `page` it shows nothing, and keeps what the person had open until there is one. */
   readonly list: <M>(
     html: Html.H<M>,
@@ -137,7 +140,9 @@ export const listPage = <
     readonly title: string;
   };
 }) => {
-  const { alsoStale, create, hrefOf, list, query, questionOf, texts } = options;
+  const { alsoStale, create, hrefOf, kind, list, query, questionOf, texts } =
+    options;
+
   const paged = pagedList({ alsoStale, query, questionOf });
 
   const Definition = Html.component({
@@ -198,11 +203,11 @@ export const listPage = <
       const button = html.children.create();
       const onEmit = { WantedMore: () => Message.WantedMore() };
 
-      const page = Option.all({
+      const content = Option.all({
         environments: AsyncResult.value(loaded.environments),
         now: AsyncResult.value(loaded.now),
       }).pipe(
-        Option.map(({ environments, now }) => [
+        Option.map(({ environments, now }) =>
           InEnvironment(html, {
             environments,
             env: route.search.env,
@@ -232,20 +237,8 @@ export const listPage = <
                 { hasCrashed, key, onCrash: Message.CrashedPage({ key }) }
               );
             },
-          }),
-          ...KeptList(html, {
-            i18n,
-            loaded,
-            shown,
-            onFailed: Message.WaitedLong(),
-            onOtherEnvironments: Message.FoundOtherEnvironments(),
-            onOutdated: Message.FoundOutdated(),
-          }),
-          CheckedDrafts(html, {
-            projectId: project.id,
-            version: loaded.version,
-          }),
-        ]),
+          })
+        ),
         Option.getOrUndefined
       );
 
@@ -255,7 +248,25 @@ export const listPage = <
           size: "page",
           status: hasCrashed ? "unknown" : shown.status,
         },
-        slots: { page },
+        slots: {
+          page: [
+            content,
+            ...KeptList(html, {
+              i18n,
+              kind,
+              loaded,
+              shown,
+              onFailed: Message.WaitedLong(),
+              onOtherEnvironments: Message.FoundOtherEnvironments(),
+              onOutdated: Message.FoundOutdated(),
+              projectId: project.id,
+            }),
+            CheckedDrafts(html, {
+              projectId: project.id,
+              version: loaded.version,
+            }),
+          ],
+        },
       });
     },
   });

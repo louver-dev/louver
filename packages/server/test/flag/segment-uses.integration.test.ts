@@ -79,14 +79,21 @@ onEachDatabase(WithUses, (it) => {
       const all = yield* foundPlaces(question);
 
       assert.deepStrictEqual<unknown>(all.places, [
-        { environmentId, count: 2, flags: [first, second] },
-        { count: 1, environmentId: stagingId, flags: [first] },
+        { environmentId, count: 2, flags: [first, second], total: 2 },
+        { count: 1, environmentId: stagingId, flags: [first], total: 1 },
       ]);
 
       const part = yield* foundPlaces({ ...question, environmentId, rows: 1 });
 
       assert.deepStrictEqual<unknown>(part.places, [
-        { environmentId, count: 2, flags: [first] },
+        { environmentId, count: 2, flags: [first], total: 2 },
+      ]);
+
+      const found = yield* foundPlaces({ ...question, query: second.key });
+
+      assert.deepStrictEqual<unknown>(found.places, [
+        { environmentId, count: 1, flags: [second], total: 2 },
+        { count: 0, environmentId: stagingId, flags: [], total: 1 },
       ]);
 
       const active = yield* foundPlaces({
@@ -96,7 +103,7 @@ onEachDatabase(WithUses, (it) => {
       });
 
       assert.deepStrictEqual<unknown>(active.places, [
-        { environmentId, count: 1, flags: [first] },
+        { environmentId, count: 1, flags: [first], total: 1 },
       ]);
 
       yield* flags.create({ ...checkout, ...named("new"), ...inProduction });
@@ -116,8 +123,8 @@ onEachDatabase(WithUses, (it) => {
       const saved = yield* foundPlaces({ ...question, known: all.digest });
 
       assert.deepStrictEqual<unknown>(saved.places, [
-        { environmentId, count: 1, flags: [second] },
-        { count: 1, environmentId: stagingId, flags: [first] },
+        { environmentId, count: 1, flags: [second], total: 1 },
+        { count: 1, environmentId: stagingId, flags: [first], total: 1 },
       ]);
     })
   );

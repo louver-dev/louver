@@ -4,6 +4,7 @@ import * as Struct from "effect/Struct";
 
 import type { FlagOverviewSchema } from "#contracts/flag/overview.ts";
 import { servingIn } from "#contracts/flag/serving.ts";
+import { isMatch, isSearch } from "#contracts/list/search.ts";
 import type { SegmentOverviewSchema } from "#contracts/segment/overview.ts";
 
 import type { UsesQuestionSchema } from "./segment-uses.ts";
@@ -28,9 +29,14 @@ export const findUses = (
   {
     environmentId: only,
     onlyOn,
+    query = "",
     rows,
-  }: Pick<typeof UsesQuestionSchema.Type, "environmentId" | "onlyOn" | "rows">
+  }: Pick<
+    typeof UsesQuestionSchema.Type,
+    "environmentId" | "onlyOn" | "query" | "rows"
+  >
 ) => {
+  const fits = isMatch(query);
   const known = byId(flags);
 
   const byPlace = Map.groupBy(uses, ({ environmentId }) => environmentId);
@@ -53,13 +59,18 @@ export const findUses = (
         )
     );
 
+    const found = isSearch(query)
+      ? Arr.filter(users, ({ key, name }) => fits(`${name} ${key}`))
+      : users;
+
     return Arr.isReadonlyArrayEmpty(users)
       ? []
       : [
           {
             environmentId,
-            count: users.length,
-            flags: Arr.map(Arr.take(users, rows), (flag) => ({
+            count: found.length,
+            total: users.length,
+            flags: Arr.map(Arr.take(found, rows), (flag) => ({
               ...Struct.pick(flag, ["id", "key", "name"]),
               state: servingIn(flag, environmentId).state,
             })),

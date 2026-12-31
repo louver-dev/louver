@@ -147,7 +147,7 @@ export const listHandlers = (
       const created = {
         ...flag,
         createdAt: yield* DateTime.nowAsDate,
-        id: FlagIdSchema.make("019c0000-0000-7000-8000-000000000101"),
+        id: FlagIdSchema.make("019c0000-0000-7000-a000-000000000101"),
         revision: 1,
       };
 

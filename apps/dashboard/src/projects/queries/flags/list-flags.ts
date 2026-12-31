@@ -9,6 +9,9 @@ import {
   askForRows,
   pagedQuery,
 } from "#dashboard/projects/queries/paged-answer.ts";
+import { FindUses } from "#dashboard/projects/queries/segments/find-uses.ts";
+import { GetSegment } from "#dashboard/projects/queries/segments/get-segment.ts";
+import { ListSegments } from "#dashboard/projects/queries/segments/list-segments.ts";
 
 import { FindFlags } from "./find-flags.ts";
 import { FindOptions } from "./find-options.ts";
@@ -39,4 +42,12 @@ export class ListFlags extends Query.Service<ListFlags>()(
 }
 
 /** Everything that shows flags or how many there are, for the `invalidates` of a command that changes flags or the names of people. */
-export const staleFlags = () => [FindFlags, FindOptions, GetFlag, ListFlags];
+export const staleFlags = () => [
+  FindFlags,
+  FindOptions,
+  FindUses,
+  GetFlag,
+  GetSegment,
+  ListFlags,
+  ListSegments,
+];

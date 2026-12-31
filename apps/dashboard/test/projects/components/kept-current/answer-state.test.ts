@@ -2,10 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
-import {
-  answerState,
-  everyVersion,
-} from "#dashboard/projects/components/kept-current.ts";
+import { everyVersion } from "#dashboard/api/known-items.ts";
+import { answerState } from "#dashboard/projects/components/kept-current.ts";
 
 const isWaiting = { waiting: true };
 const first = AsyncResult.success({ version: "first" });

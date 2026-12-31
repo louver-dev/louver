@@ -52,13 +52,6 @@ export const WorkspacePage = <M>(
     return newProject();
   }
 
-  const segments = (
-    at: ReturnType<typeof AppRoute.Segment | typeof AppRoute.Segments>
-  ) =>
-    project === undefined
-      ? missing
-      : Late.SegmentsPage(html, { key, props: { project, user, route: at } });
-
   const auditLog = (
     at: ReturnType<typeof AppRoute.AuditLog | typeof AppRoute.InstallationLog>
   ) =>
@@ -75,7 +68,7 @@ export const WorkspacePage = <M>(
         ? missing
         : Late.FlagPage(html, {
             key,
-            onEmit: { LoadedFlags: () => onLoaded },
+            onEmit: { LoadedItem: () => onLoaded },
             props: { project, user, route: at },
           }),
     Flags: (at) =>
@@ -99,8 +92,14 @@ export const WorkspacePage = <M>(
         onEmit: { PressedSignOut: () => onSignOut },
         props: { user },
       }),
-    Segment: segments,
-    Segments: segments,
+    Segment: (at) =>
+      project === undefined
+        ? missing
+        : Late.SegmentPage(html, { key, props: { project, user, route: at } }),
+    Segments: (at) =>
+      project === undefined
+        ? missing
+        : Late.SegmentsPage(html, { key, props: { project, user, route: at } }),
     Settings: (at) =>
       project === undefined
         ? missing

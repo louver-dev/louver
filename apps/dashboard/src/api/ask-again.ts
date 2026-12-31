@@ -3,6 +3,10 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
+import type * as Query from "effect/ui/Query";
+import * as UiRpc from "effect/ui/UiRpc";
+
+import { LouverClient } from "./services/louver-client.ts";
 
 /** An answer that the server can call the same later. */
 export interface AgainAnswer {
@@ -47,3 +51,27 @@ export const askAgain = Effect.fnUntraced(function* <
 
   return { ...known, version: answer.version };
 });
+
+/** Makes the fetcher of a query that sends its question to the server as it is. `held` reads what the page has already, and `ask` gets the question together with the digest of that. */
+export const askWithKnown = <
+  Question extends object,
+  A extends AgainAnswer,
+  B,
+  E,
+  E2,
+>(
+  held: (
+    question: Question
+  ) => Effect.Effect<AsyncResult.AsyncResult<A, E2>, never, Query.Cache>,
+  ask: (
+    client: Effect.Success<typeof LouverClient>,
+    request: Question & { readonly known?: string }
+  ) => Effect.Effect<B | typeof SamePageSchema.Type, E>
+) =>
+  Effect.map(
+    LouverClient,
+    (client) => (question: Question) =>
+      askAgain(held(question), (known) =>
+        UiRpc.wrap(ask(client, { ...question, ...known }))
+      )
+  );

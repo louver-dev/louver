@@ -44,6 +44,9 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
   },
   list: {
     heading: "Segmente in {{environment}}",
+    more: "Mehr Segmente zeigen",
+    mostShown:
+      "Die Liste endet nach {{rows}} Segmenten. Die übrigen findest du mit der Suche.",
     noHits:
       "„{{query}}“ steht in keinem Namen, Schlüssel und keiner Beschreibung.",
     noHitsTitle: "Kein Segment gefunden",
@@ -97,11 +100,16 @@ export const segmentsTextsDe: Translation<typeof segmentsTextsEn> = {
       "Damit ändert sich, wer was von {{count}} aktiven Flags bekommt:",
     activeNone: "Kein aktives Flag nutzt das Segment hier.",
     failed: "Die Flags, die das Segment nutzen, konnten nicht geladen werden.",
+    found_one: "{{shown}} von {{count}} Flag, das das Segment nutzt",
+    found_other: "{{shown}} von {{count}} Flags, die das Segment nutzen",
     lead: "Die Regeln dieser Flags fragen nach dem Segment.",
     left_one: "und {{count}} weiteres Flag",
     left_other: "und {{count}} weitere Flags",
     loading: "Die Flags, die das Segment nutzen, laden noch.",
+    noHits:
+      "Kein Flag, das das Segment nutzt, hat das im Namen oder Schlüssel.",
     none: "Kein Flag nutzt dieses Segment. Nimm es als Bedingung in die Regeln eines Flags auf.",
+    search: "Diese Flags suchen",
   },
   view: {
     history: "Verlauf",

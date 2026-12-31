@@ -32,13 +32,14 @@ export type Mood =
   | "mumbling"
   | "mute"
   | "placeless"
+  | "pondering"
   | "silent"
   | "speechless"
   | "strange"
   | "taken"
   | "well";
 
-/** How the server feels: `barred` when it refuses the project only on the live connection, `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses every call for the project and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads its flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mumbling` like `mute`, but the answer gets lost after ten seconds, `mute` when it does what the next call says and the answer gets lost, `placeless` with an error only when a page loads the environments, `silent` when it never answers, `speechless` like `mute`, and `flagless` after that, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
+/** How the server feels: `barred` when it refuses the project only on the live connection, `well`, `late` by ten seconds, `behind` when it saves a flag or a segment at once and answers ten seconds later, `broken` with an error for every call, `busy` with too many attempts for every call about a session, `closed` when it refuses every call for the project and every other call gets lost, `deaf` with an error only for the live connection, `down` when a proxy answers every call with an error, `fading` when a call gets lost after ten seconds, `flagless` with an error only when a page loads its flags, `forgetful` when it does not know the session any more until the next sign-in, `full` when every call sends more than it takes, `mumbling` like `mute`, but the answer gets lost after ten seconds, `mute` when it does what the next call says and the answer gets lost, `placeless` with an error only when a page loads the environments, `pondering` when only the flags that use a segment take ten seconds, `silent` when it never answers, `speechless` like `mute`, and `flagless` after that, `strange` with answers for one section of a page and for a save that make no sense, `taken` when Jonas has signed in from another tab, or `gone`. */
 export const ServerMood = Context.Reference<Ref.Ref<Mood>>(
   "@louver/dashboard/test/setup/server-mood/ServerMood",
   { defaultValue: () => Ref.makeUnsafe<Mood>("well") }
@@ -146,6 +147,9 @@ const loadsFlags = (request: HttpClientRequest.HttpClientRequest) =>
 const loadsEnvironments = (request: HttpClientRequest.HttpClientRequest) =>
   request.pipe(textOf, Str.includes('"environments.list"'));
 
+const asksForUses = (request: HttpClientRequest.HttpClientRequest) =>
+  request.pipe(textOf, Str.includes('"segments.uses"'));
+
 const isAuth = ({ url }: HttpClientRequest.HttpClientRequest) =>
   Str.includes("/louver/auth/")(url);
 
@@ -220,6 +224,8 @@ const answers = {
     loadsEnvironments(request)
       ? Effect.succeed(answered(request, failure))
       : response,
+  pondering: ({ request, response }) =>
+    asksForUses(request) ? Effect.delay(response, aWhile) : response,
   silent: () => Effect.never,
   speechless: loseAnswer("flagless"),
   strange: ({ request, response }) =>

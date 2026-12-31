@@ -28,7 +28,7 @@ import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts
 import { Texts } from "#dashboard/texts/i18n.ts";
 
 import { SegmentHistory } from "./segment-history.ts";
-import { SegmentPropsSchema } from "./segment-props.ts";
+import { SegmentPartSchema } from "./segment-props.ts";
 
 const Message = UiSchema.TaggedEnum({
   ChangedOpenRows: { open: Schema.Array(Schema.String) },
@@ -48,12 +48,7 @@ export const SegmentParts = Html.component({
   name: "SegmentParts",
   props: Schema.Struct({
     ...Struct.pick(VersionPropsSchema.fields, ["current", "people", "place"]),
-    ...Struct.pick(SegmentPropsSchema.fields, [
-      "environment",
-      "rights",
-      "route",
-      "segment",
-    ]),
+    ...SegmentPartSchema.fields,
   }),
   reads: { drafts: Drafts, i18n: Texts },
 }).make({
@@ -157,7 +152,7 @@ export const SegmentParts = Html.component({
           onEdit: (edit) => Message.EditedConfig({ edit }),
           onOpen: (open) => Message.ChangedOpenRows({ open }),
         }),
-      uses: () => UsesPart(html, { props: uses }),
+      uses: () => UsesPart(html, { props: { ...uses, route } }),
     };
 
     const part = route.search.view ?? "members";

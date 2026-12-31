@@ -13,6 +13,7 @@ export const FlagsPage = listPage({
   create: CreateFlag,
   hrefOf: ({ params, search }, env) =>
     AppRoute.Flags.href({ params, search: { ...search, env } }),
+  kind: "flag",
   list: (html, options) => FlagList(html, options),
   name: "FlagsPage",
   query: ListFlags,

@@ -1,7 +1,5 @@
 import { layer } from "@effect/vitest";
-import { EntityKeySchema } from "@louver/contracts/key";
 import { flagOf } from "@louver/contracts/test-overview";
-import { NameSchema } from "@louver/contracts/text";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
@@ -14,10 +12,11 @@ import { bakery, kiosk, staging } from "#test/setup/kiosk.ts";
 import type { Uses } from "#test/setup/louver/flags.ts";
 import { ServerMood } from "#test/setup/louver/server-mood.ts";
 import {
+  createCanary,
   createNightCheckout,
+  deleteEnvironment,
   withNewCheckout,
 } from "#test/setup/new-checkout.ts";
-import { asSomebodyElse } from "#test/setup/segment-config.ts";
 
 const { role } = HtmlLocator;
 
@@ -28,19 +27,6 @@ const tab = (name: string) =>
 
 const question = role("alertdialog");
 const page = "/projects/kiosk/segments/beta";
-
-const createCanary = asSomebodyElse((louver) =>
-  louver["environments.create"]({
-    key: EntityKeySchema.make("canary"),
-    name: NameSchema.make("Canary"),
-    projectId: kiosk.id,
-  })
-);
-
-const deleteEnvironment = (environmentId: typeof staging.id) =>
-  asSomebodyElse((louver) =>
-    louver["environments.delete"]({ environmentId, projectId: kiosk.id })
-  );
 
 layer(browserAt(page, withNewCheckout))(
   "a segment on an open page while somebody changes the environments",
@@ -98,7 +84,7 @@ const stagingUses = Ref.makeUnsafe<Uses>([
 layer(browserAt(page, { ...withNewCheckout, usesNow: stagingUses }))(
   "the open question of a segment whose only use goes away with its environment",
   (it) => {
-    it.effect("does not name the flag while a newer answer is on its way", () =>
+    it.effect("leads to the flag until a newer answer is there", () =>
       Effect.gen(function* () {
         const app = yield* openApp;
         const mood = yield* ServerMood;
@@ -113,13 +99,15 @@ layer(browserAt(page, { ...withNewCheckout, usesNow: stagingUses }))(
 
         yield* Ref.set(mood, "late");
 
-        yield* Effect.addFinalizer(() => TestClock.adjust("11 seconds"));
-
         yield* deleteEnvironment(staging.id).pipe(Effect.forkScoped);
 
         yield* TestClock.adjust("15 seconds");
 
-        yield* app.expect(flag).toBeAbsent();
+        yield* app.expect(flag).toExist();
+
+        yield* TestClock.adjust("15 seconds");
+
+        yield* app.expect(question).toHaveText(/No flag uses it/u);
       })
     );
   }

@@ -1,18 +1,62 @@
 import type { ExistingSegmentsSchema } from "@louver/contracts/flag/list/existing";
+import type { ProjectId } from "@louver/contracts/id";
+import type { EntityKey } from "@louver/contracts/key";
+import type { SamePageSchema } from "@louver/contracts/list/answer";
+import type { ListQuestionSchema } from "@louver/contracts/list/question";
 import type { ProjectNotFound } from "@louver/contracts/project/project";
+import {
+  FoundSegmentSchema,
+  NoSegmentSchema,
+} from "@louver/contracts/segment/by-key";
+import { SegmentPageSchema } from "@louver/contracts/segment/list/answer";
+import { segmentPageOf } from "@louver/contracts/segment/list/page";
+import { ListedSegmentSchema } from "@louver/contracts/segment/listed";
 import { Database } from "@louver/db/database";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
+import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 
 import { ProjectRows } from "#server/project/rows.ts";
+import { listMemory } from "#server/watch/list-memory.ts";
+import { namedItems } from "#server/watch/named-items.ts";
+import { itemByKey, visibleItems } from "#server/watch/visible-items.ts";
+
+import { SegmentOverviews, listedSegment } from "./overviews.ts";
+
+const ShownSchema = Schema.Struct(
+  Struct.omit(SegmentPageSchema.fields, ["_tag", "digest", "version"])
+);
 
 /** Answers what people want to see of the segments of a project. Everything fails with `ProjectNotFound` if the caller has no role in the project. */
 export class SegmentLists extends Context.Service<
   SegmentLists,
   {
+    /** The first `rows` of the list that answers the question. Pass the digest of the page that you have as `known`, and you get `Same` if it is still right. */
+    readonly page: (
+      question: typeof ListQuestionSchema.Type & {
+        readonly known?: string;
+        readonly rows: number;
+      }
+    ) => Effect.Effect<
+      typeof SegmentPageSchema.Type | typeof SamePageSchema.Type,
+      ProjectNotFound
+    >;
+    /** The segment with a key, in every environment, or that the project has none. Pass the digest of the segment that you have as `known`, and you get `Same` if it is still right. */
+    readonly byKey: (question: {
+      readonly key: EntityKey;
+      readonly known?: string;
+      readonly projectId: ProjectId;
+    }) => Effect.Effect<
+      | typeof FoundSegmentSchema.Type
+      | typeof NoSegmentSchema.Type
+      | typeof SamePageSchema.Type,
+      ProjectNotFound
+    >;
     /** Which of these places the project has: the segment and the environment are both there. */
     readonly existing: (
       question: typeof ExistingSegmentsSchema.Type
@@ -29,7 +73,29 @@ export class SegmentLists extends Context.Service<
       const { listOfProject } = yield* ProjectRows;
       const { environments, segments } = db.tables;
 
+      const overviews = yield* SegmentOverviews;
+
+      const lists = yield* listMemory({
+        latest: yield* namedItems(overviews, ({ environments: places }) =>
+          Arr.map(places, ({ lastChange }) => lastChange?.actorId)
+        ),
+        pageOf: segmentPageOf,
+        shown: ShownSchema,
+      });
+
+      const byKey = yield* itemByKey({
+        found: (segment, about) =>
+          FoundSegmentSchema.make({ ...about, segment }),
+        none: (about) => NoSegmentSchema.make(about),
+        read: visibleItems(overviews),
+        shown: ListedSegmentSchema,
+        shownOf: listedSegment,
+      });
+
       return SegmentLists.of({
+        byKey: Effect.fn("SegmentLists.byKey")(function* (question) {
+          return yield* byKey(question);
+        }),
         existing: Effect.fn("SegmentLists.existing")(function* ({
           places,
           projectId,
@@ -61,7 +127,16 @@ export class SegmentLists extends Context.Service<
               HashSet.has(environmentIds, environmentId)
           );
         }),
+        page: Effect.fn("SegmentLists.page")(function* (question) {
+          return yield* lists.page(question);
+        }),
       });
     })
-  ).pipe(Layer.provide(ProjectRows.layer));
+  ).pipe(
+    Layer.provide([
+      Digest.layerWebCrypto,
+      ProjectRows.layer,
+      SegmentOverviews.layer,
+    ])
+  );
 }

@@ -5,13 +5,15 @@ import { ProjectFlagSchema } from "#contracts/flag/flag.ts";
 import { FlagStateSchema } from "#contracts/flag/serving.ts";
 import { EnvironmentIdSchema } from "#contracts/id.ts";
 import { RowCountSchema } from "#contracts/list/answer.ts";
+import { ListQuestionSchema } from "#contracts/list/question.ts";
 import { SegmentRefSchema } from "#contracts/segment/segment.ts";
 
-/** Asks which flags use a segment in their current rules. Without an `environmentId`, it asks for every environment. With `onlyOn`, it leaves out the flags that are off there. The answer has at most the first `rows` flags of each environment. */
+/** Asks which flags use a segment in their current rules. Without an `environmentId`, it asks for every environment. With `onlyOn`, it leaves out the flags that are off there. With a `query`, the flags have its words in their name or key. The answer has at most the first `rows` flags of each environment. */
 export const UsesQuestionSchema = Schema.Struct({
   ...SegmentRefSchema.fields,
   environmentId: Schema.optionalKey(EnvironmentIdSchema),
   onlyOn: Schema.Boolean,
+  query: Schema.optionalKey(ListQuestionSchema.fields.query),
   rows: RowCountSchema,
 });
 
@@ -30,8 +32,9 @@ export const UsesCallSchema = Schema.Struct({
 );
 
 /**
- * The flags that use a segment. `places` has only the environments with such a flag. There, `count`
- * says how many use it, and `flags` has the first ones, each with its state in this environment.
+ * The flags that use a segment. `places` has only the environments with such a flag. There, `total`
+ * says how many use it, and `count` how many of them the `query` finds. That can be none. `flags` has
+ * the first ones that it finds, each with its state in this environment.
  *
  * `version` names the state of the project. The `digest` names the places, so it stays the same when
  * something else changes.
@@ -48,6 +51,7 @@ export const SegmentUsesSchema = Schema.TaggedStruct("Uses", {
           state: FlagStateSchema,
         })
       ),
+      total: Schema.Natural,
     })
   ),
   version: Schema.String,

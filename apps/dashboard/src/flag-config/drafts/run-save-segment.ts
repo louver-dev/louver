@@ -3,6 +3,8 @@ import * as UiRpc from "effect/ui/UiRpc";
 
 import { LouverClient } from "#dashboard/api/services/louver-client.ts";
 import { GetSegmentConfig } from "#dashboard/projects/queries/segments/get-segment-config.ts";
+import { GetSegment } from "#dashboard/projects/queries/segments/get-segment.ts";
+import { ListSegments } from "#dashboard/projects/queries/segments/list-segments.ts";
 
 import { saveLayer } from "./save-layer.ts";
 
@@ -15,6 +17,7 @@ export class RunSaveSegment extends UiRpc.CommandService<RunSaveSegment>()(
   {
     client: LouverClient,
     group: ManagementRpcs,
+    invalidates: () => [GetSegment, ListSegments],
     tag: "segments.saveConfig",
     writes: ({ revision }, { config, expectedRevision: _, ...place }) => [
       GetSegmentConfig.set({ ...place, revision }, { config, revision }),

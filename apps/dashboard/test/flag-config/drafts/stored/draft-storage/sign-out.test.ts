@@ -108,7 +108,7 @@ layer(atFlag, { buildPerTest: true })("a draft at the sign-out", (it) => {
     })
   );
 
-  it.effect("goes away before the sign-in opens, also with 1,000 others", () =>
+  it.effect("goes away, also with 1,000 others", () =>
     Effect.gen(function* () {
       yield* openApp.pipe(
         Effect.flatMap((app) => app.click(flagSwitch)),

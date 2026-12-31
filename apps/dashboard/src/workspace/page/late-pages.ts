@@ -13,7 +13,6 @@ import * as Router from "effect/ui/Router";
 import * as Subscription from "effect/ui/Subscription";
 
 import { lateComponent } from "#dashboard/components/page-state/late-component.ts";
-import { LateSegmentAt } from "#dashboard/pages/projects/segment.ts";
 import { AppRoute, WorkspaceRoute } from "#dashboard/routes.ts";
 import type { GetCurrentUser } from "#dashboard/session/queries/get-current-user.ts";
 
@@ -47,6 +46,10 @@ export const Late = {
     "ProfilePage",
     () => import("#dashboard/pages/profile.ts")
   ),
+  SegmentPage: lateComponent(
+    "SegmentPage",
+    () => import("#dashboard/pages/projects/segment.ts")
+  ),
   SegmentsPage: lateComponent(
     "SegmentsPage",
     () => import("#dashboard/pages/projects/segments.ts")
@@ -79,7 +82,7 @@ const partsOf: Readonly<
   AuditLog: [Late.AuditLogPage, Late.JumpSearch],
   NewProject: [Late.NewProjectPage, Late.JumpSearch],
   Profile: [Late.ProfilePage, Late.JumpSearch],
-  Segment: [Late.SegmentsPage, LateSegmentAt, Late.JumpSearch],
+  Segment: [Late.SegmentPage, Late.JumpSearch],
   Segments: [Late.SegmentsPage, Late.JumpSearch],
   Settings: [Late.SettingsPage, Late.JumpSearch],
   Users: [Late.UsersPage, Late.JumpSearch],
@@ -110,19 +113,23 @@ export const loadOtherPages = Subscription.make(
   ).pipe(Stream.fromEffectDrain)
 );
 
-const FlagLoader = Html.component({
+const ItemLoader = Html.component({
   message: Schema.Never,
   model: Schema.Struct({}),
-  name: "FlagOnHover",
+  name: "ItemOnHover",
   props: Schema.Struct({ project: ProjectSchema, user: UserSchema }),
   restore: false,
 }).make({
   init: () => ({}),
   subscriptions: ({ props }) => [
-    Router.prefetch(AppRoute.subset(["Flag"]), {
+    Router.prefetch(AppRoute.subset(["Flag", "Segment"]), {
       Flag: (route) =>
         route.params.projectKey === props.project.key
           ? [Router.page(Late.FlagPage, { ...props, route })]
+          : [],
+      Segment: (route) =>
+        route.params.projectKey === props.project.key
+          ? [Router.page(Late.SegmentPage, { ...props, route })]
           : [],
     }),
   ],
@@ -130,8 +137,8 @@ const FlagLoader = Html.component({
   view: (html) => html.span.class("hidden"),
 });
 
-/** Draws nothing. It loads a flag of the `project` while the pointer or the focus is on a link to it, so that a click finds it there. */
-export const FlagOnHover = <M>(
+/** Draws nothing. It loads a flag or a segment of the `project` while the pointer or the focus is on a link to it, so that a click finds it there. */
+export const ItemOnHover = <M>(
   html: Html.H<M>,
   options: {
     readonly project: typeof ProjectSchema.Type | undefined;
@@ -142,6 +149,6 @@ export const FlagOnHover = <M>(
     project: Option.fromUndefinedOr(options.project),
     user: AsyncResult.value(options.user),
   }).pipe(
-    Option.map((props) => FlagLoader(html, { key: "flag-on-hover", props })),
+    Option.map((props) => ItemLoader(html, { key: "item-on-hover", props })),
     Option.getOrUndefined
   );

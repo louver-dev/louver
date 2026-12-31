@@ -7,7 +7,7 @@ import { SubPage } from "#dashboard/components/page/sub-page.ts";
 import { Drafts } from "#dashboard/flag-config/drafts/drafts.ts";
 import { FlagSummary } from "#dashboard/flags/flag-view/flag-summary.ts";
 import { Visits } from "#dashboard/flags/visits.ts";
-import { canDelete } from "#dashboard/projects/can-edit.ts";
+import { canDelete, canEdit } from "#dashboard/projects/can-edit.ts";
 import { nameOf } from "#dashboard/projects/name-of.ts";
 import {
   ListMembers,
@@ -17,6 +17,7 @@ import { EditSegment } from "#dashboard/segments/details/edit-segment.ts";
 import {
   segmentIn,
   sizeWords,
+  sizesIn,
   usesIn,
 } from "#dashboard/segments/list/size-words.ts";
 import { segmentsTexts } from "#dashboard/texts/areas/segments/segments-texts.ts";
@@ -47,21 +48,20 @@ export const SegmentView = Html.component({
   update: (state) => state.model,
   view: (html) => {
     const { environment, environments, now, people } = html.props;
-    const { rights, route, segment, user } = html.props;
+    const { route, segment, user } = html.props;
     const { drafts, i18n, visits } = html.reads;
     const { params, search } = route;
     const { text } = segmentsTexts(i18n);
     const state = Option.getOrUndefined(segmentIn(segment, environment.id));
 
     return SubPage(html, {
-      actions:
-        rights === "edit"
-          ? [
-              EditSegment(html, { key: segment.id, props: { segment } }),
-              canDelete(environments, user, html.queries.members) &&
-                html.slots.deletion,
-            ]
-          : undefined,
+      actions: canEdit(user, html.queries.members)
+        ? [
+            EditSegment(html, { key: segment.id, props: { segment } }),
+            canDelete(environments, user, html.queries.members) &&
+              html.slots.deletion,
+          ]
+        : undefined,
       back: {
         href: segmentsHref(visits, {
           env: search.env,
@@ -81,7 +81,8 @@ export const SegmentView = Html.component({
             uses: usesIn(segment, environment.id),
           },
           current: environment,
-          sizeIn: (environmentId) => sizeWords(i18n, segment, environmentId),
+          sizeIn: (environmentId) =>
+            sizeWords(i18n, sizesIn(segment, environmentId)),
         }),
         SegmentInEnvironment(html, {
           key: `${segment.id} ${environment.id}`,
