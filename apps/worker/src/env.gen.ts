@@ -41,11 +41,23 @@ export const config = Config.all({
    */
   "CLIENT_IP_HEADER": Config.option(Config.String("CLIENT_IP_HEADER")),
   /**
+   * The address that Louver sends mails from, for example `louver@example.com`.
+   * Without it, Louver sends no mails.
+   */
+  "MAIL_FROM": Config.option(Config.String("MAIL_FROM")),
+  /**
    * The number of days after which every personal access token expires, from 1 to 9999.
    * It also applies to the tokens that exist already. Without it, a token can work forever.
    * It does not apply to assistants that sign in with OAuth.
    */
   "MAX_TOKEN_DAYS": Config.option(Config.String("MAX_TOKEN_DAYS")),
+  /**
+   * The mail server that sends the mails, for example `smtps://name:password@smtp.example.com:465`.
+   * `smtps://` encrypts the connection from the start, and `smtp://` with STARTTLS. For a server without
+   * encryption, add `?tls=off` to `smtp://`. In the name and the password, write each special character
+   * as in a web address, for example `%40` for `@`. On Cloudflare, Louver needs no mail server.
+   */
+  "SMTP_URL": redactErrors(Config.option(Config.map(Config.String("SMTP_URL"), Redacted.make)), "SMTP_URL"),
 })
 
 /** Loads environment values when executed, converting config failures to defects. */

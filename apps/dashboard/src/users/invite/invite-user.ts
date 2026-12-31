@@ -44,7 +44,11 @@ const Message = UiSchema.TaggedEnum({
   FailedRunCreateUser: { failure: ChangeProblemSchema },
   FoundEmailTaken: {},
   SubmittedForm: {},
-  SucceededRunCreateUser: { link: PasswordLinkSchema, ...InvitedSchema.fields },
+  SucceededRunCreateUser: {
+    link: PasswordLinkSchema,
+    mailedTo: Schema.Option(Schema.String),
+    ...InvitedSchema.fields,
+  },
   Toggled: { isOpen: Schema.Boolean },
   ToggledOwner: {},
 });
@@ -59,6 +63,7 @@ const start = () => ({
   isOwner: false,
   isSending: false,
   link: Option.none(),
+  mailedTo: Option.none(),
 });
 
 const problemText = (
@@ -80,6 +85,7 @@ const Definition = Html.component({
     isOwner: Schema.Boolean,
     isSending: Schema.Boolean,
     link: Schema.Option(ShownLinkSchema),
+    mailedTo: Schema.Option(Schema.String),
   }),
   name: "InviteUser",
   props: Schema.Struct({ address: Schema.String }),
@@ -165,7 +171,11 @@ const InviteUserNoDeps = Definition.make({
         onNone: () => next,
         onSome: (details) =>
           next.evolve({ isSending: true }).run(
-            RunCreateUser.make({ ...details, owner: isOwner }).pipe(
+            RunCreateUser.make({
+              ...details,
+              language: state.reads.i18n.language,
+              owner: isOwner,
+            }).pipe(
               Command.match({
                 onFailure: (error) =>
                   Predicate.isTagged(error, "EmailTaken")
@@ -173,10 +183,13 @@ const InviteUserNoDeps = Definition.make({
                     : Message.FailedRunCreateUser({
                         failure: changeProblem(error),
                       }),
-                onSuccess: ({ link, user }) =>
+                onSuccess: ({ isMailed, link, user }) =>
                   Message.SucceededRunCreateUser({
                     isOwner,
                     link,
+                    mailedTo: isMailed
+                      ? Option.some(user.email)
+                      : Option.none(),
                     person: { id: user.id, name: user.name },
                   }),
               })
@@ -184,12 +197,13 @@ const InviteUserNoDeps = Definition.make({
           ),
       });
     },
-    SucceededRunCreateUser: (state, { isOwner, link, person }) =>
+    SucceededRunCreateUser: (state, { isOwner, link, mailedTo, person }) =>
       state.evolve({
         invited: Option.some({ isOwner, person }),
         isOpen: true,
         isSending: false,
         link: Option.some(shownLink(link)),
+        mailedTo,
       }),
     Toggled: (state, { isOpen }) => {
       if (isOpen) {
@@ -208,7 +222,7 @@ const InviteUserNoDeps = Definition.make({
     ToggledOwner: (state) => state.evolve({ isOwner: Bool.not }),
   },
   view: (html, { failure, form, invited, link, ...model }) => {
-    const { isOpen, isOwner, isSending } = model;
+    const { isOpen, isOwner, isSending, mailedTo } = model;
     const { i18n } = html.reads;
     const texts = usersTexts(i18n);
 
@@ -238,6 +252,7 @@ const InviteUserNoDeps = Definition.make({
             LinkShown(html, {
               close,
               i18n,
+              mailedTo,
               address: html.props.address,
               link: shown,
             }),
@@ -248,7 +263,10 @@ const InviteUserNoDeps = Definition.make({
       onToggle: (isNextOpen) => Message.Toggled({ isOpen: isNextOpen }),
       title: Option.match(invited, {
         onNone: () => texts.text("invite.open"),
-        onSome: ({ person: { name } }) => texts.text("link.ready", { name }),
+        onSome: ({ person: { name } }) =>
+          texts.text(Option.isSome(mailedTo) ? "link.mailed" : "link.ready", {
+            name,
+          }),
       }),
       trigger: (open) =>
         Button(html, { element: open }).children(

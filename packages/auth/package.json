@@ -11,8 +11,10 @@
   },
   "exports": {
     "./audit": "./src/user/audit.ts",
+    "./auth-secret": "./src/auth-secret.ts",
     "./auth": "./src/session/auth.ts",
     "./authentication": "./src/user/authentication.ts",
+    "./mails": "./src/mails/mails.ts",
     "./max-token-lifetime": "./src/user/max-token-lifetime.ts",
     "./password-turns": "./src/user/password-turns.ts",
     "./rpc": "./src/rpc.ts",
@@ -27,6 +29,7 @@
     "@better-auth/oauth-provider": "1.7.32",
     "@louver/contracts": "workspace:*",
     "@louver/db": "workspace:*",
+    "@louver/mail": "workspace:*",
     "@louver/rpc": "workspace:*",
     "@louver/server": "workspace:*",
     "better-auth": "1.7.32",
@@ -35,6 +38,7 @@
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:"
+    "@effect/vitest": "catalog:",
+    "vitest-spock": "catalog:"
   }
 }

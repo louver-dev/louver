@@ -1,5 +1,6 @@
 import { EntityKeySchema } from "@louver/contracts/key";
 import type { EntityKey } from "@louver/contracts/key";
+import { setPasswordPath } from "@louver/contracts/user/credentials";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -64,7 +65,7 @@ export const AppRoute = Route.union({
       query: ListSearchSchema.fields.query,
     },
   }),
-  SetPassword: Route.make("/set-password"),
+  SetPassword: Route.make(setPasswordPath),
   Settings: Route.make("/projects/:projectKey/settings", {
     ...inProject,
     search: {

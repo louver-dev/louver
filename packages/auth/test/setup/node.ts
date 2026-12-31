@@ -6,12 +6,13 @@ import * as Layer from "effect/Layer";
 
 import { Owner, Routes, installationWith } from "./installation.ts";
 
-const OnServer = installationWith(
-  HttpRouter.serve(Routes, {
-    disableListenLog: true,
-    disableLogger: true,
-  }).pipe(Layer.provideMerge(NodeHttpServer.layerTest))
-);
+/** Serves `Routes`, and gives the HTTP client that calls them. */
+export const Server = HttpRouter.serve(Routes, {
+  disableListenLog: true,
+  disableLogger: true,
+}).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
+
+const OnServer = installationWith(Server);
 
 export const Installation = OnServer.pipe(Layer.provide(auditWithNames));
 

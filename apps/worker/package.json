@@ -26,6 +26,7 @@
     "@louver/dashboard": "workspace:*",
     "@louver/db": "workspace:*",
     "@louver/effect": "workspace:*",
+    "@louver/mail": "workspace:*",
     "@louver/mcp": "workspace:*",
     "@louver/rpc": "workspace:*",
     "@louver/server": "workspace:*",

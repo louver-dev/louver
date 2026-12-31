@@ -16,7 +16,7 @@ import {
   Wait,
 } from "testcontainers";
 
-import { Image, startContainer } from "./image.ts";
+import { Image, createCertificate, startContainer } from "./image.ts";
 import { repository } from "./repository.ts";
 import { setupCodesOf } from "./setup-codes.ts";
 
@@ -38,20 +38,6 @@ const outputIn = (container: StartedTestContainer, command: string[]) =>
   Effect.promise(() => container.exec(command)).pipe(
     Effect.map(({ stdout }) => stdout)
   );
-
-const createCertificate = (container: StartedTestContainer) =>
-  outputIn(container, [
-    "openssl",
-    "req",
-    "-x509",
-    "-newkey=ec",
-    "-pkeyopt=ec_paramgen_curve:P-256",
-    "-nodes",
-    `-subj=/CN=${domain}`,
-    `-addext=subjectAltName=DNS:${domain}`,
-    "-keyout=-",
-    "-out=-",
-  ]);
 
 const withoutInternet = (config: string, redirectUri: string) =>
   `${Str.replace("network = .internet", "worker = .website")(config)}
@@ -105,7 +91,7 @@ const nginxWith = Effect.fnUntraced(function* (moreLines: string) {
       .withWaitStrategy(Wait.forHealthCheck())
   );
 
-  const certificate = yield* createCertificate(louver);
+  const certificate = yield* createCertificate(louver, domain);
 
   yield* startContainer(
     new GenericContainer(nginxImage)

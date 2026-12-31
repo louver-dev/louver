@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest";
-import { Auth } from "@louver/auth/auth";
+import { AuthSecret } from "@louver/auth/auth-secret";
 import { Database } from "@louver/db/database";
 import { onEachDatabase } from "@louver/server/test-databases";
 import { isDefect, outcomeOf } from "@louver/server/test-shop";
@@ -14,7 +14,6 @@ import { AuthTables } from "#auth/auth-tables.ts";
 import {
   Owner,
   Rpcs,
-  baseUrl,
   invite,
   join,
   openBrowser,
@@ -165,9 +164,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
   it.effect("a short secret stops the start", () =>
     Effect.gen(function* () {
-      const start = Layer.build(
-        Auth.layer({ baseUrl, secret: Redacted.make("short") })
-      );
+      const start = Layer.build(AuthSecret.layer(Redacted.make("short")));
 
       const isStopped = yield* isDefect(start);
 

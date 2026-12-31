@@ -1,14 +1,36 @@
+import { Mails } from "@louver/auth/mails";
 import { DurableObject } from "cloudflare:workers";
+import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
+import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
 
 import type { Bindings } from "./env.ts";
-import { installation } from "./installation.ts";
+import { Installation } from "./installation.ts";
+import { servicesLayer } from "./services.ts";
 
-const startApp = ({ storage }: DurableObjectState, bindings: Bindings) =>
-  HttpRouter.toWebHandler(installation(storage, bindings), {
+const sendMails = Effect.flatMap(Mails, ({ sendDue }) => sendDue);
+
+const startApp = ({ storage }: DurableObjectState, bindings: Bindings) => {
+  const services = servicesLayer(storage, bindings);
+
+  const app = Installation.pipe(
+    Layer.provideMerge(services),
+    Layer.tapCause((cause) => Effect.logFatal("Louver cannot start", cause))
+  );
+
+  const memoMap = Layer.makeMemoMapUnsafe();
+
+  const { handler, ready } = HttpRouter.toWebHandler(app, {
     disableLogger: true,
+    memoMap,
   });
+
+  const { runPromise } = ManagedRuntime.make(services, { memoMap });
+
+  return { handler, ready, sendMails: () => runPromise(sendMails) };
+};
 
 /** The Durable Object that holds the data of an installation and answers all requests. */
 export class Louver extends DurableObject<Bindings> {
@@ -24,6 +46,10 @@ export class Louver extends DurableObject<Bindings> {
 
       return app.ready();
     });
+  }
+
+  override alarm() {
+    return Option.getOrThrow(this.#app).sendMails();
   }
 
   override fetch(request: Request) {

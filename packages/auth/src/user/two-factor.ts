@@ -10,8 +10,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { PasswordLinks } from "#auth/password-links.ts";
 
-import { PasswordLinks } from "./password-links.ts";
 import { UserWrites } from "./writes.ts";
 
 /** Follows who signs in with a second factor, a code from an authenticator app. */

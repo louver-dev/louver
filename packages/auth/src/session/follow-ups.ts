@@ -10,9 +10,9 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { AuthTables } from "#auth/auth-tables.ts";
+import { PasswordLinks } from "#auth/password-links.ts";
 import { AccessTokens } from "#auth/user/access-tokens.ts";
 import { Connections } from "#auth/user/connections.ts";
-import { PasswordLinks } from "#auth/user/password-links.ts";
 import { TwoFactor } from "#auth/user/two-factor.ts";
 import { Users } from "#auth/user/users.ts";
 

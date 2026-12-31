@@ -225,12 +225,14 @@ it.layer(Shop.layer)((test) => {
 
       const { user } = yield* rpc("users.create", {
         email: EmailSchema.make("grace@example.com"),
+        language: "en",
         name: NameSchema.make("Grace"),
         owner: false,
       });
 
       yield* rpc("users.create", {
         email: EmailSchema.make("joan@example.com"),
+        language: "en",
         name: NameSchema.make("Joan"),
         owner: false,
       });

@@ -140,7 +140,9 @@ onEachDatabase(InstallationWithOwner, (it) => {
 
       const outcomes = yield* Effect.all(
         [
-          outcomeOf(rpc("users.create", { ...somebody, owner: true })),
+          outcomeOf(
+            rpc("users.create", { ...somebody, language: "en", owner: true })
+          ),
           outcomeOf(rpc("users.createPasswordLink", { userId: owner.id })),
           outcomeOf(rpc("users.setOwner", { owner: true, userId })),
           outcomeOf(rpc("users.remove", { userId: owner.id })),
@@ -228,6 +230,7 @@ onEachDatabase(InstallationWithOwner, (it) => {
         rpc("users.create", {
           ...(yield* newUser),
           email: EmailSchema.make(user.email),
+          language: "en",
           owner: false,
         })
       );

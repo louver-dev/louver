@@ -1,0 +1,242 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "870185c5-63a2-42ad-9dc0-9e347564a6e4",
+  "prevIds": ["1d1372ec-f711-4200-af17-537bd9a15163"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "louver_mails"],
+      "writes": [
+        "s|tbl|public.louver_mails",
+        "n|tbl|public.louver_mails",
+        "e|tbl|public.louver_mails",
+        "n|rel|public.louver_mails",
+        "n|type|public.louver_mails",
+        "n|rel|public.louver_mails_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_mails"],
+      "writes": [
+        "s|fk|public.louver_mails.louver_mails_user_id_louver_users_id_fkey",
+        "n|fk|public.louver_mails.louver_mails_user_id_louver_users_id_fkey",
+        "e|fk|public.louver_mails.louver_mails_user_id_louver_users_id_fkey",
+        "n|con|public.louver_mails.louver_mails_user_id_louver_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_mails",
+        "n|sch|public",
+        "n|tbl|public.louver_users",
+        "n|sch|public",
+        "n|col|public.louver_mails.user_id",
+        "n|col|public.louver_users.id",
+        "e|uniqueness|public.louver_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "louver_mails"],
+      "writes": [
+        "s|fk|public.louver_mails.louver_mails_link_id_louver_verifications_id_fkey",
+        "n|fk|public.louver_mails.louver_mails_link_id_louver_verifications_id_fkey",
+        "e|fk|public.louver_mails.louver_mails_link_id_louver_verifications_id_fkey",
+        "n|con|public.louver_mails.louver_mails_link_id_louver_verifications_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.louver_mails",
+        "n|sch|public",
+        "n|tbl|public.louver_verifications",
+        "n|sch|public",
+        "n|col|public.louver_mails.link_id",
+        "n|col|public.louver_verifications.id",
+        "e|uniqueness|public.louver_verifications.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "louver_mails",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "link_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "due_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "tried_with",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "louver_mails_user_id_louver_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "louver_users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "louver_mails_link_id_louver_verifications_id_fkey",
+        "nameExplicit": false,
+        "columns": ["link_id"],
+        "schemaTo": "public",
+        "tableTo": "louver_verifications",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "louver_mails",
+        "name": "louver_mails_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

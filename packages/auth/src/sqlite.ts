@@ -1,4 +1,5 @@
 import { migrations } from "#auth/migrations/sqlite.gen.ts";
+import { mails } from "#auth/schema/sqlite/mails.ts";
 import {
   oauthClientAssertions,
   oauthClientResources,
@@ -27,6 +28,7 @@ export const sqlite = {
     accessTokens,
     accounts,
     assistants,
+    mails,
     oauthAccessTokens,
     oauthClientAssertions,
     oauthClientResources,

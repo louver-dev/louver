@@ -1,13 +1,16 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { MaxTokenDaysSchema } from "@louver/contracts/user/token-expiry";
+import { EmailSchema } from "@louver/contracts/user/user";
 import * as Alchemy from "alchemy";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-/** Louver on Cloudflare. `DOMAIN` is a domain of the account, for example `flags.example.com`. Without it, Louver gets an address on `workers.dev`. `MAX_TOKEN_DAYS` limits the lifetime of access tokens. */
+/** Louver on Cloudflare. `DOMAIN` is a domain of the account, for example `flags.example.com`. Without it, Louver gets an address on `workers.dev`. `MAIL_FROM` is the address that Louver sends mails from. Without it, Louver sends none. `MAX_TOKEN_DAYS` limits the lifetime of access tokens. */
 export const installation = Effect.gen(function* () {
   const domain = yield* Config.option(Config.String("DOMAIN"));
+
+  const sender = yield* Config.option(Config.schema(EmailSchema, "MAIL_FROM"));
 
   const maxTokenDays = yield* Config.option(
     Config.schema(MaxTokenDaysSchema, "MAX_TOKEN_DAYS")
@@ -23,6 +26,13 @@ export const installation = Effect.gen(function* () {
     main: `${import.meta.dirname}/../apps/worker/dist/index.js`,
     workersDev: Option.isNone(domain),
     env: {
+      ...Option.match(sender, {
+        onNone: () => ({}),
+        onSome: (from) => ({
+          EMAIL: Cloudflare.Email.SendEmail("Email"),
+          MAIL_FROM: from,
+        }),
+      }),
       ...Option.match(maxTokenDays, {
         onNone: () => ({}),
         onSome: (days) => ({ MAX_TOKEN_DAYS: `${days}` }),

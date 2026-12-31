@@ -244,3 +244,25 @@ layer(browserAt("/users", { isSignedIn: true }), { buildPerTest: true })(
     );
   }
 );
+
+const mailing = browserAt("/users", { isSignedIn: true, sendsMails: true });
+
+layer(mailing)("an invitation by mail", (it) => {
+  it.effect("says where the link goes, and shows it too", () =>
+    Effect.gen(function* () {
+      const app = yield* openUsers;
+
+      yield* fillInvitation(app, "nora@kiosk.example");
+
+      yield* app.click(submit);
+
+      yield* app
+        .expect(text("Louver sends the link to nora@kiosk.example."))
+        .toExist();
+
+      yield* app
+        .expect(link)
+        .toHaveValue(`https://louver.example/set-password#${linkToken}`);
+    })
+  );
+});

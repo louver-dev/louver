@@ -39,6 +39,8 @@ export interface PeopleStart {
   readonly invited?: UserId;
   /** Everyone who can sign in. */
   readonly people?: readonly (typeof UserSchema.Type)[];
+  /** Whether Louver sends invitations by mail. */
+  readonly sendsMails?: boolean;
   /** Who is signed in. */
   readonly user?: typeof UserSchema.Type;
 }
@@ -47,7 +49,13 @@ const everyone = [jonas, lena, mira, tom];
 
 /** Everyone who can sign in. `names` has their names, and `signedIn` gives the user of a request, or fails without a session. */
 export const startPeople = Effect.fnUntraced(function* (
-  { before, invited, people = everyone, user = lena }: PeopleStart,
+  {
+    before,
+    invited,
+    people = everyone,
+    sendsMails = false,
+    user = lena,
+  }: PeopleStart,
   isSignedIn: (cookies?: string) => Effect.Effect<boolean>
 ) {
   const currentId = yield* Ref.make(user.id);
@@ -130,7 +138,10 @@ export const startPeople = Effect.fnUntraced(function* (
   );
 
   const handlers = {
-    "users.create": Effect.fnUntraced(function* (details) {
+    "users.create": Effect.fnUntraced(function* ({
+      language: _language,
+      ...details
+    }) {
       yield* asOwner;
 
       const everybody = yield* Ref.get(all);
@@ -153,7 +164,7 @@ export const startPeople = Effect.fnUntraced(function* (
 
       yield* Ref.update(all, Arr.append(created));
 
-      return { link: yield* link, user: created };
+      return { isMailed: sendsMails, link: yield* link, user: created };
     }),
     "users.createPasswordLink": (payload) =>
       asOwner.pipe(Effect.andThen(known(payload.userId)), Effect.andThen(link)),

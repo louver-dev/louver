@@ -19,6 +19,9 @@
       "path": "../../packages/effect"
     },
     {
+      "path": "../../packages/mail"
+    },
+    {
       "path": "../../packages/mcp"
     },
     {

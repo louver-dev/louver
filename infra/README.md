@@ -11,7 +11,7 @@ You manage the flags in the dashboard or with an AI assistant, such as Claude.
 - Put groups of users into segments, and use a segment in the rules of many flags
 - Add environments to a project, and limit the changes in one of them to admins
 - Create and delete the SDK keys of your apps
-- Invite users, and give them a role in each project
+- Invite users, also [by mail](#send-mails), and give them a role in each project
 - Read who changed what and when, in the audit log and in the history of each flag and segment. For owners, the audit log also shows who signed in and who set a new password. It keeps the names of people after you remove them
 - Connect assistants, and create access tokens for scripts
 
@@ -123,7 +123,7 @@ This starts Louver and [Caddy](https://caddyserver.com), which gets the certific
 docker compose --project-name louver logs louver | grep "setup code"
 ```
 
-If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env`. `MAX_TOKEN_DAYS` and `MAX_LOG_SIZE` work there too.
+If you do not want to repeat `DOMAIN`, write it into the file `infra/docker/.env`. `MAIL_FROM`, `SMTP_URL`, `MAX_TOKEN_DAYS`, and `MAX_LOG_SIZE` work there too.
 
 Docker keeps the last five log files of Louver and of Caddy, with up to 100 MB each. To keep more or less, set `MAX_LOG_SIZE` to the size of one file, always with a unit: `20m` or `1g`.
 
@@ -165,10 +165,35 @@ The compose file sets the first two for you.
 | --- | --- | --- |
 | `APP_URL` | `http://localhost:8080` | The address of the server in the browser, without a path. Sign-in works only there |
 | `CLIENT_IP_HEADER` | None | The header in which your proxy sends the address of the client, and nothing else. Without it, all users share one limit for sign-ins |
+| `MAIL_FROM` | None | The address that Louver [sends mails](#send-mails) from. Without it, Louver sends none |
+| `SMTP_URL` | None | The mail server, with the name and the password for it |
 | `MAX_TOKEN_DAYS` | None | The number of days after which every access token expires, from 1 to 9999. It also applies to existing tokens, but not to OAuth |
 | `AUTH_SECRET` | Created on the first start | Signs the sessions. It has at least 32 characters. A new secret signs out all users, and their [authenticator apps](#two-factor-authentication) stop working |
 
 If a setting is not valid, Louver does not start, and its log names the setting.
+
+## Send mails
+
+When you invite a user, the dashboard shows you a link to pass on. With a mail server, Louver also sends it to the user. Set these two:
+
+```sh
+MAIL_FROM=louver@example.com
+SMTP_URL='smtps://name:password@smtp.example.com:465'
+```
+
+With `docker compose`, write them into the file `infra/docker/.env`. With `docker run`, add an `--env` for each.
+
+| Address | Encryption | Port if you leave it out |
+| --- | --- | --- |
+| `smtps://…` | From the start | 465 |
+| `smtp://…` | STARTTLS. Without it, Louver sends nothing | 587 |
+| `smtp://…?tls=off` | None. Only for a server in your own network | 587 |
+
+- In the name and the password, replace special characters as in a web address: `@` with `%40`, `/` with `%2F`, and `%` with `%25`.
+- The certificate of the mail server must come from a public authority and be valid for the host in the address.
+- If your server needs no name and password, leave both out: `smtp://mail.example.com`.
+
+If a mail cannot leave, the log says why, and Louver tries again until the link expires after three days. After you correct a setting and restart Louver, it tries again at once. If the mail server refuses a mail for good, Louver tries it again only after you change `MAIL_FROM` or `SMTP_URL`. You can still pass on the link yourself.
 
 ## Update and back up
 
@@ -200,7 +225,9 @@ Then open `https://flags.example.com` and create your user. To find the setup co
 vp exec alchemy logs --stage production | grep "setup code"
 ```
 
-You can also set `MAX_TOKEN_DAYS`. Set it and `DOMAIN` on every deploy, because a deploy without them removes them.
+You can also set `MAX_TOKEN_DAYS` and `MAIL_FROM`. Set them and `DOMAIN` on every deploy, because a deploy without them removes them.
+
+With `MAIL_FROM`, Louver sends mails with the [Email Service](https://developers.cloudflare.com/email-service/) of Cloudflare, so it needs no `SMTP_URL`. The service is a beta. Its domain must be set up for sending in your account, and to reach any recipient, you need the paid plan for Workers.
 
 If your assistant uses an MCP version before `2026-07-28`, it loses its connection on Cloudflare after a short time without calls. Then connect it again.
 

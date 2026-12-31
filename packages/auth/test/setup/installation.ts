@@ -1,6 +1,6 @@
-import { Auth, AuthRoutes } from "@louver/auth/auth";
+import { AuthRoutes } from "@louver/auth/auth";
+import { Mails } from "@louver/auth/mails";
 import { AuthenticatedLayer, UserHandlers } from "@louver/auth/rpc";
-import { Setup } from "@louver/auth/setup";
 import { Users } from "@louver/auth/users";
 import { NameSchema } from "@louver/contracts/text";
 import type { PasswordLinkSchema } from "@louver/contracts/user/credentials";
@@ -23,24 +23,9 @@ import * as RpcServer from "effect/rpc/RpcServer";
 import type * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 
-import { AssistantWebsite } from "./assistant.ts";
-
-export const baseUrl = "http://flags.localhost";
-const clientIpHeader = "X-Test-Ip";
+import { baseUrl, clientIpHeader, servicesWith } from "./services.ts";
 
 export const Rpcs = SetupRpcs.merge(UserRpcs, ManagementRpcs);
-
-const secret = Redacted.make("a secret of 32 characters or more");
-
-const Services = Layer.mergeAll(
-  Auth.layer({
-    baseUrl,
-    clientIpHeader,
-    secret,
-  }),
-  Setup.layer(secret),
-  Users.layer
-).pipe(Layer.provide(AssistantWebsite));
 
 export const Routes = Layer.merge(
   AuthRoutes,
@@ -50,9 +35,9 @@ export const Routes = Layer.merge(
   Layer.provide(RpcSerialization.layerNdjson)
 );
 
-/** Adds the services of an installation to an HTTP client that calls `Routes`. */
+/** Adds the services of an installation without mails to an HTTP client that calls `Routes`. */
 export const installationWith = <A, E, R>(client: Layer.Layer<A, E, R>) =>
-  client.pipe(Layer.provideMerge(Services));
+  client.pipe(Layer.provideMerge(servicesWith(Mails.off)));
 
 const newAddress = Effect.sync(
   () => `2001:db8:${Str.slice(SecureRandom.uuidV7Unsafe(), -4)}::1`
@@ -161,6 +146,7 @@ export const invite = Effect.fnUntraced(function* (
     ...browser,
     ...(yield* rpc("users.create", {
       ...(yield* newUser),
+      language: "en",
       owner: role === "owner",
     })),
   };

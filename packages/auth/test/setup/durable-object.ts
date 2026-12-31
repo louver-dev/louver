@@ -20,11 +20,11 @@ import * as Layer from "effect/Layer";
 import {
   Owner,
   Routes,
-  baseUrl,
   installationWith,
   invite,
   openBrowser,
 } from "./installation.ts";
+import { baseUrl } from "./services.ts";
 
 const Client = Layer.effect(
   HttpClient.HttpClient,

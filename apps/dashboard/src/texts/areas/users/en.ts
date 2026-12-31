@@ -34,7 +34,7 @@ export const usersTextsEn = {
     emailTaken: "Somebody with this email already has an account.",
     invited: "{{name}} is invited.",
     invitedOwner: "{{name}} is invited and sees all projects.",
-    lead: "You get a link for the person. Louver sends no email.",
+    lead: "You get a link with which the person sets a password.",
     members: "Members of {{project}}",
     nameMissing: "Enter a name.",
     nameTooLong: "Use at most 100 characters.",
@@ -47,9 +47,12 @@ export const usersTextsEn = {
   },
   link: {
     action: "Link for a new password",
+    alsoMailed:
+      "Louver sends the link to {{email}}. If nothing arrives there, pass it on yourself. You see it only now. It works once, until {{date}}.",
     label: "Link",
+    mailed: "Invitation for {{name}}",
     onlyNow:
-      "Send it yourself, because Louver sends no email. You see it only now. It works once, until {{date}}.",
+      "Send it yourself. You see it only now. It works once, until {{date}}.",
     question:
       "The old password works until {{name}} sets a new one with the link. Then all sessions and access tokens of {{name}} end, and all assistants are disconnected.",
     ready: "Give this link to {{name}}",

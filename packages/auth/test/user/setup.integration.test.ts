@@ -1,4 +1,5 @@
 import { assert } from "@effect/vitest";
+import { AuthSecret } from "@louver/auth/auth-secret";
 import { Setup } from "@louver/auth/setup";
 import { onEachDatabase, onSqlite } from "@louver/server/test-databases";
 import { outcomeOf } from "@louver/server/test-shop";
@@ -12,11 +13,15 @@ import { newUser, openBrowser, password } from "#test/setup/installation.ts";
 import { Log, setupCodes } from "#test/setup/log.ts";
 import { Installation, InstallationWithOwner } from "#test/setup/node.ts";
 
-const secretOf = (letter: string) => Redacted.make(Str.repeat(letter, 32));
+const setupWith = (letter: string) =>
+  Setup.layer.pipe(
+    Layer.provide(AuthSecret.layer(Redacted.make(Str.repeat(letter, 32)))),
+    Layer.fresh
+  );
 
 const codeAfterStart = Effect.fnUntraced(
-  function* (secret: Redacted.Redacted) {
-    yield* secret.pipe(Setup.layer, Layer.fresh, Layer.build);
+  function* (letter: string) {
+    yield* Layer.build(setupWith(letter));
 
     return yield* setupCodes;
   },
@@ -80,9 +85,9 @@ onEachDatabase(NewInstallation, (it) => {
 onSqlite(Installation, (it) => {
   it.effect("the code stays the same until the secret changes", () =>
     Effect.gen(function* () {
-      const [first] = yield* codeAfterStart(secretOf("a"));
-      const [again] = yield* codeAfterStart(secretOf("a"));
-      const [other] = yield* codeAfterStart(secretOf("b"));
+      const [first] = yield* codeAfterStart("a");
+      const [again] = yield* codeAfterStart("a");
+      const [other] = yield* codeAfterStart("b");
 
       assert.isDefined(first);
 
@@ -114,7 +119,7 @@ onSqlite(Installation, (it) => {
       assert.strictEqual(afterMinute, 3);
     }).pipe(
       Effect.provide(
-        Layer.fresh(Setup.layer(Redacted.make(Str.repeat("a", 32)))).pipe(
+        setupWith("a").pipe(
           Layer.provideMerge(Layer.fresh(Log.layer)),
           Layer.provideMerge(TestClock.layer())
         )
@@ -126,7 +131,7 @@ onSqlite(Installation, (it) => {
 onSqlite(InstallationWithOwner, (it) => {
   it.effect("with an owner, the log has no code", () =>
     Effect.gen(function* () {
-      const codes = yield* codeAfterStart(secretOf("a"));
+      const codes = yield* codeAfterStart("a");
 
       assert.deepStrictEqual(codes, []);
     })

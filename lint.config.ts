@@ -25,6 +25,7 @@ import {
   effectTests,
   testRules,
 } from "./lint-tests.config.ts";
+import { nodeModuleOverrides } from "./node-modules.config.ts";
 
 export const ignorePatterns = [
   ...core.ignorePatterns,
@@ -53,10 +54,6 @@ const restrictedImports = (message: string, regex: string) =>
       },
     ],
   }) satisfies Rules;
-
-const allowNodeModule: (name: string) => Rules = (name) => ({
-  "import/no-nodejs-modules": ["error", { allow: [name] }],
-});
 
 export const lint: NonNullable<UserConfig["lint"]> = {
   ignorePatterns,
@@ -167,14 +164,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
         ],
       }),
     },
-    {
-      files: ["packages/auth/src/session/request-context.ts"],
-      rules: allowNodeModule("node:async_hooks"),
-    },
-    {
-      files: ["apps/worker/src/http/shared-gzip.ts"],
-      rules: allowNodeModule("node:zlib"),
-    },
+    ...nodeModuleOverrides,
     {
       files: ["packages/contracts/**"],
       rules: { "max-classes-per-file": ["error", 2] },

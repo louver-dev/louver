@@ -1,6 +1,7 @@
 import { assert, layer as withLayer } from "@effect/vitest";
 import { NameSchema } from "@louver/contracts/text";
 import { noLimits } from "@louver/contracts/user/access-limits";
+import { EmailSchema } from "@louver/contracts/user/user";
 import { setUpOwner, setupCodeIn } from "@louver/worker/test-app";
 import { openAssistant } from "@louver/worker/test-assistant";
 import * as Effect from "effect/Effect";
@@ -21,7 +22,7 @@ const address = /ready at (?<url>http:\S+)/u;
 
 withLayer(Platform, { excludeTestServices: true })((it) => {
   it.effect(
-    "Alchemy starts an installation that can be set up",
+    "Alchemy starts an installation that can be set up and that sends mails",
     () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
@@ -39,7 +40,11 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
             ],
             {
               cwd: home,
-              env: { ALCHEMY_TELEMETRY_DISABLED: "1", HOME: home },
+              env: {
+                ALCHEMY_TELEMETRY_DISABLED: "1",
+                HOME: home,
+                MAIL_FROM: "louver@example.com",
+              },
               extendEnv: true,
             }
           )
@@ -79,10 +84,19 @@ withLayer(Platform, { excludeTestServices: true })((it) => {
           name: NameSchema.make("The assistant"),
         });
 
+        const { isMailed } = yield* rpc("users.create", {
+          email: EmailSchema.make("ada@example.com"),
+          language: "en",
+          name: NameSchema.make("Ada"),
+          owner: false,
+        });
+
         const assistant = yield* openAssistant(origin);
         const callStatus = yield* assistant.call(secret);
 
         assert.strictEqual(callStatus, HttpStatus.fromLiteral("Ok"));
+
+        assert.isTrue(isMailed);
       }),
     60_000
   );
